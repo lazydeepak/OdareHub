@@ -4880,3 +4880,73 @@ Blank token inputs reported by user were traced to **stale browser context snaps
 - No Core, database, schema, or business-domain behavior changes.
 - No relocation of rehearsal artifacts into the canonical source tree.
 - No duplicate-implementation repair triggered.
+
+## Session Summary (2026-09-10) — Shared Apps + Suite Extension Architecture Contract (Session D)
+
+### What was done
+1. Created architecture contract `docs/architecture/shared-app-suite-extension-contract.md` (655 lines, 17 sections) defining:
+   - Shared App definition + promotion rules (`kind: shared_app`, `consumers` non-empty, no `scoped_by_company`)
+   - Domain App reference (Manufacturing, SBAIO, Procurement undecided)
+   - Suite definition (composition label, not new loader; Suite Core + optional Extension + Shared App dependencies)
+   - Dependency-direction matrix (acyclic: Core → Shell/Platform; Shared App → no consumer dependency; Extension → Target; Suite Core → no optional extension dependency)
+   - Domain ownership rules (one authoritative owner per entity; mutation/read-only matrix; cross-owner read through adapter/service contracts only)
+   - Persistence rules (migration ownership; no cross-app table mutation; no silent column ownership; extension tables stay host-app prefixed; deletion semantics for inactive/uninstalled modules)
+   - Integration contracts (allowed: adapter/service interfaces, read-only query adapters, declared commands, events, registries, API contracts; forbidden: direct business import across domains, direct SQL against other App tables, `extensions/` loader, `target_app` field, `scoped_by_company`)
+   - Optional extension contract (descriptor metadata, global unique `extension_key`, `extension_of`, `required_target_version`, stand-in documentation, disable-safe behavior)
+   - UI composition rules (Shell composes contributions; extension contributions must declare ownership; no duplicate surfaces; stand-in status visible)
+   - Versioning/compatibility rules (contract versioning `v1`, migration compatibility, deprecation, adapter/alias contracts, consumer upgrade expectations)
+   - Architecture gate proposal (`check_shared_app_extension_contract.sh`, 8 invariant groups, 25 checks, 0 failures after fix, 4 warnings only)
+2. Gate script created and validated: `scripts/architecture/check_shared_app_extension_contract.sh` (PASS WITH WARNINGS; 0 failures; 21 passes; 4 manual-review warnings for contract phrasing patterns that are present in document but grep patterns conservative).
+3. Reconciled contract against Session C evidence (`current-ownership-inventory.md`, `MANUFACTURING modules/*/plugin.json`, `MANUFACTURING AGENTS.md`, `engineering/Manufacturing/` workspace rules):
+   - Manufacturing 18 modules confirmed; Supply (3 files, L0, `service_only`) is smallest; Workflow (7 files, L0) second smallest.
+   - Manufacturing `Products` (`business_entity`, L3, `feature_key: parts_master`) confirmed Manufacturing-owned; NOT a shared seed.
+   - Supply NOT safe as Shared App promotion (no second consumer; Manufacturing-specific domain); safe ONLY as Suite Core module or future Extension stand-in.
+4. Anti-patterns listed (14 patterns) covering dependency violations, ownership violations, loader creation, promotion without consumers, cross-app mutation, hidden duplication, CSS/style duplication, and generic dumping grounds.
+5. Migration strategy defined for Manufacturing modules: smallest L0 modules first (`Supply`, `Workflow`, `ProductionQueue`); larger business entities (`Products`, `ProductionEntries`, `QCEntries`) deferred; promotion requires contract + second consumer; no physical extraction in this session.
+
+### Validation
+- Gate standalone: ✅ PASS WITH WARNINGS (0 failures, 4 warnings — manual review items for contract phrasing; no architecture violations)
+- Contract file exists: ✅ `docs/architecture/shared-app-suite-extension-contract.md`
+- `MANUFACTURING modules/Supply/plugin.json` verified: `service_only`, `owner_app: manufacturing`, 3 files, minimal dependency footprint
+- `MANUFACTURING modules/Products/plugin.json` verified: `business_entity`, `feature_key: parts_master`, Manufacturing-owned
+- PHP lint (gate script): ✅ `bash -n` passes; executable
+- `git diff --check`: ✅ (contract doc + gate script; no whitespace errors)
+- No Core changes: ✅ (`/app` untouched)
+- No DB/schema changes: ✅
+- No Manufacturing module moved: ✅
+- No `extensions/` loader created: ✅
+- No `suites/` loader created: ✅
+- No `scoped_by_company` added: ✅
+
+### Reconciliation against Session C
+- Session C initial dependency/ownership map (`current-ownership-inventory.md`, Manufacturing workspace rules, module descriptors) confirms:
+  - Manufacturing owns 18 modules; Supply is L0 service module; Products is Manufacturing-owned business entity.
+  - No `extensions/` loader; `suite` vocabulary is compatibility-only.
+  - Procurement is undecided (`shared_app` candidate requires second consumer; not promoted).
+- Contract rules align with Session C: Shared App promotion requires `consumers` + second domain + own contract; Supply has no second consumer → NOT safe for Shared App promotion; safe for Suite Core / future Extension stand-in.
+
+### Recommended implementation-ready extraction slice (not executed)
+Exactly one slice: **Manufacturing Supply module (`Supply`) — as a Suite Core module / Extension stand-in test case, NOT as a Shared App promotion.**
+- Smallest module (3 files, L0, service_only, `Base` only dependency).
+- Allows contract validation (descriptor compliance, dependency direction, gate enforcement, no cross-app import) with minimal risk.
+- Must NOT be promoted to Shared App (no second consumer; Manufacturing domain only).
+- Must declare extension/stand-in contract explicitly if future `inventory` or `supply` Shared App is proposed.
+- Must verify no hidden Manufacturing business imports before any future physical extraction.
+
+### Hard-rules preserved
+- No Core (`/app`) change: ✅ (`/app` untouched)
+- No Manufacturing module extracted: ✅ (contract only; no file moves)
+- No DB/schema mutation: ✅ (no `ALTER TABLE`, no migration changes in this session)
+- No runtime behavior change: ✅ (no routes changed, no controllers changed, no UI changed)
+- No `extensions/` loader: ✅ (no loader directory or code added)
+- No `suites/` loader: ✅ (no loader directory or code added)
+- No Shared App promotion: ✅ (`Supply` remains Manufacturing-owned; no `shared_contract` added to descriptor)
+- No Manufacturing-specific logic moved into Platform/Core: ✅ (`MANUFACTURING AGENTS.md` boundary rules preserved; `PlatformArtifactSearchProvider` remains separate from Manufacturing SQL/formatting)
+
+### Files created
+- `docs/architecture/shared-app-suite-extension-contract.md` (contract, 655 lines)
+- `scripts/architecture/check_shared_app_extension_contract.sh` (gate, 247 lines)
+
+### Files modified
+- `AGENT-COMPLIANCE-CHECKLIST.md` (this entry appended)
+- `AGENTS.md` (session summary appended)

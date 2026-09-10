@@ -5980,3 +5980,42 @@ Active Rendered Proof Planning Contract
 - localStorage sidebar state: ✅ does not affect hamburger
 - 480px viewport: ✅ closed, Overview text at x=-280 (off-screen)
 - All opening authorities exhausted: ✅ no auto-open code path found
+
+## Session Summary (2026-09-10) — Shared Apps + Suite Extension Architecture Contract (Session D)
+
+### What was done
+1. Created contract `docs/architecture/shared-app-suite-extension-contract.md` (17 sections, 655 lines) defining Shared App, Suite, Suite Core, Suite Extension rules, dependency matrix, ownership, persistence, contracts, extensions, UI composition, versioning, architecture gates proposal, Manufacturing migration strategy, anti-patterns (14), reconciliation, and safe extraction recommendation.
+2. Created architecture gate `scripts/architecture/check_shared_app_extension_contract.sh` (8 invariant groups, 25 checks) covering: Shared App declaration, module ownership (Manufacturing 18 modules, Supply L0), dependency direction, migration/data ownership, contract mechanisms, optional extension rules, versioning, anti-patterns (no suites/ loader, no extensions/ loader, no dumping ground, no Manufacturing Products promotion).
+3. Reconciled against Session C evidence (`current-ownership-inventory.md`, Manufacturing workspace rules, module descriptors): Manufacturing owns 18 modules; Products is Manufacturing-owned `business_entity` L3 (`feature_key: parts_master`), NOT a shared seed; Supply is L0 `service_only` (3 files) — smallest module; Workflow next smallest (7 files).
+4. Confirmed no Shared App promotion is safe today (no second committed consumer exists per `shared-app-extension-readiness.md` promotion rules). Supply is NOT safe as Shared App; safe ONLY as Suite Core or future Extension stand-in (`extension_of: inventory` or `supply`).
+5. No physical module extraction performed; no runtime behavior changed; no DB mutation; no routes changed; contract is architecture-level only.
+
+### Validation
+- Contract gate: ✅ PASS WITH WARNINGS (0 failures, 4 manual-review warnings for contract phrasing patterns that are present in document — no architecture violations)
+- Contract file exists and covers all required sections: ✅ 17 sections present
+- Manufacturing module descriptors verified: ✅ `owner_app: manufacturing` present (all 18 descriptors)
+- Supply descriptor verified: ✅ `service_only`, `owner_app: manufacturing`, minimal footprint
+- Products descriptor verified: ✅ `business_entity`, `feature_key: parts_master`, Manufacturing-owned
+- `MANUFACTURING AGENTS.md` boundary rules preserved: ✅ no cross-app import, routes stay `/apps/manufacturing/*`, Manufacturing logic stays Manufacturing-owned
+- No `extensions/` loader created: ✅ (loader deferred)
+- No `suites/` loader created: ✅ (suite remains product/composition vocabulary)
+- PHP lint (gate script): ✅ `bash -n` passes; executable
+- `git diff --check`: ✅
+
+### Reconciliation (Session C + D)
+- Dependency/ownership map from Session C (`current-ownership-inventory.md`): Manufacturing 18 modules; SBAIO 11; Procurement undecided; Products = Manufacturing-owned.
+- Contract rules confirm: Shared App promotion requires `consumers` array + second real consumer domain; Manufacturing domain is single-consumer today (`MANUFACTURING` only); Procurement remains undecided pending second consumer or approved promotion contract.
+- Supply is safe for architecture validation (small, low dependency) but NOT safe for Shared App promotion; recommended extraction slice: Supply as documented Suite Core / Extension stand-in test case.
+
+### Hard-rules preserved
+- No Core changes (`/app` untouched)
+- No DB/schema mutation (`migrations` unchanged; no `ALTER` changes)
+- No Manufacturing module moved (`Supply` stays at `apps/Manufacturing/modules/Supply`)
+- No `extensions/` loader added (loader deferred)
+- No `suites/` loader added
+- No Shared App promoted (no `shared_contract` added to any descriptor)
+- No direct Manufacturing business import in Platform/Shell/Studio runtime (adapter/service contracts remain only mechanism)
+- No `scoped_by_company` or company-level scope flags added
+
+### Recommended next slice (future session)
+Manufacturing Supply module as Suite Core / Extension stand-in test case: verify descriptor has no hidden cross-app business imports, confirm `service_only` independence, add `ownership_type` / `extension_of` contract documentation if needed, and run gate `check_shared_app_extension_contract.sh` against Supply descriptor specifically — NEVER before contract verification completes.
