@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Apps\Manufacturing\Controllers;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanBOMService.php';
 
 use App\Core\Auth;
 use App\Core\AuditLogService;
@@ -14,6 +15,7 @@ use App\Core\ManufacturingPostPersistHelper;
 use App\Core\PackageManager;
 use App\Core\PdfService;
 use App\Core\View;
+use Apps\Manufacturing\Module\ProductionPlans\Services\ProductionPlanBOMService;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionPlans\ProductionPlanService;
 use Plugins\Workflow\Services\WorkflowGovernance;
@@ -369,12 +371,27 @@ final class ProductionPlansController
 
         $oldProductId = (int)($existing['product_id'] ?? 0);
 
+        $existingBomRef = (int)($existing['bom_ref'] ?? 0);
+
+        $data['bom_ref'] ??= $existing['bom_ref'] ?? null;
+        $data['bom_version'] ??= $existing['bom_version'] ?? null;
+        $data['bom_revision'] ??= $existing['bom_revision'] ?? null;
+
+        $bomService = new ProductionPlanBOMService();
+        $incomingBomRef = (int)($data['bom_ref'] ?? 0);
+        if ($existingBomRef > 0 && !$bomService->isBomRevisionCompatible($existing, $incomingBomRef, $data['bom_version'], $data['bom_revision'])) {
+            self::flash('err', 'This production plan has a pinned BOM reference. The BOM cannot be changed here; create a new plan for a different BOM.');
+            header('Location: /production-plans/edit?id=' . $id);
+            exit;
+        }
+
         DB::query(
-            'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?, updated_at=NOW() WHERE id=?',
+            'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?, bom_ref=?, bom_version=?, bom_revision=?, updated_at=NOW() WHERE id=?',
             [
                 $data['plan_date'], $data['machine_id'], $data['product_id'], $data['planned_qty'], $data['sequence_no'],
                 $data['runtime'], $data['status'], $data['plan_type'], $data['reference_doctype'], $data['reference_name'],
-                $data['coverage_pct'], $data['shortage_qty'], $data['auto_created'], $data['notes'], $requestedAddedBy, $id
+                $data['coverage_pct'], $data['shortage_qty'], $data['auto_created'], $data['notes'], $requestedAddedBy,
+                $data['bom_ref'], $data['bom_version'], $data['bom_revision'], $id
             ]
         );
 
@@ -547,6 +564,9 @@ final class ProductionPlansController
             'auto_created' => (int)((string)($input['auto_created'] ?? '0') === '1' ? 1 : 0),
             'notes' => trim((string)($input['notes'] ?? '')),
             'added_by' => trim((string)($input['added_by'] ?? '')),
+            'bom_ref' => (int)($input['bom_ref'] ?? 0) > 0 ? (int)$input['bom_ref'] : null,
+            'bom_version' => trim((string)($input['bom_version'] ?? '')) !== '' ? trim((string)$input['bom_version']) : null,
+            'bom_revision' => (int)($input['bom_revision'] ?? 0) > 0 ? (int)$input['bom_revision'] : null,
         ];
     }
 
@@ -899,6 +919,9 @@ final class ProductionPlansController
             'added_by',
             'approval_status',
             'workflow_state',
+            'bom_ref',
+            'bom_version',
+            'bom_revision',
         ];
     }
 }
