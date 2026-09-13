@@ -2,6 +2,15 @@
 
 # IPM ERP Architecture
 
+## Canonical Architecture Planning Authority
+
+For future architecture planning, Shared/Foundation restructuring, identity ownership,
+multi-company context, suite extensions, and cross-domain authority questions, follow
+[`docs/architecture/odarehub-future-architecture-planning-brief.md`](docs/architecture/odarehub-future-architecture-planning-brief.md).
+
+That brief is the canonical planning authority. Current code and prior Shared/Item work
+are evidence and migration input, not final architecture law.
+
 ## Purpose
 
 This repository builds a company-specific ERP platform for IPM Co. Ltd. with a reusable ERP Core and installable business apps.

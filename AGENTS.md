@@ -1,5 +1,20 @@
 # AGENTS.md
 
+## Session Summary (2026-09-13) — Worker Entry-point Architecture Brief Routing
+
+### What was done
+1. Added minimal worker-entry routing to the canonical future architecture brief in root guidance, `docs/CURRENT.md`, relevant `AGENTS.md` files, active Hospitality briefs, Shared Items planning docs, and Manufacturing/Platform work logs.
+2. Created the A-D overnight architecture workstream briefs under `docs/active/`.
+3. Marked Shared/Item and Manufacturing Product reference-adoption work as subordinate to the new planning brief for future identity, Shared/Foundation, extension, suite ownership, and cross-domain authority decisions.
+
+### Validation
+- Targeted reference scan confirms worker-facing entries point to `docs/architecture/odarehub-future-architecture-planning-brief.md`.
+- `git diff --check`: clean.
+
+### Hard rules preserved
+- Documentation-only change; no broad domain doc rewrite.
+- No Shared/Foundation code, schema, storage, or runtime restructuring.
+
 ## Session Summary (2026-09-13) — Future Architecture Planning Brief Freeze
 
 ### What was done
@@ -26,6 +41,10 @@ Before making meaningful changes in this repository, read:
    - `rules.md`
    - `work.md`
    - `decisions.md`
+
+Architecture work must follow `docs/architecture/odarehub-future-architecture-planning-brief.md`.
+Do not perform Shared/Foundation code, schema, storage, or runtime restructuring until the
+brief's pressure-test workstreams and synthesis authorize it.
 
 Do not use this file as a generic memory dump. Keep durable project status in `docs/CURRENT.md`, active task context in `docs/active/`, future work in `docs/BACKLOG.md`, owner-specific state in `engineering/`, and historical records in existing architecture/runtime/audit documentation.
 

@@ -25,6 +25,9 @@ There is no suites layer, registry, or loader.
 - Do NOT move Hospitality logic into core.
 - Do NOT depend on shared Billing, Items, Inventory, Parties, Accounting, or `apps/Procurement`.
   Local stand-ins must stay visibly local and must not masquerade as shared apps.
+- Architecture work that touches identity, Shared/Foundation, extensions, suite ownership,
+  or cross-domain authority must follow `../../docs/architecture/odarehub-future-architecture-planning-brief.md`;
+  do not perform Shared/Foundation code, schema, storage, or runtime restructuring yet.
 - Do NOT add a real `extensions/` directory. If an extension-shaped module ever appears,
   it is a normal module under `modules/` with explicit ownership metadata.
 - Do NOT create runtime dependencies on Susankhya Studio; Hospitality must run normally when Studio is absent or disabled.

@@ -1,5 +1,27 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-09-13) — Worker Entry-point Architecture Brief Routing
+
+### What was done
+1. Audited worker-facing guidance for stale Shared/Foundation, identity, extension, suite, and ownership instructions.
+2. Added minimal routing/freeze references to root guidance (`README.md`, `ARCHITECTURE.md`), `docs/CURRENT.md`, relevant app `AGENTS.md` files, active Hospitality briefs, Shared Items planning docs, and Manufacturing/Platform work logs.
+3. Created the four overnight architecture workstream entry briefs:
+   - `docs/active/future-architecture-workstream-a.md`
+   - `docs/active/future-architecture-workstream-b.md`
+   - `docs/active/future-architecture-workstream-c.md`
+   - `docs/active/future-architecture-workstream-d.md`
+4. Marked current Shared/Item and Manufacturing Product reference-adoption plans as subordinate to the canonical planning brief where they touch identity, Shared/Foundation, extensions, or ownership.
+
+### Validation
+- Targeted reference scan: worker entry points route to `docs/architecture/odarehub-future-architecture-planning-brief.md`.
+- Workstream docs A-D exist and carry no-implementation/no-Shared-restructuring boundaries.
+- `git diff --check`: clean.
+
+### Hard rules preserved
+- Documentation-only change.
+- No domain truth rewritten; only entry-point routing and freeze rules were added.
+- No Shared/Foundation code, schema, storage, or runtime restructuring.
+
 ## Session Summary (2026-09-13) — Future Architecture Planning Brief Freeze
 
 ### What was done

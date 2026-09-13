@@ -1,5 +1,10 @@
 # Hospitality Operator / Workspace Composition Plan
 
+Authority note (2026-09-13): This plan may compose existing Hospitality-local Foundation
+surfaces only. Any future Shared/Foundation, identity, extension, suite ownership, or
+cross-domain authority decision is subordinate to
+`docs/architecture/odarehub-future-architecture-planning-brief.md`.
+
 Status: Active implementation handoff. Operator composition slices 2-5 are implemented
 and statically validated; live authenticated browser acceptance remains environment-bound.
 

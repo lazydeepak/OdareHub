@@ -1,5 +1,10 @@
 # Hospitality App Foundation
 
+Authority note (2026-09-13): This Foundation brief remains valid for Hospitality-local
+runtime truth. Any future Shared/Foundation, identity, extension, suite ownership, or
+cross-domain authority decision is subordinate to
+`docs/architecture/odarehub-future-architecture-planning-brief.md`.
+
 Status: Foundation complete (slices 1-8 + integration pass, 2026-08-24). This brief is
 the historical implementation sequence; current state and next milestone live in
 `docs/architecture/hospitality-foundation-release-readiness.md` and

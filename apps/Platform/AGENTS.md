@@ -22,6 +22,10 @@ Platform governance may assign roles, permissions, profiles, and diagnostic entr
 - Keep Platform features app-owned under `/apps/platform/...` when applicable.
 - Do NOT implement platform governance logic in core without explicit approval.
 - Do NOT hardcode platform UI into shell/core.
+- Architecture work that touches identity, Shared/Foundation, extensions, suite ownership,
+  or cross-domain authority must follow `../../docs/architecture/odarehub-future-architecture-planning-brief.md`;
+  Platform mechanisms must not become Shared/Foundation code, schema, storage, or runtime
+  restructuring before the pressure-test synthesis authorizes it.
 - Keep server-side authorization on all governance surfaces.
 - Do NOT add new Susankhya Studio editor/builder services, views, routes, or composition logic to Platform.
 - Platform may conditionally link to `/apps/studio/...` or show Studio diagnostics only when the Studio System App is installed/enabled.

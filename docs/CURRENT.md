@@ -19,11 +19,22 @@ The active product direction is:
 Active task:
 
 - `docs/active/hospitality-operator-composition-plan.md`
+- `docs/active/future-architecture-workstream-a.md`
+- `docs/active/future-architecture-workstream-b.md`
+- `docs/active/future-architecture-workstream-c.md`
+- `docs/active/future-architecture-workstream-d.md`
 
 The Hospitality App Foundation is complete and validated
 (`docs/architecture/hospitality-foundation-release-readiness.md`). The current active
 work is planning the operator/workspace composition slice that composes Foundation
 surfaces into `/u/{username}/*` via the existing app-contribution mechanism.
+
+Future architecture planning is now governed by
+`docs/architecture/odarehub-future-architecture-planning-brief.md`.
+No Shared/Foundation code, schema, storage, or runtime restructuring is authorized until
+the A-D pressure-test workstreams complete and the final synthesis answers the brief's
+decision gate. Architecture documentation, analysis, probes, and read-only pressure
+testing remain allowed.
 
 ## Next Product Focus
 
@@ -43,6 +54,7 @@ Use this file only to find the right context. Do not expand it into a full PRD, 
 
 Read these files first for broad context:
 
+- `docs/architecture/odarehub-future-architecture-planning-brief.md` for future architecture planning, Shared/Foundation restructuring, identity ownership, multi-company context, suite extensions, and cross-domain authority questions
 - `README.md` for product vision, architecture summary, status, and roadmap
 - `ARCHITECTURE.md` for terminology and architecture rules
 - `docs/architecture/ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md` for the mandatory OS charter
