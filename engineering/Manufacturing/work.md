@@ -12,6 +12,7 @@ brief's pressure-test workstreams and synthesis complete.
 ## In Progress
 
 - [ ] Keep Manufacturing identity/extension planning aligned with the canonical future architecture brief.
+- [ ] Manufacturing Phase 3 evidence (BOM / product identity / revision) is retained as evidence and migration input only — it must not be used to conclude the final future architecture. See `docs/active/future-architecture-planning-manufacturing-phase3-evidence.md`.
 
 ## Next
 
