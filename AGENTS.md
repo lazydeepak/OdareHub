@@ -1,5 +1,20 @@
 # AGENTS.md
 
+## Session Summary (2026-09-13) — Future Architecture Planning Brief Freeze
+
+### What was done
+1. Created `docs/architecture/odarehub-future-architecture-planning-brief.md` as the approved canonical planning brief for future-pressure architecture work.
+2. Marked it `CANONICAL PLANNING BRIEF — APPROVED`.
+3. Applied the final governance refinements: Platform-vs-Shared Foundation split, pressure-tested invariant wording, narrow implementation freeze, and Shared Foundation Promotion Record.
+
+### Validation
+- Targeted brief grep: approved status and refinement language present; stale Section 6 and Section 32 wording absent.
+- `git diff --check`: clean.
+
+### Hard rules preserved
+- Documentation-only change; no Shared/Foundation code, schema, storage, or runtime restructuring.
+- Current Shared/Item work remains evidence and migration input, not final architecture law.
+
 ## Start Here
 
 Before making meaningful changes in this repository, read:

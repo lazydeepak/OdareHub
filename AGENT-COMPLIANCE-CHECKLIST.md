@@ -1,5 +1,25 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-09-13) — Future Architecture Planning Brief Freeze
+
+### What was done
+1. Created `docs/architecture/odarehub-future-architecture-planning-brief.md` from the approved planning brief.
+2. Marked it `CANONICAL PLANNING BRIEF — APPROVED`.
+3. Applied the four agreed refinements:
+   - clarified Platform Foundation as generic mechanisms and Shared Foundation as concept-specific semantics only after promotion;
+   - replaced the Section 6 invariant wording with pressure-tested hard-invariant language;
+   - narrowed the implementation freeze to code/schema/storage/runtime restructuring while allowing docs, analysis, probes, and read-only pressure testing;
+   - added the Shared Foundation Promotion Record requirement.
+
+### Validation
+- Targeted brief grep: approved status and promotion/refinement language present; stale Section 6 and Section 32 wording absent.
+- `git diff --check`: clean.
+
+### Hard rules preserved
+- Documentation-only change.
+- No Shared/Foundation code, schema, storage, or runtime restructuring.
+- Existing Shared/Item work remains evidence and migration input, not final architecture law.
+
 ## Session Summary (2026-09-12) — Shared Foundation Reconciliation & Continuation (Shared Items Foundation Integration)
 
 ### What was done
