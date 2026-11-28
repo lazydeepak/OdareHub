@@ -9266,3 +9266,30 @@ operation occurred.
   architecture, module lifecycle, deletion-family, PHP lint, and read-only
   deployment checks. Database qualification and MySQL concurrency acceptance
   are **NOT RUN**.
+
+# IPM-019 Organization-Scoped Mold Revision Read Service (2026-11-29)
+
+- **Implementation:** Added the internal `MoldRevisionReadService` and
+  non-disclosing `MoldRevisionReadException`; no routes, controllers, UI,
+  Part 360 integration, or mutation workflow was added.
+- **Authorization:** Both lookup and list methods require opaque,
+  membership-validated `OrganizationMembershipContext`; invalid context and
+  identity input fail closed before SQL.
+- **SQL boundary:** Explicit projections join canonical `part_molds` to
+  `ipm_mold_revisions` and enforce mold identity plus equality of canonical,
+  revision, and context organization IDs directly in SQL.
+- **Read behavior:** Individual lookup returns `null`; inaccessible lists return
+  an empty bounded page. Listing is capped at 100 rows, deterministically
+  ordered, and derives `has_more` from one extra scoped row without global
+  counts.
+- **Failure behavior:** Database failures become generic internal
+  `MoldRevisionReadException` errors; database messages are not exposed.
+- **Lifecycle:** Stored `draft`, `released`, `superseded`, and `archived`
+  values are represented without current-state or transition semantics.
+- **Runtime status:** `ProductMoldMutationAdmission::isRuntimeActivationEnabled()`
+  remains literal `false`; InjectionMolding routes and revision mutations
+  remain inactive.
+- **Validation:** IPM-019 probe plus IPM-010–018, Product/QR/Platform,
+  architecture, module lifecycle, deletion-family, PHP lint, diff hygiene,
+  and read-only deployment checks. Database qualification and MySQL read/
+  concurrency acceptance are **NOT RUN**.

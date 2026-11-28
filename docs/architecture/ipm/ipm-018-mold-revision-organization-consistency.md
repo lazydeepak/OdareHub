@@ -140,7 +140,10 @@ are **NOT RUN**.
 `probe_ipm018_mold_revision_organization_consistency.php` verifies this
 contract against the actual revision migration, Products ownership/admission,
 IPM-017 transaction implementation, inactive routes/services, and all four
-lifecycle states without connecting to a database.
+lifecycle states without connecting to a database. The internal read-only
+projection prepared by IPM-019 is documented separately in
+`ipm-019-organization-scoped-mold-revision-read-service.md`; it does not
+authorize mutation or runtime activation.
 
 The smallest independently actionable follow-up is a **read-only,
 context-scoped revision lookup contract/projection** that returns only rows

@@ -1174,3 +1174,31 @@ IPM-018 database-free probe plus IPM-010–017 regressions. Database
 qualification and actual MySQL concurrency acceptance are **NOT RUN**.
 Next independently actionable milestone is a read-only, context-scoped
 revision lookup/projection contract.
+
+### 2026-11-29 — IPM-019 Organization-Scoped Mold Revision Read Service
+
+**Decision status: SOURCE IMPLEMENTATION COMPLETE — internal read only;
+runtime revision workflows remain inactive.**
+
+`MoldRevisionReadService` is the sole new revision read seam. Its individual
+lookup and bounded mold listing accept only opaque
+`OrganizationMembershipContext` evidence and enforce, in SQL, equality among
+the validated organization, canonical `part_molds.organization_id`, and
+`ipm_mold_revisions.organization_id`. Missing, NULL-owned, cross-organization,
+mismatched, malformed, and incorrect mold/revision combinations return no
+protected data. No application-side filtering follows an unscoped query.
+
+The service uses explicit fields, parameter binding, deterministic
+`revision_no DESC, revision_id DESC` ordering, maximum 100-row pages, and no
+global count metadata. Database failures are distinguished through a generic
+internal `MoldRevisionReadException`; database details are not projected.
+Lifecycle values are returned as stored without current-state or transition
+semantics. No routes, controllers, UI, Part 360 integration, or mutation
+authority were added.
+
+Evidence:
+`docs/architecture/ipm/ipm-019-organization-scoped-mold-revision-read-service.md`;
+IPM-019 database-free probe plus IPM-010–018 regressions. Database
+qualification and actual MySQL acceptance are **NOT RUN**. Next milestone is
+owner-controlled disposable read qualification, followed by lifecycle policy
+decisions before any mutation implementation.

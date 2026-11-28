@@ -1006,3 +1006,31 @@ remain disabled.**
 
 Decision record:
 `docs/architecture/ipm/ipm-018-mold-revision-organization-consistency.md`.
+
+## 2026-11-29 — IPM-019 Organization-Scoped Mold Revision Read Service
+
+**Status: Source implementation complete; internal read service only; runtime
+revision workflows remain disabled.**
+
+- [x] Added `MoldRevisionReadService` with individual revision lookup and
+  bounded canonical-mold listing.
+- [x] Required opaque `OrganizationMembershipContext` evidence and rejected
+  missing, malformed, and invalid context before SQL.
+- [x] Enforced mold/revision/context organization equality directly in both
+  parameterized authoritative queries.
+- [x] Added explicit revision projection, deterministic ordering, bounded
+  pagination, and page-local metadata without global counts.
+- [x] Added non-disclosing inaccessible results and a generic internal
+  database-failure exception boundary.
+- [x] Preserved all four stored lifecycle states without current-state or
+  transition policy.
+- [x] Kept the service disconnected from routes, controllers, UI, Part 360,
+  and mutation workflows.
+- [x] Added database-free IPM-019 contract verification.
+- [ ] Owner-controlled disposable database qualification and actual MySQL
+  read/concurrency acceptance remain **NOT RUN / BLOCKED**.
+- [ ] Lifecycle transition, release overlap, supersession identity, and
+  ownership-transfer decisions remain pending owner approval.
+
+Decision record:
+`docs/architecture/ipm/ipm-019-organization-scoped-mold-revision-read-service.md`.
