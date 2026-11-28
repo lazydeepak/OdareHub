@@ -29,8 +29,8 @@ When activation is eventually authorized:
    rejected;
 5. the derived organization ID is inserted into `part_molds.organization_id`.
 
-The current mold form does not deliver the required explicit selection, so the
-inactive gate prevents this path from changing current behavior.
+IPM-016 now delivers the required explicit selection from both mold forms; the
+inactive gate still prevents this path from changing current behavior.
 
 ## 3. Deletion path
 
@@ -72,8 +72,8 @@ independently verified:
 - the existing runtime `PartEngineeringSchemaService::ensureSchema()` path is
   shown compatible with the migrated schema, or a separately authorized
   replacement is introduced;
-- the mold form and every mutation caller deliver explicit organization
-  context;
+- every mold form and mutation caller deliver explicit organization context
+  through IPM-016;
 - both aliases are covered by authenticated HTTP/runtime acceptance;
 - creation persists only validated context-derived ownership;
 - deletion proves owner-scoped read and mutation behavior;

@@ -692,6 +692,9 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
                       <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                       <input type="hidden" name="product_id" value="<?= $productId ?>">
                       <input type="hidden" name="mold_id" value="<?= (int)($mold['id'] ?? 0) ?>">
+                      <label class="field-label"><?= e((string)$tt('organization.title')) ?> <?= e((string)$tt('common.id')) ?> *
+                        <input class="input" name="organization_id" type="number" min="1" required>
+                      </label>
                       <button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button>
                     </form>
                   </td>
@@ -707,6 +710,10 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
         <form method="post" action="/products/molds/add" class="form-grid u-style-1b0f4999d2">
           <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
           <input type="hidden" name="product_id" value="<?= $productId ?>">
+          <div class="form-field-wide">
+            <label class="field-label"><?= e((string)$tt('organization.title')) ?> <?= e((string)$tt('common.id')) ?> *</label>
+            <input class="input" name="organization_id" type="number" min="1" required>
+          </div>
           <div class="form-field"><label class="field-label">Mold Code</label><input class="input" name="mold_code" required></div>
           <div class="form-field-wide"><label class="field-label">Mold Name</label><input class="input" name="mold_name" required></div>
           <div class="form-field"><label class="field-label">Cavity Count</label><input class="input" type="number" min="1" step="1" name="cavity_count" value="1"></div>

@@ -9191,3 +9191,26 @@ operation occurred.
   016 schema/FK/index/rollback proof, runtime DDL compatibility, explicit
   organization delivery in every mutation caller, and authenticated alias
   acceptance. Revision workflows remain deferred.
+
+# IPM-016 Mold Organization Context Delivery (2026-11-29)
+
+- **Architecture law:** Products reuses the established
+  `ProductOrganizationScope` → Platform membership-context boundary; no
+  mold-specific resolver, session mechanism, ownership framework, or mutation
+  handler was introduced.
+- **Implementation:** Part 360 mold creation and deletion forms now require an
+  explicit `organization_id` context selection. Canonical and compatibility
+  POST aliases deliver it to the existing IPM-015 admission seam.
+- **Security:** The selection is revalidated per request against current
+  authenticated membership evidence. Missing, malformed, stale/revoked,
+  unauthorized, switched, and cross-organization context fails closed.
+  Ownership remains derived only from opaque `OrganizationMembershipContext`;
+  no default, inference, backfill, or stale session context was added.
+- **Preserved:** Manufacturing app access, CSRF, lead/admin assignment,
+  canonical/compatibility routes, Part 360 behavior, runtime DDL, mold
+  relationships, legacy NULL ownership, and inactive revision workflows.
+- **Validation:** IPM-016 context-delivery probe; IPM-010–015 regressions;
+  PHP lint, architecture/module/deletion/readiness checks, and diff hygiene
+  are required for closeout. Database qualification is **NOT RUN**.
+- **Runtime status:** `ProductMoldMutationAdmission::isRuntimeActivationEnabled()`
+  remains literal `false`.

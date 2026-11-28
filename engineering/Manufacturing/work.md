@@ -927,3 +927,27 @@ disabled pending governed database qualification.**
 
 Decision record:
 `docs/architecture/ipm/ipm-015-mold-ownership-admission-implementation.md`.
+
+## 2026-11-29 — IPM-016 Mold Organization Context Delivery
+
+**Status: Implemented; IPM-015 runtime enforcement remains disabled.**
+
+- [x] Reused the existing Products `organization_id` selection convention and
+  `ProductOrganizationScope` → Platform membership-context resolver path.
+- [x] Added required explicit organization selection to Part 360 mold creation
+  and every mold deletion form.
+- [x] Preserved the single canonical/compatibility route closures; deletion
+  forwards the selection once and creation forwards the complete POST payload.
+- [x] Confirmed IPM-015 admission receives the delivered selection when its
+  existing activation gate is eventually enabled.
+- [x] Added database-free IPM-016 coverage for authorized context, switching,
+  missing/malformed, unauthorized, stale, cross-organization, alias, CSRF,
+  assignment, and non-disclosure cases.
+- [x] No session context, inferred Product ownership, default organization,
+  ownership backfill, duplicate resolver, or duplicate mutation handler added.
+- [ ] Keep IPM-015 inactive pending Migration 016 disposable qualification,
+  runtime DDL/schema compatibility, transaction/rollback proof, and
+  authenticated alias acceptance.
+
+Decision record:
+`docs/architecture/ipm/ipm-016-mold-organization-context-delivery.md`.

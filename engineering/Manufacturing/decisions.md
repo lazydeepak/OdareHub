@@ -1083,3 +1083,28 @@ Evidence:
 IPM-015 **36/36**; IPM-014 **40/40**; IPM-013 **47/47**; IPM-010–012 pass;
 no database execution. Next milestone is governed Migration 016 qualification
 and authenticated runtime acceptance, not revision activation.
+
+### 2026-11-29 — IPM-016 Mold Organization Context Delivery
+
+**Decision status: IMPLEMENTED — IPM-015 RUNTIME ACTIVATION REMAINS BLOCKED.**
+
+Use the existing Products context-delivery convention for mold mutations:
+forms submit an explicit `organization_id` selection, the shared route closure
+forwards it, and `ProductMoldMutationAdmission` reuses
+`ProductOrganizationScope` and the Platform membership resolver. The value is
+never treated as ownership proof. Creation derives ownership only from the
+returned opaque `OrganizationMembershipContext`; deletion revalidates current
+membership and exact mold ownership before its eventual owner-scoped delete.
+
+No session or stale context is reused. Organization switching is per-request;
+missing, malformed, revoked/stale, unauthorized, and cross-organization
+selection fails closed. Existing app access, CSRF, lead/admin assignment,
+canonical/compatibility aliases, Part 360, runtime DDL, mold relationships,
+and revision inactivity are preserved.
+
+Evidence:
+`docs/architecture/ipm/ipm-016-mold-organization-context-delivery.md`;
+IPM-016 database-free probe and the IPM-010–015 regression set. Governed
+`OH_IPM` qualification is **NOT RUN**. Next milestone remains owner-authorized
+Migration 016 disposable qualification and authenticated runtime acceptance;
+do not enable IPM-015 or revision workflows before those proofs.
