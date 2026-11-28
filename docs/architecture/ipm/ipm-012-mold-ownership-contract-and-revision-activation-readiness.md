@@ -3,6 +3,12 @@
 **Status:** Contract complete; ownership implementation and revision activation
 remain deferred.
 
+The detailed revision organization-consistency contract is now recorded in
+`ipm-018-mold-revision-organization-consistency.md`. IPM-012 remains the
+historical ownership/readiness foundation; IPM-018 sharpens its operation,
+locking, lifecycle, and ownership-transfer requirements without activating
+revision workflows.
+
 **Baseline:** `ebf02f9cdf047109ad86ee5ae5d1915e92273932`
 
 ## 1. Bounded decision

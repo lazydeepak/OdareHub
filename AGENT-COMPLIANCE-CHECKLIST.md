@@ -9240,3 +9240,29 @@ operation occurred.
 - **Runtime status:** IPM-015 enforcement and all revision workflows remain
   disabled pending governed disposable qualification and authenticated
   concurrency/rollback acceptance.
+
+# IPM-018 Mold Revision Organization Consistency Contract (2026-11-29)
+
+- **Contract:** Future scoped revision operations require
+  `OrganizationMembershipContext.organizationId()`,
+  `part_molds.organization_id`, and
+  `ipm_mold_revisions.organization_id` to be equal.
+- **Authorization:** Reuse `ProductOrganizationScope` and Platform membership
+  evidence; deny missing, malformed, NULL-owned, cross-organization,
+  missing-mold, and inconsistent mold/revision evidence before disclosure.
+- **Transactions:** Future mutations lock the canonical mold before the
+  revision, revalidate equality in one transaction, use exact owner predicates,
+  validate affected rows, and roll back on failure. Release overlap and
+  supersession require additional approved policies.
+- **Schema evidence:** Existing revision FKs, uniqueness, lifecycle enum,
+  release-evidence check, and restrictive deletion were verified. No database
+  constraint currently proves mold/revision organization equality.
+- **Ownership transfer:** No transfer operation or policy was invented.
+  Ownership changes with existing revisions fail closed until owner approval
+  defines an audited atomic transfer or permanent prohibition.
+- **Scope:** Documentation and database-free probe only; no schema, service,
+  route, UI, permission, migration, or runtime activation change.
+- **Validation:** IPM-018 probe plus IPM-010–017, Product/Platform,
+  architecture, module lifecycle, deletion-family, PHP lint, and read-only
+  deployment checks. Database qualification and MySQL concurrency acceptance
+  are **NOT RUN**.

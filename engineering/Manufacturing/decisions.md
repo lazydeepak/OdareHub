@@ -1137,3 +1137,40 @@ IPM-017 database-free probe plus the IPM-010–016 regression set. Governed
 milestone is disposable Migration 016 qualification and authenticated
 concurrency acceptance, followed separately by an approved revision
 consistency contract.
+
+### 2026-11-29 — IPM-018 Mold Revision Organization Consistency Contract
+
+**Decision status: CONTRACT COMPLETE — revision runtime remains inactive.**
+
+The canonical ownership invariant for every future organization-scoped
+revision operation is:
+
+```text
+validated OrganizationMembershipContext.organizationId()
+  == part_molds.organization_id
+  == ipm_mold_revisions.organization_id
+```
+
+Products remains the mold master owner; InjectionMolding owns dependent
+revision history. Future revision mutations must resolve the existing
+Products-to-Platform context, lock the canonical mold before the revision,
+revalidate equality in the same transaction, use exact owner predicates,
+validate affected rows, and treat rollback/commit failure as non-success.
+Lookups deny before disclosure for missing, NULL-owned, cross-organization,
+malformed, or inconsistent rows.
+
+The existing schema supports mandatory revision organization, canonical mold
+and organization FKs, `(mold_id, revision_no)` uniqueness, all four lifecycle
+states, release evidence checks, and restrictive deletion. It does not prove
+mold/revision organization equality, define lifecycle authority/overlap/
+supersession policy, or define ownership transfer. These remain explicit
+pre-activation gaps; default ownership-transfer behavior is deny until an
+owner-approved audited policy exists. No speculative schema, service, route,
+permission, or revision workflow was added.
+
+Evidence:
+`docs/architecture/ipm/ipm-018-mold-revision-organization-consistency.md`;
+IPM-018 database-free probe plus IPM-010–017 regressions. Database
+qualification and actual MySQL concurrency acceptance are **NOT RUN**.
+Next independently actionable milestone is a read-only, context-scoped
+revision lookup/projection contract.

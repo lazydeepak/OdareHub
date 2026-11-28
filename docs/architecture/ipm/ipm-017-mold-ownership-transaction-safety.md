@@ -3,6 +3,10 @@
 **Status:** Source implementation complete; runtime enforcement remains
 disabled pending governed database qualification.
 
+The future revision consistency requirements are defined separately in
+`ipm-018-mold-revision-organization-consistency.md`; this document does not
+authorize revision implementation.
+
 ## Corrected defects
 
 The guarded `ProductsController` mold paths now have source-complete

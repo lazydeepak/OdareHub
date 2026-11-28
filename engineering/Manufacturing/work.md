@@ -978,3 +978,31 @@ revision workflows remain disabled.**
 
 Decision record:
 `docs/architecture/ipm/ipm-017-mold-ownership-transaction-safety.md`.
+
+## 2026-11-29 — IPM-018 Mold Revision Organization Consistency Contract
+
+**Status: Contract complete; revision workflows and mold ownership enforcement
+remain disabled.**
+
+- [x] Inspected the actual revision migration, Products mold ownership seam,
+  IPM-017 transaction boundary, and InjectionMolding lifecycle entry points.
+- [x] Defined the invariant
+  `membership context = part_molds.organization_id =
+  ipm_mold_revisions.organization_id` for future scoped operations.
+- [x] Defined context, permission, owner-lock, revision-lock, affected-row,
+  commit/rollback, lifecycle, and non-disclosure requirements.
+- [x] Covered draft, released, superseded, and archived states; preserved
+  restrictive foreign keys and per-mold revision uniqueness.
+- [x] Defined NULL-owned, missing, cross-organization, mismatched, and
+  ownership-change denial behavior without adding transfer policy.
+- [x] Identified missing database equality constraint, lifecycle transition/
+  overlap policy, supersession identity, and ownership-transfer policy as
+  explicit pre-activation gaps.
+- [x] Added database-free IPM-018 contract verification.
+- [ ] Implement a read-only context-scoped revision lookup/projection only
+  after owner approval; do not add mutation or release workflows yet.
+- [ ] Governed `OH_IPM` migration qualification and actual MySQL concurrency
+  acceptance remain **NOT RUN / BLOCKED**.
+
+Decision record:
+`docs/architecture/ipm/ipm-018-mold-revision-organization-consistency.md`.
