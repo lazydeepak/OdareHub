@@ -108,6 +108,39 @@ Evidence:
 module foundation probe **43/43**. `OH_IPM` database acceptance remains
 pending and no database or infrastructure operation occurred.
 
+### 2026-11-29 — IPM-020 Consolidated database qualification readiness
+
+**Decision status: PREPARED — execution remains owner-authorized and
+environment-dependent.**
+
+Use the existing `OH_IPM` path in
+`scripts/testing/run_business_integrity_regression.sh`; do not create a
+parallel database runner. The new `ipm-consolidated` dispatch invokes one
+InjectionMolding-owned qualification probe after the existing configuration
+identity and live process/socket/datadir authorizers pass.
+
+The qualification sequence intentionally stages Products migrations 001–015
+against a legacy mold shape, creates namespaced legacy rows, then installs and
+replays Migration 016 through the real migration ledger. It then applies the
+revision migration and verifies the source-complete mold admission,
+transaction/lock, and organization-scoped revision-read contracts in one
+fresh disposable database. Fixture operations, including the final revision
+table failure injection, are confined to that runner-owned database and are
+followed by existing full teardown.
+
+No production activation setting is changed. `ProductMoldMutationAdmission`
+remains disabled, InjectionMolding routes remain inactive, and revision
+mutation/lifecycle policy remains unresolved. The qualification probe exits
+before bootstrap with status `2` when exact `OH_IPM_*` evidence is absent or
+contradictory.
+
+Evidence:
+`docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`;
+IPM-020 contract probe **17/17**; disposable authorizer **9/9**;
+configuration/entry-point **69/69**; isolated-source-root **17/17**. Actual
+database execution is **NOT RUN**. No further unqualified persistence work is
+authorized until this dependency is resolved or separately approved.
+
 ### 2026-10-30 — OH-AUTO4-MFG-002 dispatch lifecycle contract resolution
 
 **Decision status: BLOCKED — owner approval is required before implementation.**

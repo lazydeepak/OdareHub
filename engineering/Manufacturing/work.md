@@ -1034,3 +1034,37 @@ revision workflows remain disabled.**
 
 Decision record:
 `docs/architecture/ipm/ipm-019-organization-scoped-mold-revision-read-service.md`.
+
+## 2026-11-29 — IPM-020 Consolidated Database Qualification Readiness
+
+**Status: Qualification preparation complete; actual database acceptance
+remains NOT RUN / BLOCKED pending owner authorization.**
+
+- [x] Audited the existing `OH_IPM` entry-point, configuration, process
+  attestation, isolated-source-root, runner, and cleanup safeguards.
+- [x] Reused `run_business_integrity_regression.sh`; no second database testing
+  framework or provisioning mechanism was created.
+- [x] Added one guarded `ipm-consolidated` dispatch for the consolidated
+  IPM-013–019 qualification sequence.
+- [x] Covered Products Migration 016 fresh/upgrade application, replay
+  idempotency, legacy NULL ownership, indexes, foreign keys, and restrictive
+  deletion.
+- [x] Covered existing mold membership admission, authorized creation/deletion
+  persistence, cross-organization and NULL-owned denial, rollback,
+  affected-row validation, and concurrent canonical-row deletion locking.
+- [x] Covered revision migration compatibility, scoped individual/list reads,
+  inconsistent ownership denial, lifecycle preservation, pagination,
+  restrictive mold deletion, and read failure handling.
+- [x] Verified the qualification path does not toggle runtime activation or
+  access installed database configuration.
+- [x] Added the owner-facing authorization request and exact environment
+  prerequisites.
+- [x] Database-free qualification contract probe: **17/17**; existing
+  authorizer/configuration/entry-point/source-root safeguards remain passing.
+- [ ] Owner-controlled disposable MySQL execution, migration qualification,
+  fixture assertions, cleanup evidence, and concurrency acceptance.
+- [ ] No further unqualified persistence implementation until qualification or
+  a separately authorized independent milestone is available.
+
+Decision record:
+`docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`.

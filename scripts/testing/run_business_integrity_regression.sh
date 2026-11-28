@@ -246,6 +246,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm-product-item-mapping)
         run_disposable_probe "ipm-map" "OH_IPM" "apps/Manufacturing/modules/Products/Tests/probe_product_item_mapping_database.php"
         ;;
+    ipm-consolidated)
+        run_disposable_probe "ipm-consolidated" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm020_consolidated_database_qualification.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;

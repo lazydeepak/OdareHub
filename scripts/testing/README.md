@@ -110,3 +110,19 @@ php scripts/testing/probe_disposable_db_execution_authorizer.php
 Application probes must invoke the authorizer immediately before connecting;
 they must never read the installed application DB configuration or use ServBay
 credentials.
+
+## IPM consolidated qualification
+
+The InjectionMolding IPM-020 preparation reuses the same governed runner:
+
+```sh
+OH_TEST_ONLY=ipm-consolidated bash scripts/testing/run_business_integrity_regression.sh
+```
+
+This dispatch invokes one consolidated IPM-013–019 probe only after the
+existing `OH_IPM` entry-point guard, isolated source-root preparation,
+configuration identity guard, and live disposable process authorizer succeed.
+It is not an authorization to execute. Without independently attested
+`OH_IPM_*` evidence the entry point exits before Composer/application bootstrap
+with status `2`. The IPM-020 readiness record contains the exact owner
+authorization request and remains **NOT RUN / BLOCKED** until approval.

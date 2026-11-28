@@ -9293,3 +9293,31 @@ operation occurred.
   architecture, module lifecycle, deletion-family, PHP lint, diff hygiene,
   and read-only deployment checks. Database qualification and MySQL read/
   concurrency acceptance are **NOT RUN**.
+
+# IPM-020 Consolidated Database Qualification Readiness (2026-11-29)
+
+- **Existing tooling:** Reused `scripts/testing/run_business_integrity_regression.sh`
+  and the existing `OH_IPM` configuration, entry-point, live process/socket/
+  datadir authorizer, isolated source-root, and runner-owned cleanup boundaries.
+- **New preparation:** Added one `ipm-consolidated` dispatch and one
+  InjectionMolding-owned consolidated database probe; no parallel database
+  framework, authorization subsystem, or provisioning mechanism was added.
+- **Coverage:** Products Migration 016 fresh/upgrade/replay and legacy NULL
+  preservation; schema/FK/index/restrictive-delete evidence; membership
+  context; mold admission/create/delete, cross-organization and NULL-owned
+  denial, rollback, affected rows, canonical lock, and concurrent deletion;
+  revision schema/read lookup/listing, inconsistent ownership, lifecycle,
+  pagination, restrictive mold deletion, and database failure handling.
+- **Activation:** No runtime setting is changed. Mold ownership admission
+  remains literal `return false`; revision routes and mutation workflows remain
+  inactive.
+- **Database-free validation:** IPM-020 contract probe **17/17**; disposable
+  authorizer **9/9**; configuration/guarded-entry-point **69/69**; isolated
+  source-root **17/17**; PHP lint and shell syntax pass.
+- **Authorization request:** Exact disposable target, permitted operations,
+  loopback/isolation requirements, runner-owned cleanup, and prohibited
+  installed/production access are recorded in
+  `docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`.
+- **Status:** Actual database provisioning, migration execution, fixture
+  insertion, cleanup, read qualification, and concurrency acceptance are
+  **NOT RUN / BLOCKED** pending explicit owner authorization.
