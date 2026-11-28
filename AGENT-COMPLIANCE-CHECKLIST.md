@@ -9214,3 +9214,29 @@ operation occurred.
   are required for closeout. Database qualification is **NOT RUN**.
 - **Runtime status:** `ProductMoldMutationAdmission::isRuntimeActivationEnabled()`
   remains literal `false`.
+
+# IPM-017 Mold Ownership Transaction Safety (2026-11-29)
+
+- **Architecture law:** Products remains the canonical mold owner; transaction
+  safety is enforced at the existing guarded controller boundary without a
+  duplicate mold service, resolver, master, or Core change.
+- **Corrections:** Active creation now uses same-connection
+  begin/commit/rollback and exactly-one affected-row validation. Active
+  deletion locks the exact mold row with `FOR UPDATE`, revalidates ownership,
+  uses exact owner predicates, validates affected rows, and rolls back on
+  failure.
+- **Ownership:** Creation ownership remains derived only from validated opaque
+  membership context. Deletion cannot pass a stale read/admit/delete window.
+  Missing, unauthorized, revoked, cross-organization, concurrent, and
+  affected-row failure cases remain fail-closed.
+- **Compatibility:** The inactive legacy path is preserved. Migration 016
+  remains the nullable indexed FK authority; runtime schema preparation does
+  not duplicate migration-owned ownership DDL.
+- **Revisions:** Canonical mold/revision identity and restrictive history are
+  verified, but revision services/routes/writes remain absent and inactive.
+- **Validation:** IPM-017 source probe plus IPM-010–016, Product/QR, Platform,
+  module lifecycle, architecture, deletion-family, PHP lint, and read-only
+  deployment checks are required. Database qualification is **NOT RUN**.
+- **Runtime status:** IPM-015 enforcement and all revision workflows remain
+  disabled pending governed disposable qualification and authenticated
+  concurrency/rollback acceptance.

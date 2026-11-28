@@ -951,3 +951,30 @@ Decision record:
 
 Decision record:
 `docs/architecture/ipm/ipm-016-mold-organization-context-delivery.md`.
+
+## 2026-11-29 — IPM-017 Mold Ownership Transaction Safety
+
+**Status: Source implementation complete; IPM-015 runtime enforcement and
+revision workflows remain disabled.**
+
+- [x] Added same-connection transaction/commit/rollback handling to the active
+  mold creation path.
+- [x] Required exactly one affected insert row before reporting guarded
+  creation success; ownership remains derived from opaque membership context.
+- [x] Closed deletion TOCTOU by locking the exact canonical mold row with
+  `FOR UPDATE` before admission and mutation.
+- [x] Preserved exact `id`, `product_id`, and `organization_id` deletion
+  predicates and required exactly one affected delete row.
+- [x] Kept the inactive legacy path unchanged and did not enable runtime
+  ownership enforcement.
+- [x] Verified Migration 016 remains the ownership DDL authority and runtime
+  schema preparation does not duplicate that DDL.
+- [x] Verified canonical mold/revision identity contracts and confirmed no
+  revision mutation service or route is active.
+- [x] Added database-free IPM-017 transaction/concurrency/source-contract
+  coverage.
+- [ ] Governed `OH_IPM` qualification, authenticated concurrent runtime proof,
+  and revision organization-consistency transaction contract remain pending.
+
+Decision record:
+`docs/architecture/ipm/ipm-017-mold-ownership-transaction-safety.md`.

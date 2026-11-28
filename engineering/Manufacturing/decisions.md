@@ -1108,3 +1108,32 @@ IPM-016 database-free probe and the IPM-010–015 regression set. Governed
 `OH_IPM` qualification is **NOT RUN**. Next milestone remains owner-authorized
 Migration 016 disposable qualification and authenticated runtime acceptance;
 do not enable IPM-015 or revision workflows before those proofs.
+
+### 2026-11-29 — IPM-017 Mold Ownership Transaction Safety
+
+**Decision status: IMPLEMENTED — IPM-015 and revision runtime activation remain
+blocked.**
+
+The active-gated mold mutation paths must use same-connection transaction
+boundaries. Creation checks exactly one affected insert row before commit.
+Deletion locks the exact canonical mold row with `FOR UPDATE`, revalidates
+membership/ownership while holding the lock, deletes with exact Product and
+organization predicates, and requires exactly one affected row. Rollback and
+commit failure are non-success paths. The inactive legacy path remains
+unchanged.
+
+Migration 016 remains the sole source authority for nullable mold ownership
+DDL; runtime schema preparation does not duplicate that ownership DDL. The
+canonical mold remains Products-owned. Revision rows retain mandatory mold and
+organization identities and restrictive history, but no revision service,
+route, or mutation is active. Future revision writes require a transaction
+that locks the canonical mold and proves organization equality from validated
+context; that contract is a prerequisite, not an implementation in IPM-017.
+
+Evidence:
+`docs/architecture/ipm/ipm-017-mold-ownership-transaction-safety.md`;
+IPM-017 database-free probe plus the IPM-010–016 regression set. Governed
+`OH_IPM` qualification is **NOT RUN**. Next independently actionable
+milestone is disposable Migration 016 qualification and authenticated
+concurrency acceptance, followed separately by an approved revision
+consistency contract.
