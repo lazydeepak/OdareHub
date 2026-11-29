@@ -26,10 +26,28 @@ From `README.md` long-term roadmap:
 - Advanced analytics and forecasting.
 - Mobile-first dashboards.
 
+## Manufacturing Development Direction — Reconciled IPM-028
+
+The existing Manufacturing roadmap is extended by the canonical IPM-028
+reconciliation record, not by a second roadmap system:
+`docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.
+
+The dependency order is mold revision lifecycle → mold/machine compatibility
+and process configuration → BOM/material requirements and capacity →
+production planning/scheduling → execution/QC/dispatch/reconciliation →
+procurement, staff, inventory, containers, pallets, storage, and logistics
+reservations → OEE, cost, traceability, and end-to-end acceptance.
+
+Existing Products, BOM, Machines, PartMachineMap, MaterialManagement,
+ProductionPlans, ProductionEntries, Assembly, QC, Dispatch, Procurement, and
+SBAIO Staff/scheduling capabilities remain authoritative. Hako/box, pallet,
+space/storage, maintenance, and telemetry are deferred candidates requiring
+owner and boundary decisions; no new app, module, schema, or parallel master
+data is approved by IPM-028.
+
 ## Documentation Backlog
 
 - Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.
 - Add or update active task briefs under `docs/active/` only when a task is truly live.
 - Keep owner workspace docs synchronized with completed implementation evidence.
 - Run the reviewed markdown archive/marking pass defined by `docs/architecture/markdown-freshness-authority-audit.md`: resolve the `AGENT-COMPLIANCE-CHECKLIST.md` naming collision, extract root session logs into a historical archive, and add in-place status headers to confirmed superseded/stale candidates (grep gates/probes for doc references before any change).
-

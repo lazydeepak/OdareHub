@@ -1217,6 +1217,41 @@ acceptance; production activation is READY WITH CONDITIONS.**
 Evidence:
 `docs/architecture/ipm/ipm-027-mold-ownership-enforcement-2026-11-29.md`.
 
+## 2026-11-29 — IPM-028 Mold Revision Lifecycle and Manufacturing Roadmap Reconciliation
+
+**Status: PASS — lifecycle and roadmap definition only; no mutation or
+activation implemented.**
+
+- [x] Retained all five IPM-027 activation prerequisites and the coordinated
+  IPM-026/active-enforcement release requirement.
+- [x] Reconciled the existing `ipm_mold_revisions` schema, scoped read service,
+  canonical Products mold relationship, and IPM-018 constraints.
+- [x] Proposed practical draft/released/superseded/archived transitions,
+  server-assigned numbering, one-current-release behavior, release
+  prerequisites, immutable released snapshots, and exact future production
+  references.
+- [x] Distinguished engineering revisions from routine repair, maintenance,
+  and process-parameter records.
+- [x] Documented current limitations: no replacement link, approval/change
+  evidence, active-release uniqueness, machine-fit child model, production
+  reference, or multi-product mold relationship.
+- [x] Reconciled the owner's Manufacturing direction against the actual
+  Manufacturing, InjectionMolding, Products, Machines, PartMachineMap, BOM,
+  MaterialManagement, planning, execution, QC, Dispatch, Procurement, and
+  SBAIO inventories.
+- [x] Classified follow-up candidates without creating apps, modules, schemas,
+  integrations, or duplicate master data.
+- [ ] Owner decisions remain required for one-versus-multiple released
+  revisions, draft deletion, release authority, effective windows,
+  multi-product/family molds, maintenance ownership, and production-reference
+  semantics.
+- [ ] Runtime enforcement, revision mutation, target-schema qualification,
+  installed database access, deployment, and legacy-data remediation remain
+  unauthorized.
+
+Canonical record:
+`docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-023 Authenticated Controller Acceptance
 
 **Status: PASS for owner-authorized disposable controller acceptance; runtime

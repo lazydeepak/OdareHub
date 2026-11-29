@@ -1401,3 +1401,39 @@ legacy ownership ambiguity are not to be bypassed by rollback or inference.
 
 Evidence:
 `docs/architecture/ipm/ipm-027-mold-ownership-enforcement-2026-11-29.md`.
+
+### 2026-11-29 — IPM-028 mold revision lifecycle and roadmap reconciliation
+
+**Decision status: PROPOSED BUSINESS RULES; OWNER APPROVAL REQUIRED.**
+
+Retain the existing four revision states. The recommended V1 lifecycle is:
+editable `draft`, validated `released`, replacement-only `superseded`, and
+terminal `archived`. Use one current released revision per canonical
+Products-owned mold; release a replacement by locking the mold, validating the
+new snapshot, superseding the prior release, and releasing the new revision in
+one transaction. Allocate positive revision numbers server-side under the
+mold lock and never reuse numbers.
+
+Released engineering snapshots are immutable. Mold geometry, cavity/family
+configuration, clamp/shot requirements, runner, cycle, dimensions, weight, and
+machine compatibility changes require a new revision. Repair, inspection,
+cleaning, preventive maintenance, and routine process parameters are not
+revisions and require a future Maintenance/process-event owner contract.
+Future production orders must pin the exact released `(mold, revision,
+organization)` identity.
+
+The existing schema lacks replacement links, active-release uniqueness,
+approval/change evidence, production references, machine-fit children, and
+multi-product mold relationships. Do not add these speculatively. Owner
+decisions are required on release authority, archive-versus-delete for drafts,
+effective-window scheduling, family/multi-product semantics, maintenance
+ownership, and production-reference timing.
+
+The broader direction remains in the existing Manufacturing roadmap/workspace:
+reuse Products, BOM, Machines, PartMachineMap, MaterialManagement, planning,
+execution, QC, Dispatch, Procurement, and SBAIO Staff/scheduling capabilities.
+Do not create parallel Inventory, HR, warehouse, packaging, logistics, or
+telemetry systems without an owner and evidence-based boundary decision.
+
+Evidence:
+`docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.

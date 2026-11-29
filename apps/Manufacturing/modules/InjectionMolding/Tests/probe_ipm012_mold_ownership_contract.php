@@ -63,7 +63,11 @@ $check(str_contains($productsController, 'public static function createMold(arra
 $check(str_contains($productsController, 'public static function deleteMold(int $moldId, int $productId, mixed $requestedOrganizationId = null): void'), 'ordinary mold deletion handler exists');
 $check(str_contains($productsController, 'self::assertCanEditLeadSections(Auth::user(), $productId'), 'ordinary mold mutations use existing lead/admin assignment check');
 $check(str_contains($productsController, 'INSERT INTO part_molds'), 'creation currently writes the mold master directly');
-$check(str_contains($productsController, 'DELETE FROM part_molds WHERE id=? LIMIT 1'), 'deletion currently lacks owner-scoped predicate');
+$check(
+    str_contains($productsController, 'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1')
+        && !str_contains($productsController, 'DELETE FROM part_molds WHERE id=? LIMIT 1'),
+    'deletion now requires product and organization ownership predicates with no unscoped fallback'
+);
 $check(str_contains($part360, 'PartMoldScopedReadService::listForProduct'), 'Part 360 reads molds through the Products-owned scoped projection');
 $check(str_contains($part360, 'mold_visibility'), 'Part 360 carries explicit mold visibility state');
 $check(str_contains($schemaService, 'CREATE TABLE IF NOT EXISTS part_molds'), 'schema utility still owns runtime mold DDL');

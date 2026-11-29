@@ -9471,3 +9471,29 @@ operation occurred.
   production deployment, and installed database qualification remain
   outstanding and unauthorized.
 - **Record:** `docs/architecture/ipm/ipm-027-mold-ownership-enforcement-2026-11-29.md`.
+
+## Session Summary (2026-11-29) — IPM-028 Mold Revision Lifecycle and Manufacturing Roadmap Reconciliation
+
+- **Verdict:** **PASS for lifecycle definition and roadmap reconciliation.**
+- Preserved all five IPM-027 activation prerequisites and the coordinated
+  IPM-026/active-enforcement release requirement. Runtime enforcement remains
+  literal `false`; revision mutation remains inactive.
+- Inspected the existing `ipm_mold_revisions` schema, Products canonical mold
+  relationship, scoped read service, ownership contract, and IPM-018 limits.
+- Proposed draft/released/superseded/archived transitions, one current
+  released revision per mold, locked server numbering, release prerequisites,
+  immutable released snapshots, archive-first abandonment, and exact future
+  production revision references.
+- Identified schema limitations without implementing speculative changes:
+  replacement links, active-release uniqueness, approval/change evidence,
+  production references, machine-fit children, and multi-product mold
+  relationships.
+- Reconciled the owner direction against actual Manufacturing modules and
+  adjacent Procurement/SBAIO capabilities. Existing authoritative domains are
+  reused; Hako/box, pallet, storage/space, maintenance, and telemetry remain
+  deferred candidates.
+- No runtime, schema, migration, database, activation, route, app/module,
+  integration, or legacy-data change occurred.
+- Architecture/documentation diff checks and second-pass ownership review are
+  required before commit.
+- **Record:** `docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.
