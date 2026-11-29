@@ -1,5 +1,37 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-29) — IPM-033 Injection Molding Process Configuration
+
+- **Verdict:** **PASS for the bounded revision-owned configuration and
+  deterministic-calculation slice.**
+- Added additive migration
+  `apps/Manufacturing/modules/InjectionMolding/migrations/003_revision_process_configuration.sql`
+  with six nullable engineering fields on `ipm_mold_revisions`.
+- Reused the existing draft/release/superseded/archived lifecycle; draft
+  validation, scoped reads, release validation, immutable historical snapshots,
+  organization membership, app access, CSRF, transactions, audit, and disabled
+  runtime mutation remain intact.
+- Added pure `MoldProcessConfigurationCalculator` for theoretical parts/hour,
+  duration output, required cycles, and explicit gross material allowance.
+  It does not read Machines, PartMachineMap, BOM, planning, execution, or
+  safety data and does not imply compatibility, availability, yield, or
+  authorization.
+- Added localized EN/JA/NE form/workspace presentation and registered the
+  database-free regression probe in the governed runner.
+- Database-free IPM-033 probe: **17/17**. IPM-020 disposable qualification
+  passed fresh/replay migration checks and **41/41** assertions. IPM-029
+  acceptance: **45/45**. IPM-030 acceptance: **73/73**.
+- PHP lint, locale parity **121/121/121**, `git diff --check`, architecture
+  gates, deletion-family gates **28/28**, and deployment readiness passed.
+- Browser acceptance remains environment-bound. IPM-024 qualification,
+  commit-failure injection, operational machine compatibility confirmation,
+  and IPM-027 activation prerequisites remain outstanding.
+- No installed/production database, production deployment, activation,
+  merge-to-main, or Core modification occurred.
+- Evidence:
+  `docs/architecture/ipm/ipm-033-process-configuration-foundation-2026-11-29.md`.
+- Commit pushed to `origin/ipm`: `820e314`.
+
 ## Session Summary (2026-11-29) — IPM-032 Mold and Machine Compatibility Foundation
 
 - **Verdict:** PASS — bounded read-only compatibility foundation implemented;

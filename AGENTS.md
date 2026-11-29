@@ -1,5 +1,26 @@
 # AGENTS.md
 
+## Session Summary (2026-11-29) — IPM-033 Injection Molding Process Configuration
+
+Implemented and qualified the bounded IPM-033 revision-owned process
+configuration foundation. Added six nullable engineering fields to the
+existing `ipm_mold_revisions` lifecycle, strict draft-only validation and
+scoped projections, localized workspace/form presentation, and a pure
+theoretical calculation service. Material/BOM identity, machine-specific
+settings, scheduling, allocation, execution, quality, safety, and runtime
+activation remain deferred.
+
+Database-free process probe passed **17/17**; governed disposable IPM-020
+qualification passed fresh/replay migration checks and **41/41** assertions;
+IPM-029 passed **45/45** and IPM-030 passed **73/73**. Architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, locale parity, and
+diff hygiene passed. Browser acceptance remains environment-bound; IPM-024,
+commit-failure injection, operational compatibility, and IPM-027 activation
+prerequisites remain outstanding. No installed database, production,
+deployment, activation, merge-to-main, or Core operation occurred.
+
+Commit `820e314` was pushed to `origin/ipm`.
+
 ## Session Summary (2026-11-29) — IPM-031 Revision Workspace and Navigation
 
 Implemented the bounded InjectionMolding read workspace on the existing
