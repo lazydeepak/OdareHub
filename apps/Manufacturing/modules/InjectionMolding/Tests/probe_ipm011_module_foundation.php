@@ -60,8 +60,8 @@ $updateOrder = [
 ];
 $check($updateOrder[0] !== false && $updateOrder[1] !== false && $updateOrder[2] !== false && $updateOrder[0] < $updateOrder[1] && $updateOrder[1] < $updateOrder[2], 'update runs migrations, hook, then schema readiness');
 $check(str_contains($pluginManager, '$db->rollback();'), 'lifecycle failure propagation rolls back the transaction');
-$check(!str_contains((string)file_get_contents($module . '/routes.php'), '->post('), 'foundation has no mutation routes');
-$check(!str_contains((string)file_get_contents($module . '/routes.php'), '->get('), 'foundation has no runtime routes');
+$check(str_contains((string)file_get_contents($module . '/routes.php'), 'revisions/new'), 'draft revision routes are declared in the module');
+$check(str_contains((string)file_get_contents($module . '/routes.php'), 'Auth::requireCsrf'), 'draft revision routes retain CSRF admission');
 $check(str_contains($migration, 'CREATE TABLE IF NOT EXISTS ipm_mold_revisions'), 'revision migration creates the canonical table');
 $check(str_contains($migration, 'revision_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT'), 'revision identity uses the new IPM key convention');
 $check(str_contains($migration, 'mold_id INT NOT NULL'), 'revision references legacy mold key type');
@@ -77,8 +77,8 @@ $check(!preg_match('/^\s*(?:UPDATE|INSERT|DELETE|DROP)\b/im', $migration), 'migr
 $check(!str_contains($migration, 'CREATE TABLE IF NOT EXISTS part_molds'), 'module does not duplicate the mold master');
 $check(str_contains($moldMigration, 'id INT AUTO_INCREMENT PRIMARY KEY'), 'canonical part_molds key is INT');
 $check(!str_contains($moldMigration, 'organization_id'), 'canonical mold has no authoritative organization column yet');
-$check(!is_file($module . '/Controllers/InjectionMoldingController.php'), 'no unauthorized runtime mutation controller exists');
-$check(!is_file($module . '/Services/MoldRevisionService.php'), 'no unauthorized revision mutation service exists');
+$check(is_file($module . '/Controllers/MoldRevisionController.php'), 'draft revision controller is module-owned');
+$check(is_file($module . '/Services/MoldRevisionMutationService.php'), 'draft revision mutation service is module-owned');
 $check(!str_contains($migration, 'Part360Service'), 'migration does not wire Part 360');
 $check(!str_contains($migration, 'manufacturing_bom'), 'migration does not change BOM identity');
 

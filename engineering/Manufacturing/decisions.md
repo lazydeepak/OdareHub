@@ -1316,6 +1316,33 @@ qualification and actual MySQL concurrency acceptance are **NOT RUN**.
 Next independently actionable milestone is a read-only, context-scoped
 revision lookup/projection contract.
 
+### 2026-11-29 — IPM-029 Mold Revision Draft Mutation
+
+**Decision status: PASS for owner-authorized disposable draft mutation
+acceptance; committed runtime activation remains disabled.**
+
+InjectionMolding owns draft revision create/edit workflow while Products
+remains canonical mold owner. The mutation service must receive an opaque,
+validated `OrganizationMembershipContext`, lock and admit the canonical mold
+through Products ownership, and derive revision organization and actor identity
+from trusted context rather than client payload.
+
+Creation allocates `MAX(revision_no) + 1` while the canonical mold is locked;
+the schema uniqueness constraint remains a second boundary. Editing locks the
+mold and revision and accepts only `draft` rows. Both paths use explicit
+transaction rollback, affected-row checks, scoped read-after-write
+verification, and audit-before-commit. POST routes require Manufacturing app
+access, `manufacturing.manage`, and CSRF.
+
+This decision authorizes only the owner-controlled disposable proof of the
+bounded draft workflow. It does not authorize committed activation, release,
+supersession, archival, deletion, effective-window policy,
+family/multi-product semantics, maintenance ownership, production references,
+Part 360 integration, or production database access.
+
+Evidence: `docs/architecture/ipm/ipm-029-mold-revision-draft-mutation-2026-11-29.md`;
+IPM-029 contract **18/18** and disposable acceptance **45/45**.
+
 ### 2026-11-29 — IPM-019 Organization-Scoped Mold Revision Read Service
 
 **Decision status: SOURCE IMPLEMENTATION COMPLETE — internal read only;

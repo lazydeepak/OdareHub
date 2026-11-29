@@ -168,6 +168,34 @@ SQL;
         ];
     }
 
+    /**
+     * Return only canonical mold identities owned by the validated context.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function listMoldOptions(
+        ?OrganizationMembershipContext $context,
+        int $limit = 200
+    ): array {
+        if (!self::usableContext($context)) {
+            return [];
+        }
+        $limit = max(1, min(500, $limit));
+        try {
+            return DB::fetchAll(
+                'SELECT id, product_id, organization_id, mold_code, mold_name,
+                        cavity_count, status
+                 FROM part_molds
+                 WHERE organization_id=?
+                 ORDER BY mold_code ASC, id ASC
+                 LIMIT ' . $limit,
+                [$context->organizationId()]
+            );
+        } catch (\Throwable $e) {
+            throw new MoldRevisionReadException('Mold listing unavailable.', 0, $e);
+        }
+    }
+
     private static function validIdentity(int $value): bool
     {
         return $value > 0;

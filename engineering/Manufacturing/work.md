@@ -1276,3 +1276,33 @@ ownership enforcement remains disabled.**
   PluginManager lifecycle acceptance.
 
 Evidence: `docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
+
+## 2026-11-29 — IPM-029 Mold Revision Draft Mutation
+
+**Status: PASS for owner-authorized disposable draft mutation acceptance;
+committed runtime activation remains disabled.**
+
+- [x] Added the InjectionMolding-owned `MoldRevisionMutationService` and
+  bounded exception boundary for draft create/edit only.
+- [x] Preserved Products as canonical mold owner and reused validated
+  membership context, mold ownership admission, locked sequential numbering,
+  transaction/rollback, affected-row, scoped read-after-write, and audit
+  contracts.
+- [x] Added localized list/create/edit views and module-owned controller/routes.
+  Mutation POST routes require Manufacturing app access,
+  `manufacturing.manage`, and CSRF.
+- [x] Updated module metadata and existing IPM contract probes.
+- [x] Database-free evidence: IPM-011 **43/43**, IPM-012 **38/38**,
+  IPM-018 **22/22**, IPM-019 **20/20**, IPM-020 **30/30**, IPM-029 contract
+  **18/18**.
+- [x] Governed disposable authenticated acceptance: IPM-029 **45/45**,
+  including create/edit, CSRF, audit, released-row denial,
+  cross-organization denial, rollback preservation, and concurrent numbering
+  `1, 2`; cleanup passed and installed service was preserved.
+- [x] PHP lint, JSON validation, shell syntax, architecture gates, and diff
+  hygiene passed.
+- [ ] Release, supersession, archival, deletion, production references,
+  Part 360 integration, target-schema qualification, and committed activation
+  remain deferred and unauthorized.
+
+Evidence: `docs/architecture/ipm/ipm-029-mold-revision-draft-mutation-2026-11-29.md`.

@@ -97,7 +97,10 @@ $check(str_contains($revisionMigration, 'organization_id INT NOT NULL'), 'revisi
 $check(str_contains($revisionMigration, 'FOREIGN KEY (mold_id) REFERENCES part_molds(id)'), 'revision references canonical mold master');
 $check(str_contains($revisionMigration, 'ON DELETE RESTRICT ON UPDATE CASCADE'), 'revision deletion is restrictive');
 $check(str_contains($revisionMigration, 'UNIQUE KEY uq_ipm_mold_revision (mold_id, revision_no)'), 'revision identity is unique per canonical mold');
-$check(!str_contains($ipmRoutes, '->post(') && !str_contains($ipmRoutes, '->get('), 'InjectionMolding has no runtime mutation or read route');
+$check(str_contains($ipmRoutes, 'MoldRevisionController::create($_POST)')
+    && str_contains($ipmRoutes, 'MoldRevisionController::update($_POST)')
+    && str_contains($ipmRoutes, "Auth::requireCsrf((string)(\$_POST['csrf'] ?? ''))"),
+    'InjectionMolding draft routes use module controller and CSRF admission');
 $check($root === dirname(__DIR__, 5), 'probe uses the established nested-module repository-root convention');
 
 echo "IPM-012 mold ownership contract probe: {$passed}/" . ($passed + $failed) . " assertions passed\n";

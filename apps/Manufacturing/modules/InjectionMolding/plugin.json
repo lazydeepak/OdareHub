@@ -17,14 +17,21 @@
     "owner_app": "manufacturing",
     "module_key": "InjectionMolding",
     "module_type": "business_entity",
-    "target_maturity_level": "L1",
+    "target_maturity_level": "L2",
     "migrations_path": "migrations",
     "required_tables": [
         "ipm_mold_revisions"
     ],
     "declared_capabilities": [
+        "routes",
+        "views",
+        "forms",
         "schema",
         "migrations",
+        "controllers",
+        "services",
+        "permissions",
+        "localization",
         "lifecycle_hooks"
     ],
     "lifecycle_contract": {

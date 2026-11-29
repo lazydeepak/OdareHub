@@ -95,7 +95,7 @@ $check(
 );
 $check(
     str_contains($service, 'MoldRevisionReadException')
-        && substr_count($service, 'catch (\\Throwable $e)') === 2
+        && substr_count($service, 'catch (\\Throwable $e)') >= 3
         && !str_contains($service, '$e->getMessage()'),
     'database failures are distinguished without exposing database details'
 );

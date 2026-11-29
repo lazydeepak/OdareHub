@@ -23,6 +23,33 @@ final class ProductMoldMutationAdmission
         return false;
     }
 
+    public static function canEditMold(?array $user, int $productId): bool
+    {
+        if ($productId <= 0 || !$user) {
+            return false;
+        }
+
+        $authorityRole = strtolower(trim((string)($user['authority_role'] ?? '')));
+        $role = strtolower(trim((string)($user['role'] ?? '')));
+        if (in_array($authorityRole, ['platform_admin', 'app_admin'], true)
+            || in_array($role, ['admin', 'platform_admin', 'app_admin', 'accountadmin'], true)) {
+            return true;
+        }
+
+        $userId = (int)($user['id'] ?? 0);
+        if ($userId <= 0) {
+            return false;
+        }
+
+        $assigned = \App\Core\DB::fetchOne(
+            'SELECT user_id FROM user_operational_scopes
+             WHERE part_id=? AND is_active=1
+             ORDER BY id DESC LIMIT 1',
+            [$productId]
+        );
+        return (int)($assigned['user_id'] ?? 0) === $userId;
+    }
+
     /**
      * Resolve creation ownership from an explicit membership selection.
      *

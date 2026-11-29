@@ -1169,30 +1169,7 @@ final class ProductsController
 
     private static function canEditLeadSections(?array $user, int $productId): bool
     {
-        if ($productId <= 0 || !$user) {
-            return false;
-        }
-
-        if (self::canManageLifecycle($user)) {
-            return true;
-        }
-
-        $userId = (int)($user['id'] ?? 0);
-        if ($userId <= 0) {
-            return false;
-        }
-
-        $assigned = DB::fetchOne(
-            "SELECT user_id
-             FROM user_operational_scopes
-             WHERE part_id = ?
-               AND is_active = 1
-             ORDER BY id DESC
-             LIMIT 1",
-            [$productId]
-        );
-
-        return (int)($assigned['user_id'] ?? 0) === $userId;
+        return ProductMoldMutationAdmission::canEditMold($user, $productId);
     }
 
     private static function assertCanEditLeadSections(?array $user, int $productId, string $message): void

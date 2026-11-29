@@ -100,16 +100,16 @@ $check(
     'existing mold mutation transaction contract is available for reuse'
 );
 $check(
-    !str_contains($revisionRoutes, '->get(')
-        && !str_contains($revisionRoutes, '->post(')
-        && !str_contains($revisionRoutes, '->put(')
-        && !str_contains($revisionRoutes, '->delete('),
-    'InjectionMolding exposes no revision runtime routes'
+    str_contains($revisionRoutes, 'MoldRevisionController::create($_POST)')
+        && str_contains($revisionRoutes, 'MoldRevisionController::update($_POST)')
+        && str_contains($revisionRoutes, "Auth::requireCsrf((string)(\$_POST['csrf'] ?? ''))"),
+    'InjectionMolding exposes only the authorized draft routes'
 );
 $check(
-    str_contains($revisionProbe, 'no unauthorized revision mutation service exists')
-        && !is_file($ipm . '/Services/MoldRevisionService.php'),
-    'no revision mutation service is active'
+    str_contains($revisionProbe, 'draft revision mutation service is module-owned')
+        && is_file($ipm . '/Services/MoldRevisionMutationService.php')
+        && str_contains((string)file_get_contents($ipm . '/Services/MoldRevisionMutationService.php'), 'ProductMoldMutationAdmission::isRuntimeActivationEnabled'),
+    'draft mutation service is module-owned and activation-gated'
 );
 $check(
     !preg_match('/INSERT\s+INTO\s+ipm_mold_revisions|UPDATE\s+ipm_mold_revisions|DELETE\s+FROM\s+ipm_mold_revisions/i', $controller),

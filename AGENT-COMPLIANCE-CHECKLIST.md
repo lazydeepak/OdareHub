@@ -1,5 +1,26 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-29) — IPM-029 Mold Revision Draft Mutation
+
+- **Verdict:** PASS for owner-authorized disposable draft mutation acceptance;
+  committed runtime activation remains disabled by the literal gate.
+- Added InjectionMolding-owned draft create/edit workflow using validated
+  membership context, Products canonical mold ownership, locked sequential
+  numbering, transactions, rollback, affected-row checks, scoped
+  read-after-write verification, and audit-before-commit.
+- Added localized module controller/routes/views and required app access,
+  `manufacturing.manage`, and CSRF on mutation POST routes.
+- Database-free evidence: IPM-011 **43/43**, IPM-012 **38/38**, IPM-018
+  **22/22**, IPM-019 **20/20**, IPM-020 **30/30**, IPM-029 contract **18/18**.
+- Governed disposable authenticated acceptance: **45/45**; cleanup passed and
+  installed service was preserved. Covered create/edit, CSRF, audit,
+  released-row denial, cross-organization denial, rollback preservation, and
+  concurrent numbering `1, 2`.
+- PHP lint, JSON validation, shell syntax, architecture gates, and diff
+  hygiene passed. No installed/production database, deployment, activation,
+  release, supersession, archival, deletion, or Part 360 operation occurred.
+- Evidence: `docs/architecture/ipm/ipm-029-mold-revision-draft-mutation-2026-11-29.md`.
+
 ## Session Summary (2026-11-29) — IPM-025 Scoped Part 360 Mold Projection
 
 - **Verdict:** PASS for an inactive internal organization-scoped projection;

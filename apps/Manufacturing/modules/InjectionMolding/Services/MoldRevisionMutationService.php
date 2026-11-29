@@ -1,0 +1,524 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugins\InjectionMolding\Services;
+
+use App\Core\AuditLogService;
+use App\Core\DB;
+use Apps\Platform\Services\OrganizationMembershipContext;
+use Plugins\Products\Services\ProductMoldMutationAdmission;
+use Plugins\Products\Services\ProductMoldOwnership;
+use Plugins\InjectionMolding\Services\MoldRevisionReadService;
+
+require_once __DIR__ . '/MoldRevisionMutationException.php';
+require_once __DIR__ . '/MoldRevisionReadService.php';
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldOwnership.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php';
+
+/**
+ * InjectionMolding-owned draft mutation seam.
+ *
+ * Release, supersession, archival, deletion, and production references are
+ * deliberately outside this service. Every mutation is gated by the existing
+ * Products ownership activation boundary.
+ */
+final class MoldRevisionMutationService
+{
+    /** @var array<int,string> */
+    private const EDITABLE_FIELDS = [
+        'cavity_count',
+        'is_family_mold',
+        'tool_weight_kg',
+        'mold_width_mm',
+        'mold_height_mm',
+        'mold_thickness_mm',
+        'min_clamp_ton_required',
+        'min_shot_g_required',
+        'runner_type',
+        'cycle_time_sec',
+        'preferred_machine_group',
+        'preferred_machine_type',
+        'spec_notes',
+        'effective_from',
+        'effective_to',
+    ];
+
+    public static function isRuntimeMutationEnabled(): bool
+    {
+        return ProductMoldMutationAdmission::isRuntimeActivationEnabled();
+    }
+
+    /**
+     * @param array<string,mixed> $input
+     * @return array{revision_id:int,mold_id:int,revision_no:int,status:string}
+     */
+    public static function createDraft(
+        int $moldId,
+        array $input,
+        OrganizationMembershipContext $context,
+        ?array $actor
+    ): array {
+        self::assertActivation();
+        $fields = self::normalizeEditableFields($input);
+        $conn = null;
+        $transactionOpen = false;
+        $revisionId = 0;
+        $nextNo = 0;
+
+        try {
+            $conn = DB::conn();
+            AuditLogService::ensureSchema();
+            self::begin($conn, $transactionOpen);
+            $mold = self::lockMold($moldId, $context);
+            self::assertCanEdit($mold, $actor);
+
+            $nextNo = self::nextRevisionNumber($moldId);
+            DB::query(
+                'INSERT INTO ipm_mold_revisions
+                 (mold_id, organization_id, revision_no, status, cavity_count,
+                  is_family_mold, tool_weight_kg, mold_width_mm, mold_height_mm,
+                  mold_thickness_mm, min_clamp_ton_required, min_shot_g_required,
+                  runner_type, cycle_time_sec, preferred_machine_group,
+                  preferred_machine_type, spec_notes, effective_from, effective_to,
+                  created_by_user_id)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                [
+                    $moldId,
+                    $context->organizationId(),
+                    $nextNo,
+                    'draft',
+                    $fields['cavity_count'],
+                    $fields['is_family_mold'],
+                    $fields['tool_weight_kg'],
+                    $fields['mold_width_mm'],
+                    $fields['mold_height_mm'],
+                    $fields['mold_thickness_mm'],
+                    $fields['min_clamp_ton_required'],
+                    $fields['min_shot_g_required'],
+                    $fields['runner_type'],
+                    $fields['cycle_time_sec'],
+                    $fields['preferred_machine_group'],
+                    $fields['preferred_machine_type'],
+                    $fields['spec_notes'],
+                    $fields['effective_from'],
+                    $fields['effective_to'],
+                    $context->userId(),
+                ]
+            );
+            $revisionId = (int)DB::conn()->insert_id;
+            self::assertAffectedRows(1, 'Revision insert did not affect exactly one row.');
+            if ($revisionId <= 0) {
+                throw new MoldRevisionMutationException('Revision identity was not returned.');
+            }
+            $verified = MoldRevisionReadService::findByRevisionId($revisionId, $moldId, $context);
+            if (!is_array($verified) || (int)($verified['revision_no'] ?? 0) !== $nextNo
+                || (string)($verified['status'] ?? '') !== 'draft') {
+                throw new MoldRevisionMutationException('Created revision could not be verified.');
+            }
+            self::audit(
+                $revisionId,
+                AuditLogService::ACTION_CREATED,
+                $actor,
+                null,
+                $fields + ['status' => 'draft', 'revision_no' => $nextNo]
+            );
+            self::commit($conn, $transactionOpen);
+        } catch (\Throwable $e) {
+            self::rollback($conn, $transactionOpen);
+            if ($e instanceof MoldRevisionMutationException) {
+                throw $e;
+            }
+            throw new MoldRevisionMutationException('Draft revision creation failed.', 0, $e);
+        }
+
+        return [
+            'revision_id' => $revisionId,
+            'mold_id' => $moldId,
+            'revision_no' => $nextNo,
+            'status' => 'draft',
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $input
+     * @return array{revision_id:int,mold_id:int,revision_no:int,status:string,no_change:bool}
+     */
+    public static function updateDraft(
+        int $revisionId,
+        int $moldId,
+        array $input,
+        OrganizationMembershipContext $context,
+        ?array $actor
+    ): array {
+        self::assertActivation();
+        $fields = self::normalizeEditableFields($input);
+        $conn = null;
+        $transactionOpen = false;
+        $before = null;
+
+        try {
+            $conn = DB::conn();
+            AuditLogService::ensureSchema();
+            self::begin($conn, $transactionOpen);
+            $mold = self::lockMold($moldId, $context);
+            self::assertCanEdit($mold, $actor);
+            $before = self::lockDraft($revisionId, $moldId, $context);
+            if ((string)$before['status'] !== 'draft') {
+                throw new MoldRevisionMutationException('Only draft revisions can be edited.');
+            }
+
+            $changed = self::changedEditableFields($before, $fields);
+            if ($changed) {
+                DB::query(
+                    'UPDATE ipm_mold_revisions
+                     SET cavity_count=?, is_family_mold=?, tool_weight_kg=?,
+                         mold_width_mm=?, mold_height_mm=?, mold_thickness_mm=?,
+                         min_clamp_ton_required=?, min_shot_g_required=?,
+                         runner_type=?, cycle_time_sec=?, preferred_machine_group=?,
+                         preferred_machine_type=?, spec_notes=?, effective_from=?,
+                         effective_to=?, updated_at=CURRENT_TIMESTAMP
+                     WHERE revision_id=? AND mold_id=? AND organization_id=?
+                       AND status=? LIMIT 1',
+                    [
+                        $fields['cavity_count'],
+                        $fields['is_family_mold'],
+                        $fields['tool_weight_kg'],
+                        $fields['mold_width_mm'],
+                        $fields['mold_height_mm'],
+                        $fields['mold_thickness_mm'],
+                        $fields['min_clamp_ton_required'],
+                        $fields['min_shot_g_required'],
+                        $fields['runner_type'],
+                        $fields['cycle_time_sec'],
+                        $fields['preferred_machine_group'],
+                        $fields['preferred_machine_type'],
+                        $fields['spec_notes'],
+                        $fields['effective_from'],
+                        $fields['effective_to'],
+                        $revisionId,
+                        $moldId,
+                        $context->organizationId(),
+                        'draft',
+                    ]
+                );
+                self::assertAffectedRows(1, 'Draft revision update did not affect exactly one row.');
+            }
+            $verified = MoldRevisionReadService::findByRevisionId($revisionId, $moldId, $context);
+            if (!is_array($verified) || (int)($verified['revision_no'] ?? 0) !== (int)$before['revision_no']
+                || (string)($verified['status'] ?? '') !== 'draft') {
+                throw new MoldRevisionMutationException('Updated revision could not be verified.');
+            }
+            self::audit(
+                $revisionId,
+                AuditLogService::ACTION_UPDATED,
+                $actor,
+                $before,
+                $fields + ['status' => 'draft']
+            );
+            self::commit($conn, $transactionOpen);
+        } catch (\Throwable $e) {
+            self::rollback($conn, $transactionOpen);
+            if ($e instanceof MoldRevisionMutationException) {
+                throw $e;
+            }
+            throw new MoldRevisionMutationException('Draft revision update failed.', 0, $e);
+        }
+
+        return [
+            'revision_id' => $revisionId,
+            'mold_id' => $moldId,
+            'revision_no' => (int)$before['revision_no'],
+            'status' => 'draft',
+            'no_change' => !$changed,
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $input
+     * @return array<string,mixed>
+     */
+    public static function normalizeEditableFields(array $input): array
+    {
+        foreach ([
+            'revision_id', 'revision_no', 'mold_id', 'organization_id', 'status',
+            'created_by_user_id', 'released_by_user_id', 'released_at',
+        ] as $identityField) {
+            if (array_key_exists($identityField, $input)) {
+                throw new MoldRevisionMutationException('Revision identity and lifecycle fields are not editable.');
+            }
+        }
+
+        $unknown = array_diff(array_keys($input), self::EDITABLE_FIELDS);
+        if ($unknown !== []) {
+            throw new MoldRevisionMutationException('Unsupported revision field.');
+        }
+
+        $fields = [
+            'cavity_count' => self::nullableInteger($input['cavity_count'] ?? null, 'cavity_count', 1, 100000),
+            'is_family_mold' => self::nullableBoolean($input['is_family_mold'] ?? null, 'is_family_mold'),
+            'tool_weight_kg' => self::nullableDecimal($input['tool_weight_kg'] ?? null, 'tool_weight_kg', 0),
+            'mold_width_mm' => self::nullableDecimal($input['mold_width_mm'] ?? null, 'mold_width_mm', 0),
+            'mold_height_mm' => self::nullableDecimal($input['mold_height_mm'] ?? null, 'mold_height_mm', 0),
+            'mold_thickness_mm' => self::nullableDecimal($input['mold_thickness_mm'] ?? null, 'mold_thickness_mm', 0),
+            'min_clamp_ton_required' => self::nullableDecimal($input['min_clamp_ton_required'] ?? null, 'min_clamp_ton_required', 0),
+            'min_shot_g_required' => self::nullableDecimal($input['min_shot_g_required'] ?? null, 'min_shot_g_required', 0),
+            'runner_type' => self::nullableString($input['runner_type'] ?? null, 'runner_type', 80),
+            'cycle_time_sec' => self::nullableDecimal($input['cycle_time_sec'] ?? null, 'cycle_time_sec', 0),
+            'preferred_machine_group' => self::nullableString($input['preferred_machine_group'] ?? null, 'preferred_machine_group', 50),
+            'preferred_machine_type' => self::nullableString($input['preferred_machine_type'] ?? null, 'preferred_machine_type', 80),
+            'spec_notes' => self::nullableString($input['spec_notes'] ?? null, 'spec_notes', 65535),
+            'effective_from' => self::nullableDate($input['effective_from'] ?? null, 'effective_from'),
+            'effective_to' => self::nullableDate($input['effective_to'] ?? null, 'effective_to'),
+        ];
+
+        if ($fields['effective_from'] !== null && $fields['effective_to'] !== null
+            && $fields['effective_from'] > $fields['effective_to']) {
+            throw new MoldRevisionMutationException('Effective dates are invalid.');
+        }
+        return $fields;
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private static function lockMold(int $moldId, OrganizationMembershipContext $context): array
+    {
+        if ($moldId <= 0 || $context->organizationId() <= 0 || $context->userId() <= 0) {
+            throw new MoldRevisionMutationException('Mold ownership context is unavailable.');
+        }
+        $mold = DB::fetchOne(
+            'SELECT id, product_id, organization_id
+             FROM part_molds
+             WHERE id=? LIMIT 1 FOR UPDATE',
+            [$moldId]
+        );
+        if (!is_array($mold)) {
+            throw new MoldRevisionMutationException('Mold ownership context is unavailable.');
+        }
+        $admission = ProductMoldOwnership::admit($mold, $context);
+        if (($admission['allowed'] ?? false) !== true) {
+            throw new MoldRevisionMutationException('Mold ownership context is unavailable.');
+        }
+        return $mold;
+    }
+
+    /** @return array<string,mixed> */
+    private static function lockDraft(
+        int $revisionId,
+        int $moldId,
+        OrganizationMembershipContext $context
+    ): array {
+        if ($revisionId <= 0) {
+            throw new MoldRevisionMutationException('Invalid revision identity.');
+        }
+        $row = DB::fetchOne(
+            'SELECT revision_id, mold_id, organization_id, revision_no, status,
+                    cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
+                    mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
+                    min_shot_g_required, runner_type, cycle_time_sec,
+                    preferred_machine_group, preferred_machine_type, spec_notes,
+                    effective_from, effective_to
+             FROM ipm_mold_revisions
+             WHERE revision_id=? AND mold_id=? AND organization_id=?
+             LIMIT 1 FOR UPDATE',
+            [$revisionId, $moldId, $context->organizationId()]
+        );
+        if (!is_array($row)) {
+            throw new MoldRevisionMutationException('Mold revision is unavailable.');
+        }
+        return $row;
+    }
+
+    private static function nextRevisionNumber(int $moldId): int
+    {
+        $row = DB::fetchOne(
+            'SELECT COALESCE(MAX(revision_no), 0) AS max_revision_no
+             FROM ipm_mold_revisions WHERE mold_id=?',
+            [$moldId]
+        );
+        $max = is_array($row) ? (int)($row['max_revision_no'] ?? 0) : 0;
+        if ($max < 0 || $max >= 2147483647) {
+            throw new MoldRevisionMutationException('Revision number capacity is exhausted.');
+        }
+        return $max + 1;
+    }
+
+    /** @param array<string,mixed> $mold */
+    private static function assertCanEdit(array $mold, ?array $actor): void
+    {
+        if (!ProductMoldMutationAdmission::canEditMold($actor, (int)($mold['product_id'] ?? 0))) {
+            throw new MoldRevisionMutationException('Revision editing is not authorized.');
+        }
+    }
+
+    private static function assertActivation(): void
+    {
+        if (!self::isRuntimeMutationEnabled()) {
+            throw new MoldRevisionMutationException('Revision mutation is unavailable.');
+        }
+    }
+
+    private static function begin(\mysqli $conn, bool &$open): void
+    {
+        if (!$conn->begin_transaction()) {
+            throw new MoldRevisionMutationException('Revision transaction could not start.');
+        }
+        $open = true;
+    }
+
+    private static function commit(\mysqli $conn, bool &$open): void
+    {
+        if (!$conn->commit()) {
+            throw new MoldRevisionMutationException('Revision transaction could not commit.');
+        }
+        $open = false;
+    }
+
+    private static function rollback(?\mysqli $conn, bool &$open): void
+    {
+        if (!$open || !$conn instanceof \mysqli) {
+            return;
+        }
+        try {
+            $conn->rollback();
+        } catch (\Throwable) {
+            // Preserve the original mutation failure.
+        }
+        $open = false;
+    }
+
+    private static function assertAffectedRows(int $expected, string $message): void
+    {
+        $row = DB::fetchOne('SELECT ROW_COUNT() AS affected_rows');
+        if (!is_array($row) || (int)($row['affected_rows'] ?? 0) !== $expected) {
+            throw new MoldRevisionMutationException($message);
+        }
+    }
+
+    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    private static function changedEditableFields(array $before, array $after): bool
+    {
+        foreach (self::EDITABLE_FIELDS as $field) {
+            if ((string)($before[$field] ?? '') !== (string)($after[$field] ?? '')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @param array<string,mixed>|null $before @param array<string,mixed> $after */
+    private static function audit(
+        int $revisionId,
+        string $action,
+        ?array $actor,
+        ?array $before,
+        array $after
+    ): void {
+        $result = AuditLogService::logEvent(
+                'ipm_mold_revision',
+                $revisionId,
+                AuditLogService::EVENT_LIFECYCLE,
+                $action,
+                $actor,
+                [
+                    'app' => 'manufacturing',
+                    'module' => 'injection_molding',
+                    'old_state' => (string)($before['status'] ?? ''),
+                    'new_state' => (string)($after['status'] ?? 'draft'),
+                    'note' => $action === AuditLogService::ACTION_CREATED
+                        ? 'Mold revision draft created.'
+                        : 'Mold revision draft updated.',
+                    'diff' => AuditLogService::diffImportantFields(
+                        $before ?? [],
+                        $after,
+                        self::EDITABLE_FIELDS
+                    ),
+                ]
+            );
+        if (($result['ok'] ?? false) !== true || (int)($result['id'] ?? 0) <= 0) {
+            throw new MoldRevisionMutationException('Revision audit could not be recorded.');
+        }
+    }
+
+    private static function nullableInteger(mixed $value, string $field, int $min, int $max): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_int($value)) {
+            $number = $value;
+        } elseif (is_string($value) && preg_match('/^[0-9]+$/', $value) === 1) {
+            $number = filter_var($value, FILTER_VALIDATE_INT);
+            if ($number === false) {
+                throw new MoldRevisionMutationException("Invalid {$field}.");
+            }
+        } else {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        if ($number < $min || $number > $max) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        return (int)$number;
+    }
+
+    private static function nullableBoolean(mixed $value, string $field): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if ($value === '0' || $value === 0) {
+            return 0;
+        }
+        if ($value === '1' || $value === 1) {
+            return 1;
+        }
+        throw new MoldRevisionMutationException("Invalid {$field}.");
+    }
+
+    private static function nullableDecimal(mixed $value, string $field, float $minimum): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        $raw = trim((string)$value);
+        if (preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $raw) !== 1
+            || (float)$raw < $minimum
+            || strlen((string)strtok($raw, '.')) > 10) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        return $raw;
+    }
+
+    private static function nullableString(mixed $value, string $field, int $max): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value)) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        $value = trim($value);
+        if ($value === '' || strlen($value) > $max) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        return $value;
+    }
+
+    private static function nullableDate(mixed $value, string $field): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value)
+            || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1
+            || !\DateTimeImmutable::createFromFormat('!Y-m-d', $value)
+            || \DateTimeImmutable::createFromFormat('!Y-m-d', $value)->format('Y-m-d') !== $value) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        return $value;
+    }
+}
