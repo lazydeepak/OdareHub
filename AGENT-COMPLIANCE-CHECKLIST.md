@@ -1,5 +1,34 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-29) — IPM-032 Mold and Machine Compatibility Foundation
+
+- **Verdict:** PASS — bounded read-only compatibility foundation implemented;
+  shared machine-catalog authorization and planning/allocation remain deferred.
+- Added the pure
+  `MoldMachineCompatibilityAssessmentService`. It accepts explicit revision
+  and machine snapshots only, never reads global Machines or PartMachineMap
+  tables, reports represented contradictions as `confirmed_incompatible`, and
+  remains `unresolved` for missing or unsupported engineering evidence.
+- Extended the IPM-031 workspace with revision engineering requirements,
+  explicit `Unassessed` state, canonical Machines and PartMachineMap links, and
+  localized EN/JA/NE labels. No new table, schema, route, allocation,
+  scheduling, execution, safety-certification, or mutation behavior was added.
+- IPM-032 compatibility probe: **15/15**; IPM-031 workspace contract:
+  **20/20**; locale parity, PHP lint, and `git diff --check`: PASS.
+- Governed disposable acceptance passed IPM-029 **45/45**, IPM-030 **73/73**,
+  IPM-025 mold projection **14/14**, and IPM-024 lifecycle **38/38**, with
+  cleanup and installed-service preservation.
+- Machine scope/filters/production authorization probes passed **27/27**,
+  **24/24**, and **39/39**. Architecture gates, deletion-family gates
+  **28/28**, and deployment readiness passed.
+- Browser acceptance remains environment-bound. Existing stale Products probes
+  that still assert pre-IPM-029/030 “no revision mutation service” behavior
+  remain carried-forward failures; no historical probe was rewritten.
+- IPM-024 qualification and commit-failure injection remain outstanding.
+- Evidence:
+  `docs/architecture/ipm/ipm-032-mold-machine-compatibility-foundation-2026-11-29.md`.
+- Commit pushed to `origin/ipm`: `97cc8e6`.
+
 ## Session Summary (2026-11-29) — IPM-030A Draft Archival Schema Qualification
 
 - **Verdict:** PASS — IPM-030 lifecycle qualification is complete.
