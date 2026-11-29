@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Plugins\InjectionMolding\Services;
 
 use App\Core\AuditLogService;
+use App\Core\AclPolicy;
 use App\Core\DB;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\Products\Services\ProductMoldMutationAdmission;
@@ -15,13 +16,15 @@ require_once __DIR__ . '/MoldRevisionReadService.php';
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldOwnership.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php';
+require_once APP_ROOT . '/app/Core/AclPolicy.php';
 
 /**
- * InjectionMolding-owned draft mutation seam.
+ * InjectionMolding-owned revision lifecycle mutation seam.
  *
- * Release, supersession, archival, deletion, and production references are
- * deliberately outside this service. Every mutation is gated by the existing
- * Products ownership activation boundary.
+ * Release, supersession, and archival are bounded to the approved four-state
+ * lifecycle. Hard deletion and production references remain outside this
+ * service. Every mutation is gated by the existing Products ownership
+ * activation boundary.
  */
 final class MoldRevisionMutationService
 {
@@ -235,6 +238,180 @@ final class MoldRevisionMutationService
     }
 
     /**
+     * Atomically release one draft and supersede the existing current release.
+     *
+     * @return array{revision_id:int,mold_id:int,revision_no:int,status:string,superseded_revision_id:int|null}
+     */
+    public static function releaseDraft(
+        int $revisionId,
+        int $moldId,
+        OrganizationMembershipContext $context,
+        ?array $actor
+    ): array {
+        self::assertActivation();
+        $conn = null;
+        $transactionOpen = false;
+        $supersededId = null;
+        $selected = null;
+
+        try {
+            $conn = DB::conn();
+            AuditLogService::ensureSchema();
+            self::begin($conn, $transactionOpen);
+            $mold = self::lockMold($moldId, $context);
+            self::assertCanRelease($mold, $actor);
+            $rows = self::lockAllRevisions($moldId, $context);
+            $selected = self::findLockedRevision($rows, $revisionId);
+            if (!$selected || (string)$selected['status'] !== 'draft') {
+                throw new MoldRevisionMutationException('Only draft revisions can be released.');
+            }
+            self::validateReleaseSnapshot($selected);
+
+            $current = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => (string)$row['status'] === 'released'
+            ));
+            if (count($current) > 1) {
+                throw new MoldRevisionMutationException('Mold revision lifecycle is inconsistent.');
+            }
+            if ($current !== []) {
+                $superseded = $current[0];
+                $supersededId = (int)$superseded['revision_id'];
+                self::transition(
+                    $supersededId,
+                    $moldId,
+                    $context,
+                    'released',
+                    'superseded',
+                    null
+                );
+                self::audit(
+                    $supersededId,
+                    'superseded',
+                    $actor,
+                    $superseded,
+                    $superseded + ['status' => 'superseded']
+                );
+            }
+
+            DB::query(
+                'UPDATE ipm_mold_revisions
+                 SET status=?, released_at=CURRENT_TIMESTAMP, released_by_user_id=?,
+                     updated_at=CURRENT_TIMESTAMP
+                 WHERE revision_id=? AND mold_id=? AND organization_id=? AND status=?
+                 LIMIT 1',
+                [
+                    'released',
+                    $context->userId(),
+                    $revisionId,
+                    $moldId,
+                    $context->organizationId(),
+                    'draft',
+                ]
+            );
+            self::assertAffectedRows(1, 'Draft release did not affect exactly one row.');
+
+            $verified = self::findLockedRevision(
+                self::lockAllRevisions($moldId, $context),
+                $revisionId
+            );
+            $released = array_values(array_filter(
+                self::lockAllRevisions($moldId, $context),
+                static fn (array $row): bool => (string)$row['status'] === 'released'
+            ));
+            if (!$verified || (string)$verified['status'] !== 'released'
+                || (int)($verified['released_by_user_id'] ?? 0) !== $context->userId()
+                || count($released) !== 1
+                || (int)$released[0]['revision_id'] !== $revisionId) {
+                throw new MoldRevisionMutationException('Released revision could not be verified.');
+            }
+            self::audit(
+                $revisionId,
+                'released',
+                $actor,
+                $selected,
+                $verified
+            );
+            self::commit($conn, $transactionOpen);
+        } catch (\Throwable $e) {
+            self::rollback($conn, $transactionOpen);
+            if ($e instanceof MoldRevisionMutationException) {
+                throw $e;
+            }
+            throw new MoldRevisionMutationException('Revision release failed.', 0, $e);
+        }
+
+        return [
+            'revision_id' => $revisionId,
+            'mold_id' => $moldId,
+            'revision_no' => (int)$selected['revision_no'],
+            'status' => 'released',
+            'superseded_revision_id' => $supersededId,
+        ];
+    }
+
+    /**
+     * Archive an abandoned draft or a superseded revision.
+     *
+     * @return array{revision_id:int,mold_id:int,revision_no:int,status:string}
+     */
+    public static function archiveRevision(
+        int $revisionId,
+        int $moldId,
+        OrganizationMembershipContext $context,
+        ?array $actor
+    ): array {
+        self::assertActivation();
+        $conn = null;
+        $transactionOpen = false;
+
+        try {
+            $conn = DB::conn();
+            AuditLogService::ensureSchema();
+            self::begin($conn, $transactionOpen);
+            $mold = self::lockMold($moldId, $context);
+            self::assertCanRelease($mold, $actor);
+            $row = self::lockRevision($revisionId, $moldId, $context);
+            $status = (string)$row['status'];
+            if ($status === 'draft') {
+                throw new MoldRevisionMutationException(
+                    'module.injection_molding.archived_draft_requires_schema_qualification'
+                );
+            }
+            if (!in_array($status, ['draft', 'superseded'], true)) {
+                throw new MoldRevisionMutationException('Only abandoned drafts or superseded revisions can be archived.');
+            }
+            self::transition($revisionId, $moldId, $context, $status, 'archived', null);
+            $verified = self::lockRevision($revisionId, $moldId, $context);
+            if ((string)($verified['status'] ?? '') !== 'archived'
+                || (int)($verified['revision_no'] ?? 0) !== (int)$row['revision_no']) {
+                throw new MoldRevisionMutationException('Archived revision could not be verified.');
+            }
+            self::audit(
+                $revisionId,
+                'archived',
+                $actor,
+                $row,
+                $verified
+            );
+            self::commit($conn, $transactionOpen);
+        } catch (\Throwable $e) {
+            self::rollback($conn, $transactionOpen);
+            if ($e instanceof MoldRevisionMutationException) {
+                throw $e;
+            }
+            throw new MoldRevisionMutationException('Revision archival failed.', 0, $e);
+        }
+
+        return [
+            'revision_id' => $revisionId,
+            'mold_id' => $moldId,
+            'revision_no' => (int)$row['revision_no'],
+            'status' => 'archived',
+        ];
+    }
+
+    /**
      * @param array<string,mixed> $input
      * @return array<string,mixed>
      */
@@ -330,6 +507,116 @@ final class MoldRevisionMutationService
         return $row;
     }
 
+    /** @return array<int,array<string,mixed>> */
+    private static function lockAllRevisions(
+        int $moldId,
+        OrganizationMembershipContext $context
+    ): array {
+        return DB::fetchAll(
+            'SELECT revision_id, mold_id, organization_id, revision_no, status,
+                    cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
+                    mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
+                    min_shot_g_required, runner_type, cycle_time_sec,
+                    preferred_machine_group, preferred_machine_type, spec_notes,
+                    effective_from, effective_to, released_at, released_by_user_id,
+                    created_by_user_id
+             FROM ipm_mold_revisions
+             WHERE mold_id=? AND organization_id=?
+             ORDER BY revision_no ASC, revision_id ASC
+             FOR UPDATE',
+            [$moldId, $context->organizationId()]
+        );
+    }
+
+    /** @param array<int,array<string,mixed>> $rows @return array<string,mixed>|null */
+    private static function findLockedRevision(array $rows, int $revisionId): ?array
+    {
+        foreach ($rows as $row) {
+            if ((int)($row['revision_id'] ?? 0) === $revisionId) {
+                return $row;
+            }
+        }
+        return null;
+    }
+
+    /** @return array<string,mixed> */
+    private static function lockRevision(
+        int $revisionId,
+        int $moldId,
+        OrganizationMembershipContext $context
+    ): array {
+        $row = DB::fetchOne(
+            'SELECT revision_id, mold_id, organization_id, revision_no, status,
+                    cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
+                    mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
+                    min_shot_g_required, runner_type, cycle_time_sec,
+                    preferred_machine_group, preferred_machine_type, spec_notes,
+                    effective_from, effective_to, released_at,
+                    released_by_user_id, created_by_user_id
+             FROM ipm_mold_revisions
+             WHERE revision_id=? AND mold_id=? AND organization_id=?
+             LIMIT 1 FOR UPDATE',
+            [$revisionId, $moldId, $context->organizationId()]
+        );
+        if (!is_array($row)) {
+            throw new MoldRevisionMutationException('Mold revision is unavailable.');
+        }
+        return $row;
+    }
+
+    /** @param array<string,mixed> $row */
+    private static function validateReleaseSnapshot(array $row): void
+    {
+        if ((int)($row['revision_no'] ?? 0) <= 0) {
+            throw new MoldRevisionMutationException('Mold revision is inconsistent.');
+        }
+        self::normalizeEditableFields(array_intersect_key(
+            $row,
+            array_flip(self::EDITABLE_FIELDS)
+        ));
+    }
+
+    private static function transition(
+        int $revisionId,
+        int $moldId,
+        OrganizationMembershipContext $context,
+        string $from,
+        string $to,
+        ?int $releasedBy
+    ): void {
+        $set = 'status=?, updated_at=CURRENT_TIMESTAMP';
+        $params = [$to];
+        if ($to === 'released') {
+            $set .= ', released_at=CURRENT_TIMESTAMP, released_by_user_id=?';
+            $params[] = $releasedBy ?? $context->userId();
+        }
+        $params = array_merge($params, [
+            $revisionId,
+            $moldId,
+            $context->organizationId(),
+            $from,
+        ]);
+        DB::query(
+            'UPDATE ipm_mold_revisions SET ' . $set . '
+             WHERE revision_id=? AND mold_id=? AND organization_id=? AND status=?
+             LIMIT 1',
+            $params
+        );
+        self::assertAffectedRows(1, 'Revision lifecycle transition did not affect exactly one row.');
+    }
+
+    /** @param array<string,mixed> $mold */
+    private static function assertCanRelease(array $mold, ?array $actor): void
+    {
+        self::assertCanEdit($mold, $actor);
+        $authorityRole = strtolower(trim((string)($actor['authority_role'] ?? '')));
+        $role = strtolower(trim((string)($actor['role'] ?? '')));
+        if (in_array($authorityRole, ['app_user', 'tv_display'], true)
+            || in_array($role, ['production', 'user', 'operator', 'worker'], true)) {
+            throw new MoldRevisionMutationException('Revision release is not authorized.');
+        }
+    }
+
     private static function nextRevisionNumber(int $moldId): int
     {
         $row = DB::fetchOne(
@@ -347,7 +634,10 @@ final class MoldRevisionMutationService
     /** @param array<string,mixed> $mold */
     private static function assertCanEdit(array $mold, ?array $actor): void
     {
-        if (!ProductMoldMutationAdmission::canEditMold($actor, (int)($mold['product_id'] ?? 0))) {
+        if (!is_array($actor)
+            || !AclPolicy::can('manufacturing.manage', $actor)
+            || !ProductMoldMutationAdmission::canEditMold($actor, (int)($mold['product_id'] ?? 0))
+        ) {
             throw new MoldRevisionMutationException('Revision editing is not authorized.');
         }
     }
@@ -426,9 +716,14 @@ final class MoldRevisionMutationService
                     'module' => 'injection_molding',
                     'old_state' => (string)($before['status'] ?? ''),
                     'new_state' => (string)($after['status'] ?? 'draft'),
-                    'note' => $action === AuditLogService::ACTION_CREATED
-                        ? 'Mold revision draft created.'
-                        : 'Mold revision draft updated.',
+                    'note' => match ($action) {
+                        AuditLogService::ACTION_CREATED => 'Mold revision draft created.',
+                        AuditLogService::ACTION_UPDATED => 'Mold revision draft updated.',
+                        'released' => 'Mold revision released.',
+                        'superseded' => 'Mold revision superseded.',
+                        'archived' => 'Mold revision archived.',
+                        default => 'Mold revision lifecycle changed.',
+                    },
                     'diff' => AuditLogService::diffImportantFields(
                         $before ?? [],
                         $after,

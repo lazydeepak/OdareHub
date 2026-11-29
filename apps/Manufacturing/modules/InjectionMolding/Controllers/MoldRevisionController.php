@@ -34,7 +34,7 @@ final class MoldRevisionController
             'molds' => $molds,
             'mold_id' => $moldId,
             'page' => $page,
-            'mutation_enabled' => MoldRevisionMutationService::isRuntimeMutationEnabled(),
+            'mutation_enabled' => self::mutationAvailable(),
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
         ]);
@@ -52,7 +52,7 @@ final class MoldRevisionController
             'molds' => $molds,
             'row' => self::pullOld(),
             'edit' => false,
-            'mutation_enabled' => MoldRevisionMutationService::isRuntimeMutationEnabled(),
+            'mutation_enabled' => self::mutationAvailable(),
             'error' => self::pullFlash('err'),
         ]);
     }
@@ -78,7 +78,7 @@ final class MoldRevisionController
             'molds' => [$row],
             'row' => $row,
             'edit' => true,
-            'mutation_enabled' => MoldRevisionMutationService::isRuntimeMutationEnabled(),
+            'mutation_enabled' => self::mutationAvailable(),
             'error' => self::pullFlash('err'),
         ]);
     }
@@ -136,6 +136,50 @@ final class MoldRevisionController
         exit;
     }
 
+    public static function release(array $input): void
+    {
+        $revisionId = self::positiveId($input['revision_id'] ?? null) ?? 0;
+        $moldId = self::positiveId($input['mold_id'] ?? null) ?? 0;
+        $redirect = '/apps/manufacturing/injection-molding/revisions?organization_id='
+            . (int)($input['organization_id'] ?? 0) . '&mold_id=' . $moldId;
+        try {
+            $context = self::requireContext($input['organization_id'] ?? null);
+            MoldRevisionMutationService::releaseDraft(
+                $revisionId,
+                $moldId,
+                $context,
+                Auth::user()
+            );
+            self::flash('ok', 'module.injection_molding.released');
+        } catch (\Throwable $e) {
+            self::flash('err', self::message($e));
+        }
+        header('Location: ' . $redirect);
+        exit;
+    }
+
+    public static function archive(array $input): void
+    {
+        $revisionId = self::positiveId($input['revision_id'] ?? null) ?? 0;
+        $moldId = self::positiveId($input['mold_id'] ?? null) ?? 0;
+        $redirect = '/apps/manufacturing/injection-molding/revisions?organization_id='
+            . (int)($input['organization_id'] ?? 0) . '&mold_id=' . $moldId;
+        try {
+            $context = self::requireContext($input['organization_id'] ?? null);
+            MoldRevisionMutationService::archiveRevision(
+                $revisionId,
+                $moldId,
+                $context,
+                Auth::user()
+            );
+            self::flash('ok', 'module.injection_molding.archived');
+        } catch (\Throwable $e) {
+            self::flash('err', self::message($e));
+        }
+        header('Location: ' . $redirect);
+        exit;
+    }
+
     private static function resolveContext(mixed $selection): ?OrganizationMembershipContext
     {
         $resolved = ProductOrganizationScope::resolve($selection);
@@ -152,6 +196,13 @@ final class MoldRevisionController
             throw new MoldRevisionMutationException('module.injection_molding.organization_required');
         }
         return $context;
+    }
+
+    private static function mutationAvailable(): bool
+    {
+        return MoldRevisionMutationService::isRuntimeMutationEnabled()
+            && function_exists('can')
+            && can('manufacturing.manage');
     }
 
     /** @return array<string,mixed> */

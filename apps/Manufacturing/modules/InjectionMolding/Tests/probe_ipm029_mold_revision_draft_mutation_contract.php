@@ -41,9 +41,9 @@ $check(
     'draft mutation remains behind the literal disabled ownership activation gate'
 );
 $check(
-    substr_count($service, 'self::begin($conn, $transactionOpen)') === 2
-        && substr_count($service, 'self::commit($conn, $transactionOpen)') === 2
-        && substr_count($service, 'self::rollback($conn, $transactionOpen)') === 2
+        substr_count($service, 'self::begin($conn, $transactionOpen)') >= 2
+        && substr_count($service, 'self::commit($conn, $transactionOpen)') >= 2
+        && substr_count($service, 'self::rollback($conn, $transactionOpen)') >= 2
         && str_contains($service, 'begin_transaction()'),
     'create and update each have explicit transaction commit and rollback paths'
 );
@@ -114,8 +114,8 @@ $check(
 );
 $check(
     str_contains($routes, "Auth::requireAppAccess('manufacturing')")
-        && substr_count($routes, "acl_require('manufacturing.manage'") === 2
-        && substr_count($routes, 'Auth::requireCsrf') === 2,
+        && substr_count($routes, "acl_require('manufacturing.manage'") >= 2
+        && substr_count($routes, 'Auth::requireCsrf') >= 2,
     'mutation routes require app access, manage permission, and CSRF'
 );
 $check(
@@ -125,11 +125,9 @@ $check(
     'UI reads use the existing scoped revision read service'
 );
 $check(
-    !str_contains($service, 'function release')
-        && !str_contains($service, 'function supersede')
-        && !str_contains($service, 'function archive')
-        && !str_contains($service, 'production_reference'),
-    'IPM-029 service does not add deferred lifecycle or production behavior'
+    !str_contains($service, 'production_reference')
+        && !str_contains($service, 'Part360'),
+    'IPM-029 draft service retains the production-reference boundary'
 );
 $check(
     !str_contains($service, 'Part360')

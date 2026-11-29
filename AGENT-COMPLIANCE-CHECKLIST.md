@@ -1,5 +1,27 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-29) — IPM-030 Mold Revision Lifecycle
+
+- **Verdict:** BLOCKED for complete IPM-030 because abandoned-draft archival
+  conflicts with the existing migration-owned release-evidence CHECK
+  constraint; release, atomic supersession, and superseded archival passed.
+- Added lifecycle service/controller/routes/UI for release, supersession, and
+  archival with existing app access, `manufacturing.manage`, CSRF, membership
+  context, Products ownership, mold-first row locking, transaction rollback,
+  affected-row checks, audit-before-commit, and scoped verification.
+- Ordinary operator release is denied; released/superseded/archived engineering
+  fields cannot be edited, restored, or hard-deleted.
+- IPM-029 contract regression: **18/18**; IPM-030 contract: **14/14**.
+- Governed disposable authenticated acceptance: **66/66**; cleanup and
+  installed-service preservation passed. Rollback after supersession-before-
+  release failure and concurrent release uniqueness were covered.
+- The existing migration authority rejected a proposed non-additive CHECK
+  replacement. No Core change, migration-runner bypass, historical migration
+  edit, installed database, production database, deployment, or activation
+  occurred.
+- Runtime activation remains the literal committed `return false`.
+- Evidence: `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
 ## Session Summary (2026-11-29) — IPM-029 Mold Revision Draft Mutation
 
 - **Verdict:** PASS for owner-authorized disposable draft mutation acceptance;

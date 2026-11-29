@@ -1,5 +1,32 @@
 # Manufacturing — Decisions
 
+### 2026-11-29 — IPM-030 revision lifecycle implementation boundary
+
+**Decision status: PARTIAL IMPLEMENTATION QUALIFIED; ABANDONED-DRAFT ARCHIVAL
+BLOCKED BY EXISTING SCHEMA CONTRACT.**
+
+InjectionMolding owns release, supersession, and archival workflow while
+Products remains canonical mold owner. Lifecycle transactions lock the mold
+first, validate the membership organization against both ownership identities,
+recheck `manufacturing.manage`, require audit before commit, and fail closed on
+affected-row, read-after-write, rollback, or lifecycle-consistency failure.
+Ordinary operators cannot independently release engineering revisions.
+
+The existing migration-owned check constraint requires `released_at` for
+archived rows. Because an abandoned draft has no release event, setting
+`released_at` or `released_by_user_id` would corrupt lifecycle history. The
+service therefore denies abandoned-draft archival with an explicit bounded
+schema-qualification reason. No non-additive migration, Core change, migration
+runner bypass, historical migration edit, or installed database operation was
+authorized by this slice.
+
+Superseded archival is qualified; current released, released, superseded
+restoration, archived restoration, hard deletion, and production integration
+remain denied.
+
+Evidence:
+`docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
 ### 2026-11-23 — IPM-008 central Product read boundary
 
 **Decision status: Bounded foundation implemented; broader activation deferred.**

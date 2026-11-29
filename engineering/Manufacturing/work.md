@@ -1,5 +1,36 @@
 # Manufacturing — Work
 
+## 2026-11-29 — IPM-030 Mold Revision Release and Archival
+
+**Status: BLOCKED — release, atomic supersession, and superseded archival
+qualified; abandoned-draft archival requires schema qualification.**
+
+- [x] Added release and atomic supersession through the existing
+  membership/ownership/permission/CSRF seams.
+- [x] Locked the canonical mold before revision rows, rejected inconsistent
+  multiple-current-release state, preserved historical revisions, and required
+  audit-before-commit with rollback and affected-row checks.
+- [x] Added superseded-revision archival and fail-closed current-release,
+  released-row, superseded-row, archived-row, restoration, and hard-delete
+  boundaries.
+- [x] Added lifecycle routes, localized confirmation actions, current-release
+  labeling, and historical-state presentation. Committed activation remains
+  disabled, so mutation actions are not presented in inactive runtime UI.
+- [x] IPM-030 contract probe: **14/14**.
+- [x] Governed disposable authenticated acceptance: **66/66**; cleanup and
+  installed-service preservation passed.
+- [x] Rollback after supersession-before-release failure was verified through a
+  disposable trigger failure; concurrent release operations left one current
+  release.
+- [ ] Abandoned-draft archival is blocked by the existing migration-owned
+  `chk_ipm_revision_release_evidence` constraint. Setting release columns would
+  fabricate release evidence; changing the constraint requires a separately
+  authorized migration-governance decision.
+- [ ] Commit-failure injection and target-schema qualification remain
+  unclaimed; no installed or production database was accessed.
+
+Evidence: `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
 ## 2026-11-23 — IPM-008 central Product read boundary
 
 **Status: Bounded foundation implemented; QR adoption verified; broader read

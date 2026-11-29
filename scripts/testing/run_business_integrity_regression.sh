@@ -255,6 +255,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm029-controller-acceptance)
         run_disposable_probe "ipm029-controller-acceptance" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm029_controller_acceptance.php"
         ;;
+    ipm030-controller-acceptance)
+        run_disposable_probe "ipm030-controller-acceptance" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm030_controller_acceptance.php"
+        ;;
     ipm-plugin-lifecycle)
         run_disposable_probe "ipm-plugin-lifecycle" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm024_plugin_manager_lifecycle.php"
         ;;

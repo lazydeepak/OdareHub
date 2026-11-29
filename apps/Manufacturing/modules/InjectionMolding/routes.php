@@ -48,3 +48,21 @@ $router->post('/apps/manufacturing/injection-molding/revisions/edit', function (
     MoldRevisionController::update($_POST);
     return null;
 });
+
+$router->post('/apps/manufacturing/injection-molding/revisions/release', function () {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    acl_require('manufacturing.manage', '/apps/manufacturing/injection-molding/revisions/release');
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    MoldRevisionController::release($_POST);
+    return null;
+});
+
+$router->post('/apps/manufacturing/injection-molding/revisions/archive', function () {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    acl_require('manufacturing.manage', '/apps/manufacturing/injection-molding/revisions/archive');
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    MoldRevisionController::archive($_POST);
+    return null;
+});

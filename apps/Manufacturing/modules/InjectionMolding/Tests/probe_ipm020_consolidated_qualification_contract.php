@@ -76,6 +76,11 @@ $check(
     'existing runner exposes one guarded IPM-029 draft mutation acceptance dispatch'
 );
 $check(
+    str_contains($runner, 'ipm030-controller-acceptance')
+        && str_contains($runner, 'probe_ipm030_controller_acceptance.php'),
+    'existing runner exposes one guarded IPM-030 lifecycle acceptance dispatch'
+);
+$check(
     str_contains($runner, 'ipm-plugin-lifecycle')
         && str_contains($runner, 'probe_ipm024_plugin_manager_lifecycle.php'),
     'existing runner exposes one guarded IPM-024 PluginManager lifecycle dispatch'
@@ -87,6 +92,10 @@ $check(
 $check(
     str_contains($sourceRunner, 'probe_ipm029_controller_acceptance.php'),
     'isolated source-root manifest includes the IPM-029 controller acceptance entry point'
+);
+$check(
+    str_contains($sourceRunner, 'probe_ipm030_controller_acceptance.php'),
+    'isolated source-root manifest includes the IPM-030 controller acceptance entry point'
 );
 $check(
     str_contains($sourceRunner, 'probe_ipm024_plugin_manager_lifecycle.php'),
