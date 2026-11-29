@@ -1,5 +1,36 @@
 # Manufacturing — Decisions
 
+### 2026-11-29 — IPM-033 minimum process configuration boundary
+
+**Decision status: ACCEPTED FOR THIS BOUNDED SLICE; qualification complete.**
+
+InjectionMolding remains the owner of the revision-linked process
+configuration because its existing `ipm_mold_revisions` row already carries
+the immutable engineering identity and the draft/released/superseded/archived
+lifecycle. IPM-033 will add only production-engineering values needed for
+deterministic theoretical calculations: effective productive cavities, setup
+duration, mold changeover duration, expected process-loss allowance, individual
+part weight, and runner/sprue weight. Existing revision `cycle_time_sec` and
+`cavity_count` remain authoritative and are reused.
+
+No second process-configuration table or approval lifecycle is introduced.
+Machine-specific temperatures, pressures, speeds, cooling/holding settings,
+material identity/drying/preparation, BOM consumption, operational yield,
+availability, capacity allocation, scheduling, execution, quality records, and
+safety limits remain outside this slice. Existing global Machines and
+PartMachineMap data cannot be treated as organization-scoped revision
+configuration or compatibility confirmation.
+
+Released and historical revisions remain immutable because the existing
+mutation service accepts edits only for `draft` rows and release validation
+will validate the new fields. Missing values remain missing; no engineering
+defaults or safe operating limits are invented. Calculations expose theory
+only and never imply guaranteed good output, machine availability, production
+authorization, or executable instructions.
+
+Evidence:
+`docs/architecture/ipm/ipm-033-process-configuration-foundation-2026-11-29.md`.
+
 ### 2026-11-29 — IPM-032 compatibility foundation boundary
 
 **Decision status: ACCEPTED READ-ONLY FOUNDATION; shared machine-catalog

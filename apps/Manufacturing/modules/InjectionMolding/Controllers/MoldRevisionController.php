@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\View;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\InjectionMolding\Services\MoldMachineCompatibilityAssessmentService;
+use Plugins\InjectionMolding\Services\MoldProcessConfigurationCalculator;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationException;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationService;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
@@ -14,6 +15,7 @@ use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/../Services/MoldRevisionReadService.php';
 require_once __DIR__ . '/../Services/MoldMachineCompatibilityAssessmentService.php';
+require_once __DIR__ . '/../Services/MoldProcessConfigurationCalculator.php';
 require_once __DIR__ . '/../Services/MoldRevisionMutationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
@@ -25,11 +27,15 @@ final class MoldRevisionController
         $moldId = self::positiveId($_GET['mold_id'] ?? null);
         $query = self::queryText($_GET['q'] ?? null);
         $status = self::statusFilter($_GET['status'] ?? null);
+        $durationHours = self::calculationDecimal($_GET['duration_hours'] ?? null);
+        $targetGoodParts = self::calculationDecimal($_GET['target_good_parts'] ?? null);
         $offset = self::nonNegativeInt($_GET['offset'] ?? null);
         $moldPage = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => $offset];
         $page = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => 0];
         $mold = null;
         $compatibility = MoldMachineCompatibilityAssessmentService::workspaceSummary(null, []);
+        $processSummary = MoldProcessConfigurationCalculator::summarize([]);
+        $calculation = MoldProcessConfigurationCalculator::calculate([], $durationHours, $targetGoodParts);
         $readError = '';
         if ($context instanceof OrganizationMembershipContext) {
             try {
@@ -48,6 +54,15 @@ final class MoldRevisionController
                             $mold,
                             $page['rows']
                         );
+                        $referenceRevision = $compatibility['reference_revision'] ?? null;
+                        if (is_array($referenceRevision)) {
+                            $processSummary = MoldProcessConfigurationCalculator::summarize($referenceRevision);
+                            $calculation = MoldProcessConfigurationCalculator::calculate(
+                                $referenceRevision,
+                                $durationHours,
+                                $targetGoodParts
+                            );
+                        }
                     }
                 }
             } catch (\Throwable) {
@@ -64,6 +79,10 @@ final class MoldRevisionController
             'mold_id' => $moldId,
             'page' => $page,
             'compatibility' => $compatibility,
+            'process_summary' => $processSummary,
+            'calculation' => $calculation,
+            'duration_hours' => $durationHours,
+            'target_good_parts' => $targetGoodParts,
             'query' => $query,
             'status_filter' => $status ?? 'all',
             'mutation_enabled' => self::mutationAvailable(),
@@ -255,6 +274,18 @@ final class MoldRevisionController
         }
         $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         return $id === false ? null : (int)$id;
+    }
+
+    private static function calculationDecimal(mixed $value): ?string
+    {
+        if ($value === null || $value === '' || !is_string($value)) {
+            return null;
+        }
+        $value = trim($value);
+        return preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$/', $value) === 1
+            && (float)$value > 0
+            ? $value
+            : null;
     }
 
     private static function nonNegativeInt(mixed $value): int

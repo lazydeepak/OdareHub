@@ -31,6 +31,7 @@ final class MoldRevisionMutationService
     /** @var array<int,string> */
     private const EDITABLE_FIELDS = [
         'cavity_count',
+        'effective_cavity_count',
         'is_family_mold',
         'tool_weight_kg',
         'mold_width_mm',
@@ -40,6 +41,11 @@ final class MoldRevisionMutationService
         'min_shot_g_required',
         'runner_type',
         'cycle_time_sec',
+        'setup_duration_sec',
+        'mold_changeover_duration_sec',
+        'expected_process_loss_pct',
+        'part_weight_g',
+        'runner_sprue_weight_g',
         'preferred_machine_group',
         'preferred_machine_type',
         'spec_notes',
@@ -80,18 +86,21 @@ final class MoldRevisionMutationService
             DB::query(
                 'INSERT INTO ipm_mold_revisions
                  (mold_id, organization_id, revision_no, status, cavity_count,
-                  is_family_mold, tool_weight_kg, mold_width_mm, mold_height_mm,
+                   effective_cavity_count, is_family_mold, tool_weight_kg, mold_width_mm, mold_height_mm,
                   mold_thickness_mm, min_clamp_ton_required, min_shot_g_required,
-                  runner_type, cycle_time_sec, preferred_machine_group,
-                  preferred_machine_type, spec_notes, effective_from, effective_to,
-                  created_by_user_id)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                   runner_type, cycle_time_sec, setup_duration_sec,
+                   mold_changeover_duration_sec, expected_process_loss_pct,
+                   part_weight_g, runner_sprue_weight_g, preferred_machine_group,
+                   preferred_machine_type, spec_notes, effective_from, effective_to,
+                   created_by_user_id)
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [
                     $moldId,
                     $context->organizationId(),
                     $nextNo,
                     'draft',
                     $fields['cavity_count'],
+                    $fields['effective_cavity_count'],
                     $fields['is_family_mold'],
                     $fields['tool_weight_kg'],
                     $fields['mold_width_mm'],
@@ -101,6 +110,11 @@ final class MoldRevisionMutationService
                     $fields['min_shot_g_required'],
                     $fields['runner_type'],
                     $fields['cycle_time_sec'],
+                    $fields['setup_duration_sec'],
+                    $fields['mold_changeover_duration_sec'],
+                    $fields['expected_process_loss_pct'],
+                    $fields['part_weight_g'],
+                    $fields['runner_sprue_weight_g'],
                     $fields['preferred_machine_group'],
                     $fields['preferred_machine_type'],
                     $fields['spec_notes'],
@@ -175,16 +189,19 @@ final class MoldRevisionMutationService
             if ($changed) {
                 DB::query(
                     'UPDATE ipm_mold_revisions
-                     SET cavity_count=?, is_family_mold=?, tool_weight_kg=?,
+                     SET cavity_count=?, effective_cavity_count=?, is_family_mold=?, tool_weight_kg=?,
                          mold_width_mm=?, mold_height_mm=?, mold_thickness_mm=?,
                          min_clamp_ton_required=?, min_shot_g_required=?,
-                         runner_type=?, cycle_time_sec=?, preferred_machine_group=?,
-                         preferred_machine_type=?, spec_notes=?, effective_from=?,
+                         runner_type=?, cycle_time_sec=?, setup_duration_sec=?,
+                         mold_changeover_duration_sec=?, expected_process_loss_pct=?,
+                         part_weight_g=?, runner_sprue_weight_g=?,
+                         preferred_machine_group=?, preferred_machine_type=?, spec_notes=?, effective_from=?,
                          effective_to=?, updated_at=CURRENT_TIMESTAMP
                      WHERE revision_id=? AND mold_id=? AND organization_id=?
                        AND status=? LIMIT 1',
                     [
                         $fields['cavity_count'],
+                        $fields['effective_cavity_count'],
                         $fields['is_family_mold'],
                         $fields['tool_weight_kg'],
                         $fields['mold_width_mm'],
@@ -194,6 +211,11 @@ final class MoldRevisionMutationService
                         $fields['min_shot_g_required'],
                         $fields['runner_type'],
                         $fields['cycle_time_sec'],
+                        $fields['setup_duration_sec'],
+                        $fields['mold_changeover_duration_sec'],
+                        $fields['expected_process_loss_pct'],
+                        $fields['part_weight_g'],
+                        $fields['runner_sprue_weight_g'],
                         $fields['preferred_machine_group'],
                         $fields['preferred_machine_type'],
                         $fields['spec_notes'],
@@ -428,6 +450,7 @@ final class MoldRevisionMutationService
 
         $fields = [
             'cavity_count' => self::nullableInteger($input['cavity_count'] ?? null, 'cavity_count', 1, 100000),
+            'effective_cavity_count' => self::nullableInteger($input['effective_cavity_count'] ?? null, 'effective_cavity_count', 1, 100000),
             'is_family_mold' => self::nullableBoolean($input['is_family_mold'] ?? null, 'is_family_mold'),
             'tool_weight_kg' => self::nullableDecimal($input['tool_weight_kg'] ?? null, 'tool_weight_kg', 0),
             'mold_width_mm' => self::nullableDecimal($input['mold_width_mm'] ?? null, 'mold_width_mm', 0),
@@ -437,6 +460,11 @@ final class MoldRevisionMutationService
             'min_shot_g_required' => self::nullableDecimal($input['min_shot_g_required'] ?? null, 'min_shot_g_required', 0),
             'runner_type' => self::nullableString($input['runner_type'] ?? null, 'runner_type', 80),
             'cycle_time_sec' => self::nullableDecimal($input['cycle_time_sec'] ?? null, 'cycle_time_sec', 0),
+            'setup_duration_sec' => self::nullableDecimal($input['setup_duration_sec'] ?? null, 'setup_duration_sec', 0),
+            'mold_changeover_duration_sec' => self::nullableDecimal($input['mold_changeover_duration_sec'] ?? null, 'mold_changeover_duration_sec', 0),
+            'expected_process_loss_pct' => self::nullableDecimal($input['expected_process_loss_pct'] ?? null, 'expected_process_loss_pct', 0, 4),
+            'part_weight_g' => self::nullableDecimal($input['part_weight_g'] ?? null, 'part_weight_g', 0, 4),
+            'runner_sprue_weight_g' => self::nullableDecimal($input['runner_sprue_weight_g'] ?? null, 'runner_sprue_weight_g', 0, 4),
             'preferred_machine_group' => self::nullableString($input['preferred_machine_group'] ?? null, 'preferred_machine_group', 50),
             'preferred_machine_type' => self::nullableString($input['preferred_machine_type'] ?? null, 'preferred_machine_type', 80),
             'spec_notes' => self::nullableString($input['spec_notes'] ?? null, 'spec_notes', 65535),
@@ -447,6 +475,17 @@ final class MoldRevisionMutationService
         if ($fields['effective_from'] !== null && $fields['effective_to'] !== null
             && $fields['effective_from'] > $fields['effective_to']) {
             throw new MoldRevisionMutationException('Effective dates are invalid.');
+        }
+        if ($fields['effective_cavity_count'] !== null && $fields['cavity_count'] !== null
+            && $fields['effective_cavity_count'] > $fields['cavity_count']) {
+            throw new MoldRevisionMutationException('Effective cavity count cannot exceed cavity count.');
+        }
+        if ($fields['expected_process_loss_pct'] !== null
+            && (float)$fields['expected_process_loss_pct'] > 100.0) {
+            throw new MoldRevisionMutationException('Expected process loss is invalid.');
+        }
+        if ($fields['part_weight_g'] !== null && (float)$fields['part_weight_g'] <= 0.0) {
+            throw new MoldRevisionMutationException('Part weight is invalid.');
         }
         return $fields;
     }
@@ -486,9 +525,11 @@ final class MoldRevisionMutationService
         }
         $row = DB::fetchOne(
             'SELECT revision_id, mold_id, organization_id, revision_no, status,
-                    cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
+                     cavity_count, effective_cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
                     mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
-                    min_shot_g_required, runner_type, cycle_time_sec,
+                     min_shot_g_required, runner_type, cycle_time_sec,
+                     setup_duration_sec, mold_changeover_duration_sec,
+                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g,
                     preferred_machine_group, preferred_machine_type, spec_notes,
                     effective_from, effective_to
              FROM ipm_mold_revisions
@@ -509,9 +550,11 @@ final class MoldRevisionMutationService
     ): array {
         return DB::fetchAll(
             'SELECT revision_id, mold_id, organization_id, revision_no, status,
-                    cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
+                     cavity_count, effective_cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
                     mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
-                    min_shot_g_required, runner_type, cycle_time_sec,
+                     min_shot_g_required, runner_type, cycle_time_sec,
+                     setup_duration_sec, mold_changeover_duration_sec,
+                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g,
                     preferred_machine_group, preferred_machine_type, spec_notes,
                     effective_from, effective_to, released_at, released_by_user_id,
                     created_by_user_id
@@ -542,9 +585,11 @@ final class MoldRevisionMutationService
     ): array {
         $row = DB::fetchOne(
             'SELECT revision_id, mold_id, organization_id, revision_no, status,
-                    cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
+                     cavity_count, effective_cavity_count, is_family_mold, tool_weight_kg, mold_width_mm,
                     mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
-                    min_shot_g_required, runner_type, cycle_time_sec,
+                     min_shot_g_required, runner_type, cycle_time_sec,
+                     setup_duration_sec, mold_changeover_duration_sec,
+                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g,
                     preferred_machine_group, preferred_machine_type, spec_notes,
                     effective_from, effective_to, released_at,
                     released_by_user_id, created_by_user_id
@@ -766,7 +811,7 @@ final class MoldRevisionMutationService
         throw new MoldRevisionMutationException("Invalid {$field}.");
     }
 
-    private static function nullableDecimal(mixed $value, string $field, float $minimum): ?string
+    private static function nullableDecimal(mixed $value, string $field, float $minimum, int $scale = 2): ?string
     {
         if ($value === null || $value === '') {
             return null;
@@ -775,7 +820,7 @@ final class MoldRevisionMutationService
             throw new MoldRevisionMutationException("Invalid {$field}.");
         }
         $raw = trim((string)$value);
-        if (preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $raw) !== 1
+        if (preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,' . $scale . '})?$/', $raw) !== 1
             || (float)$raw < $minimum
             || strlen((string)strtok($raw, '.')) > 10) {
             throw new MoldRevisionMutationException("Invalid {$field}.");

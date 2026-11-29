@@ -41,6 +41,21 @@ $compatibilityValue = static function (mixed $value): string {
 $compatibilityParameterLabel = static function (string $key): string {
     return t('module.injection_molding.compatibility_parameter_' . $key);
 };
+$processSummary = is_array($process_summary ?? null) ? $process_summary : [];
+$calculation = is_array($calculation ?? null) ? $calculation : [];
+$referenceRevision = is_array($compatibility['reference_revision'] ?? null)
+    ? $compatibility['reference_revision']
+    : [];
+$processValue = static function (mixed $value): string {
+    return $value === null || $value === '' ? t('module.injection_molding.not_available') : (string)$value;
+};
+$processFieldLabel = static function (string $key): string {
+    $labels = [
+        'effective_cavity_count' => 'module.injection_molding.effective_cavity_count',
+        'cycle_time_sec' => 'module.injection_molding.cycle_time',
+    ];
+    return t($labels[$key] ?? 'module.injection_molding.process_configuration_title');
+};
 ?>
 
 <div class="card">
@@ -199,6 +214,53 @@ $compatibilityParameterLabel = static function (string $key): string {
         <a class="btn" href="/part-machine-map"><?= e(t('module.injection_molding.open_product_machine_map')) ?></a>
       </div>
       <p class="muted"><?= e(t('module.injection_molding.compatibility_map_boundary')) ?></p>
+    </div>
+
+    <div class="card">
+      <div class="module-header">
+        <div class="module-header-info">
+          <h3><?= e(t('module.injection_molding.process_configuration_title')) ?></h3>
+          <div class="muted"><?= e(t('module.injection_molding.process_configuration_subtitle')) ?></div>
+        </div>
+        <span class="muted"><?= e(t('module.injection_molding.process_status_' . ((string)($processSummary['status'] ?? 'incomplete')))) ?></span>
+      </div>
+      <div class="row">
+        <div><strong><?= e(t('module.injection_molding.effective_cavity_count')) ?>:</strong> <?= e($processValue($referenceRevision['effective_cavity_count'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.cycle_time')) ?>:</strong> <?= e($processValue($referenceRevision['cycle_time_sec'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.setup_duration')) ?>:</strong> <?= e($processValue($referenceRevision['setup_duration_sec'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.changeover_duration')) ?>:</strong> <?= e($processValue($referenceRevision['mold_changeover_duration_sec'] ?? null)) ?></div>
+      </div>
+      <div class="row">
+        <div><strong><?= e(t('module.injection_molding.process_loss')) ?>:</strong> <?= e($processValue($referenceRevision['expected_process_loss_pct'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.part_weight')) ?>:</strong> <?= e($processValue($referenceRevision['part_weight_g'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.runner_sprue_weight')) ?>:</strong> <?= e($processValue($referenceRevision['runner_sprue_weight_g'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.theoretical_output_hour')) ?>:</strong> <?= e($processValue($processSummary['theoretical_output_per_hour'] ?? null)) ?></div>
+      </div>
+      <?php if (($processSummary['status'] ?? '') !== 'calculable'): ?>
+        <div class="notice-warn">
+          <?= e(t('module.injection_molding.process_missing_inputs')) ?>:
+          <?= e(implode(', ', array_map(
+              static fn (mixed $key): string => $processFieldLabel((string)$key),
+              (array)($processSummary['missing'] ?? [])
+          ))) ?>
+        </div>
+      <?php endif; ?>
+      <form method="get" action="/apps/manufacturing/injection-molding/revisions" class="row">
+        <input type="hidden" name="organization_id" value="<?= $orgId ?>">
+        <input type="hidden" name="mold_id" value="<?= $moldId ?>">
+        <label><?= e(t('module.injection_molding.target_good_parts')) ?><input name="target_good_parts" inputmode="decimal" value="<?= e((string)($target_good_parts ?? '')) ?>"></label>
+        <label><?= e(t('module.injection_molding.duration_hours')) ?><input name="duration_hours" inputmode="decimal" value="<?= e((string)($duration_hours ?? '')) ?>"></label>
+        <button class="btn" type="submit"><?= e(t('module.injection_molding.calculate')) ?></button>
+      </form>
+      <?php if (($calculation['theoretical_output'] ?? null) !== null || ($calculation['required_cycles'] ?? null) !== null): ?>
+        <div class="row">
+          <div><strong><?= e(t('module.injection_molding.theoretical_output')) ?>:</strong> <?= e($processValue($calculation['theoretical_output'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.required_cycles')) ?>:</strong> <?= e($processValue($calculation['required_cycles'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.gross_material')) ?>:</strong> <?= e($processValue($calculation['gross_material_kg'] ?? null)) ?></div>
+        </div>
+      <?php endif; ?>
+      <p class="muted"><?= e(t('module.injection_molding.calculation_assumptions')) ?></p>
+      <p class="muted"><?= e(t('module.injection_molding.process_deferred_boundary')) ?></p>
     </div>
 
     <div class="card">

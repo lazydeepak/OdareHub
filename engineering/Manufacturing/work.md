@@ -1,5 +1,36 @@
 # Manufacturing — Work
 
+## 2026-11-29 — IPM-033 Injection Molding Process Configuration
+
+**Status: COMPLETE — bounded revision-owned configuration and deterministic
+read-only calculations implemented and disposable-qualified.**
+
+- Existing authoritative inputs confirmed: Products owns canonical molds and
+  product cycle time/material mappings; InjectionMolding owns organization-
+  scoped mold revisions and their lifecycle; Machines owns global machine
+  specifications; PartMachineMap owns Product–Machine eligibility; BOM owns
+  item-referenced recipe foundations; ProductionPlans and ProductionEntries
+  own planned and actual operational records.
+- No existing revision-linked process configuration or machine-specific molding
+  settings source was found.
+- The selected minimum slice is to extend the existing revision row with
+  revision-controlled production engineering fields and pure calculation
+  services, reusing the existing draft/release lifecycle rather than creating
+  a second configuration lifecycle.
+- Material identity/BOM integration, machine-specific settings, scheduling,
+  allocation, execution, and safety limits remain deferred to the named
+  downstream milestones unless authoritative ownership evidence changes.
+- Database-free process probe passed **17/17**; IPM-020 consolidated disposable
+  qualification passed with fresh/replay migration checks and **41/41** runtime
+  assertions; IPM-029 acceptance passed **45/45**; IPM-030 acceptance passed
+  **73/73**; architecture and deployment readiness passed.
+- Browser acceptance remains environment-bound; IPM-024 qualification,
+  commit-failure injection, operational machine compatibility confirmation, and
+  IPM-027 activation prerequisites remain separately outstanding.
+
+Evidence:
+`docs/architecture/ipm/ipm-033-process-configuration-foundation-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-032 Mold and Machine Compatibility Foundation
 
 **Status: PASS — bounded read-only assessment foundation implemented; shared

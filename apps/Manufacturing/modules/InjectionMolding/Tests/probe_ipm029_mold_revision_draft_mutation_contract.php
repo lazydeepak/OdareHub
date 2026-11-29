@@ -60,10 +60,10 @@ $check(
     'revision numbering is sequential under the locked mold and schema uniqueness'
 );
 $check(
-    str_contains($service, "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        str_contains($service, 'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         && str_contains($service, "'draft'")
         && str_contains($service, 'created_by_user_id'),
-    'creation persists a draft with the validated organization and actor'
+    'creation persists a draft with the validated organization, process fields, and actor'
 );
 $check(
     str_contains($service, "AND status=? LIMIT 1")

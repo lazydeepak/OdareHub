@@ -223,6 +223,7 @@ SQL
 run_static "authorizer-safety" "scripts/testing/probe_disposable_db_execution_authorizer.php"
 run_static "procurement-transaction-audit" "apps/Procurement/Tests/probe_transaction_contract_audit.php"
 run_static "procurement-method-boundaries" "apps/Procurement/Tests/probe_order_receipt_method_boundaries.php"
+run_static "ipm033-process-configuration" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm033_process_configuration.php"
 
 case "${OH_TEST_ONLY:-}" in
     '')

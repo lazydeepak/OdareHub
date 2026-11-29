@@ -285,6 +285,33 @@ try {
         $migration->runMigrations('manufacturing.injection_molding', 'qualification', $ipmDir) === [],
         'InjectionMolding revision migration replay is ledger-idempotent'
     );
+    $check(
+        in_array('003_revision_process_configuration.sql', $ipmApplied, true),
+        'IPM-033 process configuration migration installs through the existing ledger'
+    );
+    $processColumns = [
+        'effective_cavity_count',
+        'setup_duration_sec',
+        'mold_changeover_duration_sec',
+        'expected_process_loss_pct',
+        'part_weight_g',
+        'runner_sprue_weight_g',
+    ];
+    $processColumnsPresent = true;
+    foreach ($processColumns as $processColumn) {
+        if (!is_array($column('ipm_mold_revisions', $processColumn))) {
+            $processColumnsPresent = false;
+            break;
+        }
+    }
+    $check(
+        $processColumnsPresent,
+        'IPM-033 process configuration columns are present on revision history'
+    );
+    $check(
+        $migration->runMigrations('manufacturing.injection_molding', 'qualification', $ipmDir) === [],
+        'IPM-033 migration replay remains idempotent'
+    );
 
     $partMoldOrganization = $column('part_molds', 'organization_id');
     $check(

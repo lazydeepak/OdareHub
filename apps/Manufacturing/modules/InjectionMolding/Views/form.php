@@ -52,6 +52,7 @@ $value = static function (string $key, mixed $default = '') use ($row): mixed {
     <?php endif; ?>
     <div class="row">
       <label><?= e(t('module.injection_molding.cavity_count')) ?><input name="cavity_count" type="number" min="1" max="100000" value="<?= e((string)$value('cavity_count', '')) ?>"></label>
+      <label><?= e(t('module.injection_molding.effective_cavity_count')) ?><input name="effective_cavity_count" type="number" min="1" max="100000" value="<?= e((string)$value('effective_cavity_count', '')) ?>"></label>
       <label><?= e(t('module.injection_molding.family_mold')) ?>
         <select name="is_family_mold">
           <option value=""><?= e(t('module.injection_molding.none_value')) ?></option>
@@ -61,6 +62,13 @@ $value = static function (string $key, mixed $default = '') use ($row): mixed {
       </label>
       <label><?= e(t('module.injection_molding.tool_weight')) ?><input name="tool_weight_kg" inputmode="decimal" value="<?= e((string)$value('tool_weight_kg', '')) ?>"></label>
       <label><?= e(t('module.injection_molding.cycle_time')) ?><input name="cycle_time_sec" inputmode="decimal" value="<?= e((string)$value('cycle_time_sec', '')) ?>"></label>
+      <label><?= e(t('module.injection_molding.setup_duration')) ?><input name="setup_duration_sec" inputmode="decimal" value="<?= e((string)$value('setup_duration_sec', '')) ?>"></label>
+      <label><?= e(t('module.injection_molding.changeover_duration')) ?><input name="mold_changeover_duration_sec" inputmode="decimal" value="<?= e((string)$value('mold_changeover_duration_sec', '')) ?>"></label>
+    </div>
+    <div class="row">
+      <label><?= e(t('module.injection_molding.process_loss')) ?><input name="expected_process_loss_pct" inputmode="decimal" value="<?= e((string)$value('expected_process_loss_pct', '')) ?>"></label>
+      <label><?= e(t('module.injection_molding.part_weight')) ?><input name="part_weight_g" inputmode="decimal" value="<?= e((string)$value('part_weight_g', '')) ?>"></label>
+      <label><?= e(t('module.injection_molding.runner_sprue_weight')) ?><input name="runner_sprue_weight_g" inputmode="decimal" value="<?= e((string)$value('runner_sprue_weight_g', '')) ?>"></label>
     </div>
     <div class="row">
       <label><?= e(t('module.injection_molding.width')) ?><input name="mold_width_mm" inputmode="decimal" value="<?= e((string)$value('mold_width_mm', '')) ?>"></label>

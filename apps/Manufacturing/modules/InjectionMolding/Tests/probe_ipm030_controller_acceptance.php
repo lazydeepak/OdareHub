@@ -642,8 +642,9 @@ try {
     $draftPayload = [
         'csrf' => '__VALID_CSRF__',
         'organization_id' => $orgA,
-        'mold_id' => $revisionMold,
-        'cavity_count' => '8',
+         'mold_id' => $revisionMold,
+         'cavity_count' => '8',
+         'effective_cavity_count' => '6',
         'is_family_mold' => '0',
         'tool_weight_kg' => '120.50',
         'mold_width_mm' => '400.00',
@@ -652,7 +653,12 @@ try {
         'min_clamp_ton_required' => '80.00',
         'min_shot_g_required' => '40.00',
         'runner_type' => 'cold',
-        'cycle_time_sec' => '12.50',
+         'cycle_time_sec' => '12.50',
+         'setup_duration_sec' => '300.00',
+         'mold_changeover_duration_sec' => '600.00',
+         'expected_process_loss_pct' => '2.5000',
+         'part_weight_g' => '20.0000',
+         'runner_sprue_weight_g' => '8.0000',
         'preferred_machine_group' => 'IPM030-G',
         'preferred_machine_type' => 'IPM030-T',
         'spec_notes' => 'Initial engineering draft',
@@ -670,15 +676,21 @@ try {
         $sessionPath
     );
     $createdRevision = DB::fetchOne(
-        'SELECT revision_id, organization_id, revision_no, status, cavity_count, spec_notes
+        'SELECT revision_id, organization_id, revision_no, status, cavity_count,
+                effective_cavity_count, expected_process_loss_pct, part_weight_g,
+                runner_sprue_weight_g, spec_notes
          FROM ipm_mold_revisions WHERE mold_id=? ORDER BY revision_no DESC LIMIT 1',
         [$revisionMold]
     ) ?: [];
     $check((int)($createdRevision['revision_id'] ?? 0) > 0, 'authenticated route creates a mold revision draft');
-    $check((int)($createdRevision['organization_id'] ?? 0) === $orgA
-        && (int)($createdRevision['revision_no'] ?? 0) === $beforeRevisionCount + 1
-        && (string)($createdRevision['status'] ?? '') === 'draft',
-        'draft derives organization, sequential number, and draft lifecycle state');
+     $check((int)($createdRevision['organization_id'] ?? 0) === $orgA
+         && (int)($createdRevision['revision_no'] ?? 0) === $beforeRevisionCount + 1
+         && (string)($createdRevision['status'] ?? '') === 'draft'
+         && (int)($createdRevision['effective_cavity_count'] ?? 0) === 6
+         && (string)($createdRevision['expected_process_loss_pct'] ?? '') === '2.5000'
+         && (string)($createdRevision['part_weight_g'] ?? '') === '20.0000'
+         && (string)($createdRevision['runner_sprue_weight_g'] ?? '') === '8.0000',
+         'draft derives organization, process configuration, sequential number, and lifecycle state');
     $check(str_contains((string)($createdDraft['ipm_ok_flash'] ?? ''), 'module.injection_molding.created'), 'draft creation reports a localized controller success');
     $createdRevisionId = (int)($createdRevision['revision_id'] ?? 0);
 
@@ -707,12 +719,17 @@ try {
         $sessionPath
     );
     $updatedRevision = DB::fetchOne(
-        'SELECT revision_no, status, cavity_count, spec_notes
+        'SELECT revision_no, status, cavity_count, effective_cavity_count,
+                expected_process_loss_pct, part_weight_g, runner_sprue_weight_g, spec_notes
          FROM ipm_mold_revisions WHERE revision_id=? LIMIT 1',
         [$createdRevisionId]
     ) ?: [];
     $check((int)($updatedRevision['revision_no'] ?? 0) === (int)($createdRevision['revision_no'] ?? 0)
-        && (int)($updatedRevision['cavity_count'] ?? 0) === 16
+         && (int)($updatedRevision['cavity_count'] ?? 0) === 16
+         && (int)($updatedRevision['effective_cavity_count'] ?? 0) === 6
+         && (string)($updatedRevision['expected_process_loss_pct'] ?? '') === '2.5000'
+         && (string)($updatedRevision['part_weight_g'] ?? '') === '20.0000'
+         && (string)($updatedRevision['runner_sprue_weight_g'] ?? '') === '8.0000'
         && (string)($updatedRevision['spec_notes'] ?? '') === 'Updated engineering draft',
         'draft edit changes only editable fields and preserves identity');
     $check(str_contains((string)($updated['ipm_ok_flash'] ?? ''), 'module.injection_molding.updated'), 'draft edit reports a localized controller success');

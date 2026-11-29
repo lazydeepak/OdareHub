@@ -21,7 +21,7 @@ completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
 The active Manufacturing/IPM lifecycle qualification is complete through
-IPM-032:
+IPM-033:
 owner-authorized disposable PluginManager fresh-install and upgrade acceptance
 passed for Base, Products, and InjectionMolding. Runtime mold ownership
 enforcement remains disabled; production activation, target-schema evidence,
@@ -48,6 +48,17 @@ added the bounded organization-scoped revision workspace, and IPM-032 added
 the read-only mold/machine compatibility assessment boundary without new
 persistence. Runtime activation, shared machine-catalog authorization,
 planning/allocation, and execution linkage remain deferred.
+
+IPM-033 is constrained to revision-owned production engineering fields and
+deterministic theoretical calculations. It does not add a second approval
+lifecycle, machine-specific operating settings, material/BOM master
+integration, scheduling, allocation, execution, or safety limits.
+Its database-free process probe passed **17/17**; governed disposable
+qualification passed fresh/replay migration checks and **41/41** assertions;
+IPM-029 and IPM-030 controller acceptance passed **45/45** and **73/73**.
+Browser acceptance remains environment-bound, and IPM-024 qualification,
+commit-failure injection, operational machine compatibility confirmation, and
+IPM-027 activation prerequisites remain outstanding.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

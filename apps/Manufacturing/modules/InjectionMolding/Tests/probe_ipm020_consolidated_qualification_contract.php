@@ -17,6 +17,8 @@ $configGuard = (string)file_get_contents($root . '/scripts/testing/DisposableDbT
 $authorizer = (string)file_get_contents($root . '/scripts/testing/DisposableDbExecutionAuthorizer.php');
 $migration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/migrations/016_part_molds_organization_ownership.sql');
 $revisionMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/migrations/001_create_ipm_mold_revisions.sql');
+$processMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/migrations/003_revision_process_configuration.sql');
+$processCalculator = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProcessConfigurationCalculator.php');
 $readService = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php');
 $mutationAdmission = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php');
 $processingMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/migrations/007_products_processing_dispatch_mode.sql');
@@ -64,6 +66,11 @@ $check(
         && str_contains($runner, 'ipm-consolidated')
         && str_contains($runner, 'probe_ipm020_consolidated_database_qualification.php'),
     'existing runner exposes one consolidated IPM qualification dispatch'
+);
+$check(
+    str_contains($runner, 'ipm033-process-configuration')
+        && str_contains($runner, 'probe_ipm033_process_configuration.php'),
+    'existing regression runner executes the database-free IPM-033 probe'
 );
 $check(
     str_contains($runner, 'ipm-controller-acceptance')
@@ -184,6 +191,13 @@ $check(
         && str_contains($migration, 'ON DELETE RESTRICT')
         && str_contains($revisionMigration, 'organization_id INT NOT NULL'),
     'qualification source fixtures match the approved migration ownership contract'
+);
+$check(
+    str_contains($processMigration, 'effective_cavity_count')
+        && str_contains($processMigration, 'runner_sprue_weight_g')
+        && str_contains($processCalculator, 'theoretical_output_per_hour')
+        && str_contains($processCalculator, 'required_cycles'),
+    'qualification contract includes the IPM-033 process configuration and calculator foundation'
 );
 $check(
     preg_match('/isRuntimeActivationEnabled\(\): bool\s*\{\s*return false;\s*\}/s', $mutationAdmission) === 1
