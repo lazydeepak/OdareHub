@@ -1,10 +1,33 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-29) — IPM-030A Draft Archival Schema Qualification
+
+- **Verdict:** PASS — IPM-030 lifecycle qualification is complete.
+- Added forward migration
+  `apps/Manufacturing/modules/InjectionMolding/migrations/002_allow_archived_draft_revisions.sql`.
+  It preserves release evidence requirements for released/superseded rows while
+  allowing archived drafts with NULL release columns.
+- Historical migration `001` was not modified. No separate archival table,
+  deletion path, migration bypass, installed database, or production operation
+  was used.
+- Owner-authorized Core correction is limited to `AppMigrationService` and
+  `AppSchemaSyncService`; the exception is bound to trusted identity, exact
+  SHA-256 content, target table, named constraint, and replacement predicate.
+  Unrelated non-additive SQL remains rejected.
+- Disposable acceptance extended to **68/68**, including fresh/upgrade
+  migration ledger application, replay idempotency, abandoned-draft archival,
+  authentic released evidence preservation, rollback, concurrency,
+  authorization, CSRF, and organization isolation.
+- Architecture gates, deletion-family gates, deployment readiness, PHP lint,
+  and diff hygiene passed.
+- Runtime activation remains the literal committed `return false`.
+- Evidence:
+  `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
 ## Session Summary (2026-11-29) — IPM-030 Mold Revision Lifecycle
 
-- **Verdict:** BLOCKED for complete IPM-030 because abandoned-draft archival
-  conflicts with the existing migration-owned release-evidence CHECK
-  constraint; release, atomic supersession, and superseded archival passed.
+- **Verdict:** Superseded by IPM-030A; release, atomic supersession, and
+  superseded archival passed in the original slice.
 - Added lifecycle service/controller/routes/UI for release, supersession, and
   archival with existing app access, `manufacturing.manage`, CSRF, membership
   context, Products ownership, mold-first row locking, transaction rollback,
@@ -15,10 +38,9 @@
 - Governed disposable authenticated acceptance: **66/66**; cleanup and
   installed-service preservation passed. Rollback after supersession-before-
   release failure and concurrent release uniqueness were covered.
-- The existing migration authority rejected a proposed non-additive CHECK
-  replacement. No Core change, migration-runner bypass, historical migration
-  edit, installed database, production database, deployment, or activation
-  occurred.
+- The original schema blocker was resolved by the IPM-030A forward migration;
+  no Core change, migration-runner bypass, historical migration edit, installed
+  database, production database, deployment, or activation occurred.
 - Runtime activation remains the literal committed `return false`.
 - Evidence: `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
 

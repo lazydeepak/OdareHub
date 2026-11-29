@@ -20,8 +20,8 @@ development has resumed on the Shell worker surface; OH-AUTO1-096 is the
 completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
-The active Manufacturing/IPM lifecycle qualification is now through IPM-030,
-with a documented schema blocker:
+The active Manufacturing/IPM lifecycle qualification is complete through
+IPM-030A:
 owner-authorized disposable PluginManager fresh-install and upgrade acceptance
 passed for Base, Products, and InjectionMolding. Runtime mold ownership
 enforcement remains disabled; production activation, target-schema evidence,
@@ -41,11 +41,10 @@ IPM-028 defined the proposed mold revision lifecycle and reconciled the
 owner's broader Manufacturing direction against the existing app/module
 inventory. IPM-029 added and qualified the bounded draft create/edit workflow
 through the existing Products ownership and membership seams. IPM-030
-qualified release, atomic supersession, and superseded archival. Abandoned-
-draft archival remains blocked because the existing release-evidence CHECK
-constraint requires `released_at` on every archived row; no fabricated release
-evidence or migration-authority bypass was introduced. Runtime activation
-remains disabled.
+qualified release, atomic supersession, and superseded archival. IPM-030A
+added the forward schema correction allowing abandoned drafts to archive with
+NULL release evidence while preserving released/superseded evidence. Runtime
+activation remains disabled.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

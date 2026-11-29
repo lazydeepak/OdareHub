@@ -13,6 +13,8 @@ $service = (string)file_get_contents($ipm . '/Services/MoldRevisionMutationServi
 $controller = (string)file_get_contents($ipm . '/Controllers/MoldRevisionController.php');
 $routes = (string)file_get_contents($ipm . '/routes.php');
 $view = (string)file_get_contents($ipm . '/Views/index.php');
+$migrationFile = $ipm . '/migrations/002_allow_archived_draft_revisions.sql';
+$migration = (string)file_get_contents($migrationFile);
 $admission = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php');
 
 $passed = 0;
@@ -58,7 +60,7 @@ $check(
 $check(
     str_contains($service, "in_array(\$status, ['draft', 'superseded'], true)")
         && str_contains($service, "Only abandoned drafts or superseded revisions can be archived."),
-    'archival accepts only abandoned drafts or superseded revisions'
+    'archival accepts abandoned drafts and superseded revisions'
 );
 $check(
     str_contains($service, 'Revision identity and lifecycle fields are not editable.')
@@ -90,9 +92,10 @@ $check(
     'UI exposes confirmed lifecycle actions and historical states'
 );
 $check(
-    str_contains($service, 'archived_draft_requires_schema_qualification')
-        && !is_file($ipm . '/migrations/002_allow_archived_draft_revisions.sql'),
-    'abandoned-draft archival fails closed pending separately authorized schema qualification'
+    is_file($migrationFile)
+        && str_contains($migration, 'DROP CHECK chk_ipm_revision_release_evidence')
+        && str_contains($migration, "status NOT IN ('released', 'superseded')"),
+    'forward migration permits archived drafts without weakening release evidence'
 );
 $check(
     preg_match('/public static function isRuntimeActivationEnabled\(\): bool\s*\{\s*return false;\s*\}/s', $admission) === 1

@@ -265,6 +265,27 @@ $migration->runMigrations(
     'ipm029',
     APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations'
 );
+$ipmMigrationReplay = $migration->runMigrations(
+    'manufacturing.injection_molding',
+    'ipm030a-replay',
+    APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations'
+);
+$check($ipmMigrationReplay === [], 'IPM-030A migration ledger makes fresh install/upgrade replay idempotent');
+$migrationLedgerRows = DB::fetchAll(
+    'SELECT migration_name, status FROM core_app_migrations WHERE app_key=? ORDER BY migration_name ASC',
+    ['manufacturing.injection_molding']
+);
+$check(
+    count(array_filter($migrationLedgerRows, static fn(array $row): bool =>
+        (string)($row['migration_name'] ?? '') === '001_create_ipm_mold_revisions.sql'
+        && (string)($row['status'] ?? '') === 'applied'
+    )) === 1
+    && count(array_filter($migrationLedgerRows, static fn(array $row): bool =>
+        (string)($row['migration_name'] ?? '') === '002_allow_archived_draft_revisions.sql'
+        && (string)($row['status'] ?? '') === 'applied'
+    )) === 1,
+    'IPM-030A fresh install and upgrade migrations are ledger-applied'
+);
 $migration->runMigrations(
     'manufacturing.ledger',
     'ipm029',
@@ -853,12 +874,8 @@ try {
         'mold_id' => $revisionMold, 'revision_id' => (int)($abandoned['revision_id'] ?? 0),
     ], $sessionPath);
     $archivedDraft = DB::fetchOne('SELECT status, released_at FROM ipm_mold_revisions WHERE revision_id=?', [(int)($abandoned['revision_id'] ?? 0)]) ?: [];
-    $check((string)($archivedDraft['status'] ?? '') === 'draft' && ($archivedDraft['released_at'] ?? null) === null, 'abandoned draft remains unchanged when archival schema is unqualified');
-    $check(
-        str_contains(strtolower((string)($archiveDraft['ipm_error_flash'] ?? '')), 'schema')
-            || str_contains(strtolower((string)($archiveDraft['ipm_error_flash'] ?? '')), 'archiv'),
-        'abandoned-draft archival reports the explicit schema blocker'
-    );
+    $check((string)($archivedDraft['status'] ?? '') === 'archived' && ($archivedDraft['released_at'] ?? null) === null, 'abandoned draft archives without fabricated release evidence');
+    $check(str_contains((string)($archiveDraft['ipm_ok_flash'] ?? ''), 'module.injection_molding.archived'), 'abandoned draft archival reports success');
 
     $currentBefore = DB::fetchOne('SELECT status, cavity_count, spec_notes FROM ipm_mold_revisions WHERE revision_id=?', [$replacementId]) ?: [];
     $request('/apps/manufacturing/injection-molding/revisions/archive', 1, [

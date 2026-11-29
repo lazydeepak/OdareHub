@@ -1,15 +1,14 @@
 # IPM-030 Mold Revision Release, Supersession, and Archival
 
 **Date:** 2026-11-29  
-**Verdict:** **BLOCKED — release/supersession and superseded archival
-qualified; abandoned-draft archival is blocked by the existing schema contract.**
+**Verdict:** **PASS — IPM-030 lifecycle qualification complete.**
 
 ## Scope
 
 This slice adds InjectionMolding-owned lifecycle mutations for releasing an
 eligible draft, atomically superseding the current released revision, and
-archiving superseded revisions. Abandoned-draft archival fails closed until
-its schema contract is separately qualified.
+archiving superseded revisions; and archiving abandoned drafts without release
+evidence.
 
 Hard deletion, restoration, production-order integration, Part 360
 integration, family-mold restructuring, effective-window policy, and runtime
@@ -35,35 +34,47 @@ malformed, or inconsistent ownership fails closed.
 | `released` | release/edit/archive | denied |
 | `superseded` | archive | `archived` |
 | `archived` | edit/release/archive/restore | denied |
-| `draft` | archive | denied with explicit schema-qualification blocker |
+| `draft` | archive | `archived` with `released_at` and `released_by_user_id` remaining NULL |
 
 At most one current released revision is verified after each successful
 release. Historical revision IDs, numbers, and engineering fields are
 preserved. Audit events are required before commit for supersession, release,
 and archival.
 
-## Schema blocker
+## Schema correction
 
-The existing `001_create_ipm_mold_revisions.sql` check constraint requires
-`released_at` for every `archived` row. That is incompatible with truthful
-archival of an abandoned draft. Setting `released_at` or
-`released_by_user_id` during archival would fabricate release evidence.
+The original `001_create_ipm_mold_revisions.sql` constraint required
+`released_at` for every `archived` row, incorrectly assuming every archived
+row had previously been released. The forward
+`002_allow_archived_draft_revisions.sql` migration replaces only that check:
 
-A proposed check replacement was tested and rejected by the governed
-`AppSchemaSyncService`, which intentionally permits additive schema operations
-only. No Core/schema-sync policy was bypassed and no historical migration was
-modified. An owner-authorized, migration-governed schema qualification is
-required before abandoned-draft archival can be completed.
+```sql
+status NOT IN ('released', 'superseded')
+OR released_at IS NOT NULL
+```
+
+This preserves genuine release evidence for released and superseded rows while
+allowing abandoned drafts to archive with both release columns NULL. Historical
+migrations remain unchanged. The migration is applied through the existing
+module migration ledger and is idempotent on replay.
+
+The owner-authorized Core correction is limited to the two existing migration
+services. The exception requires the trusted application key and migration
+filename, exact raw-SQL SHA-256, target table, named constraint, and exact
+replacement predicate. Modified same-name content and every unrelated
+non-additive operation remain blocked by the unchanged additive-only policy.
 
 ## Verification
 
 - IPM-029 draft contract regression: **18/18**
 - IPM-030 lifecycle contract: **14/14**
-- Governed disposable authenticated lifecycle acceptance: **66/66**
+- Governed disposable authenticated lifecycle acceptance: **68/68**
 - Covered CSRF, management authorization, first release, supersession,
   current-release uniqueness, historical immutability, superseded archival,
-  abandoned-draft fail-closed behavior, cross-organization denial, ordinary
+  abandoned-draft archival without release evidence, cross-organization denial, ordinary
   operator denial, rollback after supersession failure, and concurrent release.
+- Fresh installation and upgrade migration ledger checks passed, including
+  replay idempotency and preservation of released evidence.
 - Disposable cleanup and installed-service preservation: **PASS**
 - Committed activation gate remains literal `return false`.
 
@@ -73,7 +84,4 @@ after supersession had occurred but candidate release failed.
 
 ## Follow-up
 
-IPM-031 should cover the comprehensive revision workspace and navigation after
-schema qualification. Abandoned-draft archival cannot be marked complete until
-that schema decision is implemented and qualified through the governed
-disposable migration path.
+IPM-031 should cover the comprehensive revision workspace and navigation.

@@ -1,9 +1,34 @@
 # Manufacturing — Decisions
 
+### 2026-11-29 — IPM-030A abandoned-draft archival schema correction
+
+**Decision status: COMPLETE QUALIFICATION.**
+
+The existing archived-row CHECK incorrectly required release evidence for every
+archived revision. Because abandoned drafts have no release event, IPM-030A
+adds the forward migration `002_allow_archived_draft_revisions.sql`, replacing
+only that constraint. `released` and `superseded` continue to require
+`released_at`; archived drafts retain NULL release evidence. No historical
+migration, separate archive table, deletion path, or general migration policy
+relaxation was authorized.
+
+The owner separately authorized the narrowly scoped Core correction in
+`AppSchemaSyncService` and `AppMigrationService`: only this exact trusted
+application/migration identity, SHA-256 content, target table, named
+constraint, and replacement predicate may bypass the additive-only SQL
+classifier. All other migration SQL remains subject to the existing policy.
+
+The existing InjectionMolding migration ledger applies the change on fresh
+install and upgrade and skips it on replay. The lifecycle service now archives
+draft and superseded rows through the same lock, transaction, audit, and
+verification boundary.
+
+Evidence:
+`docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
 ### 2026-11-29 — IPM-030 revision lifecycle implementation boundary
 
-**Decision status: PARTIAL IMPLEMENTATION QUALIFIED; ABANDONED-DRAFT ARCHIVAL
-BLOCKED BY EXISTING SCHEMA CONTRACT.**
+**Decision status: COMPLETE; superseded by IPM-030A schema qualification.**
 
 InjectionMolding owns release, supersession, and archival workflow while
 Products remains canonical mold owner. Lifecycle transactions lock the mold
@@ -12,17 +37,12 @@ recheck `manufacturing.manage`, require audit before commit, and fail closed on
 affected-row, read-after-write, rollback, or lifecycle-consistency failure.
 Ordinary operators cannot independently release engineering revisions.
 
-The existing migration-owned check constraint requires `released_at` for
-archived rows. Because an abandoned draft has no release event, setting
-`released_at` or `released_by_user_id` would corrupt lifecycle history. The
-service therefore denies abandoned-draft archival with an explicit bounded
-schema-qualification reason. No non-additive migration, Core change, migration
-runner bypass, historical migration edit, or installed database operation was
-authorized by this slice.
+The existing migration-owned check constraint required `released_at` for
+archived rows. IPM-030A corrected that through a forward migration without
+fabricating release evidence or changing historical migration files.
 
-Superseded archival is qualified; current released, released, superseded
-restoration, archived restoration, hard deletion, and production integration
-remain denied.
+Current released archival, released/superseded restoration, archived
+restoration, hard deletion, and production integration remain denied.
 
 Evidence:
 `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.

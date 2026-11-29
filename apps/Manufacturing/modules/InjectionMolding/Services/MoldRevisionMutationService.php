@@ -373,11 +373,6 @@ final class MoldRevisionMutationService
             self::assertCanRelease($mold, $actor);
             $row = self::lockRevision($revisionId, $moldId, $context);
             $status = (string)$row['status'];
-            if ($status === 'draft') {
-                throw new MoldRevisionMutationException(
-                    'module.injection_molding.archived_draft_requires_schema_qualification'
-                );
-            }
             if (!in_array($status, ['draft', 'superseded'], true)) {
                 throw new MoldRevisionMutationException('Only abandoned drafts or superseded revisions can be archived.');
             }

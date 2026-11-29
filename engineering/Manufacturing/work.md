@@ -1,9 +1,32 @@
 # Manufacturing — Work
 
+## 2026-11-29 — IPM-030A Draft Archival Schema Qualification
+
+**Status: COMPLETE — abandoned-draft archival is schema-qualified and
+disposable-accepted.**
+
+- [x] Added forward migration
+  `002_allow_archived_draft_revisions.sql`; historical migration `001` remains
+  unchanged.
+- [x] Replaced only the over-broad release-evidence CHECK: released and
+  superseded rows still require `released_at`; abandoned drafts may archive
+  with NULL release evidence.
+- [x] Owner-authorized Core correction binds the exception to the trusted
+  application/migration identity, exact SHA-256 content, target table,
+  constraint, and replacement predicate; unrelated non-additive SQL remains
+  blocked.
+- [x] Verified fresh install/upgrade ledger application and replay idempotency.
+- [x] Extended authenticated disposable acceptance to **68/68**, including
+  abandoned-draft archival, authentic released evidence preservation, ownership,
+  CSRF, authorization, rollback, concurrency, and invalid transitions.
+- [x] IPM-030 lifecycle contract remains **14/14**; runtime activation remains
+  literal `return false`.
+
+Evidence: `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-030 Mold Revision Release and Archival
 
-**Status: BLOCKED — release, atomic supersession, and superseded archival
-qualified; abandoned-draft archival requires schema qualification.**
+**Status: COMPLETE after IPM-030A schema qualification.**
 
 - [x] Added release and atomic supersession through the existing
   membership/ownership/permission/CSRF seams.
@@ -22,12 +45,10 @@ qualified; abandoned-draft archival requires schema qualification.**
 - [x] Rollback after supersession-before-release failure was verified through a
   disposable trigger failure; concurrent release operations left one current
   release.
-- [ ] Abandoned-draft archival is blocked by the existing migration-owned
-  `chk_ipm_revision_release_evidence` constraint. Setting release columns would
-  fabricate release evidence; changing the constraint requires a separately
-  authorized migration-governance decision.
-- [ ] Commit-failure injection and target-schema qualification remain
-  unclaimed; no installed or production database was accessed.
+- [x] IPM-030A qualified abandoned-draft archival without fabricated release
+  evidence through the forward migration path.
+- [ ] Commit-failure injection remains unclaimed; no installed or production
+  database was accessed.
 
 Evidence: `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
 
