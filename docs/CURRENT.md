@@ -20,6 +20,12 @@ development has resumed on the Shell worker surface; OH-AUTO1-096 is the
 completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
+The active Manufacturing/IPM lifecycle qualification is now through IPM-024:
+owner-authorized disposable PluginManager fresh-install and upgrade acceptance
+passed for Base, Products, and InjectionMolding. Runtime mold ownership
+enforcement remains disabled; Part 360 organization-scoped visibility and
+legacy NULL-owned mold disposition remain blocked owner decisions.
+
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
 historical aliases; new assignments must use domain-qualified identifiers.

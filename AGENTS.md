@@ -561,6 +561,27 @@ architecture/deletion/deployment validation remains pending; no installed
 database or DB-backed SBAIO probe was executed. Unrelated artifacts remain
 preserved.
 
+## Session Summary (2026-11-29) — IPM-024 PluginManager Lifecycle Acceptance
+
+Completed owner-authorized disposable acceptance of the ordinary PluginManager
+installation and upgrade lifecycle. The actual manager installed Base,
+Products, and InjectionMolding in dependency order and replayed
+`updateAllInstalled()` twice. Result: **38/38 assertions passed**, including
+dependency refusal, migration-ledger integrity, unchanged historical
+Migration 007 compatibility, Migration 016 ownership column/index/FK,
+revision schema/FKs/indexes, version upgrade, idempotency, NULL-owner
+preservation, and incomplete-schema failure handling.
+
+IPM-023 **20/20**, IPM-020 runner **4/4**, IPM-010–019 focused probes,
+architecture gates, deletion family **28/28**, deployment readiness, lint,
+shell syntax, and diff hygiene passed. No production lifecycle defect was
+found; probe-only corrections were limited to prerequisite setup and portable
+information-schema assertions. No installed, development, production, or
+incident database was accessed. Committed runtime activation remains disabled;
+Part 360 visibility, NULL-owned legacy disposition, Migration 007 changes, and
+revision mutation remain blocked. Evidence:
+`docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
+
 ## Session Summary (2026-10-26) — OH-AUTO3-SBAIO-SALES-CREATE-001 exact created identity
 
 Implemented exact SBAIO Sales creation identity handling. The existing insert

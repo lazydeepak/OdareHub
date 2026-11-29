@@ -252,6 +252,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm-controller-acceptance)
         run_disposable_probe "ipm-controller-acceptance" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm023_controller_acceptance.php"
         ;;
+    ipm-plugin-lifecycle)
+        run_disposable_probe "ipm-plugin-lifecycle" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm024_plugin_manager_lifecycle.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;

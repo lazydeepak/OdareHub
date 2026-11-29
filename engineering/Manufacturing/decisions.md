@@ -101,6 +101,27 @@ activation.
 Evidence:
 `docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
 
+### 2026-11-29 — IPM-024 ordinary PluginManager lifecycle acceptance
+
+**Decision status: PASS for disposable acceptance only; committed runtime
+activation remains unauthorized.**
+
+Accept the owner-authorized **38/38** lifecycle proof as evidence that the
+existing PluginManager can install Base, Products, and InjectionMolding in
+dependency order, apply Products Migration 016 and the InjectionMolding
+revision migration through its own ledger, tolerate unchanged historical
+Migration 007 duplicate-column/index steps, and replay existing installations
+without duplicate ledger rows or ownership backfill. Missing dependencies and
+incomplete revision schema fail closed before successful readiness reporting.
+
+The proof used only the attested disposable environment and preserved the
+installed MySQL service. No production lifecycle, migration bytes, runtime
+activation, Part 360 visibility, NULL-owned disposition, or revision mutation
+policy was inferred.
+
+Evidence:
+`docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
+
 ### 2026-11-23 — IPM-011 InjectionMolding foundation and mold revision schema
 
 **Decision status: COMPLETE FOUNDATION — schema preparation only; runtime

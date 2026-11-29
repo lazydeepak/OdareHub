@@ -50,6 +50,7 @@ final class IsolatedSourceRootTestRunner
             'apps/Manufacturing/modules/Products/Tests/probe_product_item_mapping_database.php',
             'apps/Manufacturing/modules/Products/Tests/probe_product_organization_ownership_database.php',
             'apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm023_controller_acceptance.php',
+            'apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm024_plugin_manager_lifecycle.php',
         ];
     }
 

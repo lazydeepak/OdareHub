@@ -22,6 +22,7 @@ $mutationAdmission = (string)file_get_contents($root . '/apps/Manufacturing/modu
 $processingMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/migrations/007_products_processing_dispatch_mode.sql');
 $productsInstall = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/install.php');
 $pluginManager = (string)file_get_contents($root . '/app/Core/PluginManager.php');
+$lifecycleProbe = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm024_plugin_manager_lifecycle.php');
 
 $passed = 0;
 $failed = 0;
@@ -70,8 +71,17 @@ $check(
     'existing runner exposes one guarded IPM-023 controller acceptance dispatch'
 );
 $check(
+    str_contains($runner, 'ipm-plugin-lifecycle')
+        && str_contains($runner, 'probe_ipm024_plugin_manager_lifecycle.php'),
+    'existing runner exposes one guarded IPM-024 PluginManager lifecycle dispatch'
+);
+$check(
     str_contains($sourceRunner, 'probe_ipm023_controller_acceptance.php'),
     'isolated source-root manifest includes the IPM-023 controller acceptance entry point'
+);
+$check(
+    str_contains($sourceRunner, 'probe_ipm024_plugin_manager_lifecycle.php'),
+    'isolated source-root manifest includes the IPM-024 lifecycle entry point'
 );
 $check(
     str_contains($probe, '016_part_molds_organization_ownership.sql')
@@ -103,6 +113,22 @@ $check(
         && str_contains($productsInstall, "'idx_products_requires_processing'")
         && str_contains($productsInstall, "'idx_products_dispatch_mode'"),
     'Products install hook provides idempotent index handling for fresh and existing modules'
+);
+$check(
+    str_contains($lifecycleProbe, '$manager->install(\'Base\')')
+        && str_contains($lifecycleProbe, '$manager->install(\'Products\')')
+        && str_contains($lifecycleProbe, '$manager->install(\'InjectionMolding\')'),
+    'IPM-024 calls the ordinary PluginManager fresh-install path'
+);
+$check(
+    str_contains($lifecycleProbe, '$manager->updateAllInstalled()')
+        && str_contains($lifecycleProbe, 'update is idempotent'),
+    'IPM-024 covers ordinary existing-installation update and replay'
+);
+$check(
+    str_contains($lifecycleProbe, 'missing dependency')
+        && str_contains($lifecycleProbe, 'schema-readiness failure'),
+    'IPM-024 covers dependency and incomplete-schema failure handling'
 );
 $check(
     str_contains($probe, 'legacyDir')

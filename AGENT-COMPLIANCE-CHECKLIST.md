@@ -1,5 +1,28 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-29) — IPM-024 PluginManager Lifecycle Acceptance
+
+- **Verdict:** **PASS for owner-authorized disposable lifecycle acceptance**;
+  committed runtime ownership enforcement remains disabled.
+- Added and registered the guarded IPM-024 probe. The actual PluginManager
+  installed Base, Products, and InjectionMolding in dependency order, then
+  replayed `updateAllInstalled()` twice.
+- Disposable result: **38/38 assertions passed**. Verified dependency refusal,
+  migration ledger integrity, unchanged Migration 007 compatibility,
+  Migration 016 ownership column/index/FK, revision schema/FKs/indexes,
+  existing-installation version upgrade, idempotent replay, NULL-owner
+  preservation, and incomplete-schema failure handling.
+- IPM-023 **20/20**, IPM-020 runner **4/4**, IPM-010–019 focused probes,
+  architecture gates, deletion family **28/28**, deployment readiness, lint,
+  shell syntax, and diff hygiene passed.
+- No production lifecycle defect was found; probe-only corrections were
+  limited to prerequisite setup and portable information-schema assertions.
+  No installed, development, production, or incident database was accessed.
+- Runtime activation, Part 360 organization-scoped visibility, NULL-owned
+  legacy disposition, Migration 007 modification/replay outside the ordinary
+  lifecycle, and revision mutation remain blocked.
+- **Record:** `docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
+
 ## Session Summary (2026-11-23) — IPM-006 Product organization ownership closeout
 
 ### Scope and runtime state

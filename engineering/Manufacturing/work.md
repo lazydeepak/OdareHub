@@ -1109,6 +1109,33 @@ Decision record:
 Decision record:
 `docs/architecture/ipm/ipm-022-mold-ownership-enforcement-activation-review.md`.
 
+## 2026-11-29 — IPM-024 Ordinary PluginManager Lifecycle Acceptance
+
+**Status: PASS for owner-authorized disposable lifecycle acceptance; runtime
+ownership enforcement remains disabled.**
+
+- [x] Added the guarded IPM-024 lifecycle entry point to the existing
+  disposable runner and isolated source-root inventory.
+- [x] Executed the actual PluginManager fresh-install path for Base, Products,
+  and InjectionMolding after existing Organization and Shared Item migration
+  prerequisites.
+- [x] Verified dependency refusal, PluginManager migration ledger rows,
+  historical Migration 007 compatibility/checksum, Migration 016 ownership
+  column/index/FK, revision table/FKs/indexes, and module schema readiness.
+- [x] Executed existing-installation upgrade through `updateAllInstalled()`
+  twice; versions advanced, ledger rows did not duplicate, and NULL-owned mold
+  data remained unchanged.
+- [x] Verified incomplete revision schema cannot report successful install.
+- [x] Disposable lifecycle result: **38/38**; cleanup and installed-service
+  preservation passed.
+- [x] IPM-023 **20/20**, IPM-020 runner **4/4**, IPM-010–019 focused probes,
+  architecture gates, deletion family **28/28**, deployment readiness, lint,
+  shell syntax, and diff hygiene passed.
+- [ ] Runtime activation, Part 360 organization-scoped visibility,
+  NULL-owned legacy disposition, and revision mutation remain blocked.
+
+Evidence: `docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-023 Authenticated Controller Acceptance
 
 **Status: PASS for owner-authorized disposable controller acceptance; runtime
