@@ -21,22 +21,47 @@ final class MoldRevisionController
     {
         $context = self::resolveContext($_GET['organization_id'] ?? null);
         $moldId = self::positiveId($_GET['mold_id'] ?? null);
-        $molds = $context instanceof OrganizationMembershipContext
-            ? MoldRevisionReadService::listMoldOptions($context)
-            : [];
-        $page = $context instanceof OrganizationMembershipContext && $moldId !== null
-            ? MoldRevisionReadService::listForMold($moldId, $context)
-            : ['rows' => [], 'has_more' => false, 'next_offset' => null];
+        $query = self::queryText($_GET['q'] ?? null);
+        $status = self::statusFilter($_GET['status'] ?? null);
+        $offset = self::nonNegativeInt($_GET['offset'] ?? null);
+        $moldPage = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => $offset];
+        $page = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => 0];
+        $mold = null;
+        $readError = '';
+        if ($context instanceof OrganizationMembershipContext) {
+            try {
+                $moldPage = MoldRevisionReadService::listMoldPage($context, $query, 50, $offset);
+                if ($moldId !== null) {
+                    $mold = MoldRevisionReadService::findMold($moldId, $context);
+                    if ($mold !== null) {
+                        $page = MoldRevisionReadService::listForMold(
+                            $moldId,
+                            $context,
+                            50,
+                            self::nonNegativeInt($_GET['revision_offset'] ?? null),
+                            $status
+                        );
+                    }
+                }
+            } catch (\Throwable) {
+                $readError = 'module.injection_molding.read_unavailable';
+            }
+        }
 
         $view->render('InjectionMolding::index.php', [
             'pageTitle' => t('module.injection_molding.title'),
             'context' => $context,
-            'molds' => $molds,
+            'molds' => $moldPage['rows'],
+            'mold_page' => $moldPage,
+            'mold' => $mold,
             'mold_id' => $moldId,
             'page' => $page,
+            'query' => $query,
+            'status_filter' => $status ?? 'all',
             'mutation_enabled' => self::mutationAvailable(),
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
+            'read_error' => $readError,
         ]);
     }
 
@@ -222,6 +247,38 @@ final class MoldRevisionController
         }
         $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         return $id === false ? null : (int)$id;
+    }
+
+    private static function nonNegativeInt(mixed $value): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            return 0;
+        }
+        $raw = (string)$value;
+        if ($raw === '' || preg_match('/^(0|[1-9][0-9]*)$/', $raw) !== 1) {
+            return 0;
+        }
+        $parsed = filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        return $parsed === false ? 0 : min((int)$parsed, 100000);
+    }
+
+    private static function queryText(mixed $value): string
+    {
+        if (!is_string($value)) {
+            return '';
+        }
+        return trim(substr($value, 0, 120));
+    }
+
+    private static function statusFilter(mixed $value): ?string
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+        $status = strtolower(trim($value));
+        return in_array($status, ['draft', 'released', 'superseded', 'archived'], true)
+            ? $status
+            : null;
     }
 
     private static function flash(string $key, string $message): void

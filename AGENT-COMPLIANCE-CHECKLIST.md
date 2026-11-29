@@ -9562,3 +9562,25 @@ operation occurred.
 - Architecture/documentation diff checks and second-pass ownership review are
   required before commit.
 - **Record:** `docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.
+
+## Session Summary (2026-11-29) — IPM-031 Revision Workspace and Navigation
+
+- **Verdict:** **PASS for bounded read-only workspace implementation; mutation
+  activation remains deferred.**
+- Extended the existing InjectionMolding revision index with organization-scoped
+  mold search, bounded pagination, Product identity, mold detail, revision
+  history, allowlisted status filtering, release evidence, and current-release
+  presentation.
+- Added the canonical Manufacturing navigation entry and EN/JA/NE labels.
+  Existing Product / Part 360 routing, organization context, lifecycle
+  services, route authorization, CSRF, and disabled runtime activation were
+  preserved.
+- Focused evidence: IPM-031 **16/16**, IPM-019 **20/20**, IPM-029 **18/18**,
+  IPM-030 lifecycle **14/14**, and governed rendered IPM-030 acceptance
+  **73/73**.
+- PHP lint and `git diff --check` passed. Browser verification was attempted
+  but environment-blocked because detected local servers were not the
+  repository application. Full architecture/deployment traversal results are
+  recorded separately and are not overclaimed.
+- **Record:**
+  `docs/architecture/ipm/ipm-031-revision-workspace-navigation-2026-11-29.md`.

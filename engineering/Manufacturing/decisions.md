@@ -1,5 +1,22 @@
 # Manufacturing — Decisions
 
+### 2026-11-29 — IPM-031 workspace composition boundary
+
+**Decision status: ACCEPTED READ-ONLY WORKSPACE; MUTATION ACTIVATION DEFERRED.**
+
+Use the existing `/apps/manufacturing/injection-molding/revisions` index route
+as the InjectionMolding workspace entry point. It composes the existing
+Products-owned organization context and canonical mold identity with the
+InjectionMolding-owned revision read/mutation seams; it does not create a
+second mold master, Product projection, shell, or lifecycle service.
+
+The workspace may display canonical mold/Product identity, bounded search and
+pagination, revision history, current release state, and persisted release
+evidence. Draft creation/editing/release/archival controls remain hidden while
+the committed Products mold activation gate is literal `false`; the existing
+backend routes and services remain authoritative for separately qualified
+disposable execution.
+
 ### 2026-11-29 — IPM-030A abandoned-draft archival schema correction
 
 **Decision status: COMPLETE QUALIFICATION.**

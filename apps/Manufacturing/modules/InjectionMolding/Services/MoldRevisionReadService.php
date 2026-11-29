@@ -20,7 +20,34 @@ final class MoldRevisionReadService
 {
     private const DEFAULT_LIMIT = 50;
     private const MAX_LIMIT = 100;
+    private const MAX_MOLD_OPTION_LIMIT = 500;
     private const MAX_OFFSET = 100000;
+
+    private const MOLD_OPTION_PROJECTION = <<<'SQL'
+m.id,
+m.product_id,
+m.organization_id,
+m.mold_code,
+m.mold_name,
+m.cavity_count,
+m.is_family_mold,
+m.tool_weight_kg,
+m.mold_width_mm,
+m.mold_height_mm,
+m.mold_thickness_mm,
+m.min_clamp_ton_required,
+m.min_shot_g_required,
+m.runner_type,
+m.cycle_time_sec,
+m.preferred_machine_group,
+m.preferred_machine_type,
+m.status,
+m.notes,
+m.created_at,
+m.updated_at,
+p.parts_name AS product_parts_name,
+p.parts_number AS product_parts_number
+SQL;
 
     /**
      * Explicit persisted revision projection; wildcard selection is forbidden.
@@ -118,7 +145,8 @@ SQL;
         int $moldId,
         ?OrganizationMembershipContext $context,
         int $limit = self::DEFAULT_LIMIT,
-        int $offset = 0
+        int $offset = 0,
+        ?string $status = null
     ): array {
         $limit = self::normalizeLimit($limit);
         if (!self::validIdentity($moldId)
@@ -129,6 +157,8 @@ SQL;
             return self::emptyPage($limit, max(0, $offset));
         }
 
+        $status = self::normalizeStatus($status);
+        $statusClause = $status === null ? '' : ' AND r.status=?';
         $sql = 'SELECT ' . self::REVISION_PROJECTION . '
                 FROM ipm_mold_revisions r
                 INNER JOIN part_molds m
@@ -138,18 +168,23 @@ SQL;
                   AND m.organization_id=?
                   AND r.mold_id=?
                   AND r.organization_id=?
+                  ' . $statusClause . '
                 ORDER BY r.revision_no DESC, r.revision_id DESC
                 LIMIT ? OFFSET ?';
 
         try {
-            $rows = DB::fetchAll($sql, [
+            $params = [
                 $moldId,
                 $context->organizationId(),
                 $moldId,
                 $context->organizationId(),
-                $limit + 1,
-                $offset,
-            ]);
+            ];
+            if ($status !== null) {
+                $params[] = $status;
+            }
+            $params[] = $limit + 1;
+            $params[] = $offset;
+            $rows = DB::fetchAll($sql, $params);
         } catch (\Throwable $e) {
             throw new MoldRevisionReadException('Mold revision listing unavailable.', 0, $e);
         }
@@ -177,22 +212,97 @@ SQL;
         ?OrganizationMembershipContext $context,
         int $limit = 200
     ): array {
+        $limit = max(1, min(self::MAX_MOLD_OPTION_LIMIT, $limit));
+        return self::listMoldPage($context, '', $limit, 0)['rows'];
+    }
+
+    /**
+     * Return a bounded, organization-scoped canonical mold page with Product
+     * identity and no global count query.
+     *
+     * @return array{rows:array<int,array<string,mixed>>,limit:int,offset:int,has_more:bool,next_offset:int|null}
+     */
+    public static function listMoldPage(
+        ?OrganizationMembershipContext $context,
+        string $query = '',
+        int $limit = 50,
+        int $offset = 0
+    ): array {
+        $limit = max(1, min(self::MAX_MOLD_OPTION_LIMIT, $limit));
+        $offset = max(0, min(self::MAX_OFFSET, $offset));
         if (!self::usableContext($context)) {
-            return [];
+            return self::emptyPage($limit, $offset);
         }
-        $limit = max(1, min(500, $limit));
+        $query = trim($query);
+        $searchClause = '';
+        $params = [$context->organizationId()];
+        if ($query !== '') {
+            $searchClause = ' AND (m.mold_code LIKE ? OR m.mold_name LIKE ?
+                OR p.parts_name LIKE ? OR p.parts_number LIKE ?)';
+            $term = '%' . self::likeTerm($query) . '%';
+            $params[] = $term;
+            $params[] = $term;
+            $params[] = $term;
+            $params[] = $term;
+        }
+        $params[] = $limit + 1;
+        $params[] = $offset;
         try {
-            return DB::fetchAll(
-                'SELECT id, product_id, organization_id, mold_code, mold_name,
-                        cavity_count, status
-                 FROM part_molds
-                 WHERE organization_id=?
-                 ORDER BY mold_code ASC, id ASC
-                 LIMIT ' . $limit,
-                [$context->organizationId()]
+            $rows = DB::fetchAll(
+                'SELECT ' . self::MOLD_OPTION_PROJECTION . '
+                 FROM part_molds m
+                 INNER JOIN products p
+                     ON p.id=m.product_id
+                    AND p.organization_id=m.organization_id
+                 WHERE m.organization_id=?
+                   AND p.organization_id=?
+                   ' . $searchClause . '
+                 ORDER BY m.mold_code ASC, m.id ASC
+                 LIMIT ? OFFSET ?',
+                array_merge([$context->organizationId()], $params)
             );
         } catch (\Throwable $e) {
             throw new MoldRevisionReadException('Mold listing unavailable.', 0, $e);
+        }
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) {
+            array_pop($rows);
+        }
+        return [
+            'rows' => array_values($rows),
+            'limit' => $limit,
+            'offset' => $offset,
+            'has_more' => $hasMore,
+            'next_offset' => $hasMore ? $offset + $limit : null,
+        ];
+    }
+
+    /**
+     * Resolve one canonical mold plus its organization-matched Product.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findMold(
+        int $moldId,
+        ?OrganizationMembershipContext $context
+    ): ?array {
+        if (!self::validIdentity($moldId) || !self::usableContext($context)) {
+            return null;
+        }
+        try {
+            return DB::fetchOne(
+                'SELECT ' . self::MOLD_OPTION_PROJECTION . '
+                 FROM part_molds m
+                 INNER JOIN products p
+                     ON p.id=m.product_id
+                    AND p.organization_id=m.organization_id
+                 WHERE m.id=? AND m.organization_id=?
+                   AND p.organization_id=?
+                 LIMIT 1',
+                [$moldId, $context->organizationId(), $context->organizationId()]
+            );
+        } catch (\Throwable $e) {
+            throw new MoldRevisionReadException('Mold detail unavailable.', 0, $e);
         }
     }
 
@@ -215,6 +325,19 @@ SQL;
             return self::DEFAULT_LIMIT;
         }
         return min($limit, self::MAX_LIMIT);
+    }
+
+    private static function normalizeStatus(?string $status): ?string
+    {
+        $status = strtolower(trim((string)$status));
+        return in_array($status, ['draft', 'released', 'superseded', 'archived'], true)
+            ? $status
+            : null;
+    }
+
+    private static function likeTerm(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
     /**

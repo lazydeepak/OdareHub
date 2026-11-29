@@ -1,5 +1,26 @@
 # Manufacturing — Work
 
+## 2026-11-29 — IPM-031 Revision Workspace and Navigation
+
+**Status: PASS — bounded read-only workspace implemented; mutation activation
+remains deferred.**
+
+- [x] Reused the existing InjectionMolding index route, controller, read seam,
+  admin wrapper, Products organization context, and lifecycle mutation routes.
+- [x] Added bounded organization-scoped mold search/page reads with canonical
+  Product identity and revision status filtering.
+- [x] Added the canonical Manufacturing navigation entry and localized workspace
+  labels in EN/JA/NE.
+- [x] Kept committed mutation availability behind the existing literal disabled
+  runtime gate; the workspace explains unavailable mutation capabilities.
+- [x] Complete governed rendered workspace acceptance, second-pass review, and
+  focused regression validation.
+- [ ] Browser verification against a repository-backed local server remains
+  environment-bound; no available local server exposed the application.
+
+Evidence:
+`docs/architecture/ipm/ipm-031-revision-workspace-navigation-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-030A Draft Archival Schema Qualification
 
 **Status: COMPLETE — abandoned-draft archival is schema-qualified and

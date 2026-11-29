@@ -53,10 +53,10 @@ $check(
     'queries use an explicit revision field projection'
 );
 $check(
-    substr_count($service, 'ipm_mold_revisions r') === 2
-        && substr_count($service, 'part_molds m') === 2
-        && substr_count($service, 'm.organization_id=r.organization_id') === 2,
-    'both authoritative queries join canonical mold and revision ownership equality'
+    substr_count($service, 'ipm_mold_revisions r') >= 2
+        && substr_count($service, 'part_molds m') >= 2
+        && substr_count($service, 'm.organization_id=r.organization_id') >= 2,
+    'authoritative revision queries join canonical mold and revision ownership equality'
 );
 $check(
     substr_count($service, 'r.organization_id=?') >= 2

@@ -2,95 +2,187 @@
 <?php
 $context = $context ?? null;
 $molds = is_array($molds ?? null) ? $molds : [];
-$page = is_array($page ?? null) ? $page : ['rows' => []];
+$moldPage = is_array($mold_page ?? null) ? $mold_page : [];
+$page = is_array($page ?? null) ? $page : [];
 $rows = is_array($page['rows'] ?? null) ? $page['rows'] : [];
+$mold = is_array($mold ?? null) ? $mold : null;
 $orgId = $context ? (int)$context->organizationId() : 0;
 $moldId = (int)($mold_id ?? 0);
-$unavailable = !$context || empty($mutation_enabled);
+$query = (string)($query ?? '');
+$statusFilter = (string)($status_filter ?? 'all');
+$mutationEnabled = !empty($mutation_enabled);
+
+$workspaceUrl = static function (array $extra = []) use ($orgId, $query, $statusFilter): string {
+    return '/apps/manufacturing/injection-molding/revisions?' . http_build_query(array_merge([
+        'organization_id' => $orgId,
+        'q' => $query,
+        'status' => $statusFilter,
+    ], $extra));
+};
+$moldPageUrl = static function (int $offset) use ($workspaceUrl): string {
+    return $workspaceUrl(['offset' => $offset]);
+};
+$revisionPageUrl = static function (int $offset) use ($workspaceUrl, $moldId): string {
+    return $workspaceUrl(['mold_id' => $moldId, 'revision_offset' => $offset]);
+};
+$display = static function (mixed $value): string {
+    $value = trim((string)($value ?? ''));
+    return $value === '' ? t('module.injection_molding.not_available') : $value;
+};
+$statusLabel = static function (mixed $status): string {
+    $key = 'module.injection_molding.status_' . strtolower(trim((string)$status));
+    return t($key);
+};
 ?>
+
 <div class="card">
   <div class="module-header">
     <div class="module-header-info">
       <h2><?= e(t('module.injection_molding.title')) ?></h2>
       <div class="muted"><?= e(t('module.injection_molding.subtitle')) ?></div>
     </div>
-    <?php if ($context && !empty($mutation_enabled)): ?>
-      <div class="module-header-actions">
+    <div class="module-header-actions">
+      <?php if ($context && $mutationEnabled): ?>
         <a class="btn ok" href="/apps/manufacturing/injection-molding/revisions/new?organization_id=<?= $orgId ?>"><?= e(t('module.injection_molding.create')) ?></a>
-      </div>
-    <?php endif; ?>
+      <?php else: ?>
+        <span class="muted"><?= e(t('module.injection_molding.read_only_workspace')) ?></span>
+      <?php endif; ?>
+    </div>
   </div>
 </div>
 <?php if (!empty($flash ?? '')): ?><div class="card notice-ok"><?= e(t((string)$flash)) ?></div><?php endif; ?>
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e(t((string)$error)) ?></div><?php endif; ?>
+<?php if (!empty($read_error ?? '')): ?><div class="card notice-err"><?= e(t((string)$read_error)) ?></div><?php endif; ?>
 
-<div class="card">
-  <?php if (!$context): ?>
-    <div class="notice-err"><?= e(t('module.injection_molding.organization_required')) ?></div>
-  <?php elseif (empty($mutation_enabled)): ?>
-    <div class="notice-err"><?= e(t('module.injection_molding.unavailable')) ?></div>
-    <p class="muted"><?= e(t('module.injection_molding.inactive_detail')) ?></p>
-    <form method="get" action="/apps/manufacturing/injection-molding/revisions" class="row">
-      <input type="hidden" name="organization_id" value="<?= $orgId ?>">
-      <label><?= e(t('module.injection_molding.mold')) ?>
-        <select name="mold_id">
-          <option value="0"><?= e(t('module.injection_molding.select_mold')) ?></option>
-          <?php foreach ($molds as $mold): ?>
-            <option value="<?= (int)$mold['id'] ?>"<?= (int)$mold['id'] === $moldId ? ' selected' : '' ?>>
-              <?= e((string)$mold['mold_code']) ?> — <?= e((string)$mold['mold_name']) ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-      </label>
-      <button class="btn" type="submit"><?= e(t('common.open_action')) ?></button>
-    </form>
-  <?php else: ?>
-    <form method="get" action="/apps/manufacturing/injection-molding/revisions" class="row">
-      <input type="hidden" name="organization_id" value="<?= $orgId ?>">
-      <label><?= e(t('module.injection_molding.mold')) ?>
-        <select name="mold_id">
-          <option value="0"><?= e(t('module.injection_molding.select_mold')) ?></option>
-          <?php foreach ($molds as $mold): ?>
-            <option value="<?= (int)$mold['id'] ?>"<?= (int)$mold['id'] === $moldId ? ' selected' : '' ?>>
-              <?= e((string)$mold['mold_code']) ?> — <?= e((string)$mold['mold_name']) ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-      </label>
-      <button class="btn" type="submit"><?= e(t('common.open_action')) ?></button>
-    </form>
+<?php if (!$context): ?>
+  <div class="card notice-err"><?= e(t('module.injection_molding.organization_required')) ?></div>
+<?php else: ?>
+  <?php if (!$mutationEnabled): ?>
+    <div class="card notice-warn">
+      <strong><?= e(t('module.injection_molding.unavailable')) ?></strong>
+      <p class="muted"><?= e(t('module.injection_molding.inactive_detail')) ?></p>
+    </div>
   <?php endif; ?>
-</div>
 
-<?php if ($context && $moldId > 0): ?>
   <div class="card">
-    <h3><?= e(t('module.injection_molding.revisions')) ?></h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr>
-          <th><?= e(t('module.injection_molding.revision_no')) ?></th>
-          <th><?= e(t('common.status_label')) ?></th>
-          <th><?= e(t('module.injection_molding.cavity_count')) ?></th>
-          <th><?= e(t('module.injection_molding.machine')) ?></th>
-          <th><?= e(t('module.injection_molding.updated_at')) ?></th>
-          <th><?= e(t('common.open_action')) ?></th>
-        </tr></thead>
-        <tbody>
-        <?php foreach ($rows as $row): ?>
-          <tr>
-            <td><?= (int)$row['revision_no'] ?></td>
-            <td>
-              <?= e(t('module.injection_molding.status_' . (string)$row['status'])) ?>
-              <?php if ((string)$row['status'] === 'released'): ?>
-                <span class="muted">(<?= e(t('module.injection_molding.current_release')) ?>)</span>
-              <?php endif; ?>
-            </td>
-            <td><?= e((string)($row['cavity_count'] ?? t('module.injection_molding.not_available'))) ?></td>
-            <td><?= e(trim((string)($row['preferred_machine_group'] ?? '') . ' ' . (string)($row['preferred_machine_type'] ?? '')) ?: t('module.injection_molding.not_available')) ?></td>
-            <td><?= e((string)($row['updated_at'] ?? t('module.injection_molding.not_available'))) ?></td>
-            <td>
-              <?php if ((string)$row['status'] === 'draft'): ?>
-                <?php if (!empty($mutation_enabled)): ?>
+    <form method="get" action="/apps/manufacturing/injection-molding/revisions" class="row">
+      <input type="hidden" name="organization_id" value="<?= $orgId ?>">
+      <?php if ($moldId > 0): ?><input type="hidden" name="mold_id" value="<?= $moldId ?>"><?php endif; ?>
+      <label for="ipm-mold-search"><?= e(t('common.search')) ?>
+        <input id="ipm-mold-search" name="q" value="<?= e($query) ?>" maxlength="120" placeholder="<?= e(t('module.injection_molding.search_placeholder')) ?>">
+      </label>
+      <label for="ipm-status-filter"><?= e(t('common.status')) ?>
+        <select id="ipm-status-filter" name="status">
+          <option value="all"<?= $statusFilter === 'all' ? ' selected' : '' ?>><?= e(t('common.all')) ?></option>
+          <?php foreach (['draft', 'released', 'superseded', 'archived'] as $status): ?>
+            <option value="<?= e($status) ?>"<?= $statusFilter === $status ? ' selected' : '' ?>><?= e($statusLabel($status)) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
+      <a class="btn" href="<?= e($workspaceUrl()) ?>"><?= e(t('common.reset')) ?></a>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3><?= e(t('module.injection_molding.molds_title')) ?></h3>
+    <?php if ($molds === []): ?>
+      <p class="muted"><?= e(t('module.injection_molding.no_molds')) ?></p>
+    <?php else: ?>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th><?= e(t('module.injection_molding.mold')) ?></th>
+            <th><?= e(t('module.injection_molding.product')) ?></th>
+            <th><?= e(t('module.injection_molding.cavity_count')) ?></th>
+            <th><?= e(t('common.status_label')) ?></th>
+            <th><?= e(t('common.open_action')) ?></th>
+          </tr></thead>
+          <tbody>
+          <?php foreach ($molds as $option): ?>
+            <?php $optionId = (int)($option['id'] ?? 0); ?>
+            <tr<?= $optionId === $moldId ? ' aria-current="true"' : '' ?>>
+              <td><strong><?= e((string)($option['mold_code'] ?? '')) ?></strong><br><span class="muted"><?= e((string)($option['mold_name'] ?? '')) ?></span></td>
+              <td>
+                <a href="/apps/manufacturing/products/360?id=<?= (int)($option['product_id'] ?? 0) ?>&organization_id=<?= $orgId ?>">
+                  <?= e($display($option['product_parts_name'] ?? null)) ?>
+                </a>
+                <br><span class="muted"><?= e($display($option['product_parts_number'] ?? null)) ?></span>
+              </td>
+              <td><?= e($display($option['cavity_count'] ?? null)) ?></td>
+              <td><?= e($statusLabel($option['status'] ?? null)) ?></td>
+              <td><a class="btn" href="<?= e($workspaceUrl(['mold_id' => $optionId, 'revision_offset' => 0])) ?>"><?= e(t('common.open_action')) ?></a></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="row">
+        <span class="muted"><?= e(t('module.injection_molding.page_bounded')) ?></span>
+        <?php if ((bool)($moldPage['has_more'] ?? false)): ?>
+          <a class="btn" href="<?= e($moldPageUrl((int)$moldPage['next_offset'])) ?>"><?= e(t('common.next')) ?></a>
+        <?php endif; ?>
+        <?php if ((int)($moldPage['offset'] ?? 0) > 0): ?>
+          <a class="btn" href="<?= e($moldPageUrl(max(0, (int)$moldPage['offset'] - (int)($moldPage['limit'] ?? 50)))) ?>"><?= e(t('common.previous')) ?></a>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+  </div>
+
+  <?php if ($moldId > 0 && $mold !== null): ?>
+    <div class="card">
+      <div class="module-header">
+        <div class="module-header-info">
+          <h3><?= e((string)($mold['mold_code'] ?? '')) ?> — <?= e((string)($mold['mold_name'] ?? '')) ?></h3>
+          <div class="muted"><?= e(t('module.injection_molding.mold_detail_subtitle')) ?></div>
+        </div>
+        <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)($mold['product_id'] ?? 0) ?>&organization_id=<?= $orgId ?>"><?= e(t('module.injection_molding.open_product')) ?></a>
+      </div>
+      <div class="row">
+        <div><strong><?= e(t('module.injection_molding.product')) ?>:</strong> <?= e($display($mold['product_parts_name'] ?? null)) ?> (<?= e($display($mold['product_parts_number'] ?? null)) ?>)</div>
+        <div><strong><?= e(t('module.injection_molding.cavity_count')) ?>:</strong> <?= e($display($mold['cavity_count'] ?? null)) ?></div>
+        <div><strong><?= e(t('common.status_label')) ?>:</strong> <?= e($display($mold['status'] ?? null)) ?></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="module-header">
+        <h3><?= e(t('module.injection_molding.revisions')) ?></h3>
+        <span class="muted"><?= e(t('module.injection_molding.history_read_only')) ?></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th><?= e(t('module.injection_molding.revision_no')) ?></th>
+            <th><?= e(t('common.status_label')) ?></th>
+            <th><?= e(t('module.injection_molding.release_evidence')) ?></th>
+            <th><?= e(t('module.injection_molding.cavity_count')) ?></th>
+            <th><?= e(t('module.injection_molding.machine')) ?></th>
+            <th><?= e(t('module.injection_molding.updated_at')) ?></th>
+            <th><?= e(t('common.open_action')) ?></th>
+          </tr></thead>
+          <tbody>
+          <?php foreach ($rows as $row): ?>
+            <?php $rowStatus = strtolower((string)($row['status'] ?? '')); ?>
+            <tr>
+              <td><?= (int)($row['revision_no'] ?? 0) ?></td>
+              <td>
+                <?= e($statusLabel($rowStatus)) ?>
+                <?php if ($rowStatus === 'released'): ?><span class="muted">(<?= e(t('module.injection_molding.current_release')) ?>)</span><?php endif; ?>
+              </td>
+              <td>
+                <?php if ($rowStatus === 'draft' || ($rowStatus === 'archived' && empty($row['released_at']))): ?>
+                  <span class="muted"><?= e(t('module.injection_molding.no_release_evidence')) ?></span>
+                <?php else: ?>
+                  <?= e($display($row['released_at'] ?? null)) ?>
+                  <span class="muted">#<?= (int)($row['released_by_user_id'] ?? 0) ?></span>
+                <?php endif; ?>
+              </td>
+              <td><?= e($display($row['cavity_count'] ?? null)) ?></td>
+              <td><?= e(trim((string)($row['preferred_machine_group'] ?? '') . ' ' . (string)($row['preferred_machine_type'] ?? '')) ?: t('module.injection_molding.not_available')) ?></td>
+              <td><?= e($display($row['updated_at'] ?? null)) ?></td>
+              <td>
+                <?php if ($rowStatus === 'draft' && $mutationEnabled): ?>
                   <a class="btn" href="/apps/manufacturing/injection-molding/revisions/edit?organization_id=<?= $orgId ?>&mold_id=<?= (int)$row['mold_id'] ?>&revision_id=<?= (int)$row['revision_id'] ?>"><?= e(t('module.injection_molding.edit')) ?></a>
                   <form method="post" action="/apps/manufacturing/injection-molding/revisions/release" onsubmit="return confirm('<?= e(t('module.injection_molding.release_confirm')) ?>');">
                     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
@@ -99,9 +191,7 @@ $unavailable = !$context || empty($mutation_enabled);
                     <input type="hidden" name="revision_id" value="<?= (int)$row['revision_id'] ?>">
                     <button class="btn ok" type="submit"><?= e(t('module.injection_molding.release')) ?></button>
                   </form>
-                <?php endif; ?>
-              <?php elseif ((string)$row['status'] === 'superseded'): ?>
-                <?php if (!empty($mutation_enabled)): ?>
+                <?php elseif (($rowStatus === 'draft' || $rowStatus === 'superseded') && $mutationEnabled): ?>
                   <form method="post" action="/apps/manufacturing/injection-molding/revisions/archive" onsubmit="return confirm('<?= e(t('module.injection_molding.archive_confirm')) ?>');">
                     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                     <input type="hidden" name="organization_id" value="<?= $orgId ?>">
@@ -110,20 +200,28 @@ $unavailable = !$context || empty($mutation_enabled);
                     <button class="btn" type="submit"><?= e(t('module.injection_molding.archive')) ?></button>
                   </form>
                 <?php else: ?>
-                  <span class="muted"><?= e(t('module.injection_molding.historical')) ?></span>
+                  <span class="muted"><?= e($rowStatus === 'archived' ? t('module.injection_molding.terminal_state') : t('module.injection_molding.read_only_state')) ?></span>
                 <?php endif; ?>
-              <?php elseif ((string)$row['status'] === 'archived'): ?>
-                <span class="muted"><?= e(t('module.injection_molding.terminal_state')) ?></span>
-              <?php else: ?>
-                <span class="muted"><?= e(t('module.injection_molding.read_only_state')) ?></span>
-              <?php endif; ?>
-            </td>
-          </tr>
-        <?php endforeach; ?>
-        <?php if ($rows === []): ?><tr><td colspan="6" class="muted"><?= e(t('module.injection_molding.none')) ?></td></tr><?php endif; ?>
-        </tbody>
-      </table>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          <?php if ($rows === []): ?><tr><td colspan="7" class="muted"><?= e(t('module.injection_molding.none')) ?></td></tr><?php endif; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="row">
+        <?php if ((int)($page['offset'] ?? 0) > 0): ?>
+          <a class="btn" href="<?= e($revisionPageUrl(max(0, (int)$page['offset'] - (int)($page['limit'] ?? 50)))) ?>"><?= e(t('common.previous')) ?></a>
+        <?php endif; ?>
+        <?php if ((bool)($page['has_more'] ?? false)): ?>
+          <a class="btn" href="<?= e($revisionPageUrl((int)$page['next_offset'])) ?>"><?= e(t('common.next')) ?></a>
+        <?php endif; ?>
+      </div>
     </div>
-  </div>
+  <?php elseif ($moldId > 0): ?>
+    <div class="card notice-err"><?= e(t('module.injection_molding.mold_unavailable')) ?></div>
+  <?php else: ?>
+    <div class="card"><p class="muted"><?= e(t('module.injection_molding.select_mold_help')) ?></p></div>
+  <?php endif; ?>
 <?php endif; ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

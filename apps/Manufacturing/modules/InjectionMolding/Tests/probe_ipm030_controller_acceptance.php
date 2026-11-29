@@ -612,6 +612,33 @@ try {
         'SELECT id FROM part_molds WHERE mold_code=? LIMIT 1',
         ['IPM030-LIFECYCLE']
     )['id'] ?? 0);
+    $workspace = $request(
+        '/apps/manufacturing/injection-molding/revisions',
+        1,
+        [],
+        $sessionPath,
+        'GET',
+        ['organization_id' => (string)$orgA, 'q' => 'IPM030-LIFECYCLE', 'mold_id' => (string)$revisionMold]
+    );
+    $workspaceBody = (string)($workspace['body'] ?? '');
+    $check(str_contains($workspaceBody, 'Mold Revisions')
+        && str_contains($workspaceBody, 'Canonical molds'), 'authenticated revision workspace renders');
+    $check(str_contains($workspaceBody, 'IPM030-LIFECYCLE')
+        && str_contains($workspaceBody, 'Revision history'), 'workspace renders canonical mold identity and revision history');
+    $check(str_contains($workspaceBody, 'IPM030-LIFECYCLE')
+        && str_contains($workspaceBody, 'ipm-mold-search')
+        && str_contains($workspaceBody, 'name="status"'), 'workspace renders search and revision filtering controls');
+    $check(str_contains($workspaceBody, 'IPM030 Product')
+        && str_contains($workspaceBody, '/apps/manufacturing/products/360'), 'workspace renders scoped Product identity and existing Part 360 link');
+    $crossWorkspace = $request(
+        '/apps/manufacturing/injection-molding/revisions',
+        1,
+        [],
+        $sessionPath,
+        'GET',
+        ['organization_id' => (string)$orgA, 'mold_id' => (string)$crossOrgId]
+    );
+    $check(!str_contains((string)($crossWorkspace['body'] ?? ''), 'IPM030-CROSS-ORG'), 'workspace does not disclose a cross-organization mold');
     $draftPayload = [
         'csrf' => '__VALID_CSRF__',
         'organization_id' => $orgA,

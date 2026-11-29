@@ -1,5 +1,20 @@
 # AGENTS.md
 
+## Session Summary (2026-11-29) — IPM-031 Revision Workspace and Navigation
+
+Implemented the bounded InjectionMolding read workspace on the existing
+revision route. Canonical Products-owned molds now have organization-scoped
+search/pagination, Product identity, detail/history presentation, status
+filtering, release evidence, and links to the existing Part 360 route.
+Manufacturing navigation and EN/JA/NE labels were added without introducing a
+duplicate master, shell, lifecycle service, or runtime activation.
+
+Focused probes passed IPM-031 **16/16**, IPM-019 **20/20**, IPM-029 **18/18**,
+IPM-030 lifecycle **14/14**, and governed rendered IPM-030 acceptance
+**73/73**. Browser verification was attempted but blocked by unrelated local
+servers; no repository-backed local server was available. Evidence:
+`docs/architecture/ipm/ipm-031-revision-workspace-navigation-2026-11-29.md`.
+
 ## Session Summary (2026-10-30) — OH-AUTO4-PROC-001 mutation dependency reconciliation
 
 Verified OH-AUTO4-PROC-001 at HEAD/origin parity
