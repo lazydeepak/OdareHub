@@ -1048,10 +1048,9 @@ remains disabled.**
   IPM-013–019 qualification sequence.
 - [x] Covered Products Migration 016 fresh/upgrade application, replay
   idempotency, legacy NULL ownership, indexes, foreign keys, and restrictive
-  deletion. The qualification stages the effective pre-016 schema through
-  migrations 001–006 and 008–015 and explicitly records Migration 007 as
-  redundant index-only SQL rejected by the existing additive migration
-  authority; no production migration was changed.
+  deletion. The qualification records historical Migration 007 outside the
+  AppMigrationService additive replay because Migration 006 already owns its
+  columns and the authority rejects standalone `CREATE INDEX`.
 - [x] Covered existing mold membership admission, authorized creation/deletion
   persistence, cross-organization and NULL-owned denial, rollback,
   affected-row validation, and concurrent canonical-row deletion locking.
@@ -1070,12 +1069,42 @@ remains disabled.**
 - [x] Corrected the concrete Products prepared-statement affected-row defect:
   active mold insert/delete checks now use `SELECT ROW_COUNT()` through the
   existing DB boundary; IPM-017 source regression remains **17/17**.
-- [x] First-run migration staging rejection was corrected in the qualification
-  harness only: redundant index-only Migration 007 remains unchanged and
-  effective pre-016 schema staging excludes it while exact Migration 016 still
-  uses the real ledger.
+- [ ] Qualify ordinary PluginManager install/update lifecycle handling for the
+  unchanged historical Migration 007 and its Products install-hook index path.
 - [ ] No further unqualified persistence implementation until qualification or
   a separately authorized independent milestone is available.
 
 Decision record:
 `docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`.
+
+## 2026-11-29 — IPM-022 Mold Ownership Enforcement Activation Review
+
+**Status: NOT READY — runtime ownership enforcement remains disabled.**
+
+- [x] Traced the IPM-013–021 implementation, all canonical/compatibility mold
+  mutation aliases, the Platform membership-context seam, migration lifecycle,
+  Part 360 projection, and activation gate.
+- [x] Confirmed IPM-021 covers admission, equivalent SQL,
+  transaction/locking/affected-row behavior, and revision reads, but does not
+  execute inactive `ProductsController` branches through authenticated runtime.
+- [x] Preserved historical Migration 007 unchanged after checksum review.
+  Source evidence confirms the ordinary PluginManager ledger and Products
+  install hook provide the intended duplicate-column/index handling.
+- [x] Reconciled the existing owner-authorized `OH_IPM` disposable evidence:
+  **38/38**, runner suites **4/4**, cleanup PASS, installed service preserved;
+  this evidence intentionally excludes Migration 007 from the
+  AppMigrationService additive replay.
+- [x] Confirmed `SELECT ROW_COUNT()` follows each guarded prepared mutation
+  immediately on the singleton DB connection.
+- [x] Confirmed canonical and compatibility mold create/delete aliases converge
+  on the same Products closures and forward explicit organization selection.
+- [x] Recorded that Part 360 still reads molds broadly by Product without an
+  organization predicate, and NULL-owned legacy molds remain visible but
+  undeletable through the future guarded path.
+- [ ] Obtain authorized legacy NULL-owned mold evidence and an approved
+  visibility/deletion disposition; no existing database was inspected.
+- [ ] Obtain authenticated isolated runtime acceptance of actual controller
+  branches, then separately authorize the one-line activation change.
+
+Decision record:
+`docs/architecture/ipm/ipm-022-mold-ownership-enforcement-activation-review.md`.

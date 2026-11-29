@@ -9314,9 +9314,11 @@ operation occurred.
 - **Correction:** The owner-authorized run exposed an existing Products
   prepared-statement affected-row verification defect. Active mold insert/delete
   checks now use `SELECT ROW_COUNT()` through the existing DB boundary; the
-  database-free IPM-017 source probe remains **17/17**. The qualification
-  harness stages effective pre-016 schema migrations and leaves redundant
-  Migration 007 unchanged.
+  database-free IPM-017 source probe remains **17/17**. Review confirmed that
+  historical Migration 007 must remain byte-stable because installed-system
+  evidence binds migration checksums. Its ordinary PluginManager lifecycle and
+  Products install-hook index path remain separately unqualified; the
+  AppMigrationService qualification continues to exclude it.
 - **Database-free validation:** IPM-020 contract probe **18/18**; disposable
   authorizer **9/9**; configuration/guarded-entry-point **69/69**; isolated
   source-root **17/17**; PHP lint and shell syntax pass.
@@ -9331,3 +9333,28 @@ operation occurred.
 - **Status:** Covered IPM-013–019 database qualification is **PASS**.
   Runtime mold ownership enforcement remains false; revision mutation and
   unresolved lifecycle policies remain inactive/separate.
+
+## Session Summary (2026-11-29) — IPM-022 Mold Ownership Enforcement Activation Review
+
+- **Verdict:** **NOT READY**. Runtime ownership enforcement remains literal
+  `return false`; revision mutation remains inactive.
+- **Review:** IPM-021 was traced to the actual Products admission, SQL,
+  transaction, lock, affected-row, migration, and revision-read contracts, but
+  did not execute inactive `ProductsController` branches through authenticated
+  runtime.
+- **Migration finding:** Historical Migration 007 remains byte-stable because
+  installed-system evidence binds migration checksums. The ordinary
+  PluginManager ledger and Products install hook support its duplicate-column
+  and idempotent-index behavior, but that lifecycle remains unqualified.
+- **Qualification:** Owner-authorized disposable rerun passed **38/38** for the
+  AppMigrationService qualification scope, intentionally excluding historical
+  Migration 007; all **4/4** runner suites passed, with cleanup and
+  installed-service preservation confirmed.
+- **Blockers:** Part 360 mold visibility remains broad/unscoped; NULL-owned
+  legacy mold disposition and installed-schema/data evidence require owner
+  decisions; authenticated runtime acceptance of canonical and compatibility
+  mold mutation aliases remains outstanding.
+- **Safety:** No existing/application/production database was accessed. No
+  ownership backfill, transfer, runtime activation, revision mutation, or
+  deployment occurred.
+- **Record:** `docs/architecture/ipm/ipm-022-mold-ownership-enforcement-activation-review.md`.

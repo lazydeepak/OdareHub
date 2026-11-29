@@ -119,13 +119,14 @@ parallel database runner. The new `ipm-consolidated` dispatch invokes one
 InjectionMolding-owned qualification probe after the existing configuration
 identity and live process/socket/datadir authorizers pass.
 
-The qualification sequence intentionally stages the effective pre-016 Products
-schema through migrations 001–006 and 008–015 against a legacy mold shape,
-records the unchanged redundant index-only Migration 007 because Migration 006
-already supplies its columns and the additive migration authority rejects
-standalone `CREATE INDEX`, creates namespaced legacy rows, then installs and
-replays Migration 016 through the real migration ledger. It then applies the
-revision migration and verifies the source-complete mold admission,
+The qualification sequence stages the effective pre-016 Products schema
+through migrations 001–006 and 008–015 against a legacy mold shape. Historical
+Migration 007 remains unchanged: the AppMigrationService additive authority
+rejects its standalone `CREATE INDEX`, while the ordinary PluginManager
+lifecycle and Products install hook remain a separate qualification item. The
+sequence creates namespaced legacy rows, then installs and replays
+Migration 016 through the real migration ledger. It then applies the revision
+migration and verifies the source-complete mold admission,
 transaction/lock, and organization-scoped revision-read contracts in one
 fresh disposable database. Fixture operations, including the final revision
 table failure injection, are confined to that runner-owned database and are
@@ -148,6 +149,37 @@ uses `SELECT ROW_COUNT()` after prepared mutations and IPM-017 remains
 literal `false`, revision routes/mutations remain inactive, and lifecycle
 transition/release/supersession/archival/deletion/transfer policy remains
 separate and unresolved.
+
+### 2026-11-29 — IPM-022 Mold ownership enforcement activation review
+
+**Decision status: NOT READY — keep runtime enforcement disabled.**
+
+IPM-021 proves the Products admission component, equivalent parameterized SQL,
+transaction/rollback, canonical-row locking, affected-row semantics,
+concurrency, migration schema, and revision read contracts. It does not prove
+authenticated execution of the future active `ProductsController` branches
+because `ProductMoldMutationAdmission::isRuntimeActivationEnabled()` remains
+literal `false` and the disposable probe intentionally avoids HTTP/controller
+boot.
+
+Migration 007 was reviewed and intentionally left unchanged because historical
+migration bytes are part of installed-system evidence. Existing module
+installation uses the PluginManager migration ledger and the Products install
+hook's idempotent index path, but that ordinary lifecycle was not exercised by
+IPM-021. The accepted owner-authorized run passed **38/38** for the
+AppMigrationService qualification scope, not for full Migration 007
+ordinary-lifecycle acceptance.
+
+Activation remains blocked by the unscoped Part 360 mold projection, unresolved
+NULL-owned legacy mold disposition, missing authenticated runtime acceptance
+of both route aliases, and absent authorized installed-schema/legacy-data
+evidence. No ownership backfill, transfer, existing-database inspection,
+runtime toggle, or revision mutation implementation is authorized.
+
+Evidence:
+`docs/architecture/ipm/ipm-022-mold-ownership-enforcement-activation-review.md`;
+IPM-020 contract probe **19/19**; IPM-017 **17/17**; corrected disposable
+qualification **38/38**; architecture/deployment readiness PASS.
 
 ### 2026-10-30 — OH-AUTO4-MFG-002 dispatch lifecycle contract resolution
 

@@ -18,6 +18,9 @@ $migration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Prod
 $revisionMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/migrations/001_create_ipm_mold_revisions.sql');
 $readService = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php');
 $mutationAdmission = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php');
+$processingMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/migrations/007_products_processing_dispatch_mode.sql');
+$productsInstall = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/install.php');
+$pluginManager = (string)file_get_contents($root . '/app/Core/PluginManager.php');
 
 $passed = 0;
 $failed = 0;
@@ -69,9 +72,27 @@ $check(
 );
 $check(
     str_contains($probe, '007_products_processing_dispatch_mode.sql')
-        && str_contains($probe, 'standalone CREATE INDEX')
+        && str_contains($probe, 'CREATE INDEX')
         && str_contains($probe, '006_part_execution_planning_fields.sql'),
-    'qualification records the additive-authority-compatible pre-016 Migration 007 handling'
+    'qualification records the pre-016 Migration 007 handling boundary'
+);
+$check(
+    str_contains($processingMigration, 'ADD COLUMN requires_processing')
+        && str_contains($processingMigration, 'CREATE INDEX idx_products_requires_processing')
+        && str_contains($processingMigration, 'CREATE INDEX idx_products_dispatch_mode'),
+    'historical Migration 007 remains byte-stable with both intended columns and indexes'
+);
+$check(
+    str_contains($pluginManager, "CREATE TABLE IF NOT EXISTS migrations")
+        && str_contains($pluginManager, 'isIgnorableMigrationError')
+        && str_contains($pluginManager, 'duplicate column name'),
+    'ordinary PluginManager migration ledger tolerates the historical duplicate-column step'
+);
+$check(
+    str_contains($productsInstall, 'products_add_index_if_missing')
+        && str_contains($productsInstall, "'idx_products_requires_processing'")
+        && str_contains($productsInstall, "'idx_products_dispatch_mode'"),
+    'Products install hook provides idempotent index handling for fresh and existing modules'
 );
 $check(
     str_contains($probe, 'legacyDir')

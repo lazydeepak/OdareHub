@@ -192,11 +192,12 @@ try {
         foreach (glob($productsDir . '/*.sql') ?: [] as $file) {
             /*
              * Migration 006 already adds both columns indexed by 007.
-             * Migration 007 contains only standalone CREATE INDEX statements,
-             * which the existing additive migration authority intentionally
-             * rejects. Do not weaken that authority or rewrite the migration;
-             * stage the effective pre-016 schema through the ledger-owned
-             * migrations and record the redundant 007 shape explicitly.
+             * Migration 007 contains standalone CREATE INDEX statements,
+             * which the AppMigrationService additive authority rejects. The
+             * ordinary PluginManager lifecycle uses its own migration ledger
+             * and the Products install hook remains the idempotent index path.
+             * Keep the historical migration unchanged and stage the effective
+             * pre-016 schema through the other ledger-owned migrations.
              */
             if (in_array(basename($file), [
                 '007_products_processing_dispatch_mode.sql',
@@ -225,7 +226,7 @@ try {
                     (string)file_get_contents($productsDir . '/007_products_processing_dispatch_mode.sql'),
                     'CREATE INDEX'
                 ),
-            'redundant index-only Migration 007 remains unmodified and outside additive replay'
+            'qualification preserves historical Migration 007 outside AppMigrationService additive replay'
         );
 
         $suffix = bin2hex(random_bytes(5));

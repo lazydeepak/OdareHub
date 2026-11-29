@@ -54,10 +54,9 @@ The single sequence covers:
   definition without booting unrelated plugins;
 - Shared Item prerequisite migration;
 - Products migrations 001–006 and 008–015 against a pre-016 legacy mold
-  shape; Migration 007 is explicitly recorded as redundant index-only SQL
-  because Migration 006 already supplies both columns and the existing
-  additive migration authority intentionally rejects standalone `CREATE
-  INDEX` statements;
+  shape; Migration 007 is explicitly recorded as historical index/column SQL
+  outside the AppMigrationService additive replay because Migration 006 already
+  supplies both columns and the authority rejects standalone `CREATE INDEX`;
 - legacy Product/mold rows created with NULL ownership;
 - real Products Migration 016 installation through the migration ledger;
 - replay/idempotency of the Products migration;
@@ -194,14 +193,14 @@ SUITE PASS ipm-consolidated cleanup=true installed_service_preserved=true
 REGRESSION RESULTS suites=4 failed=0
 ```
 
-The first attempt stopped before fixture mutation because the qualification
+The first attempt stopped before fixture mutation because qualification
 staging exposed the existing additive-authority rejection of standalone
-`CREATE INDEX` statements in redundant Migration 007. The probe was corrected
-without weakening the migration authority or changing Migration 007; the
-effective pre-016 schema now stages migrations 001–006 and 008–015, records
-Migration 007 unchanged, and applies exact Migration 016 through the real
-ledger. The successful rerun then found and corrected the Products-owned
-prepared-statement affected-row check: controller mutation paths now use
+`CREATE INDEX` statements in historical Migration 007. The migration remains
+unchanged to preserve migration-byte and installed-evidence integrity. The
+qualification stages the effective pre-016 schema through migrations 001–006
+and 008–015, while the actual PluginManager lifecycle remains a separate
+ordinary-install acceptance requirement. The successful rerun then found and
+corrected the Products-owned prepared-statement affected-row check: controller mutation paths now use
 `SELECT ROW_COUNT()` through the existing DB read boundary rather than the
 unreliable connection-level `affected_rows` value.
 
