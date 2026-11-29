@@ -7565,3 +7565,24 @@ and updated Manufacturing work/decision records. No implementation, route,
 schema, database, authorization, Core/Auth/ACL, activation, deployment,
 browser, HTTP, or live-test change occurred; unrelated artifacts remain
 preserved.
+
+## Session Summary (2026-11-29) — IPM-023 Authenticated Controller Acceptance
+
+Completed owner-authorized disposable authenticated controller acceptance for
+Products mold ownership enforcement. Canonical and `/products` compatibility
+create/delete routes passed **20/20** through real Auth sessions, CSRF,
+app-access, organization membership, route dispatch, and controller methods.
+The matrix covered success, denial, rollback preservation, NULL-owned and
+cross-organization isolation, spoofed ownership, identity mismatch, and
+assigned-lead creation.
+
+IPM-020 disposable qualification reran successfully; IPM-017 **17/17**,
+architecture gates, deletion gates **28/28**, deployment readiness, lint,
+shell syntax, and diff hygiene passed. The probe uses only a temporary
+activation overlay in the staged source root and restores it; committed
+`isRuntimeActivationEnabled()` remains `return false`. No installed,
+development, production, or incident database was accessed. Part 360
+visibility, NULL-owned legacy disposition, Migration 007 replay, ordinary
+PluginManager lifecycle qualification, and committed activation remain
+blocked. Evidence:
+`docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.

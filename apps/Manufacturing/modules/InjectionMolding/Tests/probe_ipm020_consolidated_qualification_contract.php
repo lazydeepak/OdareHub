@@ -11,6 +11,7 @@ $root = dirname(__DIR__, 5);
 $probePath = $root . '/apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm020_consolidated_database_qualification.php';
 $probe = (string)file_get_contents($probePath);
 $runner = (string)file_get_contents($root . '/scripts/testing/run_business_integrity_regression.sh');
+$sourceRunner = (string)file_get_contents($root . '/scripts/testing/IsolatedSourceRootTestRunner.php');
 $entryGuard = (string)file_get_contents($root . '/scripts/testing/DisposableDbTestEntryPointGuard.php');
 $configGuard = (string)file_get_contents($root . '/scripts/testing/DisposableDbTestConfigurationGuard.php');
 $authorizer = (string)file_get_contents($root . '/scripts/testing/DisposableDbExecutionAuthorizer.php');
@@ -62,6 +63,15 @@ $check(
         && str_contains($runner, 'ipm-consolidated')
         && str_contains($runner, 'probe_ipm020_consolidated_database_qualification.php'),
     'existing runner exposes one consolidated IPM qualification dispatch'
+);
+$check(
+    str_contains($runner, 'ipm-controller-acceptance')
+        && str_contains($runner, 'probe_ipm023_controller_acceptance.php'),
+    'existing runner exposes one guarded IPM-023 controller acceptance dispatch'
+);
+$check(
+    str_contains($sourceRunner, 'probe_ipm023_controller_acceptance.php'),
+    'isolated source-root manifest includes the IPM-023 controller acceptance entry point'
 );
 $check(
     str_contains($probe, '016_part_molds_organization_ownership.sql')

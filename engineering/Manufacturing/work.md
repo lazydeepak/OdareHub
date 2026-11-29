@@ -1108,3 +1108,28 @@ Decision record:
 
 Decision record:
 `docs/architecture/ipm/ipm-022-mold-ownership-enforcement-activation-review.md`.
+
+## 2026-11-29 — IPM-023 Authenticated Controller Acceptance
+
+**Status: PASS for owner-authorized disposable controller acceptance; runtime
+ownership enforcement remains disabled.**
+
+- [x] Added the guarded IPM-023 acceptance entry point and registered it with
+  the existing `OH_IPM` disposable runner and isolated source-root inventory.
+- [x] Used real child-request Auth sessions, CSRF validation, Products route
+  closures, app-access admission, organization membership resolution, and
+  controller mutation methods.
+- [x] Canonical and `/products` compatibility create/delete routes passed with
+  equivalent outcomes.
+- [x] Denial/rollback matrix covered unauthenticated access, missing app
+  assignment, invalid CSRF, missing membership, spoofed ownership,
+  cross-organization rows, NULL-owned rows, and Product/mold identity
+  mismatch.
+- [x] Assigned Production lead creation passed; disposable result: **20/20**.
+- [x] IPM-020 rerun, IPM-017 **17/17**, architecture gates, deletion gates
+  **28/28**, deployment readiness, lint, shell syntax, and diff hygiene passed.
+- [ ] This proof does not authorize committed activation, Part 360 visibility
+  changes, NULL-owned legacy disposition, migration replay, or ordinary
+  PluginManager lifecycle acceptance.
+
+Evidence: `docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.

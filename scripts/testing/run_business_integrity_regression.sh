@@ -249,6 +249,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm-consolidated)
         run_disposable_probe "ipm-consolidated" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm020_consolidated_database_qualification.php"
         ;;
+    ipm-controller-acceptance)
+        run_disposable_probe "ipm-controller-acceptance" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm023_controller_acceptance.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;

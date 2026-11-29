@@ -77,6 +77,30 @@ Evidence: `docs/architecture/ipm/ipm-010-part360-organization-context-and-second
 IPM-010 probe **24/24**; prior Product/QR/ownership/mapping/context/membership
 and isolated-source-root evidence remains passing.
 
+### 2026-11-29 — IPM-023 authenticated controller acceptance
+
+**Decision status: PASS for disposable acceptance only; do not activate
+committed runtime enforcement yet.**
+
+Accept the owner-authorized **20/20** authenticated controller-level proof as
+evidence that the canonical and `/products` compatibility mold create/delete
+closures converge on the expected active admission, CSRF, app-access,
+organization membership, transaction, lock, affected-row, and exact-owner
+behavior when executed in a staged disposable source root. The proof uses an
+ephemeral test overlay only; `isRuntimeActivationEnabled()` remains literal
+`return false` in committed source.
+
+The evidence covers successful admin/lead creation, exact owned deletion,
+unauthenticated and app-access denial, invalid CSRF, missing membership,
+cross-organization and NULL-owned preservation, spoofed ownership rejection,
+and mold/Product identity mismatch. It does not establish safe Part 360
+visibility, disposition of existing NULL-owned molds, Migration 007 or
+ordinary PluginManager lifecycle acceptance, or authorization for committed
+activation.
+
+Evidence:
+`docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
+
 ### 2026-11-23 — IPM-011 InjectionMolding foundation and mold revision schema
 
 **Decision status: COMPLETE FOUNDATION — schema preparation only; runtime

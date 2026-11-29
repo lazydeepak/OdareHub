@@ -9358,3 +9358,26 @@ operation occurred.
   ownership backfill, transfer, runtime activation, revision mutation, or
   deployment occurred.
 - **Record:** `docs/architecture/ipm/ipm-022-mold-ownership-enforcement-activation-review.md`.
+
+## Session Summary (2026-11-29) — IPM-023 Authenticated Controller Acceptance
+
+- **Verdict:** **PASS for owner-authorized disposable controller acceptance**;
+  committed runtime ownership enforcement remains disabled.
+- Added the guarded IPM-023 probe with real child-request Auth sessions,
+  CSRF, app-access, organization membership, route dispatch, and Products
+  controller execution. Canonical and `/products` compatibility create/delete
+  paths passed the same behavior matrix.
+- Disposable result: **20/20 assertions passed**. Covered success, denial,
+  invalid CSRF, missing membership, spoofed ownership, cross-organization
+  rollback, NULL-owned preservation, Product/mold mismatch, and assigned lead
+  creation.
+- IPM-020 rerun passed; IPM-017 **17/17**; architecture gates passed; deletion
+  family **28/28**; deployment readiness passed; lint, shell syntax, and
+  diff hygiene passed.
+- The probe uses only an ephemeral overlay in the runner-owned staged source
+  root and restores the committed source bytes. No installed, development,
+  production, or incident database was accessed.
+- Activation, Part 360 visibility, NULL-owned legacy disposition, Migration
+  007 replay, and ordinary PluginManager lifecycle qualification remain
+  separate blockers.
+- **Record:** `docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
