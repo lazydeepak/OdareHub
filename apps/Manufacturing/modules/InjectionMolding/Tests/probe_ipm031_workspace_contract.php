@@ -10,6 +10,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__, 5);
 $module = $root . '/apps/Manufacturing/modules/InjectionMolding';
 $read = (string)file_get_contents($module . '/Services/MoldRevisionReadService.php');
+$compatibility = (string)file_get_contents($module . '/Services/MoldMachineCompatibilityAssessmentService.php');
 $controller = (string)file_get_contents($module . '/Controllers/MoldRevisionController.php');
 $view = (string)file_get_contents($module . '/Views/index.php');
 $routes = (string)file_get_contents($module . '/routes.php');
@@ -68,6 +69,16 @@ $check((bool)preg_match('/public static function isRuntimeActivationEnabled\(\):
 $check(str_contains($view, 'release_confirm')
     && str_contains($view, 'archive_confirm')
     && str_contains($view, 'type="submit"'), 'consequential lifecycle forms retain confirmation and CSRF conventions');
+$check(str_contains($compatibility, 'workspaceSummary(')
+    && str_contains($compatibility, 'unavailable_without_shared_catalog_authority')
+    && str_contains($compatibility, 'not_engineering_compatibility_evidence'), 'IPM-032 compatibility summary fails closed at the unresolved global-catalog boundary');
+$check(str_contains($controller, 'MoldMachineCompatibilityAssessmentService::workspaceSummary')
+    && str_contains($controller, "'compatibility' => \$compatibility"), 'controller composes compatibility summary without replacing the revision read seam');
+$check(str_contains($view, 'compatibility_title')
+    && str_contains($view, 'compatibility_unresolved')
+    && str_contains($view, '/machines')
+    && str_contains($view, '/part-machine-map'), 'workspace exposes engineering requirements and canonical machine navigation without duplicate masters');
+$check(!preg_match('/<form[^>]+(?:compatibility|machine|part-machine)/i', $view), 'IPM-032 workspace adds no compatibility or machine mutation form');
 $check(str_contains($routes, "/apps/manufacturing/injection-molding/revisions")
     && substr_count($routes, "Auth::requireCsrf") >= 4, 'canonical workspace and lifecycle routes retain app and CSRF boundaries');
 $check(str_contains($navigation, "'key' => 'injection_molding_revisions'")

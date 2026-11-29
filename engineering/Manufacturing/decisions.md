@@ -1,5 +1,31 @@
 # Manufacturing — Decisions
 
+### 2026-11-29 — IPM-032 compatibility foundation boundary
+
+**Decision status: ACCEPTED READ-ONLY FOUNDATION; shared machine-catalog
+authorization and downstream planning remain deferred.**
+
+Products remains the canonical mold owner. InjectionMolding owns revision
+workflow and a pure compatibility assessment boundary. Machines remains the
+owner of global machine/specification records, and PartMachineMap continues to
+mean Product–Machine production eligibility only. Existing Product machine
+assignments, production plans, and production entries do not establish
+mold/revision engineering compatibility and must not be used as such.
+
+No new compatibility table is authorized in this slice. The assessment accepts
+explicit revision and machine snapshots, reports represented contradictions as
+`confirmed_incompatible`, and fails closed to `unresolved` when values are
+missing or engineering dimensions are not represented. The IPM-031 workspace
+does not load the global machine catalog and therefore reports `unassessed`
+with the requirements visible for engineering review.
+
+No positive compatibility result is treated as safety certification,
+production authorization, availability, capacity, scheduling, allocation, or
+execution approval. Runtime mold/revision mutation remains disabled.
+
+Evidence:
+`docs/architecture/ipm/ipm-032-mold-machine-compatibility-foundation-2026-11-29.md`.
+
 ### 2026-11-29 — IPM-031 workspace composition boundary
 
 **Decision status: ACCEPTED READ-ONLY WORKSPACE; MUTATION ACTIVATION DEFERRED.**

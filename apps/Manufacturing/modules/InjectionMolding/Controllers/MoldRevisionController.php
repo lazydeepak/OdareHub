@@ -6,12 +6,14 @@ namespace Plugins\InjectionMolding\Controllers;
 use App\Core\Auth;
 use App\Core\View;
 use Apps\Platform\Services\OrganizationMembershipContext;
+use Plugins\InjectionMolding\Services\MoldMachineCompatibilityAssessmentService;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationException;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationService;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/../Services/MoldRevisionReadService.php';
+require_once __DIR__ . '/../Services/MoldMachineCompatibilityAssessmentService.php';
 require_once __DIR__ . '/../Services/MoldRevisionMutationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
@@ -27,6 +29,7 @@ final class MoldRevisionController
         $moldPage = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => $offset];
         $page = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => 0];
         $mold = null;
+        $compatibility = MoldMachineCompatibilityAssessmentService::workspaceSummary(null, []);
         $readError = '';
         if ($context instanceof OrganizationMembershipContext) {
             try {
@@ -40,6 +43,10 @@ final class MoldRevisionController
                             50,
                             self::nonNegativeInt($_GET['revision_offset'] ?? null),
                             $status
+                        );
+                        $compatibility = MoldMachineCompatibilityAssessmentService::workspaceSummary(
+                            $mold,
+                            $page['rows']
                         );
                     }
                 }
@@ -56,6 +63,7 @@ final class MoldRevisionController
             'mold' => $mold,
             'mold_id' => $moldId,
             'page' => $page,
+            'compatibility' => $compatibility,
             'query' => $query,
             'status_filter' => $status ?? 'all',
             'mutation_enabled' => self::mutationAvailable(),

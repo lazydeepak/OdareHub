@@ -1,5 +1,30 @@
 # Manufacturing — Work
 
+## 2026-11-29 — IPM-032 Mold and Machine Compatibility Foundation
+
+**Status: PASS — bounded read-only assessment foundation implemented; shared
+machine-catalog authorization and downstream planning remain deferred.**
+
+- [x] Confirmed no new compatibility persistence is justified: existing
+  revision and machine snapshots carry represented engineering fields, while
+  `PartMachineMap` remains a separate Product–Machine eligibility map.
+- [x] Added the pure `MoldMachineCompatibilityAssessmentService`; it accepts
+  explicit snapshots only, never reads global machine/map tables, and fails
+  unresolved for missing or unsupported engineering evidence.
+- [x] Extended the IPM-031 workspace with organization-scoped revision
+  requirements, an explicit Unassessed state, and links to canonical Machines
+  and PartMachineMap surfaces.
+- [x] Preserved Products mold ownership, organization-scoped revision reads,
+  disabled mutation activation, and the separation from planning/allocation/
+  execution.
+- [x] Added database-free compatibility coverage: **13/13** and extended the
+  IPM-031 workspace contract to **20/20**.
+- [ ] Repository-backed browser acceptance remains environment-bound.
+- [ ] IPM-024 qualification and commit-failure injection remain outstanding.
+
+Evidence:
+`docs/architecture/ipm/ipm-032-mold-machine-compatibility-foundation-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-031 Revision Workspace and Navigation
 
 **Status: PASS — bounded read-only workspace implemented; mutation activation

@@ -6,6 +6,7 @@ $moldPage = is_array($mold_page ?? null) ? $mold_page : [];
 $page = is_array($page ?? null) ? $page : [];
 $rows = is_array($page['rows'] ?? null) ? $page['rows'] : [];
 $mold = is_array($mold ?? null) ? $mold : null;
+$compatibility = is_array($compatibility ?? null) ? $compatibility : [];
 $orgId = $context ? (int)$context->organizationId() : 0;
 $moldId = (int)($mold_id ?? 0);
 $query = (string)($query ?? '');
@@ -32,6 +33,13 @@ $display = static function (mixed $value): string {
 $statusLabel = static function (mixed $status): string {
     $key = 'module.injection_molding.status_' . strtolower(trim((string)$status));
     return t($key);
+};
+$compatibilityValue = static function (mixed $value): string {
+    $value = trim((string)($value ?? ''));
+    return $value === '' ? t('module.injection_molding.not_available') : $value;
+};
+$compatibilityParameterLabel = static function (string $key): string {
+    return t('module.injection_molding.compatibility_parameter_' . $key);
 };
 ?>
 
@@ -143,6 +151,54 @@ $statusLabel = static function (mixed $status): string {
         <div><strong><?= e(t('module.injection_molding.cavity_count')) ?>:</strong> <?= e($display($mold['cavity_count'] ?? null)) ?></div>
         <div><strong><?= e(t('common.status_label')) ?>:</strong> <?= e($display($mold['status'] ?? null)) ?></div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="module-header">
+        <div class="module-header-info">
+          <h3><?= e(t('module.injection_molding.compatibility_title')) ?></h3>
+          <div class="muted"><?= e(t('module.injection_molding.compatibility_subtitle')) ?></div>
+        </div>
+        <span class="muted"><?= e(t('module.injection_molding.compatibility_status_unassessed')) ?></span>
+      </div>
+      <div class="notice-warn">
+        <strong><?= e(t('module.injection_molding.compatibility_unresolved')) ?></strong>
+        <p><?= e(t('module.injection_molding.compatibility_unresolved_detail')) ?></p>
+        <p class="muted"><?= e(t('module.injection_molding.compatibility_not_safety_certification')) ?></p>
+      </div>
+      <?php if (is_array($compatibility['reference_revision'] ?? null)): ?>
+        <p class="muted">
+          <?= e(t('module.injection_molding.compatibility_reference_revision')) ?>:
+          <?= e((string)($compatibility['reference_revision']['revision_no'] ?? '')) ?>
+          (<?= e($statusLabel($compatibility['reference_revision']['status'] ?? null)) ?>)
+        </p>
+      <?php else: ?>
+        <p class="muted"><?= e(t('module.injection_molding.compatibility_no_revision')) ?></p>
+      <?php endif; ?>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th><?= e(t('module.injection_molding.compatibility_parameter')) ?></th>
+            <th><?= e(t('module.injection_molding.compatibility_value')) ?></th>
+            <th><?= e(t('module.injection_molding.compatibility_data_status')) ?></th>
+          </tr></thead>
+          <tbody>
+          <?php foreach ((array)($compatibility['requirements'] ?? []) as $requirement): ?>
+            <?php $requirementKey = (string)($requirement['key'] ?? ''); ?>
+            <tr>
+              <td><?= e($compatibilityParameterLabel($requirementKey)) ?></td>
+              <td><?= e($compatibilityValue($requirement['value'] ?? null)) ?></td>
+              <td><?= e(t('module.injection_molding.compatibility_data_' . ((string)($requirement['status'] ?? 'missing')))) ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="row">
+        <a class="btn" href="/machines"><?= e(t('module.injection_molding.open_machines')) ?></a>
+        <a class="btn" href="/part-machine-map"><?= e(t('module.injection_molding.open_product_machine_map')) ?></a>
+      </div>
+      <p class="muted"><?= e(t('module.injection_molding.compatibility_map_boundary')) ?></p>
     </div>
 
     <div class="card">

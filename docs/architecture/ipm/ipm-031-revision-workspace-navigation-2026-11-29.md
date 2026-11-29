@@ -66,4 +66,6 @@ five-minute bound and are recorded separately from the focused evidence.
 ## Follow-up
 
 Mutation activation, installed-database qualification, Part 360 contract
-expansion, and later IPM-032–IPM-038 milestones remain outside IPM-031.
+expansion, and later IPM-033–IPM-038 milestones remain outside IPM-031.
+IPM-032 compatibility foundation is recorded separately in
+`ipm-032-mold-machine-compatibility-foundation-2026-11-29.md`.
