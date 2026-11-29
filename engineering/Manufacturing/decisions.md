@@ -1373,3 +1373,31 @@ was performed.
 
 Evidence:
 `docs/architecture/ipm/ipm-026-part360-mold-integration-2026-11-29.md`.
+
+### 2026-11-29 — IPM-027 mold ownership enforcement and activation readiness
+
+**Decision status: SOURCE CORRECTION COMPLETE; DISPOSABLE ACCEPTANCE PASSED;
+PRODUCTION ACTIVATION READY WITH CONDITIONS.**
+
+While runtime admission remains disabled, mold creation and deletion must fail
+closed. There is no permitted legacy insert without `organization_id` and no
+permitted `id`-only deletion fallback. When a separately authorized active
+overlay is exercised, creation must derive ownership from the validated
+membership context, and deletion must lock, admit, delete with organization
+equality, and validate one affected row inside the existing transaction.
+
+IPM-026 and eventual active mutation enforcement are a single operational
+release sequence. The committed gate remains `false`; only the existing
+isolated test-source overlay may exercise active behavior. No legacy
+NULL-owned attribution, backfill, transfer, quarantine, deletion, revision
+mutation, installed database access, deployment, or activation is authorized by
+this decision.
+
+Before any activation, obtain target-schema/migration-ledger evidence for
+Migration 016, a read-only NULL-owned/dependent-row inventory, application
+compatibility evidence, deployment ordering, rollback ownership, and explicit
+owner authorization for the activation change. Restrictive foreign keys and
+legacy ownership ambiguity are not to be bypassed by rollback or inference.
+
+Evidence:
+`docs/architecture/ipm/ipm-027-mold-ownership-enforcement-2026-11-29.md`.

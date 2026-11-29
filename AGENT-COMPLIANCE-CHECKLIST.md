@@ -9444,3 +9444,30 @@ operation occurred.
 - No installed/production database, legacy ownership modification, migration
   replay, deployment, activation, or revision mutation occurred.
 - **Record:** `docs/architecture/ipm/ipm-026-part360-mold-integration-2026-11-29.md`.
+
+## Session Summary (2026-11-29) — IPM-027 Mold Ownership Enforcement and Activation Readiness
+
+- **Verdict:** **PASS for source correction and owner-authorized disposable
+  acceptance; production activation READY WITH CONDITIONS.**
+- Corrected the read/write inconsistency: with the committed gate disabled,
+  mold creation and deletion now fail closed; no NULL-owned insert or unscoped
+  delete fallback remains.
+- Active creation derives ownership from validated membership context and
+  preserves transaction, exactly-one-row, commit, and rollback safeguards.
+- Active deletion locks the canonical row, reuses ownership admission, enforces
+  organization equality, restrictive-FK behavior, and exactly-one-row checks.
+- Authenticated disposable acceptance: **32/32**; IPM-014–020 focused
+  regressions: **40/40**, **36/36**, **29/29**, **17/17**, **22/22**,
+  **20/20**, **28/28**; IPM-025 **21/21**, IPM-010 **24/24**, Product detail
+  **20/20**, operator scope **14/14**, and Part 360 read-only **9/9**.
+- IPM-023 regression suite: **4/4 suites**; architecture gates, deletion
+  family, deployment readiness, PHP lint, and diff hygiene passed.
+- The active branch was exercised only through the existing disposable
+  false-to-true source overlay, which was restored. Committed runtime
+  activation remains literal `false`; revision workflows remain inactive.
+- IPM-026 and eventual active mutation enforcement must ship as one
+  coordinated sequence. Target Migration 016/schema evidence, legacy
+  NULL-owned inventory, rollback ownership, explicit activation authorization,
+  production deployment, and installed database qualification remain
+  outstanding and unauthorized.
+- **Record:** `docs/architecture/ipm/ipm-027-mold-ownership-enforcement-2026-11-29.md`.

@@ -230,14 +230,17 @@ final class ProductsController
         $productId = (int)($input['product_id'] ?? 0);
         self::assertCanEditLeadSections(Auth::user(), $productId, 'Only the assigned lead or an admin can update tooling for this part.');
 
-        $moldAdmission = null;
-        if (ProductMoldMutationAdmission::isRuntimeActivationEnabled()) {
-            $moldAdmission = ProductMoldMutationAdmission::admitCreation($input);
-            if (($moldAdmission['allowed'] ?? false) !== true) {
-                self::flash('err', 'Mold ownership context is unavailable.');
-                header('Location: /products/360?id=' . $productId);
-                exit;
-            }
+        if (!ProductMoldMutationAdmission::isRuntimeActivationEnabled()) {
+            self::flash('err', 'Mold ownership context is unavailable.');
+            header('Location: /products/360?id=' . $productId);
+            exit;
+        }
+
+        $moldAdmission = ProductMoldMutationAdmission::admitCreation($input);
+        if (($moldAdmission['allowed'] ?? false) !== true) {
+            self::flash('err', 'Mold ownership context is unavailable.');
+            header('Location: /products/360?id=' . $productId);
+            exit;
         }
 
         PartEngineeringSchemaService::ensureSchema();
@@ -253,30 +256,21 @@ final class ProductsController
         $transactionOpen = false;
         $conn = null;
         try {
-            if ($moldAdmission !== null) {
-                $conn = DB::conn();
-                if (!$conn->begin_transaction()) {
-                    throw new \RuntimeException('Mold transaction could not start.');
-                }
-                $transactionOpen = true;
+            $conn = DB::conn();
+            if (!$conn->begin_transaction()) {
+                throw new \RuntimeException('Mold transaction could not start.');
             }
-
-            $organizationPrefix = '';
-            $organizationValues = [];
-            if (is_array($moldAdmission)) {
-                $organizationPrefix = 'organization_id, ';
-                $organizationValues[] = (int)($moldAdmission['organization_id'] ?? 0);
-            }
-            $placeholderCount = is_array($moldAdmission) ? 18 : 17;
+            $transactionOpen = true;
 
             DB::query(
                 "INSERT INTO part_molds (
-                    {$organizationPrefix}product_id, mold_code, mold_name, cavity_count, is_family_mold, tool_weight_kg,
+                    organization_id, product_id, mold_code, mold_name, cavity_count, is_family_mold, tool_weight_kg,
                     mold_width_mm, mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
                     min_shot_g_required, runner_type, cycle_time_sec, preferred_machine_group,
                     preferred_machine_type, status, notes
-                ) VALUES (" . implode(',', array_fill(0, $placeholderCount, '?')) . ")",
-                array_merge($organizationValues, [
+                ) VALUES (" . implode(',', array_fill(0, 18, '?')) . ")",
+                [
+                    (int)$moldAdmission['organization_id'],
                     $productId,
                     $moldCode,
                     $moldName,
@@ -294,18 +288,16 @@ final class ProductsController
                     trim((string)($input['preferred_machine_type'] ?? '')) ?: null,
                     trim((string)($input['status'] ?? 'active')) ?: 'active',
                     trim((string)($input['notes'] ?? '')),
-                ])
+                ]
             );
 
-            if ($moldAdmission !== null && self::lastStatementAffectedRows() !== 1) {
+            if (self::lastStatementAffectedRows() !== 1) {
                 throw new \RuntimeException('Mold insert did not affect exactly one row.');
             }
-            if ($transactionOpen) {
-                if (!$conn->commit()) {
-                    throw new \RuntimeException('Mold transaction could not commit.');
-                }
-                $transactionOpen = false;
+            if (!$conn->commit()) {
+                throw new \RuntimeException('Mold transaction could not commit.');
             }
+            $transactionOpen = false;
             self::flash('ok', 'Mold saved.');
         } catch (\Throwable $e) {
             if ($transactionOpen && $conn instanceof \mysqli) {
@@ -327,77 +319,65 @@ final class ProductsController
         self::assertCanEditLeadSections(Auth::user(), $productId, 'Only the assigned lead or an admin can update tooling for this part.');
 
         $runtimeActivation = ProductMoldMutationAdmission::isRuntimeActivationEnabled();
-        $moldAdmission = null;
-        if ($runtimeActivation && ($moldId <= 0 || $productId <= 0)) {
+        if (!$runtimeActivation) {
+            self::flash('err', 'Mold ownership context is unavailable.');
+            header('Location: /products/360?id=' . max(0, $productId));
+            exit;
+        }
+        if ($moldId <= 0 || $productId <= 0) {
             self::flash('err', 'Mold ownership context is unavailable.');
             header('Location: /products/360?id=' . max(0, $productId));
             exit;
         }
         PartEngineeringSchemaService::ensureSchema();
-        if ($runtimeActivation) {
+        $transactionOpen = false;
+        $conn = null;
+        try {
+            $conn = DB::conn();
+            if (!$conn->begin_transaction()) {
+                throw new \RuntimeException('Mold transaction could not start.');
+            }
+            $transactionOpen = true;
+
+            // Lock the exact canonical row before admission and deletion.
+            // This closes the read/admit/delete TOCTOU window.
+            $mold = DB::fetchOne(
+                'SELECT id, product_id, organization_id FROM part_molds WHERE id=? AND product_id=? LIMIT 1 FOR UPDATE',
+                [$moldId, $productId]
+            );
+            if (!$mold) {
+                throw new \RuntimeException('Mold ownership context is unavailable.');
+            }
+
+            $moldAdmission = ProductMoldMutationAdmission::admitDeletion(
+                $mold,
+                $requestedOrganizationId
+            );
+            if (($moldAdmission['allowed'] ?? false) !== true) {
+                throw new \RuntimeException('Mold ownership context is unavailable.');
+            }
+
+            DB::query(
+                'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
+                [$moldId, $productId, (int)$moldAdmission['context']->organizationId()]
+            );
+            if (self::lastStatementAffectedRows() !== 1) {
+                throw new \RuntimeException('Mold deletion did not affect exactly one row.');
+            }
+            if (!$conn->commit()) {
+                throw new \RuntimeException('Mold transaction could not commit.');
+            }
             $transactionOpen = false;
-            $conn = null;
-            try {
-                $conn = DB::conn();
-                if (!$conn->begin_transaction()) {
-                    throw new \RuntimeException('Mold transaction could not start.');
-                }
-                $transactionOpen = true;
-
-                // Lock the exact canonical row before admission and deletion.
-                // This closes the read/admit/delete TOCTOU window.
-                $mold = DB::fetchOne(
-                    'SELECT id, product_id, organization_id FROM part_molds WHERE id=? AND product_id=? LIMIT 1 FOR UPDATE',
-                    [$moldId, $productId]
-                );
-                if (!$mold) {
-                    throw new \RuntimeException('Mold ownership context is unavailable.');
-                }
-
-                $moldAdmission = ProductMoldMutationAdmission::admitDeletion(
-                    $mold,
-                    $requestedOrganizationId
-                );
-                if (($moldAdmission['allowed'] ?? false) !== true) {
-                    throw new \RuntimeException('Mold ownership context is unavailable.');
-                }
-
-                DB::query(
-                    'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
-                    [$moldId, $productId, (int)$moldAdmission['context']->organizationId()]
-                );
-                if (self::lastStatementAffectedRows() !== 1) {
-                    throw new \RuntimeException('Mold deletion did not affect exactly one row.');
-                }
-                if (!$conn->commit()) {
-                    throw new \RuntimeException('Mold transaction could not commit.');
-                }
-                $transactionOpen = false;
-                self::flash('ok', 'Mold removed.');
-            } catch (\Throwable $e) {
-                if ($transactionOpen && $conn instanceof \mysqli) {
-                    try {
-                        $conn->rollback();
-                    } catch (\Throwable) {
-                        // Preserve the original mutation failure.
-                    }
-                }
-                self::flash('err', 'Mold ownership context is unavailable.');
-            }
-            header('Location: /products/360?id=' . max(0, $productId));
-            exit;
-        }
-
-        if ($moldId > 0) {
-            if (is_array($moldAdmission)) {
-                DB::query(
-                    'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
-                    [$moldId, $productId, (int)($moldAdmission['context']->organizationId() ?? 0)]
-                );
-            } else {
-                DB::query('DELETE FROM part_molds WHERE id=? LIMIT 1', [$moldId]);
-            }
             self::flash('ok', 'Mold removed.');
+        } catch (\Throwable $e) {
+            if ($transactionOpen && $conn instanceof \mysqli) {
+                try {
+                    $conn->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original mutation failure.
+                }
+            }
+            self::flash('err', 'Mold ownership context is unavailable.');
         }
         header('Location: /products/360?id=' . max(0, $productId));
         exit;

@@ -1185,6 +1185,38 @@ activation remains unauthorized.**
 Evidence:
 `docs/architecture/ipm/ipm-026-part360-mold-integration-2026-11-29.md`.
 
+## 2026-11-29 — IPM-027 Mold Ownership Enforcement and Activation Readiness
+
+**Status: PASS for source correction and owner-authorized disposable
+acceptance; production activation is READY WITH CONDITIONS.**
+
+- [x] Found and corrected the IPM-026 read/write inconsistency: disabled
+  mutation enforcement can no longer create an unowned mold or use an
+  unscoped delete fallback.
+- [x] Active creation derives `organization_id` only from validated membership
+  admission and uses the existing transaction/affected-row/rollback contract.
+- [x] Active deletion locks the canonical row, reuses ownership admission,
+  requires organization equality, and preserves restrictive-FK behavior.
+- [x] Authenticated disposable end-to-end acceptance: **32/32**.
+- [x] Focused IPM-014–020 regressions: **40/40**, **36/36**, **29/29**,
+  **17/17**, **22/22**, **20/20**, **28/28**.
+- [x] IPM-025 **21/21**, IPM-010 **24/24**, Product detail **20/20**,
+  operator scope **14/14**, and Part 360 read-only **9/9**.
+- [x] IPM-023 regression suite: **4/4 suites**; architecture, deletion family,
+  deployment readiness, PHP lint, and diff hygiene passed.
+- [x] Concurrent canonical/compatibility deletion verified one-success
+  semantics under row locking.
+- [x] Committed runtime activation remains literal `false`; the test-only
+  `false -> true` overlay was restored and did not alter committed source.
+- [ ] Migration 016 target-schema evidence, legacy NULL-owned inventory,
+  production deployment, activation authorization, and revision mutation
+  remain outstanding and unauthorized.
+- [ ] IPM-026 and eventual active mutation enforcement must be released as one
+  coordinated sequence; no standalone active mutation deployment is approved.
+
+Evidence:
+`docs/architecture/ipm/ipm-027-mold-ownership-enforcement-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-023 Authenticated Controller Acceptance
 
 **Status: PASS for owner-authorized disposable controller acceptance; runtime

@@ -51,13 +51,13 @@ $check(
 );
 $check(
     str_contains($createBody, "ProductMoldMutationAdmission::admitCreation(\$input)")
-        && str_contains($createBody, '$organizationValues[] = (int)($moldAdmission[\'organization_id\'] ?? 0)'),
+        && str_contains($createBody, '(int)$moldAdmission[\'organization_id\']'),
     'creation ownership is server-derived from admission context'
 );
 $check(
-    str_contains($createBody, 'if ($moldAdmission !== null)')
-        && str_contains($createBody, 'if ($transactionOpen)'),
-    'legacy creation remains outside the new transaction path'
+    str_contains($createBody, '!ProductMoldMutationAdmission::isRuntimeActivationEnabled()')
+        && str_contains($createBody, 'organization_id, product_id'),
+    'disabled creation has no unscoped legacy insert fallback'
 );
 
 $check(
@@ -80,8 +80,9 @@ $check(
 );
 $check(
     str_contains($deleteBody, 'PartEngineeringSchemaService::ensureSchema();')
-        && str_contains($deleteBody, 'if ($runtimeActivation)'),
-    'schema preparation remains before the guarded transaction and inactive legacy path is preserved'
+        && str_contains($deleteBody, 'if (!$runtimeActivation)')
+        && !str_contains($deleteBody, 'DELETE FROM part_molds WHERE id=? LIMIT 1'),
+    'disabled deletion has no unscoped fallback and active schema preparation remains bounded'
 );
 $check(
     !preg_match('/SELECT id, product_id, organization_id FROM part_molds WHERE id=\? LIMIT 1(?! FOR UPDATE)/', $deleteBody),

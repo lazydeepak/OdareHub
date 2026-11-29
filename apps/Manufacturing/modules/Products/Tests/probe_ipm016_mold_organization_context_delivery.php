@@ -82,8 +82,9 @@ $check(
     'creation and deletion forms deliver explicit organization selection'
 );
 $check(
-    substr_count($view, 'name="organization_id" type="number" min="1" required') >= 2,
-    'both mold context inputs are strict positive required selections'
+    substr_count($view, 'type="hidden" name="organization_id"') >= 2
+        && str_contains($view, '$moldOrganizationId'),
+    'both mold mutation forms carry only the server-resolved organization selection'
 );
 $check(
     !str_contains($view, 'name="mold_organization_id"')

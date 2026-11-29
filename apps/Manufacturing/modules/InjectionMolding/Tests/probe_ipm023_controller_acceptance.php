@@ -130,7 +130,7 @@ $queryCount = static function (string $code): int {
     return (int)($row['c'] ?? 0);
 };
 
-$request = static function (
+$startRequest = static function (
     string $path,
     int $userId,
     array $post,
@@ -155,16 +155,54 @@ $request = static function (
     $descriptor = [1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
     $process = proc_open([PHP_BINARY, __FILE__], $descriptor, $pipes, APP_ROOT, $env);
     if (!is_resource($process)) {
-        return ['status' => 0, 'output' => 'child process could not start'];
+        return ['process' => null, 'pipes' => [], 'output' => 'child process could not start'];
     }
+    return ['process' => $process, 'pipes' => $pipes, 'output' => ''];
+};
+
+$readRequest = static function (array $child): array {
+    if (!is_resource($child['process'] ?? null)) {
+        return ['status' => 0, 'output' => (string)($child['output'] ?? 'child process could not start')];
+    }
+    $pipes = $child['pipes'];
     $output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
     fclose($pipes[1]);
     fclose($pipes[2]);
-    proc_close($process);
+    proc_close($child['process']);
     $matches = [];
     preg_match('/IPM023_RESULT (\{.*\})\s*$/s', $output, $matches);
     $result = isset($matches[1]) ? json_decode($matches[1], true) : null;
     return is_array($result) ? $result + ['output' => $output] : ['status' => 0, 'output' => $output];
+};
+
+$request = static function (
+    string $path,
+    int $userId,
+    array $post,
+    string $sessionPath,
+    string $method = 'POST',
+    array $get = []
+) use ($startRequest, $readRequest): array {
+    return $readRequest($startRequest($path, $userId, $post, $sessionPath, $method, $get));
+};
+
+$parallelRequests = static function (array $specs) use ($startRequest, $readRequest): array {
+    $children = [];
+    foreach ($specs as $spec) {
+        $children[] = $startRequest(
+            (string)($spec['path'] ?? '/'),
+            (int)($spec['user_id'] ?? 0),
+            (array)($spec['post'] ?? []),
+            (string)($spec['session_path'] ?? ''),
+            (string)($spec['method'] ?? 'POST'),
+            (array)($spec['get'] ?? [])
+        );
+    }
+    $results = [];
+    foreach ($children as $child) {
+        $results[] = $readRequest($child);
+    }
+    return $results;
 };
 
 $migration = new \App\Services\AppMigrationService();
@@ -297,15 +335,36 @@ DB::query(
     [1, $orgA, 'active', 3, $orgA, 'active', 4, $orgB, 'active']
 );
 DB::query('INSERT INTO user_operational_scopes (user_id,part_id) VALUES (?,?)', [3, 1]);
-    DB::query(
-        'INSERT INTO products (id,organization_id,parts_name,parts_number) VALUES (1,?,?,?)',
-        [$orgA, 'IPM023 Product', 'IPM023-PART']
-    );
+DB::query(
+    'INSERT INTO products (id,organization_id,parts_name,parts_number) VALUES (1,?,?,?)',
+    [$orgA, 'IPM023 Product', 'IPM023-PART']
+);
 
 $sessionPath = APP_ROOT . '/storage/ipm023-sessions-' . bin2hex(random_bytes(6));
 mkdir($sessionPath, 0700, true);
 $moldPath = APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php';
 $original = (string)file_get_contents($moldPath);
+$disabledDeleteCode = 'IPM023-DISABLED-DELETE';
+DB::query(
+    'INSERT INTO part_molds (organization_id,product_id,mold_code,mold_name,cavity_count,status) VALUES (?,?,?,?,1,?)',
+    [$orgA, 1, $disabledDeleteCode, 'Disabled Delete', 'active']
+);
+$disabledDeleteId = (int)DB::conn()->insert_id;
+$disabledCreate = $request('/apps/manufacturing/products/molds/add', 1, [
+    'csrf' => '__VALID_CSRF__',
+    'product_id' => 1,
+    'organization_id' => $orgA,
+    'mold_code' => 'IPM023-DISABLED-CREATE',
+    'mold_name' => 'Disabled Create',
+], $sessionPath);
+$check($queryCount('IPM023-DISABLED-CREATE') === 0, 'disabled enforcement cannot create a NULL-owned mold');
+$request('/apps/manufacturing/products/molds/delete', 1, [
+    'csrf' => '__VALID_CSRF__',
+    'mold_id' => $disabledDeleteId,
+    'product_id' => 1,
+    'organization_id' => $orgA,
+], $sessionPath);
+$check($queryCount($disabledDeleteCode) === 1, 'disabled enforcement cannot delete through an unscoped fallback');
 $needle = "public static function isRuntimeActivationEnabled(): bool\n    {\n        return false;\n    }";
 $replacement = "public static function isRuntimeActivationEnabled(): bool\n    {\n        return true;\n    }";
 if (substr_count($original, $needle) !== 1 || file_put_contents($moldPath, str_replace($needle, $replacement, $original)) === false) {
@@ -348,6 +407,11 @@ try {
 
     $result = $request('/apps/manufacturing/products/molds/add', 1, array_merge($csrfBase, ['csrf' => '__VALID_CSRF__']), $sessionPath);
     $check($queryCount('IPM023-CANON') === 1, 'authenticated canonical route creates an organization-owned mold');
+    $createdOrganization = DB::fetchOne(
+        'SELECT organization_id FROM part_molds WHERE mold_code=? LIMIT 1',
+        ['IPM023-CANON']
+    );
+    $check((int)($createdOrganization['organization_id'] ?? 0) === $orgA, 'active creation derives ownership from validated membership');
     $check(str_contains((string)($result['ok_flash'] ?? ''), 'Mold saved'), 'canonical create reports success through controller flash');
 
     $compat = ['product_id' => 1, 'organization_id' => $orgA, 'mold_code' => 'IPM023-COMPAT', 'mold_name' => 'Compatibility Mold', 'csrf' => '__VALID_CSRF__'];
@@ -403,6 +467,45 @@ try {
     $missingContextBody = (string)($missingContextView['body'] ?? '');
     $check(($missingContextView['status'] ?? false) === false || (int)($missingContextView['status'] ?? 0) === 200, 'authenticated Part 360 request without organization context renders safely');
     $check(str_contains($missingContextBody, 'Report unavailable') && !str_contains($missingContextBody, 'IPM023-CANON'), 'missing context shows unavailable mold state without disclosure');
+
+    $request('/apps/manufacturing/products/molds/add', 1, [
+        'csrf' => '__VALID_CSRF__',
+        'product_id' => 1,
+        'organization_id' => $orgA,
+        'mold_code' => 'IPM023-CONCURRENT',
+        'mold_name' => 'Concurrent Mold',
+    ], $sessionPath);
+    $concurrentIdRow = DB::fetchOne(
+        'SELECT id FROM part_molds WHERE mold_code=? LIMIT 1',
+        ['IPM023-CONCURRENT']
+    );
+    $concurrentId = (int)($concurrentIdRow['id'] ?? 0);
+    $concurrentResults = $parallelRequests([
+        [
+            'path' => '/apps/manufacturing/products/molds/delete',
+            'user_id' => 1,
+            'post' => [
+                'csrf' => '__VALID_CSRF__',
+                'mold_id' => $concurrentId,
+                'product_id' => 1,
+                'organization_id' => $orgA,
+            ],
+            'session_path' => $sessionPath,
+        ],
+        [
+            'path' => '/products/molds/delete',
+            'user_id' => 1,
+            'post' => [
+                'csrf' => '__VALID_CSRF__',
+                'mold_id' => $concurrentId,
+                'product_id' => 1,
+                'organization_id' => $orgA,
+            ],
+            'session_path' => $sessionPath,
+        ],
+    ]);
+    $check($concurrentId > 0 && count($concurrentResults) === 2, 'concurrent canonical and compatibility deletion requests execute');
+    $check($queryCount('IPM023-CONCURRENT') === 0, 'concurrent deletion preserves one-success semantics under row locking');
 
     $request('/apps/manufacturing/products/molds/delete', 1, [
         'csrf' => '__VALID_CSRF__', 'mold_id' => $deleteCanonicalId, 'product_id' => 1, 'organization_id' => $orgA,
