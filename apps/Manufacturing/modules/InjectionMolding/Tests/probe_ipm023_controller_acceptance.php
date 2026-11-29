@@ -41,11 +41,19 @@ if (getenv('OH_IPM023_REQUEST') === '1') {
         \App\Core\Auth::completeLoginInPlace($userId);
     }
 
-    $_SERVER['REQUEST_METHOD'] = 'POST';
-    $_SERVER['REQUEST_URI'] = (string)(getenv('OH_IPM023_PATH') ?: '/');
+    $_SERVER['REQUEST_METHOD'] = (string)(getenv('OH_IPM023_METHOD') ?: 'POST');
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        require_once APP_ROOT . '/plugins/ACL/bootstrap.php';
+    }
+    $requestUri = (string)(getenv('OH_IPM023_PATH') ?: '/');
+    $_SERVER['REQUEST_URI'] = (string)(parse_url($requestUri, PHP_URL_PATH) ?: '/');
     $_POST = json_decode((string)(getenv('OH_IPM023_POST') ?: '{}'), true);
     if (!is_array($_POST)) {
         $_POST = [];
+    }
+    $_GET = json_decode((string)(getenv('OH_IPM023_GET') ?: '{}'), true);
+    if (!is_array($_GET)) {
+        $_GET = [];
     }
     if (($_POST['csrf'] ?? '') === '__VALID_CSRF__') {
         $_POST['csrf'] = \App\Core\Auth::csrfToken();
@@ -53,6 +61,15 @@ if (getenv('OH_IPM023_REQUEST') === '1') {
 
     $router = new \App\Core\Router();
     $view = new \App\Core\View(APP_ROOT . '/public/views');
+    $view->addNamespace('Products', APP_ROOT . '/apps/Manufacturing/modules/Products/Views');
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $layoutDir = APP_ROOT . '/public/views/layouts';
+        if (!is_dir($layoutDir)) {
+            mkdir($layoutDir, 0700, true);
+        }
+        file_put_contents($layoutDir . '/admin-wrapper-open.php', "<?php\n");
+        file_put_contents($layoutDir . '/admin-wrapper-close.php', "<?php\n");
+    }
     require_once APP_ROOT . '/plugins/Base/Services/SuitePermissionTemplateService.php';
     require_once APP_ROOT . '/plugins/Base/Services/UserDashboardAssignmentService.php';
     require APP_ROOT . '/apps/Manufacturing/modules/Products/routes.php';
@@ -65,12 +82,12 @@ if (getenv('OH_IPM023_REQUEST') === '1') {
         }
         echo 'IPM023_RESULT ' . json_encode([
             'status' => http_response_code(),
-            'body' => is_string($body) ? substr($body, 0, 4000) : '',
+            'body' => is_string($body) ? substr($body, 0, 100000) : '',
             'ok_flash' => (string)($_SESSION['products_flash_ok'] ?? ''),
             'error_flash' => (string)($_SESSION['products_flash_err'] ?? ''),
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
     });
-    $router->dispatch('POST', (string)($_SERVER['REQUEST_URI'] ?? '/'));
+    $router->dispatch((string)($_SERVER['REQUEST_METHOD'] ?? 'POST'), (string)($_SERVER['REQUEST_URI'] ?? '/'));
     exit(0);
 }
 
@@ -117,7 +134,9 @@ $request = static function (
     string $path,
     int $userId,
     array $post,
-    string $sessionPath
+    string $sessionPath,
+    string $method = 'POST',
+    array $get = []
 ): array {
     $env = $_ENV;
     foreach ([
@@ -126,6 +145,8 @@ $request = static function (
         'OH_IPM023_USER_ID' => (string)$userId,
         'OH_IPM023_PATH' => $path,
         'OH_IPM023_POST' => json_encode($post, JSON_THROW_ON_ERROR),
+        'OH_IPM023_GET' => json_encode($get, JSON_THROW_ON_ERROR),
+        'OH_IPM023_METHOD' => $method,
         'OH_IPM023_SESSION_PATH' => $sessionPath,
         'OH_IPM023_SESSION_ID' => 'ipm023_' . bin2hex(random_bytes(10)),
     ] as $key => $value) {
@@ -196,6 +217,27 @@ try {
     }
     @rmdir($legacyDir);
 }
+$migration->runMigrations(
+    'manufacturing.ledger',
+    'ipm023',
+    APP_ROOT . '/apps/Manufacturing/modules/Ledger/migrations'
+);
+foreach ([
+    'DailyOrders',
+    'DispatchEntries',
+    'Machines',
+    'PreOrders',
+    'ProductionEntries',
+    'ProductionPlans',
+    'QCEntries',
+    'QCPlans',
+] as $module) {
+    $migration->runMigrations(
+        'manufacturing.' . strtolower($module),
+        'ipm023',
+        APP_ROOT . '/apps/Manufacturing/modules/' . $module . '/migrations'
+    );
+}
 
 DB::query(
     'INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1),(?,?,1)',
@@ -255,7 +297,10 @@ DB::query(
     [1, $orgA, 'active', 3, $orgA, 'active', 4, $orgB, 'active']
 );
 DB::query('INSERT INTO user_operational_scopes (user_id,part_id) VALUES (?,?)', [3, 1]);
-DB::query('INSERT INTO products (id,parts_name,parts_number) VALUES (1,?,?)', ['IPM023 Product', 'IPM023-PART']);
+    DB::query(
+        'INSERT INTO products (id,organization_id,parts_name,parts_number) VALUES (1,?,?,?)',
+        [$orgA, 'IPM023 Product', 'IPM023-PART']
+    );
 
 $sessionPath = APP_ROOT . '/storage/ipm023-sessions-' . bin2hex(random_bytes(6));
 mkdir($sessionPath, 0700, true);
@@ -321,6 +366,43 @@ try {
     DB::query('INSERT INTO part_molds (organization_id,product_id,mold_code,mold_name,cavity_count,status) VALUES (NULL,?,?,?,?,?)',
         [1, 'IPM023-NULL-OWNER', 'NULL Owner', 1, 'active']);
     $nullOwnerId = (int)DB::conn()->insert_id;
+
+    $sameOrgView = $request(
+        '/apps/manufacturing/products/360?id=1&organization_id=' . $orgA,
+        1,
+        [],
+        $sessionPath,
+        'GET',
+        ['id' => '1', 'organization_id' => (string)$orgA]
+    );
+    $sameOrgBody = (string)($sameOrgView['body'] ?? '');
+    $check(($sameOrgView['status'] ?? false) === false || (int)($sameOrgView['status'] ?? 0) === 200, 'authenticated same-organization Part 360 request renders');
+    $check(str_contains($sameOrgBody, 'IPM023-CANON') && str_contains($sameOrgBody, 'IPM023-COMPAT'), 'same-organization request renders owned molds');
+    $check(!str_contains($sameOrgBody, 'IPM023-CROSS-ORG') && !str_contains($sameOrgBody, 'IPM023-NULL-OWNER'), 'same-organization request excludes cross-organization and NULL-owned molds');
+
+    $crossOrgView = $request(
+        '/apps/manufacturing/products/360?id=1&organization_id=' . $orgB,
+        4,
+        [],
+        $sessionPath,
+        'GET',
+        ['id' => '1', 'organization_id' => (string)$orgB]
+    );
+    $crossOrgBody = (string)($crossOrgView['body'] ?? '');
+    $check(($crossOrgView['status'] ?? false) === false || (int)($crossOrgView['status'] ?? 0) === 200, 'authenticated cross-organization request still renders the unrelated Product shell');
+    $check(!str_contains($crossOrgBody, 'IPM023-CANON') && !str_contains($crossOrgBody, 'IPM023-CROSS-ORG'), 'cross-organization request renders no mold records');
+
+    $missingContextView = $request(
+        '/apps/manufacturing/products/360?id=1',
+        1,
+        [],
+        $sessionPath,
+        'GET',
+        ['id' => '1']
+    );
+    $missingContextBody = (string)($missingContextView['body'] ?? '');
+    $check(($missingContextView['status'] ?? false) === false || (int)($missingContextView['status'] ?? 0) === 200, 'authenticated Part 360 request without organization context renders safely');
+    $check(str_contains($missingContextBody, 'Report unavailable') && !str_contains($missingContextBody, 'IPM023-CANON'), 'missing context shows unavailable mold state without disclosure');
 
     $request('/apps/manufacturing/products/molds/delete', 1, [
         'csrf' => '__VALID_CSRF__', 'mold_id' => $deleteCanonicalId, 'product_id' => 1, 'organization_id' => $orgA,

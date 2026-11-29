@@ -1157,6 +1157,34 @@ integration remains blocked by owner decisions.**
 
 Evidence: `docs/architecture/ipm/ipm-025-part360-mold-visibility-2026-11-29.md`.
 
+## 2026-11-29 — IPM-026 Part 360 Mold Projection Integration
+
+**Status: PASS for authenticated disposable integration; production
+activation remains unauthorized.**
+
+- [x] Added an explicit `Part360Service::buildWithScopedMolds()` entry point
+  accepting only `OrganizationMembershipContext`.
+- [x] Integrated the scoped mold projection into admin Part 360 and the
+  operator Part 360 contribution without changing unrelated secondary reads.
+- [x] Resolved organization selection through the existing
+  `ProductOrganizationScope` adapter on each request.
+- [x] Kept missing, malformed, unauthorized, cross-organization, and
+  `NULL`-owned mold visibility fail closed.
+- [x] Suppressed mold counts, fit summaries, selectors, and actions when
+  scoped visibility is unavailable.
+- [x] Authenticated disposable controller acceptance: **27/27**.
+- [x] IPM-025 contract **21/21**, IPM-010 **24/24**, IPM-012 **38/38**,
+  Product detail boundary **20/20**, Part 360 read-only **9/9**, and
+  operator parts scope **14/14**.
+- [x] Architecture gates, deletion family **28/28**, deployment readiness,
+  PHP lint, and diff hygiene passed.
+- [ ] Production activation, installed database qualification, legacy mold
+  attribution/remediation, and revision mutation remain separately
+  unauthorized.
+
+Evidence:
+`docs/architecture/ipm/ipm-026-part360-mold-integration-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-023 Authenticated Controller Acceptance
 
 **Status: PASS for owner-authorized disposable controller acceptance; runtime

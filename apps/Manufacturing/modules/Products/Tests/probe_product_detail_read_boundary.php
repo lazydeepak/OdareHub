@@ -33,8 +33,8 @@ $check(str_contains($detailRoutes, '$target = \'/apps/manufacturing/products/360
 $check(str_contains($routes, 'ProductsController::part360($view, (int)($_GET[\'id\'] ?? 0))'), 'canonical route invokes the existing detail handler');
 $check(str_contains($detailRoutes, "acl_require('products.360.view'"), 'detail route retains existing ACL admission');
 $check(!str_contains($detailRoutes, "organization_id'] ?? null"), 'detail route does not currently establish organization selection');
-$check(str_contains($controller, '$payload = Part360Service::build($id);'), 'detail handler still uses the unrestricted Part360 entry point');
-$check(!str_contains($controller, 'ProductOrganizationScope::resolve($_GET'), 'detail handler does not currently resolve organization membership');
+$check(str_contains($controller, 'Part360Service::buildWithScopedMolds'), 'detail handler uses the scoped mold Part360 entry point');
+$check(str_contains($controller, 'ProductOrganizationScope::resolve($_GET'), 'detail handler resolves organization membership through the Products adapter');
 $check(str_contains($service, 'WHERE p.id = ?'), 'Part360 primary Product lookup is by ID only');
 $check(!str_contains($service, 'p.organization_id = ?'), 'Part360 primary lookup has no organization predicate');
 $check(str_contains($service, 'private static function materialOptions()'), 'detail payload includes a global material selector query');
@@ -43,8 +43,8 @@ $check(str_contains($service, 'FROM machines'), 'detail payload reads machine ca
 $check(str_contains($service, 'FROM users u'), 'detail payload reads user responsibility data');
 $check(str_contains($service, 'private static function responsibility(int $productId)'), 'responsibility query has no organization context parameter');
 $check(str_contains($service, 'private static function moldFitSummary(array $molds, array $partMaterials)'), 'machine-fit secondary query has no organization context parameter');
-$check(!str_contains($service, 'OrganizationMembershipContext'), 'Part360 has no validated organization-context contract');
-$check(!str_contains($service, 'buildForOrganization('), 'no partially activated scoped detail entry point exists');
+$check(str_contains($service, 'OrganizationMembershipContext'), 'Part360 scoped mold entry point has a validated organization-context contract');
+$check(str_contains($service, 'buildWithScopedMolds('), 'scoped detail entry point is explicit and bounded to mold visibility');
 $check(str_contains($service, 'WHERE product_id = ?'), 'some secondary rows are product-linked but not independently organization-owned');
 $check(str_contains($read, 'OrganizationMembershipContext $context'), 'reusable Product seam remains context-only');
 $check(str_contains($read, 'organization_id=?'), 'reusable Product seam retains SQL ownership filtering');

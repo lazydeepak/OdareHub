@@ -6,6 +6,7 @@ namespace Plugins\Products\Controllers;
 use App\Core\Auth;
 use App\Core\DB;
 use App\Core\View;
+use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\MaterialManagement\Services\MaterialSchemaService;
 use Plugins\Products\Services\PartEngineeringSchemaService;
 use Plugins\Products\Services\Part360Service;
@@ -17,6 +18,7 @@ use Plugins\Products\Services\ProductMoldMutationAdmission;
 use Plugins\Supply\Services\SupplyModel;
 
 require_once __DIR__ . '/../Services/Part360Service.php';
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once __DIR__ . '/../Services/PartExecutionRouteResolver.php';
 require_once __DIR__ . '/../Services/PartItemRefService.php';
 require_once __DIR__ . '/../Services/PartEngineeringSchemaService.php';
@@ -180,12 +182,24 @@ final class ProductsController
             exit;
         }
 
-        $payload = Part360Service::build($id);
+        $organization = ProductOrganizationScope::resolve($_GET['organization_id'] ?? null);
+        $moldContext = ($organization['allowed'] ?? false) === true
+            && ($organization['context'] ?? null) instanceof OrganizationMembershipContext
+            ? $organization['context']
+            : null;
+        $payload = Part360Service::buildWithScopedMolds($id, $moldContext);
         if (!$payload) {
             self::flash('err', 'Part not found.');
             header('Location: /products');
             exit;
         }
+        $payload['mold_visibility'] = [
+            'available' => $moldContext instanceof OrganizationMembershipContext,
+            'state' => $moldContext instanceof OrganizationMembershipContext ? 'available' : 'unavailable',
+            'reason' => $moldContext instanceof OrganizationMembershipContext
+                ? ''
+                : (string)($organization['reason_code'] ?? 'organization_selection_required'),
+        ];
 
         $product = (array)($payload['product'] ?? []);
         $user = Auth::user();
@@ -195,6 +209,12 @@ final class ProductsController
         $view->render('Products::part_360.php', [
             'pageTitle' => 'Part 360 ' . (string)($product['parts_number'] ?? ''),
             'payload' => $payload,
+            'mold_organization_id' => $moldContext instanceof OrganizationMembershipContext
+                ? $moldContext->organizationId()
+                : null,
+            'mold_scope_status' => $moldContext instanceof OrganizationMembershipContext
+                ? 'available'
+                : (string)($organization['reason_code'] ?? 'organization_selection_required'),
             'current_role' => $currentRole,
             'can_edit_lead_sections' => $canEditLeadSections,
             'can_manage_responsibility' => $canEditLeadSections,

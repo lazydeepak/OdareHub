@@ -4,12 +4,15 @@ declare(strict_types=1);
 namespace Plugins\Products\Services;
 
 use App\Core\DB;
+use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\MaterialManagement\Services\MaterialSchemaService;
 
 require_once APP_ROOT . '/app/Core/helpers.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
 require_once __DIR__ . '/PartEngineeringSchemaService.php';
 require_once __DIR__ . '/PartExecutionRouteResolver.php';
+require_once __DIR__ . '/PartMoldScopedReadService.php';
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 
 final class Part360Service
 {
@@ -44,9 +47,29 @@ final class Part360Service
     }
 
     /**
+     * Build Part 360 while replacing only the mold projection with the
+     * Products-owned organization-scoped read. Other datasets intentionally
+     * retain their existing behavior until their own ownership boundaries are
+     * separately approved.
+     *
      * @return array<string,mixed>|null
      */
-    private static function buildInternal(int $productId, bool $initializeSchema): ?array
+    public static function buildWithScopedMolds(
+        int $productId,
+        ?OrganizationMembershipContext $context,
+        bool $initializeSchema = true
+    ): ?array {
+        return self::buildInternal($productId, $initializeSchema, $context);
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private static function buildInternal(
+        int $productId,
+        bool $initializeSchema,
+        ?OrganizationMembershipContext $moldContext = null
+    ): ?array
     {
         if ($productId <= 0) {
             return null;
@@ -94,7 +117,9 @@ final class Part360Service
         $dispatchSummary = self::dispatchSummary($productId, $recentStart);
         $recentDispatchEntries = self::recentDispatchEntries($productId, $recentStart);
         $machineUsage = self::machineUsage($productId, $recentStart, $futureEnd);
-        $molds = self::molds($productId);
+        $molds = $moldContext instanceof OrganizationMembershipContext
+            ? PartMoldScopedReadService::listForProduct($productId, $moldContext)
+            : [];
         $partMaterials = self::partMaterials($productId);
         $moldFitSummary = self::moldFitSummary($molds, $partMaterials);
         $machineAssignment = self::machineAssignment($product, $moldFitSummary);
@@ -136,6 +161,10 @@ final class Part360Service
             'responsibility' => $responsibility,
             'machine_usage' => $machineUsage,
             'molds' => $molds,
+            'mold_visibility' => [
+                'available' => $moldContext instanceof OrganizationMembershipContext,
+                'state' => $moldContext instanceof OrganizationMembershipContext ? 'available' : 'unavailable',
+            ],
             'part_materials' => $partMaterials,
             'mold_fit_summary' => $moldFitSummary,
             'handoff' => $handoff,
@@ -265,19 +294,6 @@ final class Part360Service
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function molds(int $productId): array
-    {
-        return DB::fetchAll(
-            "SELECT *
-             FROM part_molds
-             WHERE product_id = ?
-             ORDER BY
-                CASE LOWER(status) WHEN 'active' THEN 0 WHEN 'standby' THEN 1 ELSE 2 END,
-                mold_code ASC, id ASC",
-            [$productId]
-        );
-    }
-
     /**
      * @return array<int,array<string,mixed>>
      */

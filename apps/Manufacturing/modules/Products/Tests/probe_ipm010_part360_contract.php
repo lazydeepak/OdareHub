@@ -37,8 +37,8 @@ $check(str_contains($scan, 'ProductOrganizationScope::resolve($requestedOrganiza
 $check(str_contains($scan, 'ProductReadService::findByQrIdentity'), 'QR performs Product read only after context admission');
 $check(str_contains($read, 'OrganizationMembershipContext $context'), 'Product read seam accepts opaque membership context');
 $check(str_contains($read, 'organization_id=?'), 'Product read seam applies owner predicate');
-$check(str_contains($controller, '$payload = Part360Service::build($id);'), 'Part 360 remains on the unscoped runtime entry point');
-$check(!str_contains($part360Handler, 'ProductOrganizationScope::resolve'), 'Part 360 has not acquired a duplicate or partial resolver');
+$check(str_contains($controller, 'Part360Service::buildWithScopedMolds'), 'Part 360 uses the scoped mold entry point');
+$check(!str_contains($part360Handler, 'AuthenticatedOrganizationContextResolver'), 'Part 360 does not duplicate the Platform resolver');
 $check(str_contains($routes, '$query = $_SERVER[\'QUERY_STRING\'] ?? \'\';'), 'legacy detail alias preserves query context');
 $check(str_contains($part360, 'WHERE p.id = ?'), 'Part 360 primary lookup is currently ID-only');
 $check(str_contains($part360, 'private static function materialOptions()'), 'Part 360 includes a separate material selector projection');

@@ -8,9 +8,8 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 
 /**
- * Products-owned, organization-scoped mold projection for future Part 360 use.
+ * Products-owned, organization-scoped mold projection for Part 360 use.
  *
- * This service is intentionally not connected to the Part 360 controller.
  * Every read requires opaque Platform membership evidence and applies both
  * Product and mold ownership predicates in SQL. NULL-owned legacy molds never
  * enter this projection.

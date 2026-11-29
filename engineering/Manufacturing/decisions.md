@@ -1343,3 +1343,33 @@ IPM-019 database-free probe plus IPM-010–018 regressions. Database
 qualification and actual MySQL acceptance are **NOT RUN**. Next milestone is
 owner-controlled disposable read qualification, followed by lifecycle policy
 decisions before any mutation implementation.
+
+### 2026-11-29 — IPM-026 Part 360 mold projection integration
+
+**Decision status: INTEGRATED AND QUALIFIED IN DISPOSABLE ACCEPTANCE;
+production activation remains unauthorized.**
+
+Use `ProductOrganizationScope` to resolve the selected organization on every
+admin and operator Part 360 request. Pass only the resulting opaque
+`OrganizationMembershipContext` to `Part360Service::buildWithScopedMolds()`,
+which replaces only the mold projection with
+`PartMoldScopedReadService`. No Product-only inference, creator/assignment
+inference, raw organization-ID read API, duplicate resolver, or unscoped mold
+fallback is permitted for these Part 360 flows.
+
+The UI must distinguish unavailable organization scope from a successful empty
+organization-owned mold result. Counts, fit summaries, selectors, and mold
+actions remain hidden when scope is unavailable. Cross-organization and
+`NULL`-owned molds remain preserved but undisclosed. Existing secondary
+Part 360 datasets retain their separate, unresolved authorization boundaries
+and are not newly claimed as organization-scoped by this decision.
+
+Authenticated disposable acceptance passed **27/27** with same-organization,
+cross-organization, `NULL`-owned, missing-context, compatibility-route, CSRF,
+rollback, and cleanup coverage. Runtime mold ownership activation remains
+literal `return false`; revision workflows remain inactive. No installed or
+production database, legacy ownership modification, deployment, or activation
+was performed.
+
+Evidence:
+`docs/architecture/ipm/ipm-026-part360-mold-integration-2026-11-29.md`.

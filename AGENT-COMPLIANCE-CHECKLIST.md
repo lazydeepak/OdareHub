@@ -9422,3 +9422,25 @@ operation occurred.
   007 replay, and ordinary PluginManager lifecycle qualification remain
   separate blockers.
 - **Record:** `docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
+
+## Session Summary (2026-11-29) — IPM-026 Part 360 Mold Projection Integration
+
+- **Verdict:** **PASS for authenticated disposable integration**; production
+  activation remains unauthorized.
+- Integrated `PartMoldScopedReadService` into the existing admin and operator
+  Part 360 paths through the explicit `Part360Service::buildWithScopedMolds()`
+  entry point and `ProductOrganizationScope`.
+- Preserved unrelated Part 360 secondary projections, routes, ACL/CSRF
+  admission, compatibility aliases, mutation gate `return false`, and
+  inactive revision workflows.
+- Missing or invalid organization scope renders mold visibility unavailable;
+  counts, fit summaries, selectors, and actions do not disclose mold data.
+  Cross-organization and NULL-owned molds remain hidden and preserved.
+- Authenticated disposable controller acceptance: **27/27**. Static focused
+  probes: IPM-025 **21/21**, IPM-010 **24/24**, IPM-012 **38/38**, Product
+  detail **20/20**, read-only Part 360 **9/9**, operator scope **14/14**.
+- Architecture gates passed; deletion family **28/28**; deployment readiness
+  passed in read-only verify mode; PHP lint and diff hygiene passed.
+- No installed/production database, legacy ownership modification, migration
+  replay, deployment, activation, or revision mutation occurred.
+- **Record:** `docs/architecture/ipm/ipm-026-part360-mold-integration-2026-11-29.md`.

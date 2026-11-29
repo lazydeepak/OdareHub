@@ -64,8 +64,8 @@ $check(str_contains($productsController, 'public static function deleteMold(int 
 $check(str_contains($productsController, 'self::assertCanEditLeadSections(Auth::user(), $productId'), 'ordinary mold mutations use existing lead/admin assignment check');
 $check(str_contains($productsController, 'INSERT INTO part_molds'), 'creation currently writes the mold master directly');
 $check(str_contains($productsController, 'DELETE FROM part_molds WHERE id=? LIMIT 1'), 'deletion currently lacks owner-scoped predicate');
-$check(str_contains($part360, 'private static function molds(int $productId)'), 'Part 360 reads molds by Product');
-$check(str_contains($part360, 'WHERE product_id = ?'), 'Part 360 mold read currently lacks organization predicate');
+$check(str_contains($part360, 'PartMoldScopedReadService::listForProduct'), 'Part 360 reads molds through the Products-owned scoped projection');
+$check(str_contains($part360, 'mold_visibility'), 'Part 360 carries explicit mold visibility state');
 $check(str_contains($schemaService, 'CREATE TABLE IF NOT EXISTS part_molds'), 'schema utility still owns runtime mold DDL');
 $check(str_contains($schemaService, 'ALTER TABLE part_molds'), 'schema utility still owns runtime mold alterations');
 $expectedRuntimeSchemaCallers = [
@@ -82,7 +82,7 @@ $check(str_contains($productsRoutes, "ProductsController::createMaterialMap(\$_P
 $check(str_contains($productsRoutes, "ProductsController::assignActiveMachine(\$_POST)"), 'active-machine HTTP aliases reach a schema-dependent handler');
 $check(str_contains($productsController, 'public static function createMaterialMap(array $input): void') && str_contains($productsController, 'public static function deleteMaterialMap(int $mapId, int $productId): void'), 'material-map handler pair is present in the direct caller inventory');
 $check(str_contains($productsController, 'public static function assignActiveMachine(array $input): void'), 'active-machine handler is present in the direct caller inventory');
-$check(str_contains($productsController, '$payload = Part360Service::build($id);') && str_contains($productsController, '$payload = Part360Service::build($productId);'), 'HTTP controller paths indirectly reach Part360 schema initialization through Part360Service::build');
+$check(str_contains($productsController, 'Part360Service::buildWithScopedMolds($id') && str_contains($productsController, '$payload = Part360Service::build($productId);'), 'HTTP controller paths reach Part360 schema initialization through the bounded Part360 entry point');
 $check(str_contains($part360, 'return self::buildInternal($productId, true);') && str_contains($part360, 'if ($initializeSchema)'), 'Part360 build call graph reaches the guarded schema initialization branch');
 $check(str_contains($moldMigration, 'CREATE TABLE IF NOT EXISTS part_molds'), 'Products migration owns canonical mold table creation');
 $check(str_contains((string)file_get_contents($products . '/migrations/009_part_molds_machine_fit_alignment.sql'), 'ALTER TABLE part_molds'), 'Products migration owns mold machine-fit alteration');

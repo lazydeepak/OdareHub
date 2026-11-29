@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Apps\Manufacturing\Services;
 
 use Plugins\Products\Services\Part360Service;
+use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Platform\Services\OrganizationMembershipContext;
 
 final class OperatorPartDetailContributionService
 {
@@ -32,7 +34,20 @@ final class OperatorPartDetailContributionService
                 throw new \RuntimeException('Part 360 service is not available.');
             }
 
-            $payload = Part360Service::buildReadOnly($productId);
+            $organizationScopePath = APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+            if (!class_exists(ProductOrganizationScope::class, false) && is_file($organizationScopePath)) {
+                require_once $organizationScopePath;
+            }
+            if (!class_exists(ProductOrganizationScope::class)) {
+                throw new \RuntimeException('Product organization scope is not available.');
+            }
+
+            $organization = ProductOrganizationScope::resolve($query['organization_id'] ?? null);
+            $moldContext = ($organization['allowed'] ?? false) === true
+                && ($organization['context'] ?? null) instanceof OrganizationMembershipContext
+                ? $organization['context']
+                : null;
+            $payload = Part360Service::buildWithScopedMolds($productId, $moldContext, false);
             if (!is_array($payload)) {
                 $defaults['error'] = 'operator.parts.detail.not_found';
                 return $defaults;

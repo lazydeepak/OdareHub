@@ -8,6 +8,8 @@ $root = dirname(__DIR__, 5);
 $service = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/PartMoldScopedReadService.php');
 $part360 = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/Part360Service.php');
 $controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Controllers/ProductsController.php');
+$operator = (string)file_get_contents($root . '/apps/Manufacturing/Services/OperatorPartDetailContributionService.php');
+$view = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Views/part_360.php');
 $routes = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/routes.php');
 $activation = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php');
 
@@ -35,9 +37,12 @@ $check(str_contains($service, 'return [];') && str_contains($service, 'return nu
 $check(!str_contains($service, 'ProductOrganizationScope::resolve'), 'projection does not resolve raw organization input or duplicate Platform resolver');
 $check(!str_contains($service, 'Part360Service::build'), 'projection does not invoke or duplicate full Part 360');
 $check(str_contains($service, 'NULL-owned legacy molds never'), 'NULL-owned mold policy is explicit and scoped to this read service');
-$check(!str_contains($part360, 'PartMoldScopedReadService'), 'live Part 360 service remains disconnected pending owner activation');
-$check(str_contains($controller, '$payload = Part360Service::build($id);'), 'existing admin Part 360 path remains unchanged');
-$check(!str_contains($controller, 'PartMoldScopedReadService'), 'controller does not implicitly activate scoped projection');
+$check(str_contains($part360, 'PartMoldScopedReadService::listForProduct'), 'Part 360 scoped entry point uses the qualified mold projection');
+$check(str_contains($controller, 'Part360Service::buildWithScopedMolds'), 'admin Part 360 integrates the scoped mold entry point');
+$check(str_contains($operator, 'Part360Service::buildWithScopedMolds'), 'operator Part 360 integrates the scoped mold entry point');
+$check(str_contains($view, '$moldScopeAvailable') && str_contains($view, 'work_entry.form_unavailable'), 'UI distinguishes unavailable scope from an empty mold result');
+$check(str_contains($view, 'if ($canEditLeadSections && $moldScopeAvailable)'), 'mold actions are hidden when organization scope is unavailable');
+$check(!str_contains($controller, 'PartMoldScopedReadService::listForProduct'), 'controller does not duplicate the scoped SQL boundary');
 $check(!str_contains($routes, 'PartMoldScopedReadService'), 'no route or fallback path exposes the internal projection');
 $check(str_contains($activation, 'return false;'), 'runtime mold ownership activation remains disabled');
 $check(!preg_match('/SELECT\s+\*.*FROM\s+part_molds.*WHERE\s+product_id\s*=\s*\?/is', $service), 'scoped service has no product-only mold fallback query');

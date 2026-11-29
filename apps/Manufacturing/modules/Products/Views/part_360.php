@@ -27,6 +27,7 @@ $machineUsage = is_array($payload['machine_usage'] ?? null) ? $payload['machine_
 $molds = is_array($payload['molds'] ?? null) ? $payload['molds'] : [];
 $partMaterials = is_array($payload['part_materials'] ?? null) ? $payload['part_materials'] : [];
 $moldFitSummary = is_array($payload['mold_fit_summary'] ?? null) ? $payload['mold_fit_summary'] : [];
+$moldVisibility = is_array($payload['mold_visibility'] ?? null) ? $payload['mold_visibility'] : [];
 $activeMachine = is_array($machineAssignment['active_machine'] ?? null) ? $machineAssignment['active_machine'] : null;
 $compatibleMachines = is_array($machineAssignment['compatible_machines'] ?? null) ? $machineAssignment['compatible_machines'] : [];
 $assignedUser = is_array($responsibility['assigned_user'] ?? null) ? $responsibility['assigned_user'] : null;
@@ -49,6 +50,8 @@ $canEditLeadSections = !empty($can_edit_lead_sections);
 $canManageResponsibility = !empty($can_manage_responsibility);
 $canManageLifecycle = !empty($can_manage_lifecycle);
 $isAdmin = !empty($is_admin);
+$moldScopeAvailable = ($moldVisibility['available'] ?? false) === true;
+$moldOrganizationId = (int)($mold_organization_id ?? 0);
 $productId = (int)($product['id'] ?? 0);
 $labelDefaultCopies = max(1, (int)($links['label_copies_default'] ?? 8));
 $labelDefaultMachineNo = (string)($links['label_machine_no_default'] ?? '');
@@ -652,7 +655,16 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
         </div>
       </div>
       <div class="p360-grid">
-        <div class="p360-card"><div class="p360-muted">Molds</div><div class="p360-kpi p360-kpi-sm"><?= count($molds) ?></div><div class="p360-muted"> <?= e($tt('products.active_molds_message')) ?> <?= $activeMoldCount ?></div></div>
+        <div class="p360-card">
+          <div class="p360-muted">Molds</div>
+          <?php if ($moldScopeAvailable): ?>
+            <div class="p360-kpi p360-kpi-sm"><?= count($molds) ?></div>
+            <div class="p360-muted"> <?= e($tt('products.active_molds_message')) ?> <?= $activeMoldCount ?></div>
+          <?php else: ?>
+            <div class="p360-kpi p360-kpi-sm">—</div>
+            <div class="p360-muted"><?= e($tt('common.report_unavailable')) ?></div>
+          <?php endif; ?>
+        </div>
         <div class="p360-card"><div class="p360-muted">Material Maps</div><div class="p360-kpi p360-kpi-sm"><?= count($partMaterials) ?></div><div class="p360-muted">Primary mappings <?= $primaryMaterialCount ?></div></div>
         <div class="p360-card"><div class="p360-muted">Compatible Machines</div><div class="p360-kpi p360-kpi-sm"><?= count($compatibleMachines) ?></div><div class="p360-muted">Fit driven by tooling + material context</div></div>
         <div class="p360-card"><div class="p360-muted">Recent Machine Usage</div><div class="p360-kpi p360-kpi-sm"><?= count($machineUsage) ?></div><div class="p360-muted">Recent machine runs found in production activity</div></div>
@@ -664,8 +676,10 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
 
     <section class="card">
       <h3 class="p360-section-title">Mold Specifications</h3>
-      <?php if ($molds === []): ?>
-        <div class="p360-empty">No mold records exist for this part.</div>
+      <?php if (!$moldScopeAvailable): ?>
+        <div class="p360-empty"><?= e($tt('work_entry.form_unavailable')) ?></div>
+      <?php elseif ($molds === []): ?>
+        <div class="p360-empty"><?= e($tt('common.none')) ?></div>
       <?php else: ?>
         <div class="p360-table-wrap">
           <table class="p360-table p360-table-narrow">
@@ -686,15 +700,13 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
                 </td>
                 <td><?= e((string)($mold['cycle_time_sec'] ?? '-')) ?> sec</td>
                 <td><?= e((string)($mold['status'] ?? '-')) ?></td>
-                <?php if ($canEditLeadSections): ?>
+                <?php if ($canEditLeadSections && $moldScopeAvailable): ?>
                   <td>
                     <form method="post" action="/products/molds/delete" onsubmit="return confirm('Remove this mold record?');">
                       <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                       <input type="hidden" name="product_id" value="<?= $productId ?>">
                       <input type="hidden" name="mold_id" value="<?= (int)($mold['id'] ?? 0) ?>">
-                      <label class="field-label"><?= e((string)$tt('organization.title')) ?> <?= e((string)$tt('common.id')) ?> *
-                        <input class="input" name="organization_id" type="number" min="1" required>
-                      </label>
+                       <input type="hidden" name="organization_id" value="<?= $moldOrganizationId ?>">
                       <button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button>
                     </form>
                   </td>
@@ -706,14 +718,11 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
         </div>
       <?php endif; ?>
 
-      <?php if ($canEditLeadSections): ?>
+      <?php if ($canEditLeadSections && $moldScopeAvailable): ?>
         <form method="post" action="/products/molds/add" class="form-grid u-style-1b0f4999d2">
           <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
           <input type="hidden" name="product_id" value="<?= $productId ?>">
-          <div class="form-field-wide">
-            <label class="field-label"><?= e((string)$tt('organization.title')) ?> <?= e((string)$tt('common.id')) ?> *</label>
-            <input class="input" name="organization_id" type="number" min="1" required>
-          </div>
+          <input type="hidden" name="organization_id" value="<?= $moldOrganizationId ?>">
           <div class="form-field"><label class="field-label">Mold Code</label><input class="input" name="mold_code" required></div>
           <div class="form-field-wide"><label class="field-label">Mold Name</label><input class="input" name="mold_name" required></div>
           <div class="form-field"><label class="field-label">Cavity Count</label><input class="input" type="number" min="1" step="1" name="cavity_count" value="1"></div>
@@ -737,8 +746,10 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
 
     <section class="card">
       <h3 class="p360-section-title">Mold Fit Against Machine Specs</h3>
-      <?php if ($moldFitSummary === []): ?>
-        <div class="p360-empty">Add a mold record first to evaluate machine fit.</div>
+      <?php if (!$moldScopeAvailable): ?>
+        <div class="p360-empty"><?= e($tt('work_entry.form_unavailable')) ?></div>
+      <?php elseif ($moldFitSummary === []): ?>
+        <div class="p360-empty"><?= e($tt('common.none')) ?></div>
       <?php else: ?>
         <?php foreach ($moldFitSummary as $fit): ?>
           <div class="p360-card u-style-da12f2858b">
