@@ -62,7 +62,8 @@ if (getenv('OH_IPM_CONCURRENT_DELETE') === '1') {
                  WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
                 [$moldId, $productId, $organizationId]
             );
-            if ((int)$db->affected_rows !== 1) {
+            $affected = DB::fetchOne('SELECT ROW_COUNT() AS affected_rows');
+            if (!is_array($affected) || (int)($affected['affected_rows'] ?? 0) !== 1) {
                 throw new RuntimeException('concurrent exact-owner delete affected an unexpected number of rows');
             }
         }
@@ -144,6 +145,22 @@ $insertLegacyMold = static function (int $productId, string $code): int {
 try {
     $migration = new AppMigrationService();
     $migration->ensureCoreTables();
+    /*
+     * Application::boot() owns this exact first-boot auth prerequisite.
+     * The qualification intentionally does not boot the whole application
+     * (which would install unrelated plugins); reproduce only the existing
+     * Core table required by the revision foreign keys in this disposable DB.
+     */
+    DB::query("CREATE TABLE IF NOT EXISTS users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        email VARCHAR(190) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        role VARCHAR(50) NOT NULL DEFAULT 'User',
+        twofa_enabled TINYINT(1) NOT NULL DEFAULT 0,
+        twofa_secret VARCHAR(255) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
     $organizationDir = APP_ROOT . '/apps/Platform/modules/Organization/migrations';
     $sharedDir = APP_ROOT . '/apps/Shared/migrations';
@@ -173,7 +190,18 @@ try {
     }
     try {
         foreach (glob($productsDir . '/*.sql') ?: [] as $file) {
-            if (basename($file) === '016_part_molds_organization_ownership.sql') {
+            /*
+             * Migration 006 already adds both columns indexed by 007.
+             * Migration 007 contains only standalone CREATE INDEX statements,
+             * which the existing additive migration authority intentionally
+             * rejects. Do not weaken that authority or rewrite the migration;
+             * stage the effective pre-016 schema through the ledger-owned
+             * migrations and record the redundant 007 shape explicitly.
+             */
+            if (in_array(basename($file), [
+                '007_products_processing_dispatch_mode.sql',
+                '016_part_molds_organization_ownership.sql',
+            ], true)) {
                 continue;
             }
             if (!copy($file, $legacyDir . '/' . basename($file))) {
@@ -186,9 +214,18 @@ try {
             $legacyDir
         );
         $check(
-            in_array('008_part_molds_and_material_yield.sql', $legacyApplied, true)
+            in_array('006_part_execution_planning_fields.sql', $legacyApplied, true)
+                && in_array('008_part_molds_and_material_yield.sql', $legacyApplied, true)
                 && in_array('015_product_organization_ownership.sql', $legacyApplied, true),
             'legacy Products and mold schema apply before Migration 016'
+        );
+        $check(
+            !in_array('007_products_processing_dispatch_mode.sql', $legacyApplied, true)
+                && str_contains(
+                    (string)file_get_contents($productsDir . '/007_products_processing_dispatch_mode.sql'),
+                    'CREATE INDEX'
+                ),
+            'redundant index-only Migration 007 remains unmodified and outside additive replay'
         );
 
         $suffix = bin2hex(random_bytes(5));
@@ -199,17 +236,23 @@ try {
         $legacyProductId = (int)DB::conn()->insert_id;
         $legacyMoldId = $insertLegacyMold($legacyProductId, 'IPM020-LEG-' . $suffix);
 
+        if (!copy(
+            $productsDir . '/016_part_molds_organization_ownership.sql',
+            $legacyDir . '/016_part_molds_organization_ownership.sql'
+        )) {
+            throw new RuntimeException('could not stage the exact Products Migration 016 fixture');
+        }
         $productsApplied = $migration->runMigrations(
             'manufacturing.products',
             'qualification',
-            $productsDir
+            $legacyDir
         );
         $check(
             in_array('016_part_molds_organization_ownership.sql', $productsApplied, true),
             'Products Migration 016 installs through the real migration ledger'
         );
         $check(
-            $migration->runMigrations('manufacturing.products', 'qualification', $productsDir) === [],
+            $migration->runMigrations('manufacturing.products', 'qualification', $legacyDir) === [],
             'Products migration upgrade/replay is ledger-idempotent'
         );
 
@@ -401,7 +444,8 @@ try {
         'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
         [$ownedMoldId, $productId, $organizationB]
     );
-    $affectedRows = (int)$db->affected_rows;
+    $affectedResult = DB::fetchOne('SELECT ROW_COUNT() AS affected_rows');
+    $affectedRows = is_array($affectedResult) ? (int)($affectedResult['affected_rows'] ?? 0) : 0;
     $check($affectedRows === 0, 'wrong-owner mold delete validates zero affected rows');
 
     DB::query(
@@ -423,7 +467,11 @@ try {
         'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
         [$deleteMoldId, $deleteProductId, $organizationA]
     );
-    $check((int)$db->affected_rows === 1, 'authorized mold deletion affects exactly one row');
+    $deleteAffected = DB::fetchOne('SELECT ROW_COUNT() AS affected_rows');
+    $check(
+        is_array($deleteAffected) && (int)($deleteAffected['affected_rows'] ?? 0) === 1,
+        'authorized mold deletion affects exactly one row'
+    );
     $check(
         DB::fetchOne('SELECT id FROM part_molds WHERE id=? LIMIT 1', [$deleteMoldId]) === null,
         'authorized mold deletion removes the exact canonical row'

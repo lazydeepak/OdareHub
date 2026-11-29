@@ -1,7 +1,7 @@
 # IPM-020 — Consolidated Database Qualification Readiness
 
-**Status:** Qualification preparation complete; actual database acceptance
-**NOT RUN / BLOCKED** pending owner-controlled disposable authorization.
+**Status:** Disposable qualification **PASS** on the owner-authorized isolated
+environment; runtime activation remains disabled.
 
 ## 1. Existing governed mechanism
 
@@ -49,8 +49,15 @@ The single sequence covers:
 
 - Core tables and Platform organization migrations through the existing
   migration ledger;
+- the existing Core `users` table prerequisite required by revision foreign
+  keys, created in the disposable database using the unchanged first-boot
+  definition without booting unrelated plugins;
 - Shared Item prerequisite migration;
-- Products migrations 001–015 against a pre-016 legacy mold shape;
+- Products migrations 001–006 and 008–015 against a pre-016 legacy mold
+  shape; Migration 007 is explicitly recorded as redundant index-only SQL
+  because Migration 006 already supplies both columns and the existing
+  additive migration authority intentionally rejects standalone `CREATE
+  INDEX` statements;
 - legacy Product/mold rows created with NULL ownership;
 - real Products Migration 016 installation through the migration ledger;
 - replay/idempotency of the Products migration;
@@ -127,7 +134,7 @@ path, installed config, production identity, or pre-existing database.
 ## 5. Owner authorization request
 
 > **Authorize one disposable IPM-020 qualification run on the current `ipm`
-> commit `0375f64d7198ce53bbe1305fb4acddb6d428848b`.**
+> preparation commit `42885df98b36ca33ee8859ee729088e0d57fed24`.**
 >
 > Provision one fresh, runner-owned, loopback-only InnoDB MySQL instance with
 > an ephemeral port/socket/datadir, unique database name, and test-only user.
@@ -160,10 +167,59 @@ to a database.
 
 ## 7. Remaining blocker
 
-Actual migration qualification, read behavior, transaction behavior, and
-concurrency acceptance remain **NOT RUN** until the owner supplies the exact
-authorization and independently attested disposable environment. No further
-unqualified persistence implementation, revision mutation, lifecycle
-transition, release, supersession, archival, deletion, or ownership transfer
-work should proceed before that dependency is resolved or separately
-authorized.
+Actual IPM-020 database qualification is complete for the covered contracts.
+Revision mutation workflows, lifecycle transition policy, release,
+supersession, archival, deletion, and ownership transfer remain outside this
+qualification and require separate owner decisions.
+
+## 8. Actual qualification evidence — 2026-11-29
+
+The owner-authorized command was:
+
+```sh
+OH_TEST_ONLY=ipm-consolidated \
+bash scripts/testing/run_business_integrity_regression.sh
+```
+
+The runner independently verified the fresh source root, temporary InnoDB
+process, loopback binding, ephemeral socket/port/datadir, unique database and
+test user, configuration identity, and process/socket/datadir identity before
+creating the disposable database or running migrations. It reported:
+
+```text
+configuration-guard=PASS
+authorizer=PASS checks=24
+IPM-020 consolidated probe: passed=38 failed=0
+SUITE PASS ipm-consolidated cleanup=true installed_service_preserved=true
+REGRESSION RESULTS suites=4 failed=0
+```
+
+The first attempt stopped before fixture mutation because the qualification
+staging exposed the existing additive-authority rejection of standalone
+`CREATE INDEX` statements in redundant Migration 007. The probe was corrected
+without weakening the migration authority or changing Migration 007; the
+effective pre-016 schema now stages migrations 001–006 and 008–015, records
+Migration 007 unchanged, and applies exact Migration 016 through the real
+ledger. The successful rerun then found and corrected the Products-owned
+prepared-statement affected-row check: controller mutation paths now use
+`SELECT ROW_COUNT()` through the existing DB read boundary rather than the
+unreliable connection-level `affected_rows` value.
+
+The successful run verified:
+
+- Products Migration 016 install, replay idempotency, nullable legacy
+  ownership, index, foreign-key, and restrictive-delete evidence;
+- revision migration install/replay, mandatory ownership, all restrictive
+  foreign keys, and lifecycle schema;
+- active membership context, authorized mold ownership, cross-organization and
+  NULL-owned denial;
+- creation rollback, exact affected-row behavior, canonical row locking, and
+  independent concurrent deletion;
+- scoped revision lookup/listing, inconsistent ownership denial, deterministic
+  pagination, stored lifecycle-state preservation, restrictive deletion, and
+  generic read failure handling.
+
+The runner shut down the temporary MySQL process, removed the temporary socket,
+source root, datadir, credentials, database, and test user, and reported the
+installed service preserved. No installed, development, incident, or
+production database was accessed.

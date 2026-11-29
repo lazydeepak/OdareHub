@@ -63,8 +63,15 @@ $check(
 $check(
     str_contains($probe, '016_part_molds_organization_ownership.sql')
         && str_contains($probe, '001_create_ipm_mold_revisions.sql')
-        && str_contains($probe, 'runMigrations'),
-    'qualification covers Products Migration 016 and revision migration ledger application'
+        && str_contains($probe, 'runMigrations')
+        && str_contains($probe, 'CREATE TABLE IF NOT EXISTS users'),
+    'qualification covers Core auth prerequisite before revision migration ledger application'
+);
+$check(
+    str_contains($probe, '007_products_processing_dispatch_mode.sql')
+        && str_contains($probe, 'standalone CREATE INDEX')
+        && str_contains($probe, '006_part_execution_planning_fields.sql'),
+    'qualification records the additive-authority-compatible pre-016 Migration 007 handling'
 );
 $check(
     str_contains($probe, 'legacyDir')

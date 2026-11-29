@@ -9311,13 +9311,23 @@ operation occurred.
 - **Activation:** No runtime setting is changed. Mold ownership admission
   remains literal `return false`; revision routes and mutation workflows remain
   inactive.
-- **Database-free validation:** IPM-020 contract probe **17/17**; disposable
+- **Correction:** The owner-authorized run exposed an existing Products
+  prepared-statement affected-row verification defect. Active mold insert/delete
+  checks now use `SELECT ROW_COUNT()` through the existing DB boundary; the
+  database-free IPM-017 source probe remains **17/17**. The qualification
+  harness stages effective pre-016 schema migrations and leaves redundant
+  Migration 007 unchanged.
+- **Database-free validation:** IPM-020 contract probe **18/18**; disposable
   authorizer **9/9**; configuration/guarded-entry-point **69/69**; isolated
   source-root **17/17**; PHP lint and shell syntax pass.
 - **Authorization request:** Exact disposable target, permitted operations,
   loopback/isolation requirements, runner-owned cleanup, and prohibited
   installed/production access are recorded in
   `docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`.
-- **Status:** Actual database provisioning, migration execution, fixture
-  insertion, cleanup, read qualification, and concurrency acceptance are
-  **NOT RUN / BLOCKED** pending explicit owner authorization.
+- **Qualification evidence:** Owner-authorized `ipm-consolidated` run passed
+  **38/38** consolidated assertions and **4/4** runner suites, with cleanup
+  and installed-service preservation confirmed. No installed/application or
+  production database was accessed.
+- **Status:** Covered IPM-013–019 database qualification is **PASS**.
+  Runtime mold ownership enforcement remains false; revision mutation and
+  unresolved lifecycle policies remain inactive/separate.

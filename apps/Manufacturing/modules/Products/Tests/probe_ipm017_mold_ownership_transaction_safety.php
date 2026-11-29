@@ -46,7 +46,7 @@ $check(
     'active mold creation owns one transaction with rollback handling'
 );
 $check(
-    str_contains($createBody, '(int)$conn->affected_rows !== 1'),
+    str_contains($createBody, 'self::lastStatementAffectedRows() !== 1'),
     'active mold creation requires exactly one affected insert row'
 );
 $check(
@@ -75,7 +75,7 @@ $check(
     'deletion retains exact owner and Product predicates at mutation'
 );
 $check(
-    str_contains($deleteBody, '(int)$conn->affected_rows !== 1'),
+    str_contains($deleteBody, 'self::lastStatementAffectedRows() !== 1'),
     'deletion requires exactly one affected row'
 );
 $check(

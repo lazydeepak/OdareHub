@@ -110,8 +110,8 @@ pending and no database or infrastructure operation occurred.
 
 ### 2026-11-29 — IPM-020 Consolidated database qualification readiness
 
-**Decision status: PREPARED — execution remains owner-authorized and
-environment-dependent.**
+**Decision status: ACCEPTED for covered database contracts; runtime activation
+and unresolved lifecycle policy remain blocked.**
 
 Use the existing `OH_IPM` path in
 `scripts/testing/run_business_integrity_regression.sh`; do not create a
@@ -119,8 +119,11 @@ parallel database runner. The new `ipm-consolidated` dispatch invokes one
 InjectionMolding-owned qualification probe after the existing configuration
 identity and live process/socket/datadir authorizers pass.
 
-The qualification sequence intentionally stages Products migrations 001–015
-against a legacy mold shape, creates namespaced legacy rows, then installs and
+The qualification sequence intentionally stages the effective pre-016 Products
+schema through migrations 001–006 and 008–015 against a legacy mold shape,
+records the unchanged redundant index-only Migration 007 because Migration 006
+already supplies its columns and the additive migration authority rejects
+standalone `CREATE INDEX`, creates namespaced legacy rows, then installs and
 replays Migration 016 through the real migration ledger. It then applies the
 revision migration and verifies the source-complete mold admission,
 transaction/lock, and organization-scoped revision-read contracts in one
@@ -136,10 +139,15 @@ contradictory.
 
 Evidence:
 `docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`;
-IPM-020 contract probe **17/17**; disposable authorizer **9/9**;
-configuration/entry-point **69/69**; isolated-source-root **17/17**. Actual
-database execution is **NOT RUN**. No further unqualified persistence work is
-authorized until this dependency is resolved or separately approved.
+IPM-020 contract probe **18/18**; authorized runner consolidated probe
+**38/38**; runner suites **4/4**; disposable authorizer **9/9**;
+configuration guard **24/24**; isolated-source-root **17/17**; cleanup and
+installed-service preservation **PASS**. The Products affected-row correction
+uses `SELECT ROW_COUNT()` after prepared mutations and IPM-017 remains
+**17/17**. No production database was accessed. Runtime mold admission remains
+literal `false`, revision routes/mutations remain inactive, and lifecycle
+transition/release/supersession/archival/deletion/transfer policy remains
+separate and unresolved.
 
 ### 2026-10-30 — OH-AUTO4-MFG-002 dispatch lifecycle contract resolution
 

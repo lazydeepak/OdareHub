@@ -277,7 +277,7 @@ final class ProductsController
                 ])
             );
 
-            if ($moldAdmission !== null && (int)$conn->affected_rows !== 1) {
+            if ($moldAdmission !== null && self::lastStatementAffectedRows() !== 1) {
                 throw new \RuntimeException('Mold insert did not affect exactly one row.');
             }
             if ($transactionOpen) {
@@ -346,7 +346,7 @@ final class ProductsController
                     'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
                     [$moldId, $productId, (int)$moldAdmission['context']->organizationId()]
                 );
-                if ((int)$conn->affected_rows !== 1) {
+                if (self::lastStatementAffectedRows() !== 1) {
                     throw new \RuntimeException('Mold deletion did not affect exactly one row.');
                 }
                 if (!$conn->commit()) {
@@ -1129,6 +1129,12 @@ final class ProductsController
         }
 
         return (float)$raw;
+    }
+
+    private static function lastStatementAffectedRows(): int
+    {
+        $row = DB::fetchOne('SELECT ROW_COUNT() AS affected_rows');
+        return is_array($row) ? (int)($row['affected_rows'] ?? 0) : 0;
     }
 
     private static function pullFlash(string $key): string

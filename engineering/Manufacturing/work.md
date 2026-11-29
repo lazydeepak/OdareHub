@@ -1037,8 +1037,8 @@ Decision record:
 
 ## 2026-11-29 — IPM-020 Consolidated Database Qualification Readiness
 
-**Status: Qualification preparation complete; actual database acceptance
-remains NOT RUN / BLOCKED pending owner authorization.**
+**Status: Owner-authorized disposable qualification PASS; runtime activation
+remains disabled.**
 
 - [x] Audited the existing `OH_IPM` entry-point, configuration, process
   attestation, isolated-source-root, runner, and cleanup safeguards.
@@ -1048,7 +1048,10 @@ remains NOT RUN / BLOCKED pending owner authorization.**
   IPM-013–019 qualification sequence.
 - [x] Covered Products Migration 016 fresh/upgrade application, replay
   idempotency, legacy NULL ownership, indexes, foreign keys, and restrictive
-  deletion.
+  deletion. The qualification stages the effective pre-016 schema through
+  migrations 001–006 and 008–015 and explicitly records Migration 007 as
+  redundant index-only SQL rejected by the existing additive migration
+  authority; no production migration was changed.
 - [x] Covered existing mold membership admission, authorized creation/deletion
   persistence, cross-organization and NULL-owned denial, rollback,
   affected-row validation, and concurrent canonical-row deletion locking.
@@ -1059,10 +1062,18 @@ remains NOT RUN / BLOCKED pending owner authorization.**
   access installed database configuration.
 - [x] Added the owner-facing authorization request and exact environment
   prerequisites.
-- [x] Database-free qualification contract probe: **17/17**; existing
+- [x] Database-free qualification contract probe: **18/18**; existing
   authorizer/configuration/entry-point/source-root safeguards remain passing.
-- [ ] Owner-controlled disposable MySQL execution, migration qualification,
-  fixture assertions, cleanup evidence, and concurrency acceptance.
+- [x] Owner-controlled disposable MySQL execution: consolidated probe
+  **38/38**, runner suites **4/4**, cleanup and installed-service preservation
+  confirmed.
+- [x] Corrected the concrete Products prepared-statement affected-row defect:
+  active mold insert/delete checks now use `SELECT ROW_COUNT()` through the
+  existing DB boundary; IPM-017 source regression remains **17/17**.
+- [x] First-run migration staging rejection was corrected in the qualification
+  harness only: redundant index-only Migration 007 remains unchanged and
+  effective pre-016 schema staging excludes it while exact Migration 016 still
+  uses the real ledger.
 - [ ] No further unqualified persistence implementation until qualification or
   a separately authorized independent milestone is available.
 
