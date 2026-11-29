@@ -7,6 +7,8 @@ use App\Core\DB;
 
 final class AppSchemaSyncService
 {
+    private const APPROVED_IPM_ARCHIVE_MIGRATION_CHECKSUM = '33f305a84445045ae1f287cec7f9d7f4892d9de9947b69d67e6eabea67426b5c';
+
     public static function runAdditiveSql(string $sql): void
     {
         $statements = self::splitStatements($sql);
@@ -29,6 +31,40 @@ final class AppSchemaSyncService
                 }
             }
         }
+    }
+
+    /**
+     * Execute application migration SQL while preserving the default
+     * additive-only policy. The sole reviewed non-additive migration is bound
+     * to its trusted application identity and exact file content.
+     */
+    public static function runMigrationSql(string $appKey, string $migrationName, string $sql): void
+    {
+        if (self::isApprovedIpmArchiveConstraintReplacement($appKey, $migrationName, $sql)) {
+            DB::query($sql);
+            return;
+        }
+
+        self::runAdditiveSql($sql);
+    }
+
+    /**
+     * This is intentionally an exact identity/content allow-list, not a
+     * caller-controlled migration capability or general destructive policy.
+     */
+    private static function isApprovedIpmArchiveConstraintReplacement(
+        string $appKey,
+        string $migrationName,
+        string $sql
+    ): bool {
+        if ($appKey !== 'manufacturing.injection_molding'
+            || $migrationName !== '002_allow_archived_draft_revisions.sql'
+            || !hash_equals(self::APPROVED_IPM_ARCHIVE_MIGRATION_CHECKSUM, hash('sha256', $sql))) {
+            return false;
+        }
+
+        $normalized = preg_replace('/\s+/', ' ', strtoupper(trim(self::normalizeStatement($sql)))) ?? '';
+        return $normalized === 'ALTER TABLE IPM_MOLD_REVISIONS DROP CHECK CHK_IPM_REVISION_RELEASE_EVIDENCE, ADD CONSTRAINT CHK_IPM_REVISION_RELEASE_EVIDENCE CHECK ( STATUS NOT IN (\'RELEASED\', \'SUPERSEDED\') OR RELEASED_AT IS NOT NULL );';
     }
 
     private static function isAdditiveSafe(string $stmt): bool
