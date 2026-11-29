@@ -122,6 +122,29 @@ policy was inferred.
 Evidence:
 `docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
 
+### 2026-11-29 — IPM-025 organization-scoped Part 360 mold projection
+
+**Decision status: PASS for inactive internal projection; live integration is
+not authorized.**
+
+Accept the Products-owned `PartMoldScopedReadService` as the smallest coherent
+read boundary for future Part 360 mold integration. It accepts only an opaque,
+membership-validated `OrganizationMembershipContext`, validates the canonical
+Product/mold relationship in SQL, requires both Product and mold ownership
+predicates, and excludes NULL-owned molds without fallback filtering or
+disclosure. The static contract proof passed **18/18** and disposable MySQL
+acceptance passed **14/14**.
+
+The existing admin and operator Part 360 paths remain unchanged because wiring
+the projection now would implicitly decide legacy NULL-owned visibility and
+the broader secondary-dataset authorization matrix. The recommended default
+is to keep NULL-owned molds hidden until authoritative owner disposition is
+approved. No attribution, backfill, transfer, deletion, or runtime activation
+was performed.
+
+Evidence:
+`docs/architecture/ipm/ipm-025-part360-mold-visibility-2026-11-29.md`.
+
 ### 2026-11-23 — IPM-011 InjectionMolding foundation and mold revision schema
 
 **Decision status: COMPLETE FOUNDATION — schema preparation only; runtime

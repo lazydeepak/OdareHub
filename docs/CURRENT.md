@@ -26,6 +26,12 @@ passed for Base, Products, and InjectionMolding. Runtime mold ownership
 enforcement remains disabled; Part 360 organization-scoped visibility and
 legacy NULL-owned mold disposition remain blocked owner decisions.
 
+IPM-025 prepared and qualified an inactive Products-owned organization-scoped
+mold projection for future Part 360 use (**18/18** static, **14/14**
+disposable). Live admin/operator Part 360 integration remains blocked pending
+owner disposition of NULL-owned legacy molds and the secondary-dataset
+authorization matrix.
+
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
 historical aliases; new assignments must use domain-qualified identifiers.

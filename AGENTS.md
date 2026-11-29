@@ -582,6 +582,21 @@ Part 360 visibility, NULL-owned legacy disposition, Migration 007 changes, and
 revision mutation remain blocked. Evidence:
 `docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
 
+## Session Summary (2026-11-29) — IPM-025 Scoped Part 360 Mold Projection
+
+Prepared and qualified an inactive Products-owned organization-scoped Part 360
+mold projection. `PartMoldScopedReadService` requires opaque membership context,
+validates Product/mold identity in SQL, applies both organization predicates,
+and excludes NULL-owned molds without fallback disclosure. Disposable MySQL
+acceptance passed **14/14** with
+cleanup and installed-service preservation. Existing admin/operator Part 360
+paths remain unchanged, runtime mold activation remains literal `false`, and
+revision mutation remains inactive. Static contract coverage passed **18/18**;
+live integration is blocked pending owner
+decisions for NULL-owned legacy molds and the broader secondary-dataset
+authorization matrix. Evidence:
+`docs/architecture/ipm/ipm-025-part360-mold-visibility-2026-11-29.md`.
+
 ## Session Summary (2026-10-26) — OH-AUTO3-SBAIO-SALES-CREATE-001 exact created identity
 
 Implemented exact SBAIO Sales creation identity handling. The existing insert

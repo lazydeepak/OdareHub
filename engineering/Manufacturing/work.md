@@ -1136,6 +1136,27 @@ ownership enforcement remains disabled.**
 
 Evidence: `docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
 
+## 2026-11-29 — IPM-025 Organization-Scoped Part 360 Mold Visibility
+
+**Status: PASS for inactive internal scoped projection; live Part 360
+integration remains blocked by owner decisions.**
+
+- [x] Traced the existing admin and operator Part 360 mold disclosure paths.
+- [x] Added Products-owned `PartMoldScopedReadService` with bounded list and
+  canonical identity reads requiring opaque `OrganizationMembershipContext`.
+- [x] Enforced Product and mold organization predicates, Product/mold identity
+  matching, parameter binding, NULL-owner exclusion, and fail-closed context/
+  database errors within SQL-backed reads.
+- [x] Kept the live Part 360 controller, operator contribution, routes, and
+  runtime activation gate unchanged.
+- [x] Static contract probe: **18/18**.
+- [x] Disposable MySQL acceptance: **14/14**; cleanup passed and installed
+  service was preserved.
+- [ ] Owner must decide legacy NULL-owned mold visibility/remediation and the
+  remaining Part 360 secondary-dataset authorization matrix before integration.
+
+Evidence: `docs/architecture/ipm/ipm-025-part360-mold-visibility-2026-11-29.md`.
+
 ## 2026-11-29 — IPM-023 Authenticated Controller Acceptance
 
 **Status: PASS for owner-authorized disposable controller acceptance; runtime

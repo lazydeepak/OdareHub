@@ -1,5 +1,23 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-29) — IPM-025 Scoped Part 360 Mold Projection
+
+- **Verdict:** PASS for an inactive internal organization-scoped projection;
+  live Part 360 integration remains blocked.
+- Added Products-owned `PartMoldScopedReadService` with bounded list and
+  canonical mold identity reads requiring opaque membership context.
+- SQL enforces Product/mold relationship and both authoritative organization
+  predicates. NULL-owned molds, cross-organization rows, mismatched identities,
+  missing/malformed context, and database failures fail closed.
+- Static contract probe: **18/18**. Disposable MySQL acceptance: **14/14**;
+  cleanup passed and installed service was preserved.
+- Existing admin/operator Part 360 paths, routes, and literal runtime
+  activation `false` remain unchanged. Revision mutation remains inactive.
+- Owner decision remains required for NULL-owned legacy molds: hide by default,
+  controlled authoritative attribution, or explicit quarantine/retirement.
+- Evidence:
+  `docs/architecture/ipm/ipm-025-part360-mold-visibility-2026-11-29.md`.
+
 ## Session Summary (2026-11-29) — IPM-024 PluginManager Lifecycle Acceptance
 
 - **Verdict:** **PASS for owner-authorized disposable lifecycle acceptance**;
