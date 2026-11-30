@@ -21,8 +21,11 @@ completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
 The active Manufacturing/IPM lifecycle implementation is prepared through
-IPM-034, with final validation, independent second-pass closure, commit, and
-push pending. Earlier owner-authorized disposable PluginManager fresh-install
+IPM-035, with the IPM-035A ProductionPlans integration-readiness review
+complete. IPM-035 remains a bounded theoretical calculation dependency;
+governed disposable application acceptance is blocked by missing
+owner-controlled `OH_IPM_*` evidence, and IPM-036 implementation is not
+authorized. Earlier owner-authorized disposable PluginManager fresh-install
 and upgrade acceptance passed for Base, Products, and InjectionMolding.
 Runtime mold ownership enforcement remains disabled; production activation,
 target-schema evidence, and legacy NULL-owned mold disposition remain
@@ -61,7 +64,7 @@ Browser acceptance remains environment-bound, and IPM-024 qualification,
 commit-failure injection, operational machine compatibility confirmation, and
 IPM-027 activation prerequisites remain outstanding.
 
-IPM-034 is complete and ready for commit on branch `ipm`. It adds one nullable
+IPM-034 is complete on branch `ipm`. It adds one nullable
 live Product material-mapping reference to each mold revision, explicit
 combined/decomposed loss semantics, and deterministic material requirements with
 regrind as a source split rather than an added quantity. Material and BOM reads
@@ -76,6 +79,16 @@ operational material movement, procurement, reservation, stock issue,
 adjustment, and ledger transactions are not authorized. The existing
 `sbaio-sales-status` and `manufacturing-bom` disposable dispatches remain blocked
 by pre-entry repository-identity mismatch; no guard boundary was weakened.
+
+IPM-035 adds pure, side-effect-free production capacity and resource
+calculations. Its database-free probe passed **111/111**. IPM-035A verified
+that ProductionPlans currently has no organization ownership, released mold
+revision pin, or historical calculation snapshot. The future pin boundary is
+the existing ProductionPlans create operation plus InjectionMolding's exact
+released-revision read seam; generic reference fields are insufficient.
+Machine, material-stock, staffing, scheduling, allocation, and operational
+feasibility remain unresolved and are not production readiness. See
+`docs/architecture/ipm/ipm-035a-production-plans-integration-readiness-2026-12-01.md`.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

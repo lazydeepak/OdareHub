@@ -1,5 +1,39 @@
 # Manufacturing — Work
 
+## 2026-12-01 — IPM-035A ProductionPlans Integration Readiness
+
+**Status: REVIEW COMPLETE — IPM-035 theoretical calculations are accepted as
+an integration dependency; IPM-036 implementation remains unauthorized and
+governed disposable application qualification is blocked by missing
+owner-controlled `OH_IPM_*` evidence.**
+
+- [x] Inspected the existing ProductionPlans migration, entity definition,
+  service, controller, routes, workflow states, operator projection, and
+  authorization boundaries.
+- [x] Confirmed `production_plans` has Product and Machine IDs but no
+  `organization_id`, mold/revision pin, engineering snapshot, assumption
+  snapshot, or calculation result snapshot.
+- [x] Confirmed generic `reference_doctype/reference_name` cannot pin an exact
+  released mold revision and the coverage `createDraft()` fallback-machine path
+  is not an IPM-036 admission boundary.
+- [x] Defined the future exact pin boundary at `ProductionPlanService::create()`
+  with InjectionMolding's organization-scoped released-revision read seam;
+  `MoldRevisionMutationService::releaseDraft()` remains the separate release
+  authority.
+- [x] Defined calculator reuse and historical reproducibility requirements
+  without duplicating IPM-035 formulas or converting unresolved feasibility into
+  lifecycle readiness.
+- [x] Completed second-pass findings; no production correction was required.
+- [x] Guarded qualification probe failed closed before bootstrap/SQL with exit
+  2 because `OH_IPM_REPO` and the remaining owner-controlled evidence were
+  unavailable.
+
+Evidence:
+`docs/architecture/ipm/ipm-035a-production-plans-integration-readiness-2026-12-01.md`.
+
+No code, schema, route, historical migration, Core, installed database,
+deployment, activation, or IPM-036 implementation changed.
+
 ## 2026-11-30 — IPM-034 Material and BOM Integration
 
 **Status: COMPLETE — additive revision material binding, deterministic

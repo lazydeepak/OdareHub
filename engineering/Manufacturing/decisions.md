@@ -1,5 +1,39 @@
 # Manufacturing — Decisions
 
+### 2026-12-01 — IPM-035A ProductionPlans integration boundary
+
+**Decision status: REVIEW COMPLETE; IPM-036 implementation requires explicit
+owner authorization and unresolved organization/material authority decisions.**
+
+ProductionPlans remains the owner of planned-record lifecycle and workflow.
+InjectionMolding remains the owner of released mold-revision identity and the
+pure `MoldProductionRequirementCalculator`. The existing plan
+`reference_doctype/reference_name` pair is generic provenance, not an exact
+revision pin. The future pin must be admitted at the existing
+`ProductionPlanService::create()` boundary using the exact released revision
+read seam; it must not be added during status transition or by calling the
+revision release operation as a side effect.
+
+The future plan record requires an owner-approved organization contract and
+immutable release-time engineering, planning-assumption, and calculation
+snapshots. Existing `production_plans` has no organization, revision,
+material, or calculation snapshot fields. The coverage `createDraft()` path's
+fallback machine selection is not sufficient for revision-pinned admission.
+IPM-035 feasibility remains separate from plan workflow: machine compatibility,
+machine availability, material stock, and staff availability remain unresolved
+unless independently authorized evidence is supplied.
+
+Material-master organization ownership and inventory-read authority remain
+unresolved. Gross theoretical material requirements may be reused, but no
+inventory quantity, reservation, procurement, allocation, staffing assignment,
+or production readiness may be claimed.
+
+Evidence:
+`docs/architecture/ipm/ipm-035a-production-plans-integration-readiness-2026-12-01.md`.
+
+No IPM-036 code, schema, route, Core, historical migration, activation, or
+database operation was authorized or performed.
+
 ### 2026-11-30 — IPM-034 material reference and calculation boundary
 
 **Decision status: ACCEPTED FOR BOUNDED IMPLEMENTATION; operational material
