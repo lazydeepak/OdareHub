@@ -1,5 +1,33 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-12-01) — IPM-035A ProductionPlans Integration Readiness
+
+- **Verdict:** **REVIEW COMPLETE — IPM-035 theoretical calculation boundary
+  accepted; IPM-036 implementation remains unauthorized.**
+- Created the consolidated ProductionPlans integration-readiness report:
+  `docs/architecture/ipm/ipm-035a-production-plans-integration-readiness-2026-12-01.md`.
+- Confirmed ProductionPlans currently has no persisted organization ownership,
+  exact released mold-revision pin, engineering snapshot, assumption snapshot,
+  or calculation-result snapshot. Generic reference fields are not a revision
+  pin.
+- Defined the future owner-approved pinning boundary at the existing
+  `ProductionPlanService::create()` operation, reusing the exact released
+  revision read seam and `MoldProductionRequirementCalculator`; no second
+  planning subsystem or duplicated formulas are authorized.
+- Preserved the distinction between theoretical calculation, operational
+  feasibility, lifecycle status, material stock, staffing, scheduling,
+  allocation, procurement, and production readiness.
+- Database-free IPM-035 focused probe passed **111/111**.
+- Governed disposable application qualification failed closed before bootstrap
+  and SQL with exit **2** because owner-controlled `OH_IPM_*` evidence was
+  unavailable. This is not reported as a pass.
+- Architecture gates passed, including deletion-family gates **28/28**.
+- No IPM-036 implementation, schema, route, Core, historical migration,
+  installed-database, activation, deployment, or runtime authorization change
+  occurred.
+- Commit: `c98b896` — `docs(ipm): close ProductionPlans integration readiness
+  review [i18n: clean]`; pushed to `origin/ipm`.
+
 ## Session Summary (2026-11-30) — IPM-034 Material and BOM Integration
 
 - **Verdict:** **COMPLETE for the bounded implementation and verification
