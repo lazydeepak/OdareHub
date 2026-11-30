@@ -7,6 +7,7 @@ use App\Core\AuditLogService;
 use App\Core\AclPolicy;
 use App\Core\DB;
 use Apps\Platform\Services\OrganizationMembershipContext;
+use Plugins\MaterialManagement\Services\MaterialMappingReadService;
 use Plugins\Products\Services\ProductMoldMutationAdmission;
 use Plugins\Products\Services\ProductMoldOwnership;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
@@ -16,6 +17,7 @@ require_once __DIR__ . '/MoldRevisionReadService.php';
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldOwnership.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialMappingReadService.php';
 require_once APP_ROOT . '/app/Core/AclPolicy.php';
 
 /**
@@ -46,6 +48,10 @@ final class MoldRevisionMutationService
         'expected_process_loss_pct',
         'part_weight_g',
         'runner_sprue_weight_g',
+        'material_mapping_id',
+        'material_loss_mode',
+        'material_rejection_pct',
+        'material_regrind_ratio_pct',
         'preferred_machine_group',
         'preferred_machine_type',
         'spec_notes',
@@ -81,6 +87,7 @@ final class MoldRevisionMutationService
             self::begin($conn, $transactionOpen);
             $mold = self::lockMold($moldId, $context);
             self::assertCanEdit($mold, $actor);
+            self::assertMaterialMapping($mold, $fields, $context);
 
             $nextNo = self::nextRevisionNumber($moldId);
             DB::query(
@@ -90,10 +97,12 @@ final class MoldRevisionMutationService
                   mold_thickness_mm, min_clamp_ton_required, min_shot_g_required,
                    runner_type, cycle_time_sec, setup_duration_sec,
                    mold_changeover_duration_sec, expected_process_loss_pct,
-                   part_weight_g, runner_sprue_weight_g, preferred_machine_group,
+                   part_weight_g, runner_sprue_weight_g, material_mapping_id,
+                   material_loss_mode, material_rejection_pct, material_regrind_ratio_pct,
+                   preferred_machine_group,
                    preferred_machine_type, spec_notes, effective_from, effective_to,
                    created_by_user_id)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [
                     $moldId,
                     $context->organizationId(),
@@ -115,6 +124,10 @@ final class MoldRevisionMutationService
                     $fields['expected_process_loss_pct'],
                     $fields['part_weight_g'],
                     $fields['runner_sprue_weight_g'],
+                    $fields['material_mapping_id'],
+                    $fields['material_loss_mode'],
+                    $fields['material_rejection_pct'],
+                    $fields['material_regrind_ratio_pct'],
                     $fields['preferred_machine_group'],
                     $fields['preferred_machine_type'],
                     $fields['spec_notes'],
@@ -180,6 +193,7 @@ final class MoldRevisionMutationService
             self::begin($conn, $transactionOpen);
             $mold = self::lockMold($moldId, $context);
             self::assertCanEdit($mold, $actor);
+            self::assertMaterialMapping($mold, $fields, $context);
             $before = self::lockDraft($revisionId, $moldId, $context);
             if ((string)$before['status'] !== 'draft') {
                 throw new MoldRevisionMutationException('Only draft revisions can be edited.');
@@ -195,6 +209,8 @@ final class MoldRevisionMutationService
                          runner_type=?, cycle_time_sec=?, setup_duration_sec=?,
                          mold_changeover_duration_sec=?, expected_process_loss_pct=?,
                          part_weight_g=?, runner_sprue_weight_g=?,
+                         material_mapping_id=?, material_loss_mode=?,
+                         material_rejection_pct=?, material_regrind_ratio_pct=?,
                          preferred_machine_group=?, preferred_machine_type=?, spec_notes=?, effective_from=?,
                          effective_to=?, updated_at=CURRENT_TIMESTAMP
                      WHERE revision_id=? AND mold_id=? AND organization_id=?
@@ -216,6 +232,10 @@ final class MoldRevisionMutationService
                         $fields['expected_process_loss_pct'],
                         $fields['part_weight_g'],
                         $fields['runner_sprue_weight_g'],
+                        $fields['material_mapping_id'],
+                        $fields['material_loss_mode'],
+                        $fields['material_rejection_pct'],
+                        $fields['material_regrind_ratio_pct'],
                         $fields['preferred_machine_group'],
                         $fields['preferred_machine_type'],
                         $fields['spec_notes'],
@@ -288,6 +308,7 @@ final class MoldRevisionMutationService
                 throw new MoldRevisionMutationException('Only draft revisions can be released.');
             }
             self::validateReleaseSnapshot($selected);
+            self::assertMaterialMapping($mold, $selected, $context);
 
             $current = array_values(array_filter(
                 $rows,
@@ -465,6 +486,10 @@ final class MoldRevisionMutationService
             'expected_process_loss_pct' => self::nullableDecimal($input['expected_process_loss_pct'] ?? null, 'expected_process_loss_pct', 0, 4),
             'part_weight_g' => self::nullableDecimal($input['part_weight_g'] ?? null, 'part_weight_g', 0, 4),
             'runner_sprue_weight_g' => self::nullableDecimal($input['runner_sprue_weight_g'] ?? null, 'runner_sprue_weight_g', 0, 4),
+            'material_mapping_id' => self::nullableInteger($input['material_mapping_id'] ?? null, 'material_mapping_id', 1, 2147483647),
+            'material_loss_mode' => self::nullableEnum($input['material_loss_mode'] ?? null, 'material_loss_mode', ['combined', 'decomposed']),
+            'material_rejection_pct' => self::nullableDecimal($input['material_rejection_pct'] ?? null, 'material_rejection_pct', 0, 4),
+            'material_regrind_ratio_pct' => self::nullableDecimal($input['material_regrind_ratio_pct'] ?? null, 'material_regrind_ratio_pct', 0, 4),
             'preferred_machine_group' => self::nullableString($input['preferred_machine_group'] ?? null, 'preferred_machine_group', 50),
             'preferred_machine_type' => self::nullableString($input['preferred_machine_type'] ?? null, 'preferred_machine_type', 80),
             'spec_notes' => self::nullableString($input['spec_notes'] ?? null, 'spec_notes', 65535),
@@ -487,7 +512,45 @@ final class MoldRevisionMutationService
         if ($fields['part_weight_g'] !== null && (float)$fields['part_weight_g'] <= 0.0) {
             throw new MoldRevisionMutationException('Part weight is invalid.');
         }
+        if ($fields['material_mapping_id'] === null) {
+            if ($fields['material_loss_mode'] !== null
+                || $fields['material_rejection_pct'] !== null
+                || $fields['material_regrind_ratio_pct'] !== null) {
+                throw new MoldRevisionMutationException('Material configuration requires a mapping.');
+            }
+        } elseif ($fields['material_loss_mode'] === null) {
+            throw new MoldRevisionMutationException('Material loss mode is required.');
+        }
+        if ($fields['material_loss_mode'] === 'combined' && $fields['material_rejection_pct'] !== null) {
+            throw new MoldRevisionMutationException('Material rejection requires decomposed loss mode.');
+        }
+        foreach (['material_rejection_pct', 'material_regrind_ratio_pct'] as $percentageField) {
+            if ($fields[$percentageField] !== null && (float)$fields[$percentageField] > 100.0) {
+                throw new MoldRevisionMutationException("Invalid {$percentageField}.");
+            }
+        }
         return $fields;
+    }
+
+    /** @param array<string,mixed> $mold */
+    private static function assertMaterialMapping(
+        array $mold,
+        array $fields,
+        OrganizationMembershipContext $context
+    ): void {
+        $mappingId = (int)($fields['material_mapping_id'] ?? 0);
+        if ($mappingId <= 0) {
+            return;
+        }
+        $mapping = MaterialMappingReadService::find(
+            $mappingId,
+            (int)($mold['product_id'] ?? 0),
+            $context->organizationId(),
+            trim((string)($fields['effective_from'] ?? '')) ?: null
+        );
+        if (!is_array($mapping) || ($mapping['eligible'] ?? false) !== true) {
+            throw new MoldRevisionMutationException('Material mapping is unavailable for this Product and organization.');
+        }
     }
 
     /**
@@ -529,7 +592,7 @@ final class MoldRevisionMutationService
                     mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
                      min_shot_g_required, runner_type, cycle_time_sec,
                      setup_duration_sec, mold_changeover_duration_sec,
-                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g,
+                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g, material_mapping_id, material_loss_mode, material_rejection_pct, material_regrind_ratio_pct,
                     preferred_machine_group, preferred_machine_type, spec_notes,
                     effective_from, effective_to
              FROM ipm_mold_revisions
@@ -554,7 +617,7 @@ final class MoldRevisionMutationService
                     mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
                      min_shot_g_required, runner_type, cycle_time_sec,
                      setup_duration_sec, mold_changeover_duration_sec,
-                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g,
+                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g, material_mapping_id, material_loss_mode, material_rejection_pct, material_regrind_ratio_pct,
                     preferred_machine_group, preferred_machine_type, spec_notes,
                     effective_from, effective_to, released_at, released_by_user_id,
                     created_by_user_id
@@ -589,7 +652,7 @@ final class MoldRevisionMutationService
                     mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
                      min_shot_g_required, runner_type, cycle_time_sec,
                      setup_duration_sec, mold_changeover_duration_sec,
-                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g,
+                     expected_process_loss_pct, part_weight_g, runner_sprue_weight_g, material_mapping_id, material_loss_mode, material_rejection_pct, material_regrind_ratio_pct,
                     preferred_machine_group, preferred_machine_type, spec_notes,
                     effective_from, effective_to, released_at,
                     released_by_user_id, created_by_user_id
@@ -809,6 +872,21 @@ final class MoldRevisionMutationService
             return 1;
         }
         throw new MoldRevisionMutationException("Invalid {$field}.");
+    }
+
+    private static function nullableEnum(mixed $value, string $field, array $allowed): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value)) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        $value = strtolower(trim($value));
+        if (!in_array($value, $allowed, true)) {
+            throw new MoldRevisionMutationException("Invalid {$field}.");
+        }
+        return $value;
     }
 
     private static function nullableDecimal(mixed $value, string $field, float $minimum, int $scale = 2): ?string

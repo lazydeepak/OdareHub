@@ -43,6 +43,10 @@ $compatibilityParameterLabel = static function (string $key): string {
 };
 $processSummary = is_array($process_summary ?? null) ? $process_summary : [];
 $calculation = is_array($calculation ?? null) ? $calculation : [];
+$materialContext = is_array($material_context ?? null) ? $material_context : [];
+$materialMapping = is_array($materialContext['mapping'] ?? null) ? $materialContext['mapping'] : [];
+$materialCalculation = is_array($materialContext['calculation'] ?? null) ? $materialContext['calculation'] : [];
+$bomContext = is_array($materialContext['bom_context'] ?? null) ? $materialContext['bom_context'] : [];
 $referenceRevision = is_array($compatibility['reference_revision'] ?? null)
     ? $compatibility['reference_revision']
     : [];
@@ -55,6 +59,15 @@ $processFieldLabel = static function (string $key): string {
         'cycle_time_sec' => 'module.injection_molding.cycle_time',
     ];
     return t($labels[$key] ?? 'module.injection_molding.process_configuration_title');
+};
+$materialValue = static function (mixed $value): string {
+    return $value === null || $value === '' ? t('module.injection_molding.not_available') : (string)$value;
+};
+$materialStatusLabel = static function (mixed $status): string {
+    return t('module.injection_molding.material_status_' . strtolower(trim((string)$status)));
+};
+$materialReasonLabel = static function (mixed $reason): string {
+    return t('module.injection_molding.material_reason_' . strtolower(trim((string)$reason)));
 };
 ?>
 
@@ -258,9 +271,142 @@ $processFieldLabel = static function (string $key): string {
           <div><strong><?= e(t('module.injection_molding.required_cycles')) ?>:</strong> <?= e($processValue($calculation['required_cycles'] ?? null)) ?></div>
           <div><strong><?= e(t('module.injection_molding.gross_material')) ?>:</strong> <?= e($processValue($calculation['gross_material_kg'] ?? null)) ?></div>
         </div>
+        <p class="muted"><?= e(t('module.injection_molding.process_gross_material_note')) ?></p>
       <?php endif; ?>
       <p class="muted"><?= e(t('module.injection_molding.calculation_assumptions')) ?></p>
       <p class="muted"><?= e(t('module.injection_molding.process_deferred_boundary')) ?></p>
+    </div>
+
+    <div class="card">
+      <div class="module-header">
+        <div class="module-header-info">
+          <h3><?= e(t('module.injection_molding.material_configuration_title')) ?></h3>
+          <div class="muted"><?= e(t('module.injection_molding.material_workspace_subtitle')) ?></div>
+        </div>
+        <span class="muted"><?= e($materialStatusLabel($materialContext['mapping_status'] ?? 'unavailable')) ?></span>
+      </div>
+      <p class="muted"><?= e(t('module.injection_molding.material_reference_boundary')) ?></p>
+      <?php if ($referenceRevision !== []): ?>
+        <p class="muted">
+          <?= e(t('module.injection_molding.compatibility_reference_revision')) ?>:
+          <?= e((string)($referenceRevision['revision_no'] ?? '')) ?>
+          (<?= e($statusLabel($referenceRevision['status'] ?? null)) ?>)
+        </p>
+      <?php endif; ?>
+      <div class="row">
+        <div><strong><?= e(t('module.injection_molding.material_mapping')) ?>:</strong> <?= e($materialValue($materialMapping['material_number'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.material_name')) ?>:</strong> <?= e($materialValue($materialMapping['material_name'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.material_quantity_per_part')) ?>:</strong> <?= e($materialValue($materialMapping['qty_per_part'] ?? null)) ?> <?= e($materialValue($materialMapping['uom'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.material_mapping_scrap')) ?>:</strong> <?= e($materialValue($materialMapping['scrap_pct'] ?? null)) ?>%</div>
+        <div><strong><?= e(t('module.injection_molding.material_loss_mode')) ?>:</strong> <?= e((string)($referenceRevision['material_loss_mode'] ?? '') !== '' ? t('module.injection_molding.material_loss_mode_' . (string)$referenceRevision['material_loss_mode']) : t('module.injection_molding.not_available')) ?></div>
+        <div><strong><?= e(t('module.injection_molding.material_rejection')) ?>:</strong> <?= e($materialValue($referenceRevision['material_rejection_pct'] ?? null)) ?></div>
+        <div><strong><?= e(t('module.injection_molding.material_regrind_ratio')) ?>:</strong> <?= e($materialValue($referenceRevision['material_regrind_ratio_pct'] ?? null)) ?></div>
+      </div>
+      <p class="notice-warn"><?= e(t('module.injection_molding.material_master_scope_unverified')) ?></p>
+
+      <?php if (($materialCalculation['status'] ?? '') === 'calculated'): ?>
+        <div class="row">
+          <div><strong><?= e(t('module.injection_molding.target_good_parts')) ?>:</strong> <?= e($materialValue($materialCalculation['target_good_parts'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.required_cycles')) ?>:</strong> <?= e($materialValue($materialCalculation['required_cycles'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.planned_good_part_positions')) ?>:</strong> <?= e($materialValue($materialCalculation['planned_good_part_positions'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.cycle_overrun_parts')) ?>:</strong> <?= e($materialValue($materialCalculation['cycle_overrun_parts'] ?? null)) ?></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th><?= e(t('module.injection_molding.material_component')) ?></th>
+              <th><?= e(t('module.injection_molding.material_quantity')) ?></th>
+              <th><?= e(t('module.injection_molding.material_unit')) ?></th>
+            </tr></thead>
+            <tbody>
+              <?php foreach ([
+                  'net_material' => 'module.injection_molding.material_net',
+                  'mapping_scrap_allowance' => 'module.injection_molding.material_scrap_allowance',
+                  'rejection_allowance' => 'module.injection_molding.material_rejection_allowance',
+                  'runner_sprue_material' => 'module.injection_molding.material_runner_allowance',
+                  'process_loss_allowance' => 'module.injection_molding.material_process_loss_allowance',
+                  'gross_material' => 'module.injection_molding.material_gross',
+                  'regrind_material' => 'module.injection_molding.material_regrind',
+                  'virgin_material' => 'module.injection_molding.material_virgin',
+              ] as $key => $label): ?>
+                <tr>
+                  <td><?= e(t($label)) ?></td>
+                  <td><?= e($materialValue($materialCalculation[$key] ?? null)) ?></td>
+                  <td><?= e($materialValue($materialCalculation['unit'] ?? null)) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted"><?= e(t('module.injection_molding.material_rounding')) ?></p>
+      <?php else: ?>
+        <div class="notice-warn">
+          <strong><?= e(t('module.injection_molding.material_calculation_incomplete')) ?></strong>
+          <?php if ((array)($materialCalculation['reasons'] ?? []) !== []): ?>
+            <p><?= e(implode(', ', array_map($materialReasonLabel, (array)$materialCalculation['reasons']))) ?></p>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
+
+      <h4><?= e(t('module.injection_molding.bom_reference_title')) ?></h4>
+      <p class="muted"><?= e(t('module.injection_molding.bom_reference_boundary')) ?></p>
+      <?php if (is_array($bomContext['bom'] ?? null)): ?>
+        <p>
+          <?= e(t('module.injection_molding.bom_reference')) ?>:
+          #<?= (int)$bomContext['bom']['id'] ?> /
+          <?= e(t('module.injection_molding.bom_version')) ?> <?= e((string)$bomContext['bom']['version']) ?> /
+          <?= e(t('module.injection_molding.bom_revision')) ?> <?= (int)$bomContext['bom']['revision'] ?>
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th><?= e(t('module.injection_molding.bom_component_item_ref')) ?></th>
+              <th><?= e(t('module.injection_molding.bom_quantity')) ?></th>
+              <th><?= e(t('module.injection_molding.bom_unit')) ?></th>
+            </tr></thead>
+            <tbody>
+              <?php foreach ((array)($bomContext['lines'] ?? []) as $line): ?>
+                <tr>
+                  <td><?= (int)($line['component_item_ref'] ?? 0) ?></td>
+                  <td><?= e((string)($line['quantity'] ?? '')) ?></td>
+                  <td><?= e((string)($line['unit'] ?? '')) ?></td>
+                </tr>
+              <?php endforeach; ?>
+              <?php if ((array)($bomContext['lines'] ?? []) === []): ?><tr><td colspan="3" class="muted"><?= e(t('module.injection_molding.bom_no_lines')) ?></td></tr><?php endif; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php else: ?>
+        <p class="muted"><?= e(t('module.injection_molding.bom_unavailable')) ?></p>
+      <?php endif; ?>
+
+      <?php if ((array)($materialContext['discrepancies'] ?? []) !== []): ?>
+        <h4><?= e(t('module.injection_molding.material_discrepancies_title')) ?></h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th><?= e(t('module.injection_molding.material_discrepancy')) ?></th>
+              <th><?= e(t('module.injection_molding.material_discrepancy_status')) ?></th>
+              <th><?= e(t('module.injection_molding.revision_value')) ?></th>
+              <th><?= e(t('module.injection_molding.master_value')) ?></th>
+              <th><?= e(t('module.injection_molding.material_unit')) ?></th>
+            </tr></thead>
+            <tbody>
+              <?php foreach ((array)$materialContext['discrepancies'] as $issue): ?>
+                <tr>
+                  <td><?= e(t('module.injection_molding.material_discrepancy_' . (string)($issue['code'] ?? ''))) ?></td>
+                  <td><?= e(t('module.injection_molding.material_discrepancy_status_' . (string)($issue['status'] ?? 'not_comparable'))) ?></td>
+                  <td><?= e($materialValue($issue['revision_value'] ?? null)) ?></td>
+                  <td><?= e($materialValue($issue['master_value'] ?? null)) ?></td>
+                  <td><?= e($materialValue($issue['unit'] ?? null)) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+      <p class="notice-warn"><?= e(t('module.injection_molding.inventory_unavailable')) ?></p>
+      <p class="muted"><?= e(t('module.injection_molding.material_operational_boundary')) ?></p>
     </div>
 
     <div class="card">

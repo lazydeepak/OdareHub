@@ -28,12 +28,20 @@ use Plugins\Products\Services\ProductMoldMutationAdmission;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\InjectionMolding\Services\MoldRevisionReadException;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
+use Plugins\InjectionMolding\Services\MoldMaterialContextService;
+use Plugins\MaterialManagement\Services\MaterialMappingReadService;
+use Plugins\MaterialManagement\Services\MaterialSchemaService;
+use Apps\Manufacturing\Modules\Bom\BomReadService;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldOwnership.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialMappingReadService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Bom/BomReadService.php';
 
 /**
  * The child is used only after the parent has locked the canonical mold. It
@@ -312,6 +320,30 @@ try {
         $migration->runMigrations('manufacturing.injection_molding', 'qualification', $ipmDir) === [],
         'IPM-033 migration replay remains idempotent'
     );
+    $check(
+        in_array('004_revision_material_configuration.sql', $ipmApplied, true),
+        'IPM-034 material configuration migration installs through the existing ledger'
+    );
+    $materialColumnsPresent = true;
+    foreach ([
+        'material_mapping_id',
+        'material_loss_mode',
+        'material_rejection_pct',
+        'material_regrind_ratio_pct',
+    ] as $materialColumn) {
+        if (!is_array($column('ipm_mold_revisions', $materialColumn))) {
+            $materialColumnsPresent = false;
+            break;
+        }
+    }
+    $check(
+        $materialColumnsPresent,
+        'IPM-034 material configuration columns are present on revision history'
+    );
+    $check(
+        $migration->runMigrations('manufacturing.injection_molding', 'qualification', $ipmDir) === [],
+        'IPM-034 migration replay remains idempotent'
+    );
 
     $partMoldOrganization = $column('part_molds', 'organization_id');
     $check(
@@ -539,6 +571,136 @@ try {
         [$legacyMoldId, $organizationA, 1]
     );
     $nullOwnedRevisionId = (int)$db->insert_id;
+
+    MaterialSchemaService::ensureSchema();
+    $check(
+        $tableExists('materials') && $tableExists('part_material_map'),
+        'IPM-034 qualifies against the existing runtime-owned material schema without adding a second master'
+    );
+    DB::query(
+        'INSERT INTO materials (material_number, material_name, uom, is_active) VALUES (?, ?, ?, 1)',
+        ['IPM034-MAT-' . $suffix, 'IPM034 Qualification Material', 'kg']
+    );
+    $materialId = (int)$db->insert_id;
+    DB::query(
+        'INSERT INTO products (parts_name, parts_number, organization_id, item_ref) VALUES (?, ?, ?, ?)',
+        ['IPM034 Product B ' . $suffix, 'IPM034-B-' . $suffix, $organizationB, 910002]
+    );
+    $materialProductB = (int)$db->insert_id;
+    DB::query('UPDATE products SET item_ref=? WHERE id=? AND organization_id=?', [910001, $productId, $organizationA]);
+    DB::query(
+        'INSERT INTO part_material_map
+            (product_id, material_id, qty_per_part, uom, scrap_pct, is_active)
+         VALUES (?, ?, ?, ?, ?, 1)',
+        [$productId, $materialId, '0.0200', 'kg', '1.50']
+    );
+    $materialMappingA = (int)$db->insert_id;
+    DB::query(
+        'INSERT INTO part_material_map
+            (product_id, material_id, qty_per_part, uom, scrap_pct, is_active)
+         VALUES (?, ?, ?, ?, ?, 1)',
+        [$materialProductB, $materialId, '0.0300', 'kg', '0.00']
+    );
+    $materialMappingB = (int)$db->insert_id;
+    DB::query(
+        'INSERT INTO manufacturing_bom (finished_item_ref, version, revision, status) VALUES (?, ?, ?, ?)',
+        [910001, '1.0', 1, 'released']
+    );
+    $bomA = (int)$db->insert_id;
+    DB::query(
+        'INSERT INTO manufacturing_bom_line (bom_id, component_item_ref, quantity, unit, sequence) VALUES (?, ?, ?, ?, ?)',
+        [$bomA, 919999, '0.0250', 'kg', 1]
+    );
+    DB::query(
+        'INSERT INTO manufacturing_bom (finished_item_ref, version, revision, status) VALUES (?, ?, ?, ?)',
+        [910002, '1.0', 1, 'released']
+    );
+    $bomB = (int)$db->insert_id;
+    DB::query(
+        'INSERT INTO manufacturing_bom_line (bom_id, component_item_ref, quantity, unit, sequence) VALUES (?, ?, ?, ?, ?)',
+        [$bomB, 929999, '0.0300', 'kg', 1]
+    );
+    DB::query(
+        'UPDATE ipm_mold_revisions
+         SET effective_cavity_count=6, expected_process_loss_pct=2.5000,
+             part_weight_g=20.0000, runner_sprue_weight_g=8.0000,
+             material_mapping_id=?, material_loss_mode=\'combined\',
+             material_regrind_ratio_pct=20.0000, effective_from=\'2026-01-01\'
+         WHERE mold_id=? AND organization_id=? AND revision_no=1',
+        [$materialMappingA, $revisionMoldId, $organizationA]
+    );
+    $materialRevisionRow = DB::fetchOne(
+        'SELECT revision_id FROM ipm_mold_revisions WHERE mold_id=? AND organization_id=? AND revision_no=1',
+        [$revisionMoldId, $organizationA]
+    );
+    $materialRevisionId = (int)($materialRevisionRow['revision_id'] ?? 0);
+    $materialRevision = MoldRevisionReadService::findByRevisionId($materialRevisionId, $revisionMoldId, $context);
+    $check(
+        is_array($materialRevision)
+            && (int)($materialRevision['material_mapping_id'] ?? 0) === $materialMappingA
+            && (int)($materialRevision['product_id'] ?? 0) === $productId,
+        'revision read projection preserves the live mapping and canonical Product identity'
+    );
+    $materialContext = MoldMaterialContextService::forRevision(
+        $ownedMold ?: [],
+        $materialRevision ?: [],
+        $context,
+        '1000'
+    );
+    $check(
+        ($materialContext['mapping_status'] ?? '') === 'linked'
+            && (int)($materialContext['mapping']['id'] ?? 0) === $materialMappingA
+            && ($materialContext['material_master_scope'] ?? '') === 'unverified_global_material_master',
+        'organization-owned Product admits the exact live material mapping without inferring master ownership'
+    );
+    $check(
+        ($materialContext['calculation']['gross_material'] ?? '') === '20.5410'
+            && ($materialContext['calculation']['regrind_material'] ?? '') === '4.1082',
+        'disposable material context reproduces the deterministic combined requirement'
+    );
+    $check(
+        ($materialContext['inventory']['status'] ?? '') === 'unavailable'
+            && ($materialContext['inventory']['quantity'] ?? null) === null,
+        'inventory remains unavailable in the authenticated organization context'
+    );
+    $check(
+        ($materialContext['bom_context']['available'] ?? false) === true
+            && (int)($materialContext['bom_context']['bom']['id'] ?? 0) === $bomA
+            && count($materialContext['bom_context']['lines'] ?? []) === 1,
+        'released BOM reference is read only for the organization-owned Product item'
+    );
+    $check(
+        in_array(
+            'bom_material_identity_unverified',
+            array_column($materialContext['discrepancies'] ?? [], 'code'),
+            true
+        ),
+        'disposable BOM context preserves unverified material identity'
+    );
+    $check(
+        MaterialMappingReadService::find($materialMappingB, $productId, $organizationA) === null
+            && MaterialMappingReadService::forProduct($materialProductB, $organizationA) === [],
+        'cross-Product and cross-organization material mapping reads fail closed'
+    );
+    $check(
+        (BomReadService::forProduct($materialProductB, $organizationA)['available'] ?? false) === false,
+        'cross-organization BOM reference is unavailable without disclosure'
+    );
+    $invalidMaterialModeRejected = false;
+    try {
+        DB::query(
+            'UPDATE ipm_mold_revisions SET material_rejection_pct=1.0000 WHERE revision_id=?',
+            [$materialRevisionId]
+        );
+    } catch (Throwable) {
+        $invalidMaterialModeRejected = true;
+    }
+    $check($invalidMaterialModeRejected, 'database constraint rejects rejection outside decomposed mode');
+    DB::query('UPDATE part_material_map SET is_active=0 WHERE id=?', [$materialMappingA]);
+    $check(
+        (MaterialMappingReadService::find($materialMappingA, $productId, $organizationA, '2026-01-01')['eligible'] ?? false) === false,
+        'inactive live mapping remains visible as an ineffective historical reference'
+    );
 
     $revision = MoldRevisionReadService::findByRevisionId(
         $mismatchedRevisionId,

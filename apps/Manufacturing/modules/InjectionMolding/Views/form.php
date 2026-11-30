@@ -5,6 +5,7 @@ $row = is_array($row ?? null) ? $row : [];
 $context = $context ?? null;
 $orgId = $context ? (int)$context->organizationId() : (int)($row['organization_id'] ?? 0);
 $molds = is_array($molds ?? null) ? $molds : [];
+$materialOptions = is_array($material_options ?? null) ? $material_options : [];
 $moldId = (int)($row['mold_id'] ?? ($_GET['mold_id'] ?? 0));
 $value = static function (string $key, mixed $default = '') use ($row): mixed {
     return array_key_exists($key, $row) ? $row[$key] : $default;
@@ -69,6 +70,39 @@ $value = static function (string $key, mixed $default = '') use ($row): mixed {
       <label><?= e(t('module.injection_molding.process_loss')) ?><input name="expected_process_loss_pct" inputmode="decimal" value="<?= e((string)$value('expected_process_loss_pct', '')) ?>"></label>
       <label><?= e(t('module.injection_molding.part_weight')) ?><input name="part_weight_g" inputmode="decimal" value="<?= e((string)$value('part_weight_g', '')) ?>"></label>
       <label><?= e(t('module.injection_molding.runner_sprue_weight')) ?><input name="runner_sprue_weight_g" inputmode="decimal" value="<?= e((string)$value('runner_sprue_weight_g', '')) ?>"></label>
+    </div>
+    <div class="card">
+      <h3><?= e(t('module.injection_molding.material_configuration_title')) ?></h3>
+      <p class="muted"><?= e(t('module.injection_molding.material_configuration_subtitle')) ?></p>
+      <?php if ($materialOptions === []): ?>
+        <p class="notice-warn"><?= e(t('module.injection_molding.material_mapping_unavailable')) ?></p>
+      <?php endif; ?>
+      <div class="row">
+        <label><?= e(t('module.injection_molding.material_mapping')) ?>
+          <select name="material_mapping_id">
+            <option value=""><?= e(t('module.injection_molding.material_not_linked')) ?></option>
+            <?php foreach ($materialOptions as $option): ?>
+              <option value="<?= (int)$option['id'] ?>"<?= (string)$value('material_mapping_id', '') === (string)$option['id'] ? ' selected' : '' ?>>
+                <?= e((string)($option['material_number'] ?? '')) ?> — <?= e((string)($option['material_name'] ?? '')) ?>
+                (<?= e((string)($option['qty_per_part'] ?? '')) ?> <?= e((string)($option['uom'] ?? '')) ?> <?= e(t('module.injection_molding.material_per_part')) ?>)
+                <?php if (($option['eligible'] ?? true) !== true): ?>— <?= e(t('module.injection_molding.material_mapping_ineffective_option')) ?><?php endif; ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label><?= e(t('module.injection_molding.material_loss_mode')) ?>
+          <select name="material_loss_mode">
+            <option value=""><?= e(t('module.injection_molding.none_value')) ?></option>
+            <option value="combined"<?= (string)$value('material_loss_mode', '') === 'combined' ? ' selected' : '' ?>><?= e(t('module.injection_molding.material_loss_mode_combined')) ?></option>
+            <option value="decomposed"<?= (string)$value('material_loss_mode', '') === 'decomposed' ? ' selected' : '' ?>><?= e(t('module.injection_molding.material_loss_mode_decomposed')) ?></option>
+          </select>
+        </label>
+        <label><?= e(t('module.injection_molding.material_rejection')) ?><input name="material_rejection_pct" inputmode="decimal" value="<?= e((string)$value('material_rejection_pct', '')) ?>"></label>
+        <label><?= e(t('module.injection_molding.material_regrind_ratio')) ?><input name="material_regrind_ratio_pct" inputmode="decimal" value="<?= e((string)$value('material_regrind_ratio_pct', '')) ?>"></label>
+      </div>
+      <p class="muted"><?= e(t('module.injection_molding.material_combined_help')) ?></p>
+      <p class="muted"><?= e(t('module.injection_molding.material_decomposed_help')) ?></p>
+      <p class="muted"><?= e(t('module.injection_molding.material_regrind_help')) ?></p>
     </div>
     <div class="row">
       <label><?= e(t('module.injection_molding.width')) ?><input name="mold_width_mm" inputmode="decimal" value="<?= e((string)$value('mold_width_mm', '')) ?>"></label>

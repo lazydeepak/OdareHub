@@ -1,5 +1,37 @@
 # AGENTS.md
 
+## Session Summary (2026-11-30) — IPM-034 Material and BOM Integration
+
+Completed the bounded IPM-034 revision material/BOM implementation and final
+verification. Migration `004` adds one nullable live Product material-mapping
+reference and explicit combined/decomposed loss configuration to the existing
+revision lifecycle. MaterialManagement and BOM remain the canonical owners; new
+read seams are bounded, non-mutating, and scoped through the organization-owned
+Product. Material-master ownership and inventory remain explicitly unavailable.
+
+The pure calculator uses whole-cycle overrun, distinct loss components, exact
+g/kg runner conversion, four-decimal rounding, and regrind as a source split of
+gross. BOM quantities never become material requirements; identity and
+quantity/unit discrepancies are explicit review states. EN/JA/NE form/workspace
+presentation and disabled mutation boundaries are preserved.
+
+Fresh final validation: IPM-034 **44/44**, qualification contract **37/37**,
+governed disposable consolidated **55/55**, IPM-029 authenticated controller
+acceptance **50/50**, IPM-018 **22/22**, IPM-019 **20/20**, IPM-029 draft
+contract **18/18**, IPM-030 lifecycle **14/14**, IPM-031 **20/20**, IPM-032
+**15/15**, IPM-033 **17/17**, Material read safety **18/18**, Material
+extraction **17/17**, Product Item mapping **19/19**, locale parity
+**211/211/211**, architecture gates, deletion gates **28/28**, read-only
+deployment readiness, PHP lint, and diff hygiene passed. Independent
+second-pass review required no production code change; the staged-child
+namespace defect and a stale static INSERT-shape assertion were corrected.
+Browser acceptance remains environment-bound. The full regression retains two
+unrelated failures: `sbaio-sales-status` and `manufacturing-bom` are blocked by
+pre-entry repository-identity mismatch, and procurement-concurrency lacks its
+fixture table. No guard boundary was weakened. No installed database,
+production, deployment, activation, merge-to-main, extra branch/worktree, or
+Core operation occurred.
+
 ## Session Summary (2026-11-29) — IPM-033 Injection Molding Process Configuration
 
 Implemented and qualified the bounded IPM-033 revision-owned process
@@ -168,7 +200,7 @@ declarations remain unchanged.
 
 Containment probe **22/22**, bulk-I/O **58/58**, personnel mutation **74/74**,
 personnel export **23/23**, host containment **15/15**, role home **26/26**,
-worker dashboard **42/42**, and responsive navigation **51/51** passed. No
+worker dashboard **44/44**, and responsive navigation **51/51** passed. No
 actual import, installed database, DB-backed probe, destructive filesystem
 operation, live operator session, deployment, or activation occurred.
 
@@ -179,7 +211,7 @@ providers before sensitive count/detail SQL. Shell discovery, authorization,
 URL normalization, and rendering remain generic and unchanged.
 
 Operator widget privacy probe **38/38**, host containment **15/15**, role home
-**26/26**, worker dashboard **42/42**, and responsive navigation **51/51**
+**26/26**, worker dashboard **44/44**, and responsive navigation **51/51**
 passed. No installed database, DB-backed probe, or live operator session ran;
 unrelated artifacts were preserved.
 

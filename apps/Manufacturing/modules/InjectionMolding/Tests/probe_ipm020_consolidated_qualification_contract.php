@@ -19,6 +19,10 @@ $migration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Prod
 $revisionMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/migrations/001_create_ipm_mold_revisions.sql');
 $processMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/migrations/003_revision_process_configuration.sql');
 $processCalculator = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProcessConfigurationCalculator.php');
+$materialMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/migrations/004_revision_material_configuration.sql');
+$materialCalculator = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialRequirementsCalculator.php');
+$materialRead = (string)file_get_contents($root . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialMappingReadService.php');
+$bomRead = (string)file_get_contents($root . '/apps/Manufacturing/modules/Bom/BomReadService.php');
 $readService = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php');
 $mutationAdmission = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php');
 $processingMigration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/migrations/007_products_processing_dispatch_mode.sql');
@@ -71,6 +75,11 @@ $check(
     str_contains($runner, 'ipm033-process-configuration')
         && str_contains($runner, 'probe_ipm033_process_configuration.php'),
     'existing regression runner executes the database-free IPM-033 probe'
+);
+$check(
+    str_contains($runner, 'ipm034-material-bom')
+        && str_contains($runner, 'probe_ipm034_material_bom.php'),
+    'existing regression runner executes the database-free IPM-034 probe'
 );
 $check(
     str_contains($runner, 'ipm-controller-acceptance')
@@ -198,6 +207,21 @@ $check(
         && str_contains($processCalculator, 'theoretical_output_per_hour')
         && str_contains($processCalculator, 'required_cycles'),
     'qualification contract includes the IPM-033 process configuration and calculator foundation'
+);
+$check(
+    str_contains($materialMigration, 'material_mapping_id')
+        && str_contains($materialMigration, 'material_regrind_ratio_pct')
+        && str_contains($materialCalculator, 'regrind_is_a_split_of_gross_not_an_addition')
+        && str_contains($materialCalculator, 'planned_good_part_positions'),
+    'qualification contract includes IPM-034 revision material configuration and deterministic calculations'
+);
+$check(
+    !str_contains($materialRead, 'ensureSchema')
+        && !str_contains($materialRead, 'material_ledger')
+        && str_contains($materialRead, 'p.organization_id=?')
+        && !str_contains($bomRead, 'ensureSchema')
+        && str_contains($bomRead, "b.status='released'"),
+    'IPM-034 owner reads remain non-mutating, organization-scoped, and inventory-free'
 );
 $check(
     preg_match('/isRuntimeActivationEnabled\(\): bool\s*\{\s*return false;\s*\}/s', $mutationAdmission) === 1

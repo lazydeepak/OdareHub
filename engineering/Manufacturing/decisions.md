@@ -1,5 +1,33 @@
 # Manufacturing — Decisions
 
+### 2026-11-30 — IPM-034 material reference and calculation boundary
+
+**Decision status: ACCEPTED FOR BOUNDED IMPLEMENTATION; operational material
+movement and runtime activation remain disabled.**
+
+InjectionMolding may hold one nullable live `part_material_map.id` reference on a
+revision, with an explicit combined/decomposed loss mode. The mapping is
+admitted only through the canonical mold's organization-owned Product; material
+master ownership remains unverified because `materials` and
+`part_material_map` have no organization column. No material master, BOM,
+inventory ledger, or procurement authority is duplicated.
+
+Combined mode applies one all-inclusive revision allowance and excludes separate
+runner, mapping scrap, and rejection additions. Decomposed mode adds distinct
+mapping scrap, rejection, and runner/sprue components without compounding.
+Regrind is only a source split of gross, never an added quantity. BOM remains
+read-only reference context and never supplies material identity or calculation
+quantities. Inventory remains unavailable.
+
+Evidence:
+`docs/architecture/ipm/ipm-034-material-bom-integration-2026-11-30.md`.
+
+Closeout: final revalidation and independent second-pass review confirmed the
+bounded decision. Migration `004` was exercised only in the governed disposable
+qualification; no installed database, runtime activation, material movement, or
+Core/Auth/ACL/schema-ownership decision was added. Material-master organization
+ownership remains an unresolved owner decision for a later migration-owned slice.
+
 ### 2026-11-29 — IPM-033 minimum process configuration boundary
 
 **Decision status: ACCEPTED FOR THIS BOUNDED SLICE; qualification complete.**

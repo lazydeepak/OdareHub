@@ -20,12 +20,13 @@ development has resumed on the Shell worker surface; OH-AUTO1-096 is the
 completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
-The active Manufacturing/IPM lifecycle qualification is complete through
-IPM-033:
-owner-authorized disposable PluginManager fresh-install and upgrade acceptance
-passed for Base, Products, and InjectionMolding. Runtime mold ownership
-enforcement remains disabled; production activation, target-schema evidence,
-and legacy NULL-owned mold disposition remain separately authorized decisions.
+The active Manufacturing/IPM lifecycle implementation is prepared through
+IPM-034, with final validation, independent second-pass closure, commit, and
+push pending. Earlier owner-authorized disposable PluginManager fresh-install
+and upgrade acceptance passed for Base, Products, and InjectionMolding.
+Runtime mold ownership enforcement remains disabled; production activation,
+target-schema evidence, and legacy NULL-owned mold disposition remain
+separately authorized decisions.
 
 IPM-025 prepared and qualified the Products-owned organization-scoped mold
 projection (**18/18** static, **14/14** disposable). IPM-026 integrated that
@@ -59,6 +60,22 @@ IPM-029 and IPM-030 controller acceptance passed **45/45** and **73/73**.
 Browser acceptance remains environment-bound, and IPM-024 qualification,
 commit-failure injection, operational machine compatibility confirmation, and
 IPM-027 activation prerequisites remain outstanding.
+
+IPM-034 is complete and ready for commit on branch `ipm`. It adds one nullable
+live Product material-mapping reference to each mold revision, explicit
+combined/decomposed loss semantics, and deterministic material requirements with
+regrind as a source split rather than an added quantity. Material and BOM reads
+remain owner-controlled, read-only, and scoped through the organization-owned
+Product; material-master ownership and inventory remain unavailable. Released
+revision immutability and the disabled runtime mutation gate are unchanged.
+Final revalidation passed database-free coverage **44/44**, qualification
+contract **37/37**, governed disposable qualification **55/55**, authenticated
+IPM-029 acceptance **50/50**, architecture gates, deletion gates **28/28**, and
+read-only deployment readiness. Browser acceptance remains environment-bound;
+operational material movement, procurement, reservation, stock issue,
+adjustment, and ledger transactions are not authorized. The existing
+`sbaio-sales-status` and `manufacturing-bom` disposable dispatches remain blocked
+by pre-entry repository-identity mismatch; no guard boundary was weakened.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

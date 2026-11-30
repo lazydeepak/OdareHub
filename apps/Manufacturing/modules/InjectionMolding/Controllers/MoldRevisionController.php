@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\View;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\InjectionMolding\Services\MoldMachineCompatibilityAssessmentService;
+use Plugins\InjectionMolding\Services\MoldMaterialContextService;
 use Plugins\InjectionMolding\Services\MoldProcessConfigurationCalculator;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationException;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationService;
@@ -15,6 +16,7 @@ use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/../Services/MoldRevisionReadService.php';
 require_once __DIR__ . '/../Services/MoldMachineCompatibilityAssessmentService.php';
+require_once __DIR__ . '/../Services/MoldMaterialContextService.php';
 require_once __DIR__ . '/../Services/MoldProcessConfigurationCalculator.php';
 require_once __DIR__ . '/../Services/MoldRevisionMutationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
@@ -36,6 +38,7 @@ final class MoldRevisionController
         $compatibility = MoldMachineCompatibilityAssessmentService::workspaceSummary(null, []);
         $processSummary = MoldProcessConfigurationCalculator::summarize([]);
         $calculation = MoldProcessConfigurationCalculator::calculate([], $durationHours, $targetGoodParts);
+        $materialContext = MoldMaterialContextService::forRevision([], [], null);
         $readError = '';
         if ($context instanceof OrganizationMembershipContext) {
             try {
@@ -62,6 +65,12 @@ final class MoldRevisionController
                                 $durationHours,
                                 $targetGoodParts
                             );
+                            $materialContext = MoldMaterialContextService::forRevision(
+                                $mold,
+                                $referenceRevision,
+                                $context,
+                                $targetGoodParts
+                            );
                         }
                     }
                 }
@@ -81,6 +90,7 @@ final class MoldRevisionController
             'compatibility' => $compatibility,
             'process_summary' => $processSummary,
             'calculation' => $calculation,
+            'material_context' => $materialContext,
             'duration_hours' => $durationHours,
             'target_good_parts' => $targetGoodParts,
             'query' => $query,
@@ -95,14 +105,24 @@ final class MoldRevisionController
     public static function createForm(View $view): void
     {
         $context = self::resolveContext($_GET['organization_id'] ?? null);
+        $old = self::pullOld();
         $molds = $context instanceof OrganizationMembershipContext
             ? MoldRevisionReadService::listMoldOptions($context)
             : [];
+        $selectedMoldId = self::positiveId($old['mold_id'] ?? ($_GET['mold_id'] ?? null));
+        $selectedMold = $context instanceof OrganizationMembershipContext && $selectedMoldId !== null
+            ? MoldRevisionReadService::findMold($selectedMoldId, $context)
+            : null;
         $view->render('InjectionMolding::form.php', [
             'pageTitle' => t('module.injection_molding.create_title'),
             'context' => $context,
             'molds' => $molds,
-            'row' => self::pullOld(),
+            'row' => $old,
+            'material_options' => MoldMaterialContextService::optionsForMold(
+                $selectedMold ?? [],
+                $context,
+                trim((string)($old['effective_from'] ?? '')) ?: null
+            ),
             'edit' => false,
             'mutation_enabled' => self::mutationAvailable(),
             'error' => self::pullFlash('err'),
@@ -129,6 +149,11 @@ final class MoldRevisionController
             'context' => $context,
             'molds' => [$row],
             'row' => $row,
+            'material_options' => MoldMaterialContextService::optionsForRevision(
+                $row,
+                $row,
+                $context
+            ),
             'edit' => true,
             'mutation_enabled' => self::mutationAvailable(),
             'error' => self::pullFlash('err'),

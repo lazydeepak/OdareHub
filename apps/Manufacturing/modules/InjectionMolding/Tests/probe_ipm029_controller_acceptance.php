@@ -114,6 +114,8 @@ require_once APP_ROOT . '/app/Core/Auth.php';
 require_once APP_ROOT . '/app/Core/Router.php';
 require_once APP_ROOT . '/app/Core/View.php';
 require_once APP_ROOT . '/app/Services/AppMigrationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialMappingReadService.php';
 
 use App\Core\DB;
 use App\Services\AppMigrationService;
@@ -584,6 +586,38 @@ try {
         'SELECT id FROM part_molds WHERE mold_code=? LIMIT 1',
         ['IPM029-CANON']
     )['id'] ?? 0);
+    \Plugins\MaterialManagement\Services\MaterialSchemaService::ensureSchema();
+    DB::query(
+        'INSERT INTO materials (material_number, material_name, uom, is_active) VALUES (?, ?, ?, 1)',
+        ['IPM029-MATERIAL', 'IPM029 Material', 'kg']
+    );
+    $materialId = (int)DB::conn()->insert_id;
+    DB::query(
+        'INSERT INTO part_material_map (product_id, material_id, qty_per_part, uom, scrap_pct, is_active)
+         VALUES (1, ?, ?, ?, ?, 1)',
+        [$materialId, '0.0200', 'kg', '1.50']
+    );
+    $materialMappingId = (int)DB::conn()->insert_id;
+    DB::query(
+        'INSERT INTO products (id, organization_id, parts_name, parts_number) VALUES (5, ?, ?, ?)',
+        [$orgA, 'IPM029 Other Product', 'IPM029-OTHER']
+    );
+    DB::query(
+        'INSERT INTO part_material_map (product_id, material_id, qty_per_part, uom, scrap_pct, is_active)
+         VALUES (5, ?, ?, ?, ?, 1)',
+        [$materialId, '0.0300', 'kg', '0.00']
+    );
+    $otherProductMappingId = (int)DB::conn()->insert_id;
+    $resolvedMaterialMapping = \Plugins\MaterialManagement\Services\MaterialMappingReadService::find(
+        $materialMappingId,
+        1,
+        $orgA,
+        '2026-12-01'
+    );
+    $check(
+        is_array($resolvedMaterialMapping) && ($resolvedMaterialMapping['eligible'] ?? false) === true,
+        'IPM-029 material mapping fixture resolves through the organization-owned Product'
+    );
     $draftPayload = [
         'csrf' => '__VALID_CSRF__',
         'organization_id' => $orgA,
@@ -598,6 +632,13 @@ try {
         'min_shot_g_required' => '40.00',
         'runner_type' => 'cold',
         'cycle_time_sec' => '12.50',
+        'effective_cavity_count' => '6',
+        'expected_process_loss_pct' => '2.5000',
+        'part_weight_g' => '20.0000',
+        'runner_sprue_weight_g' => '8.0000',
+        'material_mapping_id' => (string)$materialMappingId,
+        'material_loss_mode' => 'combined',
+        'material_regrind_ratio_pct' => '20.0000',
         'preferred_machine_group' => 'IPM029-G',
         'preferred_machine_type' => 'IPM029-T',
         'spec_notes' => 'Initial engineering draft',
@@ -615,7 +656,8 @@ try {
         $sessionPath
     );
     $createdRevision = DB::fetchOne(
-        'SELECT revision_id, organization_id, revision_no, status, cavity_count, spec_notes
+        'SELECT revision_id, organization_id, revision_no, status, cavity_count, spec_notes,
+                material_mapping_id, material_loss_mode, material_regrind_ratio_pct
          FROM ipm_mold_revisions WHERE mold_id=? ORDER BY revision_no DESC LIMIT 1',
         [$revisionMold]
     ) ?: [];
@@ -625,6 +667,12 @@ try {
         && (string)($createdRevision['status'] ?? '') === 'draft',
         'draft derives organization, sequential number, and draft lifecycle state');
     $check(str_contains((string)($createdDraft['ipm_ok_flash'] ?? ''), 'module.injection_molding.created'), 'draft creation reports a localized controller success');
+    $check(
+        (int)($createdRevision['material_mapping_id'] ?? 0) === $materialMappingId
+            && (string)($createdRevision['material_loss_mode'] ?? '') === 'combined'
+            && (string)($createdRevision['material_regrind_ratio_pct'] ?? '') === '20.0000',
+        'draft creation persists the validated revision material configuration'
+    );
     $createdRevisionId = (int)($createdRevision['revision_id'] ?? 0);
 
     $invalidCsrf = $request(
@@ -639,6 +687,36 @@ try {
         [$revisionMold]
     )['c'] ?? 0) === $beforeRevisionCount + 1, 'invalid CSRF leaves revision state unchanged');
 
+    $beforeWrongMapping = (int)(DB::fetchOne(
+        'SELECT COUNT(*) AS c FROM ipm_mold_revisions WHERE mold_id=?',
+        [$revisionMold]
+    )['c'] ?? 0);
+    $request(
+        '/apps/manufacturing/injection-molding/revisions/new',
+        1,
+        array_merge($draftPayload, ['material_mapping_id' => (string)$otherProductMappingId]),
+        $sessionPath
+    );
+    $check((int)(DB::fetchOne(
+        'SELECT COUNT(*) AS c FROM ipm_mold_revisions WHERE mold_id=?',
+        [$revisionMold]
+    )['c'] ?? 0) === $beforeWrongMapping, 'cross-Product material mapping is rejected without mutation');
+
+    $beforeInvalidLossMode = (int)(DB::fetchOne(
+        'SELECT COUNT(*) AS c FROM ipm_mold_revisions WHERE mold_id=?',
+        [$revisionMold]
+    )['c'] ?? 0);
+    $request(
+        '/apps/manufacturing/injection-molding/revisions/new',
+        1,
+        array_merge($draftPayload, ['material_rejection_pct' => '1.0000']),
+        $sessionPath
+    );
+    $check((int)(DB::fetchOne(
+        'SELECT COUNT(*) AS c FROM ipm_mold_revisions WHERE mold_id=?',
+        [$revisionMold]
+    )['c'] ?? 0) === $beforeInvalidLossMode, 'combined mode rejects separately added rejection without mutation');
+
     $updatePayload = array_merge($draftPayload, [
         'csrf' => '__VALID_CSRF__',
         'revision_id' => $createdRevisionId,
@@ -652,7 +730,8 @@ try {
         $sessionPath
     );
     $updatedRevision = DB::fetchOne(
-        'SELECT revision_no, status, cavity_count, spec_notes
+        'SELECT revision_no, status, cavity_count, spec_notes,
+                material_mapping_id, material_loss_mode, material_regrind_ratio_pct
          FROM ipm_mold_revisions WHERE revision_id=? LIMIT 1',
         [$createdRevisionId]
     ) ?: [];
@@ -661,6 +740,12 @@ try {
         && (string)($updatedRevision['spec_notes'] ?? '') === 'Updated engineering draft',
         'draft edit changes only editable fields and preserves identity');
     $check(str_contains((string)($updated['ipm_ok_flash'] ?? ''), 'module.injection_molding.updated'), 'draft edit reports a localized controller success');
+    $check(
+        (int)($updatedRevision['material_mapping_id'] ?? 0) === $materialMappingId
+            && (string)($updatedRevision['material_loss_mode'] ?? '') === 'combined'
+            && (string)($updatedRevision['material_regrind_ratio_pct'] ?? '') === '20.0000',
+        'draft edit preserves the validated live material reference and loss semantics'
+    );
     $auditRows = DB::fetchAll(
         'SELECT action_name, new_state FROM audit_activity_log
          WHERE entity_type=? AND entity_id=? ORDER BY id ASC',

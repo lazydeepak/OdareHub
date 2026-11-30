@@ -46,7 +46,8 @@ m.notes,
 m.created_at,
 m.updated_at,
 p.parts_name AS product_parts_name,
-p.parts_number AS product_parts_number
+p.parts_number AS product_parts_number,
+p.item_ref AS product_item_ref
 SQL;
 
     /**
@@ -55,6 +56,7 @@ SQL;
     private const REVISION_PROJECTION = <<<'SQL'
 r.revision_id,
 r.mold_id,
+m.product_id,
 r.organization_id,
 r.revision_no,
 r.status,
@@ -74,6 +76,10 @@ r.mold_changeover_duration_sec,
 r.expected_process_loss_pct,
 r.part_weight_g,
 r.runner_sprue_weight_g,
+r.material_mapping_id,
+r.material_loss_mode,
+r.material_rejection_pct,
+r.material_regrind_ratio_pct,
 r.preferred_machine_group,
 r.preferred_machine_type,
 r.spec_notes,
@@ -83,7 +89,8 @@ r.released_at,
 r.released_by_user_id,
 r.created_by_user_id,
 r.created_at,
-r.updated_at
+r.updated_at,
+p.item_ref AS product_item_ref
 SQL;
 
     /**
@@ -113,6 +120,9 @@ SQL;
                 INNER JOIN part_molds m
                     ON m.id=r.mold_id
                    AND m.organization_id=r.organization_id
+                INNER JOIN products p
+                    ON p.id=m.product_id
+                   AND p.organization_id=m.organization_id
                 WHERE r.revision_id=?
                   AND r.mold_id=?
                   AND m.id=?
@@ -170,6 +180,9 @@ SQL;
                 INNER JOIN part_molds m
                     ON m.id=r.mold_id
                    AND m.organization_id=r.organization_id
+                INNER JOIN products p
+                    ON p.id=m.product_id
+                   AND p.organization_id=m.organization_id
                 WHERE m.id=?
                   AND m.organization_id=?
                   AND r.mold_id=?

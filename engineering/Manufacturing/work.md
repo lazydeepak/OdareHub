@@ -1,5 +1,56 @@
 # Manufacturing — Work
 
+## 2026-11-30 — IPM-034 Material and BOM Integration
+
+**Status: COMPLETE — additive revision material binding, deterministic
+requirements, and discrepancy handling implemented and verified. No operational
+material movement or runtime activation.**
+
+- [x] Verified clean baseline `32a1282` with `HEAD == origin/ipm`; confirmed no
+  existing IPM-034 implementation or migration.
+- [x] Reconfirmed Products-owned mold/Product ownership, InjectionMolding-owned
+  revision lifecycle, MaterialManagement material/mapping ownership, and BOM
+  item-reference ownership.
+- [x] Recorded the material identity/organization-scope and calculation contract.
+- [x] Added migration `004`, live mapping validation, combined/decomposed loss
+  modes, explicit cycle overrun, and regrind source-split calculations.
+- [x] Added bounded non-mutating MaterialManagement/BOM reads and localized
+  EN/JA/NE workspace/form presentation.
+- [x] Extended database-free and governed disposable qualification coverage.
+- [x] Completed final focused regressions, independent second-pass review, and
+  defect correction.
+- [x] Finished state-record reconciliation; commit and push only the verified
+  IPM-034 change set.
+
+Material masters have no organization ownership column. Product-linked material
+mapping scope therefore uses the organization-owned Product relationship,
+while material-master ownership remains explicitly unverified. Inventory and
+all operational material movements remain unavailable.
+
+Fresh final validation: IPM-034 database-free **44/44**; qualification-tool
+contract **37/37**; governed disposable consolidated **55/55**; IPM-029
+authenticated controller acceptance **50/50**; IPM-018 **22/22**; IPM-019
+**20/20**; IPM-029 draft contract **18/18**; IPM-030 lifecycle **14/14**;
+IPM-031 workspace **20/20**; IPM-032 compatibility **15/15**; IPM-033 process
+configuration **17/17**; Material read safety **18/18**; Material host
+extraction **17/17**; Product Item mapping **19/19**; locale key parity
+**211/211/211**; architecture gates PASS; deletion-family gates **28/28**;
+deployment readiness PASS in read-only verify mode; PHP lint and diff hygiene
+PASS.
+
+A staged-child namespace defect in the mutation path was corrected
+(`MaterialMappingReadService` had resolved against the wrong namespace), and a
+stale IPM-029 static INSERT-shape assertion was updated from 25 to 29 columns
+without behavior change. Independent second-pass review found no blocking
+implementation defect. Browser acceptance remains environment-bound. The
+existing `sbaio-sales-status` and `manufacturing-bom` dispatches remain blocked
+by pre-entry repository-identity mismatch, and procurement-concurrency lacks its
+fixture table in the staged source; no guard boundary was weakened. The IPM-034 BOM read
+path was qualified inside the consolidated disposable proof.
+
+Evidence:
+`docs/architecture/ipm/ipm-034-material-bom-integration-2026-11-30.md`.
+
 ## 2026-11-29 — IPM-033 Injection Molding Process Configuration
 
 **Status: COMPLETE — bounded revision-owned configuration and deterministic

@@ -1,5 +1,53 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-11-30) — IPM-034 Material and BOM Integration
+
+- **Verdict:** **COMPLETE for the bounded implementation and verification
+  scope; operational material movement and runtime activation remain disabled.**
+- Added forward migration `004_revision_material_configuration.sql` with a
+  nullable live material-mapping reference, explicit combined/decomposed loss
+  mode, optional decomposed rejection, and optional regrind source split.
+  Historical migrations `001`–`003` and the released revision lifecycle remain
+  unchanged.
+- Reused MaterialManagement `materials`/`part_material_map` and BOM
+  `manufacturing_bom*` through new bounded, non-mutating owner read seams. No
+  material master, BOM, inventory ledger, procurement, reservation, stock-issue,
+  adjustment, or operational transaction was added.
+- Material mapping access is admitted only through the canonical mold's
+  organization-owned Product. Material-master ownership remains explicitly
+  unverified; inventory quantities remain unavailable.
+- Added deterministic whole-cycle requirements with explicit overrun, distinct
+  combined/decomposed allowances, exact g/kg runner conversion, four-decimal
+  rounding, and regrind as a split of gross rather than an added quantity.
+- BOM lines remain read-only reference context. Material identity is not inferred;
+  quantity/unit and multi-line differences are explicit review states.
+- Added EN/JA/NE form/workspace presentation with exact key parity
+  **211/211/211** and registered the database-free probe in the governed runner.
+- Fresh final validation: IPM-034 **44/44**; qualification contract **37/37**;
+  governed disposable consolidated **55/55**; IPM-029 authenticated controller
+  acceptance **50/50**; IPM-018 **22/22**; IPM-019 **20/20**; IPM-029 draft
+  contract **18/18**; IPM-030 lifecycle **14/14**; IPM-031 **20/20**; IPM-032
+  **15/15**; IPM-033 **17/17**; Material read safety **18/18**; Material
+  extraction **17/17**; Product Item mapping **19/19**. Architecture gates
+  PASS, deletion-family gates **28/28**, read-only deployment readiness PASS,
+  PHP lint, and `git diff --check` PASS.
+- Independent second-pass review found no blocking implementation defect and
+  required no production code change. The staged-child namespace defect was
+  corrected with the explicit MaterialManagement import; the final IPM-029
+  acceptance confirms the corrected path. A stale IPM-029 static INSERT-shape
+  assertion was updated to the 29-column persisted form without behavior change.
+- The full business-integrity regression reports `suites=9 failed=2`:
+  `sbaio-sales-status` and `manufacturing-bom` fail before probe dispatch with
+  `governed database probe repository identity mismatch`; procurement-concurrency
+  fails at its fixture insert because `procurement_requests` is absent. The
+  guard and authorizer boundaries were preserved. The IPM-034 BOM read path is
+  qualified only inside the consolidated disposable proof.
+- Browser acceptance remains environment-bound. No installed/production
+  database, deployment, activation, merge-to-main, extra branch/worktree, or Core
+  modification occurred.
+- Evidence:
+  `docs/architecture/ipm/ipm-034-material-bom-integration-2026-11-30.md`.
+
 ## Session Summary (2026-11-29) — IPM-033 Injection Molding Process Configuration
 
 - **Verdict:** **PASS for the bounded revision-owned configuration and
@@ -541,7 +589,7 @@ declarations remain unchanged.
 
 Containment probe **22/22**, bulk-I/O **58/58**, personnel mutation **74/74**,
 personnel export **23/23**, host containment **15/15**, role home **26/26**,
-worker dashboard **42/42**, and responsive navigation **51/51** passed. No
+worker dashboard **44/44**, and responsive navigation **51/51** passed. No
 actual import, installed database, DB-backed probe, destructive filesystem
 operation, live operator session, deployment, or activation occurred.
 
@@ -552,7 +600,7 @@ providers before sensitive count/detail SQL. Shell discovery, authorization,
 URL normalization, and rendering remain generic and unchanged.
 
 Operator widget privacy probe **38/38**, host containment **15/15**, role home
-**26/26**, worker dashboard **42/42**, and responsive navigation **51/51**
+**26/26**, worker dashboard **44/44**, and responsive navigation **51/51**
 passed. No installed database, DB-backed probe, or live operator session ran;
 unrelated artifacts were preserved.
 
@@ -9012,7 +9060,7 @@ Canonical positive integer IDs remain unchanged; the existing route authority,
 selected-task projection, CSRF-protected Start/Mark Done action, and operator
 URL confinement remain unchanged.
 
-Validation: focused worker/task proof **42/42**; PHP lint; operator
+Validation: focused worker/task proof **44/44**; PHP lint; operator
 confinement; Shell rendering; Core lock; deployment readiness PASS; diff
 hygiene PASS. No database, schema, browser, activation, deployment, or Core
 operation was performed. Existing Procurement changes, lifecycle logs, and
