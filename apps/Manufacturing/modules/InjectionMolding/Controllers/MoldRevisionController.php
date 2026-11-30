@@ -9,6 +9,7 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\InjectionMolding\Services\MoldMachineCompatibilityAssessmentService;
 use Plugins\InjectionMolding\Services\MoldMaterialContextService;
 use Plugins\InjectionMolding\Services\MoldProcessConfigurationCalculator;
+use Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationException;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationService;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
@@ -18,6 +19,7 @@ require_once __DIR__ . '/../Services/MoldRevisionReadService.php';
 require_once __DIR__ . '/../Services/MoldMachineCompatibilityAssessmentService.php';
 require_once __DIR__ . '/../Services/MoldMaterialContextService.php';
 require_once __DIR__ . '/../Services/MoldProcessConfigurationCalculator.php';
+require_once __DIR__ . '/../Services/MoldProductionRequirementCalculator.php';
 require_once __DIR__ . '/../Services/MoldRevisionMutationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
@@ -31,6 +33,13 @@ final class MoldRevisionController
         $status = self::statusFilter($_GET['status'] ?? null);
         $durationHours = self::calculationDecimal($_GET['duration_hours'] ?? null);
         $targetGoodParts = self::calculationDecimal($_GET['target_good_parts'] ?? null);
+        $productionAssumptions = [
+            'yield_pct' => self::percentageInput($_GET['yield_pct'] ?? null),
+            'utilization_pct' => self::percentageInput($_GET['utilization_pct'] ?? null),
+            'shift_duration_hours' => self::calculationDecimal($_GET['shift_duration_hours'] ?? null),
+            'operators_per_machine' => self::positiveIntInput($_GET['operators_per_machine'] ?? null),
+            'available_machine_hours' => self::nonNegativeDecimalInput($_GET['available_machine_hours'] ?? null),
+        ];
         $offset = self::nonNegativeInt($_GET['offset'] ?? null);
         $moldPage = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => $offset];
         $page = ['rows' => [], 'has_more' => false, 'next_offset' => null, 'limit' => 50, 'offset' => 0];
@@ -38,6 +47,7 @@ final class MoldRevisionController
         $compatibility = MoldMachineCompatibilityAssessmentService::workspaceSummary(null, []);
         $processSummary = MoldProcessConfigurationCalculator::summarize([]);
         $calculation = MoldProcessConfigurationCalculator::calculate([], $durationHours, $targetGoodParts);
+        $productionRequirement = MoldProductionRequirementCalculator::calculate([], null, []);
         $materialContext = MoldMaterialContextService::forRevision([], [], null);
         $readError = '';
         if ($context instanceof OrganizationMembershipContext) {
@@ -71,6 +81,11 @@ final class MoldRevisionController
                                 $context,
                                 $targetGoodParts
                             );
+                            $productionRequirement = MoldProductionRequirementCalculator::calculate(
+                                $referenceRevision,
+                                $targetGoodParts,
+                                $productionAssumptions
+                            );
                         }
                     }
                 }
@@ -91,6 +106,8 @@ final class MoldRevisionController
             'process_summary' => $processSummary,
             'calculation' => $calculation,
             'material_context' => $materialContext,
+            'production_requirement' => $productionRequirement,
+            'production_assumptions' => $productionAssumptions,
             'duration_hours' => $durationHours,
             'target_good_parts' => $targetGoodParts,
             'query' => $query,
@@ -311,6 +328,39 @@ final class MoldRevisionController
             && (float)$value > 0
             ? $value
             : null;
+    }
+
+    /**
+     * Strict percentage strictly greater than zero and at most one hundred.
+     */
+    private static function percentageInput(mixed $value): ?string
+    {
+        $decimal = self::calculationDecimal($value);
+        return $decimal !== null && (float)$decimal <= 100 ? $decimal : null;
+    }
+
+    private static function nonNegativeDecimalInput(mixed $value): ?string
+    {
+        if ($value === null || $value === '' || !is_string($value)) {
+            return null;
+        }
+        $value = trim($value);
+        return preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$/', $value) === 1
+            ? $value
+            : null;
+    }
+
+    private static function positiveIntInput(mixed $value): ?string
+    {
+        if (!is_string($value) && !is_int($value)) {
+            return null;
+        }
+        $raw = trim((string)$value);
+        if ($raw === '' || preg_match('/^[1-9][0-9]*$/', $raw) !== 1) {
+            return null;
+        }
+        $parsed = filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $parsed === false ? null : (string)min((int)$parsed, 1000);
     }
 
     private static function nonNegativeInt(mixed $value): int

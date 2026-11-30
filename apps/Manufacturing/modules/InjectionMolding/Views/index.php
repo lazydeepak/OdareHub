@@ -43,6 +43,17 @@ $compatibilityParameterLabel = static function (string $key): string {
 };
 $processSummary = is_array($process_summary ?? null) ? $process_summary : [];
 $calculation = is_array($calculation ?? null) ? $calculation : [];
+$productionRequirement = is_array($production_requirement ?? null) ? $production_requirement : [];
+$productionAssumptions = is_array($production_assumptions ?? null) ? $production_assumptions : [];
+$reqQuantity = is_array($productionRequirement['quantity'] ?? null) ? $productionRequirement['quantity'] : [];
+$reqTime = is_array($productionRequirement['time'] ?? null) ? $productionRequirement['time'] : [];
+$reqCapacity = is_array($productionRequirement['capacity'] ?? null) ? $productionRequirement['capacity'] : [];
+$reqMachine = is_array($productionRequirement['machine'] ?? null) ? $productionRequirement['machine'] : [];
+$reqLabor = is_array($productionRequirement['labor'] ?? null) ? $productionRequirement['labor'] : [];
+$reqFeasibility = is_array($productionRequirement['feasibility'] ?? null) ? $productionRequirement['feasibility'] : [];
+$requirementReasonLabel = static function (mixed $reason): string {
+    return t('module.injection_molding.requirement_reason_' . strtolower(trim((string)$reason)));
+};
 $materialContext = is_array($material_context ?? null) ? $material_context : [];
 $materialMapping = is_array($materialContext['mapping'] ?? null) ? $materialContext['mapping'] : [];
 $materialCalculation = is_array($materialContext['calculation'] ?? null) ? $materialContext['calculation'] : [];
@@ -275,6 +286,123 @@ $materialReasonLabel = static function (mixed $reason): string {
       <?php endif; ?>
       <p class="muted"><?= e(t('module.injection_molding.calculation_assumptions')) ?></p>
       <p class="muted"><?= e(t('module.injection_molding.process_deferred_boundary')) ?></p>
+    </div>
+
+    <div class="card">
+      <div class="module-header">
+        <div class="module-header-info">
+          <h3><?= e(t('module.injection_molding.production_requirement_title')) ?></h3>
+          <div class="muted"><?= e(t('module.injection_molding.production_requirement_subtitle')) ?></div>
+        </div>
+        <span class="muted"><?= e(t('module.injection_molding.requirement_status_' . ((string)($productionRequirement['status'] ?? 'incomplete')))) ?></span>
+      </div>
+
+      <form method="get" action="/apps/manufacturing/injection-molding/revisions" class="row">
+        <input type="hidden" name="organization_id" value="<?= $orgId ?>">
+        <input type="hidden" name="mold_id" value="<?= $moldId ?>">
+        <label><?= e(t('module.injection_molding.target_good_parts')) ?><input name="target_good_parts" inputmode="decimal" value="<?= e((string)($target_good_parts ?? '')) ?>"></label>
+        <label><?= e(t('module.injection_molding.assumption_yield_pct')) ?><input name="yield_pct" inputmode="decimal" value="<?= e((string)($productionAssumptions['yield_pct'] ?? '')) ?>"></label>
+        <label><?= e(t('module.injection_molding.assumption_utilization_pct')) ?><input name="utilization_pct" inputmode="decimal" value="<?= e((string)($productionAssumptions['utilization_pct'] ?? '')) ?>"></label>
+        <label><?= e(t('module.injection_molding.assumption_shift_hours')) ?><input name="shift_duration_hours" inputmode="decimal" value="<?= e((string)($productionAssumptions['shift_duration_hours'] ?? '')) ?>"></label>
+        <label><?= e(t('module.injection_molding.assumption_operators')) ?><input name="operators_per_machine" inputmode="numeric" value="<?= e((string)($productionAssumptions['operators_per_machine'] ?? '')) ?>"></label>
+        <label><?= e(t('module.injection_molding.assumption_available_machine_hours')) ?><input name="available_machine_hours" inputmode="decimal" value="<?= e((string)($productionAssumptions['available_machine_hours'] ?? '')) ?>"></label>
+        <button class="btn" type="submit"><?= e(t('module.injection_molding.calculate')) ?></button>
+      </form>
+      <p class="muted"><?= e(t('module.injection_molding.requirement_assumption_note')) ?></p>
+
+      <?php if ((array)($productionRequirement['missing'] ?? []) !== []): ?>
+        <div class="notice-warn">
+          <?= e(t('module.injection_molding.requirement_missing_inputs')) ?>:
+          <?= e(implode(', ', array_map(
+              static fn (mixed $key): string => $processFieldLabel((string)$key),
+              (array)$productionRequirement['missing']
+          ))) ?>
+        </div>
+      <?php endif; ?>
+      <?php if ((array)($productionRequirement['invalid'] ?? []) !== []): ?>
+        <div class="notice-err">
+          <?= e(t('module.injection_molding.requirement_invalid_inputs')) ?>:
+          <?= e(implode(', ', array_map($requirementReasonLabel, (array)$productionRequirement['invalid']))) ?>
+        </div>
+      <?php endif; ?>
+
+      <?php if (($productionRequirement['status'] ?? '') === 'calculated'): ?>
+        <h4><?= e(t('module.injection_molding.requirement_quantity_title')) ?></h4>
+        <div class="row">
+          <div><strong><?= e(t('module.injection_molding.requirement_required_good_parts')) ?>:</strong> <?= e($processValue($reqQuantity['required_good_parts'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.effective_cavity_count')) ?>:</strong> <?= e($processValue($reqQuantity['effective_parts_per_cycle'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.required_cycles')) ?>:</strong> <?= e($processValue($reqQuantity['required_cycles'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_planned_positions')) ?>:</strong> <?= e($processValue($reqQuantity['planned_good_positions'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.cycle_overrun_parts')) ?>:</strong> <?= e($processValue($reqQuantity['cycle_overrun_parts'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_gross_quantity')) ?>:</strong> <?= e($processValue($reqQuantity['expected_gross_quantity'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_reject_quantity')) ?>:</strong> <?= e($processValue($reqQuantity['expected_reject_quantity'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_cycles_with_yield')) ?>:</strong> <?= e($processValue($reqQuantity['required_cycles_with_yield'] ?? null)) ?></div>
+        </div>
+
+        <h4><?= e(t('module.injection_molding.requirement_time_title')) ?></h4>
+        <div class="row">
+          <div><strong><?= e(t('module.injection_molding.cycle_time')) ?>:</strong> <?= e($processValue($reqTime['standard_cycle_time_sec'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_running_hours')) ?>:</strong> <?= e($processValue($reqTime['theoretical_running_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_setup_hours')) ?>:</strong> <?= e($processValue($reqTime['setup_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_changeover_hours')) ?>:</strong> <?= e($processValue($reqTime['changeover_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_total_hours')) ?>:</strong> <?= e($processValue($reqTime['total_production_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_total_hours_with_yield')) ?>:</strong> <?= e($processValue($reqTime['total_production_hours_with_yield'] ?? null)) ?></div>
+        </div>
+
+        <h4><?= e(t('module.injection_molding.requirement_capacity_title')) ?></h4>
+        <div class="row">
+          <div><strong><?= e(t('module.injection_molding.theoretical_output_hour')) ?>:</strong> <?= e($processValue($reqCapacity['theoretical_output_per_hour'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_shift_output')) ?>:</strong> <?= e($processValue($reqCapacity['theoretical_shift_output'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_good_output_hour')) ?>:</strong> <?= e($processValue($reqCapacity['expected_good_output_per_hour'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_effective_output_hour')) ?>:</strong> <?= e($processValue($reqCapacity['effective_output_per_hour'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_machine_hours')) ?>:</strong> <?= e($processValue($reqCapacity['required_machine_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_required_shifts')) ?>:</strong> <?= e($processValue($reqCapacity['required_shifts'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_capacity_margin')) ?>:</strong> <?= e($processValue($reqCapacity['capacity_margin_hours'] ?? null)) ?>
+            <?php if (($reqCapacity['capacity_margin_state'] ?? null) !== null): ?>
+              (<?= e(t('module.injection_molding.requirement_margin_' . (string)$reqCapacity['capacity_margin_state'])) ?>)
+            <?php endif; ?>
+          </div>
+        </div>
+
+        <h4><?= e(t('module.injection_molding.requirement_machine_title')) ?></h4>
+        <div class="row">
+          <div><strong><?= e(t('module.injection_molding.requirement_machine_hours')) ?>:</strong> <?= e($processValue($reqMachine['required_machine_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_machine_association')) ?>:</strong> <?= e(t('module.injection_molding.requirement_unresolved')) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_machine_compatibility')) ?>:</strong> <?= e(t('module.injection_molding.compatibility_status_' . (string)($reqMachine['compatibility']['status'] ?? 'unresolved'))) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_machine_availability')) ?>:</strong> <?= e(t('module.injection_molding.requirement_availability_' . (string)($reqMachine['availability_status'] ?? 'unresolved'))) ?></div>
+        </div>
+        <p class="muted"><?= e(t('module.injection_molding.requirement_machine_boundary')) ?></p>
+
+        <h4><?= e(t('module.injection_molding.requirement_labor_title')) ?></h4>
+        <div class="row">
+          <div><strong><?= e(t('module.injection_molding.requirement_labor_status')) ?>:</strong> <?= e(t('module.injection_molding.requirement_labor_' . (string)($reqLabor['status'] ?? 'unresolved'))) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_operator_hours')) ?>:</strong> <?= e($processValue($reqLabor['required_operator_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_staff_per_shift')) ?>:</strong> <?= e($processValue($reqLabor['required_staff_per_machine_shift'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_setup_labor_hours')) ?>:</strong> <?= e($processValue($reqLabor['setup_labor_hours'] ?? null)) ?></div>
+          <div><strong><?= e(t('module.injection_molding.requirement_available_staff_hours')) ?>:</strong> <?= e(t('module.injection_molding.requirement_unresolved')) ?></div>
+        </div>
+        <p class="muted"><?= e(t('module.injection_molding.requirement_labor_boundary')) ?></p>
+      <?php endif; ?>
+
+      <?php if ((array)($productionRequirement['unresolved'] ?? []) !== []): ?>
+        <div class="notice-warn">
+          <strong><?= e(t('module.injection_molding.requirement_unresolved_title')) ?></strong>
+          <ul>
+            <?php foreach ((array)$productionRequirement['unresolved'] as $reason): ?>
+              <li><?= e($requirementReasonLabel($reason)) ?></li>
+            <?php endforeach; ?>
+          </ul>
+        </div>
+      <?php endif; ?>
+
+      <div class="row">
+        <div><strong><?= e(t('module.injection_molding.requirement_theoretical_calculation')) ?>:</strong>
+          <?= e(t('module.injection_molding.requirement_theoretical_' . (string)($reqFeasibility['theoretical_calculation'] ?? 'incomplete'))) ?></div>
+        <div><strong><?= e(t('module.injection_molding.requirement_operational_feasibility')) ?>:</strong>
+          <?= e(t('module.injection_molding.requirement_feasibility_' . (string)($reqFeasibility['operational_feasibility'] ?? 'unresolved'))) ?></div>
+      </div>
+      <p class="notice-warn"><?= e(t('module.injection_molding.requirement_operational_boundary')) ?></p>
+      <p class="muted"><?= e(t('module.injection_molding.requirement_rounding_note')) ?></p>
     </div>
 
     <div class="card">
