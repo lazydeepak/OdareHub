@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 use Apps\Platform\Services\OrganizationMembershipContext;
+use App\Core\EntityContext;
+use Plugins\ProductionEntries\ProductionEntryHooks;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReportingService;
 
@@ -10,6 +12,8 @@ if (!defined('APP_ROOT')) {
     define('APP_ROOT', $root);
 }
 require_once $root . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once $root . '/app/Core/EntityContext.php';
+require_once dirname(__DIR__) . '/ProductionEntryHooks.php';
 require_once dirname(__DIR__) . '/Services/ProductionEntryPlanReferenceService.php';
 require_once dirname(__DIR__) . '/Services/ProductionEntryPlanReportingService.php';
 
@@ -36,6 +40,7 @@ $plan = [
     'mold_id' => 301,
     'mold_revision_id' => 701,
     'mold_revision_no' => 4,
+    'runtime' => '8.00',
     'ipm_contract_version' => 'ipm-036-v1',
     'ipm_engineering_snapshot' => '{"cycle_seconds":"12.5"}',
     'ipm_assumptions_snapshot' => '{"cavities":2}',
@@ -106,6 +111,19 @@ $assert($throws(static fn() => ProductionEntryPlanReferenceService::assertRefere
     $original
 )), 'revision changes are rejected');
 
+$hookData = [
+    'production_plan_id' => 9001,
+    'produced_qty' => '10.25',
+    'rejected_qty' => '1.20',
+];
+$hookContext = EntityContext::anonymous();
+ProductionEntryHooks::beforeCreate($hookData, null, $hookContext);
+ProductionEntryHooks::afterCreate($hookData, null, $hookContext);
+$assert($hookData['good_qty'] === '9.05', 'EntityStore create hooks preserve exact IPM good quantity');
+$updateData = ['produced_qty' => '1.00', 'rejected_qty' => '0.01'];
+ProductionEntryHooks::beforeUpdate($updateData, ['production_plan_id' => 9001, 'product_id' => 501], $hookContext);
+$assert($updateData['good_qty'] === '0.99', 'EntityStore update hooks preserve exact IPM good quantity');
+
 $summary = ProductionEntryPlanReportingService::summarize($plan, [
     [
         'production_plan_id' => 9001,
@@ -128,10 +146,49 @@ $assert($summary['recorded_total_qty'] === 110.0, 'report totals recorded output
 $assert($summary['recorded_good_qty'] === 107.0, 'report totals recorded good output');
 $assert($summary['remaining_target_qty'] === 13.5, 'report calculates remaining planned target');
 $assert($summary['recorded_duration_minutes'] === 90.0, 'report preserves recorded duration only');
+$assert($summary['planned_runtime_hours'] === 8.0, 'report preserves planned runtime in hours');
+$assert($summary['planned_duration_minutes'] === 480.0, 'report derives planned duration from plan runtime');
+$assert($summary['quantity_state'] === 'recorded', 'report marks complete quantities as recorded');
 $assert($summary['duration_state'] === 'recorded', 'duration state is explicit');
 $assert($summary['staff_state'] === 'unresolved_staff_binding', 'staff boundary remains unresolved');
 $assert($summary['material_state'] === 'unresolved_inventory_authority', 'material boundary remains unresolved');
 $assert($summary['release_state'] === 'planning_reference_only', 'release boundary remains planning-only');
+
+$zero = ProductionEntryPlanReportingService::summarize($plan, []);
+$assert($zero['entry_count'] === 0 && $zero['recorded_good_qty'] === 0.0, 'report handles zero linked entries');
+$overrun = ProductionEntryPlanReportingService::summarize(
+    array_merge($plan, ['planned_qty' => '10.00']),
+    [[
+        'production_plan_id' => 9001,
+        'produced_qty' => '12.00',
+        'good_qty' => '11.00',
+        'rejected_qty' => '1.00',
+    ]]
+);
+$assert($overrun['overrun_qty'] === 1.0, 'report exposes production overrun');
+$assert($overrun['actual_yield_pct'] === 91.67, 'report calculates yield from recorded quantities');
+$incomplete = ProductionEntryPlanReportingService::summarize($plan, [[
+    'production_plan_id' => 9001,
+    'produced_qty' => '4.00',
+    'rejected_qty' => null,
+]]);
+$assert($incomplete['quantity_state'] === 'incomplete_recorded_quantities'
+    && $incomplete['recorded_good_qty'] === null
+    && $incomplete['remaining_target_qty'] === null,
+    'report does not convert missing actual quantities into zero');
+
+$controllerSource = (string)file_get_contents(dirname(__DIR__) . '/Controllers/ProductionEntriesController.php');
+$queueSource = (string)file_get_contents($root . '/apps/Manufacturing/Services/QueueBoardService.php');
+$hookSource = (string)file_get_contents(dirname(__DIR__) . '/ProductionEntryHooks.php');
+$assert(substr_count($controllerSource, 'authorizeLinkedEntry(') >= 4, 'direct linked edit and delete paths recheck organization authority');
+$assert(str_contains($controllerSource, 'ProductOrganizationScope::resolve($organizationId)'), 'linked-entry authorization uses the persisted organization');
+$assert(str_contains($queueSource, 'GROUP BY production_plan_id, organization_id'), 'queue aggregation groups by plan and organization');
+$assert(str_contains($queueSource, 'pe_agg.organization_id = pp.organization_id'), 'queue aggregation requires organization identity parity');
+$assert(str_contains($hookSource, 'validateQuantities('), 'EntityStore hooks enforce exact IPM quantity integrity');
+$migrationSource = (string)file_get_contents(dirname(__DIR__) . '/migrations/002_ipm037_plan_references_and_actuals.sql');
+$assert(str_contains($migrationSource, 'ADD COLUMN production_plan_id INT NULL'), 'IPM references remain nullable for legacy rows');
+$assert(str_contains($migrationSource, 'ADD COLUMN organization_id INT NULL'), 'IPM organization references remain nullable for legacy rows');
+$assert(!preg_match('/\b(UPDATE|DELETE|FOREIGN KEY)\b/i', $migrationSource), 'IPM migration contains no backfill or restrictive foreign key');
 
 echo "IPM-037 ProductionEntries contract: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

@@ -5,7 +5,8 @@ namespace Plugins\ProductionEntries\Services;
 
 use Apps\Platform\Services\OrganizationMembershipContext;
 
-require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+$applicationRoot = defined('APP_ROOT') ? constant('APP_ROOT') : dirname(__DIR__, 5);
+require_once $applicationRoot . '/apps/Platform/Services/OrganizationMembershipContext.php';
 
 /**
  * Pure IPM-037 boundary for associating an execution record with an

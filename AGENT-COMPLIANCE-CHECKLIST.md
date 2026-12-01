@@ -1,5 +1,29 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-12-01) — IPM-037A Execution Integrity Review
+
+- **Verdict:** **PARTIAL** — IPM-037 is a bounded persistence/reporting
+  foundation; disposable qualification and organization-scoped monitoring
+  readiness remain blocked.
+- Corrected five concrete defects: exact IPM quantity preservation in
+  EntityStore hooks, persisted-organization reauthorization on linked
+  edit/delete paths, isolated loader portability, queue organization parity,
+  and incomplete-actual reporting.
+- Fresh verification: IPM-037 **49/49**; ProductionEntry integration **8 tests /
+  27 assertions**; IPM-034 **44/44**; IPM-035 **111/111**; IPM-036 **25/25**;
+  IPM-036A **39/39**; architecture gates PASS; deletion gates **28/28**;
+  deployment readiness PASS; PHP lint and diff hygiene PASS.
+- Inherited queue reads are not independently organization-scoped;
+  duplicate-submission/idempotency, cancelled/deleted achievement semantics,
+  concurrent plan admission, and staff/material/release authorities remain
+  unresolved.
+- No installed/disposable database, SQL, authenticated HTTP, browser,
+  deployment, activation, Core change, historical migration edit, or IPM-038
+  implementation occurred. Qualification remains blocked by missing
+  owner-controlled `OH_IPM_*` attestation.
+- **Record:**
+  `docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
+
 ## Session Summary (2026-12-01) — IPM-037 ProductionEntries Planning-Reference Integration
 
 - **Architecture law:** ProductionPlans owns planning; ProductionEntries owns

@@ -38,9 +38,14 @@ release lifecycle or a competing execution subsystem.
 - [x] Added database-free IPM-037 contract coverage: **32/32**.
 - [x] Completed the second-pass review of legacy compatibility, hook-level
   immutability, queue plan attribution, route confinement, and localization.
+- [x] IPM-037A corrected exact EntityStore hook arithmetic, direct linked-entry
+  organization reauthorization, isolated loader portability, queue organization
+  parity, and incomplete-actual reporting; focused coverage is now **49/49**.
 
 ## Evidence
 
 - Starting baseline: `0ad3434` (IPM-036A closeout).
 - Implementation evidence:
   `docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`.
+- IPM-037A review:
+  `docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.

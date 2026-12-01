@@ -40,7 +40,29 @@ without owner-controlled `OH_IPM_*` evidence.
 **Evidence**
 
 `docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`;
-database-free contract probe `32/32`.
+database-free contract probe `49/49` after IPM-037A corrections.
+
+### 2026-12-01 — IPM-037A execution integrity review
+**Status:** PARTIAL — corrections accepted; qualification and broader monitoring
+authority remain blocked.
+
+The second pass confirmed the planning-reference boundary and corrected exact
+IPM quantity preservation at EntityStore hooks, persisted-organization
+reauthorization on linked edit/delete paths, isolated service loading,
+organization parity in queue aggregation, and incomplete-actual reporting.
+Focused coverage is **49/49** and the existing ProductionEntry integration
+suite is **8 tests / 27 assertions**.
+
+The review does not claim disposable, installed-database, transaction,
+concurrency, authenticated HTTP, or browser evidence. Existing queue reads
+remain Manufacturing app-authorized rather than independently
+organization-scoped; duplicate submission/idempotency, cancelled-entry
+achievement, deletion history, concurrent plan admission, and actual
+staff/material/release semantics require owner decisions before IPM-038 target
+monitoring.
+
+Evidence:
+`docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
 
 ### YYYY-MM-DD — Decision title
 **Status:** Proposed / Accepted / Superseded

@@ -1,5 +1,29 @@
 # AGENTS.md
 
+## Session Summary (2026-12-01) — IPM-037A Execution Integrity Review
+
+Completed the IPM-037A second-pass review on `ipm`. Corrected five concrete
+issues: floating-point EntityStore hook recomputation could overwrite exact
+IPM good quantities; linked edit/delete routes lacked persisted-organization
+reauthorization; the new service failed in isolated PHPUnit loading without
+`APP_ROOT`; queue aggregation lacked organization identity parity; and
+incomplete actual quantities were reported as zero.
+
+IPM-037 focused verification is now **49/49**. Existing ProductionEntry
+integration is **8 tests / 27 assertions**. IPM-034 **44/44**, IPM-035
+**111/111**, IPM-036 **25/25**, IPM-036A **39/39**, architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, and diff hygiene
+passed. Verdict is **PARTIAL**: inherited queue reads are not independently
+organization-scoped; duplicate submission/idempotency, cancelled/deleted
+achievement, concurrent plan admission, and staff/material/release authorities
+remain unresolved.
+
+No installed/disposable database, SQL, authenticated HTTP, browser,
+deployment, activation, Core change, historical migration edit, or IPM-038
+implementation occurred. Qualification remains blocked by missing
+owner-controlled `OH_IPM_*` attestation. Closeout:
+`docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
+
 ## Session Summary (2026-12-01) — IPM-037 ProductionEntries Planning-Reference Integration
 
 Implemented the bounded IPM-037 integration on the `ipm` branch. ProductionPlans

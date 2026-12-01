@@ -84,7 +84,8 @@ This slice does not add or infer:
 
 ## Validation
 
-- IPM-037 database-free contract probe: **32/32**
+- IPM-037 database-free contract probe: **46/46** after the IPM-037A
+  execution-integrity corrections
 - IPM-034 material/BOM probe: **44/44**
 - IPM-035 capacity/resource probe: **111/111**
 - IPM-036 integration probe: **25/25**

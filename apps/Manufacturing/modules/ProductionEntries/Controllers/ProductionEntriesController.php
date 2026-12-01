@@ -261,6 +261,13 @@ final class ProductionEntriesController
             header('Location: /production-entries');
             exit;
         }
+        try {
+            self::authorizeLinkedEntry($row);
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+            header('Location: /production-entries');
+            exit;
+        }
 
         $view->render('ProductionEntries::edit.php', [
             'pageTitle' => 'Edit Production Entry',
@@ -294,6 +301,13 @@ final class ProductionEntriesController
         $existing = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1', [$id]);
         if (!$existing) {
             self::flash('err', 'Production entry not found.');
+            header('Location: /production-entries');
+            exit;
+        }
+        try {
+            self::authorizeLinkedEntry($existing);
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
             header('Location: /production-entries');
             exit;
         }
@@ -413,6 +427,12 @@ final class ProductionEntriesController
         $existing = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1', [$id]);
         if (!$existing) {
             self::flash('err', 'Production entry not found.');
+            return;
+        }
+        try {
+            self::authorizeLinkedEntry($existing);
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
             return;
         }
 
@@ -623,6 +643,31 @@ final class ProductionEntriesController
             throw new \RuntimeException((string)$resolved['error']);
         }
         return $resolved['reference'];
+    }
+
+    /**
+     * Legacy entries have no organization authority and retain their existing
+     * route behavior. IPM-linked entries must re-prove membership from the
+     * persisted organization on every direct edit/delete path.
+     *
+     * @param array<string,mixed> $entry
+     */
+    private static function authorizeLinkedEntry(array $entry): void
+    {
+        if ((int)($entry['production_plan_id'] ?? 0) <= 0) {
+            return;
+        }
+        $organizationId = (int)($entry['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            throw new \RuntimeException('The IPM-linked production entry has no valid organization authority.');
+        }
+        $scope = ProductOrganizationScope::resolve($organizationId);
+        $context = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $context->organizationId() !== $organizationId) {
+            throw new \RuntimeException('You are not authorized for the IPM-linked production entry organization.');
+        }
     }
 
     /**

@@ -26,12 +26,24 @@ final class ProductionEntryPlanReportingService
         $duration = 0.0;
         $durationRecorded = false;
         $count = 0;
+        $quantitiesComplete = true;
+
+        $runtime = $plan['runtime'] ?? null;
+        $plannedRuntimeHours = is_numeric($runtime) && (float)$runtime >= 0 ? round((float)$runtime, 2) : null;
 
         foreach ($entries as $entry) {
             if ((int)($entry['production_plan_id'] ?? 0) !== $planId) {
                 continue;
             }
             $count++;
+            foreach (['produced_qty', 'good_qty', 'rejected_qty'] as $quantityField) {
+                if (!array_key_exists($quantityField, $entry)
+                    || $entry[$quantityField] === null
+                    || $entry[$quantityField] === ''
+                    || !is_numeric($entry[$quantityField])) {
+                    $quantitiesComplete = false;
+                }
+            }
             $total += max(0.0, (float)($entry['produced_qty'] ?? 0));
             $good += max(0.0, (float)($entry['good_qty'] ?? 0));
             $rejected += max(0.0, (float)($entry['rejected_qty'] ?? 0));
@@ -42,16 +54,30 @@ final class ProductionEntryPlanReportingService
             }
         }
 
+        $quantityState = $count === 0
+            ? 'unrecorded'
+            : ($quantitiesComplete ? 'recorded' : 'incomplete_recorded_quantities');
+        $reportedTotal = $count > 0 && !$quantitiesComplete ? null : round($total, 2);
+        $reportedGood = $count > 0 && !$quantitiesComplete ? null : round($good, 2);
+        $reportedRejected = $count > 0 && !$quantitiesComplete ? null : round($rejected, 2);
+        $remaining = $reportedGood === null ? null : round(max(0.0, $planned - $reportedGood), 2);
+        $overrun = $reportedGood === null ? null : round(max(0.0, $reportedGood - $planned), 2);
+
         return [
             'production_plan_id' => $planId,
             'planned_qty' => round($planned, 2),
-            'recorded_total_qty' => round($total, 2),
-            'recorded_good_qty' => round($good, 2),
-            'recorded_rejected_qty' => round($rejected, 2),
-            'remaining_target_qty' => round(max(0.0, $planned - $good), 2),
-            'overrun_qty' => round(max(0.0, $good - $planned), 2),
+            'planned_runtime_hours' => $plannedRuntimeHours,
+            'planned_duration_minutes' => $plannedRuntimeHours === null ? null : round($plannedRuntimeHours * 60, 2),
+            'recorded_total_qty' => $reportedTotal,
+            'recorded_good_qty' => $reportedGood,
+            'recorded_rejected_qty' => $reportedRejected,
+            'remaining_target_qty' => $remaining,
+            'overrun_qty' => $overrun,
             'entry_count' => $count,
-            'actual_yield_pct' => $total > 0 ? round(($good / $total) * 100, 2) : null,
+            'actual_yield_pct' => $reportedTotal !== null && $reportedTotal > 0
+                ? round(($reportedGood / $reportedTotal) * 100, 2)
+                : null,
+            'quantity_state' => $quantityState,
             'recorded_duration_minutes' => $durationRecorded ? round($duration, 2) : null,
             'duration_state' => $durationRecorded ? 'recorded' : 'unrecorded',
             'machine_state' => $count > 0 ? 'recorded_actual_machine' : 'unrecorded',

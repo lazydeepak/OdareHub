@@ -74,6 +74,32 @@ readiness, and release semantics remain unresolved.
 Evidence:
 `docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`.
 
+## 2026-12-01 — IPM-037A execution integrity review
+
+**Status: PARTIAL — concrete integrity defects corrected; qualification and
+organization-scoped monitoring readiness remain blocked.**
+
+- [x] Re-reviewed the ProductionPlans planning-reference and
+  ProductionEntries execution-record boundary; no release lifecycle was added.
+- [x] Corrected exact IPM quantity preservation in EntityStore hooks and
+  reauthorized persisted-organization access on linked edit/delete paths.
+- [x] Corrected isolated loader portability, queue organization parity, and
+  incomplete-actual reporting.
+- [x] Added reference cases for zero, partial, rejected, overrun, missing
+  duration, unrelated plan, and incomplete quantities.
+- [x] IPM-037 focused coverage: **49/49**; ProductionEntry integration:
+  **8 tests / 27 assertions**.
+- [x] Architecture, deletion, deployment-readiness, lint, and diff checks
+  passed; prior IPM regressions remained green.
+
+Remaining blockers are unavailable `OH_IPM_*` qualification attestation,
+unscoped inherited queue reads, duplicate-submission/idempotency policy,
+cancelled/deleted-entry achievement semantics, concurrent plan admission, and
+unresolved staff/material/release authorities. IPM-038 is not implemented.
+
+Evidence:
+`docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
+
 ## 2026-12-01 — IPM-035A ProductionPlans Integration Readiness
 
 **Status: REVIEW COMPLETE — IPM-035 theoretical calculations are accepted as

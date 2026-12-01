@@ -39,6 +39,15 @@ class ProductionEntryHooks
         if (!isset($data['rejected_qty'])) {
             $data['rejected_qty'] = 0;
         }
+        if ((int)($data['production_plan_id'] ?? 0) > 0) {
+            $data = array_merge(
+                $data,
+                ProductionEntryPlanReferenceService::validateQuantities(
+                    $data['produced_qty'],
+                    $data['rejected_qty']
+                )
+            );
+        }
         
         self::$auditLog[] = [
             'stage' => 'before_create',
@@ -49,7 +58,8 @@ class ProductionEntryHooks
 
     public static function afterCreate(array &$data, ?array $original, EntityContext $context): void
     {
-        if (isset($data['produced_qty']) && isset($data['rejected_qty'])) {
+        if ((int)($data['production_plan_id'] ?? 0) <= 0
+            && isset($data['produced_qty']) && isset($data['rejected_qty'])) {
             $data['good_qty'] = max(0, (float)$data['produced_qty'] - (float)$data['rejected_qty']);
         }
         
@@ -70,7 +80,15 @@ class ProductionEntryHooks
                 throw new \RuntimeException('The Product on an IPM-linked production entry is immutable.');
             }
         }
-        if (isset($data['produced_qty']) && isset($data['rejected_qty'])) {
+        if ((int)($original['production_plan_id'] ?? 0) > 0) {
+            $data = array_merge(
+                $data,
+                ProductionEntryPlanReferenceService::validateQuantities(
+                    $data['produced_qty'] ?? null,
+                    $data['rejected_qty'] ?? null
+                )
+            );
+        } elseif (isset($data['produced_qty']) && isset($data['rejected_qty'])) {
             $data['good_qty'] = max(0, (float)$data['produced_qty'] - (float)$data['rejected_qty']);
         }
         

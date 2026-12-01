@@ -38,19 +38,22 @@ final class QueueBoardService
             JOIN machines  m ON m.id = pp.machine_id
             JOIN products  p ON p.id = pp.product_id
             LEFT JOIN (
-                 SELECT production_plan_id, machine_id, product_id, production_date,
+                 SELECT production_plan_id, organization_id, machine_id, product_id, production_date,
                         SUM(produced_qty) AS produced_qty,
                        SUM(rejected_qty) AS rejected_qty,
                        SUM(good_qty)     AS good_qty,
                        COUNT(*)          AS entry_count
                 FROM production_entries
                 WHERE production_date = ?
-                 GROUP BY production_plan_id, machine_id, product_id, production_date
+                 GROUP BY production_plan_id, organization_id, machine_id, product_id, production_date
              ) pe_agg ON pe_agg.machine_id = pp.machine_id
                       AND pe_agg.product_id = pp.product_id
                       AND pe_agg.production_date = pp.plan_date
                       AND (
-                          pe_agg.production_plan_id = pp.id
+                          (
+                              pe_agg.production_plan_id = pp.id
+                              AND pe_agg.organization_id = pp.organization_id
+                          )
                           OR (
                               pp.mold_revision_id IS NULL
                               AND pe_agg.production_plan_id IS NULL
