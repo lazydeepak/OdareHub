@@ -255,3 +255,10 @@ owner decisions and qualification evidence.
 - `engineering/Manufacturing/work.md`
 - `AGENTS.md`
 - `AGENT-COMPLIANCE-CHECKLIST.md`
+
+## Final repository verification
+
+- Implementation correction commit: `5855af1`
+- Closeout record commit: `d7087c6`
+- Final parity/documentation verification commit: recorded by the final
+  `origin/ipm` parity check in the closeout response.
