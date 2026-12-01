@@ -97,6 +97,16 @@ cannot diverge from the IPM-035 snapshot. Existing approval remains a generic
 planning transition, not production-order release. See
 `docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
 
+IPM-037B corrected the linked ProductionEntry admission race at source level:
+the authoritative plan row is locked and revalidated inside the existing
+transaction before entry/ledger commit. Focused coverage is **53/53**. The
+consolidated owner package at
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`
+keeps organization-scoped monitoring, idempotency, cancellation/deletion,
+release, material, machine, and staff policy unresolved and leaves IPM-038
+unimplemented. Disposable qualification remains blocked by missing
+owner-controlled `OH_IPM_*` evidence.
+
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
 historical aliases; new assignments must use domain-qualified identifiers.

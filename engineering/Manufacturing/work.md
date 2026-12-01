@@ -100,6 +100,25 @@ unresolved staff/material/release authorities. IPM-038 is not implemented.
 Evidence:
 `docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
 
+## 2026-12-01 — IPM-037B owner decision package
+
+**Status: PARTIAL — linked admission race correction is source-corrected;
+qualification and owner policy approval remain blocked.**
+
+- [x] Locked linked IPM plan admission to the authoritative plan row within
+  the existing transaction; no new lifecycle or release authority was added.
+- [x] Consolidated proposed monitoring, idempotency, lifecycle,
+  cancellation/deletion, release, material, machine, and staff decisions.
+- [x] Classified IPM-038 capabilities as eligible only after read authority,
+  policy approval, and/or qualification; unsupported dimensions remain
+  unavailable or deferred.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation and run governed
+  disposable qualification.
+- [ ] Obtain owner approval before implementing IPM-038.
+
+Evidence:
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+
 ## 2026-12-01 — IPM-035A ProductionPlans Integration Readiness
 
 **Status: REVIEW COMPLETE — IPM-035 theoretical calculations are accepted as

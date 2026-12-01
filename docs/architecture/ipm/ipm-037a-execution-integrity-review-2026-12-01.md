@@ -176,6 +176,13 @@ monitoring, not a reason to invent a new queue subsystem in IPM-037A.
   browser acceptance: **NOT EXECUTED**.
 - No database-backed aggregation or migration replay was claimed.
 
+After this review, IPM-037B added a source-level admission correction: linked
+creation begins the existing transaction before plan validation, locks the
+authoritative plan row with `FOR UPDATE`, revalidates the existing contract,
+and commits or rolls back entry plus ledger work together. This does not
+retroactively claim transaction/concurrency qualification; the qualification
+items above remain blocked or unexecuted.
+
 ## IPM-038 readiness
 
 ### Reuse candidates

@@ -26,6 +26,26 @@
   immutable, preserving correspondence between the plan and its IPM-035
   calculation snapshot.
 
+### 2026-12-01 — IPM-037B execution integrity and monitoring prerequisites
+
+**Decision status: PARTIAL — source correction accepted; owner policy approval
+and disposable qualification remain pending.**
+
+Linked ProductionEntry admission now uses the existing transaction boundary:
+the authoritative plan row is locked with `FOR UPDATE`, the existing
+organization/Product/`InProgress`/snapshot contract is revalidated under the
+lock, and entry plus ledger synchronization commit or roll back together.
+This preserves the planning-reference boundary and does not turn generic
+approval into production release.
+
+The accompanying owner package keeps organization-scoped monitoring,
+duplicate-submission identity, cancellation/deletion history, effective
+achievement state, release authority, material/inventory, machine, and staff
+authority unresolved until explicitly approved. IPM-038 remains unimplemented.
+
+Evidence:
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+
 ### 2026-12-01 — IPM-035A ProductionPlans integration boundary
 
 **Decision status: REVIEW COMPLETE — superseded for implementation by the

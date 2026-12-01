@@ -1,5 +1,25 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-12-01) — IPM-037B Admission Integrity and Owner Package
+
+- **Architecture law:** ProductionPlans remains the planning owner and
+  ProductionEntries remains the execution-record owner; generic `InProgress`
+  approval is not production release.
+- Corrected linked IPM admission by beginning the existing transaction before
+  authoritative plan validation, using `SELECT ... LIMIT 1 FOR UPDATE`, and
+  committing/rolling back entry plus existing ledger work together. Legacy
+  unlinked creation remains unchanged.
+- Added focused source-contract assertions; IPM-037 now passes **53/53**.
+- Added the consolidated owner decision package:
+  `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+  Organization-scoped monitoring, duplicate identity, cancellation/deletion,
+  achievement state, release, material/inventory, machine, and staff policy
+  remain proposed or blocked; IPM-038 was not implemented.
+- No database/SQL execution, disposable qualification, authenticated HTTP,
+  browser, deployment, activation, Core change, historical migration edit,
+  new branch, or worktree operation occurred. Qualification remains blocked by
+  missing owner-controlled `OH_IPM_*` attestation.
+
 ## Session Summary (2026-12-01) — IPM-037A Execution Integrity Review
 
 - **Verdict:** **PARTIAL** — IPM-037 is a bounded persistence/reporting

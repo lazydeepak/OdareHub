@@ -143,19 +143,29 @@ final class ProductionEntriesController
         }
 
         $planReference = [];
+        $linkedPlanTransaction = false;
+        $transactionConnection = null;
         try {
             if ($data['production_plan_id'] > 0) {
+                $transactionConnection = DB::conn();
+                if (!$transactionConnection->begin_transaction()) {
+                    throw new \RuntimeException('Could not begin the IPM plan admission transaction.');
+                }
+                $linkedPlanTransaction = true;
                 $quantities = ProductionEntryPlanReferenceService::validateQuantities(
                     $input['produced_qty'] ?? null,
                     $input['rejected_qty'] ?? '0'
                 );
                 $data = array_merge($data, $quantities);
                 ProductionEntryPlanReferenceService::validateExecutionDetails($input);
-                $planReference = self::requirePlanReference($data);
+                $planReference = self::requirePlanReference($data, true);
             } else {
                 $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
             }
         } catch (\Throwable $e) {
+            if ($linkedPlanTransaction && $transactionConnection !== null) {
+                $transactionConnection->rollback();
+            }
             self::flash('err', 'Create failed: ' . $e->getMessage());
             header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
             exit;
@@ -187,16 +197,27 @@ final class ProductionEntriesController
             $insertData = array_merge($insertData, $planReference);
             $entryId = ProductionEntryService::create($insertData, $context);
 
-            $db = DB::conn();
-            $db->begin_transaction();
-            try {
+            if ($linkedPlanTransaction) {
                 self::syncLedgerForEntry($entryId, $data['product_id'], $goodQty, $data['notes']);
-                $db->commit();
-            } catch (\Throwable $e) {
-                $db->rollback();
-                throw $e;
+                if (!$transactionConnection->commit()) {
+                    throw new \RuntimeException('Could not commit the IPM plan admission transaction.');
+                }
+                $linkedPlanTransaction = false;
+            } else {
+                $db = DB::conn();
+                $db->begin_transaction();
+                try {
+                    self::syncLedgerForEntry($entryId, $data['product_id'], $goodQty, $data['notes']);
+                    $db->commit();
+                } catch (\Throwable $e) {
+                    $db->rollback();
+                    throw $e;
+                }
             }
         } catch (\Throwable $e) {
+            if ($linkedPlanTransaction && $transactionConnection !== null) {
+                $transactionConnection->rollback();
+            }
             self::flash('err', 'Create failed: ' . $e->getMessage());
             header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
             exit;
@@ -599,7 +620,12 @@ final class ProductionEntriesController
     /**
      * @return array{plan:?array<string,mixed>,reference:array<string,mixed>,error:string}
      */
-    private static function resolvePlanReference(int $planId, int $organizationId, int $productId): array
+    private static function resolvePlanReference(
+        int $planId,
+        int $organizationId,
+        int $productId,
+        bool $lockPlan = false
+    ): array
     {
         if ($planId <= 0) {
             return ['plan' => null, 'reference' => [], 'error' => ''];
@@ -612,10 +638,11 @@ final class ProductionEntriesController
         if (($scope['allowed'] ?? false) !== true || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
             return ['plan' => null, 'reference' => [], 'error' => 'The selected organization is not authorized for this IPM plan.'];
         }
-        $plan = DB::fetchOne(
-            'SELECT * FROM production_plans WHERE id=? AND organization_id=? LIMIT 1',
-            [$planId, $context->organizationId()]
-        );
+        $planSql = 'SELECT * FROM production_plans WHERE id=? AND organization_id=? LIMIT 1';
+        if ($lockPlan) {
+            $planSql .= ' FOR UPDATE';
+        }
+        $plan = DB::fetchOne($planSql, [$planId, $context->organizationId()]);
         if (!is_array($plan)) {
             return ['plan' => null, 'reference' => [], 'error' => 'Selected production plan was not found in the authorized organization.'];
         }
@@ -632,12 +659,13 @@ final class ProductionEntriesController
     }
 
     /** @return array<string,mixed> */
-    private static function requirePlanReference(array $data): array
+    private static function requirePlanReference(array $data, bool $lockPlan = false): array
     {
         $resolved = self::resolvePlanReference(
             (int)$data['production_plan_id'],
             (int)$data['organization_id'],
-            (int)$data['product_id']
+            (int)$data['product_id'],
+            $lockPlan
         );
         if ($resolved['reference'] === []) {
             throw new \RuntimeException((string)$resolved['error']);

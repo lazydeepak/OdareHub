@@ -185,6 +185,12 @@ $assert(str_contains($controllerSource, 'ProductOrganizationScope::resolve($orga
 $assert(str_contains($queueSource, 'GROUP BY production_plan_id, organization_id'), 'queue aggregation groups by plan and organization');
 $assert(str_contains($queueSource, 'pe_agg.organization_id = pp.organization_id'), 'queue aggregation requires organization identity parity');
 $assert(str_contains($hookSource, 'validateQuantities('), 'EntityStore hooks enforce exact IPM quantity integrity');
+$assert(str_contains($controllerSource, 'begin_transaction()'), 'linked IPM admission begins an existing database transaction');
+$assert(str_contains($controllerSource, 'FOR UPDATE'), 'linked IPM admission locks the authoritative plan row');
+$assert(str_contains($controllerSource, 'transactionConnection->commit()')
+    && str_contains($controllerSource, 'transactionConnection->rollback()'),
+    'linked IPM admission commits or rolls back the existing transaction');
+$assert(str_contains($controllerSource, 'requirePlanReference($data, true)'), 'linked IPM admission locks before authoritative validation');
 $migrationSource = (string)file_get_contents(dirname(__DIR__) . '/migrations/002_ipm037_plan_references_and_actuals.sql');
 $assert(str_contains($migrationSource, 'ADD COLUMN production_plan_id INT NULL'), 'IPM references remain nullable for legacy rows');
 $assert(str_contains($migrationSource, 'ADD COLUMN organization_id INT NULL'), 'IPM organization references remain nullable for legacy rows');

@@ -64,6 +64,29 @@ monitoring.
 Evidence:
 `docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
 
+### 2026-12-01 — IPM-037B admission integrity and monitoring prerequisites
+**Status:** PARTIAL — admission correction implemented; owner policy decisions
+and disposable qualification remain pending.
+
+The linked ProductionEntry create path now begins an existing database
+transaction before IPM plan admission, locks the selected `production_plans`
+row with `FOR UPDATE`, revalidates the existing organization/Product,
+`InProgress`, identity, and snapshot contract under that lock, and commits the
+entry plus existing ledger synchronization together. Failures roll back the
+linked transaction. Legacy unlinked creation retains its prior transaction
+path. This is a source-level race correction, not a database concurrency
+qualification result.
+
+The consolidated owner package records, without activating, the unresolved
+authority for organization-scoped monitoring, duplicate submission identity,
+cancellation/deletion history, effective achievement states, production
+release, material/inventory, machine, and staff/attendance reporting. IPM-038
+must not implement those policies until owner decisions and governed
+qualification are complete.
+
+Evidence: focused IPM-037 coverage **53/53**; package
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+
 ### YYYY-MM-DD — Decision title
 **Status:** Proposed / Accepted / Superseded
 

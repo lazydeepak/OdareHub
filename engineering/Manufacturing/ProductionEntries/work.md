@@ -10,6 +10,8 @@ release lifecycle or a competing execution subsystem.
 
 - [ ] Preserve the qualification blocker until valid owner-controlled
   `OH_IPM_*` evidence is available.
+- [ ] Keep IPM-038 implementation blocked pending the consolidated owner
+  decisions in `ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
 
 ## Next
 
@@ -41,6 +43,12 @@ release lifecycle or a competing execution subsystem.
 - [x] IPM-037A corrected exact EntityStore hook arithmetic, direct linked-entry
   organization reauthorization, isolated loader portability, queue organization
   parity, and incomplete-actual reporting; focused coverage is now **49/49**.
+- [x] IPM-037B added a source-level transaction boundary for linked plan
+  admission: the selected plan is locked with `FOR UPDATE`, revalidated under
+  the lock, and entry/ledger work commits or rolls back together. Focused
+  coverage is now **53/53**.
+- [x] IPM-037B consolidated owner decisions and IPM-038 scope classification in
+  `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
 
 ## Evidence
 
@@ -49,3 +57,5 @@ release lifecycle or a competing execution subsystem.
   `docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`.
 - IPM-037A review:
   `docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
+- IPM-037B owner package:
+  `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.

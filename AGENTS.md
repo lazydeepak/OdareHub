@@ -1,5 +1,24 @@
 # AGENTS.md
 
+## Session Summary (2026-12-01) — IPM-037B Admission Integrity and Owner Package
+
+Implemented the independently correctable linked-plan admission correction on
+`ipm`: linked ProductionEntry creation now starts the existing transaction
+before plan admission, locks the authoritative `production_plans` row with
+`FOR UPDATE`, revalidates the existing organization/Product/`InProgress`/
+snapshot contract under that lock, and commits or rolls back entry plus ledger
+work together. Legacy unlinked creation remains unchanged.
+
+Added focused source-contract coverage (**53/53**) and the consolidated owner
+decision package at
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+IPM-038 remains unimplemented; organization-scoped monitoring, duplicate
+submission identity, cancellation/deletion, release, material, machine, and
+staff policy remain owner decisions. No database/SQL, qualification,
+deployment, activation, Core change, branch/worktree, or historical migration
+operation occurred. Qualification remains blocked by missing owner-controlled
+`OH_IPM_*` attestation.
+
 ## Session Summary (2026-12-01) — IPM-037A Execution Integrity Review
 
 Completed the IPM-037A second-pass review on `ipm`. Corrected five concrete
