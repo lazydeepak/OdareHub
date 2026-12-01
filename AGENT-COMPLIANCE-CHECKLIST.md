@@ -1,5 +1,31 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-12-01) — IPM-037 ProductionEntries Planning-Reference Integration
+
+- **Architecture law:** ProductionPlans owns planning; ProductionEntries owns
+  execution records. The existing CRUD, workflow, ledger, audit, and
+  compatibility routes remain authoritative.
+- Added nullable, forward-only plan/reference, immutable IPM-036 snapshot, and
+  recorded-execution fields. Historical ProductionEntries remain unattributed.
+- Added organization/Product/plan/revision/snapshot admission, strict
+  IPM-linked quantity and execution-detail validation, and immutable reference
+  enforcement through both controller and EntityStore hook boundaries.
+- Updated the existing ProductionPlans queue so linked IPM actuals aggregate
+  only by exact plan; legacy aggregation remains available for non-IPM plans.
+  Eligible `InProgress` IPM plans link to the existing ProductionEntries form.
+- Added pure planned-versus-recorded reporting with unresolved staff,
+  inventory/material, and release states; no competing execution lifecycle was
+  introduced.
+- Validation: IPM-037 **32/32**; IPM-034 **44/44**; IPM-035 **111/111**;
+  IPM-036 **25/25**; IPM-036A **39/39**; architecture gates PASS; deletion
+  gates **28/28**; deployment readiness PASS; PHP lint and diff hygiene PASS.
+- No installed/disposable database, SQL execution, deployment, activation,
+  Core change, historical migration edit, or IPM-038 work occurred.
+- Qualification remains blocked by missing owner-controlled `OH_IPM_*`
+  attestation. Independent second-pass review remains pending before commit.
+- **Record:**
+  `docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`.
+
 ## Session Summary (2026-12-01) — IPM-035A ProductionPlans Integration Readiness
 
 - **Verdict:** **REVIEW COMPLETE — IPM-035 theoretical calculation boundary

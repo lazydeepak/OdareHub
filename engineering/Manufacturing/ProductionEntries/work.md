@@ -2,24 +2,45 @@
 
 ## Current Focus
 
-State the current verified objective.
+IPM-037 bounded integration of opt-in IPM-036 ProductionPlans references into
+the existing ProductionEntries capability without introducing a production-order
+release lifecycle or a competing execution subsystem.
 
 ## In Progress
 
-- [ ] Record active work here.
+- [ ] Preserve the qualification blocker until valid owner-controlled
+  `OH_IPM_*` evidence is available.
 
 ## Next
 
-- [ ] Record the next confirmed task here.
+- [ ] Run governed disposable acceptance only after valid attestation.
 
 ## Blocked
 
-- None recorded.
+- Governed disposable qualification and installed-database verification remain
+  blocked by missing owner-controlled `OH_IPM_*` attestation.
+- No authoritative production-order release boundary exists in the current
+  ProductionPlans workflow; IPM-linked entries must remain explicitly
+  planning-reference records.
 
 ## Completed
 
-- No completed work recorded yet.
+- [x] Added nullable planning-reference and recorded-execution fields through
+  forward migration `002_ipm037_plan_references_and_actuals.sql`; historical
+  ProductionEntries remain un-attributed.
+- [x] Added exact organization/Product/plan/revision/snapshot validation,
+  immutable reference preservation, and strict IPM quantity validation.
+- [x] Added a pure planned-versus-recorded projection that explicitly keeps
+  staff, material, and release semantics unresolved.
+- [x] Updated the existing ProductionPlans queue so IPM-linked actuals are
+  aggregated by plan and eligible InProgress plans link into the existing
+  ProductionEntries form.
+- [x] Added database-free IPM-037 contract coverage: **32/32**.
+- [x] Completed the second-pass review of legacy compatibility, hook-level
+  immutability, queue plan attribution, route confinement, and localization.
 
 ## Evidence
 
-- No verification evidence recorded yet.
+- Starting baseline: `0ad3434` (IPM-036A closeout).
+- Implementation evidence:
+  `docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`.

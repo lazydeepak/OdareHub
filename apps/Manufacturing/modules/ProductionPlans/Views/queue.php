@@ -274,7 +274,10 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
 
   <!-- Actions -->
   <div class="queue-actions">
-    <a class="btn" href="/apps/manufacturing/production-entries/add?product_id=<?= (int)$r['product_id'] ?>" style="font-size:.8em;padding:4px 10px"><?= e(t('module.production_queue.add_entry')) ?></a>
+    <?php $ipmPlanReference = (int)($r['organization_id'] ?? 0) > 0
+        && (int)($r['mold_revision_id'] ?? 0) > 0
+        && strtolower((string)($r['status'] ?? '')) === 'inprogress'; ?>
+    <a class="btn" href="/apps/manufacturing/production-entries/add?product_id=<?= (int)$r['product_id'] ?>&machine_id=<?= (int)$r['machine_id'] ?><?= $ipmPlanReference ? '&production_plan_id=' . (int)$r['id'] . '&organization_id=' . (int)$r['organization_id'] : '' ?>" style="font-size:.8em;padding:4px 10px"><?= e(t('module.production_queue.add_entry')) ?></a>
     <a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$r['id'] ?>" style="font-size:.8em;padding:4px 10px"><?= e(t('module.production_queue.edit_plan')) ?></a>
     <a class="btn" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$r['machine_id'] ?>&production_date=<?= urlencode($r['plan_date']) ?>" style="font-size:.8em;padding:4px 10px"><?= e(t('module.production_queue.entries')) ?></a>
   </div>

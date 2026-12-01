@@ -12,8 +12,12 @@ use App\Core\View;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionEntries\ProductionEntryService;
+use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
+use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
+require_once __DIR__ . '/../Services/ProductionEntryPlanReferenceService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class ProductionEntriesController
 {
@@ -77,6 +81,11 @@ final class ProductionEntriesController
         if ((int)($old['machine_id'] ?? 0) <= 0 && (int)($_GET['machine_id'] ?? 0) > 0) {
             $old['machine_id'] = (int)$_GET['machine_id'];
         }
+        foreach (['production_plan_id', 'organization_id'] as $referenceField) {
+            if ((int)($old[$referenceField] ?? 0) <= 0 && (int)($_GET[$referenceField] ?? 0) > 0) {
+                $old[$referenceField] = (int)$_GET[$referenceField];
+            }
+        }
         if (($old['production_date'] ?? '') === '') {
             $old['production_date'] = trim((string)($_GET['production_date'] ?? '')) ?: date('Y-m-d');
         }
@@ -87,6 +96,14 @@ final class ProductionEntriesController
             $old['redirect'] = $redirect;
         }
 
+        $planReference = self::resolvePlanReference(
+            (int)($old['production_plan_id'] ?? $_GET['production_plan_id'] ?? 0),
+            (int)($old['organization_id'] ?? $_GET['organization_id'] ?? 0),
+            (int)($old['product_id'] ?? $_GET['product_id'] ?? 0)
+        );
+        if ((int)($old['product_id'] ?? 0) <= 0 && is_array($planReference['plan'])) {
+            $old['product_id'] = (int)($planReference['plan']['product_id'] ?? 0);
+        }
         $scopeOptions = self::operatorScope($old);
         if ((int)($old['machine_id'] ?? 0) <= 0 && count($scopeOptions['machines']) === 1) {
             $old['machine_id'] = (int)($scopeOptions['machines'][0]['id'] ?? 0);
@@ -99,6 +116,9 @@ final class ProductionEntriesController
             'error' => self::pullFlash('err'),
             'quick_update' => $quickUpdate,
             'redirect' => $redirect,
+            'production_plan' => $planReference['plan'],
+            'plan_reference' => $planReference['reference'],
+            'plan_reference_error' => $planReference['error'],
         ]);
         unset($_SESSION['production_entries_old']);
     }
@@ -106,7 +126,13 @@ final class ProductionEntriesController
     public static function create(array $input): void
     {
         AuditLogService::ensureSchema();
-        $data = self::sanitize($input);
+        try {
+            $data = self::sanitize($input);
+        } catch (\Throwable $e) {
+            self::flash('err', 'Create failed: ' . $e->getMessage());
+            header('Location: /production-entries/add');
+            exit;
+        }
         $_SESSION['production_entries_old'] = $data;
         $redirect = self::safeRedirect((string)($data['redirect'] ?? ''));
 
@@ -116,7 +142,25 @@ final class ProductionEntriesController
             exit;
         }
 
-        $goodQty = max(0, $data['produced_qty'] - $data['rejected_qty']);
+        $planReference = [];
+        try {
+            if ($data['production_plan_id'] > 0) {
+                $quantities = ProductionEntryPlanReferenceService::validateQuantities(
+                    $input['produced_qty'] ?? null,
+                    $input['rejected_qty'] ?? '0'
+                );
+                $data = array_merge($data, $quantities);
+                ProductionEntryPlanReferenceService::validateExecutionDetails($input);
+                $planReference = self::requirePlanReference($data);
+            } else {
+                $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
+            }
+        } catch (\Throwable $e) {
+            self::flash('err', 'Create failed: ' . $e->getMessage());
+            header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
+            exit;
+        }
+        $goodQty = $data['good_qty'];
 
         try {
             $context = EntityContext::fromUser(Auth::user());
@@ -130,7 +174,17 @@ final class ProductionEntriesController
                 'good_qty' => $goodQty,
                 'status' => $data['status'],
                 'notes' => $data['notes'],
+                'start_at' => $data['start_at'],
+                'finish_at' => $data['finish_at'],
+                'duration_minutes' => $data['duration_minutes'],
+                'setup_minutes' => $data['setup_minutes'],
+                'changeover_minutes' => $data['changeover_minutes'],
+                'downtime_minutes' => $data['downtime_minutes'],
+                'recorded_cycles' => $data['recorded_cycles'],
+                'rejection_reason' => $data['rejection_reason'],
+                'exception_notes' => $data['exception_notes'],
             ];
+            $insertData = array_merge($insertData, $planReference);
             $entryId = ProductionEntryService::create($insertData, $context);
 
             $db = DB::conn();
@@ -223,15 +277,19 @@ final class ProductionEntriesController
     {
         AuditLogService::ensureSchema();
         $id = (int)($input['id'] ?? 0);
-        $data = self::sanitize($input);
+        try {
+            $data = self::sanitize($input);
+        } catch (\Throwable $e) {
+            self::flash('err', 'Update failed: ' . $e->getMessage());
+            header('Location: /production-entries');
+            exit;
+        }
 
         if ($id <= 0 || $data['production_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['produced_qty'] < 0 || $data['rejected_qty'] < 0) {
             self::flash('err', 'Invalid payload.');
             header('Location: /production-entries');
             exit;
         }
-
-        $goodQty = max(0, $data['produced_qty'] - $data['rejected_qty']);
 
         $existing = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1', [$id]);
         if (!$existing) {
@@ -243,6 +301,42 @@ final class ProductionEntriesController
         $oldProductId = (int)($existing['product_id'] ?? 0);
 
         try {
+            $submittedReference = [];
+            foreach ([
+                'production_plan_id',
+                'organization_id',
+                'planned_machine_id',
+                'planned_qty_snapshot',
+                'execution_reference_state',
+                'ipm_mold_id',
+                'ipm_mold_revision_id',
+                'ipm_mold_revision_no',
+                'ipm_contract_version',
+                'ipm_engineering_snapshot',
+                'ipm_assumptions_snapshot',
+                'ipm_calculation_snapshot',
+            ] as $referenceField) {
+                if (array_key_exists($referenceField, $input)) {
+                    $submittedReference[$referenceField] = $input[$referenceField];
+                }
+            }
+            ProductionEntryPlanReferenceService::assertReferenceImmutable($submittedReference, $existing);
+            if ((int)($existing['production_plan_id'] ?? 0) > 0) {
+                if ((int)$data['product_id'] !== (int)($existing['product_id'] ?? 0)) {
+                    throw new \RuntimeException('The Product on an IPM-linked production entry is immutable.');
+                }
+                $quantities = ProductionEntryPlanReferenceService::validateQuantities(
+                    $input['produced_qty'] ?? null,
+                    $input['rejected_qty'] ?? '0'
+                );
+                $data = array_merge($data, $quantities);
+            } else {
+                $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
+            }
+            if ((int)($existing['production_plan_id'] ?? 0) > 0) {
+                ProductionEntryPlanReferenceService::validateExecutionDetails($input);
+            }
+            $goodQty = $data['good_qty'];
             $context = EntityContext::fromUser(Auth::user());
             $updateData = [
                 'production_date' => $data['production_date'],
@@ -254,6 +348,15 @@ final class ProductionEntriesController
                 'good_qty' => $goodQty,
                 'status' => $data['status'],
                 'notes' => $data['notes'],
+                'start_at' => $data['start_at'],
+                'finish_at' => $data['finish_at'],
+                'duration_minutes' => $data['duration_minutes'],
+                'setup_minutes' => $data['setup_minutes'],
+                'changeover_minutes' => $data['changeover_minutes'],
+                'downtime_minutes' => $data['downtime_minutes'],
+                'recorded_cycles' => $data['recorded_cycles'],
+                'rejection_reason' => $data['rejection_reason'],
+                'exception_notes' => $data['exception_notes'],
             ];
             ProductionEntryService::update($id, $updateData, $context, $existing);
 
@@ -314,7 +417,6 @@ final class ProductionEntriesController
         }
 
         $productId = (int)($existing['product_id'] ?? 0);
-
         try {
             $context = EntityContext::fromUser(Auth::user());
 
@@ -442,6 +544,8 @@ final class ProductionEntriesController
 
     private static function sanitize(array $input): array
     {
+        $productionPlanId = ProductionEntryPlanReferenceService::optionalPositiveId($input['production_plan_id'] ?? null);
+        $organizationId = ProductionEntryPlanReferenceService::optionalPositiveId($input['organization_id'] ?? null);
         return [
             'production_date' => trim((string)($input['production_date'] ?? '')),
             'shift' => trim((string)($input['shift'] ?? 'Day')),
@@ -449,10 +553,76 @@ final class ProductionEntriesController
             'product_id' => (int)($input['product_id'] ?? 0),
             'produced_qty' => (float)($input['produced_qty'] ?? 0),
             'rejected_qty' => (float)($input['rejected_qty'] ?? 0),
+            'production_plan_id' => $productionPlanId,
+            'organization_id' => $organizationId,
+            'start_at' => self::nullableString($input['start_at'] ?? null),
+            'finish_at' => self::nullableString($input['finish_at'] ?? null),
+            'duration_minutes' => self::nullableString($input['duration_minutes'] ?? null),
+            'setup_minutes' => self::nullableString($input['setup_minutes'] ?? null),
+            'changeover_minutes' => self::nullableString($input['changeover_minutes'] ?? null),
+            'downtime_minutes' => self::nullableString($input['downtime_minutes'] ?? null),
+            'recorded_cycles' => self::nullableString($input['recorded_cycles'] ?? null),
+            'rejection_reason' => self::nullableString($input['rejection_reason'] ?? null),
+            'exception_notes' => self::nullableString($input['exception_notes'] ?? null),
             'status' => trim((string)($input['status'] ?? 'Draft')),
             'notes' => trim((string)($input['notes'] ?? '')),
             'redirect' => self::safeRedirect((string)($input['redirect'] ?? '')),
         ];
+    }
+
+    private static function nullableString(mixed $value): ?string
+    {
+        $value = trim((string)$value);
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * @return array{plan:?array<string,mixed>,reference:array<string,mixed>,error:string}
+     */
+    private static function resolvePlanReference(int $planId, int $organizationId, int $productId): array
+    {
+        if ($planId <= 0) {
+            return ['plan' => null, 'reference' => [], 'error' => ''];
+        }
+        if ($organizationId <= 0) {
+            return ['plan' => null, 'reference' => [], 'error' => 'An explicit organization selection is required for an IPM plan reference.'];
+        }
+        $scope = ProductOrganizationScope::resolve($organizationId);
+        $context = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+            return ['plan' => null, 'reference' => [], 'error' => 'The selected organization is not authorized for this IPM plan.'];
+        }
+        $plan = DB::fetchOne(
+            'SELECT * FROM production_plans WHERE id=? AND organization_id=? LIMIT 1',
+            [$planId, $context->organizationId()]
+        );
+        if (!is_array($plan)) {
+            return ['plan' => null, 'reference' => [], 'error' => 'Selected production plan was not found in the authorized organization.'];
+        }
+        try {
+            $effectiveProductId = $productId > 0 ? $productId : (int)($plan['product_id'] ?? 0);
+            return [
+                'plan' => $plan,
+                'reference' => ProductionEntryPlanReferenceService::buildReference($plan, $context, $effectiveProductId),
+                'error' => '',
+            ];
+        } catch (\Throwable $e) {
+            return ['plan' => $plan, 'reference' => [], 'error' => $e->getMessage()];
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private static function requirePlanReference(array $data): array
+    {
+        $resolved = self::resolvePlanReference(
+            (int)$data['production_plan_id'],
+            (int)$data['organization_id'],
+            (int)$data['product_id']
+        );
+        if ($resolved['reference'] === []) {
+            throw new \RuntimeException((string)$resolved['error']);
+        }
+        return $resolved['reference'];
     }
 
     /**
@@ -625,8 +795,26 @@ final class ProductionEntriesController
             'produced_qty',
             'rejected_qty',
             'good_qty',
+            'production_plan_id',
+            'organization_id',
+            'planned_machine_id',
+            'planned_qty_snapshot',
+            'execution_reference_state',
+            'ipm_mold_id',
+            'ipm_mold_revision_id',
+            'ipm_mold_revision_no',
+            'ipm_contract_version',
             'status',
             'notes',
+            'start_at',
+            'finish_at',
+            'duration_minutes',
+            'setup_minutes',
+            'changeover_minutes',
+            'downtime_minutes',
+            'recorded_cycles',
+            'rejection_reason',
+            'exception_notes',
         ];
     }
 }

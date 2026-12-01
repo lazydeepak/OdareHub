@@ -43,6 +43,37 @@ remains blocked by missing owner-controlled `OH_IPM_*` evidence.**
 Evidence:
 `docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
 
+## 2026-12-01 — IPM-037 ProductionEntries planning-reference integration
+
+**Status: IMPLEMENTED — bounded database-free slice; independent second-pass
+review complete, disposable qualification remains blocked.**
+
+- [x] Preserved ProductionPlans as planning owner and ProductionEntries as
+  execution-record owner.
+- [x] Added nullable, forward-only ProductionEntries plan/reference and
+  recorded-execution fields without historical attribution.
+- [x] Preserved exact IPM-036 organization, Product, mold, revision, contract,
+  engineering, assumption, and calculation snapshots on linked entries.
+- [x] Reused existing entry CRUD/workflow/ledger/audit paths; no production
+  release, allocation, staffing, inventory, procurement, telemetry, or
+  approval lifecycle was added.
+- [x] Updated queue aggregation to avoid attributing legacy or other-plan
+  entries to an IPM plan, and linked eligible InProgress plans to the existing
+  entry form.
+- [x] Added strict database-free identity/quantity/execution/reporting probe:
+  **32/32**.
+- [x] Completed the second-pass review of legacy compatibility, hook-level
+  immutability, queue plan attribution, route confinement, and localization.
+
+The relationship is explicitly `planning_reference`; ProductionPlans'
+generic approval remains insufficient to claim production-order release.
+Recorded duration, machine output, and reject/exception details are actual
+entry values only. Staff binding, actual material consumption, operational
+readiness, and release semantics remain unresolved.
+
+Evidence:
+`docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`.
+
 ## 2026-12-01 — IPM-035A ProductionPlans Integration Readiness
 
 **Status: REVIEW COMPLETE — IPM-035 theoretical calculations are accepted as

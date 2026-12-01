@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace Plugins\ProductionEntries;
 
 use App\Core\EntityContext;
+use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
+
+require_once __DIR__ . '/Services/ProductionEntryPlanReferenceService.php';
 
 class ProductionEntryHooks
 {
@@ -59,6 +62,14 @@ class ProductionEntryHooks
 
     public static function beforeUpdate(array &$data, ?array $original, EntityContext $context): void
     {
+        if (is_array($original)) {
+            ProductionEntryPlanReferenceService::assertReferenceImmutable($data, $original);
+            if ((int)($original['production_plan_id'] ?? 0) > 0
+                && array_key_exists('product_id', $data)
+                && (int)$data['product_id'] !== (int)($original['product_id'] ?? 0)) {
+                throw new \RuntimeException('The Product on an IPM-linked production entry is immutable.');
+            }
+        }
         if (isset($data['produced_qty']) && isset($data['rejected_qty'])) {
             $data['good_qty'] = max(0, (float)$data['produced_qty'] - (float)$data['rejected_qty']);
         }

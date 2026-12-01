@@ -1,5 +1,30 @@
 # AGENTS.md
 
+## Session Summary (2026-12-01) — IPM-037 ProductionEntries Planning-Reference Integration
+
+Implemented the bounded IPM-037 integration on the `ipm` branch. ProductionPlans
+remains the planning owner and ProductionEntries remains the execution-record
+owner. Added nullable plan/reference, immutable IPM-036 snapshot, and
+recorded-execution fields through a forward migration without historical
+attribution. Existing CRUD, workflow, ledger, audit, and compatibility routes
+remain authoritative.
+
+IPM-linked entries require authorized organization context, exact Product and
+plan identity, complete IPM-036 snapshots, and `InProgress` plan status.
+References are immutable after creation, while legacy entries retain their
+existing coercion and lifecycle behavior. The existing ProductionPlans queue
+now aggregates linked actuals by exact plan and links eligible plans to the
+existing entry form. Reporting remains pure and planning-only; staff,
+inventory/material, operational readiness, and production-release semantics
+remain unresolved.
+
+Database-free validation: IPM-037 **32/32**, IPM-034 **44/44**, IPM-035
+**111/111**, IPM-036 **25/25**, IPM-036A **39/39**. Architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, and diff hygiene
+passed. No database, SQL, deployment, activation, Core change, or IPM-038 work
+occurred. Qualification remains blocked without owner-controlled `OH_IPM_*`
+attestation; independent second-pass review remains pending.
+
 ## Session Summary (2026-11-30) — IPM-034 Material and BOM Integration
 
 Completed the bounded IPM-034 revision material/BOM implementation and final

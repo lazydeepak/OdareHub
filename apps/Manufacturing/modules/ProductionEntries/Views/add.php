@@ -10,6 +10,9 @@ $redirect = (string)($redirect ?? '');
 $old = is_array($old ?? null) ? $old : [];
 $machines = is_array($machines ?? null) ? $machines : [];
 $products = is_array($products ?? null) ? $products : [];
+$productionPlan = is_array($production_plan ?? null) ? $production_plan : null;
+$planReference = is_array($plan_reference ?? null) ? $plan_reference : [];
+$planReferenceError = (string)($plan_reference_error ?? '');
 $selectedMachineId = (int)($old['machine_id'] ?? 0);
 ?>
 
@@ -46,11 +49,29 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
 <?php if (!empty($error ?? '')): ?>
   <div class="card notice-err"><?= e((string)$error) ?></div>
 <?php endif; ?>
+<?php if ($planReferenceError !== ''): ?>
+  <div class="card notice-err"><?= e($planReferenceError) ?></div>
+<?php elseif ($productionPlan !== null): ?>
+  <div class="card">
+    <h3><?= e(t('production_entries.ipm_reference_title')) ?></h3>
+    <div class="muted"><?= e(t('production_entries.ipm_reference_planning_only')) ?></div>
+    <div class="control-row">
+      <div class="ui-block"><strong><?= e(t('production_entries.plan_id_label')) ?></strong> #<?= (int)($productionPlan['id'] ?? 0) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.plan_status_label')) ?></strong> <?= e((string)($productionPlan['status'] ?? '')) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.planned_qty_label')) ?></strong> <?= e((string)($productionPlan['planned_qty'] ?? '')) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.revision_label')) ?></strong> #<?= (int)($productionPlan['mold_revision_id'] ?? 0) ?></div>
+    </div>
+  </div>
+<?php endif; ?>
 
 <?php if ($quickUpdate): ?>
 <div class="card">
   <form method="post" action="/production-entries/add" class="control-row">
-    <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+     <?php if ((int)($old['production_plan_id'] ?? 0) > 0): ?>
+       <input type="hidden" name="production_plan_id" value="<?= (int)($old['production_plan_id'] ?? 0) ?>">
+       <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+     <?php endif; ?>
     <?php if ($redirect !== ''): ?>
       <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
     <?php endif; ?>
@@ -110,7 +131,11 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
 <?php else: ?>
 <div class="card">
   <form method="post" action="/production-entries/add" class="row">
-    <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+     <?php if ((int)($old['production_plan_id'] ?? 0) > 0): ?>
+       <input type="hidden" name="production_plan_id" value="<?= (int)($old['production_plan_id'] ?? 0) ?>">
+       <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+     <?php endif; ?>
     <?php if ($redirect !== ''): ?>
       <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
     <?php endif; ?>
@@ -119,7 +144,16 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
     <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('machine')) ?> *</label><select class="u-style-81a7ab4e7d" name="machine_id" required><option value=""><?= e(t('select_machine')) ?></option><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ((int)($old['machine_id'] ?? 0) === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>
     <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('part')) ?> *</label><select class="u-style-81a7ab4e7d" name="product_id" required><option value=""><?= e(t('select_part')) ?></option><?php foreach ($products as $p): ?><option value="<?= (int)$p['id'] ?>" <?= ((int)($old['product_id'] ?? 0) === (int)$p['id']) ? 'selected' : '' ?>><?= e((string)$p['parts_name']) ?> (<?= e((string)$p['parts_number']) ?>)</option><?php endforeach; ?></select></div>
     <div class="u-style-aae0403196"><label class="muted u-style-98847c28df">Produced Qty *</label><input class="input" type="number" step="0.01" name="produced_qty" required value="<?= e((string)($old['produced_qty'] ?? '')) ?>"></div>
-    <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"> <?= e($tt('production_entries.rejected_qty_label')) ?> </label><input class="input" type="number" step="0.01" name="rejected_qty" required value="<?= e((string)($old['rejected_qty'] ?? '0')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"> <?= e($tt('production_entries.rejected_qty_label')) ?> </label><input class="input" type="number" step="0.01" name="rejected_qty" required value="<?= e((string)($old['rejected_qty'] ?? '0')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"><?= e(t('production_entries.start_at_label')) ?></label><input class="input" type="datetime-local" name="start_at" value="<?= e((string)($old['start_at'] ?? '')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"><?= e(t('production_entries.finish_at_label')) ?></label><input class="input" type="datetime-local" name="finish_at" value="<?= e((string)($old['finish_at'] ?? '')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"><?= e(t('production_entries.duration_minutes_label')) ?></label><input class="input" type="number" min="0" step="0.01" name="duration_minutes" value="<?= e((string)($old['duration_minutes'] ?? '')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"><?= e(t('production_entries.setup_minutes_label')) ?></label><input class="input" type="number" min="0" step="0.01" name="setup_minutes" value="<?= e((string)($old['setup_minutes'] ?? '')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"><?= e(t('production_entries.changeover_minutes_label')) ?></label><input class="input" type="number" min="0" step="0.01" name="changeover_minutes" value="<?= e((string)($old['changeover_minutes'] ?? '')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.downtime_minutes_label')) ?></label><input class="input" type="number" min="0" step="0.01" name="downtime_minutes" value="<?= e((string)($old['downtime_minutes'] ?? '')) ?>"></div>
+     <div class="u-style-aae0403196"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.recorded_cycles_label')) ?></label><input class="input" type="number" min="0" step="0.01" name="recorded_cycles" value="<?= e((string)($old['recorded_cycles'] ?? '')) ?>"></div>
+     <div class="u-style-4ca11fcb42"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.rejection_reason_label')) ?></label><input class="input" name="rejection_reason" value="<?= e((string)($old['rejection_reason'] ?? '')) ?>"></div>
+     <div class="u-style-4ca11fcb42"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.exception_notes_label')) ?></label><input class="input" name="exception_notes" value="<?= e((string)($old['exception_notes'] ?? '')) ?>"></div>
     <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"> <?= e($tt('common.status_label')) ?> </label><input class="input" name="status" value="<?= e((string)($old['status'] ?? 'Draft')) ?>"></div>
     <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($old['notes'] ?? '')) ?></textarea></div>
     <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_entry')) ?></button><a class="btn" href="/production-entries"><?= e(t('cancel')) ?></a></div>
