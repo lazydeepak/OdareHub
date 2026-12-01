@@ -64,6 +64,7 @@ return [
     'production_entries.monitoring_planned' => 'Planned quantity',
     'production_entries.monitoring_posted_good' => 'Posted good quantity',
     'production_entries.monitoring_incomplete' => 'Incomplete Posted records',
+    'production_entries.monitoring_incomplete_value' => 'Incomplete',
     'production_entries.monitoring_posted_only' => 'Official achievement uses Posted records only.',
     'production_entries.monitoring_legacy_excluded' => 'NULL-owned legacy rows are excluded from this organization-scoped view.',
     'production_entries.monitoring_organization_required' => 'Select an authorized organization to view IPM production monitoring.',

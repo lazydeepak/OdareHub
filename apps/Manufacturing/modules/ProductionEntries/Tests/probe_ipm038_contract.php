@@ -81,6 +81,11 @@ $incompletePosted = ProductionEntryPlanReportingService::summarizePosted(['id' =
     ['production_plan_id' => 9001, 'status' => 'Posted', 'produced_qty' => '10.00', 'good_qty' => null, 'rejected_qty' => '0.00'],
 ]);
 $assert($incompletePosted['state'] === 'incomplete_posted_quantities' && $incompletePosted['good_qty'] === null, 'incomplete Posted achievement is not converted to zero');
+$combinedPosted = ProductionEntryPlanReportingService::summarizePosted(['id' => 9001], [
+    ['production_plan_id' => 9001, 'status' => 'Posted', 'produced_qty' => '1.10', 'good_qty' => '1.00', 'rejected_qty' => '0.10'],
+    ['production_plan_id' => 9001, 'status' => 'Posted', 'produced_qty' => '2.30', 'good_qty' => '2.20', 'rejected_qty' => '0.10'],
+]);
+$assert($combinedPosted['good_qty'] === '3.20' && $combinedPosted['rejected_qty'] === '0.20', 'posted aggregation uses exact decimal cents');
 
 $identitySource = (string)file_get_contents(dirname(__DIR__) . '/Services/ProductionEntrySubmissionIdentityService.php');
 $monitoringSource = (string)file_get_contents(dirname(__DIR__) . '/Services/ProductionEntryMonitoringService.php');
@@ -94,6 +99,8 @@ $assert(str_contains($identitySource, 'organization_id=? AND submission_identity
 $assert(str_contains($monitoringSource, 'pe.organization_id = ?'), 'monitoring query applies organization predicate');
 $assert(str_contains($monitoringSource, "pe.production_plan_id IS NOT NULL"), 'monitoring excludes unlinked legacy entries');
 $assert(str_contains($monitoringSource, "status='Posted'"), 'official achievement filters Posted records');
+$assert(substr_count($monitoringSource, 'THEN NULL') >= 4, 'monitoring preserves incomplete Posted quantities as unavailable');
+$assert(str_contains($monitoringSource, 'nullableDecimalText'), 'monitoring keeps database decimals as bounded text');
 $assert(str_contains($monitoringSource, 'legacy_scope_unavailable'), 'monitoring discloses unavailable legacy scope');
 $assert(str_contains($controllerSource, 'ProductionEntrySubmissionIdentityService::resolveReplay'), 'create path handles replay');
 $assert(str_contains($controllerSource, 'isDuplicateSubmissionError'), 'create path handles unique-key concurrency race');
@@ -108,6 +115,9 @@ $assert(str_contains($reportSource, 'monitoring_organization_required'), 'report
 $assert(str_contains($reportSource, 'targets_title'), 'report renders organization-scoped targets');
 $queueSource = (string)file_get_contents($root . '/apps/Manufacturing/Services/QueueBoardService.php');
 $assert(str_contains($queueSource, "production_plan_id IS NULL OR status = 'Posted'"), 'IPM queue achievement excludes non-Posted linked entries');
+$assert(str_contains($queueSource, 'incomplete_entry_count'), 'IPM queue carries incomplete Posted disclosure');
+$assert(str_contains($queueSource, 'THEN NULL ELSE COALESCE(pe_agg.good_qty'), 'IPM queue does not coerce incomplete good quantity to zero');
+$assert(str_contains($reportSource, 'monitoring_incomplete_value'), 'report renders an explicit incomplete quantity state');
 $assert(str_contains($queueSource, 'pp.mold_revision_id IS NULL'), 'queue excludes IPM plans without organization context');
 
 echo "IPM-038 ProductionEntries contract: {$passed} passed, {$failed} failed\n";

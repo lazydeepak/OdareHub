@@ -62,7 +62,7 @@ final class ProductionEntryMonitoringService
     }
 
     /**
-     * @return array{organization_id:int,plan_count:int,planned_qty:float,posted_good_qty:float,posted_rejected_qty:float,posted_entry_count:int,incomplete_entry_count:int,legacy_scope_state:string}
+     * @return array{organization_id:int,plan_count:int,planned_qty:string,posted_good_qty:?string,posted_rejected_qty:?string,posted_entry_count:int,incomplete_entry_count:int,legacy_scope_state:string}
      */
     public static function summary(OrganizationMembershipContext $context, ?string $fromDate = null): array
     {
@@ -75,8 +75,14 @@ final class ProductionEntryMonitoringService
         ) ?: [];
         $entryRow = DB::fetchOne(
             "SELECT
-                COALESCE(SUM(CASE WHEN status='Posted' AND good_qty IS NOT NULL THEN good_qty ELSE 0 END), 0) AS posted_good_qty,
-                COALESCE(SUM(CASE WHEN status='Posted' AND rejected_qty IS NOT NULL THEN rejected_qty ELSE 0 END), 0) AS posted_rejected_qty,
+                CASE WHEN SUM(CASE WHEN status='Posted' AND (produced_qty IS NULL OR good_qty IS NULL OR rejected_qty IS NULL) THEN 1 ELSE 0 END) > 0
+                     THEN NULL
+                     ELSE COALESCE(SUM(CASE WHEN status='Posted' THEN good_qty ELSE 0 END), 0)
+                END AS posted_good_qty,
+                CASE WHEN SUM(CASE WHEN status='Posted' AND (produced_qty IS NULL OR good_qty IS NULL OR rejected_qty IS NULL) THEN 1 ELSE 0 END) > 0
+                     THEN NULL
+                     ELSE COALESCE(SUM(CASE WHEN status='Posted' THEN rejected_qty ELSE 0 END), 0)
+                END AS posted_rejected_qty,
                 COALESCE(SUM(CASE WHEN status='Posted' THEN 1 ELSE 0 END), 0) AS posted_entry_count,
                 COALESCE(SUM(CASE WHEN status='Posted' AND (produced_qty IS NULL OR good_qty IS NULL OR rejected_qty IS NULL) THEN 1 ELSE 0 END), 0) AS incomplete_entry_count
              FROM production_entries
@@ -87,9 +93,9 @@ final class ProductionEntryMonitoringService
         return [
             'organization_id' => $context->organizationId(),
             'plan_count' => (int)($planRow['plan_count'] ?? 0),
-            'planned_qty' => round((float)($planRow['planned_qty'] ?? 0), 2),
-            'posted_good_qty' => round((float)($entryRow['posted_good_qty'] ?? 0), 2),
-            'posted_rejected_qty' => round((float)($entryRow['posted_rejected_qty'] ?? 0), 2),
+            'planned_qty' => self::decimalText($planRow['planned_qty'] ?? '0'),
+            'posted_good_qty' => self::nullableDecimalText($entryRow['posted_good_qty'] ?? null),
+            'posted_rejected_qty' => self::nullableDecimalText($entryRow['posted_rejected_qty'] ?? null),
             'posted_entry_count' => (int)($entryRow['posted_entry_count'] ?? 0),
             'incomplete_entry_count' => (int)($entryRow['incomplete_entry_count'] ?? 0),
             'legacy_scope_state' => 'legacy_scope_unavailable',
@@ -106,8 +112,14 @@ final class ProductionEntryMonitoringService
                 pp.id AS production_plan_id, pp.plan_date, pp.planned_qty, pp.status,
                 pp.machine_id, pp.product_id, pp.organization_id,
                 p.parts_name, p.parts_number,
-                COALESCE(SUM(CASE WHEN pe.status='Posted' THEN pe.good_qty ELSE 0 END),0) AS posted_good_qty,
-                COALESCE(SUM(CASE WHEN pe.status='Posted' THEN pe.rejected_qty ELSE 0 END),0) AS posted_rejected_qty,
+                 CASE WHEN SUM(CASE WHEN pe.status='Posted' AND (pe.produced_qty IS NULL OR pe.good_qty IS NULL OR pe.rejected_qty IS NULL) THEN 1 ELSE 0 END) > 0
+                      THEN NULL
+                      ELSE COALESCE(SUM(CASE WHEN pe.status='Posted' THEN pe.good_qty ELSE 0 END),0)
+                 END AS posted_good_qty,
+                 CASE WHEN SUM(CASE WHEN pe.status='Posted' AND (pe.produced_qty IS NULL OR pe.good_qty IS NULL OR pe.rejected_qty IS NULL) THEN 1 ELSE 0 END) > 0
+                      THEN NULL
+                      ELSE COALESCE(SUM(CASE WHEN pe.status='Posted' THEN pe.rejected_qty ELSE 0 END),0)
+                 END AS posted_rejected_qty,
                 COALESCE(SUM(CASE WHEN pe.status='Posted' THEN 1 ELSE 0 END),0) AS posted_entry_count,
                 COALESCE(SUM(CASE WHEN pe.status='Posted' AND (pe.produced_qty IS NULL OR pe.good_qty IS NULL OR pe.rejected_qty IS NULL) THEN 1 ELSE 0 END),0) AS incomplete_entry_count
              FROM production_plans pp
@@ -118,7 +130,25 @@ final class ProductionEntryMonitoringService
                AND pp.plan_date BETWEEN ? AND ?
              GROUP BY pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.machine_id, pp.product_id, pp.organization_id, p.parts_name, p.parts_number
              ORDER BY pp.plan_date ASC, pp.id ASC",
-            [$context->organizationId(), $fromDate, $toDate]
+             [$context->organizationId(), $fromDate, $toDate]
         ) ?: [];
+    }
+
+    private static function decimalText(mixed $value): string
+    {
+        return self::nullableDecimalText($value) ?? '0.00';
+    }
+
+    private static function nullableDecimalText(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $text = trim((string)$value);
+        if (preg_match('/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $text) !== 1) {
+            return null;
+        }
+        [$whole, $fraction] = array_pad(explode('.', $text, 2), 2, '0');
+        return $whole . '.' . str_pad($fraction, 2, '0');
     }
 }

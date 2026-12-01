@@ -26,6 +26,7 @@ return [
     'production_entries.monitoring_planned' => 'योजना मात्रा',
     'production_entries.monitoring_posted_good' => 'पोस्ट गरिएको राम्रो मात्रा',
     'production_entries.monitoring_incomplete' => 'अपूर्ण पोस्ट गरिएका अभिलेख',
+    'production_entries.monitoring_incomplete_value' => 'अपूर्ण',
     'production_entries.monitoring_posted_only' => 'आधिकारिक उपलब्धिले पोस्ट गरिएका अभिलेख मात्र प्रयोग गर्छ।',
     'production_entries.monitoring_legacy_excluded' => 'NULL स्वामित्व भएका पुराना अभिलेख संस्था-सीमित दृश्यबाट हटाइन्छन्।',
     'production_entries.monitoring_organization_required' => 'IPM उत्पादन अनुगमन हेर्न अधिकृत संस्था चयन गर्नुहोस्।',

@@ -45,6 +45,17 @@ space/storage, maintenance, and telemetry are deferred candidates requiring
 owner and boundary decisions; no new app, module, schema, or parallel master
 data is approved by IPM-028.
 
+### IPM next milestone after IPM-038A
+
+The next eligible bounded milestone is a **Quality Control traceability
+read-model assessment**, not IPM-039 implementation. Reuse and audit the
+existing QC inspection, rejection classification, defect recording,
+traceability, and corrective-action capabilities first. Any future slice must
+remain read-only or explicitly owner-authorized, preserve ProductionEntries as
+execution-record owner, and define organization identity, Posted/correction
+semantics, and audit linkage before adding metrics. No QC schema, route,
+workflow, or corrective-action implementation is approved by this record.
+
 ## Documentation Backlog
 
 - Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.

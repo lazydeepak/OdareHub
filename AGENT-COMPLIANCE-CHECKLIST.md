@@ -9857,3 +9857,26 @@ operation occurred.
   Qualification remains blocked by missing owner-controlled `OH_IPM_*`
   attestation. Closeout:
   `docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.
+
+## Session Summary (2026-12-02) — IPM-038A Monitoring Integrity Review
+
+- **Architecture law:** ProductionPlans remains the planning owner and
+  ProductionEntries remains the execution-record owner; no release, correction
+  lifecycle, or IPM-039 behavior was added.
+- Corrected the second-pass defect where incomplete Posted quantities could be
+  coerced to zero by monitoring and Production Queue aggregates. SQL now
+  preserves unavailable quantities, the queue carries an incomplete count and
+  suppresses derived progress/totals, and index/report/queue states are
+  localized in EN/JA/NE.
+- Added exact-decimal and incomplete-projection assertions. Focused coverage:
+  IPM-038A **38/38**, IPM-037B **53/53**; IPM-034/035/036/036A regressions
+  remained green. PHP lint and `git diff --check` passed.
+- Prepared the governed disposable qualification matrix and retained the
+  blocker: no MySQL, SQL, authenticated HTTP/browser, deployment, activation,
+  Core, historical migration, branch, or worktree operation occurred.
+  Qualification remains blocked by missing owner-controlled `OH_IPM_*`
+  attestation.
+- Next eligible bounded milestone is a Quality Control traceability read-model
+  assessment only; IPM-039 implementation is not included.
+- **Record:**
+  `docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.

@@ -58,8 +58,8 @@
   <div class="muted"><?= e(t('production_entries.monitoring_scope')) ?> #<?= (int)($monitoring_organization_id ?? 0) ?></div>
   <div class="stat-row">
     <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_plans')) ?></div><div class="stat-box-value"><?= (int)$monitoring['plan_count'] ?></div></div>
-    <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_planned')) ?></div><div class="stat-box-value"><?= number_format((float)$monitoring['planned_qty'], 2) ?></div></div>
-    <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_posted_good')) ?></div><div class="stat-box-value"><?= number_format((float)$monitoring['posted_good_qty'], 2) ?></div></div>
+     <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_planned')) ?></div><div class="stat-box-value"><?= number_format((float)$monitoring['planned_qty'], 2) ?></div></div>
+     <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_posted_good')) ?></div><div class="stat-box-value"><?= $monitoring['posted_good_qty'] === null ? e(t('production_entries.monitoring_incomplete_value')) : number_format((float)$monitoring['posted_good_qty'], 2) ?></div></div>
     <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_incomplete')) ?></div><div class="stat-box-value"><?= (int)$monitoring['incomplete_entry_count'] ?></div></div>
   </div>
   <div class="muted"><?= e(t('production_entries.monitoring_posted_only')) ?> · <?= e(t('production_entries.monitoring_legacy_excluded')) ?></div>

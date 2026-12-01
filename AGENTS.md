@@ -7817,3 +7817,20 @@ HTTP, browser, deployment, activation, Core change, historical migration
 edit, branch, or worktree operation occurred. Qualification remains blocked
 by missing owner-controlled `OH_IPM_*` attestation. Closeout:
 `docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.
+
+## Session Summary (2026-12-02) — IPM-038A Monitoring Integrity Review
+
+Corrected the evidence-backed second-pass defect in incomplete Posted
+aggregation. Organization monitoring and the canonical Production Queue now
+preserve unavailable Posted quantities instead of exposing false zeroes;
+incomplete counts, suppressed progress/totals, and localized EN/JA/NE states
+are carried through the existing surfaces. Decimal database results remain
+bounded text at the monitoring boundary.
+
+IPM-038A focused coverage passed **38/38**; IPM-037B passed **53/53** and
+IPM-034/035/036/036A regressions remained green. No schema, Core, route,
+release, correction lifecycle, IPM-039, database, SQL, browser, deployment,
+activation, branch, or worktree operation occurred. Governed disposable
+qualification remains blocked by missing owner-controlled `OH_IPM_*`
+attestation. Closeout:
+`docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.

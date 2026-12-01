@@ -49,4 +49,7 @@ return [
     'select_machine' => 'Select Machine',
     'select_part' => 'Select Part',
     'update_production_plan' => 'Update Production Plan',
+    'module.production_queue.incomplete_value' => 'Incomplete',
+    'module.production_queue.incomplete_quantity' => 'Incomplete quantity',
+    'module.production_queue.status.incomplete' => 'Incomplete',
 ];

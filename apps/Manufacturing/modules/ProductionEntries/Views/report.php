@@ -30,7 +30,7 @@ $targets = is_array($targets ?? null) ? $targets : [];
   <div class="stat-row">
     <div class="stat-box"><div class="stat-box-label"><?= e($tt('production_entries.monitoring_plans')) ?></div><div class="stat-box-value"><?= (int)$monitoring['plan_count'] ?></div></div>
     <div class="stat-box"><div class="stat-box-label"><?= e($tt('production_entries.monitoring_planned')) ?></div><div class="stat-box-value"><?= number_format((float)$monitoring['planned_qty'], 2) ?></div></div>
-    <div class="stat-box"><div class="stat-box-label"><?= e($tt('production_entries.monitoring_posted_good')) ?></div><div class="stat-box-value"><?= number_format((float)$monitoring['posted_good_qty'], 2) ?></div></div>
+    <div class="stat-box"><div class="stat-box-label"><?= e($tt('production_entries.monitoring_posted_good')) ?></div><div class="stat-box-value"><?= $monitoring['posted_good_qty'] === null ? e($tt('production_entries.monitoring_incomplete_value')) : number_format((float)$monitoring['posted_good_qty'], 2) ?></div></div>
     <div class="stat-box"><div class="stat-box-label"><?= e($tt('production_entries.monitoring_incomplete')) ?></div><div class="stat-box-value"><?= (int)$monitoring['incomplete_entry_count'] ?></div></div>
   </div>
   <div class="muted"><?= e($tt('production_entries.monitoring_legacy_excluded')) ?></div>
@@ -50,8 +50,8 @@ $targets = is_array($targets ?? null) ? $targets : [];
           <td>#<?= (int)$row['production_plan_id'] ?></td>
           <td><?= e((string)$row['plan_date']) ?></td>
           <td><?= number_format((float)$row['planned_qty'], 2) ?></td>
-          <td><?= number_format((float)$row['posted_good_qty'], 2) ?></td>
-          <td><?= number_format((float)$row['posted_rejected_qty'], 2) ?></td>
+          <td><?= $row['posted_good_qty'] === null ? e($tt('production_entries.monitoring_incomplete_value')) : number_format((float)$row['posted_good_qty'], 2) ?></td>
+          <td><?= $row['posted_rejected_qty'] === null ? e($tt('production_entries.monitoring_incomplete_value')) : number_format((float)$row['posted_rejected_qty'], 2) ?></td>
           <td><?= (int)$row['incomplete_entry_count'] ?></td>
         </tr>
       <?php endforeach; ?>

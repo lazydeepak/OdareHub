@@ -52,10 +52,11 @@ final class QueueBoardService
                 m.id AS machine_id, m.machine_no, m.machine_name, m.section,
                 p.id AS product_id, p.parts_name, p.parts_number, p.model, p.cycle_time,
                 p.supply_mode, p.requires_ipm_qc, p.requires_assembly, p.dispatch_as_is, p.fulfillment_mode, p.activity_type,
-                COALESCE(pe_agg.produced_qty, 0)  AS produced_qty,
-                COALESCE(pe_agg.rejected_qty, 0)  AS rejected_qty,
-                COALESCE(pe_agg.good_qty, 0)      AS good_qty,
-                COALESCE(pe_agg.entry_count, 0)   AS entry_count
+                CASE WHEN COALESCE(pe_agg.incomplete_entry_count, 0) > 0 THEN NULL ELSE COALESCE(pe_agg.produced_qty, 0) END AS produced_qty,
+                CASE WHEN COALESCE(pe_agg.incomplete_entry_count, 0) > 0 THEN NULL ELSE COALESCE(pe_agg.rejected_qty, 0) END AS rejected_qty,
+                CASE WHEN COALESCE(pe_agg.incomplete_entry_count, 0) > 0 THEN NULL ELSE COALESCE(pe_agg.good_qty, 0) END AS good_qty,
+                 COALESCE(pe_agg.entry_count, 0)   AS entry_count,
+                 COALESCE(pe_agg.incomplete_entry_count, 0) AS incomplete_entry_count
             FROM production_plans pp
             JOIN machines  m ON m.id = pp.machine_id
             JOIN products  p ON p.id = pp.product_id
@@ -64,7 +65,10 @@ final class QueueBoardService
                         SUM(produced_qty) AS produced_qty,
                        SUM(rejected_qty) AS rejected_qty,
                        SUM(good_qty)     AS good_qty,
-                       COUNT(*)          AS entry_count
+                        COUNT(*)          AS entry_count,
+                        SUM(CASE WHEN (production_plan_id IS NOT NULL AND status = 'Posted' OR production_plan_id IS NULL)
+                                      AND (produced_qty IS NULL OR good_qty IS NULL OR rejected_qty IS NULL)
+                                 THEN 1 ELSE 0 END) AS incomplete_entry_count
                 FROM production_entries
                  WHERE production_date = ?
                    AND (production_plan_id IS NULL OR status = 'Posted')
@@ -98,13 +102,18 @@ final class QueueBoardService
         $totalApprovedDemand   = 0.0;
         $totalRemainingDemand  = 0.0;
         $blockedCount          = 0;
+        $incompleteQueueCount  = 0;
         $stageReadyForQC       = 0;
         $stageReadyForAssembly = 0;
         $stageReadyForPackaging = 0;
         $stageReadyForDispatch = 0;
         foreach ($rows as $r) {
             $totalPlanned  += (float)$r['planned_qty'];
-            $totalProduced += (float)$r['good_qty'];
+            if ((int)($r['incomplete_entry_count'] ?? 0) > 0) {
+                $incompleteQueueCount++;
+            } else {
+                $totalProduced += (float)$r['good_qty'];
+            }
 
             $d = $demandMap[(int)$r['product_id']] ?? null;
             if ($d) {
@@ -125,6 +134,9 @@ final class QueueBoardService
                     elseif ($rel === 'dispatch') { $stageReadyForDispatch++; }
                 }
             }
+        }
+        if ($incompleteQueueCount > 0) {
+            $totalProduced = null;
         }
 
         foreach ($rows as &$row) {
@@ -156,6 +168,7 @@ final class QueueBoardService
             'organization_denied' => $organizationDenied,
             'totalPlanned' => $totalPlanned,
             'totalProduced' => $totalProduced,
+            'incompleteQueueCount' => $incompleteQueueCount,
             'totalEffectiveDemand'  => $totalEffectiveDemand,
             'totalApprovedDemand'   => $totalApprovedDemand,
             'totalRemainingDemand'  => $totalRemainingDemand,

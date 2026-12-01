@@ -26,6 +26,7 @@ return [
     'production_entries.monitoring_planned' => '計画数量',
     'production_entries.monitoring_posted_good' => '確定良品数量',
     'production_entries.monitoring_incomplete' => '未完了の確定記録',
+    'production_entries.monitoring_incomplete_value' => '未完了',
     'production_entries.monitoring_posted_only' => '公式実績は確定済み記録のみを使用します。',
     'production_entries.monitoring_legacy_excluded' => '組織未所有の旧記録は組織別表示から除外されます。',
     'production_entries.monitoring_organization_required' => 'IPM生産モニタリングには認証済み組織を選択してください。',

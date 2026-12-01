@@ -54,6 +54,9 @@ subsystem.
 - [x] IPM-038 implemented bounded linked submission identity,
   organization-scoped monitoring, Posted-only achievement, incomplete-data
   disclosure, and existing queue/index/report/export extensions.
+- [x] IPM-038A corrected incomplete Posted quantities so monitoring and queue
+  projections expose unavailable values rather than false zeroes; focused
+  coverage is **38/38**.
 
 ## IPM-038 implementation evidence
 
@@ -61,6 +64,7 @@ subsystem.
 - [x] IPM-linked submission identity migration and replay/conflict handling.
 - [x] Posted-only achievement projection and incomplete-data disclosure.
 - [x] Database-free focused contract coverage (**32/32**).
+- [x] IPM-038A integrity review and defect correction coverage (**38/38**).
 - [ ] Governed disposable qualification after valid owner-controlled attestation.
 
 ## Evidence
@@ -74,3 +78,5 @@ subsystem.
   `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
 - IPM-038 closeout:
   `docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.
+- IPM-038A second-pass closeout:
+  `docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.

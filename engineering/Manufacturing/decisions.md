@@ -46,6 +46,22 @@ authority unresolved until explicitly approved. IPM-038 remains unimplemented.
 Evidence:
 `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
 
+### 2026-12-02 — IPM-038A production monitoring integrity review
+
+**Decision status: PARTIAL — one projection defect corrected; disposable,
+authenticated HTTP, browser, and concurrency qualification remain blocked.**
+
+The second pass found that `COALESCE(SUM(...), 0)` in organization monitoring
+and Production Queue projections converted a Posted record with a missing
+quantity into a false zero. The projections now return an explicit unavailable
+value whenever any included Posted record is incomplete, carry an incomplete
+count through the queue, and render localized incomplete states. Database
+DECIMAL sums remain text-bound at the monitoring boundary; no new arithmetic or
+ownership authority was added.
+
+Evidence: IPM-038A focused coverage **38/38**, IPM-037B **53/53**, and
+`docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.
+
 ### 2026-12-01 — IPM-035A ProductionPlans integration boundary
 
 **Decision status: REVIEW COMPLETE — superseded for implementation by the

@@ -109,7 +109,9 @@ achievement, incomplete-data disclosure, and existing queue/index/report/export
 extensions. Release, cancellation/deletion correction, material, machine,
 staff, scheduling, procurement, reservation, and cross-organization policy
 remain excluded. Disposable qualification remains blocked by missing
-owner-controlled `OH_IPM_*` evidence. See
+owner-controlled `OH_IPM_*` evidence. IPM-038A corrected incomplete Posted
+quantity projection so monitoring and queue surfaces no longer present missing
+quantities as zero. See
 `docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.
 
 OH-AUTO2 assignment history is reconciled in
