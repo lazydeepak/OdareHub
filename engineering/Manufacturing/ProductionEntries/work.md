@@ -2,16 +2,18 @@
 
 ## Current Focus
 
-IPM-037 bounded integration of opt-in IPM-036 ProductionPlans references into
-the existing ProductionEntries capability without introducing a production-order
-release lifecycle or a competing execution subsystem.
+IPM-038 bounded organization-scoped target monitoring and IPM-linked submission
+identity on the existing ProductionPlans/ProductionEntries surfaces, without
+introducing a production-order release lifecycle or competing execution
+subsystem.
 
 ## In Progress
 
 - [ ] Preserve the qualification blocker until valid owner-controlled
   `OH_IPM_*` evidence is available.
-- [ ] Keep IPM-038 implementation blocked pending the consolidated owner
-  decisions in `ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+- [ ] Keep all release, material/inventory, machine-performance, staff/operator,
+  scheduling, procurement, reservation, and cross-organization capabilities
+  excluded from this slice.
 
 ## Next
 
@@ -49,6 +51,17 @@ release lifecycle or a competing execution subsystem.
   coverage is now **53/53**.
 - [x] IPM-037B consolidated owner decisions and IPM-038 scope classification in
   `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+- [x] IPM-038 implemented bounded linked submission identity,
+  organization-scoped monitoring, Posted-only achievement, incomplete-data
+  disclosure, and existing queue/index/report/export extensions.
+
+## IPM-038 implementation evidence
+
+- [x] Organization-scoped monitoring service and route/query boundaries.
+- [x] IPM-linked submission identity migration and replay/conflict handling.
+- [x] Posted-only achievement projection and incomplete-data disclosure.
+- [x] Database-free focused contract coverage (**32/32**).
+- [ ] Governed disposable qualification after valid owner-controlled attestation.
 
 ## Evidence
 
@@ -59,3 +72,5 @@ release lifecycle or a competing execution subsystem.
   `docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
 - IPM-037B owner package:
   `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+- IPM-038 closeout:
+  `docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.

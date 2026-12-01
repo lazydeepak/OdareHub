@@ -6,6 +6,9 @@ namespace Apps\Manufacturing\Services;
 use App\Core\DB;
 use App\Core\View;
 use Apps\Manufacturing\Services\StageTransitionService;
+use Plugins\Products\Services\ProductOrganizationScope;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class QueueBoardService
 {
@@ -14,9 +17,28 @@ final class QueueBoardService
         $today = date('Y-m-d');
         $date = (string)($_GET['date'] ?? $today);
         $machineId = (int)($_GET['machine_id'] ?? 0);
+        $organizationId = (int)($_GET['organization_id'] ?? 0);
+        $organizationDenied = false;
 
         $cond = 'pp.plan_date = ?';
         $params = [$date];
+        if ($organizationId > 0) {
+            $scope = ProductOrganizationScope::resolve($organizationId);
+            $context = $scope['context'] ?? null;
+            if (($scope['allowed'] ?? false) !== true
+                || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                || $context->organizationId() !== $organizationId) {
+                $organizationDenied = true;
+                $cond .= ' AND 1=0';
+            } else {
+                $cond .= ' AND pp.organization_id = ?';
+                $params[] = $context->organizationId();
+            }
+        } else {
+            // Legacy planning rows remain available; organization-owned IPM
+            // plans require explicit authenticated organization context.
+            $cond .= ' AND pp.mold_revision_id IS NULL';
+        }
         if ($machineId > 0) {
             $cond .= ' AND pp.machine_id = ?';
             $params[] = $machineId;
@@ -44,7 +66,8 @@ final class QueueBoardService
                        SUM(good_qty)     AS good_qty,
                        COUNT(*)          AS entry_count
                 FROM production_entries
-                WHERE production_date = ?
+                 WHERE production_date = ?
+                   AND (production_plan_id IS NULL OR status = 'Posted')
                  GROUP BY production_plan_id, organization_id, machine_id, product_id, production_date
              ) pe_agg ON pe_agg.machine_id = pp.machine_id
                       AND pe_agg.product_id = pp.product_id
@@ -129,6 +152,8 @@ final class QueueBoardService
             'date' => $date,
             'today' => $today,
             'machine_id' => $machineId,
+            'organization_id' => $organizationId,
+            'organization_denied' => $organizationDenied,
             'totalPlanned' => $totalPlanned,
             'totalProduced' => $totalProduced,
             'totalEffectiveDemand'  => $totalEffectiveDemand,

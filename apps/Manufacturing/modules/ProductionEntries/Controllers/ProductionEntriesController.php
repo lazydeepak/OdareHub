@@ -13,10 +13,14 @@ use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionEntries\ProductionEntryService;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
+use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
+use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryPlanReferenceService.php';
+require_once __DIR__ . '/../Services/ProductionEntryMonitoringService.php';
+require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class ProductionEntriesController
@@ -27,6 +31,8 @@ final class ProductionEntriesController
         $machineId = (int)($_GET['machine_id'] ?? 0);
         $productId = (int)($_GET['product_id'] ?? 0);
         $status = trim((string)($_GET['status'] ?? ''));
+        $requestedOrganizationId = (int)($_GET['organization_id'] ?? 0);
+        $monitoringContext = self::resolveMonitoringContext($requestedOrganizationId);
 
         $sql = "SELECT pe.*, m.machine_no, m.machine_name, p.parts_name, p.parts_number
                 FROM production_entries pe
@@ -34,6 +40,16 @@ final class ProductionEntriesController
                 INNER JOIN products p ON p.id = pe.product_id
                 WHERE 1=1";
         $params = [];
+        if ($monitoringContext !== null) {
+            $sql .= ' AND pe.organization_id = ?';
+            $params[] = $monitoringContext->organizationId();
+        } elseif ($requestedOrganizationId > 0) {
+            $sql .= ' AND 1=0';
+        } else {
+            // Preserve legacy list compatibility, but never expose an IPM-linked
+            // entry without the selected authenticated organization context.
+            $sql .= ' AND pe.production_plan_id IS NULL';
+        }
 
         if ($productionDate !== '') {
             $sql .= ' AND pe.production_date = ?';
@@ -56,6 +72,9 @@ final class ProductionEntriesController
         AuditLogService::ensureSchema();
         $rows = DB::fetchAll($sql, $params);
         $auditSummary = AuditLogService::latestByEntityIds('production_entry', array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $rows));
+        $monitoring = $monitoringContext === null
+            ? null
+            : ProductionEntryMonitoringService::summary($monitoringContext);
 
         $view->render('ProductionEntries::index.php', [
             'pageTitle' => 'Production Entries',
@@ -69,6 +88,9 @@ final class ProductionEntriesController
             'status' => $status,
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
+            'monitoring' => $monitoring,
+            'monitoring_organization_id' => $monitoringContext?->organizationId() ?? 0,
+            'monitoring_denied' => $requestedOrganizationId > 0 && $monitoringContext === null,
         ]);
     }
 
@@ -101,6 +123,9 @@ final class ProductionEntriesController
             (int)($old['organization_id'] ?? $_GET['organization_id'] ?? 0),
             (int)($old['product_id'] ?? $_GET['product_id'] ?? 0)
         );
+        if ((int)($old['production_plan_id'] ?? 0) > 0 && !is_string($old['submission_identity'] ?? null)) {
+            $old['submission_identity'] = 'ipm-' . bin2hex(random_bytes(16));
+        }
         if ((int)($old['product_id'] ?? 0) <= 0 && is_array($planReference['plan'])) {
             $old['product_id'] = (int)($planReference['plan']['product_id'] ?? 0);
         }
@@ -145,6 +170,9 @@ final class ProductionEntriesController
         $planReference = [];
         $linkedPlanTransaction = false;
         $transactionConnection = null;
+        $replayedEntryId = 0;
+        $submissionIdentity = null;
+        $submissionFingerprint = null;
         try {
             if ($data['production_plan_id'] > 0) {
                 $transactionConnection = DB::conn();
@@ -159,6 +187,16 @@ final class ProductionEntriesController
                 $data = array_merge($data, $quantities);
                 ProductionEntryPlanReferenceService::validateExecutionDetails($input);
                 $planReference = self::requirePlanReference($data, true);
+                $submissionIdentity = ProductionEntrySubmissionIdentityService::normalize($input['submission_identity'] ?? null);
+                $submissionFingerprint = ProductionEntrySubmissionIdentityService::fingerprint($data, $planReference);
+                $replay = ProductionEntrySubmissionIdentityService::resolveReplay(
+                    (int)$data['organization_id'],
+                    $submissionIdentity,
+                    $submissionFingerprint
+                );
+                if ($replay['state'] === 'replay') {
+                    $replayedEntryId = $replay['entry_id'];
+                }
             } else {
                 $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
             }
@@ -173,6 +211,16 @@ final class ProductionEntriesController
         $goodQty = $data['good_qty'];
 
         try {
+            if ($replayedEntryId > 0) {
+                if (!$transactionConnection->commit()) {
+                    throw new \RuntimeException('Could not commit the IPM submission replay transaction.');
+                }
+                $linkedPlanTransaction = false;
+                self::flash('ok', t('production_entries.submission_replayed'));
+                header('Location: /production-entries');
+                exit;
+            }
+
             $context = EntityContext::fromUser(Auth::user());
             $insertData = [
                 'production_date' => $data['production_date'],
@@ -194,6 +242,8 @@ final class ProductionEntriesController
                 'rejection_reason' => $data['rejection_reason'],
                 'exception_notes' => $data['exception_notes'],
             ];
+            $insertData['submission_identity'] = $submissionIdentity;
+            $insertData['submission_fingerprint'] = $submissionFingerprint;
             $insertData = array_merge($insertData, $planReference);
             $entryId = ProductionEntryService::create($insertData, $context);
 
@@ -217,6 +267,28 @@ final class ProductionEntriesController
         } catch (\Throwable $e) {
             if ($linkedPlanTransaction && $transactionConnection !== null) {
                 $transactionConnection->rollback();
+            }
+            if ($linkedPlanTransaction
+                && $submissionIdentity !== null
+                && $submissionFingerprint !== null
+                && self::isDuplicateSubmissionError($e)) {
+                $retryConnection = DB::conn();
+                if ($retryConnection->begin_transaction()) {
+                    try {
+                        $replay = ProductionEntrySubmissionIdentityService::resolveReplay(
+                            (int)$data['organization_id'],
+                            $submissionIdentity,
+                            $submissionFingerprint
+                        );
+                        if ($replay['state'] === 'replay' && $replay['entry_id'] > 0 && $retryConnection->commit()) {
+                            self::flash('ok', t('production_entries.submission_replayed'));
+                            header('Location: /production-entries');
+                            exit;
+                        }
+                    } catch (\Throwable) {
+                        $retryConnection->rollback();
+                    }
+                }
             }
             self::flash('err', 'Create failed: ' . $e->getMessage());
             header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
@@ -340,6 +412,8 @@ final class ProductionEntriesController
             foreach ([
                 'production_plan_id',
                 'organization_id',
+                'submission_identity',
+                'submission_fingerprint',
                 'planned_machine_id',
                 'planned_qty_snapshot',
                 'execution_reference_state',
@@ -596,6 +670,7 @@ final class ProductionEntriesController
             'rejected_qty' => (float)($input['rejected_qty'] ?? 0),
             'production_plan_id' => $productionPlanId,
             'organization_id' => $organizationId,
+            'submission_identity' => $input['submission_identity'] ?? null,
             'start_at' => self::nullableString($input['start_at'] ?? null),
             'finish_at' => self::nullableString($input['finish_at'] ?? null),
             'duration_minutes' => self::nullableString($input['duration_minutes'] ?? null),
@@ -615,6 +690,14 @@ final class ProductionEntriesController
     {
         $value = trim((string)$value);
         return $value === '' ? null : $value;
+    }
+
+    private static function isDuplicateSubmissionError(\Throwable $e): bool
+    {
+        $message = strtolower($e->getMessage());
+        return str_contains($message, 'duplicate')
+            || str_contains($message, 'uq_pe_organization_submission')
+            || str_contains($message, 'submission_identity');
     }
 
     /**
@@ -656,6 +739,71 @@ final class ProductionEntriesController
         } catch (\Throwable $e) {
             return ['plan' => $plan, 'reference' => [], 'error' => $e->getMessage()];
         }
+    }
+
+    private static function resolveMonitoringContext(int $organizationId): ?\Apps\Platform\Services\OrganizationMembershipContext
+    {
+        if ($organizationId <= 0) {
+            return null;
+        }
+        $scope = ProductOrganizationScope::resolve($organizationId);
+        $context = $scope['context'] ?? null;
+        return ($scope['allowed'] ?? false) === true
+            && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            && $context->organizationId() === $organizationId
+            ? $context
+            : null;
+    }
+
+    public static function report(View $view): void
+    {
+        $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
+        $context = self::resolveMonitoringContext((int)($_GET['organization_id'] ?? 0));
+        $summary = $context === null ? null : ProductionEntryMonitoringService::summary($context);
+        $from = trim((string)($_GET['from'] ?? date('Y-m-d', strtotime('-14 days'))));
+        $to = trim((string)($_GET['to'] ?? date('Y-m-d')));
+        $targets = $context === null ? [] : ProductionEntryMonitoringService::targets($context, $from, $to);
+        $view->render('ProductionEntries::report.php', [
+            'report' => $report,
+            'monitoring' => $summary,
+            'targets' => $targets,
+            'monitoring_organization_id' => $context?->organizationId() ?? 0,
+            'monitoring_from' => $from,
+            'monitoring_to' => $to,
+        ]);
+    }
+
+    public static function export(): void
+    {
+        $context = self::resolveMonitoringContext((int)($_GET['organization_id'] ?? 0));
+        if ($context === null) {
+            http_response_code(403);
+            echo t('production_entries.monitoring_organization_required');
+            return;
+        }
+        $from = trim((string)($_GET['from'] ?? date('Y-m-d', strtotime('-14 days'))));
+        $to = trim((string)($_GET['to'] ?? date('Y-m-d')));
+        $rows = ProductionEntryMonitoringService::targets($context, $from, $to);
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="ipm-production-targets-' . $context->organizationId() . '.csv"');
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, ['organization_id', 'production_plan_id', 'plan_date', 'planned_qty', 'posted_good_qty', 'posted_rejected_qty', 'posted_entry_count', 'incomplete_entry_count']);
+        foreach ($rows as $row) {
+            fputcsv($out, [
+                $context->organizationId(),
+                $row['production_plan_id'] ?? '',
+                $row['plan_date'] ?? '',
+                $row['planned_qty'] ?? '',
+                $row['posted_good_qty'] ?? '',
+                $row['posted_rejected_qty'] ?? '',
+                $row['posted_entry_count'] ?? '',
+                $row['incomplete_entry_count'] ?? '',
+            ]);
+        }
+        fclose($out);
     }
 
     /** @return array<string,mixed> */

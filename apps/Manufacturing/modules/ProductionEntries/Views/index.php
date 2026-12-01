@@ -42,12 +42,31 @@
       <span class="control-label"><?= e(t('common.status')) ?></span>
       <input class="input" name="status" value="<?= e((string)$status) ?>" placeholder="<?= e(t('module.production_entries.status_placeholder')) ?>">
     </label>
+    <label class="control-field-compact">
+      <span class="control-label"><?= e(t('production_entries.organization_id_label')) ?></span>
+      <input class="input" name="organization_id" value="<?= (int)($monitoring_organization_id ?? 0) ?>" min="1" type="number">
+    </label>
     <div class="control-actions">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
       <a class="btn" href="/production-entries"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </div>
+<?php if (is_array($monitoring ?? null)): ?>
+<div class="card">
+  <h3><?= e(t('production_entries.monitoring_title')) ?></h3>
+  <div class="muted"><?= e(t('production_entries.monitoring_scope')) ?> #<?= (int)($monitoring_organization_id ?? 0) ?></div>
+  <div class="stat-row">
+    <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_plans')) ?></div><div class="stat-box-value"><?= (int)$monitoring['plan_count'] ?></div></div>
+    <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_planned')) ?></div><div class="stat-box-value"><?= number_format((float)$monitoring['planned_qty'], 2) ?></div></div>
+    <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_posted_good')) ?></div><div class="stat-box-value"><?= number_format((float)$monitoring['posted_good_qty'], 2) ?></div></div>
+    <div class="stat-box"><div class="stat-box-label"><?= e(t('production_entries.monitoring_incomplete')) ?></div><div class="stat-box-value"><?= (int)$monitoring['incomplete_entry_count'] ?></div></div>
+  </div>
+  <div class="muted"><?= e(t('production_entries.monitoring_posted_only')) ?> · <?= e(t('production_entries.monitoring_legacy_excluded')) ?></div>
+</div>
+<?php elseif (!empty($monitoring_denied)): ?>
+<div class="card notice-err"><?= e(t('production_entries.monitoring_organization_required')) ?></div>
+<?php endif; ?>
 <div class="card"><div class="table-wrap"><table><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.date')) ?></th><th><?= e(t('module.production_entries.shift')) ?></th><th><?= e(t('common.machine')) ?></th><th><?= e(t('common.part')) ?></th><th><?= e(t('module.production_entries.produced_qty')) ?></th><th><?= e(t('module.production_entries.rejected_qty')) ?></th><th><?= e(t('module.production_entries.good_qty')) ?></th><th><?= e(t('common.status')) ?></th><th>Last Activity</th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><?php $summary = $auditSummary[(int)$r['id']] ?? []; ?><tr><td><?= (int)$r['id'] ?></td><td><?= e((string)$r['production_date']) ?></td><td><?= e((string)$r['shift']) ?></td><td><?= e((string)$r['machine_no']) ?> - <?= e((string)$r['machine_name']) ?></td><td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td><td><?= e((string)$r['produced_qty']) ?></td><td><?= e((string)$r['rejected_qty']) ?></td><td><?= e((string)$r['good_qty']) ?></td><td><?= e((string)$r['status']) ?></td><td><?php if (!empty($summary)): ?><div class="ui-block"><?= e((string)($summary['action'] ?? '')) ?></div><div class="muted u-style-3995822e95"><?= e((string)($summary['actor'] ?? 'System')) ?> @ <?= e((string)($summary['at'] ?? '')) ?></div><?php else: ?><span class="muted">-</span><?php endif; ?></td><td><div class="control-actions"><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$r['product_id'] ?>">Part 360</a><a class="btn" href="/production-entries/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><a class="btn" href="/ledger?product_id=<?= (int)$r['product_id'] ?>&source_module=ProductionEntries&source_id=<?= (int)$r['id'] ?>"><?= e(t('nav.stock_ledger')) ?></a><form method="post" action="/production-entries/delete" onsubmit="return confirm('<?= e(t('module.production_entries.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td></tr><?php endforeach; ?>
 <?php if (empty($rows)): ?><tr><td colspan="11" class="muted"><?= e(t('module.production_entries.none')) ?></td></tr><?php endif; ?>

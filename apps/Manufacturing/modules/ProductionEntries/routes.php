@@ -64,7 +64,7 @@ $router->get('/production-entries/report', function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('ProductionEntries::report.php', ['report' => $report]);
+    ProductionEntriesController::report($view);
     return null;
 });
 
@@ -77,7 +77,6 @@ $router->get('/production-entries/export', function() use ($view) {
         echo t('common.export_unavailable');
         return null;
     }
-    $view->render('ProductionEntries::export.php', ['report' => $report]);
+    ProductionEntriesController::export();
     return null;
 });
-

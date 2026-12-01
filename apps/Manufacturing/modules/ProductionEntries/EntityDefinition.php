@@ -12,6 +12,8 @@ function register_production_entry_entity(): void
             'id' => ['type' => 'int', 'primary' => true],
             'production_plan_id' => ['type' => 'int'],
             'organization_id' => ['type' => 'int'],
+            'submission_identity' => ['type' => 'string'],
+            'submission_fingerprint' => ['type' => 'string'],
             'planned_machine_id' => ['type' => 'int'],
             'planned_qty_snapshot' => ['type' => 'decimal'],
             'execution_reference_state' => ['type' => 'string'],

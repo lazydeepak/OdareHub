@@ -12,6 +12,46 @@ namespace Plugins\ProductionEntries\Services;
 final class ProductionEntryPlanReportingService
 {
     /**
+     * Official IPM achievement projection. Draft/Open/Cancelled rows are
+     * intentionally excluded; missing posted quantities remain incomplete.
+     *
+     * @param array<string,mixed> $plan
+     * @param array<int,array<string,mixed>> $entries
+     * @return array{entry_count:int,good_qty:?string,rejected_qty:?string,incomplete_count:int,state:string}
+     */
+    public static function summarizePosted(array $plan, array $entries): array
+    {
+        $planId = (int)($plan['id'] ?? 0);
+        $goodCents = 0;
+        $rejectedCents = 0;
+        $count = 0;
+        $incomplete = 0;
+        foreach ($entries as $entry) {
+            if ((int)($entry['production_plan_id'] ?? 0) !== $planId
+                || (string)($entry['status'] ?? '') !== 'Posted') {
+                continue;
+            }
+            $count++;
+            $good = self::centsOrNull($entry['good_qty'] ?? null);
+            $rejected = self::centsOrNull($entry['rejected_qty'] ?? null);
+            if ($good === null || $rejected === null || self::centsOrNull($entry['produced_qty'] ?? null) === null) {
+                $incomplete++;
+                continue;
+            }
+            $goodCents += $good;
+            $rejectedCents += $rejected;
+        }
+
+        return [
+            'entry_count' => $count,
+            'good_qty' => $incomplete > 0 ? null : self::formatCents($goodCents),
+            'rejected_qty' => $incomplete > 0 ? null : self::formatCents($rejectedCents),
+            'incomplete_count' => $incomplete,
+            'state' => $count === 0 ? 'unrecorded' : ($incomplete > 0 ? 'incomplete_posted_quantities' : 'posted'),
+        ];
+    }
+
+    /**
      * @param array<string,mixed> $plan
      * @param array<int,array<string,mixed>> $entries
      * @return array<string,mixed>
@@ -85,5 +125,22 @@ final class ProductionEntryPlanReportingService
             'material_state' => 'unresolved_inventory_authority',
             'release_state' => 'planning_reference_only',
         ];
+    }
+
+    private static function centsOrNull(mixed $value): ?int
+    {
+        if (is_int($value) || is_float($value)) {
+            $value = number_format((float)$value, 2, '.', '');
+        }
+        if (!is_string($value) || preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $value) !== 1) {
+            return null;
+        }
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '0');
+        return ((int)$whole * 100) + (int)str_pad($fraction, 2, '0');
+    }
+
+    private static function formatCents(int $cents): string
+    {
+        return number_format($cents / 100, 2, '.', '');
     }
 }

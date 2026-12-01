@@ -87,6 +87,37 @@ qualification are complete.
 Evidence: focused IPM-037 coverage **53/53**; package
 `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
 
+### 2026-12-02 — IPM-038 bounded monitoring and submission identity
+**Status:** Accepted — database-free implementation complete; disposable
+qualification remains blocked.
+
+**Decision**
+
+Implement explicit identity only for new IPM-linked submissions. Normalize the
+caller token, derive a server-side payload fingerprint, enforce replay/conflict
+semantics inside the existing linked transaction, and retain a nullable
+organization-scoped unique key so legacy and unlinked entries remain
+compatible.
+
+Use the existing authenticated organization resolver for IPM target monitoring.
+Official achievement is Posted-only; incomplete Posted quantities remain
+explicitly incomplete. Existing list, queue, report, and export surfaces are
+extended in place. Without selected organization context, IPM-linked rows and
+plans are excluded; legacy unlinked compatibility remains.
+
+**Consequences**
+
+The implementation does not establish production release, correction,
+inventory/material, machine, staff, scheduling, procurement, reservation, or
+cross-organization authority. Disposable transaction and concurrency behavior
+still requires owner-attested qualification.
+
+**Evidence**
+
+`docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`;
+IPM-038 probe **32/32**; IPM-037B probe **53/53**; architecture and deletion
+gates pass.
+
 ### YYYY-MM-DD — Decision title
 **Status:** Proposed / Accepted / Superseded
 

@@ -21,7 +21,8 @@ completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
 The active Manufacturing/IPM lifecycle implementation is complete through
-IPM-036A. IPM-035 remains a bounded theoretical calculation dependency;
+IPM-038 bounded monitoring and submission identity. IPM-035 remains a bounded
+theoretical calculation dependency;
 IPM-036 pins an explicitly selected released revision and immutable
 release-time snapshots only for opt-in new ProductionPlans. Governed
 disposable application acceptance remains blocked by missing owner-controlled
@@ -102,10 +103,14 @@ the authoritative plan row is locked and revalidated inside the existing
 transaction before entry/ledger commit. Focused coverage is **53/53**. The
 consolidated owner package at
 `docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`
-keeps organization-scoped monitoring, idempotency, cancellation/deletion,
-release, material, machine, and staff policy unresolved and leaves IPM-038
-unimplemented. Disposable qualification remains blocked by missing
-owner-controlled `OH_IPM_*` evidence.
+provided the bounded policy basis for IPM-038. IPM-038 now implements explicit
+linked submission identity, organization-scoped monitoring, Posted-only
+achievement, incomplete-data disclosure, and existing queue/index/report/export
+extensions. Release, cancellation/deletion correction, material, machine,
+staff, scheduling, procurement, reservation, and cross-organization policy
+remain excluded. Disposable qualification remains blocked by missing
+owner-controlled `OH_IPM_*` evidence. See
+`docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

@@ -156,6 +156,8 @@ final class ProductionEntryPlanReferenceService
         foreach ([
             'production_plan_id',
             'organization_id',
+            'submission_identity',
+            'submission_fingerprint',
             'planned_machine_id',
             'planned_qty_snapshot',
             'execution_reference_state',

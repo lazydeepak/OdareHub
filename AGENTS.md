@@ -7798,3 +7798,22 @@ passed. No installed/production database or disposable qualification ran;
 qualification remains blocked without owner-controlled `OH_IPM_*` attestation.
 Runtime mold activation remains literal `false`. Closeout:
 `docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
+
+## Session Summary (2026-12-02) — IPM-038 Monitoring and Submission Identity
+
+Implemented the bounded IPM-038 slice on `ipm`: nullable organization-scoped
+submission identity/fingerprint for linked entries, replay/conflict and
+unique-key race handling, authenticated organization-scoped monitoring,
+Posted-only achievement, incomplete-data disclosure, and existing
+queue/index/report/export extensions. Legacy unlinked behavior remains
+compatible; unselected or invalid organization views exclude IPM-linked rows
+and plans.
+
+IPM-038 contract coverage passed **32/32**; IPM-037B **53/53** and the
+IPM-034/035/036/036A regressions remained green. Architecture gates,
+deletion gates **28/28**, PHP lint, and diff hygiene passed. No installed or
+production database, SQL execution, disposable qualification, authenticated
+HTTP, browser, deployment, activation, Core change, historical migration
+edit, branch, or worktree operation occurred. Qualification remains blocked
+by missing owner-controlled `OH_IPM_*` attestation. Closeout:
+`docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.

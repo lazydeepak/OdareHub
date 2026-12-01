@@ -9831,3 +9831,29 @@ operation occurred.
   qualification, deployment, activation, Core change, historical migration
   edit, material/inventory authority, operational allocation, or IPM-037 work.
 - **Record:** `docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
+
+## Session Summary (2026-12-02) — IPM-038 Monitoring and Submission Identity
+
+- **Architecture law:** ProductionPlans remains the planning owner and
+  ProductionEntries remains the execution-record owner; IPM-linked records
+  remain planning references, not production release.
+- Added nullable organization-scoped linked-submission identity and
+  server-derived fingerprinting with replay, conflict, and unique-key race
+  handling. Legacy/unlinked entries remain compatible with no backfill.
+- Added organization-scoped monitoring through the existing Platform resolver,
+  Posted-only achievement, incomplete-data disclosure, and extensions to the
+  existing queue, index, report, and export surfaces.
+- Focused IPM-038 coverage is **32/32**; IPM-037B remains **53/53**;
+  IPM-034/035/036/036A regressions remain green. Architecture gates,
+  deletion gates **28/28**, PHP lint, and diff hygiene pass.
+- **Second-pass scope review:** IPM-linked rows/plans are excluded from
+  unselected or invalid organization views; legacy unlinked compatibility is
+  preserved. No release, cancellation/deletion correction, material/inventory,
+  machine, staff/operator, scheduling, procurement, reservation,
+  cross-organization, or IPM-039 behavior was added.
+- No installed/production database, SQL execution, disposable qualification,
+  authenticated HTTP, browser, deployment, activation, Core change,
+  historical migration edit, branch, or worktree operation occurred.
+  Qualification remains blocked by missing owner-controlled `OH_IPM_*`
+  attestation. Closeout:
+  `docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.

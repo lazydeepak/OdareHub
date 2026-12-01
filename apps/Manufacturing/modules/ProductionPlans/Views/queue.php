@@ -8,6 +8,7 @@ $machines = $machines ?? [];
 $totalPlanned  = (float)($totalPlanned ?? 0);
 $totalProduced = (float)($totalProduced ?? 0);
 $machine_id    = (int)($machine_id ?? 0);
+$organization_id = (int)($organization_id ?? 0);
 
 $isToday   = ($date === $today);
 $isPast    = ($date < $today);
@@ -53,11 +54,11 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
     </div>
   </div>
   <div class="u-style-58703f152a">
-    <a class="btn" href="/apps/manufacturing/production-plans/queue?date=<?= urlencode((string)date('Y-m-d', strtotime($date . ' -1 day'))) ?><?= $machine_id > 0 ? '&machine_id='.$machine_id : '' ?>">&larr;</a>
-    <a class="btn" href="/apps/manufacturing/production-plans/queue"><?= $isToday ? e(t('common.today')) : e(t('module.production_queue.go_to_today')) ?></a>
-    <a class="btn" href="/apps/manufacturing/production-plans/queue?date=<?= urlencode((string)date('Y-m-d', strtotime($date . ' +1 day'))) ?><?= $machine_id > 0 ? '&machine_id='.$machine_id : '' ?>">&rarr;</a>
+    <a class="btn" href="/apps/manufacturing/production-plans/queue?date=<?= urlencode((string)date('Y-m-d', strtotime($date . ' -1 day'))) ?><?= $machine_id > 0 ? '&machine_id='.$machine_id : '' ?><?= $organization_id > 0 ? '&organization_id='.$organization_id : '' ?>">&larr;</a>
+    <a class="btn" href="/apps/manufacturing/production-plans/queue<?= $organization_id > 0 ? '?organization_id='.$organization_id : '' ?>"><?= $isToday ? e(t('common.today')) : e(t('module.production_queue.go_to_today')) ?></a>
+    <a class="btn" href="/apps/manufacturing/production-plans/queue?date=<?= urlencode((string)date('Y-m-d', strtotime($date . ' +1 day'))) ?><?= $machine_id > 0 ? '&machine_id='.$machine_id : '' ?><?= $organization_id > 0 ? '&organization_id='.$organization_id : '' ?>">&rarr;</a>
     <a class="btn ok" href="/apps/manufacturing/production-plans/add"><?= e(t('module.production_queue.add_plan')) ?></a>
-    <a class="btn" href="/apps/manufacturing/production-entries/add"><?= e(t('module.production_queue.add_entry')) ?></a>
+    <a class="btn" href="/apps/manufacturing/production-entries/add<?= $organization_id > 0 ? '?organization_id='.$organization_id : '' ?>"><?= e(t('module.production_queue.add_entry')) ?></a>
     <a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('module.production_queue.list_view')) ?></a>
   </div>
 </div>
@@ -76,9 +77,11 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
           </option>
         <?php endforeach; ?>
       </select></div>
+    <div class="ui-block"><label class="muted u-style-81fb9ffd75"><?= e(t('production_entries.organization_id_label')) ?></label>
+      <input class="input" type="number" min="1" name="organization_id" value="<?= $organization_id > 0 ? $organization_id : '' ?>"></div>
     <div class="u-style-49cd09213e">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/apps/manufacturing/production-plans/queue"><?= e(t('common.reset')) ?></a>
+       <a class="btn" href="/apps/manufacturing/production-plans/queue<?= $organization_id > 0 ? '?organization_id='.$organization_id : '' ?>"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </div>

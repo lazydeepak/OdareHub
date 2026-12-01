@@ -70,7 +70,8 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
      <?php if ((int)($old['production_plan_id'] ?? 0) > 0): ?>
        <input type="hidden" name="production_plan_id" value="<?= (int)($old['production_plan_id'] ?? 0) ?>">
-       <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+        <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+        <input type="hidden" name="submission_identity" value="<?= e((string)($old['submission_identity'] ?? '')) ?>">
      <?php endif; ?>
     <?php if ($redirect !== ''): ?>
       <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
@@ -134,7 +135,8 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
      <?php if ((int)($old['production_plan_id'] ?? 0) > 0): ?>
        <input type="hidden" name="production_plan_id" value="<?= (int)($old['production_plan_id'] ?? 0) ?>">
-       <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+        <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+        <input type="hidden" name="submission_identity" value="<?= e((string)($old['submission_identity'] ?? '')) ?>">
      <?php endif; ?>
     <?php if ($redirect !== ''): ?>
       <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
