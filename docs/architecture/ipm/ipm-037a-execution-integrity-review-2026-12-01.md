@@ -9,8 +9,9 @@ multi-organization execution evidence remain blocked**
 ## Repository state
 
 The review started at `HEAD == origin/ipm == 9c420b4` with a clean working
-tree. No additional branch or worktree was created. The final correction was
-committed and pushed as `IPM-037A-COMMIT` after verification.
+tree. No additional branch or worktree was created. The implementation
+corrections and this closeout record were committed in `5855af1`; the
+closeout-record parity commit is listed in the final verification below.
 
 No installed or production database, SQL execution, deployment, restart,
 activation, or Core modification was performed.
@@ -238,3 +239,19 @@ It is **not fully qualified for multi-organization production monitoring**.
 IPM-038 planning may proceed only as a contract/readiness exercise using the
 reusable sources listed above; implementation should wait for the unresolved
 owner decisions and qualification evidence.
+
+## Exact changed files
+
+- `apps/Manufacturing/Services/QueueBoardService.php`
+- `apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php`
+- `apps/Manufacturing/modules/ProductionEntries/ProductionEntryHooks.php`
+- `apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReferenceService.php`
+- `apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReportingService.php`
+- `apps/Manufacturing/modules/ProductionEntries/Tests/probe_ipm037_contract.php`
+- `docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`
+- `docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`
+- `engineering/Manufacturing/ProductionEntries/decisions.md`
+- `engineering/Manufacturing/ProductionEntries/work.md`
+- `engineering/Manufacturing/work.md`
+- `AGENTS.md`
+- `AGENT-COMPLIANCE-CHECKLIST.md`
