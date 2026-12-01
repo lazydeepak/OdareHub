@@ -1,5 +1,27 @@
 # AGENTS.md
 
+## Session Summary (2026-12-02) — IPM-039 QC Traceability Read-Model Assessment
+
+Completed the repository-backed IPM-039 QC traceability/read-model assessment
+on `ipm`. Existing QCPlans/QCEntries remain inspection planning and
+quality-decision authorities; ProductionEntries remains recorded-production
+authority and InjectionMolding remains historical mold/revision authority.
+Current source evidence does not prove exact QC-entry-to-ProductionEntry
+linkage, organization-scoped QC visibility, historical IPM attribution, or
+production-quality metric semantics. Existing QC quantities and reports remain
+descriptive only; production rejection remains distinct from QC failure and
+scrap/disposition is not inferred.
+
+Created
+`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`
+and updated the Manufacturing/QC workspaces, decisions, backlog, and
+`docs/CURRENT.md`. Recommended next work is a separately approved, read-only,
+organization-admitted QC traceability projection with explicit
+incomplete/legacy-unattributed states. No runtime, schema, migration, route,
+permission, UI, database, deployment, activation, Core, historical migration,
+or IPM-040 implementation occurred. Qualification remains blocked by missing
+owner-controlled `OH_IPM_*` attestation.
+
 ## Session Summary (2026-12-01) — IPM-037B Admission Integrity and Owner Package
 
 Implemented the independently correctable linked-plan admission correction on

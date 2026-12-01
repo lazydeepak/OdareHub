@@ -45,16 +45,19 @@ space/storage, maintenance, and telemetry are deferred candidates requiring
 owner and boundary decisions; no new app, module, schema, or parallel master
 data is approved by IPM-028.
 
-### IPM next milestone after IPM-038A
+### IPM-039 Quality Control traceability assessment
 
-The next eligible bounded milestone is a **Quality Control traceability
-read-model assessment**, not IPM-039 implementation. Reuse and audit the
-existing QC inspection, rejection classification, defect recording,
-traceability, and corrective-action capabilities first. Any future slice must
-remain read-only or explicitly owner-authorized, preserve ProductionEntries as
-execution-record owner, and define organization identity, Posted/correction
-semantics, and audit linkage before adding metrics. No QC schema, route,
-workflow, or corrective-action implementation is approved by this record.
+The IPM-039 assessment is complete for owner review:
+`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`.
+Existing QC inspection/workflow/audit capabilities are reusable, but exact
+QC-entry-to-ProductionEntry linkage, organization-scoped visibility, historical
+IPM attribution, and quality metric semantics are not demonstrated. The next
+eligible implementation is a separately approved, read-only,
+organization-admitted traceability projection within existing QC owners.
+ProductionEntries remains the execution-record owner. No QC schema, route,
+permission, workflow, dashboard, export, defect, disposition, or corrective-
+action implementation is approved until QC-ORG-01 through QC-EXPORT-09 and
+qualification authority are resolved.
 
 ## Documentation Backlog
 

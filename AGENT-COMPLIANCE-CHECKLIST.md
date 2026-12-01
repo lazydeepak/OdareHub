@@ -1,5 +1,26 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-12-02) — IPM-039 QC Traceability Read-Model Assessment
+
+- **Architecture law:** QCPlans/QCEntries remain inspection planning and
+  quality-decision owners; ProductionEntries remains recorded-production
+  authority; InjectionMolding remains historical mold/revision authority.
+- Completed the repository-backed assessment at
+  `docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`.
+- Confirmed existing QC quantities/reports are descriptive only: exact
+  QC-entry-to-ProductionEntry linkage, organization-scoped QC visibility,
+  historical IPM attribution, defect/specification evidence, disposition,
+  corrective-action identity, and production-quality metric semantics are not
+  demonstrated.
+- Recommended owner-approved, read-only, organization-admitted QC traceability
+  projection with explicit incomplete/legacy-unattributed states.
+- Updated the QCEntries/QCPlans workspaces, Manufacturing decision/work records,
+  backlog, and current-context router.
+- No runtime, schema, migration, route, permission, UI, database, deployment,
+  activation, Core, historical migration, or IPM-040 implementation occurred.
+- Qualification remains blocked by missing owner-controlled `OH_IPM_*`
+  attestation.
+
 ## Session Summary (2026-12-01) — IPM-037B Admission Integrity and Owner Package
 
 - **Architecture law:** ProductionPlans remains the planning owner and

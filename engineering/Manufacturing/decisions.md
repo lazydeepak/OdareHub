@@ -62,6 +62,27 @@ ownership authority was added.
 Evidence: IPM-038A focused coverage **38/38**, IPM-037B **53/53**, and
 `docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.
 
+### 2026-12-02 — IPM-039 QC traceability read-model assessment
+
+**Decision status: PROPOSED — assessment complete; implementation not approved.**
+
+QCPlans/QCEntries remain the inspection planning and quality-decision owners.
+ProductionEntries remains the recorded-execution owner, and production
+rejections remain distinct from QC failures and any future scrap/disposition.
+The current repository does not prove exact QC-entry-to-ProductionEntry
+traceability, organization-scoped QC visibility, historical mold/revision
+attribution, or quality-metric semantics. Existing QC quantities and reports are
+descriptive records only until owner policy and record admission are established.
+
+The next eligible slice is a separately approved read-only,
+organization-admitted QC traceability projection that reuses existing QC
+workflow/audit authorities and preserves incomplete or legacy-unattributed
+states. QC-ORG-01 through QC-EXPORT-09 and valid `OH_IPM_*` qualification
+attestation remain prerequisites.
+
+Evidence:
+`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`.
+
 ### 2026-12-01 — IPM-035A ProductionPlans integration boundary
 
 **Decision status: REVIEW COMPLETE — superseded for implementation by the

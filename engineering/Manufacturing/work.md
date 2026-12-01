@@ -1,5 +1,23 @@
 # Manufacturing — Work
 
+## 2026-12-02 — IPM-039 QC traceability read-model assessment
+
+- [x] Completed the repository-backed assessment of QCPlans/QCEntries
+  traceability, ownership, authorization, report/export scope, and metric
+  semantics.
+- [x] Preserved ProductionEntries as recorded-execution authority and QC as
+  inspection/quality-decision authority.
+- [x] Confirmed exact QC-entry-to-ProductionEntry linkage, organization-scoped
+  QC visibility, historical IPM attribution, and production-quality metrics are
+  not demonstrated by current source evidence.
+- [x] Recommended a separately approved, read-only, organization-admitted QC
+  traceability projection with explicit incomplete/legacy-unattributed states.
+- [x] No runtime, schema, route, permission, UI, database, deployment,
+  activation, Core, historical migration, or IPM-040 implementation occurred.
+
+Evidence:
+`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`.
+
 ## 2026-12-01 — IPM-036 ProductionPlans integration
 
 **Status: Complete for the bounded opt-in integration; disposable qualification

@@ -8,29 +8,49 @@ Describe the responsibility of this workspace and the system area it governs.
 
 ## Target State
 
-Describe the intended stable outcome. Do not use this section as a task list.
+QC remains the inspection-planning and quality-decision owner. Future IPM
+traceability consumes exact, admitted QC evidence and preserves incomplete or
+legacy-unattributed states; it does not become a production, scrap, material,
+mold, or corrective-action master.
 
 ## Responsibilities
 
-- List the capabilities, contracts, or source areas owned here.
+- QC inspection entries, quantities, statuses, approval workflow, audit events,
+  failed-quantity ledger synchronization, leader queues, reports, and exports.
+- QC plan relationships and existing QC workboard/widget contributions.
 
 ## Boundaries
 
-- State what this workspace does not own.
-- Identify adjacent owners where useful.
+- This workspace does not own recorded ProductionEntry quantities, ProductionPlan
+  lifecycle, mold/revision identity, inventory disposition, scrap classification,
+  defect/specification masters, or corrective-action policy.
+- ProductionEntries, ProductionPlans, InjectionMolding, MaterialManagement, and
+  any future quality/nonconformance owner remain adjacent authorities.
 
 ## Canonical Source Areas
 
-- Add authoritative source directories, configuration roots, or runtime entry points.
+- `apps/Manufacturing/modules/QCEntries/`
+- `apps/Manufacturing/modules/QCPlans/`
+- Existing QC routes, `QCEntryService`, `QcLeaderDashboardService`, workflow and
+  audit hooks, report registry, and widget registries.
 
 ## Dependencies
 
-- List runtime, platform, or owner dependencies only when known.
+- Manufacturing app access and existing workflow permissions.
+- Products, DailyOrders, ProductionPlans, ProductionEntries, Workflow, Audit,
+  Handoff, and the existing Platform user-context contract.
 
 ## Related Workspaces
 
-- Link or name directly related Engineering Workspaces.
+- `Manufacturing/ProductionEntries`
+- `Manufacturing/ProductionPlans`
+- `Manufacturing/InjectionMolding`
+- `Manufacturing/DispatchEntries`
 
 ## Non-goals
 
-- Record work deliberately excluded from this workspace.
+- IPM-039 traceability requires owner decisions for organization admission, exact
+  execution linkage, quality metric semantics, correction history, and export
+  authority.
+- No schema, route, permission, workflow, quality metric, scrap, defect,
+  corrective-action, or database implementation is approved by this record.
