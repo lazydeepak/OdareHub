@@ -146,6 +146,11 @@ final class ProductionPlansController
                 'notes' => $data['notes'],
                 'added_by' => $data['added_by'],
             ];
+            foreach (['organization_id', 'mold_revision_id', 'mold_id', 'ipm_assumptions'] as $ipmField) {
+                if (array_key_exists($ipmField, $input)) {
+                    $insertData[$ipmField] = $input[$ipmField];
+                }
+            }
             ProductionPlanService::create($insertData, $context);
         } catch (\Throwable $e) {
             self::flash('err', 'Create failed: ' . $e->getMessage());

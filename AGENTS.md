@@ -7690,3 +7690,43 @@ visibility, NULL-owned legacy disposition, Migration 007 replay, ordinary
 PluginManager lifecycle qualification, and committed activation remain
 blocked. Evidence:
 `docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
+
+## Session Summary (2026-12-01) — IPM-036 ProductionPlans Integration
+
+Implemented the bounded opt-in ProductionPlans/IPM integration. New pinned plans
+enter through the existing `ProductionPlanService::create()` operation only when
+explicit organization, mold, released revision, and Product identities are
+supplied and validated through existing Platform/Products and InjectionMolding
+read seams. Ordinary legacy plans remain unchanged.
+
+Forward migration `004_ipm036_revision_pin_snapshots.sql` adds nullable identity
+and JSON-text engineering, assumption, and IPM-035 calculation snapshots;
+legacy rows are not backfilled. Pinned identity/snapshot fields are immutable on
+service updates. The IPM-035 result preserves unresolved material, machine,
+staffing, and operational-feasibility states; no scheduling, allocation,
+procurement, inventory, activation, or production-release behavior was added.
+
+Database-free IPM-036 probe passed **21/21**; IPM-035 **111/111**; IPM-034
+**44/44**; architecture gates, deletion gates **28/28**, deployment readiness,
+PHP lint, and diff hygiene passed. No installed or production database,
+qualification, deployment, Core change, historical migration edit, or runtime
+activation occurred.
+
+## Session Summary (2026-12-01) — IPM-036A Second-Pass Review and Closeout
+
+Completed the independent IPM-036A review on branch `ipm`. The second pass
+verified exact released-revision admission, opaque organization isolation,
+Product/mold/revision parity, supersession-safe immutable snapshots, legacy
+nullable migration compatibility, both ProductionPlans controller paths, and
+generic approval semantics. It found and corrected one concrete defect:
+pinned `product_id` and `planned_qty` could diverge from the immutable IPM-035
+snapshot; pinned plans now reject those changes and updates recover the
+authoritative original row when omitted.
+
+IPM-036 integration probe passed **25/25**; IPM-036A second-pass probe
+**39/39**; IPM-035 **111/111**; IPM-034 **44/44**; architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, and diff hygiene
+passed. No installed/production database or disposable qualification ran;
+qualification remains blocked without owner-controlled `OH_IPM_*` attestation.
+Runtime mold activation remains literal `false`. Closeout:
+`docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.

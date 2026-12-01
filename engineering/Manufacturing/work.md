@@ -1,5 +1,48 @@
 # Manufacturing — Work
 
+## 2026-12-01 — IPM-036 ProductionPlans integration
+
+**Status: Complete for the bounded opt-in integration; disposable qualification
+remains blocked by missing owner-controlled `OH_IPM_*` evidence.**
+
+- [x] Confirmed the existing ProductionPlans approval action is a generic
+  workflow transition, not a separately proven production-order release
+  boundary.
+- [x] Add an opt-in, create-time revision admission path while preserving
+  ordinary legacy plan creation.
+- [x] Persist immutable revision identity and calculation snapshots through a
+  forward-only ProductionPlans migration; do not backfill historical rows.
+- [x] Add database-free contract coverage and complete focused validation.
+
+Architecture boundary: ProductionPlans remains the lifecycle owner;
+InjectionMolding remains the released-revision and theoretical calculation
+owner. Operational readiness, inventory, machine availability, staffing,
+scheduling, allocation, procurement, and IPM-037 activation remain out of
+scope.
+
+Evidence: database-free IPM-036 **21/21**, IPM-035 **111/111**, IPM-034
+**44/44**, architecture gates PASS, deletion gates **28/28**, and deployment
+readiness PASS. No installed or production database, activation, deployment,
+or disposable qualification operation occurred.
+
+## 2026-12-01 — IPM-036A second-pass review and closeout
+
+**Status: PASS — implementation baseline verified; disposable qualification
+remains blocked by missing owner-controlled `OH_IPM_*` evidence.**
+
+- [x] Independently reviewed exact revision admission, organization isolation,
+  release evidence, supersession behavior, snapshot reproducibility, migration
+  compatibility, legacy plan compatibility, and both controller paths.
+- [x] Confirmed generic ProductionPlans approval remains a planning transition,
+  not production-order release.
+- [x] Corrected the snapshot-integrity gap by making pinned Product identity
+  and planned quantity immutable and loading the authoritative original row
+  when update callers omit it.
+- [x] Added and passed the independent IPM-036A second-pass probe.
+
+Evidence:
+`docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
+
 ## 2026-12-01 — IPM-035A ProductionPlans Integration Readiness
 
 **Status: REVIEW COMPLETE — IPM-035 theoretical calculations are accepted as

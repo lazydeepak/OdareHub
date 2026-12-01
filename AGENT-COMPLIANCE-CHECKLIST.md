@@ -9721,3 +9721,43 @@ operation occurred.
   recorded separately and are not overclaimed.
 - **Record:**
   `docs/architecture/ipm/ipm-031-revision-workspace-navigation-2026-11-29.md`.
+
+## Session Summary (2026-12-01) — IPM-036 ProductionPlans Integration
+
+- **Architecture law:** ProductionPlans remains plan-lifecycle owner;
+  InjectionMolding remains released-revision and theoretical-calculation owner.
+- **Implementation:** Added opt-in create-time revision admission, validated
+  organization/Product/mold/revision identity parity, forward migration
+  `004_ipm036_revision_pin_snapshots.sql`, immutable snapshot update guard, and
+  database-free contract probe.
+- **Historical safety:** New organization and IPM fields are nullable; no legacy
+  backfill or historical migration edit. Existing ordinary plan creation and
+  approval workflow remain unchanged; approval is not reclassified as release.
+- **Unresolved boundaries preserved:** material/inventory, machine availability,
+  staffing, scheduling, allocation, procurement, operational readiness, and
+  IPM-037 activation remain unavailable/unresolved.
+- **Validation:** IPM-036 **21/21**, IPM-035 **111/111**, IPM-034 **44/44**;
+  architecture gates PASS, deletion gates **28/28**, deployment readiness PASS,
+  PHP lint PASS, and `git diff --check` PASS.
+- **Safety:** No Core change, installed/production database access, disposable
+  qualification, deployment, activation, or fabricated runtime evidence.
+
+## Session Summary (2026-12-01) — IPM-036A Second-Pass Review and Closeout
+
+- **Verdict:** PASS for the bounded implementation baseline; disposable
+  qualification remains BLOCKED by missing owner-controlled `OH_IPM_*`
+  attestation.
+- **Independent review:** Verified exact released revision admission,
+  organization isolation, Product/mold/revision parity, supersession-safe
+  snapshots, legacy nullable migration compatibility, both controller paths,
+  generic approval semantics, and unresolved operational feasibility.
+- **Finding corrected:** Pinned `product_id` and `planned_qty` are now
+  immutable with the IPM-035 snapshot; updates load the authoritative original
+  row when callers omit it.
+- **Verification:** IPM-036 **25/25**; IPM-036A **39/39**; IPM-035
+  **111/111**; IPM-034 **44/44**; architecture PASS; deletion **28/28**;
+  deployment readiness PASS; PHP lint and diff hygiene PASS.
+- **Boundaries preserved:** No installed/production database, disposable
+  qualification, deployment, activation, Core change, historical migration
+  edit, material/inventory authority, operational allocation, or IPM-037 work.
+- **Record:** `docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.

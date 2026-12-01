@@ -20,13 +20,14 @@ development has resumed on the Shell worker surface; OH-AUTO1-096 is the
 completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
-The active Manufacturing/IPM lifecycle implementation is prepared through
-IPM-035, with the IPM-035A ProductionPlans integration-readiness review
-complete. IPM-035 remains a bounded theoretical calculation dependency;
-governed disposable application acceptance is blocked by missing
-owner-controlled `OH_IPM_*` evidence, and IPM-036 implementation is not
-authorized. Earlier owner-authorized disposable PluginManager fresh-install
-and upgrade acceptance passed for Base, Products, and InjectionMolding.
+The active Manufacturing/IPM lifecycle implementation is complete through
+IPM-036A. IPM-035 remains a bounded theoretical calculation dependency;
+IPM-036 pins an explicitly selected released revision and immutable
+release-time snapshots only for opt-in new ProductionPlans. Governed
+disposable application acceptance remains blocked by missing owner-controlled
+`OH_IPM_*` evidence. Earlier owner-authorized disposable PluginManager
+fresh-install and upgrade acceptance passed for Base, Products, and
+InjectionMolding.
 Runtime mold ownership enforcement remains disabled; production activation,
 target-schema evidence, and legacy NULL-owned mold disposition remain
 separately authorized decisions.
@@ -89,6 +90,12 @@ released-revision read seam; generic reference fields are insufficient.
 Machine, material-stock, staffing, scheduling, allocation, and operational
 feasibility remain unresolved and are not production readiness. See
 `docs/architecture/ipm/ipm-035a-production-plans-integration-readiness-2026-12-01.md`.
+
+IPM-036A independently reviewed and corrected the bounded integration: pinned
+plans also keep Product identity and planned good-part target immutable so they
+cannot diverge from the IPM-035 snapshot. Existing approval remains a generic
+planning transition, not production-order release. See
+`docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

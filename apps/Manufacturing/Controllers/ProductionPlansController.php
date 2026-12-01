@@ -531,7 +531,7 @@ final class ProductionPlansController
 
     private static function sanitize(array $input): array
     {
-        return [
+        $data = [
             'plan_date' => trim((string)($input['plan_date'] ?? '')),
             'machine_id' => (int)($input['machine_id'] ?? 0),
             'product_id' => (int)($input['product_id'] ?? 0),
@@ -548,6 +548,19 @@ final class ProductionPlansController
             'notes' => trim((string)($input['notes'] ?? '')),
             'added_by' => trim((string)($input['added_by'] ?? '')),
         ];
+
+        // IPM-036 is explicitly opt-in. Do not synthesize these keys for
+        // ordinary legacy plans; their presence is the admission signal.
+        foreach (['organization_id', 'mold_revision_id', 'mold_id'] as $field) {
+            if (array_key_exists($field, $input)) {
+                $data[$field] = $input[$field];
+            }
+        }
+        if (array_key_exists('ipm_assumptions', $input)) {
+            $data['ipm_assumptions'] = $input['ipm_assumptions'];
+        }
+
+        return $data;
     }
 
     private static function canEditPlan(?array $user): bool

@@ -1,9 +1,35 @@
 # Manufacturing — Decisions
 
+### 2026-12-01 — IPM-036 ProductionPlans revision admission
+
+**Decision status: IMPLEMENTED — bounded opt-in integration.**
+
+- The existing ProductionPlans `approve` action remains a generic workflow
+  transition (`Planned` to `InProgress`); it is not treated as a production
+  release boundary.
+- Exact InjectionMolding revision pinning occurs only on the existing
+  `ProductionPlanService::create()` path when all organization, mold, revision,
+  and Product admission identities are explicitly supplied.
+- New pinned plans require validated organization membership, a genuinely
+  released revision, and Product/mold/revision organization identity parity.
+  Ordinary legacy plan creation remains unchanged.
+- The forward migration keeps `organization_id` and all IPM pin/snapshot fields
+  nullable so historical plans are not backfilled or reinterpreted.
+- Engineering inputs, explicit assumptions, and the complete IPM-035 result are
+  stored as immutable JSON text snapshots under the `ipm-036-v1` contract
+  marker. Material availability, machine availability, staffing, scheduling,
+  allocation, procurement, and operational readiness remain unresolved data.
+- Revision identity and snapshot fields cannot be changed through
+  `ProductionPlanService::update()`. Revision release remains solely owned by
+  `MoldRevisionMutationService`.
+- Second-pass review also makes pinned `product_id` and `planned_qty`
+  immutable, preserving correspondence between the plan and its IPM-035
+  calculation snapshot.
+
 ### 2026-12-01 — IPM-035A ProductionPlans integration boundary
 
-**Decision status: REVIEW COMPLETE; IPM-036 implementation requires explicit
-owner authorization and unresolved organization/material authority decisions.**
+**Decision status: REVIEW COMPLETE — superseded for implementation by the
+explicit IPM-036 bounded decision recorded above.**
 
 ProductionPlans remains the owner of planned-record lifecycle and workflow.
 InjectionMolding remains the owner of released mold-revision identity and the
@@ -31,8 +57,8 @@ or production readiness may be claimed.
 Evidence:
 `docs/architecture/ipm/ipm-035a-production-plans-integration-readiness-2026-12-01.md`.
 
-No IPM-036 code, schema, route, Core, historical migration, activation, or
-database operation was authorized or performed.
+At the time of this review, no IPM-036 code, schema, route, Core, historical
+migration, activation, or database operation was authorized or performed.
 
 ### 2026-11-30 — IPM-034 material reference and calculation boundary
 

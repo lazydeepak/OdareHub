@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace Plugins\ProductionPlans;
 
+use Plugins\ProductionPlans\Services\InjectionMoldingPlanAdmissionService;
+
+require_once __DIR__ . '/Services/InjectionMoldingPlanAdmissionService.php';
+
 use App\Core\EntityContext;
 use App\Core\EntityRegistry;
 use App\Core\EntityStore;
@@ -76,11 +80,27 @@ class ProductionPlanService
 
     public static function create(array $data, EntityContext $context): int
     {
+        if (self::hasRevisionAdmissionInput($data)) {
+            $admitted = InjectionMoldingPlanAdmissionService::admit($data, $context);
+            unset(
+                $data['organization_id'],
+                $data['mold_revision_id'],
+                $data['mold_id'],
+                $data['ipm_assumptions']
+            );
+            $data = array_merge($data, $admitted);
+        }
         return self::getStore()->create('ProductionPlan', $data, $context);
     }
 
     public static function update(int $id, array $data, EntityContext $context, ?array $original = null): bool
     {
+        if ($original === null) {
+            $original = self::find($id, $context);
+        }
+        if ($original !== null) {
+            self::assertPinnedFieldsImmutable($data, $original);
+        }
         return self::getStore()->update('ProductionPlan', $id, $data, $context, $original);
     }
 
@@ -175,5 +195,39 @@ class ProductionPlanService
             'cancelled' => 'Cancelled',
             default => 'Pending',
         };
+    }
+
+    private static function hasRevisionAdmissionInput(array $data): bool
+    {
+        return array_key_exists('mold_revision_id', $data)
+            || array_key_exists('mold_id', $data)
+            || array_key_exists('organization_id', $data)
+            || array_key_exists('ipm_assumptions', $data);
+    }
+
+    private static function assertPinnedFieldsImmutable(array $data, array $original): void
+    {
+        if ((int)($original['mold_revision_id'] ?? 0) <= 0) {
+            return;
+        }
+        foreach ([
+            'product_id',
+            'planned_qty',
+            'organization_id',
+            'mold_revision_id',
+            'mold_id',
+            'mold_revision_no',
+            'ipm_revision_released_at',
+            'ipm_revision_released_by_user_id',
+            'ipm_contract_version',
+            'ipm_engineering_snapshot',
+            'ipm_assumptions_snapshot',
+            'ipm_calculation_snapshot',
+        ] as $field) {
+            if (array_key_exists($field, $data)
+                && (string)$data[$field] !== (string)($original[$field] ?? '')) {
+                throw new \RuntimeException('Pinned InjectionMolding identity and snapshots are immutable.');
+            }
+        }
     }
 }

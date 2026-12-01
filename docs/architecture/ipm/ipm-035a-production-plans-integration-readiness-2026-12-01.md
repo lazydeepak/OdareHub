@@ -4,7 +4,8 @@
 **Branch:** `ipm`  
 **Baseline:** `d4f11317935f2cb84131c876719241617d05248b`  
 **Status:** **REVIEW COMPLETE — IPM-035 implementation accepted for the
-theoretical calculation boundary; IPM-036 implementation remains unauthorized**
+theoretical calculation boundary. The bounded IPM-036 implementation was
+subsequently authorized and is recorded in the Manufacturing workspace.**
 
 ## 1. Review objective and architecture law
 
@@ -27,6 +28,10 @@ This is architecture work rather than sample-app polish. The relevant laws are:
 - Released revision values are immutable historical engineering evidence.
 
 No IPM-036 implementation was started by this review.
+
+The subsequent implementation and IPM-036A second-pass closeout are recorded
+in
+`docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
 
 ## 2. Existing ProductionPlans architecture
 
