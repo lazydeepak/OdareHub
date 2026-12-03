@@ -27,8 +27,9 @@ production-quality KPI is introduced.
 
 - [x] Complete mandatory independent second-pass review and correct the
   uninitialized create-link/plan-preservation defect.
-- [ ] Prepare governed disposable migration/transaction/concurrency/
-  authenticated-path qualification after valid `OH_IPM_*` attestation.
+- [x] Prepare the governed disposable migration/transaction/concurrency/
+  authenticated-path qualification entry point; execution remains blocked until
+  valid owner-controlled `OH_IPM_*` attestation.
 
 ## Blocked
 

@@ -21,7 +21,7 @@ completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
 The active Manufacturing/IPM lifecycle implementation is complete through
-IPM-038 bounded monitoring and submission identity. IPM-035 remains a bounded
+IPM-042. IPM-035 remains a bounded
 theoretical calculation dependency;
 IPM-036 pins an explicitly selected released revision and immutable
 release-time snapshots only for opt-in new ProductionPlans. Governed
@@ -133,6 +133,11 @@ remain individual under the existing deterministic bounded read order. No QC
 navigation, metric, mutation, route, permission, report, export, dashboard,
 widget, schema, or ProductionPlans behavior was added. IPM-040 qualification
 and authenticated/browser acceptance remain blocked or unexecuted.
+
+The next proposed Manufacturing milestone is IPM-043: a bounded, read-only
+ProductionPlans readiness packet and explicit production-release boundary
+decision. It is not implemented. `InProgress`, planning references, and pinned
+revision snapshots remain insufficient to claim release authorization.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

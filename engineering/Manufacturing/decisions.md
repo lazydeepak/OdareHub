@@ -23,6 +23,35 @@ ProductionPlans integration is included.
 This records implementation scope only; actual disposable qualification remains
 blocked by missing owner-controlled `OH_IPM_*` attestation.
 
+### 2026-12-04 — IPM-043 proposed production control boundary
+
+**Decision status: PROPOSED — no implementation authorization.**
+
+The next Manufacturing increment should be a read-only readiness packet on the
+existing ProductionPlans detail surface, followed separately by an explicit
+production-release decision. ProductionPlans remains planning authority and
+ProductionEntries remains recorded-execution authority. `InProgress`, an IPM
+planning reference, or a pinned mold revision must not be treated as release.
+
+Recommended policy options:
+
+1. **Recommended:** ProductionPlans owns a distinct `Released` state and
+   permission after readiness checks; ProductionEntries admits execution only
+   from `Released`.
+2. ProductionPlans owns the release decision but delegates a cross-stage
+   release check to Workflow; this adds coordination without changing domain
+   ownership.
+3. ProductionEntries infers release at first execution; **not recommended**
+   because it conflates planning and recorded achievement.
+
+The read-only readiness packet may proceed with explicit unresolved states and
+existing read authority. Release mutation requires owner decisions for blocker
+semantics, machine shared-catalog/availability authority, MaterialManagement
+inventory-read authority, and whether staffing is a release prerequisite.
+Material reservations, procurement requests, stock movement, staff assignment,
+machine allocation, cancellation/correction lifecycle, and operational
+deviation decisions remain deferred.
+
 ### 2026-12-03 — IPM-041 QC consumer readiness
 
 **Decision status: PROPOSED — technically bounded; implementation blocked.**

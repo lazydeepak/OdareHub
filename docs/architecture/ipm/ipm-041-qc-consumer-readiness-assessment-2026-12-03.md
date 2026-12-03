@@ -121,9 +121,14 @@ and reports non-disclosing unavailable, incomplete, and missing-quantity states.
 It does not add QC navigation, metrics, mutation, route, permission, report,
 export, dashboard, widget, or ProductionPlans behavior.
 
-## 6. Next authorized step
+## 6. Continuity and next step
 
-Obtain the owner decision package above. After approval and valid
-owner-controlled `OH_IPM_*` attestation, run only the separately dispatched
-governed IPM-040 qualification. Do not begin IPM-041 implementation or
-IPM-042.
+The owner decision package was approved for the bounded IPM-042 consumer, which
+was implemented on the existing ProductionEntries detail surface and verified
+by its **57/57** database-free contract probe. No additional IPM-041 consumer
+assessment or QC enhancement is required.
+
+After valid owner-controlled `OH_IPM_*` attestation, run only the separately
+dispatched governed IPM-040 qualification. The next proposed functional
+direction is IPM-043 Production Control Readiness Boundary, not another QC
+surface.

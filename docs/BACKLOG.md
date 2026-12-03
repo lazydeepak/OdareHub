@@ -58,10 +58,33 @@ IPM-041 behavior was added. Mandatory second-pass review and governed
 qualification remain pending; qualification is blocked by missing
 owner-controlled `OH_IPM_*` attestation.
 
-The existing regression backlog also retains two unrelated default-runner
-blockers observed during closeout: Procurement concurrency lacks its
-`procurement_requests` fixture table, and SBAIO sales-status rejects staged
-repository identity. They were not investigated or corrected by IPM-041.
+IPM-040 second-pass review and qualification preparation are complete. Governed
+database qualification remains blocked by missing owner-controlled
+`OH_IPM_*` attestation. IPM-042 subsequently added the approved,
+detail-only ProductionEntries consumer; its source contract passed **57/57**.
+
+The existing regression backlog retains two unrelated default-runner blockers:
+Procurement concurrency lacks its `procurement_requests` fixture table, and
+SBAIO sales-status rejects staged repository identity. They were not
+investigated or corrected by IPM-041/IPM-042.
+
+### Proposed next milestone — IPM-043 Production Control Readiness Boundary
+
+Recommend one bounded functional increment on the existing ProductionPlans
+detail surface: a read-only, organization-admitted readiness packet for an
+exact pinned plan before execution. It should show planning identity and target
+completeness, exact revision/snapshot status, recorded execution evidence, and
+explicit `unavailable`/`not_authorized` states for machine availability,
+material/inventory, staffing, and release authority. It must not create a
+release action, reinterpret `InProgress`, allocate resources, reserve stock,
+assign staff, or mutate production records.
+
+This is preferred over further isolated QC work because QC traceability is now
+available to its approved consumer, while the plan-to-execution control gap
+still blocks a trustworthy production workflow. Essential owner decisions are
+the release owner/state/permission, readiness blocker policy, machine shared
+catalog authority, and material inventory-read authority. No IPM-043
+implementation has started.
 
 ## Documentation Backlog
 

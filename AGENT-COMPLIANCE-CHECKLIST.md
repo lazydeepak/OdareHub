@@ -54,6 +54,32 @@
   lifecycle/incomplete states, drill-down, organization/permission behavior,
   multiple-row handling, and metric exclusions. Qualification remains blocked
   by missing owner-controlled `OH_IPM_*` attestation.
+- Continuity correction: those owner decisions were subsequently recorded for
+  IPM-042, which is implemented and verified separately; this historical
+  readiness entry is not reopened or re-executed.
+
+## Session Summary (2026-12-04) — IPM-043 Roadmap Progression and Production Control Dependency Resolution
+
+- Confirmed IPM-042 continuity: implementation, second-pass review, deletion
+  family, architecture/deployment verification, qualification preparation,
+  localized contract coverage (**57/57**), and closeout records are present.
+  The only outstanding IPM-042 obligations are owner-attested database
+  qualification and separately authorized browser/HTTP acceptance.
+- Reviewed the Manufacturing roadmap and existing owners. QC is not the next
+  dependency; the principal gap is the missing plan-to-execution
+  readiness/release boundary.
+- Recommended, but did not implement, IPM-043: a read-only readiness packet on
+  the existing ProductionPlans detail surface, followed only after policy
+  approval by a distinct release authority. `InProgress`, planning references,
+  and pinned revisions remain non-release evidence.
+- Reuse targets are ProductionPlans/ProductionPlanService,
+  InjectionMolding revision reads/calculations, ProductionEntries monitoring
+  and recorded actuals, Coverage/BOM/material requirement reads, and existing
+  Workflow. Machine availability, inventory, procurement linkage, staffing
+  authority, and release policy remain unresolved or unavailable.
+- No code, schema, route, permission, database, qualification, browser,
+  deployment, activation, Core, historical migration, or IPM-044 operation
+  occurred. The mold runtime gate remains disabled.
 
 ## Session Summary (2026-12-02) — IPM-039 QC Traceability Read-Model Assessment
 

@@ -18,6 +18,26 @@ activation, Core, or IPM-043 operation occurred. IPM-042 contract coverage is
 **57/57**; IPM-040 qualification remains blocked by missing owner-controlled
 `OH_IPM_*` attestation.
 
+## Session Summary (2026-12-04) — IPM-043 Roadmap Progression and Production Control Dependency Resolution
+
+Closed IPM-042 continuity without repeating its assessment or qualification
+attempt. Confirmed the owner-approved implementation, mandatory second-pass
+review, deletion-family and architecture/deployment checks, qualification
+preparation, and **57/57** source contract coverage. Database qualification
+still requires valid owner-controlled `OH_IPM_*` attestation; browser/HTTP
+acceptance remains environment-bound and unexecuted.
+
+Reviewed the Manufacturing roadmap and existing ProductionPlans,
+ProductionEntries, InjectionMolding, Machines, PartMachineMap, BOM,
+MaterialManagement, Procurement, SBAIO, Workflow, Coverage, and QC
+capabilities. Recommended one unimplemented next milestone: IPM-043
+Production Control Readiness Boundary, a read-only readiness packet on the
+existing ProductionPlans detail surface followed later by an explicit
+production-release decision. `InProgress`, planning references, and pinned
+revisions remain non-release evidence. Machine availability, inventory,
+procurement, staffing, and release authority remain unresolved. No IPM-043 or
+IPM-044 implementation or operational activity occurred.
+
 ## Session Summary (2026-12-03) — IPM-041 QC Consumer Readiness and Qualification Preparation
 
 Completed the IPM-041 readiness assessment on `ipm`. Confirmed

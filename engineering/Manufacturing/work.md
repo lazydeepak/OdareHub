@@ -24,6 +24,39 @@ qualification remains blocked.**
 Evidence:
 `apps/Manufacturing/modules/ProductionEntries/Tests/probe_ipm042_quality_traceability_contract.php`.
 
+## 2026-12-04 — IPM-043 roadmap progression and production control dependency resolution
+
+**Status: PROPOSED — implementation not started; owner decisions required for
+release mutation.**
+
+The next functional priority is a bounded ProductionPlans readiness packet and
+explicit production-release boundary, not another QC enhancement. The
+read-only first increment would reuse the existing plan detail surface and
+show exact planning target/revision/snapshot completeness, linked recorded
+execution evidence, and explicit unavailable/not-authorized states for machine
+availability, material/inventory, staffing, and release authority.
+
+Existing `InProgress`, IPM planning references, and pinned mold revisions must
+remain descriptive planning/admission evidence; none is production release
+authority. No release mutation, resource allocation, reservation, procurement,
+inventory, staff assignment, route, schema, or new surface has been initiated.
+
+Required owner decisions before any release implementation:
+
+- **Release owner/state:** recommend ProductionPlans owns a distinct `Released`
+  transition and permission; ProductionEntries admits only released plans once
+  that contract exists. Do not overload `InProgress`.
+- **Readiness policy:** recommend unresolved machine/material prerequisites block
+  release with no bypass; planning may display explicit unavailable states.
+- **Machine authority:** approve an organization-scoped or explicitly shared
+  Machines/PartMachineMap read contract before compatibility/availability claims.
+- **Material authority:** approve a MaterialManagement-owned organization-scoped
+  inventory-read contract before stock, shortage, reservation, or release claims.
+- **Staffing:** defer staff assignment from the first readiness increment unless
+  the owner requires operator assignment as a release prerequisite.
+
+No IPM-043 code or qualification has run.
+
 ## 2026-12-03 — IPM-041 QC consumer readiness assessment
 
 **Status: PARTIAL — consumer seam is technically bounded; implementation and

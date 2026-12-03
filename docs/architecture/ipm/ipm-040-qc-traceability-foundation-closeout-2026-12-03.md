@@ -93,9 +93,9 @@ staffing, or production-control semantics.
 - `git diff --check`: **PASS**
 - Migration-debt regression gate: **PASS**
 - Core lock, business-app/module contracts, operator confinement: **PASS**
-- Architecture gates: **pending final rerun after documentation closeout**
+- Architecture gates: **PASS** in the subsequent IPM-042 progression
 - Deletion-family gates: **PASS (28/28)**
-- Read-only deployment readiness: **pending final rerun after documentation closeout**
+- Read-only deployment readiness: **PASS** in the subsequent IPM-042 progression
 - Disposable MySQL migration/transaction/concurrency qualification:
   **NOT RUN / BLOCKED** before bootstrap and SQL because valid owner-controlled
   `OH_IPM_*` attestation is unavailable
