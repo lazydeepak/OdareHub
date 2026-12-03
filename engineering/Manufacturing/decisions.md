@@ -1,5 +1,22 @@
 # Manufacturing — Decisions
 
+### 2026-12-03 — IPM-040 QC traceability foundation
+
+**Decision status: IMPLEMENTED — bounded source foundation; qualification
+pending.**
+
+QCEntries now has an additive nullable exact `production_entry_id` reference.
+Only canonical QC create/update admission may use it, and only after the
+persisted ProductionEntry organization, Product, plan, and IPM snapshot chain
+are admitted. Existing unlinked/legacy QC writes remain compatible and are not
+backfilled. The read-only projection preserves QC lifecycle and descriptive
+checked/pass/fail quantities, with explicit incomplete historical attribution.
+
+Production rejection remains distinct from QC failure or ledger synchronization.
+No defect, disposition, lot/batch, corrective-action, release, inventory,
+staffing, report/export, dashboard, route, Core, or IPM-041 behavior was added.
+Qualification remains blocked by missing owner-controlled `OH_IPM_*` evidence.
+
 ### 2026-12-01 — IPM-036 ProductionPlans revision admission
 
 **Decision status: IMPLEMENTED — bounded opt-in integration.**

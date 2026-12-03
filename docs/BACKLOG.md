@@ -45,19 +45,18 @@ space/storage, maintenance, and telemetry are deferred candidates requiring
 owner and boundary decisions; no new app, module, schema, or parallel master
 data is approved by IPM-028.
 
-### IPM-039 Quality Control traceability assessment
+### IPM-040 Quality Control traceability foundation
 
-The IPM-039 assessment is complete for owner review:
-`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`.
-Existing QC inspection/workflow/audit capabilities are reusable, but exact
-QC-entry-to-ProductionEntry linkage, organization-scoped visibility, historical
-IPM attribution, and quality metric semantics are not demonstrated. The next
-eligible implementation is a separately approved, read-only,
-organization-admitted traceability projection within existing QC owners.
-ProductionEntries remains the execution-record owner. No QC schema, route,
-permission, workflow, dashboard, export, defect, disposition, or corrective-
-action implementation is approved until QC-ORG-01 through QC-EXPORT-09 and
-qualification authority are resolved.
+Implemented the owner-approved bounded foundation from the IPM-039 assessment:
+nullable exact `qc_entries.production_entry_id` linkage, canonical admission
+through the persisted ProductionEntry → ProductionPlan organization and
+historical snapshot chain, and a read-only organization-scoped projection with
+explicit QC lifecycle and incomplete-attribution states. Legacy/unlinked rows
+remain unattributed and are not backfilled. No quality KPI, defect,
+disposition, scrap, corrective-action, route, report, export, dashboard, or
+IPM-041 behavior was added. Mandatory second-pass review and governed
+qualification remain pending; qualification is blocked by missing
+owner-controlled `OH_IPM_*` attestation.
 
 ## Documentation Backlog
 

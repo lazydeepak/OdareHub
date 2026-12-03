@@ -114,14 +114,15 @@ quantity projection so monitoring and queue surfaces no longer present missing
 quantities as zero. See
 `docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.
 
-IPM-039 completed the repository-backed QC traceability read-model assessment.
-Existing QC plans/entries remain the inspection and quality-decision authorities,
-but exact QC-entry-to-ProductionEntry linkage, organization-scoped QC visibility,
-historical IPM attribution, and production-quality metric semantics are not
-demonstrated. The next eligible implementation is a separately approved,
-read-only, organization-admitted traceability projection with explicit
-incomplete/legacy-unattributed states. See
-`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`.
+IPM-040 implemented the bounded QC traceability foundation: nullable exact
+QC-entry-to-ProductionEntry linkage, canonical admission through the persisted
+organization and IPM snapshot chain, and a read-only organization-scoped
+projection with explicit lifecycle and incomplete historical-attribution
+states. Legacy/unlinked QC rows remain unattributed; no quality KPI,
+disposition, scrap, defect, or production-control semantics were added.
+Disposable migration/transaction/concurrency/authenticated-path qualification
+remains blocked by missing owner-controlled `OH_IPM_*` evidence. See
+`engineering/Manufacturing/QCEntries/decisions.md`.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
