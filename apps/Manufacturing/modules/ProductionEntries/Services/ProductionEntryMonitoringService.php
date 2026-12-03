@@ -62,6 +62,34 @@ final class ProductionEntryMonitoringService
     }
 
     /**
+     * Read only the entries linked to one exact organization-scoped plan.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function entriesForPlan(
+        OrganizationMembershipContext $context,
+        int $productionPlanId,
+        int $limit = 400
+    ): array {
+        if ($productionPlanId <= 0
+            || $context->userId() <= 0
+            || $context->organizationId() <= 0
+            || trim($context->evidenceFingerprint()) === '') {
+            return [];
+        }
+        $limit = min(400, max(1, $limit));
+        return DB::fetchAll(
+            'SELECT pe.*, m.machine_no, m.machine_name, p.parts_name, p.parts_number
+             FROM production_entries pe
+             INNER JOIN products p ON p.id=pe.product_id AND p.organization_id=pe.organization_id
+             LEFT JOIN machines m ON m.id=pe.machine_id
+             WHERE pe.organization_id=? AND pe.production_plan_id=?
+             ORDER BY pe.production_date DESC, pe.id DESC LIMIT ' . $limit,
+            [$context->organizationId(), $productionPlanId]
+        ) ?: [];
+    }
+
+    /**
      * @return array{organization_id:int,plan_count:int,planned_qty:string,posted_good_qty:?string,posted_rejected_qty:?string,posted_entry_count:int,incomplete_entry_count:int,legacy_scope_state:string}
      */
     public static function summary(OrganizationMembershipContext $context, ?string $fromDate = null): array

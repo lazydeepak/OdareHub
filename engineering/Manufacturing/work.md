@@ -26,14 +26,12 @@ Evidence:
 
 ## 2026-12-04 — IPM-043 roadmap progression and production control dependency resolution
 
-**Status: PROPOSED — implementation not started; owner decisions required for
-release mutation.**
+**Status: IMPLEMENTED — bounded read-only readiness packet; release mutation
+remains unimplemented and requires separate owner decisions.**
 
-The next functional priority is a bounded ProductionPlans readiness packet and
-explicit production-release boundary, not another QC enhancement. The
-read-only first increment would reuse the existing plan detail surface and
-show exact planning target/revision/snapshot completeness, linked recorded
-execution evidence, and explicit unavailable/not-authorized states for machine
+The completed first increment reuses the existing plan detail surface and shows
+exact planning target/revision/snapshot completeness, linked recorded execution
+evidence, and explicit unavailable/not-authorized states for machine
 availability, material/inventory, staffing, and release authority.
 
 Existing `InProgress`, IPM planning references, and pinned mold revisions must
@@ -55,7 +53,16 @@ Required owner decisions before any release implementation:
 - **Staffing:** defer staff assignment from the first readiness increment unless
   the owner requires operator assignment as a release prerequisite.
 
-No IPM-043 code or qualification has run.
+- [x] Added a ProductionPlans-owned, organization-admitted readiness projection
+  using exact plan identity, pinned snapshot evidence, and Posted-only recorded
+  execution.
+- [x] Preserved explicit unresolved/unavailable states for machine,
+  material/inventory, staffing, and production-release authority.
+- [x] Added the existing detail-surface composition, owner-local styling, EN/JA/NE
+  labels, and database-free contract coverage.
+- [x] Complete second-pass review and final architecture/deployment validation.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation for any separate
+  qualification; no qualification is authorized in this slice.
 
 ## 2026-12-03 — IPM-041 QC consumer readiness assessment
 

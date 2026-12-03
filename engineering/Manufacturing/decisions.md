@@ -52,6 +52,27 @@ Material reservations, procurement requests, stock movement, staff assignment,
 machine allocation, cancellation/correction lifecycle, and operational
 deviation decisions remain deferred.
 
+### 2026-12-04 — IPM-043 read-only readiness packet implementation
+
+**Decision status: IMPLEMENTED — bounded read-only projection; release mutation
+remains unapproved.**
+
+The existing ProductionPlans detail surface may display an organization-
+admitted readiness packet. The packet reuses the existing organization
+membership, ProductionEntries Posted-only reporting, and InjectionMolding
+read-only revision seams. It displays exact planning identity, immutable
+historical snapshot evidence, recorded execution, and explicit unresolved or
+unavailable resource states.
+
+The packet must not produce an overall readiness score, infer machine/material/
+staffing availability, treat theoretical material requirements as inventory,
+or treat `InProgress`, workflow approval, planning references, or pinned
+snapshots as production release. Production release remains
+`not_authorized` until the separate owner decisions above are approved.
+
+Evidence:
+`docs/architecture/ipm/ipm-043-production-control-readiness-boundary-closeout-2026-12-04.md`.
+
 ### 2026-12-03 — IPM-041 QC consumer readiness
 
 **Decision status: PROPOSED — technically bounded; implementation blocked.**

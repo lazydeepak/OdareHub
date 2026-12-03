@@ -134,10 +134,12 @@ navigation, metric, mutation, route, permission, report, export, dashboard,
 widget, schema, or ProductionPlans behavior was added. IPM-040 qualification
 and authenticated/browser acceptance remain blocked or unexecuted.
 
-The next proposed Manufacturing milestone is IPM-043: a bounded, read-only
-ProductionPlans readiness packet and explicit production-release boundary
-decision. It is not implemented. `InProgress`, planning references, and pinned
-revision snapshots remain insufficient to claim release authorization.
+IPM-043 now implements the bounded, read-only ProductionPlans readiness packet
+on the existing detail surface. It is organization-admitted and separates
+planning, historical engineering, Posted execution, unresolved resources, and
+production-release authority. `InProgress`, planning references, and pinned
+revision snapshots remain insufficient to claim release authorization. See
+`docs/architecture/ipm/ipm-043-production-control-readiness-boundary-closeout-2026-12-04.md`.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

@@ -23,6 +23,82 @@ $statusLabelMap = [
 <?php $error = isset($error) ? (string)$error : ''; ?>
 <?php if ($error !== ''): ?><div class="card dsp-flash-err"><?= e($error) ?></div><?php endif; ?>
 <?php $ownership_title = t('module.production_plans.operational_ownership'); require APP_ROOT . '/public/views/partials/ownership_summary.php'; ?>
+<?php
+$readiness = is_array($readiness_projection ?? null) ? $readiness_projection : ['state' => 'unavailable'];
+$readinessPlan = is_array($readiness['plan'] ?? null) ? $readiness['plan'] : [];
+$readinessEngineering = is_array($readiness['engineering'] ?? null) ? $readiness['engineering'] : [];
+$readinessExecution = is_array($readiness['execution'] ?? null) ? $readiness['execution'] : [];
+$readinessResources = is_array($readiness['resources'] ?? null) ? $readiness['resources'] : [];
+$readinessRelease = is_array($readiness['release'] ?? null) ? $readiness['release'] : [];
+$readinessState = static function (mixed $state): string {
+	$key = 'module.production_plans.readiness.state.' . strtolower((string)$state);
+	return e(t($key));
+};
+$readinessValue = static function (mixed $value): string {
+	$text = trim((string)$value);
+	return $text === '' ? e(t('module.production_plans.readiness.unavailable')) : e($text);
+};
+?>
+<section class="card pp-readiness-packet" aria-labelledby="production-plan-readiness-title">
+	<div class="pp-readiness-header">
+		<div>
+			<h3 id="production-plan-readiness-title"><?= e(t('module.production_plans.readiness.title')) ?></h3>
+			<p class="muted"><?= e(t('module.production_plans.readiness.description')) ?></p>
+		</div>
+		<span class="pp-readiness-badge pp-readiness-badge-<?= e(strtolower((string)($readiness['state'] ?? 'unavailable'))) ?>"><?= $readinessState($readiness['state'] ?? 'unavailable') ?></span>
+	</div>
+	<?php if (($readiness['state'] ?? '') !== 'available'): ?>
+		<p class="pp-readiness-unavailable"><?= e(t('module.production_plans.readiness.packet_unavailable')) ?></p>
+	<?php else: ?>
+		<div class="pp-readiness-grid">
+			<div class="pp-readiness-block">
+				<h4><?= e(t('module.production_plans.readiness.plan_evidence')) ?></h4>
+				<dl class="pp-readiness-list">
+					<dt><?= e(t('module.production_plans.readiness.identity')) ?></dt><dd><?= $readinessValue($readinessPlan['identity_state'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.target_quantity')) ?></dt><dd><?= $readinessValue($readinessPlan['target']['value'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.plan_status')) ?></dt><dd><?= $readinessValue($readinessPlan['status'] ?? null) ?></dd>
+				</dl>
+			</div>
+			<div class="pp-readiness-block">
+				<h4><?= e(t('module.production_plans.readiness.engineering_evidence')) ?></h4>
+				<dl class="pp-readiness-list">
+					<dt><?= e(t('module.production_plans.readiness.snapshot')) ?></dt><dd><?= $readinessState($readinessEngineering['state'] ?? 'unavailable') ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.snapshot_identity')) ?></dt><dd><?= $readinessState($readinessEngineering['snapshot_identity_state'] ?? 'unavailable') ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.live_identity')) ?></dt><dd><?= $readinessState($readinessEngineering['live_identity_state'] ?? 'unavailable') ?></dd>
+				</dl>
+			</div>
+			<div class="pp-readiness-block">
+				<h4><?= e(t('module.production_plans.readiness.execution_evidence')) ?></h4>
+				<dl class="pp-readiness-list">
+					<dt><?= e(t('module.production_plans.readiness.execution_state')) ?></dt><dd><?= $readinessState($readinessExecution['state'] ?? 'unavailable') ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.posted_entries')) ?></dt><dd><?= $readinessValue($readinessExecution['posted_entry_count'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.posted_good_quantity')) ?></dt><dd><?= $readinessValue($readinessExecution['posted_good_qty'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.remaining_quantity')) ?></dt><dd><?= $readinessValue($readinessExecution['remaining_target_qty'] ?? null) ?></dd>
+				</dl>
+			</div>
+		</div>
+		<div class="pp-readiness-resource-grid">
+			<?php foreach ([
+				'machine_compatibility' => 'machine_compatibility',
+				'machine_availability' => 'machine_availability',
+				'material_requirements' => 'material_requirements',
+				'inventory' => 'inventory',
+				'staffing' => 'staffing',
+			] as $resourceKey => $labelKey): ?>
+				<?php $resource = is_array($readinessResources[$resourceKey] ?? null) ? $readinessResources[$resourceKey] : []; ?>
+				<div class="pp-readiness-resource">
+					<strong><?= e(t('module.production_plans.readiness.resource.' . $labelKey)) ?></strong>
+					<span><?= $readinessState($resource['state'] ?? 'unavailable') ?></span>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<div class="pp-readiness-release">
+			<strong><?= e(t('module.production_plans.readiness.release_authority')) ?></strong>
+			<span><?= $readinessState($readinessRelease['state'] ?? 'not_authorized') ?></span>
+			<p><?= e(t('module.production_plans.readiness.release_notice')) ?></p>
+		</div>
+	<?php endif; ?>
+</section>
 <div class="card">
 	<div class="row u-style-91ebbdc206">
 		<div class="ui-block"><strong><?= e(t('module.production_plans.approval')) ?>:</strong> <?= e((string)($statusLabelMap[(string)($row['approval_status'] ?? 'Draft')] ?? (string)($row['approval_status'] ?? 'Draft'))) ?> | <strong><?= e(t('module.production_plans.locked_label')) ?>:</strong> <?= $isLocked ? e(t('module.production_plans.yes')) : e(t('module.production_plans.no')) ?></div>
