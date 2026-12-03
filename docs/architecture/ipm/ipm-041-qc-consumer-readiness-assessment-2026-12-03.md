@@ -112,6 +112,15 @@ With no selector, the runner intentionally dispatches its default unrelated
 disposable suite set; that operator invocation caused the earlier mistaken
 execution.
 
+The owner-approved IPM-042 consumer now uses the existing ProductionEntries
+detail surface only. It requires the persisted organization membership context
+and the existing `qc_entries.leader.view` QC authorization before reading the
+exact-link projection. It presents individual rows in the existing
+`production_date DESC, qc_entry_id DESC` order with the existing 200-row bound,
+and reports non-disclosing unavailable, incomplete, and missing-quantity states.
+It does not add QC navigation, metrics, mutation, route, permission, report,
+export, dashboard, widget, or ProductionPlans behavior.
+
 ## 6. Next authorized step
 
 Obtain the owner decision package above. After approval and valid

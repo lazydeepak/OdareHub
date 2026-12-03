@@ -124,6 +124,16 @@ Disposable migration/transaction/concurrency/authenticated-path qualification
 remains blocked by missing owner-controlled `OH_IPM_*` evidence. See
 `engineering/Manufacturing/QCEntries/decisions.md`.
 
+IPM-042 implemented the owner-approved, detail-only ProductionEntries consumer
+of that read model. The existing edit/detail surface displays exact linked QC
+identity/type/lifecycle, checked/pass/fail quantities, historical attribution,
+and production-quantity completeness after persisted organization admission
+and independent `qc_entries.leader.view` authorization. Multiple inspections
+remain individual under the existing deterministic bounded read order. No QC
+navigation, metric, mutation, route, permission, report, export, dashboard,
+widget, schema, or ProductionPlans behavior was added. IPM-040 qualification
+and authenticated/browser acceptance remain blocked or unexecuted.
+
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
 historical aliases; new assignments must use domain-qualified identifiers.

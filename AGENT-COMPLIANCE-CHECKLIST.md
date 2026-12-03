@@ -1,5 +1,31 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-12-03) — IPM-042 ProductionEntries Quality Traceability
+
+- **Architecture law:** ProductionEntries consumes QC evidence through the
+  existing `QcTraceabilityService`; QC remains inspection/quality-decision
+  authority and ProductionEntries remains recorded-execution authority.
+- Added a read-only quality evidence panel to the existing ProductionEntries
+  detail/edit surface. It displays only the owner-approved QC identity/type/
+  lifecycle, checked/pass/fail quantities, historical attribution, and
+  production-quantity completeness.
+- Reused persisted organization membership admission and independently required
+  existing `qc_entries.leader.view`; authorization, organization, missing-link,
+  read-model failure, and missing-quantity states are localized and
+  non-disclosing.
+- Multiple inspections remain individual and use the existing bounded
+  `production_date DESC, q.id DESC` read-model order; no repeated inspection
+  aggregation, QC navigation, metrics, or mutation controls were added.
+- Supported locale coverage is present in EN/JA/NE. Module-owned CSS is scoped
+  to the detail panel.
+- IPM-042 contract probe: **57/57**; PHP lint and diff hygiene passed.
+- No route, permission, report, export, dashboard, widget, schema, migration,
+  database, qualification, browser, HTTP, deployment, activation, Core, or
+  IPM-043 operation occurred. Existing production/QC mutation and ledger
+  behavior remains unchanged.
+- IPM-040 database qualification remains blocked by missing owner-controlled
+  `OH_IPM_*` attestation; authenticated/browser acceptance remains unexecuted.
+
 ## Session Summary (2026-12-03) — IPM-041 QC Consumer Readiness and Qualification Preparation
 
 - **Architecture law:** `QcTraceabilityService` remains the sole IPM-040
@@ -15,7 +41,7 @@
 - Added a separately guarded IPM-040 disposable qualification entry point,
   isolated-source-root registration, runner dispatch, and source-only contract
   probe. The qualification entry point was not executed.
- - Source-only verification: IPM-040 qualification contract **11/11** and
+  - Source-only verification: IPM-040 qualification contract **11/11** and
   existing IPM-040 contract **25/25**; PHP lint, Bash syntax, and diff hygiene
   passed.
 - No user-facing consumer, route, permission, report, export, dashboard,

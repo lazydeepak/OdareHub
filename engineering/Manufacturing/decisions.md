@@ -1,5 +1,28 @@
 # Manufacturing — Decisions
 
+### 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
+
+**Decision status: OWNER-APPROVED — bounded detail-surface implementation.**
+
+The existing ProductionEntries edit/detail surface may display the existing
+`QcTraceabilityService` organization-scoped read model. The consumer remains
+read-only and exact-link only. It displays QC identity/type/lifecycle,
+checked/pass/fail quantities, historical attribution, and production-quantity
+completeness. Multiple rows remain individual and use the read model's
+deterministic `production_date DESC, qc_entry_id DESC` order with its existing
+bound of 200 rows; no repeated inspections are combined.
+
+The consumer requires the persisted ProductionEntry organization to resolve
+through the existing authenticated membership context and independently
+requires the existing `qc_entries.leader.view` authorization. Missing
+authorization, organization context, read-model failure, and absent exact
+evidence render non-disclosing localized states. No QC drill-down, new route,
+permission, metric, report, export, mutation, release, disposition, or
+ProductionPlans integration is included.
+
+This records implementation scope only; actual disposable qualification remains
+blocked by missing owner-controlled `OH_IPM_*` attestation.
+
 ### 2026-12-03 — IPM-041 QC consumer readiness
 
 **Decision status: PROPOSED — technically bounded; implementation blocked.**

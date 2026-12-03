@@ -5,6 +5,21 @@ $tt = static function (string $key): string {
 };
 ?>
 <?php $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : []; ?>
+<?php $qualityEvidence = is_array($quality_evidence ?? null) ? $quality_evidence : ['state' => 'unavailable_under_authorization', 'rows' => [], 'limit' => 200]; ?>
+<?php
+$qualityStateLabel = static function (string $state): string {
+  return match ($state) {
+    'approved' => t('production_entries.quality_evidence_approved'),
+    'attributed' => t('production_entries.quality_evidence_attributed'),
+    'incomplete_snapshot_chain' => t('production_entries.quality_evidence_incomplete_snapshot'),
+    'not_final' => t('production_entries.quality_evidence_not_final'),
+    default => $state,
+  };
+};
+$qualityQuantity = static function (mixed $value): string {
+  return $value === null || $value === '' ? t('production_entries.quality_evidence_missing_quantity') : (string)$value;
+};
+?>
 <div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('edit')) ?> Production Entry #<?= (int)$row['id'] ?></h2><a class="btn" href="/production-entries"><?= e(t('back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
 <?php $ownership_title = 'Operational Ownership'; require APP_ROOT . '/public/views/partials/ownership_summary.php'; ?>
@@ -20,6 +35,46 @@ $tt = static function (string $key): string {
   </div>
 </div>
 <?php endif; ?>
+<div class="card pe-quality-evidence">
+  <h3><?= e(t('production_entries.quality_evidence_title')) ?></h3>
+  <div class="muted"><?= e(t('production_entries.quality_evidence_description')) ?></div>
+  <?php if (($qualityEvidence['state'] ?? '') === 'available' && !empty($qualityEvidence['rows'])): ?>
+    <div class="muted pe-quality-evidence-bound"><?= e(str_replace('{limit}', (string)(int)($qualityEvidence['limit'] ?? 200), t('production_entries.quality_evidence_bounded'))) ?></div>
+    <div class="table-wrap"><table class="pe-quality-evidence-table">
+      <thead><tr>
+        <th><?= e(t('production_entries.quality_evidence_identity')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_type')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_lifecycle')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_quality_state')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_checked_qty')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_pass_qty')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_fail_qty')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_history')) ?></th>
+        <th><?= e(t('production_entries.quality_evidence_production_qty')) ?></th>
+      </tr></thead>
+      <tbody><?php foreach ((array)$qualityEvidence['rows'] as $qualityRow): ?>
+        <tr>
+          <td>#<?= (int)($qualityRow['qc_entry_id'] ?? 0) ?></td>
+          <td><?= e((string)($qualityRow['qc_type'] ?? '')) ?></td>
+          <td><?= e((string)($qualityRow['qc_status'] ?? '')) ?></td>
+          <td><?= e($qualityStateLabel((string)($qualityRow['quality_state'] ?? 'not_final'))) ?></td>
+          <td><?= e($qualityQuantity($qualityRow['checked_qty'] ?? null)) ?></td>
+          <td><?= e($qualityQuantity($qualityRow['pass_qty'] ?? null)) ?></td>
+          <td><?= e($qualityQuantity($qualityRow['fail_qty'] ?? null)) ?></td>
+          <td><?= e($qualityStateLabel((string)($qualityRow['historical_ipm_state'] ?? 'incomplete_snapshot_chain'))) ?></td>
+          <td><?= e((int)($qualityRow['production_quantity_incomplete'] ?? 1) === 1 ? t('production_entries.quality_evidence_production_incomplete') : t('production_entries.quality_evidence_production_complete')) ?></td>
+        </tr>
+      <?php endforeach; ?></tbody>
+    </table></div>
+  <?php else: ?>
+    <div class="pe-quality-evidence-state"><?= e(match ((string)($qualityEvidence['state'] ?? 'unavailable_under_authorization')) {
+      'no_exact_linked_evidence' => t('production_entries.quality_evidence_no_exact_link'),
+      'unavailable_organization_context' => t('production_entries.quality_evidence_unavailable_organization'),
+      'read_model_unavailable' => t('production_entries.quality_evidence_unavailable_read_model'),
+      default => t('production_entries.quality_evidence_unavailable_authorization'),
+    }) ?></div>
+  <?php endif; ?>
+</div>
 <div class="card"><form method="post" action="/production-entries/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
 <div class="u-style-eb62184e30"><label class="muted u-style-98847c28df">Production Date *</label><input class="input" type="date" name="production_date" required value="<?= e((string)$row['production_date']) ?>"></div>
 <div class="u-style-aae0403196"><label class="muted u-style-98847c28df">Shift</label><input class="input" name="shift" value="<?= e((string)$row['shift']) ?>"></div>

@@ -1,5 +1,29 @@
 # Manufacturing — Work
 
+## 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
+
+**Status: IMPLEMENTED — bounded read-only detail integration; operational
+qualification remains blocked.**
+
+- [x] Added QC evidence to the existing ProductionEntries detail/edit surface
+  through `QcTraceabilityService`; no direct QC SQL or parallel projection was
+  added.
+- [x] Reused persisted organization admission and independently required the
+  existing `qc_entries.leader.view` authorization.
+- [x] Displayed only approved QC identity/type/lifecycle, checked/pass/fail
+  quantities, historical attribution, and production quantity completeness.
+- [x] Preserved individual rows, newest-first `production_date DESC, qc_entry_id
+  DESC` ordering, and the existing 200-row bound without combining inspections.
+- [x] Added localized unavailable/incomplete/missing-quantity states in EN/JA/NE.
+- [x] Preserved QC mutation, ProductionEntries mutation, posting, ledger,
+  legacy, disabled runtime, and all deferred quality-policy boundaries.
+- [x] Added database-free IPM-042 contract coverage.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation for IPM-040 qualification.
+- [ ] Complete separately authorized authenticated/browser acceptance.
+
+Evidence:
+`apps/Manufacturing/modules/ProductionEntries/Tests/probe_ipm042_quality_traceability_contract.php`.
+
 ## 2026-12-03 — IPM-041 QC consumer readiness assessment
 
 **Status: PARTIAL — consumer seam is technically bounded; implementation and

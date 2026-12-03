@@ -16,12 +16,14 @@ use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
 use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
 use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\Products\Services\ProductOrganizationScope;
+use Plugins\QCEntries\Services\QcTraceabilityService;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryPlanReferenceService.php';
 require_once __DIR__ . '/../Services/ProductionEntryMonitoringService.php';
 require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 
 final class ProductionEntriesController
 {
@@ -369,6 +371,7 @@ final class ProductionEntriesController
             'products' => self::products(),
             'ownership_summary' => HandoffEngine::summaryForEntity('production_entry', $id),
             'activity_timeline' => AuditLogService::timeline('production_entry', $id, 80),
+            'quality_evidence' => self::qualityEvidence($row),
             'error' => self::pullFlash('err'),
         ]);
     }
@@ -844,6 +847,61 @@ final class ProductionEntriesController
             || $context->organizationId() !== $organizationId) {
             throw new \RuntimeException('You are not authorized for the IPM-linked production entry organization.');
         }
+    }
+
+    /**
+     * Compose the existing QC read model for the detail surface only.
+     *
+     * QC authorization is deliberately independent from ProductionEntries
+     * access. All failures are represented as non-disclosing presentation
+     * states; no QC identity or quantity is read before organization and
+     * QC-view permission admission succeeds.
+     *
+     * @param array<string,mixed> $entry
+     * @return array{state:string,rows:array<int,array<string,mixed>>,limit:int}
+     */
+    private static function qualityEvidence(array $entry): array
+    {
+        $limit = 200;
+        $unavailable = static function (string $state) use ($limit): array {
+            return ['state' => $state, 'rows' => [], 'limit' => $limit];
+        };
+
+        $entryId = (int)($entry['id'] ?? 0);
+        if ($entryId <= 0 || (int)($entry['production_plan_id'] ?? 0) <= 0) {
+            return $unavailable('no_exact_linked_evidence');
+        }
+        if (!function_exists('acl_can_any')
+            || !acl_can_any(['qc_entries.leader.view'])) {
+            return $unavailable('unavailable_under_authorization');
+        }
+
+        $organizationId = (int)($entry['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            return $unavailable('unavailable_organization_context');
+        }
+        $scope = ProductOrganizationScope::resolve($organizationId);
+        $context = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $context->organizationId() !== $organizationId) {
+            return $unavailable('unavailable_organization_context');
+        }
+
+        try {
+            $rows = QcTraceabilityService::entries($context, [
+                'production_entry_id' => $entryId,
+                'limit' => $limit,
+            ]);
+        } catch (\Throwable) {
+            return $unavailable('read_model_unavailable');
+        }
+
+        return [
+            'state' => $rows === [] ? 'no_exact_linked_evidence' : 'available',
+            'rows' => $rows,
+            'limit' => $limit,
+        ];
     }
 
     /**

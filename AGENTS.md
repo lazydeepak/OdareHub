@@ -1,5 +1,23 @@
 # AGENTS.md
 
+## Session Summary (2026-12-03) — IPM-042 ProductionEntries Quality Traceability Integration
+
+Implemented the owner-approved, detail-only IPM-042 read integration. The
+existing ProductionEntries edit/detail surface now consumes
+`QcTraceabilityService` only after persisted organization membership admission
+and the existing `qc_entries.leader.view` authorization. It displays exact
+linked QC identity/type/lifecycle, checked/pass/fail quantities, historical
+attribution, and production quantity completeness with explicit localized
+unavailable/incomplete states.
+
+Multiple inspections remain individual and use the read model's deterministic
+`production_date DESC, q.id DESC` ordering and existing 200-row bound. No QC
+SQL, drill-down, metric, route, permission, report, export, dashboard, widget,
+mutation, schema, database, qualification, browser, HTTP, deployment,
+activation, Core, or IPM-043 operation occurred. IPM-042 contract coverage is
+**57/57**; IPM-040 qualification remains blocked by missing owner-controlled
+`OH_IPM_*` attestation.
+
 ## Session Summary (2026-12-03) — IPM-041 QC Consumer Readiness and Qualification Preparation
 
 Completed the IPM-041 readiness assessment on `ipm`. Confirmed
