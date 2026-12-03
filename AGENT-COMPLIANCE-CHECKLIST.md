@@ -9901,3 +9901,28 @@ operation occurred.
   assessment only; IPM-039 implementation is not included.
 - **Record:**
   `docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.
+
+## Session Summary (2026-12-03) — IPM-040 QC Traceability Foundation
+
+- **Architecture law:** QC remains inspection/quality-decision authority;
+  ProductionEntries, ProductionPlans, and InjectionMolding retain execution,
+  planning, and historical mold/revision authority respectively.
+- Implemented nullable exact `qc_entries.production_entry_id` linkage with no
+  historical backfill, canonical linked create/update admission, organization
+  membership validation, immutable plan/execution identity, and snapshot parity.
+- Added bounded organization-scoped exact-link reads with explicit QC lifecycle,
+  incomplete historical-attribution, and incomplete production-quantity states.
+- Preserved legacy/direct QC writers as unlinked and prevented retroactive
+  attribution; no new route, report, export, dashboard, widget, permission,
+  duplicate QC subsystem, Core change, IPM-041 behavior, or quality KPI was added.
+- Mandatory second-pass review corrected an uninitialized create-link reference
+  and misplaced linked-update plan-preservation logic.
+- IPM-040 source probe **25/25**; PHP lint, diff hygiene, migration-debt,
+  architecture gates, deletion family **28/28**, and read-only deployment
+  readiness passed.
+- No installed/disposable database, SQL, migration replay, authenticated HTTP,
+  browser, deployment, activation, branch, or worktree operation occurred.
+- Qualification remains blocked by missing owner-controlled `OH_IPM_*` attestation.
+- Closeout: `docs/architecture/ipm/ipm-040-qc-traceability-foundation-closeout-2026-12-03.md`.
+- Commit pushed: `628e32d` (`origin/ipm` parity verified; worktree clean before
+  this checklist-only follow-up).

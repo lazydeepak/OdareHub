@@ -7856,3 +7856,24 @@ activation, branch, or worktree operation occurred. Governed disposable
 qualification remains blocked by missing owner-controlled `OH_IPM_*`
 attestation. Closeout:
 `docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.
+
+## Session Summary (2026-12-03) — IPM-040 QC Traceability Foundation
+
+Implemented the owner-approved bounded IPM-040 QC traceability foundation on
+`ipm`. Added nullable exact `qc_entries.production_entry_id` linkage without
+backfill, canonical linked create/update admission through the existing
+organization/Product/ProductionEntry/ProductionPlan snapshot chain, immutable
+identity preservation, and a bounded organization-scoped read projection with
+explicit lifecycle, incomplete attribution, and incomplete quantity states.
+Legacy/direct QC writers remain unlinked; QC, ProductionPlans, ProductionEntries,
+InjectionMolding, workflow, audit, and ledger authorities remain unchanged.
+
+IPM-040 source-contract coverage passed **25/25**. Mandatory second-pass review
+corrected an uninitialized create-link reference and misplaced update plan
+preservation. PHP lint, diff hygiene, architecture gates, deletion family
+**28/28**, migration-debt regression, and read-only deployment readiness passed.
+No installed/disposable database, SQL, migration replay, authenticated HTTP,
+browser, deployment, activation, Core, branch, or worktree operation occurred.
+Qualification remains blocked by missing owner-controlled `OH_IPM_*` attestation.
+Closeout:
+`docs/architecture/ipm/ipm-040-qc-traceability-foundation-closeout-2026-12-03.md`.
