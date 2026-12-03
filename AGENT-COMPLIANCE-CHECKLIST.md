@@ -1,5 +1,34 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## Session Summary (2026-12-03) — IPM-041 QC Consumer Readiness and Qualification Preparation
+
+- **Architecture law:** `QcTraceabilityService` remains the sole IPM-040
+  exact-link, organization-scoped, read-only consumer seam; ProductionEntries
+  remains recorded-execution authority and QC remains inspection/quality
+  decision authority.
+- Completed the readiness assessment at
+  `docs/architecture/ipm/ipm-041-qc-consumer-readiness-assessment-2026-12-03.md`.
+- Classified `ProcessingOperationService::updateQcProgress()` and
+  `DemandWorkExecutionGeneratorService::syncQc()` as unproven legacy
+  compatibility writers; no IPM-linked admission bypass was demonstrated and
+  neither path was changed.
+- Added a separately guarded IPM-040 disposable qualification entry point,
+  isolated-source-root registration, runner dispatch, and source-only contract
+  probe. The qualification entry point was not executed.
+ - Source-only verification: IPM-040 qualification contract **11/11** and
+  existing IPM-040 contract **25/25**; PHP lint, Bash syntax, and diff hygiene
+  passed.
+- No user-facing consumer, route, permission, report, export, dashboard,
+  widget, IPM-040 qualification, browser, HTTP, deployment, activation,
+  Core change, backfill, or IPM-042 operation occurred. An accidental
+  aggregate-runner invocation executed unrelated disposable suites only;
+  runner-owned resources were cleaned up and the installed service was
+  preserved. Two unrelated baseline suites failed.
+- IPM-041 implementation remains blocked pending owner approval of fields,
+  lifecycle/incomplete states, drill-down, organization/permission behavior,
+  multiple-row handling, and metric exclusions. Qualification remains blocked
+  by missing owner-controlled `OH_IPM_*` attestation.
+
 ## Session Summary (2026-12-02) — IPM-039 QC Traceability Read-Model Assessment
 
 - **Architecture law:** QCPlans/QCEntries remain inspection planning and

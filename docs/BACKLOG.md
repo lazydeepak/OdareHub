@@ -58,6 +58,11 @@ IPM-041 behavior was added. Mandatory second-pass review and governed
 qualification remain pending; qualification is blocked by missing
 owner-controlled `OH_IPM_*` attestation.
 
+The existing regression backlog also retains two unrelated default-runner
+blockers observed during closeout: Procurement concurrency lacks its
+`procurement_requests` fixture table, and SBAIO sales-status rejects staged
+repository identity. They were not investigated or corrected by IPM-041.
+
 ## Documentation Backlog
 
 - Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.

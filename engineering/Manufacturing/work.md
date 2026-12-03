@@ -1,5 +1,35 @@
 # Manufacturing — Work
 
+## 2026-12-03 — IPM-041 QC consumer readiness assessment
+
+**Status: PARTIAL — consumer seam is technically bounded; implementation and
+qualification remain blocked by owner authorization and `OH_IPM_*` attestation.**
+
+- [x] Confirmed `QcTraceabilityService` is the supported exact-link,
+  organization-scoped, read-only consumer seam.
+- [x] Identified ProductionEntries as the recommended first future consumer;
+  no user-facing consumer was implemented.
+- [x] Classified `ProcessingOperationService::updateQcProgress()` and
+  `DemandWorkExecutionGeneratorService::syncQc()` as unproven legacy
+  compatibility writers, not demonstrated IPM-linked bypasses.
+- [x] Prepared a separately guarded, source-registered IPM-040 disposable
+  qualification entry point without executing it.
+- [x] Preserved the validation record that an accidental aggregate-runner
+  invocation ran only unrelated disposable suites, cleaned up runner-owned
+  resources, preserved the installed service, and did not dispatch IPM-040;
+  two unrelated baseline suites failed: Procurement concurrency lacked its
+  `procurement_requests` fixture table, and SBAIO sales status rejected the
+  staged repository identity. Neither was investigated or corrected here.
+- [x] Recorded the minimum owner decisions required before IPM-041
+  implementation.
+- [ ] Obtain owner approval for consumer fields, states, drill-down,
+  organization/permission behavior, and metric exclusions.
+- [ ] Obtain valid owner-controlled `OH_IPM_*` attestation and run governed
+  IPM-040 qualification.
+
+Evidence:
+`docs/architecture/ipm/ipm-041-qc-consumer-readiness-assessment-2026-12-03.md`.
+
 ## 2026-12-02 — IPM-039 QC traceability read-model assessment
 
 - [x] Completed the repository-backed assessment of QCPlans/QCEntries

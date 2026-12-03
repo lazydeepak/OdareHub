@@ -225,6 +225,7 @@ run_static "procurement-transaction-audit" "apps/Procurement/Tests/probe_transac
 run_static "procurement-method-boundaries" "apps/Procurement/Tests/probe_order_receipt_method_boundaries.php"
 run_static "ipm033-process-configuration" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm033_process_configuration.php"
 run_static "ipm034-material-bom" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm034_material_bom.php"
+run_static "ipm040-qualification-contract" "apps/Manufacturing/modules/QCEntries/Tests/probe_ipm040_qualification_contract.php"
 
 case "${OH_TEST_ONLY:-}" in
     '')
@@ -250,6 +251,9 @@ case "${OH_TEST_ONLY:-}" in
         ;;
     ipm-consolidated)
         run_disposable_probe "ipm-consolidated" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm020_consolidated_database_qualification.php"
+        ;;
+    ipm040-qc-traceability)
+        run_disposable_probe "ipm040-qc-traceability" "OH_IPM" "apps/Manufacturing/modules/QCEntries/Tests/probe_ipm040_database_qualification.php"
         ;;
     ipm-controller-acceptance)
         run_disposable_probe "ipm-controller-acceptance" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm023_controller_acceptance.php"

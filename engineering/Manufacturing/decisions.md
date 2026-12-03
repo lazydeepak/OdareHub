@@ -1,5 +1,29 @@
 # Manufacturing — Decisions
 
+### 2026-12-03 — IPM-041 QC consumer readiness
+
+**Decision status: PROPOSED — technically bounded; implementation blocked.**
+
+`QcTraceabilityService` is the only supported IPM-040 consumer seam. A future
+consumer should begin in the existing ProductionEntries surfaces because
+ProductionEntries owns recorded execution. It must remain read-only,
+organization-admitted, exact-link only, and descriptive.
+
+No user-facing quality evidence, QC drill-down, ProductionPlans integration,
+historical mold/revision integration, report, export, dashboard, widget,
+permission, or route is approved by this assessment. The owner must approve
+the exact fields, lifecycle/incomplete states, multiple-row behavior,
+organization/permission boundary, and the prohibition on derived quality
+metrics before implementation.
+
+The direct QC writers in `ProcessingOperationService` and
+`DemandWorkExecutionGeneratorService` remain legacy compatibility paths. No
+IPM correction is justified without evidence that either path is an
+IPM-linked admission bypass.
+
+Evidence:
+`docs/architecture/ipm/ipm-041-qc-consumer-readiness-assessment-2026-12-03.md`.
+
 ### 2026-12-03 — IPM-040 QC traceability foundation
 
 **Decision status: IMPLEMENTED — bounded source foundation; qualification

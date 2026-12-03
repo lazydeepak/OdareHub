@@ -1,5 +1,27 @@
 # AGENTS.md
 
+## Session Summary (2026-12-03) — IPM-041 QC Consumer Readiness and Qualification Preparation
+
+Completed the IPM-041 readiness assessment on `ipm`. Confirmed
+`QcTraceabilityService` is the supported exact-link, organization-scoped,
+read-only seam and ProductionEntries is the recommended first future consumer.
+Direct QC writes in `ProcessingOperationService::updateQcProgress()` and
+`DemandWorkExecutionGeneratorService::syncQc()` remain unproven legacy
+compatibility paths; no IPM-linked bypass was demonstrated and no correction
+was made.
+
+Added a separately guarded, source-registered IPM-040 disposable qualification
+entry point and 11/11 source-only contract probe; the IPM-040 entry point was
+not executed. An accidental aggregate-runner invocation ran only unrelated
+disposable suites, cleaned up runner-owned resources, and preserved the
+installed service; two unrelated baseline suites failed.
+Documented minimum owner authorization for any IPM-041 consumer fields,
+states, drill-down, organization/permission boundary, multi-row behavior, and
+metric exclusions. No user-facing integration, route, permission, report,
+export, dashboard, widget, browser, HTTP, deployment, activation, Core,
+backfill, or IPM-042 operation occurred. IPM-040 qualification remains
+blocked by missing owner-controlled `OH_IPM_*` attestation.
+
 ## Session Summary (2026-12-02) — IPM-039 QC Traceability Read-Model Assessment
 
 Completed the repository-backed IPM-039 QC traceability/read-model assessment
