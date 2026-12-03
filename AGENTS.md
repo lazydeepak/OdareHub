@@ -1,5 +1,8 @@
 # AGENTS.md
 
+Planner–Worker sessions: read the [Worker Operating Guide](docs/worker-operating-guide.md)
+and follow the repository's existing [Start Here](#start-here) requirements.
+
 ## Session Summary (2026-10-30) — OH-AUTO4-PROC-001 mutation dependency reconciliation
 
 Verified OH-AUTO4-PROC-001 at HEAD/origin parity

@@ -1,5 +1,13 @@
 # AGENT-COMPLIANCE-CHECKLIST
 
+## OH-GOV-AGENT-SETUP-001 — Worker instruction installation
+
+Added the Owner-approved `docs/worker-operating-guide.md` and its startup link
+in root `AGENTS.md`. The publication patch was verified in an isolated checkout
+to preserve existing local work. The Core lock check passed. This documentation-only
+change does not require runtime verification. Planner acceptance and bilateral
+behavioral qualification are separate from installation.
+
 ## Session Summary (2026-10-30) — OH-AUTO4-PROC-001 mutation dependency reconciliation
 
 Verified HEAD/origin parity at
