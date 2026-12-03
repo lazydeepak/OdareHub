@@ -10007,3 +10007,31 @@ operation occurred.
 - Closeout: `docs/architecture/ipm/ipm-040-qc-traceability-foundation-closeout-2026-12-03.md`.
 - Commit pushed: `628e32d` (`origin/ipm` parity verified; worktree clean before
   this checklist-only follow-up).
+
+## Session Summary (2026-12-04) — IPM-043 Production Control Readiness Boundary
+
+- **Architecture law:** ProductionPlans owns planning/readiness presentation;
+  ProductionEntries owns recorded execution; InjectionMolding owns historical
+  mold/revision engineering evidence. No release authority was inferred.
+- Added the organization-admitted, read-only
+  `ProductionPlanReadinessProjectionService` to the existing ProductionPlans
+  detail surface.
+- Reused exact-plan organization-scoped monitoring and Posted-only reporting;
+  incomplete Posted quantities remain unavailable rather than zero.
+- Displayed pinned identity/snapshot evidence and explicit unresolved or
+  unavailable machine, material/inventory, staffing, and release states.
+- Added owner-local CSS and EN/JA/NE localization. Dynamic readiness output is
+  escaped; no route, permission, schema, migration, mutation, allocation,
+  reservation, execution-admission, Core, Auth/ACL, IPM-044, or unrelated
+  domain change was made.
+- IPM-043 database-free probe: **27/27**; PHP lint and diff hygiene passed.
+- Architecture gates: **PASS**; deletion family: **28/28**; read-only
+  deployment readiness: **PASS**.
+- No installed/disposable database, SQL execution, qualification, browser,
+  authenticated HTTP, deployment, activation, or production release operation
+  occurred. Qualification remains blocked by missing owner-controlled
+  `OH_IPM_*` attestation; browser/HTTP acceptance remains environment-bound.
+- Closeout:
+  `docs/architecture/ipm/ipm-043-production-control-readiness-boundary-closeout-2026-12-04.md`.
+- Commit pushed: `f6afc7b` (`origin/ipm` parity verified before this
+  checklist-only follow-up).
