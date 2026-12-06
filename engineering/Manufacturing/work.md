@@ -64,6 +64,36 @@ Required owner decisions before any release implementation:
 - [ ] Obtain owner-controlled `OH_IPM_*` attestation for any separate
   qualification; no qualification is authorized in this slice.
 
+## 2026-12-06 — IPM-044 machine compatibility and availability authority assessment
+
+**Status: ASSESSMENT COMPLETE — machine-readiness implementation blocked on
+authority decisions.**
+
+- [x] Verified checkout and `origin/ipm` parity at `39c8575`; no working-tree
+  artifacts were present at assessment start.
+- [x] Inspected Machines, PartMachineMap, InjectionMolding, Products,
+  ProductionPlans, and ProductionEntries ownership and read seams.
+- [x] Confirmed Machines and PartMachineMap currently have no organization
+  ownership predicates in their schema/controller reads; Product ownership does
+  not authorize related machine/map rows.
+- [x] Separated Product–Machine eligibility, mold/revision engineering
+  compatibility, machine catalog status, maintenance, scheduling, and
+  allocation semantics.
+- [x] Confirmed no authoritative machine maintenance, reservation, schedule,
+  allocation, or physical-control source exists.
+- [x] Challenged machine-first priority: recommend authority/evidence alignment
+  first, not availability or release readiness.
+- [x] Recommended one bounded next slice: an organization-admitted,
+  read-only Machines and PartMachineMap evidence seam consumed by the existing
+  ProductionPlans readiness packet after owner approval.
+- [x] Recorded essential machine catalog, legacy-row, map semantics,
+  engineering-policy, permission, and snapshot decisions.
+- [ ] Obtain owner decisions and separately authorize implementation.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation before any qualification.
+
+Evidence:
+`docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
+
 ## 2026-12-03 — IPM-041 QC consumer readiness assessment
 
 **Status: PARTIAL — consumer seam is technically bounded; implementation and

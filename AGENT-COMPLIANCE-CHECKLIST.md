@@ -81,6 +81,35 @@
   deployment, activation, Core, historical migration, or IPM-044 operation
   occurred. The mold runtime gate remains disabled.
 
+## Session Summary (2026-12-06) — IPM-044 Machine Compatibility and Availability Authority Assessment
+
+- **Architecture law:** Machines owns machine identity/specifications,
+  PartMachineMap owns Product–Machine eligibility, InjectionMolding owns
+  explicit-snapshot engineering compatibility, ProductionPlans owns readiness
+  presentation, and ProductionEntries owns historical execution evidence.
+- Verified `HEAD == origin/ipm == 39c8575` and a clean worktree before the
+  assessment.
+- Inspected Machines, PartMachineMap, InjectionMolding, Products,
+  ProductionPlans, and ProductionEntries. Current Machines and PartMachineMap
+  schema/controller paths do not establish organization ownership.
+- Confirmed Product–Machine mappings, machine `status`/`is_active`, plan/entry
+  machine IDs, queue counts, and plan dates do not establish compatibility,
+  availability, maintenance validity, scheduling, allocation, reservation,
+  release, or execution authority.
+- No authoritative machine maintenance, availability calendar, reservation,
+  allocation, telemetry, or physical-control source was found.
+- Recommended one bounded next slice: an owner-approved,
+  organization-admitted, read-only machine and Product–Machine evidence seam
+  consumed by the existing ProductionPlans readiness packet. No implementation
+  began; no schema, migration, route, permission, Core/Auth/ACL, release,
+  execution-admission, allocation, reservation, database, HTTP/browser,
+  deployment, activation, or qualification operation occurred.
+- IPM-043 outstanding obligations remain unchanged: `OH_IPM_*`-attested
+  database qualification is blocked, and authenticated HTTP/browser acceptance
+  remains environment-bound.
+- Assessment record:
+  `docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
+
 ## Session Summary (2026-12-02) — IPM-039 QC Traceability Read-Model Assessment
 
 - **Architecture law:** QCPlans/QCEntries remain inspection planning and

@@ -21,7 +21,8 @@ completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
 The active Manufacturing/IPM lifecycle implementation is complete through
-IPM-042. IPM-035 remains a bounded
+IPM-043, with IPM-044 assessment now complete and its implementation blocked
+on machine authority decisions. IPM-035 remains a bounded
 theoretical calculation dependency;
 IPM-036 pins an explicitly selected released revision and immutable
 release-time snapshots only for opt-in new ProductionPlans. Governed
@@ -140,6 +141,15 @@ planning, historical engineering, Posted execution, unresolved resources, and
 production-release authority. `InProgress`, planning references, and pinned
 revision snapshots remain insufficient to claim release authorization. See
 `docs/architecture/ipm/ipm-043-production-control-readiness-boundary-closeout-2026-12-04.md`.
+
+IPM-044 completed the repository-backed machine compatibility and availability
+authority assessment. Machines and PartMachineMap remain global/unscoped in
+current runtime paths; Product–Machine mappings are eligibility evidence, not
+mold/revision compatibility, and no authoritative machine maintenance,
+scheduling, reservation, allocation, or availability source exists. The
+recommended next slice is an owner-approved organization-admitted read-only
+machine evidence seam consumed by the existing ProductionPlans packet. See
+`docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

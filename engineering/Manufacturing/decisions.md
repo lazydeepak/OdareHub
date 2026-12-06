@@ -73,6 +73,33 @@ snapshots as production release. Production release remains
 Evidence:
 `docs/architecture/ipm/ipm-043-production-control-readiness-boundary-closeout-2026-12-04.md`.
 
+### 2026-12-06 — IPM-044 machine authority assessment
+
+**Decision status: ASSESSMENT COMPLETE — implementation not authorized.**
+
+Machines remains the canonical machine/specification owner and PartMachineMap
+remains the Product–Machine eligibility owner. InjectionMolding owns the pure
+explicit-snapshot compatibility assessment; ProductionPlans may consume only
+organization-admitted evidence; ProductionEntries remains historical execution
+evidence.
+
+Current Machines and PartMachineMap schema/controller paths do not establish
+organization ownership. Machine `status`, `is_active`, plan dates, queue
+counts, historical machine IDs, and active Product–Machine mappings must not be
+treated as operational availability, maintenance validity, scheduling,
+allocation, reservation, production release, or execution authority.
+
+The recommended next slice is an owner-approved, organization-admitted,
+read-only machine and Product–Machine evidence seam consumed by the existing
+ProductionPlans readiness packet. It must preserve separate eligibility,
+engineering compatibility, and availability states. No machine-readiness
+implementation starts until the machine catalog policy, legacy-row policy, map
+semantics, engineering acceptance policy, permission, and snapshot policy are
+decided.
+
+Evidence:
+`docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
+
 ### 2026-12-03 — IPM-041 QC consumer readiness
 
 **Decision status: PROPOSED — technically bounded; implementation blocked.**

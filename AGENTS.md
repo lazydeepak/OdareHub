@@ -38,6 +38,28 @@ revisions remain non-release evidence. Machine availability, inventory,
 procurement, staffing, and release authority remain unresolved. No IPM-043 or
 IPM-044 implementation or operational activity occurred.
 
+## Session Summary (2026-12-06) — IPM-044 Machine Compatibility and Availability Authority Assessment
+
+Completed the repository-backed IPM-044 assessment without repeating IPM-043.
+Verified `ipm` and `origin/ipm` parity at `39c8575` with a clean worktree at
+start. Machines and PartMachineMap remain canonical owners of their existing
+records, but current schema/controller paths do not establish organization
+ownership. Product–Machine mappings are eligibility evidence only;
+`MoldMachineCompatibilityAssessmentService` remains an explicit-snapshot pure
+engineering seam.
+
+No authoritative machine maintenance, operational availability, scheduling,
+reservation, allocation, telemetry, or physical-control source was found.
+Plan/entry machine IDs, `is_active`, free-form machine status, queue counts,
+and plan dates remain descriptive evidence only. Recommended next slice is an
+owner-approved organization-admitted read-only machine/map evidence seam
+consumed by the existing ProductionPlans readiness packet; no implementation
+started.
+
+Recorded findings, essential owner decisions, acceptance criteria, and
+qualification blockers in
+`docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
+
 ## Session Summary (2026-12-03) — IPM-041 QC Consumer Readiness and Qualification Preparation
 
 Completed the IPM-041 readiness assessment on `ipm`. Confirmed
