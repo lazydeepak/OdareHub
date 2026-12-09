@@ -1,0 +1,236 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugins\QCEntries\Services;
+
+use Apps\Platform\Services\OrganizationMembershipContext;
+use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+
+/**
+ * IPM-040's bounded QC read/admission seam.
+ *
+ * QC remains the inspection and quality-decision owner. This service only
+ * admits an exact persisted execution reference and projects evidence through
+ * the immutable ProductionEntry -> ProductionPlan snapshot chain.
+ */
+final class QcTraceabilityService
+{
+    private const MAX_LIMIT = 200;
+
+    public static function optionalPositiveId(mixed $value): int
+    {
+        if ($value === null || $value === '') {
+            return 0;
+        }
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/', $value) !== 1) {
+            throw new \InvalidArgumentException('QC traceability identifiers must be positive integers.');
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            throw new \InvalidArgumentException('QC traceability identifier is out of range.');
+        }
+        return (int)$id;
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public static function admitProductionEntry(
+        OrganizationMembershipContext $context,
+        int $productionEntryId,
+        int $productId,
+        int $productionPlanId = 0
+    ): array {
+        if ($productionEntryId <= 0 || $productId <= 0) {
+            throw new \InvalidArgumentException('An exact ProductionEntry and Product identity are required.');
+        }
+
+        $row = DB::fetchOne(
+            'SELECT pe.id, pe.production_plan_id, pe.organization_id, pe.product_id,
+                    pe.ipm_mold_id, pe.ipm_mold_revision_id, pe.ipm_mold_revision_no,
+                    pe.ipm_contract_version, pe.ipm_engineering_snapshot,
+                    pe.ipm_assumptions_snapshot, pe.ipm_calculation_snapshot,
+                    pp.organization_id AS plan_organization_id,
+                    pp.product_id AS plan_product_id,
+                    pp.mold_id AS plan_mold_id,
+                    pp.mold_revision_id AS plan_mold_revision_id,
+                    pp.mold_revision_no AS plan_mold_revision_no,
+                    pp.ipm_contract_version AS plan_contract_version,
+                    pp.ipm_engineering_snapshot AS plan_engineering_snapshot,
+                    pp.ipm_assumptions_snapshot AS plan_assumptions_snapshot,
+                    pp.ipm_calculation_snapshot AS plan_calculation_snapshot
+             FROM production_entries pe
+             INNER JOIN production_plans pp ON pp.id = pe.production_plan_id
+             WHERE pe.id = ?
+               AND pe.organization_id = ?
+               AND pp.organization_id = pe.organization_id
+             LIMIT 1',
+            [$productionEntryId, $context->organizationId()]
+        );
+
+        if (!is_array($row)) {
+            throw new \RuntimeException('The ProductionEntry is not admitted in the authenticated organization.');
+        }
+        if ((int)$row['product_id'] !== $productId || (int)$row['plan_product_id'] !== $productId) {
+            throw new \RuntimeException('QC Product does not match the exact ProductionEntry chain.');
+        }
+        if ($productionPlanId > 0 && (int)$row['production_plan_id'] !== $productionPlanId) {
+            throw new \RuntimeException('QC production-plan reference does not match the exact ProductionEntry.');
+        }
+
+        self::assertSnapshotChain($row);
+
+        return [
+            'production_entry_id' => $productionEntryId,
+            'production_plan_id' => (int)$row['production_plan_id'],
+            'organization_id' => (int)$row['organization_id'],
+            'product_id' => $productId,
+            'ipm_mold_id' => (int)$row['ipm_mold_id'],
+            'ipm_mold_revision_id' => (int)$row['ipm_mold_revision_id'],
+            'ipm_mold_revision_no' => (int)$row['ipm_mold_revision_no'],
+            'ipm_contract_version' => (string)$row['ipm_contract_version'],
+        ];
+    }
+
+    /**
+     * Existing linked rows must remain linked to the same immutable execution.
+     */
+    public static function assertImmutableLink(
+        array $existing,
+        int $submittedProductionEntryId,
+        int $submittedProductionPlanId
+    ): void {
+        $existingEntryId = (int)($existing['production_entry_id'] ?? 0);
+        if ($existingEntryId <= 0) {
+            if ($submittedProductionEntryId > 0) {
+                throw new \RuntimeException('Legacy QC entries cannot receive retroactive IPM attribution.');
+            }
+            return;
+        }
+        if ($submittedProductionEntryId > 0 && $submittedProductionEntryId !== $existingEntryId) {
+            throw new \RuntimeException('The QC ProductionEntry reference is immutable.');
+        }
+        $existingPlanId = (int)($existing['production_plan_id'] ?? 0);
+        if ($submittedProductionPlanId > 0 && $submittedProductionPlanId !== $existingPlanId) {
+            throw new \RuntimeException('The QC production-plan reference is immutable.');
+        }
+    }
+
+    /**
+     * Organization-scoped, exact-link read model. No inferred joins by
+     * Product/date/quantity are permitted.
+     *
+     * @param array{production_entry_id?:int,status?:string,from_date?:string,to_date?:string,limit?:int} $filters
+     * @return array<int,array<string,mixed>>
+     */
+    public static function entries(OrganizationMembershipContext $context, array $filters = []): array
+    {
+        $conditions = [
+            'q.production_entry_id IS NOT NULL',
+            'pe.id = q.production_entry_id',
+            'pe.organization_id = ?',
+            'pp.organization_id = pe.organization_id',
+            'q.product_id = pe.product_id',
+            'pp.product_id = pe.product_id',
+            'q.production_plan_id = pe.production_plan_id',
+        ];
+        $params = [$context->organizationId()];
+
+        $entryId = (int)($filters['production_entry_id'] ?? 0);
+        if ($entryId > 0) {
+            $conditions[] = 'q.production_entry_id = ?';
+            $params[] = $entryId;
+        }
+        $status = trim((string)($filters['status'] ?? ''));
+        if ($status !== '') {
+            $conditions[] = 'q.status = ?';
+            $params[] = $status;
+        }
+        $from = trim((string)($filters['from_date'] ?? ''));
+        if ($from !== '') {
+            $conditions[] = 'pe.production_date >= ?';
+            $params[] = $from;
+        }
+        $to = trim((string)($filters['to_date'] ?? ''));
+        if ($to !== '') {
+            $conditions[] = 'pe.production_date <= ?';
+            $params[] = $to;
+        }
+
+        $limit = min(self::MAX_LIMIT, max(1, (int)($filters['limit'] ?? self::MAX_LIMIT)));
+        return DB::fetchAll(
+            'SELECT q.id AS qc_entry_id, q.production_entry_id, q.production_plan_id,
+                    q.product_id, q.qc_type, q.checked_qty, q.pass_qty, q.fail_qty,
+                    q.status AS qc_status, q.approval_status, q.created_at, q.updated_at,
+                    pe.production_date, pe.status AS production_status,
+                    pe.produced_qty, pe.rejected_qty, pe.good_qty,
+                    pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
+                    pp.ipm_contract_version,
+                    CASE WHEN q.status = \'Approved\' THEN \'approved\' ELSE \'not_final\' END AS quality_state,
+                    CASE
+                        WHEN pe.ipm_mold_id IS NOT NULL
+                         AND pe.ipm_mold_revision_id IS NOT NULL
+                         AND pe.ipm_mold_revision_no IS NOT NULL
+                         AND pe.ipm_contract_version = pp.ipm_contract_version
+                         AND pe.ipm_engineering_snapshot = pp.ipm_engineering_snapshot
+                         AND pe.ipm_assumptions_snapshot = pp.ipm_assumptions_snapshot
+                         AND pe.ipm_calculation_snapshot = pp.ipm_calculation_snapshot
+                        THEN \'attributed\'
+                        ELSE \'incomplete_snapshot_chain\'
+                    END AS historical_ipm_state,
+                    CASE WHEN pe.produced_qty IS NULL OR pe.good_qty IS NULL OR pe.rejected_qty IS NULL
+                         THEN 1 ELSE 0 END AS production_quantity_incomplete
+             FROM qc_entries q
+             INNER JOIN production_entries pe ON pe.id = q.production_entry_id
+             INNER JOIN production_plans pp ON pp.id = pe.production_plan_id
+             WHERE ' . implode(' AND ', $conditions) . '
+             ORDER BY pe.production_date DESC, q.id DESC
+             LIMIT ' . $limit,
+            $params
+        ) ?: [];
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     */
+    private static function assertSnapshotChain(array $row): void
+    {
+        $required = [
+            'ipm_mold_id', 'ipm_mold_revision_id', 'ipm_mold_revision_no',
+            'ipm_contract_version', 'ipm_engineering_snapshot',
+            'ipm_assumptions_snapshot', 'ipm_calculation_snapshot',
+            'plan_mold_id', 'plan_mold_revision_id', 'plan_mold_revision_no',
+            'plan_contract_version', 'plan_engineering_snapshot',
+            'plan_assumptions_snapshot', 'plan_calculation_snapshot',
+        ];
+        foreach ($required as $field) {
+            if ($row[$field] === null || trim((string)$row[$field]) === '' || (is_numeric($row[$field]) && (int)$row[$field] <= 0)) {
+                throw new \RuntimeException('The ProductionEntry IPM snapshot chain is incomplete.');
+            }
+        }
+
+        foreach ([
+            ['ipm_mold_id', 'plan_mold_id'],
+            ['ipm_mold_revision_id', 'plan_mold_revision_id'],
+            ['ipm_mold_revision_no', 'plan_mold_revision_no'],
+            ['ipm_contract_version', 'plan_contract_version'],
+            ['ipm_engineering_snapshot', 'plan_engineering_snapshot'],
+            ['ipm_assumptions_snapshot', 'plan_assumptions_snapshot'],
+            ['ipm_calculation_snapshot', 'plan_calculation_snapshot'],
+        ] as [$entryField, $planField]) {
+            if ((string)$row[$entryField] !== (string)$row[$planField]) {
+                throw new \RuntimeException('The ProductionEntry and ProductionPlan IPM snapshots do not match.');
+            }
+        }
+        foreach (['ipm_engineering_snapshot', 'ipm_assumptions_snapshot', 'ipm_calculation_snapshot'] as $field) {
+            if (!is_array(json_decode((string)$row[$field], true))) {
+                throw new \RuntimeException('The IPM snapshot chain contains invalid JSON.');
+            }
+        }
+    }
+}

@@ -2,6 +2,122 @@
 
 ## Decision Log
 
+### 2026-12-01 — IPM-037 planning reference integration
+**Status:** Accepted — bounded implementation and second-pass review complete.
+
+**Context**
+
+ProductionEntries is the existing execution-record owner, but it has no plan,
+organization, pinned revision, engineering snapshot, execution timing, or
+explicit actual-resource fields. ProductionPlans approval is a planning
+transition and is not an independently proven production-order release.
+
+**Decision**
+
+Reuse the existing ProductionEntries CRUD, workflow, ledger, audit, and routes.
+For opt-in IPM-036 plans only, persist a nullable organization-scoped
+`production_plan_id` plus immutable Product-compatible mold/revision identity,
+planned-machine/quantity snapshots, contract marker, and exact engineering,
+assumption, and calculation snapshots. Mark the relationship
+`planning_reference` and admit only authorized `InProgress` plans. Record
+optional start/finish/duration/setup/changeover/downtime/cycle and rejection
+details through the same entry record; do not add operator/staff,
+inventory/material, allocation, scheduling, telemetry, or release lifecycles.
+
+Legacy entries remain nullable and retain existing behavior. IPM linked
+entries cannot change their Product or historical plan/reference fields.
+Planned-versus-recorded reporting sums only entries linked to the selected
+plan; unlinked legacy entries are not attributed to an IPM plan.
+
+**Consequences**
+
+ProductionEntries can record multiple actual entries against one eligible plan
+without duplicating execution persistence or double-counting IPM queue totals.
+Actual machine, staff, material, and production-release semantics remain
+explicitly bounded or unresolved. Disposable qualification remains blocked
+without owner-controlled `OH_IPM_*` evidence.
+
+**Evidence**
+
+`docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`;
+database-free contract probe `49/49` after IPM-037A corrections.
+
+### 2026-12-01 — IPM-037A execution integrity review
+**Status:** PARTIAL — corrections accepted; qualification and broader monitoring
+authority remain blocked.
+
+The second pass confirmed the planning-reference boundary and corrected exact
+IPM quantity preservation at EntityStore hooks, persisted-organization
+reauthorization on linked edit/delete paths, isolated service loading,
+organization parity in queue aggregation, and incomplete-actual reporting.
+Focused coverage is **49/49** and the existing ProductionEntry integration
+suite is **8 tests / 27 assertions**.
+
+The review does not claim disposable, installed-database, transaction,
+concurrency, authenticated HTTP, or browser evidence. Existing queue reads
+remain Manufacturing app-authorized rather than independently
+organization-scoped; duplicate submission/idempotency, cancelled-entry
+achievement, deletion history, concurrent plan admission, and actual
+staff/material/release semantics require owner decisions before IPM-038 target
+monitoring.
+
+Evidence:
+`docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
+
+### 2026-12-01 — IPM-037B admission integrity and monitoring prerequisites
+**Status:** PARTIAL — admission correction implemented; owner policy decisions
+and disposable qualification remain pending.
+
+The linked ProductionEntry create path now begins an existing database
+transaction before IPM plan admission, locks the selected `production_plans`
+row with `FOR UPDATE`, revalidates the existing organization/Product,
+`InProgress`, identity, and snapshot contract under that lock, and commits the
+entry plus existing ledger synchronization together. Failures roll back the
+linked transaction. Legacy unlinked creation retains its prior transaction
+path. This is a source-level race correction, not a database concurrency
+qualification result.
+
+The consolidated owner package records, without activating, the unresolved
+authority for organization-scoped monitoring, duplicate submission identity,
+cancellation/deletion history, effective achievement states, production
+release, material/inventory, machine, and staff/attendance reporting. IPM-038
+must not implement those policies until owner decisions and governed
+qualification are complete.
+
+Evidence: focused IPM-037 coverage **53/53**; package
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+
+### 2026-12-02 — IPM-038 bounded monitoring and submission identity
+**Status:** Accepted — database-free implementation complete; disposable
+qualification remains blocked.
+
+**Decision**
+
+Implement explicit identity only for new IPM-linked submissions. Normalize the
+caller token, derive a server-side payload fingerprint, enforce replay/conflict
+semantics inside the existing linked transaction, and retain a nullable
+organization-scoped unique key so legacy and unlinked entries remain
+compatible.
+
+Use the existing authenticated organization resolver for IPM target monitoring.
+Official achievement is Posted-only; incomplete Posted quantities remain
+explicitly incomplete. Existing list, queue, report, and export surfaces are
+extended in place. Without selected organization context, IPM-linked rows and
+plans are excluded; legacy unlinked compatibility remains.
+
+**Consequences**
+
+The implementation does not establish production release, correction,
+inventory/material, machine, staff, scheduling, procurement, reservation, or
+cross-organization authority. Disposable transaction and concurrency behavior
+still requires owner-attested qualification.
+
+**Evidence**
+
+`docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`;
+IPM-038 probe **32/32**; IPM-037B probe **53/53**; architecture and deletion
+gates pass.
+
 ### YYYY-MM-DD — Decision title
 **Status:** Proposed / Accepted / Superseded
 

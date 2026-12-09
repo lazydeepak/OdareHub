@@ -72,7 +72,11 @@ $deleteProductMold = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
-    ProductsController::deleteMold((int)($_POST['mold_id'] ?? 0), (int)($_POST['product_id'] ?? 0));
+    ProductsController::deleteMold(
+        (int)($_POST['mold_id'] ?? 0),
+        (int)($_POST['product_id'] ?? 0),
+        $_POST['organization_id'] ?? null
+    );
     return null;
 };
 $router->post('/apps/manufacturing/products/molds/delete', $deleteProductMold);
@@ -200,7 +204,7 @@ $importProducts = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
-    ProductsController::importCsv($_FILES['csv'] ?? null);
+    ProductsController::importCsv($_FILES['csv'] ?? null, $_POST['organization_id'] ?? null);
     header('Location: /apps/manufacturing/products/import');
     exit;
 };
@@ -232,4 +236,3 @@ $router->get('/apps/manufacturing/products/export', function() use ($view) {
     $view->render('Products::export.php', ['report' => $report]);
     return null;
 });
-

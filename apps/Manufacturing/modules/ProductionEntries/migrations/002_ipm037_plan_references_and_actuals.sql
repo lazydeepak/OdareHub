@@ -1,0 +1,26 @@
+-- IPM-037: opt-in planning references and recorded execution details.
+-- Existing ProductionEntries remain valid; no historical attribution/backfill.
+ALTER TABLE production_entries
+    ADD COLUMN production_plan_id INT NULL AFTER id,
+    ADD COLUMN organization_id INT NULL AFTER production_plan_id,
+    ADD COLUMN planned_machine_id INT NULL AFTER organization_id,
+    ADD COLUMN planned_qty_snapshot DECIMAL(14,2) NULL AFTER planned_machine_id,
+    ADD COLUMN execution_reference_state VARCHAR(40) NULL AFTER planned_qty_snapshot,
+    ADD COLUMN ipm_mold_id INT NULL AFTER execution_reference_state,
+    ADD COLUMN ipm_mold_revision_id BIGINT UNSIGNED NULL AFTER ipm_mold_id,
+    ADD COLUMN ipm_mold_revision_no INT NULL AFTER ipm_mold_revision_id,
+    ADD COLUMN ipm_contract_version VARCHAR(40) NULL AFTER ipm_mold_revision_no,
+    ADD COLUMN ipm_engineering_snapshot LONGTEXT NULL AFTER ipm_contract_version,
+    ADD COLUMN ipm_assumptions_snapshot LONGTEXT NULL AFTER ipm_engineering_snapshot,
+    ADD COLUMN ipm_calculation_snapshot LONGTEXT NULL AFTER ipm_assumptions_snapshot,
+    ADD COLUMN start_at DATETIME NULL AFTER shift,
+    ADD COLUMN finish_at DATETIME NULL AFTER start_at,
+    ADD COLUMN duration_minutes DECIMAL(10,2) NULL AFTER finish_at,
+    ADD COLUMN setup_minutes DECIMAL(10,2) NULL AFTER duration_minutes,
+    ADD COLUMN changeover_minutes DECIMAL(10,2) NULL AFTER setup_minutes,
+    ADD COLUMN downtime_minutes DECIMAL(10,2) NULL AFTER changeover_minutes,
+    ADD COLUMN recorded_cycles DECIMAL(14,2) NULL AFTER downtime_minutes,
+    ADD COLUMN rejection_reason TEXT NULL AFTER rejected_qty,
+    ADD COLUMN exception_notes TEXT NULL AFTER rejection_reason,
+    ADD KEY idx_pe_plan (production_plan_id),
+    ADD KEY idx_pe_organization_plan (organization_id, production_plan_id);

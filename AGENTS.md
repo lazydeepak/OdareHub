@@ -3,6 +3,246 @@
 Planner–Worker sessions: read the [Worker Operating Guide](docs/worker-operating-guide.md)
 and follow the repository's existing [Start Here](#start-here) requirements.
 
+## Session Summary (2026-12-03) — IPM-042 ProductionEntries Quality Traceability Integration
+
+Implemented the owner-approved, detail-only IPM-042 read integration. The
+existing ProductionEntries edit/detail surface now consumes
+`QcTraceabilityService` only after persisted organization membership admission
+and the existing `qc_entries.leader.view` authorization. It displays exact
+linked QC identity/type/lifecycle, checked/pass/fail quantities, historical
+attribution, and production quantity completeness with explicit localized
+unavailable/incomplete states.
+
+Multiple inspections remain individual and use the read model's deterministic
+`production_date DESC, q.id DESC` ordering and existing 200-row bound. No QC
+SQL, drill-down, metric, route, permission, report, export, dashboard, widget,
+mutation, schema, database, qualification, browser, HTTP, deployment,
+activation, Core, or IPM-043 operation occurred. IPM-042 contract coverage is
+**57/57**; IPM-040 qualification remains blocked by missing owner-controlled
+`OH_IPM_*` attestation.
+
+## Session Summary (2026-12-04) — IPM-043 Roadmap Progression and Production Control Dependency Resolution
+
+Closed IPM-042 continuity without repeating its assessment or qualification
+attempt. Confirmed the owner-approved implementation, mandatory second-pass
+review, deletion-family and architecture/deployment checks, qualification
+preparation, and **57/57** source contract coverage. Database qualification
+still requires valid owner-controlled `OH_IPM_*` attestation; browser/HTTP
+acceptance remains environment-bound and unexecuted.
+
+Reviewed the Manufacturing roadmap and existing ProductionPlans,
+ProductionEntries, InjectionMolding, Machines, PartMachineMap, BOM,
+MaterialManagement, Procurement, SBAIO, Workflow, Coverage, and QC
+capabilities. Recommended one unimplemented next milestone: IPM-043
+Production Control Readiness Boundary, a read-only readiness packet on the
+existing ProductionPlans detail surface followed later by an explicit
+production-release decision. `InProgress`, planning references, and pinned
+revisions remain non-release evidence. Machine availability, inventory,
+procurement, staffing, and release authority remain unresolved. No IPM-043 or
+IPM-044 implementation or operational activity occurred.
+
+## Session Summary (2026-12-06) — IPM-044 Machine Compatibility and Availability Authority Assessment
+
+Completed the repository-backed IPM-044 assessment without repeating IPM-043.
+Verified `ipm` and `origin/ipm` parity at `39c8575` with a clean worktree at
+start. Machines and PartMachineMap remain canonical owners of their existing
+records, but current schema/controller paths do not establish organization
+ownership. Product–Machine mappings are eligibility evidence only;
+`MoldMachineCompatibilityAssessmentService` remains an explicit-snapshot pure
+engineering seam.
+
+No authoritative machine maintenance, operational availability, scheduling,
+reservation, allocation, telemetry, or physical-control source was found.
+Plan/entry machine IDs, `is_active`, free-form machine status, queue counts,
+and plan dates remain descriptive evidence only. Recommended next slice is an
+owner-approved organization-admitted read-only machine/map evidence seam
+consumed by the existing ProductionPlans readiness packet; no implementation
+started.
+
+Recorded findings, essential owner decisions, acceptance criteria, and
+qualification blockers in
+`docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
+
+## Session Summary (2026-12-03) — IPM-041 QC Consumer Readiness and Qualification Preparation
+
+Completed the IPM-041 readiness assessment on `ipm`. Confirmed
+`QcTraceabilityService` is the supported exact-link, organization-scoped,
+read-only seam and ProductionEntries is the recommended first future consumer.
+Direct QC writes in `ProcessingOperationService::updateQcProgress()` and
+`DemandWorkExecutionGeneratorService::syncQc()` remain unproven legacy
+compatibility paths; no IPM-linked bypass was demonstrated and no correction
+was made.
+
+Added a separately guarded, source-registered IPM-040 disposable qualification
+entry point and 11/11 source-only contract probe; the IPM-040 entry point was
+not executed. An accidental aggregate-runner invocation ran only unrelated
+disposable suites, cleaned up runner-owned resources, and preserved the
+installed service; two unrelated baseline suites failed.
+Documented minimum owner authorization for any IPM-041 consumer fields,
+states, drill-down, organization/permission boundary, multi-row behavior, and
+metric exclusions. No user-facing integration, route, permission, report,
+export, dashboard, widget, browser, HTTP, deployment, activation, Core,
+backfill, or IPM-042 operation occurred. IPM-040 qualification remains
+blocked by missing owner-controlled `OH_IPM_*` attestation.
+
+## Session Summary (2026-12-02) — IPM-039 QC Traceability Read-Model Assessment
+
+Completed the repository-backed IPM-039 QC traceability/read-model assessment
+on `ipm`. Existing QCPlans/QCEntries remain inspection planning and
+quality-decision authorities; ProductionEntries remains recorded-production
+authority and InjectionMolding remains historical mold/revision authority.
+Current source evidence does not prove exact QC-entry-to-ProductionEntry
+linkage, organization-scoped QC visibility, historical IPM attribution, or
+production-quality metric semantics. Existing QC quantities and reports remain
+descriptive only; production rejection remains distinct from QC failure and
+scrap/disposition is not inferred.
+
+Created
+`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`
+and updated the Manufacturing/QC workspaces, decisions, backlog, and
+`docs/CURRENT.md`. Recommended next work is a separately approved, read-only,
+organization-admitted QC traceability projection with explicit
+incomplete/legacy-unattributed states. No runtime, schema, migration, route,
+permission, UI, database, deployment, activation, Core, historical migration,
+or IPM-040 implementation occurred. Qualification remains blocked by missing
+owner-controlled `OH_IPM_*` attestation.
+
+## Session Summary (2026-12-01) — IPM-037B Admission Integrity and Owner Package
+
+Implemented the independently correctable linked-plan admission correction on
+`ipm`: linked ProductionEntry creation now starts the existing transaction
+before plan admission, locks the authoritative `production_plans` row with
+`FOR UPDATE`, revalidates the existing organization/Product/`InProgress`/
+snapshot contract under that lock, and commits or rolls back entry plus ledger
+work together. Legacy unlinked creation remains unchanged.
+
+Added focused source-contract coverage (**53/53**) and the consolidated owner
+decision package at
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+IPM-038 remains unimplemented; organization-scoped monitoring, duplicate
+submission identity, cancellation/deletion, release, material, machine, and
+staff policy remain owner decisions. No database/SQL, qualification,
+deployment, activation, Core change, branch/worktree, or historical migration
+operation occurred. Qualification remains blocked by missing owner-controlled
+`OH_IPM_*` attestation.
+
+## Session Summary (2026-12-01) — IPM-037A Execution Integrity Review
+
+Completed the IPM-037A second-pass review on `ipm`. Corrected five concrete
+issues: floating-point EntityStore hook recomputation could overwrite exact
+IPM good quantities; linked edit/delete routes lacked persisted-organization
+reauthorization; the new service failed in isolated PHPUnit loading without
+`APP_ROOT`; queue aggregation lacked organization identity parity; and
+incomplete actual quantities were reported as zero.
+
+IPM-037 focused verification is now **49/49**. Existing ProductionEntry
+integration is **8 tests / 27 assertions**. IPM-034 **44/44**, IPM-035
+**111/111**, IPM-036 **25/25**, IPM-036A **39/39**, architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, and diff hygiene
+passed. Verdict is **PARTIAL**: inherited queue reads are not independently
+organization-scoped; duplicate submission/idempotency, cancelled/deleted
+achievement, concurrent plan admission, and staff/material/release authorities
+remain unresolved.
+
+No installed/disposable database, SQL, authenticated HTTP, browser,
+deployment, activation, Core change, historical migration edit, or IPM-038
+implementation occurred. Qualification remains blocked by missing
+owner-controlled `OH_IPM_*` attestation. Closeout:
+`docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
+
+## Session Summary (2026-12-01) — IPM-037 ProductionEntries Planning-Reference Integration
+
+Implemented the bounded IPM-037 integration on the `ipm` branch. ProductionPlans
+remains the planning owner and ProductionEntries remains the execution-record
+owner. Added nullable plan/reference, immutable IPM-036 snapshot, and
+recorded-execution fields through a forward migration without historical
+attribution. Existing CRUD, workflow, ledger, audit, and compatibility routes
+remain authoritative.
+
+IPM-linked entries require authorized organization context, exact Product and
+plan identity, complete IPM-036 snapshots, and `InProgress` plan status.
+References are immutable after creation, while legacy entries retain their
+existing coercion and lifecycle behavior. The existing ProductionPlans queue
+now aggregates linked actuals by exact plan and links eligible plans to the
+existing entry form. Reporting remains pure and planning-only; staff,
+inventory/material, operational readiness, and production-release semantics
+remain unresolved.
+
+Database-free validation: IPM-037 **32/32**, IPM-034 **44/44**, IPM-035
+**111/111**, IPM-036 **25/25**, IPM-036A **39/39**. Architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, and diff hygiene
+passed. No database, SQL, deployment, activation, Core change, or IPM-038 work
+occurred. Qualification remains blocked without owner-controlled `OH_IPM_*`
+attestation; independent second-pass review remains pending.
+
+## Session Summary (2026-11-30) — IPM-034 Material and BOM Integration
+
+Completed the bounded IPM-034 revision material/BOM implementation and final
+verification. Migration `004` adds one nullable live Product material-mapping
+reference and explicit combined/decomposed loss configuration to the existing
+revision lifecycle. MaterialManagement and BOM remain the canonical owners; new
+read seams are bounded, non-mutating, and scoped through the organization-owned
+Product. Material-master ownership and inventory remain explicitly unavailable.
+
+The pure calculator uses whole-cycle overrun, distinct loss components, exact
+g/kg runner conversion, four-decimal rounding, and regrind as a source split of
+gross. BOM quantities never become material requirements; identity and
+quantity/unit discrepancies are explicit review states. EN/JA/NE form/workspace
+presentation and disabled mutation boundaries are preserved.
+
+Fresh final validation: IPM-034 **44/44**, qualification contract **37/37**,
+governed disposable consolidated **55/55**, IPM-029 authenticated controller
+acceptance **50/50**, IPM-018 **22/22**, IPM-019 **20/20**, IPM-029 draft
+contract **18/18**, IPM-030 lifecycle **14/14**, IPM-031 **20/20**, IPM-032
+**15/15**, IPM-033 **17/17**, Material read safety **18/18**, Material
+extraction **17/17**, Product Item mapping **19/19**, locale parity
+**211/211/211**, architecture gates, deletion gates **28/28**, read-only
+deployment readiness, PHP lint, and diff hygiene passed. Independent
+second-pass review required no production code change; the staged-child
+namespace defect and a stale static INSERT-shape assertion were corrected.
+Browser acceptance remains environment-bound. The full regression retains two
+unrelated failures: `sbaio-sales-status` and `manufacturing-bom` are blocked by
+pre-entry repository-identity mismatch, and procurement-concurrency lacks its
+fixture table. No guard boundary was weakened. No installed database,
+production, deployment, activation, merge-to-main, extra branch/worktree, or
+Core operation occurred.
+
+## Session Summary (2026-11-29) — IPM-033 Injection Molding Process Configuration
+
+Implemented and qualified the bounded IPM-033 revision-owned process
+configuration foundation. Added six nullable engineering fields to the
+existing `ipm_mold_revisions` lifecycle, strict draft-only validation and
+scoped projections, localized workspace/form presentation, and a pure
+theoretical calculation service. Material/BOM identity, machine-specific
+settings, scheduling, allocation, execution, quality, safety, and runtime
+activation remain deferred.
+
+Database-free process probe passed **17/17**; governed disposable IPM-020
+qualification passed fresh/replay migration checks and **41/41** assertions;
+IPM-029 passed **45/45** and IPM-030 passed **73/73**. Architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, locale parity, and
+diff hygiene passed. Browser acceptance remains environment-bound; IPM-024,
+commit-failure injection, operational compatibility, and IPM-027 activation
+prerequisites remain outstanding. No installed database, production,
+deployment, activation, merge-to-main, or Core operation occurred.
+
+Commit `820e314` was pushed to `origin/ipm`.
+
+## Session Summary (2026-11-29) — IPM-031 Revision Workspace and Navigation
+
+Implemented the bounded InjectionMolding read workspace on the existing
+revision route. Canonical Products-owned molds now have organization-scoped
+search/pagination, Product identity, detail/history presentation, status
+filtering, release evidence, and links to the existing Part 360 route.
+Manufacturing navigation and EN/JA/NE labels were added without introducing a
+duplicate master, shell, lifecycle service, or runtime activation.
+
+Focused probes passed IPM-031 **16/16**, IPM-019 **20/20**, IPM-029 **18/18**,
+IPM-030 lifecycle **14/14**, and governed rendered IPM-030 acceptance
+**73/73**. Browser verification was attempted but blocked by unrelated local
+servers; no repository-backed local server was available. Evidence:
+`docs/architecture/ipm/ipm-031-revision-workspace-navigation-2026-11-29.md`.
+
 ## Session Summary (2026-10-30) — OH-AUTO4-PROC-001 mutation dependency reconciliation
 
 Verified OH-AUTO4-PROC-001 at HEAD/origin parity
@@ -135,7 +375,7 @@ declarations remain unchanged.
 
 Containment probe **22/22**, bulk-I/O **58/58**, personnel mutation **74/74**,
 personnel export **23/23**, host containment **15/15**, role home **26/26**,
-worker dashboard **42/42**, and responsive navigation **51/51** passed. No
+worker dashboard **44/44**, and responsive navigation **51/51** passed. No
 actual import, installed database, DB-backed probe, destructive filesystem
 operation, live operator session, deployment, or activation occurred.
 
@@ -146,7 +386,7 @@ providers before sensitive count/detail SQL. Shell discovery, authorization,
 URL normalization, and rendering remain generic and unchanged.
 
 Operator widget privacy probe **38/38**, host containment **15/15**, role home
-**26/26**, worker dashboard **42/42**, and responsive navigation **51/51**
+**26/26**, worker dashboard **44/44**, and responsive navigation **51/51**
 passed. No installed database, DB-backed probe, or live operator session ran;
 unrelated artifacts were preserved.
 
@@ -563,6 +803,42 @@ Sales regression **175/175** and changed-file lint/diff checks passed. Final
 architecture/deletion/deployment validation remains pending; no installed
 database or DB-backed SBAIO probe was executed. Unrelated artifacts remain
 preserved.
+
+## Session Summary (2026-11-29) — IPM-024 PluginManager Lifecycle Acceptance
+
+Completed owner-authorized disposable acceptance of the ordinary PluginManager
+installation and upgrade lifecycle. The actual manager installed Base,
+Products, and InjectionMolding in dependency order and replayed
+`updateAllInstalled()` twice. Result: **38/38 assertions passed**, including
+dependency refusal, migration-ledger integrity, unchanged historical
+Migration 007 compatibility, Migration 016 ownership column/index/FK,
+revision schema/FKs/indexes, version upgrade, idempotency, NULL-owner
+preservation, and incomplete-schema failure handling.
+
+IPM-023 **20/20**, IPM-020 runner **4/4**, IPM-010–019 focused probes,
+architecture gates, deletion family **28/28**, deployment readiness, lint,
+shell syntax, and diff hygiene passed. No production lifecycle defect was
+found; probe-only corrections were limited to prerequisite setup and portable
+information-schema assertions. No installed, development, production, or
+incident database was accessed. Committed runtime activation remains disabled;
+Part 360 visibility, NULL-owned legacy disposition, Migration 007 changes, and
+revision mutation remain blocked. Evidence:
+`docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
+
+## Session Summary (2026-11-29) — IPM-025 Scoped Part 360 Mold Projection
+
+Prepared and qualified an inactive Products-owned organization-scoped Part 360
+mold projection. `PartMoldScopedReadService` requires opaque membership context,
+validates Product/mold identity in SQL, applies both organization predicates,
+and excludes NULL-owned molds without fallback disclosure. Disposable MySQL
+acceptance passed **14/14** with
+cleanup and installed-service preservation. Existing admin/operator Part 360
+paths remain unchanged, runtime mold activation remains literal `false`, and
+revision mutation remains inactive. Static contract coverage passed **18/18**;
+live integration is blocked pending owner
+decisions for NULL-owned legacy molds and the broader secondary-dataset
+authorization matrix. Evidence:
+`docs/architecture/ipm/ipm-025-part360-mold-visibility-2026-11-29.md`.
 
 ## Session Summary (2026-10-26) — OH-AUTO3-SBAIO-SALES-CREATE-001 exact created identity
 
@@ -7568,3 +7844,121 @@ and updated Manufacturing work/decision records. No implementation, route,
 schema, database, authorization, Core/Auth/ACL, activation, deployment,
 browser, HTTP, or live-test change occurred; unrelated artifacts remain
 preserved.
+
+## Session Summary (2026-11-29) — IPM-023 Authenticated Controller Acceptance
+
+Completed owner-authorized disposable authenticated controller acceptance for
+Products mold ownership enforcement. Canonical and `/products` compatibility
+create/delete routes passed **20/20** through real Auth sessions, CSRF,
+app-access, organization membership, route dispatch, and controller methods.
+The matrix covered success, denial, rollback preservation, NULL-owned and
+cross-organization isolation, spoofed ownership, identity mismatch, and
+assigned-lead creation.
+
+IPM-020 disposable qualification reran successfully; IPM-017 **17/17**,
+architecture gates, deletion gates **28/28**, deployment readiness, lint,
+shell syntax, and diff hygiene passed. The probe uses only a temporary
+activation overlay in the staged source root and restores it; committed
+`isRuntimeActivationEnabled()` remains `return false`. No installed,
+development, production, or incident database was accessed. Part 360
+visibility, NULL-owned legacy disposition, Migration 007 replay, ordinary
+PluginManager lifecycle qualification, and committed activation remain
+blocked. Evidence:
+`docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
+
+## Session Summary (2026-12-01) — IPM-036 ProductionPlans Integration
+
+Implemented the bounded opt-in ProductionPlans/IPM integration. New pinned plans
+enter through the existing `ProductionPlanService::create()` operation only when
+explicit organization, mold, released revision, and Product identities are
+supplied and validated through existing Platform/Products and InjectionMolding
+read seams. Ordinary legacy plans remain unchanged.
+
+Forward migration `004_ipm036_revision_pin_snapshots.sql` adds nullable identity
+and JSON-text engineering, assumption, and IPM-035 calculation snapshots;
+legacy rows are not backfilled. Pinned identity/snapshot fields are immutable on
+service updates. The IPM-035 result preserves unresolved material, machine,
+staffing, and operational-feasibility states; no scheduling, allocation,
+procurement, inventory, activation, or production-release behavior was added.
+
+Database-free IPM-036 probe passed **21/21**; IPM-035 **111/111**; IPM-034
+**44/44**; architecture gates, deletion gates **28/28**, deployment readiness,
+PHP lint, and diff hygiene passed. No installed or production database,
+qualification, deployment, Core change, historical migration edit, or runtime
+activation occurred.
+
+## Session Summary (2026-12-01) — IPM-036A Second-Pass Review and Closeout
+
+Completed the independent IPM-036A review on branch `ipm`. The second pass
+verified exact released-revision admission, opaque organization isolation,
+Product/mold/revision parity, supersession-safe immutable snapshots, legacy
+nullable migration compatibility, both ProductionPlans controller paths, and
+generic approval semantics. It found and corrected one concrete defect:
+pinned `product_id` and `planned_qty` could diverge from the immutable IPM-035
+snapshot; pinned plans now reject those changes and updates recover the
+authoritative original row when omitted.
+
+IPM-036 integration probe passed **25/25**; IPM-036A second-pass probe
+**39/39**; IPM-035 **111/111**; IPM-034 **44/44**; architecture gates,
+deletion gates **28/28**, deployment readiness, PHP lint, and diff hygiene
+passed. No installed/production database or disposable qualification ran;
+qualification remains blocked without owner-controlled `OH_IPM_*` attestation.
+Runtime mold activation remains literal `false`. Closeout:
+`docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
+
+## Session Summary (2026-12-02) — IPM-038 Monitoring and Submission Identity
+
+Implemented the bounded IPM-038 slice on `ipm`: nullable organization-scoped
+submission identity/fingerprint for linked entries, replay/conflict and
+unique-key race handling, authenticated organization-scoped monitoring,
+Posted-only achievement, incomplete-data disclosure, and existing
+queue/index/report/export extensions. Legacy unlinked behavior remains
+compatible; unselected or invalid organization views exclude IPM-linked rows
+and plans.
+
+IPM-038 contract coverage passed **32/32**; IPM-037B **53/53** and the
+IPM-034/035/036/036A regressions remained green. Architecture gates,
+deletion gates **28/28**, PHP lint, and diff hygiene passed. No installed or
+production database, SQL execution, disposable qualification, authenticated
+HTTP, browser, deployment, activation, Core change, historical migration
+edit, branch, or worktree operation occurred. Qualification remains blocked
+by missing owner-controlled `OH_IPM_*` attestation. Closeout:
+`docs/architecture/ipm/ipm-038-production-monitoring-submission-identity-closeout-2026-12-02.md`.
+
+## Session Summary (2026-12-02) — IPM-038A Monitoring Integrity Review
+
+Corrected the evidence-backed second-pass defect in incomplete Posted
+aggregation. Organization monitoring and the canonical Production Queue now
+preserve unavailable Posted quantities instead of exposing false zeroes;
+incomplete counts, suppressed progress/totals, and localized EN/JA/NE states
+are carried through the existing surfaces. Decimal database results remain
+bounded text at the monitoring boundary.
+
+IPM-038A focused coverage passed **38/38**; IPM-037B passed **53/53** and
+IPM-034/035/036/036A regressions remained green. No schema, Core, route,
+release, correction lifecycle, IPM-039, database, SQL, browser, deployment,
+activation, branch, or worktree operation occurred. Governed disposable
+qualification remains blocked by missing owner-controlled `OH_IPM_*`
+attestation. Closeout:
+`docs/architecture/ipm/ipm-038a-production-monitoring-integrity-review-2026-12-02.md`.
+
+## Session Summary (2026-12-03) — IPM-040 QC Traceability Foundation
+
+Implemented the owner-approved bounded IPM-040 QC traceability foundation on
+`ipm`. Added nullable exact `qc_entries.production_entry_id` linkage without
+backfill, canonical linked create/update admission through the existing
+organization/Product/ProductionEntry/ProductionPlan snapshot chain, immutable
+identity preservation, and a bounded organization-scoped read projection with
+explicit lifecycle, incomplete attribution, and incomplete quantity states.
+Legacy/direct QC writers remain unlinked; QC, ProductionPlans, ProductionEntries,
+InjectionMolding, workflow, audit, and ledger authorities remain unchanged.
+
+IPM-040 source-contract coverage passed **25/25**. Mandatory second-pass review
+corrected an uninitialized create-link reference and misplaced update plan
+preservation. PHP lint, diff hygiene, architecture gates, deletion family
+**28/28**, migration-debt regression, and read-only deployment readiness passed.
+No installed/disposable database, SQL, migration replay, authenticated HTTP,
+browser, deployment, activation, Core, branch, or worktree operation occurred.
+Qualification remains blocked by missing owner-controlled `OH_IPM_*` attestation.
+Closeout:
+`docs/architecture/ipm/ipm-040-qc-traceability-foundation-closeout-2026-12-03.md`.

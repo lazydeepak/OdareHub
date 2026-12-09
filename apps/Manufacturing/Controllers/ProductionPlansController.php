@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Apps\Manufacturing\Controllers;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 use App\Core\Auth;
 use App\Core\AuditLogService;
@@ -16,6 +18,8 @@ use App\Core\PdfService;
 use App\Core\View;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionPlans\ProductionPlanService;
+use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
+use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\Workflow\Services\WorkflowGovernance;
 use Plugins\Workflow\Services\WorkflowPolicy;
 use Plugins\Workflow\Services\WorkflowTransitionEngine;
@@ -262,10 +266,38 @@ final class ProductionPlansController
 
         $row = WorkflowGovernance::withDefaults($row);
         $currentUser = Auth::user();
+        $entityContext = EntityContext::fromUser($currentUser);
         $canEditPlan = self::canEditPlan($currentUser);
         $canEditAddedBy = self::canEditAddedBy($currentUser);
         $workflowActions = WorkflowTransitionEngine::allowedActions(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $row, $currentUser);
         $workflowActionKeys = array_column($workflowActions, 'action');
+        $readiness = ['state' => 'unavailable', 'reason' => 'organization_context_unavailable'];
+        $organizationId = $row['organization_id'] ?? null;
+        if ($organizationId !== null && $organizationId !== '') {
+            $organization = ProductOrganizationScope::resolve(
+                $organizationId,
+                static fn (): ?array => Auth::user()
+            );
+            if (($organization['allowed'] ?? false) === true
+                && (($organization['context'] ?? null) instanceof \Apps\Platform\Services\OrganizationMembershipContext)
+                && ProductionPlanService::canView($row, $entityContext)) {
+                $readiness = ProductionPlanReadinessProjectionService::build(
+                    $id,
+                    $organization['context'],
+                    $entityContext
+                );
+            } else {
+                $readiness = [
+                    'state' => 'unavailable',
+                    'reason' => ($organization['reason_code'] ?? 'record_authorization_unavailable'),
+                ];
+            }
+        } else {
+            $readiness = [
+                'state' => 'unavailable',
+                'reason' => 'legacy_plan_has_no_organization',
+            ];
+        }
 
         $view->render('manufacturing::production_plans/edit.php', [
             'pageTitle' => 'Edit Production Plan',
@@ -289,6 +321,7 @@ final class ProductionPlansController
             'approval_events' => self::approvalEvents(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $id),
             'ownership_summary' => HandoffEngine::summaryForEntity('production_plan', $id),
             'activity_timeline' => AuditLogService::timeline(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $id, 80),
+            'readiness_projection' => $readiness,
         ]);
     }
 
@@ -531,7 +564,7 @@ final class ProductionPlansController
 
     private static function sanitize(array $input): array
     {
-        return [
+        $data = [
             'plan_date' => trim((string)($input['plan_date'] ?? '')),
             'machine_id' => (int)($input['machine_id'] ?? 0),
             'product_id' => (int)($input['product_id'] ?? 0),
@@ -548,6 +581,19 @@ final class ProductionPlansController
             'notes' => trim((string)($input['notes'] ?? '')),
             'added_by' => trim((string)($input['added_by'] ?? '')),
         ];
+
+        // IPM-036 is explicitly opt-in. Do not synthesize these keys for
+        // ordinary legacy plans; their presence is the admission signal.
+        foreach (['organization_id', 'mold_revision_id', 'mold_id'] as $field) {
+            if (array_key_exists($field, $input)) {
+                $data[$field] = $input[$field];
+            }
+        }
+        if (array_key_exists('ipm_assumptions', $input)) {
+            $data['ipm_assumptions'] = $input['ipm_assumptions'];
+        }
+
+        return $data;
     }
 
     private static function canEditPlan(?array $user): bool

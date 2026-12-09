@@ -117,7 +117,7 @@ final class AppMigrationService
             $checksum = hash('sha256', $sql);
 
             try {
-                AppSchemaSyncService::runAdditiveSql($sql);
+                AppSchemaSyncService::runMigrationSql($appKey, $migrationName, $sql);
                 DB::query(
                     'INSERT INTO core_app_migrations (app_key, version, migration_name, checksum, status) VALUES (?,?,?,?,?)',
                     [$appKey, $version, $migrationName, $checksum, 'applied']
@@ -253,7 +253,7 @@ final class AppMigrationService
         }
 
         try {
-            AppSchemaSyncService::runAdditiveSql($sql);
+            AppSchemaSyncService::runMigrationSql($appKey, $migrationName, $sql);
         } catch (\Throwable $e) {
             try {
                 DB::query(

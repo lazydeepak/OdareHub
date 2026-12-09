@@ -1,5 +1,582 @@
 # Manufacturing — Work
 
+## 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
+
+**Status: IMPLEMENTED — bounded read-only detail integration; operational
+qualification remains blocked.**
+
+- [x] Added QC evidence to the existing ProductionEntries detail/edit surface
+  through `QcTraceabilityService`; no direct QC SQL or parallel projection was
+  added.
+- [x] Reused persisted organization admission and independently required the
+  existing `qc_entries.leader.view` authorization.
+- [x] Displayed only approved QC identity/type/lifecycle, checked/pass/fail
+  quantities, historical attribution, and production quantity completeness.
+- [x] Preserved individual rows, newest-first `production_date DESC, qc_entry_id
+  DESC` ordering, and the existing 200-row bound without combining inspections.
+- [x] Added localized unavailable/incomplete/missing-quantity states in EN/JA/NE.
+- [x] Preserved QC mutation, ProductionEntries mutation, posting, ledger,
+  legacy, disabled runtime, and all deferred quality-policy boundaries.
+- [x] Added database-free IPM-042 contract coverage.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation for IPM-040 qualification.
+- [ ] Complete separately authorized authenticated/browser acceptance.
+
+Evidence:
+`apps/Manufacturing/modules/ProductionEntries/Tests/probe_ipm042_quality_traceability_contract.php`.
+
+## 2026-12-04 — IPM-043 roadmap progression and production control dependency resolution
+
+**Status: IMPLEMENTED — bounded read-only readiness packet; release mutation
+remains unimplemented and requires separate owner decisions.**
+
+The completed first increment reuses the existing plan detail surface and shows
+exact planning target/revision/snapshot completeness, linked recorded execution
+evidence, and explicit unavailable/not-authorized states for machine
+availability, material/inventory, staffing, and release authority.
+
+Existing `InProgress`, IPM planning references, and pinned mold revisions must
+remain descriptive planning/admission evidence; none is production release
+authority. No release mutation, resource allocation, reservation, procurement,
+inventory, staff assignment, route, schema, or new surface has been initiated.
+
+Required owner decisions before any release implementation:
+
+- **Release owner/state:** recommend ProductionPlans owns a distinct `Released`
+  transition and permission; ProductionEntries admits only released plans once
+  that contract exists. Do not overload `InProgress`.
+- **Readiness policy:** recommend unresolved machine/material prerequisites block
+  release with no bypass; planning may display explicit unavailable states.
+- **Machine authority:** approve an organization-scoped or explicitly shared
+  Machines/PartMachineMap read contract before compatibility/availability claims.
+- **Material authority:** approve a MaterialManagement-owned organization-scoped
+  inventory-read contract before stock, shortage, reservation, or release claims.
+- **Staffing:** defer staff assignment from the first readiness increment unless
+  the owner requires operator assignment as a release prerequisite.
+
+- [x] Added a ProductionPlans-owned, organization-admitted readiness projection
+  using exact plan identity, pinned snapshot evidence, and Posted-only recorded
+  execution.
+- [x] Preserved explicit unresolved/unavailable states for machine,
+  material/inventory, staffing, and production-release authority.
+- [x] Added the existing detail-surface composition, owner-local styling, EN/JA/NE
+  labels, and database-free contract coverage.
+- [x] Complete second-pass review and final architecture/deployment validation.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation for any separate
+  qualification; no qualification is authorized in this slice.
+
+## 2026-12-06 — IPM-044 machine compatibility and availability authority assessment
+
+**Status: ASSESSMENT COMPLETE — machine-readiness implementation blocked on
+authority decisions.**
+
+- [x] Verified checkout and `origin/ipm` parity at `39c8575`; no working-tree
+  artifacts were present at assessment start.
+- [x] Inspected Machines, PartMachineMap, InjectionMolding, Products,
+  ProductionPlans, and ProductionEntries ownership and read seams.
+- [x] Confirmed Machines and PartMachineMap currently have no organization
+  ownership predicates in their schema/controller reads; Product ownership does
+  not authorize related machine/map rows.
+- [x] Separated Product–Machine eligibility, mold/revision engineering
+  compatibility, machine catalog status, maintenance, scheduling, and
+  allocation semantics.
+- [x] Confirmed no authoritative machine maintenance, reservation, schedule,
+  allocation, or physical-control source exists.
+- [x] Challenged machine-first priority: recommend authority/evidence alignment
+  first, not availability or release readiness.
+- [x] Recommended one bounded next slice: an organization-admitted,
+  read-only Machines and PartMachineMap evidence seam consumed by the existing
+  ProductionPlans readiness packet after owner approval.
+- [x] Recorded essential machine catalog, legacy-row, map semantics,
+  engineering-policy, permission, and snapshot decisions.
+- [ ] Obtain owner decisions and separately authorize implementation.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation before any qualification.
+
+Evidence:
+`docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
+
+## 2026-12-03 — IPM-041 QC consumer readiness assessment
+
+**Status: PARTIAL — consumer seam is technically bounded; implementation and
+qualification remain blocked by owner authorization and `OH_IPM_*` attestation.**
+
+- [x] Confirmed `QcTraceabilityService` is the supported exact-link,
+  organization-scoped, read-only consumer seam.
+- [x] Identified ProductionEntries as the recommended first future consumer;
+  no user-facing consumer was implemented.
+- [x] Classified `ProcessingOperationService::updateQcProgress()` and
+  `DemandWorkExecutionGeneratorService::syncQc()` as unproven legacy
+  compatibility writers, not demonstrated IPM-linked bypasses.
+- [x] Prepared a separately guarded, source-registered IPM-040 disposable
+  qualification entry point without executing it.
+- [x] Preserved the validation record that an accidental aggregate-runner
+  invocation ran only unrelated disposable suites, cleaned up runner-owned
+  resources, preserved the installed service, and did not dispatch IPM-040;
+  two unrelated baseline suites failed: Procurement concurrency lacked its
+  `procurement_requests` fixture table, and SBAIO sales status rejected the
+  staged repository identity. Neither was investigated or corrected here.
+- [x] Recorded the minimum owner decisions required before IPM-041
+  implementation.
+- [ ] Obtain owner approval for consumer fields, states, drill-down,
+  organization/permission behavior, and metric exclusions.
+- [ ] Obtain valid owner-controlled `OH_IPM_*` attestation and run governed
+  IPM-040 qualification.
+
+Evidence:
+`docs/architecture/ipm/ipm-041-qc-consumer-readiness-assessment-2026-12-03.md`.
+
+## 2026-12-02 — IPM-039 QC traceability read-model assessment
+
+- [x] Completed the repository-backed assessment of QCPlans/QCEntries
+  traceability, ownership, authorization, report/export scope, and metric
+  semantics.
+- [x] Preserved ProductionEntries as recorded-execution authority and QC as
+  inspection/quality-decision authority.
+- [x] Confirmed exact QC-entry-to-ProductionEntry linkage, organization-scoped
+  QC visibility, historical IPM attribution, and production-quality metrics are
+  not demonstrated by current source evidence.
+- [x] Recommended a separately approved, read-only, organization-admitted QC
+  traceability projection with explicit incomplete/legacy-unattributed states.
+- [x] No runtime, schema, route, permission, UI, database, deployment,
+  activation, Core, historical migration, or IPM-040 implementation occurred.
+
+Evidence:
+`docs/architecture/ipm/ipm-039-qc-traceability-read-model-assessment-2026-12-02.md`.
+
+## 2026-12-01 — IPM-036 ProductionPlans integration
+
+**Status: Complete for the bounded opt-in integration; disposable qualification
+remains blocked by missing owner-controlled `OH_IPM_*` evidence.**
+
+- [x] Confirmed the existing ProductionPlans approval action is a generic
+  workflow transition, not a separately proven production-order release
+  boundary.
+- [x] Add an opt-in, create-time revision admission path while preserving
+  ordinary legacy plan creation.
+- [x] Persist immutable revision identity and calculation snapshots through a
+  forward-only ProductionPlans migration; do not backfill historical rows.
+- [x] Add database-free contract coverage and complete focused validation.
+
+Architecture boundary: ProductionPlans remains the lifecycle owner;
+InjectionMolding remains the released-revision and theoretical calculation
+owner. Operational readiness, inventory, machine availability, staffing,
+scheduling, allocation, procurement, and IPM-037 activation remain out of
+scope.
+
+Evidence: database-free IPM-036 **21/21**, IPM-035 **111/111**, IPM-034
+**44/44**, architecture gates PASS, deletion gates **28/28**, and deployment
+readiness PASS. No installed or production database, activation, deployment,
+or disposable qualification operation occurred.
+
+## 2026-12-01 — IPM-036A second-pass review and closeout
+
+**Status: PASS — implementation baseline verified; disposable qualification
+remains blocked by missing owner-controlled `OH_IPM_*` evidence.**
+
+- [x] Independently reviewed exact revision admission, organization isolation,
+  release evidence, supersession behavior, snapshot reproducibility, migration
+  compatibility, legacy plan compatibility, and both controller paths.
+- [x] Confirmed generic ProductionPlans approval remains a planning transition,
+  not production-order release.
+- [x] Corrected the snapshot-integrity gap by making pinned Product identity
+  and planned quantity immutable and loading the authoritative original row
+  when update callers omit it.
+- [x] Added and passed the independent IPM-036A second-pass probe.
+
+Evidence:
+`docs/architecture/ipm/ipm-036a-production-plans-second-pass-closeout-2026-12-01.md`.
+
+## 2026-12-01 — IPM-037 ProductionEntries planning-reference integration
+
+**Status: IMPLEMENTED — bounded database-free slice; independent second-pass
+review complete, disposable qualification remains blocked.**
+
+- [x] Preserved ProductionPlans as planning owner and ProductionEntries as
+  execution-record owner.
+- [x] Added nullable, forward-only ProductionEntries plan/reference and
+  recorded-execution fields without historical attribution.
+- [x] Preserved exact IPM-036 organization, Product, mold, revision, contract,
+  engineering, assumption, and calculation snapshots on linked entries.
+- [x] Reused existing entry CRUD/workflow/ledger/audit paths; no production
+  release, allocation, staffing, inventory, procurement, telemetry, or
+  approval lifecycle was added.
+- [x] Updated queue aggregation to avoid attributing legacy or other-plan
+  entries to an IPM plan, and linked eligible InProgress plans to the existing
+  entry form.
+- [x] Added strict database-free identity/quantity/execution/reporting probe:
+  **32/32**.
+- [x] Completed the second-pass review of legacy compatibility, hook-level
+  immutability, queue plan attribution, route confinement, and localization.
+
+The relationship is explicitly `planning_reference`; ProductionPlans'
+generic approval remains insufficient to claim production-order release.
+Recorded duration, machine output, and reject/exception details are actual
+entry values only. Staff binding, actual material consumption, operational
+readiness, and release semantics remain unresolved.
+
+Evidence:
+`docs/architecture/ipm/ipm-037-production-entry-integration-2026-12-01.md`.
+
+## 2026-12-01 — IPM-037A execution integrity review
+
+**Status: PARTIAL — concrete integrity defects corrected; qualification and
+organization-scoped monitoring readiness remain blocked.**
+
+- [x] Re-reviewed the ProductionPlans planning-reference and
+  ProductionEntries execution-record boundary; no release lifecycle was added.
+- [x] Corrected exact IPM quantity preservation in EntityStore hooks and
+  reauthorized persisted-organization access on linked edit/delete paths.
+- [x] Corrected isolated loader portability, queue organization parity, and
+  incomplete-actual reporting.
+- [x] Added reference cases for zero, partial, rejected, overrun, missing
+  duration, unrelated plan, and incomplete quantities.
+- [x] IPM-037 focused coverage: **49/49**; ProductionEntry integration:
+  **8 tests / 27 assertions**.
+- [x] Architecture, deletion, deployment-readiness, lint, and diff checks
+  passed; prior IPM regressions remained green.
+
+Remaining blockers are unavailable `OH_IPM_*` qualification attestation,
+unscoped inherited queue reads, duplicate-submission/idempotency policy,
+cancelled/deleted-entry achievement semantics, concurrent plan admission, and
+unresolved staff/material/release authorities. IPM-038 is not implemented.
+
+Evidence:
+`docs/architecture/ipm/ipm-037a-execution-integrity-review-2026-12-01.md`.
+
+## 2026-12-01 — IPM-037B owner decision package
+
+**Status: PARTIAL — linked admission race correction is source-corrected;
+qualification and owner policy approval remain blocked.**
+
+- [x] Locked linked IPM plan admission to the authoritative plan row within
+  the existing transaction; no new lifecycle or release authority was added.
+- [x] Consolidated proposed monitoring, idempotency, lifecycle,
+  cancellation/deletion, release, material, machine, and staff decisions.
+- [x] Classified IPM-038 capabilities as eligible only after read authority,
+  policy approval, and/or qualification; unsupported dimensions remain
+  unavailable or deferred.
+- [ ] Obtain owner-controlled `OH_IPM_*` attestation and run governed
+  disposable qualification.
+- [ ] Obtain owner approval before implementing IPM-038.
+
+Evidence:
+`docs/architecture/ipm/ipm-037b-production-monitoring-prerequisites-and-owner-decisions-2026-12-01.md`.
+
+## 2026-12-01 — IPM-035A ProductionPlans Integration Readiness
+
+**Status: REVIEW COMPLETE — IPM-035 theoretical calculations are accepted as
+an integration dependency; IPM-036 implementation remains unauthorized and
+governed disposable application qualification is blocked by missing
+owner-controlled `OH_IPM_*` evidence.**
+
+- [x] Inspected the existing ProductionPlans migration, entity definition,
+  service, controller, routes, workflow states, operator projection, and
+  authorization boundaries.
+- [x] Confirmed `production_plans` has Product and Machine IDs but no
+  `organization_id`, mold/revision pin, engineering snapshot, assumption
+  snapshot, or calculation result snapshot.
+- [x] Confirmed generic `reference_doctype/reference_name` cannot pin an exact
+  released mold revision and the coverage `createDraft()` fallback-machine path
+  is not an IPM-036 admission boundary.
+- [x] Defined the future exact pin boundary at `ProductionPlanService::create()`
+  with InjectionMolding's organization-scoped released-revision read seam;
+  `MoldRevisionMutationService::releaseDraft()` remains the separate release
+  authority.
+- [x] Defined calculator reuse and historical reproducibility requirements
+  without duplicating IPM-035 formulas or converting unresolved feasibility into
+  lifecycle readiness.
+- [x] Completed second-pass findings; no production correction was required.
+- [x] Guarded qualification probe failed closed before bootstrap/SQL with exit
+  2 because `OH_IPM_REPO` and the remaining owner-controlled evidence were
+  unavailable.
+
+Evidence:
+`docs/architecture/ipm/ipm-035a-production-plans-integration-readiness-2026-12-01.md`.
+
+No code, schema, route, historical migration, Core, installed database,
+deployment, activation, or IPM-036 implementation changed.
+
+## 2026-11-30 — IPM-034 Material and BOM Integration
+
+**Status: COMPLETE — additive revision material binding, deterministic
+requirements, and discrepancy handling implemented and verified. No operational
+material movement or runtime activation.**
+
+- [x] Verified clean baseline `32a1282` with `HEAD == origin/ipm`; confirmed no
+  existing IPM-034 implementation or migration.
+- [x] Reconfirmed Products-owned mold/Product ownership, InjectionMolding-owned
+  revision lifecycle, MaterialManagement material/mapping ownership, and BOM
+  item-reference ownership.
+- [x] Recorded the material identity/organization-scope and calculation contract.
+- [x] Added migration `004`, live mapping validation, combined/decomposed loss
+  modes, explicit cycle overrun, and regrind source-split calculations.
+- [x] Added bounded non-mutating MaterialManagement/BOM reads and localized
+  EN/JA/NE workspace/form presentation.
+- [x] Extended database-free and governed disposable qualification coverage.
+- [x] Completed final focused regressions, independent second-pass review, and
+  defect correction.
+- [x] Finished state-record reconciliation; commit and push only the verified
+  IPM-034 change set.
+
+Material masters have no organization ownership column. Product-linked material
+mapping scope therefore uses the organization-owned Product relationship,
+while material-master ownership remains explicitly unverified. Inventory and
+all operational material movements remain unavailable.
+
+Fresh final validation: IPM-034 database-free **44/44**; qualification-tool
+contract **37/37**; governed disposable consolidated **55/55**; IPM-029
+authenticated controller acceptance **50/50**; IPM-018 **22/22**; IPM-019
+**20/20**; IPM-029 draft contract **18/18**; IPM-030 lifecycle **14/14**;
+IPM-031 workspace **20/20**; IPM-032 compatibility **15/15**; IPM-033 process
+configuration **17/17**; Material read safety **18/18**; Material host
+extraction **17/17**; Product Item mapping **19/19**; locale key parity
+**211/211/211**; architecture gates PASS; deletion-family gates **28/28**;
+deployment readiness PASS in read-only verify mode; PHP lint and diff hygiene
+PASS.
+
+A staged-child namespace defect in the mutation path was corrected
+(`MaterialMappingReadService` had resolved against the wrong namespace), and a
+stale IPM-029 static INSERT-shape assertion was updated from 25 to 29 columns
+without behavior change. Independent second-pass review found no blocking
+implementation defect. Browser acceptance remains environment-bound. The
+existing `sbaio-sales-status` and `manufacturing-bom` dispatches remain blocked
+by pre-entry repository-identity mismatch, and procurement-concurrency lacks its
+fixture table in the staged source; no guard boundary was weakened. The IPM-034 BOM read
+path was qualified inside the consolidated disposable proof.
+
+Evidence:
+`docs/architecture/ipm/ipm-034-material-bom-integration-2026-11-30.md`.
+
+## 2026-11-29 — IPM-033 Injection Molding Process Configuration
+
+**Status: COMPLETE — bounded revision-owned configuration and deterministic
+read-only calculations implemented and disposable-qualified.**
+
+- Existing authoritative inputs confirmed: Products owns canonical molds and
+  product cycle time/material mappings; InjectionMolding owns organization-
+  scoped mold revisions and their lifecycle; Machines owns global machine
+  specifications; PartMachineMap owns Product–Machine eligibility; BOM owns
+  item-referenced recipe foundations; ProductionPlans and ProductionEntries
+  own planned and actual operational records.
+- No existing revision-linked process configuration or machine-specific molding
+  settings source was found.
+- The selected minimum slice is to extend the existing revision row with
+  revision-controlled production engineering fields and pure calculation
+  services, reusing the existing draft/release lifecycle rather than creating
+  a second configuration lifecycle.
+- Material identity/BOM integration, machine-specific settings, scheduling,
+  allocation, execution, and safety limits remain deferred to the named
+  downstream milestones unless authoritative ownership evidence changes.
+- Database-free process probe passed **17/17**; IPM-020 consolidated disposable
+  qualification passed with fresh/replay migration checks and **41/41** runtime
+  assertions; IPM-029 acceptance passed **45/45**; IPM-030 acceptance passed
+  **73/73**; architecture and deployment readiness passed.
+- Browser acceptance remains environment-bound; IPM-024 qualification,
+  commit-failure injection, operational machine compatibility confirmation, and
+  IPM-027 activation prerequisites remain separately outstanding.
+
+Evidence:
+`docs/architecture/ipm/ipm-033-process-configuration-foundation-2026-11-29.md`.
+
+## 2026-11-29 — IPM-032 Mold and Machine Compatibility Foundation
+
+**Status: PASS — bounded read-only assessment foundation implemented; shared
+machine-catalog authorization and downstream planning remain deferred.**
+
+- [x] Confirmed no new compatibility persistence is justified: existing
+  revision and machine snapshots carry represented engineering fields, while
+  `PartMachineMap` remains a separate Product–Machine eligibility map.
+- [x] Added the pure `MoldMachineCompatibilityAssessmentService`; it accepts
+  explicit snapshots only, never reads global machine/map tables, and fails
+  unresolved for missing or unsupported engineering evidence.
+- [x] Extended the IPM-031 workspace with organization-scoped revision
+  requirements, an explicit Unassessed state, and links to canonical Machines
+  and PartMachineMap surfaces.
+- [x] Preserved Products mold ownership, organization-scoped revision reads,
+  disabled mutation activation, and the separation from planning/allocation/
+  execution.
+- [x] Added database-free compatibility coverage: **13/13** and extended the
+  IPM-031 workspace contract to **20/20**.
+- [ ] Repository-backed browser acceptance remains environment-bound.
+- [ ] IPM-024 qualification and commit-failure injection remain outstanding.
+
+Evidence:
+`docs/architecture/ipm/ipm-032-mold-machine-compatibility-foundation-2026-11-29.md`.
+
+## 2026-11-29 — IPM-031 Revision Workspace and Navigation
+
+**Status: PASS — bounded read-only workspace implemented; mutation activation
+remains deferred.**
+
+- [x] Reused the existing InjectionMolding index route, controller, read seam,
+  admin wrapper, Products organization context, and lifecycle mutation routes.
+- [x] Added bounded organization-scoped mold search/page reads with canonical
+  Product identity and revision status filtering.
+- [x] Added the canonical Manufacturing navigation entry and localized workspace
+  labels in EN/JA/NE.
+- [x] Kept committed mutation availability behind the existing literal disabled
+  runtime gate; the workspace explains unavailable mutation capabilities.
+- [x] Complete governed rendered workspace acceptance, second-pass review, and
+  focused regression validation.
+- [ ] Browser verification against a repository-backed local server remains
+  environment-bound; no available local server exposed the application.
+
+Evidence:
+`docs/architecture/ipm/ipm-031-revision-workspace-navigation-2026-11-29.md`.
+
+## 2026-11-29 — IPM-030A Draft Archival Schema Qualification
+
+**Status: COMPLETE — abandoned-draft archival is schema-qualified and
+disposable-accepted.**
+
+- [x] Added forward migration
+  `002_allow_archived_draft_revisions.sql`; historical migration `001` remains
+  unchanged.
+- [x] Replaced only the over-broad release-evidence CHECK: released and
+  superseded rows still require `released_at`; abandoned drafts may archive
+  with NULL release evidence.
+- [x] Owner-authorized Core correction binds the exception to the trusted
+  application/migration identity, exact SHA-256 content, target table,
+  constraint, and replacement predicate; unrelated non-additive SQL remains
+  blocked.
+- [x] Verified fresh install/upgrade ledger application and replay idempotency.
+- [x] Extended authenticated disposable acceptance to **68/68**, including
+  abandoned-draft archival, authentic released evidence preservation, ownership,
+  CSRF, authorization, rollback, concurrency, and invalid transitions.
+- [x] IPM-030 lifecycle contract remains **14/14**; runtime activation remains
+  literal `return false`.
+
+Evidence: `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
+## 2026-11-29 — IPM-030 Mold Revision Release and Archival
+
+**Status: COMPLETE after IPM-030A schema qualification.**
+
+- [x] Added release and atomic supersession through the existing
+  membership/ownership/permission/CSRF seams.
+- [x] Locked the canonical mold before revision rows, rejected inconsistent
+  multiple-current-release state, preserved historical revisions, and required
+  audit-before-commit with rollback and affected-row checks.
+- [x] Added superseded-revision archival and fail-closed current-release,
+  released-row, superseded-row, archived-row, restoration, and hard-delete
+  boundaries.
+- [x] Added lifecycle routes, localized confirmation actions, current-release
+  labeling, and historical-state presentation. Committed activation remains
+  disabled, so mutation actions are not presented in inactive runtime UI.
+- [x] IPM-030 contract probe: **14/14**.
+- [x] Governed disposable authenticated acceptance: **66/66**; cleanup and
+  installed-service preservation passed.
+- [x] Rollback after supersession-before-release failure was verified through a
+  disposable trigger failure; concurrent release operations left one current
+  release.
+- [x] IPM-030A qualified abandoned-draft archival without fabricated release
+  evidence through the forward migration path.
+- [ ] Commit-failure injection remains unclaimed; no installed or production
+  database was accessed.
+
+Evidence: `docs/architecture/ipm/ipm-030-mold-revision-release-archival-2026-11-29.md`.
+
+## 2026-11-23 — IPM-008 central Product read boundary
+
+**Status: Bounded foundation implemented; QR adoption verified; broader read
+adoption remains deferred pending caller context contracts.**
+
+- [x] Inventoried Product reads: **43 runtime files / 74 pre-existing query
+  sites** outside tests.
+- [x] Added Products-owned `ProductReadService` with context-only ID,
+  part-number, and QR identity lookup methods.
+- [x] Applied `organization_id` predicates at every central lookup SQL branch.
+- [x] Refactored QR admission to delegate Product lookup to the central seam.
+- [x] Preserved the public QR route, payload, anonymous generic failure, and
+  admitted success response.
+- [x] Product read boundary probe: **14/14**; QR boundary probe: **36/36**.
+- [x] Product ownership **26/26**, Item mapping **19/19**, Platform context
+  **16/16**, membership authority **30/30**, isolated source-root **17/17**.
+- [ ] Products detail/list/search, selectors, BOM, Data Exchange, Shell and
+  operational consumers remain un migrated because validated organization
+  context is not uniformly available.
+- [ ] Governed database acceptance remains pending; no operational tenant
+  isolation claim is made.
+
+The central seam is a foundation, not system-wide Product isolation.
+
+## 2026-11-23 — IPM-009 Product detail read boundary assessment
+
+**Status: Blocked — no safe Part 360 activation identified.**
+
+- [x] Confirmed canonical `GET /apps/manufacturing/products/360` and legacy
+  `GET /products/360` aliases reach `ProductsController::part360()`.
+- [x] Confirmed the route retains `products.360.view` ACL admission but does
+  not establish or forward a validated organization selection.
+- [x] Audited the full `Part360Service` projection rather than only its primary
+  Product lookup.
+- [x] Identified product-linked operational secondary queries plus global
+  material, machine, and responsibility-user catalog reads.
+- [x] Confirmed current related migrations do not provide a Product
+  organization ownership column for those secondary records.
+- [x] Did not force a partial migration or add an unrestricted fallback.
+- [x] Product detail blocker probe: **20/20**.
+- [ ] Owner-approved organization-context route contract.
+- [ ] Authorization disposition for every secondary Part 360 dataset.
+- [ ] Governed `OH_IPM` database acceptance.
+
+Evidence: `docs/architecture/ipm/ipm-009-product-detail-read-blocker.md`.
+The detail path remains explicitly unmigrated; IPM-008 QR adoption is
+unchanged.
+
+## 2026-11-23 — IPM-010 Part 360 context and secondary ownership contract
+
+**Status: Complete — implementation-ready decision; Part 360 remains blocked.**
+
+- [x] Reused the existing `ProductOrganizationScope` → Platform membership
+  resolver path; no duplicate context or session mechanism is needed.
+- [x] Confirmed direct Part 360 requests must fail closed when explicit
+  organization selection or current membership evidence is absent.
+- [x] Defined organization switching as per-request re-resolution; legacy
+  NULL-owned Products remain unavailable to scoped reads.
+- [x] Classified every Part 360 secondary source as Product-linked,
+  relationship-only, legacy-global, shared-catalog candidate, or independently
+  authorized identity data.
+- [x] Identified exact blockers for orders, production, QC, dispatch, handoff,
+  molds/material mappings, materials, machines, and responsibility users.
+- [x] Preserved `item_ref`, BOM, Shared Item, Product, machine, and material
+  identity semantics; no duplicate masters or speculative tenant predicates.
+- [x] Confirmed full Part 360 closure is not required before the
+  InjectionMolding module scaffold/read-only foundation.
+- [x] IPM-010 contract probe: **24/24**.
+- [ ] Part 360 context admission implementation and owner approval.
+- [ ] Per-secondary-dataset ownership policy and complete projection proof.
+- [ ] Governed `OH_IPM` database acceptance.
+
+Decision record: `docs/architecture/ipm/ipm-010-part360-organization-context-and-secondary-ownership.md`.
+Recommended next milestone: InjectionMolding module contract/scaffold and
+additive schema design, without Part 360 runtime wiring.
+
+## 2026-11-23 — IPM-011 InjectionMolding foundation and mold revision schema
+
+**Status: Complete — additive schema preparation; runtime revision management
+blocked.**
+
+- [x] Confirmed no prior InjectionMolding module existed.
+- [x] Added the normal Manufacturing module manifest, lifecycle hooks, empty
+  route entry point, and migration path; no new lifecycle framework was added.
+- [x] Confirmed canonical `part_molds.id` is `INT` and remains Products-owned.
+- [x] Confirmed `part_molds` has no authoritative organization ownership.
+- [x] Added additive `ipm_mold_revisions` with mandatory organization FK,
+  canonical mold FK, positive revision number, lifecycle states, release
+  evidence, effective-window check, indexes, and restrictive deletion.
+- [x] Preserved the no-duplicate-master rule; no Products, BOM, machine,
+  material, production, QC, dispatch, or Part 360 behavior changed.
+- [x] Kept revision mutation, release, supersession, runtime reads, and UI
+  unavailable because mold ownership is unresolved.
+- [x] Module foundation probe: **43/43**.
+- [ ] Governed `OH_IPM` migration/database acceptance.
+- [ ] Products mold organization-ownership decision before any revision service.
+
+Decision record:
+`docs/architecture/ipm/ipm-011-injection-molding-module-foundation-and-mold-revisions.md`.
+Recommended IPM-012: read-only revision contract preparation after the mold
+ownership dependency is accepted.
+
 ## 2026-10-30 — OH-AUTO4-MFG-002 dispatch lifecycle contract resolution
 
 **Status: Blocked — no independently safe dispatch mutation identified.**
@@ -570,3 +1147,637 @@ review because their helpers include legacy compatibility ALTER operations.
 
 Focused remaining-boundary probe: 20/20. OH-AUTO1-047 probe: 14/14. PHP lint,
 ownership/Core-lock checks, and diff hygiene pass. No database or SQL execution.
+
+## 2026-11-23 — IPM-004 Product-to-Shared Item mapping
+
+**Status:** Bounded schema and verification complete; runtime mutation blocked by
+missing Product organization authority.
+
+Inspection established that `PartItemRefService` rejects duplicate
+`products.item_ref` values, but the Shared Items extension contract explicitly
+allows one Shared Item to be presented in different Manufacturing contexts.
+The repository has no Product variant/revision/customer-specific identity
+model that proves those representations are separate canonical Items.
+
+Added the Products-owned `014_product_item_map.sql` migration with a unique
+`product_id`, non-unique `item_id`, database foreign keys, and restrictive
+deletes. Added database-free contract and guarded disposable-database probes.
+No runtime mapping service was added because Products has no authoritative
+organization ownership or Platform organization-context integration. Existing
+BOM refs and resolution remain unchanged.
+
+Final verification: contract probe **19/19**; guarded disposable runner passed
+the authorizer **24/24** and the complete IPM mapping probe, including
+apply/replay, exact types, lifecycle eligibility, reverse collection,
+many-to-one mapping, duplicate-product rejection, missing references,
+rollback, concurrent attempts, restrictive deletion, and tenant-column
+absence. The disposable MySQL command uses `--no-defaults`, loopback binding,
+temporary runner-owned resources, and `--mysqlx=0` so MySQL 9.6's wildcard X
+Protocol listener cannot violate the existing authorization boundary. No
+installed or production configuration is changed.
+
+Evidence is recorded in
+`docs/architecture/ipm/ipm-004-product-item-mapping-completion.md`.
+
+## 2026-11-23 — IPM-005 Product organization ownership dependency reconciliation
+
+**Status: Bounded audit complete; implementation blocked pending owner decisions.**
+
+- [x] Verified the clean `ipm` baseline and remote parity at
+  `faff5b8da2c9ef63ccb1a222e5708fefe63b7937`.
+- [x] Audited Product schema/install/creation/import/mutation paths and confirmed
+  there is no authoritative Product organization identity or creation policy.
+- [x] Compared Product access with the existing Platform authenticated
+  organization resolver and Procurement organization-scope adapter.
+- [x] Enumerated 71 Manufacturing PHP files with direct Product SQL or
+  Product-backed verification/query paths, plus Shell and Platform consumers.
+- [x] Confirmed Product app access, assignment, role, and ACL checks do not prove
+  organization membership.
+- [x] Confirmed IPM-004 mapping foreign keys prove identity existence only and
+  cannot authorize a Product-side cross-organization operation.
+- [x] Grouped the 71-file reference inventory into **48 distinct enforcement
+  surfaces**: 20 Products, 20 Manufacturing consumers, 5 Shell consumers, 2
+  Platform QR consumers, and 1 non-user maintenance path.
+- [x] Distinguished **0 confirmed current cross-organization violations** from
+  **47 confirmed normal-user unscoped runtime surfaces** and one unverified
+  maintenance path; `/qr/product/scan` is the one confirmed public Product
+  disclosure surface.
+- [x] Preserved Products, BOM, Shared Item, mapping, schema, database, and
+  runtime behavior; no implementation or database operation was performed.
+
+Dependency reconciliation:
+`docs/architecture/ipm/ipm-005-product-organization-ownership-dependency-reconciliation.md`.
+
+The recommended ownership contract is explicit selected organization membership
+for new Product creation/import, nullable legacy NULL ownership with
+organization-scoped deny, immutable ordinary ownership, explicit audited
+reassignment only, and mapping authorization derived from Product ownership.
+The closure plan distinguishes schema preparation (Stage 1), new-record
+enforcement (Stage 3), Products-module closure (Stage 4), system-wide Product
+closure (Stage 5), and mapping activation (Stage 6). A mapping-only service or
+`organization_id` column would leave equivalent unrestricted bypasses and is
+therefore rejected.
+
+## 2026-11-23 — IPM-006 Product organization ownership implementation
+
+**Status: Implemented in source; not accepted pending governed disposable database verification.**
+
+- [x] Added nullable `products.organization_id` with index and restrictive
+  organization foreign key; no legacy backfill.
+- [x] Added the Products-owned `ProductOrganizationScope` adapter over the
+  existing Platform authenticated organization-context resolver.
+- [x] Routed the Products form, Products CSV import, and Manufacturing legacy
+  Product-import commit branch through the same resolver-backed admission and
+  `ProductCreationService`.
+- [x] Preserved legacy `NULL` ownership, rejected NULL-owned/cross-organization
+  claims, preserved same-organization ownership on updates, and retained
+  Product identity, `item_ref`, BOM, and Shared Item mapping boundaries.
+- [x] Kept Platform demo seed and database-only fixture inserts outside ordinary
+  user enforcement.
+- [x] Database-free ownership contract probe passed **26/26**; Product Item
+  mapping contract probe passed **19/19**; isolated source-root safety passed
+  **17/17**; architecture gates passed; deployment readiness passed in its
+  default read-only verification mode; PHP lint and diff hygiene passed.
+- [ ] Governed disposable MySQL acceptance remains unexecuted and correctly
+  returns **INCONCLUSIVE / exit 2** because attested `OH_IPM` repository
+  evidence is unavailable. No database assertion is accepted from this run.
+- [x] Runtime review confirms enforcement is active by default on the three
+  ordinary creation paths once the Products module is loaded. There is no
+  feature flag or silent fallback; module migration installation/update must
+  precede use of these paths. No installed database was migrated or activated
+  during this session.
+
+Evidence: `apps/Manufacturing/modules/Products/Tests/probe_product_organization_ownership_contract.php`,
+`apps/Manufacturing/modules/Products/Tests/probe_product_organization_ownership_database.php`,
+and the final IPM-006 closeout recorded in `AGENT-COMPLIANCE-CHECKLIST.md`.
+
+## 2026-11-23 — IPM-007 Product access-closure preparation
+
+**Status: Implementation-ready planning; no runtime Product access enforcement
+was started.**
+
+- [x] Reused the completed IPM-005 48-surface evidence; no second broad
+  inventory was performed.
+- [x] Selected `/qr/product/scan` as the first coherent slice because it is the
+  confirmed public Product disclosure path and has no organization or Product
+  owner admission.
+- [x] Defined the default safe posture as fail-closed denial of unscoped
+  public scans; no signed-token or authenticated scan policy was invented.
+- [x] Defined the first-slice files, central read-admission dependency,
+  database-free probe expectations, governed database assertions, and stop
+  conditions.
+- [x] Sequenced Products read/selector closure, Products mutation closure,
+  direct Manufacturing consumers, Shell/QR consumers, and legacy/dependent-row
+  classification without changing runtime code.
+
+Plan: `docs/architecture/ipm/ipm-007-product-access-closure-preparation.md`.
+IPM-006 remains source-implemented and active by default, with database
+acceptance pending; this plan does not treat that pending gate as permission to
+activate or deploy.
+
+## 2026-11-23 — IPM-007 QR Product scan boundary implementation
+
+**Status: First bounded access slice implemented; database acceptance pending;
+remaining Product access closure not started.**
+
+- [x] Preserved the public `GET /qr/product/scan` route and existing
+  `product_id`/`part_number` QR payload format.
+- [x] Added Products-owned `ProductScanAdmissionService` using
+  `ProductOrganizationScope` and the existing Platform membership resolver.
+- [x] Owner-filtered Product detail lookup by verified organization context;
+  NULL-owned and cross-organization Products fail closed.
+- [x] Anonymous, missing-context, malformed, nonexistent, and unauthorized
+  scans use the same generic unavailable response.
+- [x] Preserved the existing scan result view and authenticated action-link
+  continuation for admitted Product details.
+- [x] Focused QR boundary probe passed **33/33**; Product ownership contract
+  remained **26/26**; Product Item mapping contract remained **19/19**; PHP
+  lint and diff hygiene passed.
+- [ ] Governed database execution remains pending; same-organization,
+  cross-organization, NULL-owner, migration, and database-backed response
+  assertions are not accepted without `OH_IPM` attestation.
+
+The optional `organization_id` request value is resolver input only. Existing
+anonymous QR URLs remain parseable but no longer disclose organization-owned
+Product details without authenticated membership-validated context. No other
+Product consumer or future bypass surface was changed.
+
+## 2026-11-23 — IPM-012 mold ownership contract and revision activation readiness
+
+**Status: Complete — contract-only closeout; ownership implementation and
+revision activation remain deferred.**
+
+- [x] Confirmed the canonical Products-owned `part_molds.id INT` master and
+  Product-scoped `UNIQUE(product_id, mold_code)` identity.
+- [x] Recorded that `part_molds` has no authoritative organization owner and
+  selected Option A: future nullable `part_molds.organization_id`.
+- [x] Confirmed both ordinary creation aliases converge on
+  `ProductsController::createMold()` and both deletion aliases converge on
+  `ProductsController::deleteMold()`.
+- [x] Preserved existing Manufacturing app access, CSRF, and lead/admin
+  assignment checks as prerequisites; future membership validation is
+  additional, not a replacement.
+- [x] Named `PartEngineeringSchemaService::ensureSchema()` callers, separating
+  `Products/install.php` preparation from runtime mold, Part 360, and
+  neighboring Product callers.
+- [x] Defined nullable legacy handling, revision/mold organization matching,
+  transactional row-lock requirements, restrictive deletion, and
+  unresolved NULL-owner behavior.
+- [x] Defined preparatory and enforcement stages without adding a revision API,
+  workflow, UI, Part 360 authorization, or duplicate master.
+- [ ] Additive ownership migration, bounded mutation admission, runtime-DDL
+  retirement, and governed `OH_IPM` database acceptance remain future work.
+
+Decision record:
+`docs/architecture/ipm/ipm-012-mold-ownership-contract-and-revision-activation-readiness.md`.
+Recommended IPM-013: additive Products-owned `part_molds.organization_id`
+schema preparation and a database-free `ProductMoldOwnership` admission
+contract, without revision activation.
+
+## 2026-11-23 — IPM-013 Product Mold Ownership Schema and Admission Foundation
+
+**Status: Implementation foundation complete; runtime enforcement and revision
+activation remain deferred.**
+
+- [x] Added Products migration `016_part_molds_organization_ownership.sql`
+  with nullable `organization_id`, organization index, and restrictive FK.
+- [x] Preserved legacy NULL ownership with no backfill or inferred ownership.
+- [x] Added database-free `ProductMoldOwnership` admission over the existing
+  Platform membership context and Products organization adapter.
+- [x] Denied missing, malformed, NULL-owned, and cross-organization molds
+  without returning the denied mold row.
+- [x] Corrected the obsolete IPM-010 scaffold expectation; IPM-010 now passes
+  **24/24**.
+- [x] Verified IPM-011, IPM-012, Product, Platform, and isolated source-root
+  boundaries.
+- [ ] Migration execution, runtime handler wiring, runtime DDL retirement,
+  revision APIs, Part 360 authorization, and governed `OH_IPM` acceptance
+  remain deferred.
+
+Decision record:
+`docs/architecture/ipm/ipm-013-product-mold-ownership-foundation.md`.
+
+## 2026-11-23 — IPM-014 Governed Database Qualification and Mold Admission
+
+**Status: Source admission qualified; runtime enforcement and database
+qualification blocked.**
+
+- [x] Inspected the clean IPM checkout at `e0a669f`; no pre-existing IPM-014
+  implementation was present.
+- [x] Confirmed no owner-controlled `OH_IPM` authorization evidence is present;
+  no database probe, provisioning, bootstrap, or SQL was run.
+- [x] Reused `ProductMoldOwnership` for explicit membership context,
+  creation-ownership derivation, and existing-mold admission.
+- [x] Added source-boundary coverage for both canonical and compatibility mold
+  aliases, existing app/CSRF/lead-admin checks, NULL ownership, spoofing,
+  cross-organization denial, and inactive runtime wiring.
+- [x] Preserved all seven runtime `ensureSchema()` callers and inactive
+  revision workflows.
+- [ ] Activate `createMold()`/`deleteMold()` only after explicit organization
+  context delivery and governed disposable migration qualification.
+
+Decision record:
+`docs/architecture/ipm/ipm-014-governed-database-qualification-and-mold-admission.md`.
+
+## 2026-11-23 — IPM-015 Mold Ownership Admission Implementation
+
+**Status: Source implementation complete; runtime activation intentionally
+disabled pending governed database qualification.**
+
+- [x] Added Products-owned `ProductMoldMutationAdmission`, reusing
+  `ProductMoldOwnership` and the existing Platform membership context.
+- [x] Implemented source-complete creation admission: explicit membership
+  selection, context-derived ownership, and client ownership-field rejection.
+- [x] Implemented source-complete deletion admission: owner-scoped target read,
+  exact Product/mold ownership checks, non-disclosure, and owner-scoped delete.
+- [x] Preserved app access, CSRF, lead/admin assignment checks, canonical and
+  compatibility aliases, Part 360, runtime DDL call sites, and inactive
+  revision workflows.
+- [x] Added focused IPM-015 coverage: **36/36**.
+- [x] Updated IPM-014, Product ownership, and IPM-012 regressions for the
+  guarded source integration.
+- [ ] Enable the literal runtime gate only after Migration 016 disposable
+  qualification, runtime schema compatibility proof, explicit organization
+  context delivery, and authenticated alias acceptance.
+
+Decision record:
+`docs/architecture/ipm/ipm-015-mold-ownership-admission-implementation.md`.
+
+## 2026-11-29 — IPM-016 Mold Organization Context Delivery
+
+**Status: Implemented; IPM-015 runtime enforcement remains disabled.**
+
+- [x] Reused the existing Products `organization_id` selection convention and
+  `ProductOrganizationScope` → Platform membership-context resolver path.
+- [x] Added required explicit organization selection to Part 360 mold creation
+  and every mold deletion form.
+- [x] Preserved the single canonical/compatibility route closures; deletion
+  forwards the selection once and creation forwards the complete POST payload.
+- [x] Confirmed IPM-015 admission receives the delivered selection when its
+  existing activation gate is eventually enabled.
+- [x] Added database-free IPM-016 coverage for authorized context, switching,
+  missing/malformed, unauthorized, stale, cross-organization, alias, CSRF,
+  assignment, and non-disclosure cases.
+- [x] No session context, inferred Product ownership, default organization,
+  ownership backfill, duplicate resolver, or duplicate mutation handler added.
+- [ ] Keep IPM-015 inactive pending Migration 016 disposable qualification,
+  runtime DDL/schema compatibility, transaction/rollback proof, and
+  authenticated alias acceptance.
+
+Decision record:
+`docs/architecture/ipm/ipm-016-mold-organization-context-delivery.md`.
+
+## 2026-11-29 — IPM-017 Mold Ownership Transaction Safety
+
+**Status: Source implementation complete; IPM-015 runtime enforcement and
+revision workflows remain disabled.**
+
+- [x] Added same-connection transaction/commit/rollback handling to the active
+  mold creation path.
+- [x] Required exactly one affected insert row before reporting guarded
+  creation success; ownership remains derived from opaque membership context.
+- [x] Closed deletion TOCTOU by locking the exact canonical mold row with
+  `FOR UPDATE` before admission and mutation.
+- [x] Preserved exact `id`, `product_id`, and `organization_id` deletion
+  predicates and required exactly one affected delete row.
+- [x] Kept the inactive legacy path unchanged and did not enable runtime
+  ownership enforcement.
+- [x] Verified Migration 016 remains the ownership DDL authority and runtime
+  schema preparation does not duplicate that DDL.
+- [x] Verified canonical mold/revision identity contracts and confirmed no
+  revision mutation service or route is active.
+- [x] Added database-free IPM-017 transaction/concurrency/source-contract
+  coverage.
+- [ ] Governed `OH_IPM` qualification, authenticated concurrent runtime proof,
+  and revision organization-consistency transaction contract remain pending.
+
+Decision record:
+`docs/architecture/ipm/ipm-017-mold-ownership-transaction-safety.md`.
+
+## 2026-11-29 — IPM-018 Mold Revision Organization Consistency Contract
+
+**Status: Contract complete; revision workflows and mold ownership enforcement
+remain disabled.**
+
+- [x] Inspected the actual revision migration, Products mold ownership seam,
+  IPM-017 transaction boundary, and InjectionMolding lifecycle entry points.
+- [x] Defined the invariant
+  `membership context = part_molds.organization_id =
+  ipm_mold_revisions.organization_id` for future scoped operations.
+- [x] Defined context, permission, owner-lock, revision-lock, affected-row,
+  commit/rollback, lifecycle, and non-disclosure requirements.
+- [x] Covered draft, released, superseded, and archived states; preserved
+  restrictive foreign keys and per-mold revision uniqueness.
+- [x] Defined NULL-owned, missing, cross-organization, mismatched, and
+  ownership-change denial behavior without adding transfer policy.
+- [x] Identified missing database equality constraint, lifecycle transition/
+  overlap policy, supersession identity, and ownership-transfer policy as
+  explicit pre-activation gaps.
+- [x] Added database-free IPM-018 contract verification.
+- [ ] Implement a read-only context-scoped revision lookup/projection only
+  after owner approval; do not add mutation or release workflows yet.
+- [ ] Governed `OH_IPM` migration qualification and actual MySQL concurrency
+  acceptance remain **NOT RUN / BLOCKED**.
+
+Decision record:
+`docs/architecture/ipm/ipm-018-mold-revision-organization-consistency.md`.
+
+## 2026-11-29 — IPM-019 Organization-Scoped Mold Revision Read Service
+
+**Status: Source implementation complete; internal read service only; runtime
+revision workflows remain disabled.**
+
+- [x] Added `MoldRevisionReadService` with individual revision lookup and
+  bounded canonical-mold listing.
+- [x] Required opaque `OrganizationMembershipContext` evidence and rejected
+  missing, malformed, and invalid context before SQL.
+- [x] Enforced mold/revision/context organization equality directly in both
+  parameterized authoritative queries.
+- [x] Added explicit revision projection, deterministic ordering, bounded
+  pagination, and page-local metadata without global counts.
+- [x] Added non-disclosing inaccessible results and a generic internal
+  database-failure exception boundary.
+- [x] Preserved all four stored lifecycle states without current-state or
+  transition policy.
+- [x] Kept the service disconnected from routes, controllers, UI, Part 360,
+  and mutation workflows.
+- [x] Added database-free IPM-019 contract verification.
+- [ ] Owner-controlled disposable database qualification and actual MySQL
+  read/concurrency acceptance remain **NOT RUN / BLOCKED**.
+- [ ] Lifecycle transition, release overlap, supersession identity, and
+  ownership-transfer decisions remain pending owner approval.
+
+Decision record:
+`docs/architecture/ipm/ipm-019-organization-scoped-mold-revision-read-service.md`.
+
+## 2026-11-29 — IPM-020 Consolidated Database Qualification Readiness
+
+**Status: Owner-authorized disposable qualification PASS; runtime activation
+remains disabled.**
+
+- [x] Audited the existing `OH_IPM` entry-point, configuration, process
+  attestation, isolated-source-root, runner, and cleanup safeguards.
+- [x] Reused `run_business_integrity_regression.sh`; no second database testing
+  framework or provisioning mechanism was created.
+- [x] Added one guarded `ipm-consolidated` dispatch for the consolidated
+  IPM-013–019 qualification sequence.
+- [x] Covered Products Migration 016 fresh/upgrade application, replay
+  idempotency, legacy NULL ownership, indexes, foreign keys, and restrictive
+  deletion. The qualification records historical Migration 007 outside the
+  AppMigrationService additive replay because Migration 006 already owns its
+  columns and the authority rejects standalone `CREATE INDEX`.
+- [x] Covered existing mold membership admission, authorized creation/deletion
+  persistence, cross-organization and NULL-owned denial, rollback,
+  affected-row validation, and concurrent canonical-row deletion locking.
+- [x] Covered revision migration compatibility, scoped individual/list reads,
+  inconsistent ownership denial, lifecycle preservation, pagination,
+  restrictive mold deletion, and read failure handling.
+- [x] Verified the qualification path does not toggle runtime activation or
+  access installed database configuration.
+- [x] Added the owner-facing authorization request and exact environment
+  prerequisites.
+- [x] Database-free qualification contract probe: **18/18**; existing
+  authorizer/configuration/entry-point/source-root safeguards remain passing.
+- [x] Owner-controlled disposable MySQL execution: consolidated probe
+  **38/38**, runner suites **4/4**, cleanup and installed-service preservation
+  confirmed.
+- [x] Corrected the concrete Products prepared-statement affected-row defect:
+  active mold insert/delete checks now use `SELECT ROW_COUNT()` through the
+  existing DB boundary; IPM-017 source regression remains **17/17**.
+- [ ] Qualify ordinary PluginManager install/update lifecycle handling for the
+  unchanged historical Migration 007 and its Products install-hook index path.
+- [ ] No further unqualified persistence implementation until qualification or
+  a separately authorized independent milestone is available.
+
+Decision record:
+`docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`.
+
+## 2026-11-29 — IPM-022 Mold Ownership Enforcement Activation Review
+
+**Status: NOT READY — runtime ownership enforcement remains disabled.**
+
+- [x] Traced the IPM-013–021 implementation, all canonical/compatibility mold
+  mutation aliases, the Platform membership-context seam, migration lifecycle,
+  Part 360 projection, and activation gate.
+- [x] Confirmed IPM-021 covers admission, equivalent SQL,
+  transaction/locking/affected-row behavior, and revision reads, but does not
+  execute inactive `ProductsController` branches through authenticated runtime.
+- [x] Preserved historical Migration 007 unchanged after checksum review.
+  Source evidence confirms the ordinary PluginManager ledger and Products
+  install hook provide the intended duplicate-column/index handling.
+- [x] Reconciled the existing owner-authorized `OH_IPM` disposable evidence:
+  **38/38**, runner suites **4/4**, cleanup PASS, installed service preserved;
+  this evidence intentionally excludes Migration 007 from the
+  AppMigrationService additive replay.
+- [x] Confirmed `SELECT ROW_COUNT()` follows each guarded prepared mutation
+  immediately on the singleton DB connection.
+- [x] Confirmed canonical and compatibility mold create/delete aliases converge
+  on the same Products closures and forward explicit organization selection.
+- [x] Recorded that Part 360 still reads molds broadly by Product without an
+  organization predicate, and NULL-owned legacy molds remain visible but
+  undeletable through the future guarded path.
+- [ ] Obtain authorized legacy NULL-owned mold evidence and an approved
+  visibility/deletion disposition; no existing database was inspected.
+- [ ] Obtain authenticated isolated runtime acceptance of actual controller
+  branches, then separately authorize the one-line activation change.
+
+Decision record:
+`docs/architecture/ipm/ipm-022-mold-ownership-enforcement-activation-review.md`.
+
+## 2026-11-29 — IPM-024 Ordinary PluginManager Lifecycle Acceptance
+
+**Status: PASS for owner-authorized disposable lifecycle acceptance; runtime
+ownership enforcement remains disabled.**
+
+- [x] Added the guarded IPM-024 lifecycle entry point to the existing
+  disposable runner and isolated source-root inventory.
+- [x] Executed the actual PluginManager fresh-install path for Base, Products,
+  and InjectionMolding after existing Organization and Shared Item migration
+  prerequisites.
+- [x] Verified dependency refusal, PluginManager migration ledger rows,
+  historical Migration 007 compatibility/checksum, Migration 016 ownership
+  column/index/FK, revision table/FKs/indexes, and module schema readiness.
+- [x] Executed existing-installation upgrade through `updateAllInstalled()`
+  twice; versions advanced, ledger rows did not duplicate, and NULL-owned mold
+  data remained unchanged.
+- [x] Verified incomplete revision schema cannot report successful install.
+- [x] Disposable lifecycle result: **38/38**; cleanup and installed-service
+  preservation passed.
+- [x] IPM-023 **20/20**, IPM-020 runner **4/4**, IPM-010–019 focused probes,
+  architecture gates, deletion family **28/28**, deployment readiness, lint,
+  shell syntax, and diff hygiene passed.
+- [ ] Runtime activation, Part 360 organization-scoped visibility,
+  NULL-owned legacy disposition, and revision mutation remain blocked.
+
+Evidence: `docs/architecture/ipm/ipm-024-plugin-manager-lifecycle-2026-11-29.md`.
+
+## 2026-11-29 — IPM-025 Organization-Scoped Part 360 Mold Visibility
+
+**Status: PASS for inactive internal scoped projection; live Part 360
+integration remains blocked by owner decisions.**
+
+- [x] Traced the existing admin and operator Part 360 mold disclosure paths.
+- [x] Added Products-owned `PartMoldScopedReadService` with bounded list and
+  canonical identity reads requiring opaque `OrganizationMembershipContext`.
+- [x] Enforced Product and mold organization predicates, Product/mold identity
+  matching, parameter binding, NULL-owner exclusion, and fail-closed context/
+  database errors within SQL-backed reads.
+- [x] Kept the live Part 360 controller, operator contribution, routes, and
+  runtime activation gate unchanged.
+- [x] Static contract probe: **18/18**.
+- [x] Disposable MySQL acceptance: **14/14**; cleanup passed and installed
+  service was preserved.
+- [ ] Owner must decide legacy NULL-owned mold visibility/remediation and the
+  remaining Part 360 secondary-dataset authorization matrix before integration.
+
+Evidence: `docs/architecture/ipm/ipm-025-part360-mold-visibility-2026-11-29.md`.
+
+## 2026-11-29 — IPM-026 Part 360 Mold Projection Integration
+
+**Status: PASS for authenticated disposable integration; production
+activation remains unauthorized.**
+
+- [x] Added an explicit `Part360Service::buildWithScopedMolds()` entry point
+  accepting only `OrganizationMembershipContext`.
+- [x] Integrated the scoped mold projection into admin Part 360 and the
+  operator Part 360 contribution without changing unrelated secondary reads.
+- [x] Resolved organization selection through the existing
+  `ProductOrganizationScope` adapter on each request.
+- [x] Kept missing, malformed, unauthorized, cross-organization, and
+  `NULL`-owned mold visibility fail closed.
+- [x] Suppressed mold counts, fit summaries, selectors, and actions when
+  scoped visibility is unavailable.
+- [x] Authenticated disposable controller acceptance: **27/27**.
+- [x] IPM-025 contract **21/21**, IPM-010 **24/24**, IPM-012 **38/38**,
+  Product detail boundary **20/20**, Part 360 read-only **9/9**, and
+  operator parts scope **14/14**.
+- [x] Architecture gates, deletion family **28/28**, deployment readiness,
+  PHP lint, and diff hygiene passed.
+- [ ] Production activation, installed database qualification, legacy mold
+  attribution/remediation, and revision mutation remain separately
+  unauthorized.
+
+Evidence:
+`docs/architecture/ipm/ipm-026-part360-mold-integration-2026-11-29.md`.
+
+## 2026-11-29 — IPM-027 Mold Ownership Enforcement and Activation Readiness
+
+**Status: PASS for source correction and owner-authorized disposable
+acceptance; production activation is READY WITH CONDITIONS.**
+
+- [x] Found and corrected the IPM-026 read/write inconsistency: disabled
+  mutation enforcement can no longer create an unowned mold or use an
+  unscoped delete fallback.
+- [x] Active creation derives `organization_id` only from validated membership
+  admission and uses the existing transaction/affected-row/rollback contract.
+- [x] Active deletion locks the canonical row, reuses ownership admission,
+  requires organization equality, and preserves restrictive-FK behavior.
+- [x] Authenticated disposable end-to-end acceptance: **32/32**.
+- [x] Focused IPM-014–020 regressions: **40/40**, **36/36**, **29/29**,
+  **17/17**, **22/22**, **20/20**, **28/28**.
+- [x] IPM-025 **21/21**, IPM-010 **24/24**, Product detail **20/20**,
+  operator scope **14/14**, and Part 360 read-only **9/9**.
+- [x] IPM-023 regression suite: **4/4 suites**; architecture, deletion family,
+  deployment readiness, PHP lint, and diff hygiene passed.
+- [x] Concurrent canonical/compatibility deletion verified one-success
+  semantics under row locking.
+- [x] Committed runtime activation remains literal `false`; the test-only
+  `false -> true` overlay was restored and did not alter committed source.
+- [ ] Migration 016 target-schema evidence, legacy NULL-owned inventory,
+  production deployment, activation authorization, and revision mutation
+  remain outstanding and unauthorized.
+- [ ] IPM-026 and eventual active mutation enforcement must be released as one
+  coordinated sequence; no standalone active mutation deployment is approved.
+
+Evidence:
+`docs/architecture/ipm/ipm-027-mold-ownership-enforcement-2026-11-29.md`.
+
+## 2026-11-29 — IPM-028 Mold Revision Lifecycle and Manufacturing Roadmap Reconciliation
+
+**Status: PASS — lifecycle and roadmap definition only; no mutation or
+activation implemented.**
+
+- [x] Retained all five IPM-027 activation prerequisites and the coordinated
+  IPM-026/active-enforcement release requirement.
+- [x] Reconciled the existing `ipm_mold_revisions` schema, scoped read service,
+  canonical Products mold relationship, and IPM-018 constraints.
+- [x] Proposed practical draft/released/superseded/archived transitions,
+  server-assigned numbering, one-current-release behavior, release
+  prerequisites, immutable released snapshots, and exact future production
+  references.
+- [x] Distinguished engineering revisions from routine repair, maintenance,
+  and process-parameter records.
+- [x] Documented current limitations: no replacement link, approval/change
+  evidence, active-release uniqueness, machine-fit child model, production
+  reference, or multi-product mold relationship.
+- [x] Reconciled the owner's Manufacturing direction against the actual
+  Manufacturing, InjectionMolding, Products, Machines, PartMachineMap, BOM,
+  MaterialManagement, planning, execution, QC, Dispatch, Procurement, and
+  SBAIO inventories.
+- [x] Classified follow-up candidates without creating apps, modules, schemas,
+  integrations, or duplicate master data.
+- [ ] Owner decisions remain required for one-versus-multiple released
+  revisions, draft deletion, release authority, effective windows,
+  multi-product/family molds, maintenance ownership, and production-reference
+  semantics.
+- [ ] Runtime enforcement, revision mutation, target-schema qualification,
+  installed database access, deployment, and legacy-data remediation remain
+  unauthorized.
+
+Canonical record:
+`docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.
+
+## 2026-11-29 — IPM-023 Authenticated Controller Acceptance
+
+**Status: PASS for owner-authorized disposable controller acceptance; runtime
+ownership enforcement remains disabled.**
+
+- [x] Added the guarded IPM-023 acceptance entry point and registered it with
+  the existing `OH_IPM` disposable runner and isolated source-root inventory.
+- [x] Used real child-request Auth sessions, CSRF validation, Products route
+  closures, app-access admission, organization membership resolution, and
+  controller mutation methods.
+- [x] Canonical and `/products` compatibility create/delete routes passed with
+  equivalent outcomes.
+- [x] Denial/rollback matrix covered unauthenticated access, missing app
+  assignment, invalid CSRF, missing membership, spoofed ownership,
+  cross-organization rows, NULL-owned rows, and Product/mold identity
+  mismatch.
+- [x] Assigned Production lead creation passed; disposable result: **20/20**.
+- [x] IPM-020 rerun, IPM-017 **17/17**, architecture gates, deletion gates
+  **28/28**, deployment readiness, lint, shell syntax, and diff hygiene passed.
+- [ ] This proof does not authorize committed activation, Part 360 visibility
+  changes, NULL-owned legacy disposition, migration replay, or ordinary
+  PluginManager lifecycle acceptance.
+
+Evidence: `docs/architecture/ipm/ipm-023-controller-acceptance-2026-11-29.md`.
+
+## 2026-11-29 — IPM-029 Mold Revision Draft Mutation
+
+**Status: PASS for owner-authorized disposable draft mutation acceptance;
+committed runtime activation remains disabled.**
+
+- [x] Added the InjectionMolding-owned `MoldRevisionMutationService` and
+  bounded exception boundary for draft create/edit only.
+- [x] Preserved Products as canonical mold owner and reused validated
+  membership context, mold ownership admission, locked sequential numbering,
+  transaction/rollback, affected-row, scoped read-after-write, and audit
+  contracts.
+- [x] Added localized list/create/edit views and module-owned controller/routes.
+  Mutation POST routes require Manufacturing app access,
+  `manufacturing.manage`, and CSRF.
+- [x] Updated module metadata and existing IPM contract probes.
+- [x] Database-free evidence: IPM-011 **43/43**, IPM-012 **38/38**,
+  IPM-018 **22/22**, IPM-019 **20/20**, IPM-020 **30/30**, IPM-029 contract
+  **18/18**.
+- [x] Governed disposable authenticated acceptance: IPM-029 **45/45**,
+  including create/edit, CSRF, audit, released-row denial,
+  cross-organization denial, rollback preservation, and concurrent numbering
+  `1, 2`; cleanup passed and installed service was preserved.
+- [x] PHP lint, JSON validation, shell syntax, architecture gates, and diff
+  hygiene passed.
+- [ ] Release, supersession, archival, deletion, production references,
+  Part 360 integration, target-schema qualification, and committed activation
+  remain deferred and unauthorized.
+
+Evidence: `docs/architecture/ipm/ipm-029-mold-revision-draft-mutation-2026-11-29.md`.

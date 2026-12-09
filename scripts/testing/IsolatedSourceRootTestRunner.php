@@ -46,6 +46,15 @@ final class IsolatedSourceRootTestRunner
             'apps/Hospitality/Tests/probe_operator_slice7_add_charge.php',
             'apps/Hospitality/Tests/probe_operator_slice8_cancel.php',
             'apps/Hospitality/Tests/probe_operator_slice9_no_show.php',
+            'shared/Item/Foundation/Tests/probe_item_persistence_database.php',
+            'apps/Manufacturing/modules/Products/Tests/probe_product_item_mapping_database.php',
+            'apps/Manufacturing/modules/Products/Tests/probe_product_organization_ownership_database.php',
+            'apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm023_controller_acceptance.php',
+            'apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm029_controller_acceptance.php',
+            'apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm030_controller_acceptance.php',
+            'apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm024_plugin_manager_lifecycle.php',
+            'apps/Manufacturing/modules/Products/Tests/probe_ipm025_part360_mold_projection_database.php',
+            'apps/Manufacturing/modules/QCEntries/Tests/probe_ipm040_database_qualification.php',
         ];
     }
 
@@ -83,7 +92,7 @@ final class IsolatedSourceRootTestRunner
 
         try {
             $copied = [];
-            foreach (['app', 'apps', 'platform', 'plugins'] as $directory) {
+            foreach (['app', 'apps', 'platform', 'plugins', 'shared', 'scripts/testing'] as $directory) {
                 self::copyTree($repository . '/' . $directory, $sourceRoot . '/' . $directory, $repository, $copied);
             }
             self::copyFile($repository . '/composer.json', $sourceRoot . '/composer.json', $repository, $copied);

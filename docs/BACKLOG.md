@@ -26,10 +26,69 @@ From `README.md` long-term roadmap:
 - Advanced analytics and forecasting.
 - Mobile-first dashboards.
 
+## Manufacturing Development Direction — Reconciled IPM-028
+
+The existing Manufacturing roadmap is extended by the canonical IPM-028
+reconciliation record, not by a second roadmap system:
+`docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.
+
+The dependency order is mold revision lifecycle → mold/machine compatibility
+and process configuration → BOM/material requirements and capacity →
+production planning/scheduling → execution/QC/dispatch/reconciliation →
+procurement, staff, inventory, containers, pallets, storage, and logistics
+reservations → OEE, cost, traceability, and end-to-end acceptance.
+
+Existing Products, BOM, Machines, PartMachineMap, MaterialManagement,
+ProductionPlans, ProductionEntries, Assembly, QC, Dispatch, Procurement, and
+SBAIO Staff/scheduling capabilities remain authoritative. Hako/box, pallet,
+space/storage, maintenance, and telemetry are deferred candidates requiring
+owner and boundary decisions; no new app, module, schema, or parallel master
+data is approved by IPM-028.
+
+### IPM-040 Quality Control traceability foundation
+
+Implemented the owner-approved bounded foundation from the IPM-039 assessment:
+nullable exact `qc_entries.production_entry_id` linkage, canonical admission
+through the persisted ProductionEntry → ProductionPlan organization and
+historical snapshot chain, and a read-only organization-scoped projection with
+explicit QC lifecycle and incomplete-attribution states. Legacy/unlinked rows
+remain unattributed and are not backfilled. No quality KPI, defect,
+disposition, scrap, corrective-action, route, report, export, dashboard, or
+IPM-041 behavior was added. Mandatory second-pass review and governed
+qualification remain pending; qualification is blocked by missing
+owner-controlled `OH_IPM_*` attestation.
+
+IPM-040 second-pass review and qualification preparation are complete. Governed
+database qualification remains blocked by missing owner-controlled
+`OH_IPM_*` attestation. IPM-042 subsequently added the approved,
+detail-only ProductionEntries consumer; its source contract passed **57/57**.
+
+The existing regression backlog retains two unrelated default-runner blockers:
+Procurement concurrency lacks its `procurement_requests` fixture table, and
+SBAIO sales-status rejects staged repository identity. They were not
+investigated or corrected by IPM-041/IPM-042.
+
+### Proposed next milestone — IPM-043 Production Control Readiness Boundary
+
+Recommend one bounded functional increment on the existing ProductionPlans
+detail surface: a read-only, organization-admitted readiness packet for an
+exact pinned plan before execution. It should show planning identity and target
+completeness, exact revision/snapshot status, recorded execution evidence, and
+explicit `unavailable`/`not_authorized` states for machine availability,
+material/inventory, staffing, and release authority. It must not create a
+release action, reinterpret `InProgress`, allocate resources, reserve stock,
+assign staff, or mutate production records.
+
+This is preferred over further isolated QC work because QC traceability is now
+available to its approved consumer, while the plan-to-execution control gap
+still blocks a trustworthy production workflow. Essential owner decisions are
+the release owner/state/permission, readiness blocker policy, machine shared
+catalog authority, and material inventory-read authority. No IPM-043
+implementation has started.
+
 ## Documentation Backlog
 
 - Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.
 - Add or update active task briefs under `docs/active/` only when a task is truly live.
 - Keep owner workspace docs synchronized with completed implementation evidence.
 - Run the reviewed markdown archive/marking pass defined by `docs/architecture/markdown-freshness-authority-audit.md`: resolve the `AGENT-COMPLIANCE-CHECKLIST.md` naming collision, extract root session logs into a historical archive, and add in-place status headers to confirmed superseded/stale candidates (grep gates/probes for doc references before any change).
-

@@ -13,6 +13,7 @@ function register_qc_entry_entity(): void
             'qc_plan_id' => ['type' => 'int'],
             'daily_order_id' => ['type' => 'int'],
             'production_plan_id' => ['type' => 'int'],
+            'production_entry_id' => ['type' => 'int'],
             'product_id' => ['type' => 'int', 'required' => true],
             'qc_type' => ['type' => 'string', 'default' => 'Final'],
             'checked_qty' => ['type' => 'decimal', 'default' => 0],

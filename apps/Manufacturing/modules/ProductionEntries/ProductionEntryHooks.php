@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace Plugins\ProductionEntries;
 
 use App\Core\EntityContext;
+use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
+
+require_once __DIR__ . '/Services/ProductionEntryPlanReferenceService.php';
 
 class ProductionEntryHooks
 {
@@ -36,6 +39,15 @@ class ProductionEntryHooks
         if (!isset($data['rejected_qty'])) {
             $data['rejected_qty'] = 0;
         }
+        if ((int)($data['production_plan_id'] ?? 0) > 0) {
+            $data = array_merge(
+                $data,
+                ProductionEntryPlanReferenceService::validateQuantities(
+                    $data['produced_qty'],
+                    $data['rejected_qty']
+                )
+            );
+        }
         
         self::$auditLog[] = [
             'stage' => 'before_create',
@@ -46,7 +58,8 @@ class ProductionEntryHooks
 
     public static function afterCreate(array &$data, ?array $original, EntityContext $context): void
     {
-        if (isset($data['produced_qty']) && isset($data['rejected_qty'])) {
+        if ((int)($data['production_plan_id'] ?? 0) <= 0
+            && isset($data['produced_qty']) && isset($data['rejected_qty'])) {
             $data['good_qty'] = max(0, (float)$data['produced_qty'] - (float)$data['rejected_qty']);
         }
         
@@ -59,7 +72,23 @@ class ProductionEntryHooks
 
     public static function beforeUpdate(array &$data, ?array $original, EntityContext $context): void
     {
-        if (isset($data['produced_qty']) && isset($data['rejected_qty'])) {
+        if (is_array($original)) {
+            ProductionEntryPlanReferenceService::assertReferenceImmutable($data, $original);
+            if ((int)($original['production_plan_id'] ?? 0) > 0
+                && array_key_exists('product_id', $data)
+                && (int)$data['product_id'] !== (int)($original['product_id'] ?? 0)) {
+                throw new \RuntimeException('The Product on an IPM-linked production entry is immutable.');
+            }
+        }
+        if ((int)($original['production_plan_id'] ?? 0) > 0) {
+            $data = array_merge(
+                $data,
+                ProductionEntryPlanReferenceService::validateQuantities(
+                    $data['produced_qty'] ?? null,
+                    $data['rejected_qty'] ?? null
+                )
+            );
+        } elseif (isset($data['produced_qty']) && isset($data['rejected_qty'])) {
             $data['good_qty'] = max(0, (float)$data['produced_qty'] - (float)$data['rejected_qty']);
         }
         

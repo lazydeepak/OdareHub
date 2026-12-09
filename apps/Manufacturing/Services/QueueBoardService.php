@@ -6,6 +6,9 @@ namespace Apps\Manufacturing\Services;
 use App\Core\DB;
 use App\Core\View;
 use Apps\Manufacturing\Services\StageTransitionService;
+use Plugins\Products\Services\ProductOrganizationScope;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class QueueBoardService
 {
@@ -14,9 +17,28 @@ final class QueueBoardService
         $today = date('Y-m-d');
         $date = (string)($_GET['date'] ?? $today);
         $machineId = (int)($_GET['machine_id'] ?? 0);
+        $organizationId = (int)($_GET['organization_id'] ?? 0);
+        $organizationDenied = false;
 
         $cond = 'pp.plan_date = ?';
         $params = [$date];
+        if ($organizationId > 0) {
+            $scope = ProductOrganizationScope::resolve($organizationId);
+            $context = $scope['context'] ?? null;
+            if (($scope['allowed'] ?? false) !== true
+                || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                || $context->organizationId() !== $organizationId) {
+                $organizationDenied = true;
+                $cond .= ' AND 1=0';
+            } else {
+                $cond .= ' AND pp.organization_id = ?';
+                $params[] = $context->organizationId();
+            }
+        } else {
+            // Legacy planning rows remain available; organization-owned IPM
+            // plans require explicit authenticated organization context.
+            $cond .= ' AND pp.mold_revision_id IS NULL';
+        }
         if ($machineId > 0) {
             $cond .= ' AND pp.machine_id = ?';
             $params[] = $machineId;
@@ -26,28 +48,44 @@ final class QueueBoardService
             "SELECT
                 pp.id, pp.plan_date, pp.planned_qty, pp.sequence_no, pp.runtime,
                 pp.status, pp.plan_type, pp.notes,
+                pp.organization_id, pp.mold_revision_id,
                 m.id AS machine_id, m.machine_no, m.machine_name, m.section,
                 p.id AS product_id, p.parts_name, p.parts_number, p.model, p.cycle_time,
                 p.supply_mode, p.requires_ipm_qc, p.requires_assembly, p.dispatch_as_is, p.fulfillment_mode, p.activity_type,
-                COALESCE(pe_agg.produced_qty, 0)  AS produced_qty,
-                COALESCE(pe_agg.rejected_qty, 0)  AS rejected_qty,
-                COALESCE(pe_agg.good_qty, 0)      AS good_qty,
-                COALESCE(pe_agg.entry_count, 0)   AS entry_count
+                CASE WHEN COALESCE(pe_agg.incomplete_entry_count, 0) > 0 THEN NULL ELSE COALESCE(pe_agg.produced_qty, 0) END AS produced_qty,
+                CASE WHEN COALESCE(pe_agg.incomplete_entry_count, 0) > 0 THEN NULL ELSE COALESCE(pe_agg.rejected_qty, 0) END AS rejected_qty,
+                CASE WHEN COALESCE(pe_agg.incomplete_entry_count, 0) > 0 THEN NULL ELSE COALESCE(pe_agg.good_qty, 0) END AS good_qty,
+                 COALESCE(pe_agg.entry_count, 0)   AS entry_count,
+                 COALESCE(pe_agg.incomplete_entry_count, 0) AS incomplete_entry_count
             FROM production_plans pp
             JOIN machines  m ON m.id = pp.machine_id
             JOIN products  p ON p.id = pp.product_id
             LEFT JOIN (
-                SELECT machine_id, product_id, production_date,
-                       SUM(produced_qty) AS produced_qty,
+                 SELECT production_plan_id, organization_id, machine_id, product_id, production_date,
+                        SUM(produced_qty) AS produced_qty,
                        SUM(rejected_qty) AS rejected_qty,
                        SUM(good_qty)     AS good_qty,
-                       COUNT(*)          AS entry_count
+                        COUNT(*)          AS entry_count,
+                        SUM(CASE WHEN (production_plan_id IS NOT NULL AND status = 'Posted' OR production_plan_id IS NULL)
+                                      AND (produced_qty IS NULL OR good_qty IS NULL OR rejected_qty IS NULL)
+                                 THEN 1 ELSE 0 END) AS incomplete_entry_count
                 FROM production_entries
-                WHERE production_date = ?
-                GROUP BY machine_id, product_id, production_date
-            ) pe_agg ON pe_agg.machine_id = pp.machine_id
-                     AND pe_agg.product_id = pp.product_id
-                     AND pe_agg.production_date = pp.plan_date
+                 WHERE production_date = ?
+                   AND (production_plan_id IS NULL OR status = 'Posted')
+                 GROUP BY production_plan_id, organization_id, machine_id, product_id, production_date
+             ) pe_agg ON pe_agg.machine_id = pp.machine_id
+                      AND pe_agg.product_id = pp.product_id
+                      AND pe_agg.production_date = pp.plan_date
+                      AND (
+                          (
+                              pe_agg.production_plan_id = pp.id
+                              AND pe_agg.organization_id = pp.organization_id
+                          )
+                          OR (
+                              pp.mold_revision_id IS NULL
+                              AND pe_agg.production_plan_id IS NULL
+                          )
+                      )
             WHERE {$cond}
             ORDER BY m.machine_no ASC, pp.sequence_no ASC, pp.id ASC",
             array_merge([$date], $params)
@@ -64,13 +102,18 @@ final class QueueBoardService
         $totalApprovedDemand   = 0.0;
         $totalRemainingDemand  = 0.0;
         $blockedCount          = 0;
+        $incompleteQueueCount  = 0;
         $stageReadyForQC       = 0;
         $stageReadyForAssembly = 0;
         $stageReadyForPackaging = 0;
         $stageReadyForDispatch = 0;
         foreach ($rows as $r) {
             $totalPlanned  += (float)$r['planned_qty'];
-            $totalProduced += (float)$r['good_qty'];
+            if ((int)($r['incomplete_entry_count'] ?? 0) > 0) {
+                $incompleteQueueCount++;
+            } else {
+                $totalProduced += (float)$r['good_qty'];
+            }
 
             $d = $demandMap[(int)$r['product_id']] ?? null;
             if ($d) {
@@ -91,6 +134,9 @@ final class QueueBoardService
                     elseif ($rel === 'dispatch') { $stageReadyForDispatch++; }
                 }
             }
+        }
+        if ($incompleteQueueCount > 0) {
+            $totalProduced = null;
         }
 
         foreach ($rows as &$row) {
@@ -118,8 +164,11 @@ final class QueueBoardService
             'date' => $date,
             'today' => $today,
             'machine_id' => $machineId,
+            'organization_id' => $organizationId,
+            'organization_denied' => $organizationDenied,
             'totalPlanned' => $totalPlanned,
             'totalProduced' => $totalProduced,
+            'incompleteQueueCount' => $incompleteQueueCount,
             'totalEffectiveDemand'  => $totalEffectiveDemand,
             'totalApprovedDemand'   => $totalApprovedDemand,
             'totalRemainingDemand'  => $totalRemainingDemand,

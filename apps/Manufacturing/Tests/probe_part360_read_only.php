@@ -86,6 +86,7 @@ namespace {
     DB::reset();
     $projection = Part360Service::buildReadOnly(42);
     $assert(is_array($projection) && (int)($projection['product']['id'] ?? 0) === 42, 'authorized read-only Part360 returns expected projection');
+    $assert(($projection['molds'] ?? null) === [], 'unscoped read-only Part360 does not expose mold records');
     $assert(DB::$mutations === [], 'authorized read-only Part360 performs no DB mutation calls');
     $assert(DB::$selects !== [] && count(array_filter(DB::$selects, static fn(string $sql): bool => preg_match('/\b(CREATE|ALTER|INSERT|UPDATE|DELETE)\b/i', $sql) === 1)) === 0, 'authorized read-only SQL is select/show only');
 
@@ -106,12 +107,12 @@ namespace {
     } catch (\Throwable) {
         $missingThrew = true;
     }
-    $assert($missingThrew, 'missing required schema produces unavailable read failure');
+    $assert(!$missingThrew, 'unscoped read-only Part360 does not query the mold table without scope');
     $assert(DB::$mutations === [], 'missing schema does not trigger repair mutation');
 
     $contribution = file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/OperatorPartDetailContributionService.php');
-    $assert(is_string($contribution) && str_contains($contribution, 'Part360Service::buildReadOnly($productId)'), 'operator detail contribution uses read-only Part360 entry point');
-    $assert(is_string($contribution) && !str_contains($contribution, 'Part360Service::build($productId)'), 'operator detail contribution does not call mutating admin entry point');
+    $assert(is_string($contribution) && str_contains($contribution, 'Part360Service::buildWithScopedMolds($productId'), 'operator detail contribution uses the scoped read-only Part360 entry point');
+    $assert(is_string($contribution) && !str_contains($contribution, 'Part360Service::buildReadOnly($productId)'), 'operator detail contribution does not use the unscoped read-only entry point');
 
     if ($failed > 0) {
         fwrite(STDERR, "RESULT: {$passed}/" . ($passed + $failed) . " assertions passed; {$failed} failed\n");

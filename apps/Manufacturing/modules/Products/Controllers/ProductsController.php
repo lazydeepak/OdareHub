@@ -6,18 +6,26 @@ namespace Plugins\Products\Controllers;
 use App\Core\Auth;
 use App\Core\DB;
 use App\Core\View;
+use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\MaterialManagement\Services\MaterialSchemaService;
 use Plugins\Products\Services\PartEngineeringSchemaService;
 use Plugins\Products\Services\Part360Service;
 use Plugins\Products\Services\PartExecutionRouteResolver;
 use Plugins\Products\Services\PartsMasterSnapshotService;
+use Plugins\Products\Services\ProductOrganizationScope;
+use Plugins\Products\Services\ProductCreationService;
+use Plugins\Products\Services\ProductMoldMutationAdmission;
 use Plugins\Supply\Services\SupplyModel;
 
 require_once __DIR__ . '/../Services/Part360Service.php';
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once __DIR__ . '/../Services/PartExecutionRouteResolver.php';
 require_once __DIR__ . '/../Services/PartItemRefService.php';
 require_once __DIR__ . '/../Services/PartEngineeringSchemaService.php';
 require_once __DIR__ . '/../Services/PartsMasterSnapshotService.php';
+require_once __DIR__ . '/../Services/ProductOrganizationScope.php';
+require_once __DIR__ . '/../Services/ProductCreationService.php';
+require_once __DIR__ . '/../Services/ProductMoldMutationAdmission.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
 
 final class ProductsController
@@ -93,7 +101,17 @@ final class ProductsController
     public static function create(array $input): void
     {
         $data = self::sanitize($input);
+        $data['organization_id'] = $input['organization_id'] ?? null;
         $_SESSION['products_old'] = $data;
+
+        $organization = ProductOrganizationScope::resolve($input['organization_id'] ?? null);
+        if (($organization['allowed'] ?? false) !== true
+            || !is_object($organization['context'] ?? null)
+            || !method_exists($organization['context'], 'organizationId')) {
+            self::flash('err', 'A valid organization membership selection is required.');
+            header('Location: /products/add');
+            exit;
+        }
 
         if ($data['parts_name'] === '' || $data['parts_number'] === '') {
             self::flash('err', 'Part name and part number are required.');
@@ -115,16 +133,7 @@ final class ProductsController
 
             self::appendSupplyColumns($columns, $data);
 
-            $fieldNames = array_map(
-                static fn(string $name): string => $name === 'lead' ? '`lead`' : $name,
-                array_keys($columns)
-            );
-            $fieldSql = implode(', ', $fieldNames);
-            $placeholders = implode(', ', array_fill(0, count($columns), '?'));
-            DB::query(
-                "INSERT INTO products ({$fieldSql}) VALUES ({$placeholders})",
-                array_values($columns)
-            );
+            ProductCreationService::create($columns, $organization['context']);
             unset($_SESSION['products_old']);
             self::flash('ok', 'Part created successfully.');
         } catch (\Throwable $e) {
@@ -173,12 +182,24 @@ final class ProductsController
             exit;
         }
 
-        $payload = Part360Service::build($id);
+        $organization = ProductOrganizationScope::resolve($_GET['organization_id'] ?? null);
+        $moldContext = ($organization['allowed'] ?? false) === true
+            && ($organization['context'] ?? null) instanceof OrganizationMembershipContext
+            ? $organization['context']
+            : null;
+        $payload = Part360Service::buildWithScopedMolds($id, $moldContext);
         if (!$payload) {
             self::flash('err', 'Part not found.');
             header('Location: /products');
             exit;
         }
+        $payload['mold_visibility'] = [
+            'available' => $moldContext instanceof OrganizationMembershipContext,
+            'state' => $moldContext instanceof OrganizationMembershipContext ? 'available' : 'unavailable',
+            'reason' => $moldContext instanceof OrganizationMembershipContext
+                ? ''
+                : (string)($organization['reason_code'] ?? 'organization_selection_required'),
+        ];
 
         $product = (array)($payload['product'] ?? []);
         $user = Auth::user();
@@ -188,6 +209,12 @@ final class ProductsController
         $view->render('Products::part_360.php', [
             'pageTitle' => 'Part 360 ' . (string)($product['parts_number'] ?? ''),
             'payload' => $payload,
+            'mold_organization_id' => $moldContext instanceof OrganizationMembershipContext
+                ? $moldContext->organizationId()
+                : null,
+            'mold_scope_status' => $moldContext instanceof OrganizationMembershipContext
+                ? 'available'
+                : (string)($organization['reason_code'] ?? 'organization_selection_required'),
             'current_role' => $currentRole,
             'can_edit_lead_sections' => $canEditLeadSections,
             'can_manage_responsibility' => $canEditLeadSections,
@@ -200,10 +227,24 @@ final class ProductsController
 
     public static function createMold(array $input): void
     {
-        PartEngineeringSchemaService::ensureSchema();
-
         $productId = (int)($input['product_id'] ?? 0);
         self::assertCanEditLeadSections(Auth::user(), $productId, 'Only the assigned lead or an admin can update tooling for this part.');
+
+        if (!ProductMoldMutationAdmission::isRuntimeActivationEnabled()) {
+            self::flash('err', 'Mold ownership context is unavailable.');
+            header('Location: /products/360?id=' . $productId);
+            exit;
+        }
+
+        $moldAdmission = ProductMoldMutationAdmission::admitCreation($input);
+        if (($moldAdmission['allowed'] ?? false) !== true) {
+            self::flash('err', 'Mold ownership context is unavailable.');
+            header('Location: /products/360?id=' . $productId);
+            exit;
+        }
+
+        PartEngineeringSchemaService::ensureSchema();
+
         $moldCode = trim((string)($input['mold_code'] ?? ''));
         $moldName = trim((string)($input['mold_name'] ?? ''));
         if ($productId <= 0 || $moldCode === '' || $moldName === '') {
@@ -212,15 +253,24 @@ final class ProductsController
             exit;
         }
 
+        $transactionOpen = false;
+        $conn = null;
         try {
+            $conn = DB::conn();
+            if (!$conn->begin_transaction()) {
+                throw new \RuntimeException('Mold transaction could not start.');
+            }
+            $transactionOpen = true;
+
             DB::query(
                 "INSERT INTO part_molds (
-                    product_id, mold_code, mold_name, cavity_count, is_family_mold, tool_weight_kg,
+                    organization_id, product_id, mold_code, mold_name, cavity_count, is_family_mold, tool_weight_kg,
                     mold_width_mm, mold_height_mm, mold_thickness_mm, min_clamp_ton_required,
                     min_shot_g_required, runner_type, cycle_time_sec, preferred_machine_group,
                     preferred_machine_type, status, notes
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ) VALUES (" . implode(',', array_fill(0, 18, '?')) . ")",
                 [
+                    (int)$moldAdmission['organization_id'],
                     $productId,
                     $moldCode,
                     $moldName,
@@ -240,8 +290,23 @@ final class ProductsController
                     trim((string)($input['notes'] ?? '')),
                 ]
             );
+
+            if (self::lastStatementAffectedRows() !== 1) {
+                throw new \RuntimeException('Mold insert did not affect exactly one row.');
+            }
+            if (!$conn->commit()) {
+                throw new \RuntimeException('Mold transaction could not commit.');
+            }
+            $transactionOpen = false;
             self::flash('ok', 'Mold saved.');
         } catch (\Throwable $e) {
+            if ($transactionOpen && $conn instanceof \mysqli) {
+                try {
+                    $conn->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original mutation failure.
+                }
+            }
             self::flash('err', 'Unable to save mold: ' . $e->getMessage());
         }
 
@@ -249,13 +314,70 @@ final class ProductsController
         exit;
     }
 
-    public static function deleteMold(int $moldId, int $productId): void
+    public static function deleteMold(int $moldId, int $productId, mixed $requestedOrganizationId = null): void
     {
-        PartEngineeringSchemaService::ensureSchema();
         self::assertCanEditLeadSections(Auth::user(), $productId, 'Only the assigned lead or an admin can update tooling for this part.');
-        if ($moldId > 0) {
-            DB::query('DELETE FROM part_molds WHERE id=? LIMIT 1', [$moldId]);
+
+        $runtimeActivation = ProductMoldMutationAdmission::isRuntimeActivationEnabled();
+        if (!$runtimeActivation) {
+            self::flash('err', 'Mold ownership context is unavailable.');
+            header('Location: /products/360?id=' . max(0, $productId));
+            exit;
+        }
+        if ($moldId <= 0 || $productId <= 0) {
+            self::flash('err', 'Mold ownership context is unavailable.');
+            header('Location: /products/360?id=' . max(0, $productId));
+            exit;
+        }
+        PartEngineeringSchemaService::ensureSchema();
+        $transactionOpen = false;
+        $conn = null;
+        try {
+            $conn = DB::conn();
+            if (!$conn->begin_transaction()) {
+                throw new \RuntimeException('Mold transaction could not start.');
+            }
+            $transactionOpen = true;
+
+            // Lock the exact canonical row before admission and deletion.
+            // This closes the read/admit/delete TOCTOU window.
+            $mold = DB::fetchOne(
+                'SELECT id, product_id, organization_id FROM part_molds WHERE id=? AND product_id=? LIMIT 1 FOR UPDATE',
+                [$moldId, $productId]
+            );
+            if (!$mold) {
+                throw new \RuntimeException('Mold ownership context is unavailable.');
+            }
+
+            $moldAdmission = ProductMoldMutationAdmission::admitDeletion(
+                $mold,
+                $requestedOrganizationId
+            );
+            if (($moldAdmission['allowed'] ?? false) !== true) {
+                throw new \RuntimeException('Mold ownership context is unavailable.');
+            }
+
+            DB::query(
+                'DELETE FROM part_molds WHERE id=? AND product_id=? AND organization_id=? LIMIT 1',
+                [$moldId, $productId, (int)$moldAdmission['context']->organizationId()]
+            );
+            if (self::lastStatementAffectedRows() !== 1) {
+                throw new \RuntimeException('Mold deletion did not affect exactly one row.');
+            }
+            if (!$conn->commit()) {
+                throw new \RuntimeException('Mold transaction could not commit.');
+            }
+            $transactionOpen = false;
             self::flash('ok', 'Mold removed.');
+        } catch (\Throwable $e) {
+            if ($transactionOpen && $conn instanceof \mysqli) {
+                try {
+                    $conn->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original mutation failure.
+                }
+            }
+            self::flash('err', 'Mold ownership context is unavailable.');
         }
         header('Location: /products/360?id=' . max(0, $productId));
         exit;
@@ -581,8 +703,15 @@ final class ProductsController
         ]);
     }
 
-    public static function importCsv($file): void
+    public static function importCsv($file, mixed $requestedOrganizationId = null): void
     {
+        $organization = ProductOrganizationScope::resolve($requestedOrganizationId);
+        if (($organization['allowed'] ?? false) !== true
+            || !is_object($organization['context'] ?? null)
+            || !method_exists($organization['context'], 'organizationId')) {
+            self::flash('err', 'A valid organization membership selection is required for Product import.');
+            return;
+        }
         if (!is_array($file) || (int)($file['error'] ?? 1) !== 0) {
             self::flash('err', 'CSV upload failed.');
             return;
@@ -603,6 +732,8 @@ final class ProductsController
         $rowNo = 0;
         $inserted = 0;
         $skipped = 0;
+        $conn = DB::conn();
+        $conn->begin_transaction();
 
         while (($row = fgetcsv($fh)) !== false) {
             $rowNo++;
@@ -684,58 +815,21 @@ final class ProductsController
                     'default_supply_note' => $defaultSupplyNote,
                 ]);
 
-                $insertFields = array_keys($columns);
-                $insertSqlFields = array_map(
-                    static fn(string $name): string => $name === 'lead' ? '`lead`' : $name,
-                    $insertFields
-                );
-                $insertSql = implode(', ', $insertSqlFields);
-                $insertPlaceholders = implode(', ', array_fill(0, count($insertFields), '?'));
-
-                $upserts = ['parts_name', 'model', 'producer', 'lead', 'cycle_time', 'notes', 'is_active'];
-                if (isset($columns['supply_mode'])) {
-                    $upserts[] = 'supply_mode';
-                }
-                if (isset($columns['fulfillment_mode'])) {
-                    $upserts[] = 'fulfillment_mode';
-                }
-                if (isset($columns['requires_ipm_qc'])) {
-                    $upserts[] = 'requires_ipm_qc';
-                }
-                if (isset($columns['default_supplier'])) {
-                    $upserts[] = 'default_supplier';
-                }
-                if (isset($columns['stocked_at_ipm'])) {
-                    $upserts[] = 'stocked_at_ipm';
-                }
-                if (isset($columns['default_procurement_lead_days'])) {
-                    $upserts[] = 'default_procurement_lead_days';
-                }
-                if (isset($columns['default_supply_note'])) {
-                    $upserts[] = 'default_supply_note';
-                }
-
-                $updateExpr = [];
-                foreach ($upserts as $upsertField) {
-                    $dbField = $upsertField === 'lead' ? '`lead`' : $upsertField;
-                    $updateExpr[] = $dbField . '=VALUES(' . $dbField . ')';
-                }
-
-                DB::query(
-                    "INSERT INTO products ({$insertSql})
-                     VALUES ({$insertPlaceholders})
-                     ON DUPLICATE KEY UPDATE
-                     " . implode(",\n                     ", $updateExpr) . ",
-                     updated_at=NOW()",
-                    array_values($columns)
-                );
+                ProductCreationService::upsertOwned($columns, $organization['context']);
                 $inserted++;
             } catch (\Throwable $e) {
+                if (str_starts_with($e->getMessage(), 'Product ownership conflict')) {
+                    $conn->rollback();
+                    fclose($fh);
+                    self::flash('err', $e->getMessage());
+                    return;
+                }
                 $skipped++;
             }
         }
 
         fclose($fh);
+        $conn->commit();
         self::flash('ok', "Import complete: {$inserted} upserted, {$skipped} skipped.");
     }
 
@@ -1037,6 +1131,12 @@ final class ProductsController
         return (float)$raw;
     }
 
+    private static function lastStatementAffectedRows(): int
+    {
+        $row = DB::fetchOne('SELECT ROW_COUNT() AS affected_rows');
+        return is_array($row) ? (int)($row['affected_rows'] ?? 0) : 0;
+    }
+
     private static function pullFlash(string $key): string
     {
         $k = 'products_flash_' . $key;
@@ -1069,30 +1169,7 @@ final class ProductsController
 
     private static function canEditLeadSections(?array $user, int $productId): bool
     {
-        if ($productId <= 0 || !$user) {
-            return false;
-        }
-
-        if (self::canManageLifecycle($user)) {
-            return true;
-        }
-
-        $userId = (int)($user['id'] ?? 0);
-        if ($userId <= 0) {
-            return false;
-        }
-
-        $assigned = DB::fetchOne(
-            "SELECT user_id
-             FROM user_operational_scopes
-             WHERE part_id = ?
-               AND is_active = 1
-             ORDER BY id DESC
-             LIMIT 1",
-            [$productId]
-        );
-
-        return (int)($assigned['user_id'] ?? 0) === $userId;
+        return ProductMoldMutationAdmission::canEditMold($user, $productId);
     }
 
     private static function assertCanEditLeadSections(?array $user, int $productId, string $message): void

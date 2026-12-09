@@ -12,6 +12,7 @@ use App\Core\View;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\QCEntries\QCEntryService;
 use Plugins\QCEntries\Services\QcLeaderDashboardService;
+use Plugins\QCEntries\Services\QcTraceabilityService;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\Workflow\Services\WorkflowGovernance;
 use Plugins\Workflow\Services\WorkflowPolicy;
@@ -19,7 +20,9 @@ use Plugins\Workflow\Services\WorkflowTransitionEngine;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/QcLeaderDashboardService.php';
+require_once __DIR__ . '/../Services/QcTraceabilityService.php';
 require_once __DIR__ . '/../QCEntryService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class QCEntriesController
 {
@@ -93,6 +96,9 @@ final class QCEntriesController
         if ((int)($old['production_entry_id'] ?? 0) <= 0 && (int)($_GET['production_entry_id'] ?? 0) > 0) {
             $old['production_entry_id'] = (int)$_GET['production_entry_id'];
         }
+        if ((int)($old['organization_id'] ?? 0) <= 0 && (int)($_GET['organization_id'] ?? 0) > 0) {
+            $old['organization_id'] = (int)$_GET['organization_id'];
+        }
         if ((string)($old['qc_type'] ?? '') === '' && trim((string)($_GET['qc_type'] ?? '')) !== '') {
             $old['qc_type'] = trim((string)$_GET['qc_type']);
         }
@@ -117,7 +123,13 @@ final class QCEntriesController
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
 
-        $data = self::sanitize($input);
+        try {
+            $data = self::sanitize($input);
+        } catch (\Throwable $e) {
+            self::flash('err', 'Create failed: ' . $e->getMessage());
+            header('Location: /qc-entries/add');
+            exit;
+        }
         $_SESSION['qc_entries_old'] = $data;
 
         if ($data['product_id'] <= 0 || $data['checked_qty'] <= 0) {
@@ -135,6 +147,7 @@ final class QCEntriesController
                 'qc_plan_id' => $data['qc_plan_id'] > 0 ? $data['qc_plan_id'] : null,
                 'daily_order_id' => $data['daily_order_id'] > 0 ? $data['daily_order_id'] : null,
                 'production_plan_id' => $data['production_plan_id'] > 0 ? $data['production_plan_id'] : null,
+                'production_entry_id' => $data['production_entry_id'] > 0 ? $data['production_entry_id'] : null,
                 'product_id' => $data['product_id'],
                 'qc_type' => $data['qc_type'],
                 'checked_qty' => $data['checked_qty'],
@@ -143,6 +156,12 @@ final class QCEntriesController
                 'status' => $data['status'],
                 'remarks' => $data['remarks'],
             ];
+
+            $link = self::resolveTraceabilityLink($data, null);
+            if ($link !== null) {
+                $insertData['production_plan_id'] = $link['production_plan_id'];
+                $insertData['production_entry_id'] = $link['production_entry_id'];
+            }
 
             $context = EntityContext::fromUser(Auth::user());
             $entryId = QCEntryService::create($insertData, $context);
@@ -290,7 +309,13 @@ final class QCEntriesController
         AuditLogService::ensureSchema();
 
         $id = (int)($input['id'] ?? 0);
-        $data = self::sanitize($input);
+        try {
+            $data = self::sanitize($input);
+        } catch (\Throwable $e) {
+            self::flash('err', 'Update failed: ' . $e->getMessage());
+            header('Location: /qc-entries/edit?id=' . $id);
+            exit;
+        }
 
         if ($id <= 0 || $data['product_id'] <= 0 || $data['checked_qty'] <= 0) {
             self::flash('err', 'Invalid payload.');
@@ -315,6 +340,7 @@ final class QCEntriesController
         }
 
         $existingProductId = (int)($existing['product_id'] ?? 0);
+        $link = self::resolveTraceabilityLink($data, $existing);
 
         $db = DB::conn();
         $db->begin_transaction();
@@ -322,7 +348,9 @@ final class QCEntriesController
             $updateData = [
                 'qc_plan_id' => $data['qc_plan_id'] > 0 ? $data['qc_plan_id'] : null,
                 'daily_order_id' => $data['daily_order_id'] > 0 ? $data['daily_order_id'] : null,
-                'production_plan_id' => $data['production_plan_id'] > 0 ? $data['production_plan_id'] : null,
+                'production_plan_id' => $link['production_plan_id']
+                    ?? ($data['production_plan_id'] > 0 ? $data['production_plan_id'] : null),
+                'production_entry_id' => $link['production_entry_id'] ?? null,
                 'product_id' => $data['product_id'],
                 'qc_type' => $data['qc_type'],
                 'checked_qty' => $data['checked_qty'],
@@ -557,6 +585,7 @@ final class QCEntriesController
             'qc_plan_id',
             'daily_order_id',
             'production_plan_id',
+            'production_entry_id',
             'product_id',
             'qc_type',
             'checked_qty',
@@ -595,6 +624,8 @@ final class QCEntriesController
             'qc_plan_id' => (int)($input['qc_plan_id'] ?? 0),
             'daily_order_id' => (int)($input['daily_order_id'] ?? 0),
             'production_plan_id' => (int)($input['production_plan_id'] ?? 0),
+            'production_entry_id' => QcTraceabilityService::optionalPositiveId($input['production_entry_id'] ?? null),
+            'organization_id' => QcTraceabilityService::optionalPositiveId($input['organization_id'] ?? null),
             'product_id' => (int)($input['product_id'] ?? 0),
             'qc_type' => trim((string)($input['qc_type'] ?? 'Final')),
             'checked_qty' => (float)($input['checked_qty'] ?? 0),
@@ -603,6 +634,52 @@ final class QCEntriesController
             'status' => trim((string)($input['status'] ?? 'Open')),
             'remarks' => trim((string)($input['remarks'] ?? '')),
         ];
+    }
+
+    /**
+     * Resolve only an explicit exact execution link. Legacy QC paths remain
+     * unchanged and return null; linked rows never receive inferred identity.
+     *
+     * @param array<string,mixed> $data
+     * @param array<string,mixed>|null $existing
+     * @return array<string,mixed>|null
+     */
+    private static function resolveTraceabilityLink(array $data, ?array $existing): ?array
+    {
+        $submittedEntryId = (int)($data['production_entry_id'] ?? 0);
+        $existingEntryId = (int)($existing['production_entry_id'] ?? 0);
+        if ($existingEntryId > 0 && $submittedEntryId <= 0) {
+            $submittedEntryId = $existingEntryId;
+        }
+        QcTraceabilityService::assertImmutableLink(
+            $existing ?? [],
+            $submittedEntryId,
+            (int)($data['production_plan_id'] ?? 0)
+        );
+        if ($submittedEntryId <= 0) {
+            return null;
+        }
+
+        $organizationId = (int)($data['organization_id'] ?? 0);
+        if ($organizationId <= 0 && $existingEntryId > 0) {
+            $persisted = DB::fetchOne(
+                'SELECT organization_id FROM production_entries WHERE id=? LIMIT 1',
+                [$existingEntryId]
+            ) ?: [];
+            $organizationId = (int)($persisted['organization_id'] ?? 0);
+        }
+        $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId);
+        $context = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+            throw new \RuntimeException('An authorized organization context is required for IPM-linked QC evidence.');
+        }
+        return QcTraceabilityService::admitProductionEntry(
+            $context,
+            $submittedEntryId,
+            (int)$data['product_id'],
+            (int)($data['production_plan_id'] ?? 0)
+        );
     }
 
     /**
