@@ -81,6 +81,14 @@ final class ProcurementOverviewService
         ];
     }
 
+    /**
+     * Compatibility schema for installations that predate the Procurement
+     * migration ledger. The Procurement tables intentionally mirror the final
+     * state of the migration-owned schema (including organization ownership,
+     * indexes, unique keys, and foreign keys) so a schema created here and a
+     * schema created by migrations converge. Migration replay tolerates the
+     * already-present objects through AppSchemaSyncService's additive policy.
+     */
     public static function ensureSchema(): void
     {
         DB::query("CREATE TABLE IF NOT EXISTS procurement_suppliers (
@@ -113,6 +121,7 @@ final class ProcurementOverviewService
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             UNIQUE KEY uniq_proc_request_ref (request_ref),
             KEY idx_proc_request_status (request_status),
+            UNIQUE KEY uq_procurement_request_organization (id, organization_id),
             KEY idx_procurement_requests_organization (organization_id),
             CONSTRAINT fk_procurement_requests_organization FOREIGN KEY (organization_id)
                 REFERENCES org_companies(id) ON DELETE RESTRICT ON UPDATE CASCADE
@@ -133,7 +142,11 @@ final class ProcurementOverviewService
             UNIQUE KEY uniq_proc_po_ref (po_ref),
             KEY idx_proc_po_status (po_status),
             KEY idx_proc_po_supplier (supplier_id),
-            KEY idx_procurement_purchase_orders_organization (organization_id)
+            KEY idx_procurement_purchase_orders_organization (organization_id),
+            CONSTRAINT fk_procurement_purchase_orders_organization FOREIGN KEY (organization_id)
+                REFERENCES org_companies(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+            CONSTRAINT fk_procurement_purchase_orders_request_organization FOREIGN KEY (request_id, organization_id)
+                REFERENCES procurement_requests(id, organization_id) ON DELETE RESTRICT ON UPDATE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
         DB::query("CREATE TABLE IF NOT EXISTS procurement_purchase_order_lines (

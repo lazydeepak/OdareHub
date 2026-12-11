@@ -69,6 +69,7 @@ $checks["CSRF field preserved"] = str_contains($content, 'name="csrf"');
 $checks["PO ref field preserved"] = str_contains($content, 'name="po_ref"');
 $checks["Supplier select preserved"] = str_contains($content, 'name="supplier_id"');
 $checks["Request select preserved"] = str_contains($content, 'name="request_id"');
+$checks["Request select matches the request-linked creation contract"] = str_contains($content, 'name="request_id" required');
 $checks["Create action preserved"] = str_contains($content, 'action="/apps/procurement/orders/create"');
 
 foreach ($checks as $label => $ok) {

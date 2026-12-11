@@ -10072,3 +10072,45 @@ operation occurred.
   `docs/architecture/ipm/ipm-043-production-control-readiness-boundary-closeout-2026-12-04.md`.
 - Commit pushed: `f6afc7b` (`origin/ipm` parity verified before this
   checklist-only follow-up).
+
+## Session Summary (2026-12-12) — OH-AUTO4-PROC-006 purchase-order ownership recovery review fixes
+
+### What was done
+- Closed the three review findings recorded by commit `1fbf1db`:
+  1. **Unwired read boundary** — `ownedPurchaseOrders()` is now consumed by the
+     existing read-only operator Procurement surface
+     (`apps/Procurement/Views/operator/requests.php`) as a localized "My
+     Purchase Orders" section. No new route, POST handler, permission, or
+     mutation was added; invalid filters and missing organization context fail
+     closed before any read.
+  2. **`ensureSchema()`/migration divergence** — the compatibility schema now
+     declares the request `(id, organization_id)` unique key, the
+     purchase-order organization foreign key, and the composite
+     request/organization foreign key, matching migration `000002`.
+     `AppSchemaSyncService` continues to tolerate duplicate-object replay.
+  3. **Mislabeled DB probe** — `probe_procurement_organization_migration.php`
+     was rewritten and registered with the disposable runner: legacy-shape
+     fixtures, real `AppMigrationService` replay with ledger checksums,
+     column/index/key/FK assertions, composite-FK forgery rejection, owned
+     projection isolation, authenticated loopback HTTP acceptance, and a
+     second phase proving `ensureSchema()`/migration convergence.
+- Recorded the in-owner consistency fix: the manual PO form's `request_id`
+  selector is `required` because `createOrder()` already rejects unlinked
+  manual purchase orders; `probe_form_contract.php` asserts the contract.
+- Added 13 `proc.operator.orders.*` keys in EN/JA/NE with exact parity.
+
+### Validation
+- DB-free Procurement probe sweep: **27 probes**, 0 failed
+  (`probe_purchase_order_organization_ownership.php` **38/38**,
+  `probe_form_contract.php` **14/14**).
+- Governed disposable runner (`OH_TEST_ONLY=procurement-organization-migration`):
+  **43/43** assertions, `SUITE PASS`, cleanup true, installed MySQL preserved.
+- Architecture gates: **PASS**; deletion family: **28/28**.
+- PHP lint and `git diff --check`: ✅.
+
+### Hard rules preserved
+- No Core, Auth, ACL, or Shell change.
+- No historical migration edit; the persistent development database was not
+  used and the disposable instance was dropped by the runner.
+- No commitment, qualification, deployment, activation, or browser operation
+  outside the disposable probe's loopback request.

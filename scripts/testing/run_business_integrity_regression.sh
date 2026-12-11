@@ -230,12 +230,16 @@ run_static "ipm040-qualification-contract" "apps/Manufacturing/modules/QCEntries
 case "${OH_TEST_ONLY:-}" in
     '')
         run_disposable_probe "procurement-concurrency" "OH_PROC" "apps/Procurement/Tests/probe_procurement_concurrency.php"
+        run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         run_disposable_probe "sbaio-sales-status" "OH_SBAIO" "apps/SBAIO/Tests/probe_behavioral_sales_status.php"
         run_disposable_probe "manufacturing-transaction" "OH_MFG" "apps/Manufacturing/Tests/probe_upstream_supply_transaction.php"
         run_disposable_probe "manufacturing-concurrency" "OH_MFG" "apps/Manufacturing/Tests/probe_upstream_supply_concurrency.php"
         ;;
     manufacturing-transaction)
         run_disposable_probe "manufacturing-transaction" "OH_MFG" "apps/Manufacturing/Tests/probe_upstream_supply_transaction.php"
+        ;;
+    procurement-organization-migration)
+        run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;
     sbaio-sales-status)
         run_disposable_probe "sbaio-sales-status" "OH_SBAIO" "apps/SBAIO/Tests/probe_behavioral_sales_status.php"

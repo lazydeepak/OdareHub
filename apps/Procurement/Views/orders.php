@@ -51,7 +51,7 @@ $chipClass = static function (string $state): string {
       </select>
     </label>
     <label><?= e(t('proc.orders.form_request')) ?>
-      <select name="request_id">
+      <select name="request_id" required>
         <option value=""><?= e(t('proc.orders.form_select_request')) ?></option>
         <?php foreach ($requests as $r): ?>
           <option value="<?= (int)($r['id'] ?? 0) ?>"><?= e((string)($r['request_ref'] ?? '')) ?> (Qty <?= number_format((float)($r['requested_qty'] ?? 0), 2) ?>)</option>

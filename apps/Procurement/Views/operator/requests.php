@@ -15,6 +15,10 @@ $organizationId = (($organizationScope['allowed'] ?? false) === true && is_objec
     ? (int)$organizationScope['context']->organizationId()
     : null;
 $queue = ProcurementOverviewService::ownedOperatorRequests((string)($data['user_email'] ?? ''), 40, $queueFilters, $organizationId);
+$ownedOrders = $organizationId !== null && $organizationId > 0
+    ? ProcurementOverviewService::ownedPurchaseOrders((string)($data['user_email'] ?? ''), $organizationId, 40)
+    : [];
+$organizationSelected = $organizationId !== null && $organizationId > 0;
 $traceResult = ProcurementOverviewService::ownedOperatorRequestTrace((string)($data['user_email'] ?? ''), $traceReference, 50, $organizationId);
 $trace = is_array($traceResult['trace'] ?? null) ? $traceResult['trace'] : null;
 $traceQuery = [];
@@ -237,6 +241,58 @@ $traceUrl = static function (string $reference, string $username, array $filters
                                 <?php endif; ?>
                             </td>
                             <td><a href="<?= e($traceUrl((string)($row['request_ref'] ?? ''), (string)($data['username'] ?? ''), $traceQuery)) ?>"><?= e($tr('proc.operator.queue.trace.view', 'View trace')) ?></a></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+
+    <div class="section-head" data-procurement-operator-orders="1">
+        <div class="ui-block">
+            <h3><?= e($tr('proc.operator.orders.title', 'My Purchase Orders')) ?></h3>
+            <div class="muted"><?= e($tr('proc.operator.orders.subtitle', 'Read-only purchase orders created by your authenticated account in the selected organization.')) ?></div>
+        </div>
+    </div>
+
+    <?php if ($invalidFilters !== []): ?>
+    <?php elseif (!$organizationSelected): ?>
+        <div class="empty-state">
+            <h3><?= e($tr('proc.operator.orders.organization_required_title', 'Organization required')) ?></h3>
+            <p><?= e($tr('proc.operator.orders.organization_required', 'Select a valid organization to see purchase orders owned by your account.')) ?></p>
+        </div>
+    <?php elseif ($ownedOrders === []): ?>
+        <div class="empty-state">
+            <h3><?= e($tr('proc.operator.orders.empty_title', 'No purchase orders found')) ?></h3>
+            <p><?= e($tr('proc.operator.orders.empty_message', 'No purchase orders in this organization are owned by your authenticated account.')) ?></p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th><?= e($tr('proc.operator.orders.reference', 'PO reference')) ?></th>
+                        <th><?= e($tr('proc.operator.orders.status', 'PO status')) ?></th>
+                        <th><?= e($tr('proc.operator.orders.supplier', 'Supplier')) ?></th>
+                        <th><?= e($tr('proc.operator.orders.request', 'Linked request')) ?></th>
+                        <th><?= e($tr('proc.operator.orders.order_date', 'Order date')) ?></th>
+                        <th><?= e($tr('proc.operator.orders.expected_date', 'Expected date')) ?></th>
+                        <th><?= e($tr('proc.operator.queue.created_at', 'Created')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($ownedOrders as $order): ?>
+                        <?php $orderPoStatus = (string)($order['po_status'] ?? ''); ?>
+                        <?php $orderSupplier = trim((string)($order['supplier_name'] ?? '')); ?>
+                        <?php $orderRequest = trim((string)($order['request_ref'] ?? '')); ?>
+                        <tr>
+                            <td><?= e((string)($order['po_ref'] ?? '')) ?></td>
+                            <td><span class="<?= e($statusClass($orderPoStatus)) ?>"><?= e($statusLabel($orderPoStatus)) ?></span></td>
+                            <td><?= $orderSupplier !== '' ? e($orderSupplier) : e($tr('proc.operator.orders.not_set', 'Not set')) ?></td>
+                            <td><?= $orderRequest !== '' ? e($orderRequest) : e($tr('proc.operator.queue.not_linked', 'Not linked')) ?></td>
+                            <td><?= e((string)($order['order_date'] ?? '—')) ?></td>
+                            <td><?= e((string)($order['expected_date'] ?? '—')) ?></td>
+                            <td><?= e((string)($order['created_at'] ?? '—')) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

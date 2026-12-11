@@ -500,3 +500,35 @@ logs, backup, or PHPUnit cache were overwritten.
   or cross-domain intake behavior is in scope.
 - [x] Add focused positive/negative presentation regression coverage and run
   Procurement plus repository validation before integration.
+
+## 2026-12-12 — OH-AUTO4-PROC-006 purchase-order ownership recovery review fixes
+
+**Status: COMPLETE — review findings from the PROC-006 recovery closed.**
+
+- [x] Wired the previously unused `ownedPurchaseOrders()` projection into the
+  existing read-only operator Procurement surface as a localized
+  "My Purchase Orders" section, reusing the established invalid-filter,
+  organization-required, empty, and table states. No new route, POST handler,
+  permission, or mutation was added.
+- [x] Converged `ProcurementOverviewService::ensureSchema()` with the final
+  migration-owned shape by adding the request `(id, organization_id)` unique
+  key, the purchase-order organization foreign key, and the composite
+  request/organization foreign key. Duplicate-object replay remains tolerated
+  by `AppSchemaSyncService`; no historical migration was edited.
+- [x] Rewrote and re-registered the disposable
+  `probe_procurement_organization_migration.php`: legacy-shape fixtures, real
+  `AppMigrationService` replay with ledger checksums, schema/index/key/FK
+  assertions, composite-FK forgery rejection, owned request/PO projection
+  isolation, authenticated loopback HTTP acceptance, and a second phase
+  proving `ensureSchema()`/migration convergence. The probe seeds only a
+  disposable copy of the runtime web root and removes it before exit.
+- [x] Marked the manual purchase-order `request_id` selector `required` because
+  `createOrder()` already rejects unlinked manual purchase orders; the
+  form-contract probe asserts the aligned contract.
+- [x] Added 13 `proc.operator.orders.*` keys in EN/JA/NE with exact parity.
+- Validation: DB-free Procurement sweep passed (27 probes); rewritten
+  disposable probe **43/43** through the governed runner with cleanup and
+  installed-service preservation; PHP lint and diff hygiene passed.
+- No Core, Auth, ACL, Shell, schema-under-installed-database, deployment, or
+  activation change occurred. The persistent development database was not
+  used.
