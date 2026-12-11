@@ -2,6 +2,12 @@
 
 Status: Discussion note. Not approved implementation scope by itself.
 
+Graduation note (2026-12-12): parts of this note have graduated into
+`docs/active/hospitality-app-foundation.md`, `docs/active/hospitality-readiness.md`,
+`docs/active/hospitality-operator-composition-plan.md`, and
+`docs/architecture/hospitality-readiness-audit.md`. This note remains
+non-official discussion context.
+
 Date captured: 2026-08-23
 
 Related planning baseline:

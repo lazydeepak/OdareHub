@@ -3,9 +3,9 @@
 Purpose: prepare a safe, staged cleanup from repository root into a maintainable documentation structure.
 
 This workspace is non-destructive:
-- Existing root files are not moved yet.
+- Root files have been relocated in staged, reviewable batches (see `maps/batch-*.md`); this area remains the record of what moved and why.
 - This area tracks grouping, ownership, and move order.
-- Future slices can relocate files in small, reviewable commits.
+- Future slices can relocate files in small, reviewable commits. The most recent reviewed maps are `maps/batch-22-markdown-freshness-map.md` and `maps/batch-23-root-session-log-extraction-map.md`.
 
 ## Structure
 

@@ -1,9 +1,9 @@
 # Batch 22 Markdown Freshness Map
 
-Status: partially executed. Batch 22a (15 in-place status headers) and the
-`docs/CURRENT.md` line-70 correction were applied 2026-12-12. Batches 22b-22d
-remain pending. No file has been moved, renamed, deleted, or archived as a
-result of this map.
+Status: executed. Batches 22a-22d were completed 2026-12-12: 15 in-place status
+headers, the `docs/CURRENT.md` corrections, the root session-log extraction
+(batch 23), and the placeholder/guide refreshes. No file has been moved,
+renamed, deleted, or archived as a result of this map.
 
 Authority: `docs/architecture/markdown-freshness-authority-audit.md`
 (classification rulebook), `docs/CURRENT.md` (Documentation Rules), and
@@ -177,9 +177,9 @@ this batch.
 | Batch | Content | Risk | Needs |
 |---|---|---|---|
 | 22a | Prepend 15 status headers (marking only) | Low: no gate references, no moves | Executed 2026-12-12 |
-| 22b | `docs/CURRENT.md` factual corrections | Low to medium | Owner decision on topology/coverage wording |
-| 22c | Extract root session history into one archive | High: touches startup authority | Dedicated docs task and its own map |
-| 22d | Refresh factually-wrong placeholder READMEs | Low | Opportunistic, on next touch of each area |
+| 22b | `docs/CURRENT.md` factual corrections | Low to medium | Executed 2026-12-12 |
+| 22c | Extract root session history into one archive | High: touches startup authority | Executed via batch 23 (`docs/history/`) |
+| 22d | Refresh factually-wrong placeholder READMEs | Low | Executed 2026-12-12: DesignSystem README, multilanguage guide, migration-cleanup README, hospitality discussion note |
 
 ---
 

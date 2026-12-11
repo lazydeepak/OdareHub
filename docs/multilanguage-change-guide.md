@@ -14,6 +14,9 @@ This guide defines the default workflow for all new UI changes so language behav
   - `app/Locale/en.php`
   - `app/Locale/ja.php`
   - `app/Locale/ne.php`
+  - Owner-scoped UI strings: `{OwnerRoot}/Resources/lang/{locale}.php` per
+    `docs/architecture/localization-file-structure-v1-contract.md`.
+    `app/Locale/` remains the global dictionary during the compatibility window.
 - Runtime translation helpers:
   - `t(key, params)`
   - `__(key, params)`
