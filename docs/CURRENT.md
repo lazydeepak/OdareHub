@@ -341,6 +341,7 @@ For owner-specific changes, use:
 - `engineering/<owner>/decisions.md` is for durable owner decisions.
 - `docs/architecture/` is for cross-owner architecture contracts.
 - `docs/runtime/`, `audit/`, and `docs/migration-cleanup/` preserve historical and validation material.
+- `docs/history/` preserves archived session logs (`agents-session-log.md`, `compliance-checklist-log.md`) as evidence only; it is never authority for rules or current state.
 
 Do not create a generic `Memory.md`. Put information where it belongs by meaning.
 

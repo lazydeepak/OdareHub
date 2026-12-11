@@ -1,9 +1,9 @@
 # Batch 23 Root Session-Log Extraction Map
 
-Status: partially executed. Batches 23a and 23b (the complete archive of
-`AGENTS.md` session history: 304 blocks, 7,453 lines) were applied 2026-12-12.
-Batches 23c-23d remain pending and unapproved. No file has been moved or
-renamed, and nothing was deleted.
+Status: executed. Batches 23a-23d were completed 2026-12-12: the full session
+history of `AGENTS.md` (304 blocks, 7,453 lines) is archived, and the root
+`AGENT-COMPLIANCE-CHECKLIST.md` log is archived with a pointer stub left in
+place. No file has been moved or renamed, and nothing was deleted.
 
 Authority: `docs/CURRENT.md` (Documentation Rules), `docs/BACKLOG.md`
 (Documentation Backlog item 1),
@@ -129,7 +129,8 @@ After extraction:
 |---|---|---|
 | 23a | Create `docs/history/` and archive the head (1-1,279) and tail (3,930-7,964): 235 blocks | Low: contiguous cuts | Executed 2026-12-12 |
 | 23b | Remove the 69 interleaved blocks from the rules zone, one at a time, keeping rule order | Medium: requires per-block verification | Executed 2026-12-12: contiguous run 24-2165 archived; the standing rule at 2166 preserved |
-| 23c | Archive the root checklist; resolve the collision (4.1) | Medium: gate allowlists if renamed |
+| 23c | Archive the root checklist; resolve the collision (4.1) | Medium: gate allowlists if renamed | Executed 2026-12-12: log archived, root file reduced to a pointer stub, template untouched |
+| 23d | Add pointer stubs and update `docs/CURRENT.md` / `docs/BACKLOG.md` | Low | Executed 2026-12-12 |
 | 23d | Add pointer stubs and update `docs/CURRENT.md` / `docs/BACKLOG.md` | Low |
 
 ---

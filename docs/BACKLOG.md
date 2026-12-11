@@ -88,7 +88,7 @@ implementation has started.
 
 ## Documentation Backlog
 
-- Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.
+- ~~Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.~~ Done 2026-12-12: root `AGENTS.md` history archived to `docs/history/agents-session-log.md` (7,453 lines, 304 blocks); `AGENTS.md` is now 514 lines of rules.
 - Add or update active task briefs under `docs/active/` only when a task is truly live.
 - Keep owner workspace docs synchronized with completed implementation evidence.
-- Run the reviewed markdown archive/marking pass defined by `docs/architecture/markdown-freshness-authority-audit.md`: resolve the `AGENT-COMPLIANCE-CHECKLIST.md` naming collision, extract root session logs into a historical archive, and add in-place status headers to confirmed superseded/stale candidates (grep gates/probes for doc references before any change).
+- ~~Run the reviewed markdown archive/marking pass defined by `docs/architecture/markdown-freshness-authority-audit.md`: resolve the `AGENT-COMPLIANCE-CHECKLIST.md` naming collision, extract root session logs into a historical archive, and add in-place status headers to confirmed superseded/stale candidates (grep gates/probes for doc references before any change).~~ Done 2026-12-12: root checklist archived to `docs/history/compliance-checklist-log.md` with a pointer stub left behind; 15 stale docs marked in place. See `docs/migration-cleanup/maps/batch-22-markdown-freshness-map.md` and `batch-23-root-session-log-extraction-map.md`.
