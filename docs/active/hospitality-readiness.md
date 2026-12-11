@@ -1,5 +1,10 @@
 # Hospitality Suite Readiness
 
+Authority note (2026-09-13): Any statement here about Shared Apps, Procurement promotion,
+Items/Parties/Inventory/Accounting, extensions, or ownership is subordinate to
+`docs/architecture/odarehub-future-architecture-planning-brief.md`. No Shared/Foundation
+code, schema, storage, or runtime restructuring is authorized by this brief.
+
 Status: Active planning task. No runtime behavior. No app skeleton. No PHP changes.
 
 Owner: Architecture / Product planning
@@ -217,4 +222,3 @@ This readiness task is complete. The follow-on implementation brief now exists a
 skeleton, module list, data model, routes, and coding sequence. Do not start
 `apps/Hospitality` from this file; start from the foundation brief when its section 11
 coding sequence is explicitly approved.
-

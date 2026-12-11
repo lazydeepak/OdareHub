@@ -168,6 +168,10 @@ Instead of static roles:
 
 Architecture rules and ownership model: [ARCHITECTURE.md](ARCHITECTURE.md)
 
+Future architecture planning, Shared/Foundation restructuring, identity ownership,
+multi-company context, suite extensions, and cross-domain authority work must follow
+[`docs/architecture/odarehub-future-architecture-planning-brief.md`](docs/architecture/odarehub-future-architecture-planning-brief.md).
+
 ---
 
 ## 🔑 Entry Points

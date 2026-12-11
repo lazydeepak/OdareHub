@@ -283,8 +283,8 @@ remain unauthorized.
 
 - [x] Classify current apps, modules, plugins, platform engines, and Studio tools by ownership type before Hospitality implementation. See `docs/architecture/current-ownership-inventory.md`.
 - [x] Identify legacy `suite` and `bundle` wording that represents old lifecycle vocabulary, not current first-class Suite architecture. See `docs/architecture/current-ownership-inventory.md`.
-- [ ] Decide whether `Procurement` should be treated as a Shared App or Domain App.
-- [ ] Define the first runtime-compatible convention for App Extensions.
+- [ ] Re-evaluate whether `Procurement` should be treated as a Shared App or Domain App only under `docs/architecture/odarehub-future-architecture-planning-brief.md`.
+- [ ] Define the first runtime-compatible convention for App Extensions only after the future-architecture pressure-test synthesis preserves or changes the extension model.
 
 ## Next
 

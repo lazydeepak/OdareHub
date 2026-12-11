@@ -1,5 +1,11 @@
 # Shared Items Foundation — Session A Audit + Canonical Contract
 
+Planning authority note (2026-09-13): This committed minimal slice is subordinate to
+`docs/architecture/odarehub-future-architecture-planning-brief.md` for any future identity,
+Shared Foundation, ownership, extension, or canonicalization decision. Existing Shared/Item
+work is evidence and migration input, not final architecture law and not a mandatory pattern
+for Party, Location, Asset, or other identities.
+
 Canonical branch: work/shared-items-impl (from 316b806). Integrated to `main` 2026-09-12 with
 explicit user authorization as the minimal Shared Items slice (contract + identity
 foundation + reference adoption).

@@ -1,5 +1,10 @@
 # Manufacturing Product Extension — Shared Items Session A
 
+Planning authority note (2026-09-13): This reference-adoption slice is subordinate to
+`docs/architecture/odarehub-future-architecture-planning-brief.md` for future identity,
+Shared Foundation, extension, suite ownership, and cross-domain authority decisions. It is
+migration evidence, not proof that Item or any other business identity must remain canonical.
+
 ## Ownership
 - Shared Item identity (item_id, code_ref, name, status): Shared Items (canonical)
 - Manufacturing Product extension (parts_name, parts_number, model, producer, etc.): Manufacturing module
