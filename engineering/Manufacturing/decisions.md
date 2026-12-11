@@ -1,5 +1,20 @@
 # Manufacturing — Decisions
 
+### 2026-12-12 — IPM-044A owner decision package
+
+**Decision status: PACKAGE READY — no decision approved.**
+
+The six IPM-044 prerequisites (machine catalog policy, legacy NULL-row policy,
+`PartMachineMap` meaning, engineering acceptance policy, machine read
+permission, and snapshot policy) are consolidated with repository evidence,
+options, and recommended defaults in
+`docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`.
+
+No machine-readiness implementation, schema change, migration, or permission is
+authorized until those decisions are approved. Machines and PartMachineMap
+remain the owners; the ProductionPlans packet continues to report
+`machine_compatibility=unresolved` and `machine_availability=unavailable`.
+
 ### 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
 
 **Decision status: OWNER-APPROVED — bounded detail-surface implementation.**

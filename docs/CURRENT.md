@@ -158,6 +158,11 @@ recommended next slice is an owner-approved organization-admitted read-only
 machine evidence seam consumed by the existing ProductionPlans packet. See
 `docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md`.
 
+The IPM-044A owner decision package is prepared at
+`docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`.
+Implementation remains blocked until its six decisions are approved; nothing is
+inferred in the meantime.
+
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
 historical aliases; new assignments must use domain-qualified identifiers.

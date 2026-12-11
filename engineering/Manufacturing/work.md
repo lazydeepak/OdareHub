@@ -1,5 +1,22 @@
 # Manufacturing — Work
 
+## 2026-12-12 — IPM-044A machine evidence read boundary owner decision package
+
+**Status: PACKAGE READY — implementation remains blocked on owner decisions.**
+
+- [x] Re-verified the IPM-044 baseline: `machines` and `part_machine_map` have no
+  `organization_id`, and their routes admit on Manufacturing app access only.
+- [x] Recorded the six required decisions (catalog policy, legacy rows, map
+  meaning, engineering policy, permission, snapshot policy) with options,
+  recommended defaults, and security implications.
+- [x] Mapped the post-approval IPM-044A scope to the IPM-044 §9 acceptance
+  criteria.
+- [ ] Owner approval of D1–D6.
+- [ ] IPM-044A implementation (only after approval).
+
+Evidence:
+`docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`.
+
 ## 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
 
 **Status: IMPLEMENTED — bounded read-only detail integration; operational
