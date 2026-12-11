@@ -9,10 +9,16 @@ OdareHub OS is a modular business operations platform built around a Core -> App
 The active product direction is:
 
 - workflow-first operations instead of static data-entry screens
-- role-shaped work surfaces, especially `/me`
+- role-shaped work surfaces, especially the operator layer under `/u/{username}` and the canonical admin surface `/admin/{username}` (`/me` is kept only as a legacy alias)
 - assignment-driven access and dashboard visibility
 - app-owned modules and owner-declared capabilities
 - Shell, Platform, Studio, Manufacturing, SBAIO, Procurement, and Plugin boundaries kept explicit
+
+Repository baseline (2026-12-12): one branch (`main`, matching `origin/main`)
+and one worktree (the repository root). Retired branch tips remain reachable
+from `main` history and must not be recreated. Two preserved stashes remain
+untouched and unused: `stash@{0}` (`OH-OPS-A7-reviewed-2026-12-09`) and
+`stash@{1}` (`stashed-unrelated-session-c-d-artifacts`).
 
 The disposable release/update foundation is complete through OH-AUTO1-080.
 Production installation, update, and apply remain unauthorized. Product
@@ -155,6 +161,14 @@ machine evidence seam consumed by the existing ProductionPlans packet. See
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
 historical aliases; new assignments must use domain-qualified identifiers.
+
+Recent cross-owner workstreams are routed rather than duplicated here:
+SBAIO containment and personnel-surface hardening (`OH-AUTO3-*`) in
+`engineering/SBAIO/`; Procurement purchase-order ownership recovery
+(`OH-AUTO4-PROC-006`, complete) in `engineering/Procurement/`; and the
+cross-owner readiness/dependency reconciliations (`OH-AUTO4-*`) in
+`engineering/auto4-product-readiness-reconciliation.md` plus the owning
+workspaces.
 
 ## Active Focus
 
