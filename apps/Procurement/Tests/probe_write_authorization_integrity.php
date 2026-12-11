@@ -84,7 +84,7 @@ $check(str_contains($service, 'SELECT id, supplier_name, supplier_status'), 'app
 $check(str_contains($service, 'Selected supplier is inactive'), 'approved-request conversion rejects inactive supplier');
 $check(preg_match('/WHERE id=\?.*?FOR UPDATE/s', $service) === 1, 'approved-request conversion locks the selected request row');
 $check(str_contains($service, "Only approved requests can be converted to PO."), 'conversion rejects non-approved request state');
-$check(str_contains($service, 'SELECT id FROM procurement_purchase_orders WHERE request_id=?'), 'conversion checks existing purchase-order ownership by request id');
+$check(str_contains($service, 'SELECT id, organization_id FROM procurement_purchase_orders WHERE request_id=?'), 'conversion checks existing purchase-order organization ownership by request id');
 $check(str_contains($service, 'Purchase order reference does not exist.'), 'receipt creation validates purchase-order identity');
 $check(str_contains($service, 'Receipt line reference does not exist.'), 'receipt creation validates purchase-order-line identity');
 $check(str_contains($service, 'Receipt line reference does not belong to the selected purchase order.'), 'receipt creation enforces line-to-order ownership');

@@ -24,7 +24,7 @@ final class ProcurementOverviewService
                 'source_app', 'source_ref_type', 'source_ref_id', 'request_status', 'created_at',
             ],
             'procurement_purchase_orders' => [
-                'id', 'po_ref', 'supplier_id', 'request_id', 'po_status',
+                'id', 'organization_id', 'po_ref', 'supplier_id', 'request_id', 'po_status',
                 'order_date', 'expected_date', 'created_at',
             ],
             'procurement_purchase_order_lines' => ['id', 'po_id', 'ordered_qty'],
@@ -120,6 +120,7 @@ final class ProcurementOverviewService
 
         DB::query("CREATE TABLE IF NOT EXISTS procurement_purchase_orders (
             id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            organization_id INT NULL,
             po_ref VARCHAR(60) NOT NULL,
             supplier_id BIGINT NULL,
             request_id BIGINT NULL,
@@ -131,7 +132,8 @@ final class ProcurementOverviewService
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             UNIQUE KEY uniq_proc_po_ref (po_ref),
             KEY idx_proc_po_status (po_status),
-            KEY idx_proc_po_supplier (supplier_id)
+            KEY idx_proc_po_supplier (supplier_id),
+            KEY idx_procurement_purchase_orders_organization (organization_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
         DB::query("CREATE TABLE IF NOT EXISTS procurement_purchase_order_lines (
@@ -559,6 +561,7 @@ final class ProcurementOverviewService
              FROM procurement_requests r
              LEFT JOIN procurement_purchase_orders po ON po.request_id = r.id
              WHERE LOWER(COALESCE(r.request_status, 'draft')) = 'approved'
+               AND r.organization_id IS NOT NULL
                AND po.id IS NULL
              ORDER BY r.id DESC
              LIMIT " . max(1, (int)$limit)
@@ -576,6 +579,7 @@ final class ProcurementOverviewService
 
         $rows = DB::fetchAll(
             'SELECT po.id,
+                    po.organization_id,
                     po.po_ref,
                     po.supplier_id,
                     po.request_id,
@@ -590,6 +594,49 @@ final class ProcurementOverviewService
              LEFT JOIN procurement_requests r ON r.id = po.request_id
                          ORDER BY po.id DESC
              LIMIT ' . max(1, (int)$limit)
+        );
+
+        return self::attachTransitions($rows, 'procurement_order');
+    }
+
+    /**
+     * Bounded creator- and organization-owned purchase-order projection.
+     *
+     * Legacy NULL-owned orders are intentionally excluded. This is additive
+     * to the existing administrator list, which retains its established
+     * application-authorized visibility.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function ownedPurchaseOrders(string $actorEmail, int $organizationId, int $limit = 40): array
+    {
+        $actorEmail = trim($actorEmail);
+        if ($actorEmail === '' || $organizationId <= 0 || !self::tableExists('procurement_purchase_orders')) {
+            return [];
+        }
+
+        $rows = DB::fetchAll(
+            'SELECT po.id,
+                    po.organization_id,
+                    po.po_ref,
+                    po.supplier_id,
+                    po.request_id,
+                    po.po_status,
+                    po.order_date,
+                    po.expected_date,
+                    po.created_by,
+                    po.created_at,
+                    COALESCE(s.supplier_name, \'\') AS supplier_name,
+                    COALESCE(r.request_ref, \'\') AS request_ref
+             FROM procurement_purchase_orders po
+             LEFT JOIN procurement_suppliers s ON s.id = po.supplier_id
+             LEFT JOIN procurement_requests r ON r.id = po.request_id
+             WHERE po.created_by = ?
+               AND po.organization_id = ?
+               AND (po.request_id IS NULL OR r.organization_id = po.organization_id)
+             ORDER BY po.id DESC
+             LIMIT ' . max(1, (int)$limit),
+            [$actorEmail, $organizationId]
         );
 
         return self::attachTransitions($rows, 'procurement_order');
@@ -617,7 +664,7 @@ final class ProcurementOverviewService
             // constraint on purchase orders, so the row lock is the
             // application-owned idempotency boundary.
             $request = DB::fetchOne(
-                'SELECT id, request_ref, product_id, requested_qty, needed_date, request_status
+                'SELECT id, organization_id, request_ref, product_id, requested_qty, needed_date, request_status
                  FROM procurement_requests
                  WHERE id=?
                  LIMIT 1
@@ -629,13 +676,16 @@ final class ProcurementOverviewService
             }
 
             $existingPo = DB::fetchOne(
-                'SELECT id FROM procurement_purchase_orders WHERE request_id=? LIMIT 1',
+                'SELECT id, organization_id FROM procurement_purchase_orders WHERE request_id=? LIMIT 1',
                 [$requestId]
             );
             if (is_array($existingPo) && (int)($existingPo['id'] ?? 0) > 0) {
+                self::assertPurchaseOrderOrganizationMatchesRequest($existingPo, $request);
                 $db->commit();
                 return ['po_id' => (int)$existingPo['id'], 'already_exists' => true];
             }
+
+            $organizationId = self::requireRequestOrganization($request);
 
             $requestRef = trim((string)($request['request_ref'] ?? ''));
             if ($requestRef === '') {
@@ -654,9 +704,10 @@ final class ProcurementOverviewService
             }
 
             DB::query(
-                'INSERT INTO procurement_purchase_orders (po_ref, supplier_id, request_id, po_status, order_date, expected_date, created_by)
-                 VALUES (?,?,?,?,?,?,?)',
+                'INSERT INTO procurement_purchase_orders (organization_id, po_ref, supplier_id, request_id, po_status, order_date, expected_date, created_by)
+                 VALUES (?,?,?,?,?,?,?,?)',
                 [
+                    $organizationId,
                     $poRef,
                     $supplierId,
                     $requestId,
@@ -1154,11 +1205,16 @@ final class ProcurementOverviewService
         $db = DB::conn();
         $db->begin_transaction();
         try {
-            self::assertManualOrderRequestEligible($requestId);
+            $request = self::assertManualOrderRequestEligible($requestId);
+            if (!is_array($request)) {
+                throw new \RuntimeException('A purchase order must be linked to an organization-owned approved request.');
+            }
+            $organizationId = self::requireRequestOrganization($request);
             DB::query(
-                'INSERT INTO procurement_purchase_orders (po_ref, supplier_id, request_id, po_status, order_date, expected_date, created_by)
-                 VALUES (?,?,?,?,?,?,?)',
+                'INSERT INTO procurement_purchase_orders (organization_id, po_ref, supplier_id, request_id, po_status, order_date, expected_date, created_by)
+                 VALUES (?,?,?,?,?,?,?,?)',
                 [
+                    $organizationId,
                     $poRef,
                     self::toPositiveInt($input['supplier_id'] ?? null),
                     $requestId,
@@ -1234,7 +1290,7 @@ final class ProcurementOverviewService
         }
 
         $readRequest = $requestReader ?? static fn(int $id) => DB::fetchOne(
-            'SELECT id, request_ref, request_status
+            'SELECT id, organization_id, request_ref, request_status
              FROM procurement_requests
              WHERE id=?
              LIMIT 1
@@ -1256,15 +1312,40 @@ final class ProcurementOverviewService
         }
 
         $readExistingPo = $existingPoReader ?? static fn(int $id) => DB::fetchOne(
-            'SELECT id FROM procurement_purchase_orders WHERE request_id=? LIMIT 1',
+            'SELECT id, organization_id FROM procurement_purchase_orders WHERE request_id=? LIMIT 1',
             [$id]
         );
         $existingPo = $readExistingPo($requestId);
         if (is_array($existingPo) && (int)($existingPo['id'] ?? 0) > 0) {
+            self::assertPurchaseOrderOrganizationMatchesRequest($existingPo, $request);
             throw new \RuntimeException('Request ' . $requestRef . ' already has a purchase order.');
         }
 
         return $request;
+    }
+
+    /** @param array<string,mixed> $request */
+    private static function requireRequestOrganization(array $request): int
+    {
+        $organizationId = self::toPositiveInt($request['organization_id'] ?? null);
+        if ($organizationId === null) {
+            throw new \RuntimeException('Request has no verified organization ownership; purchase-order creation is blocked.');
+        }
+
+        return $organizationId;
+    }
+
+    /**
+     * @param array<string,mixed> $purchaseOrder
+     * @param array<string,mixed> $request
+     */
+    private static function assertPurchaseOrderOrganizationMatchesRequest(array $purchaseOrder, array $request): void
+    {
+        $requestOrganizationId = self::requireRequestOrganization($request);
+        $purchaseOrderOrganizationId = self::toPositiveInt($purchaseOrder['organization_id'] ?? null);
+        if ($purchaseOrderOrganizationId !== $requestOrganizationId) {
+            throw new \RuntimeException('Existing purchase order has no verified organization match for this request.');
+        }
     }
 
     /**

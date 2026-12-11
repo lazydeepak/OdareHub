@@ -27,12 +27,12 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
 };
 
 $requests = [
-    1 => ['id' => 1, 'request_ref' => 'REQ-APPROVED', 'request_status' => 'approved'],
-    2 => ['id' => 2, 'request_ref' => 'REQ-DRAFT', 'request_status' => 'draft'],
-    3 => ['id' => 3, 'request_ref' => 'REQ-CANCELLED', 'request_status' => 'cancelled'],
-    4 => ['id' => 4, 'request_ref' => 'REQ-CLOSED', 'request_status' => 'closed'],
+    1 => ['id' => 1, 'organization_id' => 11, 'request_ref' => 'REQ-APPROVED', 'request_status' => 'approved'],
+    2 => ['id' => 2, 'organization_id' => 11, 'request_ref' => 'REQ-DRAFT', 'request_status' => 'draft'],
+    3 => ['id' => 3, 'organization_id' => 11, 'request_ref' => 'REQ-CANCELLED', 'request_status' => 'cancelled'],
+    4 => ['id' => 4, 'organization_id' => 11, 'request_ref' => 'REQ-CLOSED', 'request_status' => 'closed'],
 ];
-$existingOrders = [5 => ['id' => 55]];
+$existingOrders = [5 => ['id' => 55, 'organization_id' => 11]];
 $requestReads = [];
 $poReads = [];
 $requestReader = static function (int $id) use (&$requestReads, $requests): array|false {
@@ -45,7 +45,7 @@ $poReader = static function (int $id) use (&$poReads, $existingOrders): array|fa
 };
 
 $approved = ProcurementOverviewService::assertManualOrderRequestEligible(1, $requestReader, $poReader);
-$check(($approved['id'] ?? 0) === 1 && $requestReads === [1] && $poReads === [1], 'approved unlinked request is accepted with exact identity');
+$check(($approved['id'] ?? 0) === 1 && ($approved['organization_id'] ?? 0) === 11 && $requestReads === [1] && $poReads === [1], 'approved organization-owned request is accepted with exact identity');
 
 $expectRejected = static function (int $id, string $label) use ($requestReader, $poReader, $check): void {
     try {
@@ -84,13 +84,14 @@ $createEnd = strpos($service, 'public static function assertManualOrderRequestEl
 $create = $createStart !== false && $createEnd !== false ? substr($service, $createStart, $createEnd - $createStart) : '';
 
 $check(str_contains($helper, 'FOR UPDATE'), 'manual linkage reader locks the request row');
-$check(str_contains($helper, 'SELECT id FROM procurement_purchase_orders WHERE request_id=? LIMIT 1'), 'manual linkage checks existing purchase-order ownership');
+$check(str_contains($helper, 'SELECT id, organization_id FROM procurement_purchase_orders WHERE request_id=? LIMIT 1'), 'manual linkage checks existing purchase-order organization ownership');
 $check(str_contains($helper, "Only approved requests can be linked to a PO."), 'manual linkage enforces the established approved-only rule');
 $check(str_contains($helper, 'already has a purchase order'), 'manual linkage rejects duplicate purchase-order links');
 $check(str_contains($create, 'self::assertManualOrderRequestEligible($requestId)'), 'manual order invokes request-linkage validation');
 $check(strpos($create, 'self::assertManualOrderRequestEligible($requestId)') < strpos($create, 'INSERT INTO procurement_purchase_orders'), 'request validation precedes purchase-order insertion');
 $check(strpos($create, 'self::assertManualOrderRequestEligible($requestId)') < strpos($create, 'self::setRequestStatus('), 'request validation precedes linked-request closure');
 $check(strpos($create, 'self::assertManualOrderRequestEligible($requestId)') < strpos($create, 'self::recordAudit('), 'request validation precedes creation audit');
+$check(str_contains($create, 'self::requireRequestOrganization($request)'), 'manual creation requires request organization ownership');
 $check(str_contains($create, 'self::assertSupplierEligible('), 'manual supplier eligibility remains in the same path');
 $check(str_contains($controller, "'requests' => ProcurementOverviewService::eligibleRequestOptions(120)"), 'manual order form uses eligible request selection');
 $check(str_contains($controller, "'rows' => ProcurementOverviewService::latestRequests(40)"), 'request history listing remains unrestricted');
