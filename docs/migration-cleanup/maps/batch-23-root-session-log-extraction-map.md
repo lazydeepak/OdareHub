@@ -1,7 +1,9 @@
 # Batch 23 Root Session-Log Extraction Map
 
-Status: proposed for review. Not executed. No file has been moved, renamed,
-split, or edited to produce this map.
+Status: partially executed. Batch 23a (archive of the 235 contiguous head/tail
+session blocks of `AGENTS.md`) was applied 2026-12-12. Batches 23b-23d remain
+pending and unapproved. No file has been moved or renamed, and nothing was
+deleted.
 
 Authority: `docs/CURRENT.md` (Documentation Rules), `docs/BACKLOG.md`
 (Documentation Backlog item 1),
@@ -125,7 +127,7 @@ After extraction:
 
 | Phase | Work | Risk |
 |---|---|---|
-| 23a | Create `docs/history/` and archive the head (1-1,279) and tail (3,930-7,964): 235 blocks | Low: contiguous cuts |
+| 23a | Create `docs/history/` and archive the head (1-1,279) and tail (3,930-7,964): 235 blocks | Low: contiguous cuts | Executed 2026-12-12 |
 | 23b | Remove the 69 interleaved blocks from the rules zone, one at a time, keeping rule order | Medium: requires per-block verification |
 | 23c | Archive the root checklist; resolve the collision (4.1) | Medium: gate allowlists if renamed |
 | 23d | Add pointer stubs and update `docs/CURRENT.md` / `docs/BACKLOG.md` | Low |
