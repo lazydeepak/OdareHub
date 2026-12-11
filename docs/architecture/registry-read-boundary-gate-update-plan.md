@@ -1,5 +1,7 @@
 # Registry Read Boundary Gate Update Plan
 
+> Status: executed plan (gate assertions implemented); retained as historical evidence. This path is pinned by architecture gates, so keep it in place (freshness review 2026-12-12; no content rewritten).
+
 **Status:** Architecture plan. No gate modification authorized. No implementation authorized.
 
 **Date:** 2026-06-11

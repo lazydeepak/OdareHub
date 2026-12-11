@@ -1,5 +1,7 @@
 # Phase 6.3 Preparation: User Assignment Interface Design
 
+> Status: executed phase plan; retained as historical evidence (freshness review 2026-12-12; no content rewritten).
+
 Date: 2026-04-18
 **Aligns with [docs/access-control-view-architecture.md]: Surface, Interaction Profile, Access Authority, Control Scope, and Permission Profile remain distinct.**
 Scope: analysis and design only (no code movement)

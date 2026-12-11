@@ -67,7 +67,8 @@ Browser acceptance remains environment-bound, and IPM-024 qualification,
 commit-failure injection, operational machine compatibility confirmation, and
 IPM-027 activation prerequisites remain outstanding.
 
-IPM-034 is complete on branch `ipm`. It adds one nullable
+IPM-034 is complete (delivered on the former `ipm` branch, since consolidated
+into `main`). It adds one nullable
 live Product material-mapping reference to each mold revision, explicit
 combined/decomposed loss semantics, and deterministic material requirements with
 regrind as a source split rather than an added quantity. Material and BOM reads

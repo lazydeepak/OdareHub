@@ -1,5 +1,7 @@
 # Shell Overlay — Minimal Migration Roadmap
 
+> Status: implemented (overlay program complete 2026-07-13); retained as historical evidence (freshness review 2026-12-12; no content rewritten).
+
 ## Target
 
 One Shell-owned dynamic controller fed by small candidate bindings.

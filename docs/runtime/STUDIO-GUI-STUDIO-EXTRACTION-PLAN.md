@@ -1,5 +1,7 @@
 # STUDIO GUI Studio Extraction Plan (Docs Only)
 
+> Status: historical planning artifact; retained as evidence (freshness review 2026-12-12; no content rewritten).
+
 ## Purpose
 
 This plan defines a safe, phased extraction path for splitting [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php) into Studio-owned partials.

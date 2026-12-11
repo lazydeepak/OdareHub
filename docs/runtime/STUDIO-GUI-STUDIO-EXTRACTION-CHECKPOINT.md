@@ -1,5 +1,7 @@
 # Studio GUI Extraction Checkpoint
 
+> Status: historical checkpoint; retained as evidence (freshness review 2026-12-12; no content rewritten).
+
 Date: 2026-05-24
 Status: Checkpoint after the latest markup and compatibility-script extraction cluster.
 Scope: apps/Studio/Views/gui_studio.php composition-focused extraction with no backend behavior change.

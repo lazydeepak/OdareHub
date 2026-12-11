@@ -1,5 +1,7 @@
 # SBAIO Workbook To Suite Migration Plan
 
+> Status: historical migration input (one-time workbook import; the source path is a local machine path). Retained as evidence (freshness review 2026-12-12; no content rewritten).
+
 Source workbook: `/Users/lazydeepak/Downloads/SBAIO.xlsm`
 
 This document maps the legacy Excel/VBA system into the current SBAIO bundle architecture under:

@@ -1,5 +1,7 @@
 # Phase 8: Operator Workspace Real-Time Updates
 
+> Status: historical plan; operator realtime is implemented (`apps/Shell/Services/OperatorRealtimeService.php`). The "In Planning" line below is retained as written (freshness review 2026-12-12; no content rewritten).
+
 **Status**: In Planning  
 **Target**: Production-ready WebSocket push + live caching for operator KPIs  
 **Phase Priority**: Enhancement layer (non-blocking; graceful fallback to auto-refresh)

@@ -1,5 +1,7 @@
 # Studio JavaScript Extraction Checkpoint
 
+> Status: historical checkpoint; retained as evidence (freshness review 2026-12-12; no content rewritten).
+
 Date: 2026-05-24
 Status: Docs-only checkpoint before apply/governance/rollback JavaScript extraction.
 Scope: Studio-owned runtime JavaScript boundary planning only. No code refactor, no behavior change.

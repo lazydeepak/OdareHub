@@ -1,5 +1,7 @@
 # ResolvedStyleConsumer Registry Reader Injection Plan
 
+> Status: executed plan (RSC-C diagnostics implemented in `platform/Style/ResolvedStyleConsumer.php`); retained as historical evidence. This path is pinned by architecture gates, so keep it in place (freshness review 2026-12-12; no content rewritten).
+
 ## Part A — Injection Goal
 
 **Goal:** `ResolvedStyleConsumer` may receive `ApprovedStyleReaderContract` as a dependency while remaining a read-only, diagnostic-only placeholder with `runtime_consumption_enabled === false`.

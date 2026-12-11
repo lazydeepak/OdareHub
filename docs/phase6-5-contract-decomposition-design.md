@@ -1,5 +1,7 @@
 # Phase 6.5: User Assignment Contract Decomposition (Design Only)
 
+> Status: executed phase design; retained as historical evidence (freshness review 2026-12-12; no content rewritten).
+
 Date: 2026-04-18
 Scope: design and planning only (no runtime code movement)
 

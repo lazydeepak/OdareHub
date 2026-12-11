@@ -1,5 +1,7 @@
 # Studio CSS Extraction Plan (Docs-Only)
 
+> Status: historical planning artifact; retained as evidence (freshness review 2026-12-12; no content rewritten).
+
 Date: 2026-05-24
 Status: Planning only. No CSS movement in this change.
 Scope: Studio-owned inline CSS planning for `apps/Studio/Views/gui_studio.php`.

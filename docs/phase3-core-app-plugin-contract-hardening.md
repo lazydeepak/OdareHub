@@ -1,5 +1,7 @@
 # Phase 3: Core / App / Plugin Contract Hardening
 
+> Status: executed phase plan; retained as historical evidence (freshness review 2026-12-12; no content rewritten).
+
 Date: 2026-04-06
 
 > Historical implementation record.

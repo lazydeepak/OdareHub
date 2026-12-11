@@ -1,5 +1,7 @@
 # ResolvedStyleConsumer Registry Read Planning
 
+> Status: executed planning chain; retained as historical evidence. This path is pinned by architecture gates, so keep it in place (freshness review 2026-12-12; no content rewritten).
+
 **Status:** Planning document. No implementation authorized.
 
 **Purpose:** Plan the first authorized registry-read capability for `Platform\Style\ResolvedStyleConsumer`.

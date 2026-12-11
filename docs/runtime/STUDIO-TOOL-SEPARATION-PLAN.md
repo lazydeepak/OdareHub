@@ -1,5 +1,7 @@
 # Studio Tool Separation Plan (Docs-Only)
 
+> Status: historical planning artifact; retained as evidence (freshness review 2026-12-12; no content rewritten).
+
 Date: 2026-05-24
 Status: Planning only. No runtime implementation in this slice.
 Scope: Studio tool-surface separation from `apps/Studio/Views/gui_studio.php`, with Nav Composer as first real separated tool surface.
