@@ -2,18 +2,26 @@
 
 ### 2026-12-12 — IPM-044A owner decision package
 
-**Decision status: PACKAGE READY — no decision approved.**
+**Decision status: APPROVED AND IMPLEMENTED (database-free) 2026-12-12.**
 
 The six IPM-044 prerequisites (machine catalog policy, legacy NULL-row policy,
 `PartMachineMap` meaning, engineering acceptance policy, machine read
-permission, and snapshot policy) are consolidated with repository evidence,
-options, and recommended defaults in
+permission, and snapshot policy) were approved as recommended in
 `docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`.
 
-No machine-readiness implementation, schema change, migration, or permission is
-authorized until those decisions are approved. Machines and PartMachineMap
-remain the owners; the ProductionPlans packet continues to report
-`machine_compatibility=unresolved` and `machine_availability=unavailable`.
+Machines and PartMachineMap remain the owners of machine identity and
+Product–Machine eligibility. The implemented seam adds nullable organization
+ownership migrations (committed, not executed), organization-admitted read
+projections that exclude NULL-owned rows, an InjectionMolding compatibility
+evidence boundary over explicit snapshots, and ProductionPlans packet states
+limited to `machine_catalog_unavailable`, `eligibility_unavailable`,
+`not_eligible`, `compatibility_unresolved`, `confirmed_incompatible`, and
+`engineering_evidence_only`.
+
+`machine_availability` remains `unavailable`: no maintenance, scheduling,
+reservation, allocation, telemetry, or release authority exists. Operational
+qualification remains blocked by missing owner-controlled `OH_IPM_*`
+attestation.
 
 ### 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
 

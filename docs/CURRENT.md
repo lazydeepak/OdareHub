@@ -160,8 +160,10 @@ machine evidence seam consumed by the existing ProductionPlans packet. See
 
 The IPM-044A owner decision package is prepared at
 `docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`.
-Implementation remains blocked until its six decisions are approved; nothing is
-inferred in the meantime.
+Its six decisions were approved 2026-12-12 and the bounded source
+implementation is complete with database-free coverage **49/49**. Operational
+qualification remains blocked on `OH_IPM_*` attestation; machine availability,
+maintenance, scheduling, allocation, and release remain unavailable authorities.
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain

@@ -2,7 +2,8 @@
 
 ## 2026-12-12 — IPM-044A machine evidence read boundary owner decision package
 
-**Status: PACKAGE READY — implementation remains blocked on owner decisions.**
+**Status: IMPLEMENTED at source level (database-free coverage 49/49) —
+operational qualification remains blocked on `OH_IPM_*` attestation.**
 
 - [x] Re-verified the IPM-044 baseline: `machines` and `part_machine_map` have no
   `organization_id`, and their routes admit on Manufacturing app access only.
@@ -11,11 +12,18 @@
   recommended defaults, and security implications.
 - [x] Mapped the post-approval IPM-044A scope to the IPM-044 §9 acceptance
   criteria.
-- [ ] Owner approval of D1–D6.
-- [ ] IPM-044A implementation (only after approval).
+- [x] Owner approved D1–D6 as recommended (2026-12-12).
+- [x] Implemented the organization-admitted machine and eligibility read seams,
+  the compatibility evidence boundary, packet consumption, and localized states.
+- [x] Added database-free contract coverage (**49/49**); IPM-043 **27/27** and
+  IPM-032 **15/15** remain green.
+- [ ] Run the forward migrations and qualify against a disposable database
+  (requires owner-controlled `OH_IPM_*` attestation).
+- [ ] Authenticated/browser acceptance.
 
 Evidence:
-`docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`.
+`docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`,
+`apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm044a_contract.php`.
 
 ## 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
 

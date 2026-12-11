@@ -1,7 +1,9 @@
 # IPM-044A Machine Evidence Read Boundary — Owner Decision Package
 
 **Date:** 2026-12-12
-**Status:** **DECISION PACKAGE — implementation not authorized.**
+**Status:** **DECISIONS APPROVED 2026-12-12 — IPM-044A implemented at source
+level with database-free contract coverage. Operational qualification remains
+blocked by missing owner-controlled `OH_IPM_*` attestation.**
 **Parent:** `docs/architecture/ipm/ipm-044-machine-compatibility-availability-authority-assessment-2026-12-06.md` (§8)
 **Owner record:** `engineering/Manufacturing/decisions.md` (2026-12-06 IPM-044 entry)
 
@@ -151,14 +153,14 @@ snapshot semantics without an approved release authority.
 
 | Decision | Recommended default | Status |
 |---|---|---|
-| D1 machine catalog policy | Organization-owned | PENDING |
-| D2 legacy rows | Hidden from org consumer; admin maintenance only; no backfill | PENDING |
-| D3 map meaning | Eligibility only | PENDING |
-| D4 engineering policy | Four mandatory dimensions; unresolved otherwise; never safety-certified | PENDING |
-| D5 permission | Existing ProductionPlans detail admission | PENDING |
-| D6 snapshot policy | No plan snapshot | PENDING |
+| D1 machine catalog policy | Organization-owned | APPROVED 2026-12-12 |
+| D2 legacy rows | Hidden from org consumer; admin maintenance only; no backfill | APPROVED 2026-12-12 |
+| D3 map meaning | Eligibility only | APPROVED 2026-12-12 |
+| D4 engineering policy | Four mandatory dimensions; unresolved otherwise; never safety-certified | APPROVED 2026-12-12 |
+| D5 permission | Existing ProductionPlans detail admission | APPROVED 2026-12-12 |
+| D6 snapshot policy | No plan snapshot | APPROVED 2026-12-12 |
 
-Approved by: __________  Date: __________
+Approved by: Owner (Manufacturing)  Date: 2026-12-12
 
 ---
 
@@ -208,3 +210,23 @@ procurement. None is authorized by IPM-044A or this package.
 
 Documentation-only deliverable: no PHP lint target, no database, no browser.
 Architecture gates and `git diff --check` are run with the commit.
+
+## 7. Implementation record (2026-12-12)
+
+All six decisions were approved as recommended, and the bounded source
+implementation was completed:
+
+| Artifact | Path |
+|---|---|
+| Machine ownership migration | `apps/Manufacturing/modules/Machines/migrations/003_machine_organization_ownership.sql` |
+| Map ownership migration | `apps/Manufacturing/modules/PartMachineMap/migrations/002_part_machine_map_organization_ownership.sql` |
+| Machine evidence read | `apps/Manufacturing/modules/Machines/Services/MachineEvidenceReadService.php` |
+| Eligibility read | `apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php` |
+| Compatibility evidence | `apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php` |
+| Packet consumption | `apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php` |
+| Contract probe | `apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm044a_contract.php` (**49/49**) |
+
+Existing regressions remained green: IPM-043 **27/27**, IPM-032 **15/15**.
+The migrations were committed as files only and were not executed. No database
+was contacted, and `machine_availability` remains permanently `unavailable` in
+this slice.
