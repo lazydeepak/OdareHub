@@ -20,6 +20,7 @@ final class MachinesAdapter
      *   next_queue: array<int,array<string,mixed>>,
      *   delayed_jobs: array<int,array<string,mixed>>,
      *   waiting_qc: array<int,array<string,mixed>>,
+     *   shift_exceptions: array<int,array<string,mixed>>,
      *   sections: array<int,string>,
      *   filters: array<string,mixed>,
      *   scope: array<string,mixed>,
@@ -44,6 +45,7 @@ final class MachinesAdapter
             'next_queue'   => [],
             'delayed_jobs' => [],
             'waiting_qc'   => [],
+            'shift_exceptions' => [],
             'sections'     => [],
             'filters'      => ['machines' => [], 'sections' => []],
             'scope'        => ['machine_id' => 0, 'section' => ''],
@@ -74,6 +76,11 @@ final class MachinesAdapter
             $defaults['next_queue']   = (array)($result['next_queue'] ?? []);
             $defaults['delayed_jobs'] = (array)($result['delayed_jobs'] ?? []);
             $defaults['waiting_qc']   = (array)($result['waiting_qc'] ?? []);
+            $defaults['shift_exceptions'] = self::buildShiftExceptions(
+                $defaults['delayed_jobs'],
+                $defaults['waiting_qc'],
+                (array)($result['risk_jobs'] ?? [])
+            );
             $defaults['sections']     = (array)($result['sections'] ?? []);
             $defaults['filters']      = (array)($result['filters'] ?? ['machines' => [], 'sections' => []]);
             $defaults['scope']        = (array)($result['scope'] ?? ['machine_id' => 0, 'section' => '']);
@@ -95,6 +102,56 @@ final class MachinesAdapter
         }
 
         return $defaults;
+    }
+
+    /**
+     * Consolidate already-scope-filtered workboard rows into one bounded
+     * exception list for the shift leader. Delayed jobs come first, then
+     * waiting QC, then at-risk jobs. Nothing is inferred beyond the existing
+     * row classification, and no row is duplicated.
+     *
+     * @param array<int,mixed> $delayed
+     * @param array<int,mixed> $waitingQc
+     * @param array<int,mixed> $risk
+     * @return array<int,array<string,mixed>>
+     */
+    public static function buildShiftExceptions(array $delayed, array $waitingQc, array $risk, int $limit = 20): array
+    {
+        $out = [];
+        $seen = [];
+        foreach ([
+            'delayed' => $delayed,
+            'waiting_qc' => $waitingQc,
+            'risk' => $risk,
+        ] as $kind => $rows) {
+            foreach ($rows as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $machineId = (int)($row['machine_id'] ?? 0);
+                $product = trim((string)($row['product_name'] ?? $row['parts_name'] ?? ''));
+                $identity = $machineId . '|' . $product . '|' . (string)($row['planned_qty'] ?? '');
+                if (isset($seen[$identity])) {
+                    continue;
+                }
+                $seen[$identity] = true;
+                $out[] = [
+                    'kind' => $kind,
+                    'machine_id' => $machineId,
+                    'machine' => trim((string)($row['machine_no'] ?? $row['machine_name'] ?? '')),
+                    'product' => $product,
+                    'planned_qty' => $row['planned_qty'] ?? null,
+                    'produced_qty' => $row['produced_qty'] ?? null,
+                    'pending_qc_qty' => $row['pending_qc_qty'] ?? null,
+                    'status' => trim((string)($row['status'] ?? '')),
+                ];
+                if (count($out) >= $limit) {
+                    return $out;
+                }
+            }
+        }
+
+        return $out;
     }
 
     /**

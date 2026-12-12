@@ -32,16 +32,20 @@ Evidence:
 
 - [x] Delivered mold changeover readiness as descriptive engineering evidence
   (`engineering_estimate_only`, no schedule or availability claim).
-- [x] Identified the shift-exception-board blocker: operator machine labels live
-  in Core-owned `app/Locale`, so new leader labels need a Core approval or a
-  locale-ownership migration.
+- [x] Delivered the read-only shift exception board on the existing operator
+  machines view (delayed, waiting QC, at risk; deduplicated; bounded to 20;
+  operator-confined links), with a **14/14** probe.
+- [x] Resolved the locale blocker additively: owner-scoped
+  `apps/Manufacturing/Resources/lang` labels override Core in `load_locale()`,
+  so no Core edit was needed.
 - [x] Classified machine availability/maintenance, staffing/skills, and scrap
   disposition/handover as requiring new owner authority.
-- [ ] Owner decision on operator locale ownership (or bounded Core locale addition).
-- [ ] Remaining leader slices after those decisions.
+- [ ] Optional: migrate or remove the legacy operator keys from Core (requires Core approval).
+- [ ] Remaining leader slices after owner authority decisions.
 
 Evidence:
-`docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`.
+`docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`,
+`apps/Manufacturing/Tests/probe_operator_shift_exceptions.php`.
 
 ## 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
 

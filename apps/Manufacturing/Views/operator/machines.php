@@ -120,5 +120,37 @@
                         </div>
                     </div>
                     <?php endif; ?>
+                    <?php $mchExceptions = (array)($mch['shift_exceptions'] ?? []); ?>
+                    <?php $mchExceptionLabels = [
+                        'delayed' => $this->tr('operator.machines.exceptions.kind.delayed', 'Delayed'),
+                        'waiting_qc' => $this->tr('operator.machines.exceptions.kind.waiting_qc', 'Waiting QC'),
+                        'risk' => $this->tr('operator.machines.exceptions.kind.risk', 'At risk'),
+                    ]; ?>
+                    <?php if ($mchExceptions !== []): ?>
+                    <div class="coverage-orders-section">
+                        <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.title', 'Shift exceptions')); ?> <span class="badge badge--warn"><?php echo count($mchExceptions); ?></span></h3>
+                        <div class="coverage-orders-table-wrap">
+                            <table class="coverage-orders-table">
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.kind', 'Exception')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.planned', 'Planned')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th></th></tr></thead>
+                                <tbody>
+                                    <?php foreach ($mchExceptions as $mchException): ?>
+                                    <?php
+                                        $mchExceptionKind = (string)($mchException['kind'] ?? '');
+                                        $mchExceptionMachineId = (int)($mchException['machine_id'] ?? 0);
+                                    ?>
+                                    <tr>
+                                        <td><?php echo htmlspecialchars((string)($mchExceptionLabels[$mchExceptionKind] ?? $mchExceptionKind)); ?></td>
+                                        <td><?php echo htmlspecialchars((string)($mchException['machine'] ?? '-')); ?></td>
+                                        <td><?php echo htmlspecialchars((string)($mchException['product'] ?? '-')); ?></td>
+                                        <td class="num"><?php echo number_format((float)($mchException['planned_qty'] ?? 0)); ?></td>
+                                        <td><?php echo htmlspecialchars((string)($mchException['status'] ?? '-')); ?></td>
+                                        <td><?php if ($mchExceptionMachineId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/machines?machine_id=<?php echo $mchExceptionMachineId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                     <?php endif; /* !$mchEmpty */ ?>
                 </section>

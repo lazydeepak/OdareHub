@@ -1,5 +1,24 @@
 # Manufacturing — Decisions
 
+### 2026-12-12 — Leader shift exception board and operator locale ownership
+
+**Decision status: IMPLEMENTED (read-only).**
+
+The existing operator machines view may show one consolidated exception list
+built only from already scope-filtered workboard rows: delayed jobs, waiting QC,
+then at-risk jobs. Rows are deduplicated by machine, product, and planned
+quantity (the more urgent classification wins), bounded to 20, and link only to
+existing `/u/{username}/machines?machine_id=` filters. It adds no availability,
+scheduling, allocation, or release meaning.
+
+Operator labels are owner-scoped: `apps/Manufacturing/Resources/lang/{en,ja,ne}.php`
+overlay Core's `app/Locale` in `load_locale()`, so additive operator features need
+no Core change. Legacy Core keys remain until a separately approved cleanup.
+
+Evidence:
+`docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`,
+`apps/Manufacturing/Tests/probe_operator_shift_exceptions.php` (**14/14**).
+
 ### 2026-12-12 — IPM-044A owner decision package
 
 **Decision status: APPROVED AND IMPLEMENTED (database-free) 2026-12-12.**
