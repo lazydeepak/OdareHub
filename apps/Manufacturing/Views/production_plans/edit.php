@@ -81,6 +81,7 @@ $readinessValue = static function (mixed $value): string {
 			<?php foreach ([
 				'machine_compatibility' => 'machine_compatibility',
 				'machine_availability' => 'machine_availability',
+				'mold_changeover' => 'mold_changeover',
 				'material_requirements' => 'material_requirements',
 				'inventory' => 'inventory',
 				'staffing' => 'staffing',

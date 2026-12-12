@@ -2,7 +2,7 @@
 
 ## 2026-12-12 — IPM-044A machine evidence read boundary owner decision package
 
-**Status: IMPLEMENTED at source level (database-free coverage 49/49) —
+**Status: IMPLEMENTED at source level (database-free coverage 59/59) —
 operational qualification remains blocked on `OH_IPM_*` attestation.**
 
 - [x] Re-verified the IPM-044 baseline: `machines` and `part_machine_map` have no
@@ -15,8 +15,9 @@ operational qualification remains blocked on `OH_IPM_*` attestation.**
 - [x] Owner approved D1–D6 as recommended (2026-12-12).
 - [x] Implemented the organization-admitted machine and eligibility read seams,
   the compatibility evidence boundary, packet consumption, and localized states.
-- [x] Added database-free contract coverage (**49/49**); IPM-043 **27/27** and
-  IPM-032 **15/15** remain green.
+- [x] Added database-free contract coverage (**59/59**), including the
+  descriptive mold-changeover estimate; IPM-043 **27/27** and IPM-032
+  **15/15** remain green.
 - [ ] Run the forward migrations and qualify against a disposable database
   (requires owner-controlled `OH_IPM_*` attestation).
 - [ ] Authenticated/browser acceptance.

@@ -161,7 +161,8 @@ machine evidence seam consumed by the existing ProductionPlans packet. See
 The IPM-044A owner decision package is prepared at
 `docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`.
 Its six decisions were approved 2026-12-12 and the bounded source
-implementation is complete with database-free coverage **49/49**. Operational
+implementation is complete with database-free coverage **59/59**, including a
+descriptive mold-changeover estimate (`engineering_estimate_only`). Operational
 qualification remains blocked on `OH_IPM_*` attestation; machine availability,
 maintenance, scheduling, allocation, and release remain unavailable authorities.
 

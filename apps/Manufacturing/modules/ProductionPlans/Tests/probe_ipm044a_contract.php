@@ -101,6 +101,38 @@ foreach ($cases as $expected => $evidence) {
 $unknown = $project(['state' => 'allocated']);
 $check($unknown['resources']['machine_compatibility']['state'] === 'machine_catalog_unavailable', 'unknown machine states fail closed');
 
+// --- Mold changeover: descriptive engineering estimate only ---
+$changeoverReady = $project([
+    'state' => 'engineering_evidence_only',
+    'reason' => 'represented_engineering_checks_passed',
+    'revision_status' => 'released',
+    'setup_duration_sec' => '1800',
+    'mold_changeover_duration_sec' => '3600.50',
+]);
+$changeover = $changeoverReady['resources']['mold_changeover'] ?? [];
+$check(($changeover['state'] ?? '') === 'engineering_evidence_only', 'released revision yields descriptive changeover evidence');
+$check(($changeover['setup_duration_sec'] ?? '') === '1800'
+    && ($changeover['mold_changeover_duration_sec'] ?? '') === '3600.5',
+    'changeover durations preserve their values');
+$check(($changeover['total_duration_sec'] ?? '') === '5400.5', 'changeover total is a bounded engineering sum');
+$check(($changeover['semantics'] ?? '') === 'engineering_estimate_only', 'changeover is labelled an engineering estimate');
+
+$changeoverDraft = $project([
+    'state' => 'engineering_evidence_only',
+    'revision_status' => 'draft',
+    'setup_duration_sec' => '60',
+]);
+$check(($changeoverDraft['resources']['mold_changeover']['state'] ?? '') === 'revision_not_released', 'draft revision cannot claim changeover readiness');
+
+$changeoverNoCatalog = $project(['state' => 'machine_catalog_unavailable', 'reason' => 'machine_not_available_in_organization']);
+$check(($changeoverNoCatalog['resources']['mold_changeover']['state'] ?? '') === 'unavailable', 'missing catalog keeps changeover unavailable');
+$noCatalogChangeover = $changeoverNoCatalog['resources']['mold_changeover'];
+$check(array_key_exists('total_duration_sec', $noCatalogChangeover) && $noCatalogChangeover['total_duration_sec'] === null, 'unavailable changeover has no duration');
+
+$changeoverSerialized = json_encode($changeoverReady, JSON_THROW_ON_ERROR);
+$check(!str_contains($changeoverSerialized, 'scheduled') && !str_contains($changeoverSerialized, 'reserved'),
+    'changeover evidence never claims a schedule or reservation');
+
 // --- Pure compatibility assessment ---
 $revision = [
     'min_clamp_ton_required' => '100',
@@ -175,12 +207,20 @@ $check(str_contains($readinessService, 'MachineEvidenceReadService::findForOrgan
 $check(!str_contains($readinessService, "'machine_compatibility' => ['state' => 'available'")
     && str_contains($readinessService, 'machine_availability'),
     'readiness packet never asserts machine availability');
+$check(str_contains($readinessService, "'mold_changeover' => self::moldChangeoverEvidence")
+    && str_contains($readinessService, "'semantics' => 'engineering_estimate_only'")
+    && !str_contains($readinessService, "'mold_changeover' => ['state' => 'available'"),
+    'changeover evidence is descriptive and never available');
+$check(str_contains($compatService, "'revision_status'")
+    && str_contains($compatService, "'mold_changeover_duration_sec'"),
+    'compatibility evidence supplies revision lifecycle and changeover durations');
 
 foreach (['en', 'ja', 'ne'] as $locale) {
     $localeSource = $read('apps/Manufacturing/modules/ProductionPlans/Resources/lang/' . $locale . '.php');
     $check(str_contains($localeSource, "'module.production_plans.readiness.state.compatibility_unresolved'")
         && str_contains($localeSource, "'module.production_plans.readiness.state.confirmed_incompatible'")
-        && str_contains($localeSource, "'module.production_plans.readiness.state.machine_catalog_unavailable'"),
+        && str_contains($localeSource, "'module.production_plans.readiness.state.machine_catalog_unavailable'")
+        && str_contains($localeSource, "'module.production_plans.readiness.resource.mold_changeover'"),
         $locale . ' machine readiness labels are localized');
 }
 

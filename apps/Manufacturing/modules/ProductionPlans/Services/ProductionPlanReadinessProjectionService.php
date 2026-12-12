@@ -196,6 +196,7 @@ final class ProductionPlanReadinessProjectionService
                     'state' => 'unavailable',
                     'reason' => 'machine_availability_authority_not_available',
                 ],
+                'mold_changeover' => self::moldChangeoverEvidence($machineEvidence),
                 'material_requirements' => $material,
                 'inventory' => [
                     'state' => 'unavailable',
@@ -512,6 +513,63 @@ final class ProductionPlanReadinessProjectionService
                 ? 'engineering_evidence_only'
                 : 'catalog_or_eligibility_only',
         ];
+    }
+
+    /**
+     * Descriptive mold-changeover engineering evidence.
+     *
+     * Durations are engineering estimates from the released revision, never a
+     * schedule, reservation, or availability window.
+     *
+     * @param array<string,mixed> $evidence
+     * @return array<string,mixed>
+     */
+    private static function moldChangeoverEvidence(array $evidence): array
+    {
+        $revisionStatus = strtolower(trim((string)($evidence['revision_status'] ?? '')));
+        $setup = self::durationSeconds($evidence['setup_duration_sec'] ?? null);
+        $changeover = self::durationSeconds($evidence['mold_changeover_duration_sec'] ?? null);
+        $total = ($setup !== null && $changeover !== null)
+            ? self::formatSeconds($setup + $changeover)
+            : null;
+
+        $base = [
+            'compatibility_state' => (string)($evidence['state'] ?? 'unavailable'),
+            'setup_duration_sec' => $setup === null ? null : self::formatSeconds($setup),
+            'mold_changeover_duration_sec' => $changeover === null ? null : self::formatSeconds($changeover),
+            'total_duration_sec' => $total,
+            'semantics' => 'engineering_estimate_only',
+        ];
+
+        if ($revisionStatus === '') {
+            return [
+                'state' => 'unavailable',
+                'reason' => (string)($evidence['reason'] ?? 'revision_evidence_unavailable'),
+            ] + $base;
+        }
+
+        if ($revisionStatus !== 'released') {
+            return ['state' => 'revision_not_released', 'reason' => 'released_revision_required'] + $base;
+        }
+
+        return [
+            'state' => 'engineering_evidence_only',
+            'reason' => 'released_revision_engineering_estimate',
+        ] + $base;
+    }
+
+    private static function durationSeconds(mixed $value): ?float
+    {
+        $text = is_string($value) ? trim($value) : (is_int($value) || is_float($value) ? (string)$value : '');
+        if ($text === '' || preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $text) !== 1) {
+            return null;
+        }
+        return (float)$text;
+    }
+
+    private static function formatSeconds(float $seconds): string
+    {
+        return rtrim(rtrim(number_format($seconds, 2, '.', ''), '0'), '.');
     }
 
     /** @return array<string,mixed> */

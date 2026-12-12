@@ -19,7 +19,8 @@ limited to `machine_catalog_unavailable`, `eligibility_unavailable`,
 `engineering_evidence_only`.
 
 `machine_availability` remains `unavailable`: no maintenance, scheduling,
-reservation, allocation, telemetry, or release authority exists. Operational
+reservation, allocation, telemetry, or release authority exists. The packet's
+`mold_changeover` estimate is descriptive engineering evidence only. Operational
 qualification remains blocked by missing owner-controlled `OH_IPM_*`
 attestation.
 

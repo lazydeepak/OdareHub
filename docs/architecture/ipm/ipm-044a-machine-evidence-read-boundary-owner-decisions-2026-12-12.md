@@ -224,7 +224,12 @@ implementation was completed:
 | Eligibility read | `apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php` |
 | Compatibility evidence | `apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php` |
 | Packet consumption | `apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php` |
-| Contract probe | `apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm044a_contract.php` (**49/49**) |
+| Contract probe | `apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm044a_contract.php` (**59/59**) |
+
+The packet also carries a descriptive `mold_changeover` estimate from the
+released revision's setup and changeover durations. It is labelled
+`engineering_estimate_only`: it is not a schedule, reservation, or availability
+window, and a non-released revision reports `revision_not_released`.
 
 Existing regressions remained green: IPM-043 **27/27**, IPM-032 **15/15**.
 The migrations were committed as files only and were not executed. No database

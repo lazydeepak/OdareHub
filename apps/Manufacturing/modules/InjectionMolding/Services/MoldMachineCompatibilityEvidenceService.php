@@ -57,6 +57,9 @@ final class MoldMachineCompatibilityEvidenceService
                 'contract' => self::CONTRACT,
                 'reasons' => [],
                 'check_count' => 0,
+                'revision_status' => self::revisionStatus($revision),
+                'setup_duration_sec' => self::duration($revision['setup_duration_sec'] ?? null),
+                'mold_changeover_duration_sec' => self::duration($revision['mold_changeover_duration_sec'] ?? null),
             ];
         }
 
@@ -80,6 +83,9 @@ final class MoldMachineCompatibilityEvidenceService
             'contract' => self::CONTRACT,
             'reasons' => array_slice(array_values(array_map('strval', (array)($assessment['reasons'] ?? []))), 0, 8),
             'check_count' => count((array)($assessment['checks'] ?? [])),
+            'revision_status' => self::revisionStatus($revision),
+            'setup_duration_sec' => self::duration($revision['setup_duration_sec'] ?? null),
+            'mold_changeover_duration_sec' => self::duration($revision['mold_changeover_duration_sec'] ?? null),
         ];
     }
 
@@ -89,6 +95,24 @@ final class MoldMachineCompatibilityEvidenceService
             && $context->userId() > 0
             && $context->organizationId() > 0
             && trim($context->evidenceFingerprint()) !== '';
+    }
+
+    private static function revisionStatus(array $revision): ?string
+    {
+        $status = strtolower(trim((string)($revision['status'] ?? '')));
+        return $status === '' ? null : $status;
+    }
+
+    /**
+     * Descriptive engineering duration in seconds; never a schedule.
+     */
+    private static function duration(mixed $value): ?string
+    {
+        $text = is_string($value) ? trim($value) : (is_int($value) || is_float($value) ? (string)$value : '');
+        if ($text === '' || preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $text) !== 1) {
+            return null;
+        }
+        return $text;
     }
 
     /** @return array<string,mixed> */
@@ -102,6 +126,9 @@ final class MoldMachineCompatibilityEvidenceService
             'contract' => self::CONTRACT,
             'reasons' => [],
             'check_count' => 0,
+            'revision_status' => null,
+            'setup_duration_sec' => null,
+            'mold_changeover_duration_sec' => null,
         ];
     }
 }
