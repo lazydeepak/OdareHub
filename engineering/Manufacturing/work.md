@@ -26,6 +26,23 @@ Evidence:
 `docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`,
 `apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm044a_contract.php`.
 
+## 2026-12-12 — Leader experience dependency reconciliation
+
+**Status: ASSESSMENT COMPLETE — remaining leader gaps blocked on owner decisions.**
+
+- [x] Delivered mold changeover readiness as descriptive engineering evidence
+  (`engineering_estimate_only`, no schedule or availability claim).
+- [x] Identified the shift-exception-board blocker: operator machine labels live
+  in Core-owned `app/Locale`, so new leader labels need a Core approval or a
+  locale-ownership migration.
+- [x] Classified machine availability/maintenance, staffing/skills, and scrap
+  disposition/handover as requiring new owner authority.
+- [ ] Owner decision on operator locale ownership (or bounded Core locale addition).
+- [ ] Remaining leader slices after those decisions.
+
+Evidence:
+`docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`.
+
 ## 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
 
 **Status: IMPLEMENTED — bounded read-only detail integration; operational
