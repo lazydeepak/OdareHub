@@ -1,5 +1,21 @@
 # Manufacturing — Decisions
 
+### 2026-12-12 — Stale Supply/Workflow report declarations removed
+
+**Decision status: IMPLEMENTED (declaration cleanup).**
+
+The Supply and Workflow modules declared `manufacturing.supply.overview` and
+`manufacturing.workflow.overview` with `Views/report.php` and `Views/export.php`
+that never existed; neither module has a view, controller, or report route, so
+the registry entries could only 404. The declarations were removed instead of
+inventing unspecified report content.
+
+Re-add each report with a real view, export, and route once the owner defines
+what it should show. `platform.company_setup.overview` is Platform-owned and
+outside this change.
+
+Evidence: `docs/architecture/report-contribution-audit.md` (G-05).
+
 ### 2026-12-12 — Leader authority implementation
 
 **Decision status: APPROVED AND IMPLEMENTED (source level; qualification blocked).**

@@ -1,5 +1,18 @@
 # Manufacturing — Work
 
+## 2026-12-12 — Stale report declarations removed
+
+**Status: IMPLEMENTED (declaration cleanup).**
+
+- [x] Removed the Supply and Workflow report declarations whose view/export
+  files never existed and whose modules have no report route.
+- [x] Verified all 16 remaining registered Manufacturing reports resolve to
+  existing view and export files.
+- [ ] Re-add Supply/Workflow reports only with an owner-defined report content.
+- [ ] Platform-owned `platform.company_setup.overview` remains outside this work.
+
+Evidence: `docs/architecture/report-contribution-audit.md` (G-05).
+
 ## 2026-12-12 — Leader authority implementation (machine state, shift vocabulary, dispositions)
 
 **Status: IMPLEMENTED at source level (database-free probes 35/35, 15/15,

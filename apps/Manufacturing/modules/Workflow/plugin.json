@@ -34,17 +34,5 @@
         "reports": "active_only",
         "dashboards": "active_only",
         "schema": "installed_or_active"
-    },
-    "reports": [
-        {
-            "report_key": "manufacturing.workflow.overview",
-            "title": "Workflow Report",
-            "view": "Views/report.php",
-            "export_view": "Views/export.php",
-            "owner": "module",
-            "scope": "workflow",
-            "permission": "app.manufacturing.access",
-            "lifecycle": "active_only"
-        }
-    ]
+    }
 }
