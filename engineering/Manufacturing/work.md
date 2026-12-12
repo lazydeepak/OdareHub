@@ -26,6 +26,22 @@ Evidence:
 `docs/architecture/ipm/ipm-044a-machine-evidence-read-boundary-owner-decisions-2026-12-12.md`,
 `apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm044a_contract.php`.
 
+## 2026-12-12 — Leader authority owner decision packages
+
+**Status: PACKAGES READY — no authority approved.**
+
+- [x] Verified the baseline: no machine downtime/maintenance source, no
+  skills/certification source, no scrap/rework/disposition source, free-text
+  `production_entries.shift`, and an existing `handoff_tracking` ledger.
+- [x] Recorded 12 decisions across machine availability, staffing/skills, and
+  scrap disposition/handover with options and recommended defaults.
+- [ ] Owner approval of the 12 decisions.
+- [ ] Implementation after approval (database-free probes first; database
+  qualification still requires `OH_IPM_*` attestation).
+
+Evidence:
+`docs/architecture/leader-authority-owner-decision-packages-2026-12-12.md`.
+
 ## 2026-12-12 — Leader experience dependency reconciliation
 
 **Status: ASSESSMENT COMPLETE — remaining leader gaps blocked on owner decisions.**
