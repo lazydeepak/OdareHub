@@ -1,7 +1,9 @@
 # Leader Authority Owner Decision Packages
 
 **Date:** 2026-12-12
-**Status:** **DECISION PACKAGES — no implementation authorized.**
+**Status:** **DECISIONS APPROVED 2026-12-12 — implemented at source level with
+database-free probes. Operational qualification remains blocked on
+owner-controlled `OH_IPM_*` attestation.**
 **Context:** `docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`
 **Owner record:** `engineering/Manufacturing/decisions.md`
 
@@ -168,20 +170,20 @@ permission, separate from plan editing and from QC inspection entry.
 
 | Decision | Recommended default | Status |
 |---|---|---|
-| A1 controlled operational state | New column beside `status` | PENDING |
-| A2 intervention record | Append-only, organization-owned | PENDING |
-| A3 availability semantics | Descriptive evidence only | PENDING |
-| A4 machine permissions | Read: existing; write: new explicit permission | PENDING |
-| A5 qualification dependency | Keep `unavailable` until attested | PENDING |
-| B1 staffing authority | Reuse assignment context; optional read projection | PENDING |
-| B2 skills/certification | Defer | PENDING |
-| B3 shift vocabulary | Normalize with aliases | PENDING |
-| C1 disposition authority | Explicit append-only record | PENDING |
-| C2 QC relationship | Exact link only, no metrics | PENDING |
-| C3 handover artifact | Reuse `handoff_tracking` | PENDING |
-| C4 disposition permission | Separate production permission | PENDING |
+| A1 controlled operational state | New column beside `status` | APPROVED 2026-12-12 |
+| A2 intervention record | Append-only, organization-owned | APPROVED 2026-12-12 |
+| A3 availability semantics | Descriptive evidence only | APPROVED 2026-12-12 |
+| A4 machine permissions | Read: existing; write: new explicit permission | APPROVED 2026-12-12 |
+| A5 qualification dependency | Keep `unavailable` until attested | APPROVED 2026-12-12 |
+| B1 staffing authority | Reuse assignment context; optional read projection | APPROVED 2026-12-12 |
+| B2 skills/certification | Defer | APPROVED 2026-12-12 |
+| B3 shift vocabulary | Normalize with aliases | APPROVED 2026-12-12 |
+| C1 disposition authority | Explicit append-only record | APPROVED 2026-12-12 |
+| C2 QC relationship | Exact link only, no metrics | APPROVED 2026-12-12 |
+| C3 handover artifact | Reuse `handoff_tracking` | APPROVED 2026-12-12 |
+| C4 disposition permission | Separate production permission | APPROVED 2026-12-12 |
 
-Approved by: __________  Date: __________
+Approved by: Owner (Manufacturing)  Date: 2026-12-12
 
 ---
 
@@ -210,3 +212,30 @@ grep -rh 'CREATE TABLE' --include='*.sql' app/ apps/Platform apps/Manufacturing 
 grep -rn 'shift' apps/Manufacturing/modules/ProductionEntries/migrations/*.sql
 sed -n '1,30p' plugins/Base/migrations/003_handoff_tracking.sql
 ```
+
+## 9. Implementation record (2026-12-12)
+
+All 12 decisions were approved as recommended and implemented at source level:
+
+| Area | Artifact | Probe |
+|---|---|---|
+| A1-A3 machine state and interventions | `modules/Machines/migrations/004_machine_operational_state.sql`, `modules/Machines/Services/MachineOperationalStateService.php` | `modules/Machines/Tests/probe_machine_operational_state.php` (**24/24**) |
+| B3 shift vocabulary | `modules/ProductionEntries/Services/ShiftVocabularyService.php` | `modules/ProductionEntries/Tests/probe_shift_vocabulary.php` (**15/15**) |
+| C1-C2 dispositions | `modules/ProductionEntries/migrations/004_production_dispositions.sql`, `modules/ProductionEntries/Services/ProductionDispositionService.php` | `modules/ProductionEntries/Tests/probe_production_disposition_contract.php` (**39/39**) |
+| C3 shift handover | `Services/HandoffBoardService.php` (`shift_handover` stage, SLA entry, default owner) | same disposition probe |
+
+Implemented behavior:
+
+- `operational_state` is recorded evidence with a fixed vocabulary; it is
+  never derived from `status`, `is_active`, plan rows, or queue counts.
+- Interventions are append-only and organization-owned; opening locks the
+  machine row, enforces one open intervention, and stores the prior state,
+  which closing restores.
+- Dispositions are append-only `rework|reject|scrap` records bounded by the
+  entry's recorded rejected quantity; QC links must be exact.
+- Shift normalization never rewrites stored rows; historical values remain.
+- Availability remains `unavailable` everywhere.
+
+Not done (authority or environment still missing): executing the migrations,
+disposable database qualification, authenticated/browser acceptance for
+recording interventions or dispositions, and any UI to record them.

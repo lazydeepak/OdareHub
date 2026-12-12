@@ -31,6 +31,7 @@ final class HandoffBoardService
     private const STAGE_QC_TO_DISPATCH = 'qc_to_dispatch';
     private const STAGE_DISPATCH_TO_COMPLETION = 'dispatch_to_completion';
     private const STAGE_ORDER_RISK = 'order_risk';
+    private const STAGE_SHIFT_HANDOVER = 'shift_handover';
 
     /**
      * @var array<string,array{warn:int,breach:int,label:string}>
@@ -42,6 +43,7 @@ final class HandoffBoardService
         self::STAGE_QC_TO_DISPATCH => ['warn' => 2, 'breach' => 8, 'label' => 'QC Release'],
         self::STAGE_DISPATCH_TO_COMPLETION => ['warn' => 4, 'breach' => 12, 'label' => 'Dispatch Hold'],
         self::STAGE_ORDER_RISK => ['warn' => 12, 'breach' => 24, 'label' => 'Order Risk'],
+        self::STAGE_SHIFT_HANDOVER => ['warn' => 1, 'breach' => 4, 'label' => 'Shift Handover'],
     ];
 
     public static function canonicalUrl(): string
@@ -325,6 +327,9 @@ final class HandoffBoardService
             return 'Dispatch';
         }
         if ($stage === self::STAGE_ORDER_RISK) {
+            return 'Production';
+        }
+        if ($stage === self::STAGE_SHIFT_HANDOVER) {
             return 'Production';
         }
         return '';

@@ -1,5 +1,30 @@
 # Manufacturing — Work
 
+## 2026-12-12 — Leader authority implementation (machine state, shift vocabulary, dispositions)
+
+**Status: IMPLEMENTED at source level (database-free probes 24/24, 15/15,
+39/39) — database qualification remains blocked.**
+
+- [x] A1-A3: controlled `operational_state` vocabulary, append-only
+  organization-owned interventions, organization-admitted read, transactional
+  open/close with prior-state restore. Availability remains `unavailable`.
+- [x] B3: read-only shift normalization with explicit aliases and preserved
+  historical values; stored rows are never rewritten.
+- [x] C1-C2: append-only `rework|reject|scrap` dispositions bounded by the
+  recorded rejected quantity, with exact QC links only and no derived metrics.
+- [x] C3: shift handover reuses the existing `handoff_tracking` ledger through a
+  `shift_handover` stage (SLA and default owner included).
+- [ ] Run the forward migrations and qualify against a disposable database
+  (requires owner-controlled `OH_IPM_*` attestation).
+- [ ] Authenticated/browser acceptance and UI for recording interventions or
+  dispositions.
+
+Evidence:
+`docs/architecture/leader-authority-owner-decision-packages-2026-12-12.md`,
+`apps/Manufacturing/modules/Machines/Tests/probe_machine_operational_state.php`,
+`apps/Manufacturing/modules/ProductionEntries/Tests/probe_shift_vocabulary.php`,
+`apps/Manufacturing/modules/ProductionEntries/Tests/probe_production_disposition_contract.php`.
+
 ## 2026-12-12 — IPM-044A machine evidence read boundary owner decision package
 
 **Status: IMPLEMENTED at source level (database-free coverage 59/59) —

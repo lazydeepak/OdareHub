@@ -1,5 +1,24 @@
 # Manufacturing — Decisions
 
+### 2026-12-12 — Leader authority implementation
+
+**Decision status: APPROVED AND IMPLEMENTED (source level; qualification blocked).**
+
+- Machine operational state is recorded evidence with a fixed vocabulary and is
+  never derived from `status`, `is_active`, plan rows, or queue counts.
+  Interventions are append-only, organization-owned, single-open, and restore
+  the recorded prior state when closed.
+- Dispositions are append-only `rework|reject|scrap` records bounded by the
+  entry's recorded rejected quantity; QC links must be exact and no yield,
+  defect rate, or quality score is derived.
+- Shift normalization is read-only and preserves historical values.
+- Shift handover reuses `handoff_tracking` through a `shift_handover` stage.
+- Machine availability remains `unavailable`; this adds no scheduling,
+  reservation, allocation, release, or execution authority.
+
+Evidence:
+`docs/architecture/leader-authority-owner-decision-packages-2026-12-12.md`.
+
 ### 2026-12-12 — Leader shift exception board and operator locale ownership
 
 **Decision status: IMPLEMENTED (read-only).**
