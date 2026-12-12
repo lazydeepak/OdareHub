@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Plugins\ProductionEntries\Controllers;
 
+use App\Core\AclPolicy;
 use App\Core\AuditLogService;
 use App\Core\Auth;
 use App\Core\DB;
@@ -15,6 +16,7 @@ use Plugins\ProductionEntries\ProductionEntryService;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
 use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
 use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
+use Plugins\ProductionEntries\Services\ProductionDispositionService;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\QCEntries\Services\QcTraceabilityService;
 
@@ -22,6 +24,7 @@ require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryPlanReferenceService.php';
 require_once __DIR__ . '/../Services/ProductionEntryMonitoringService.php';
 require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
+require_once __DIR__ . '/../Services/ProductionDispositionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 
@@ -364,6 +367,12 @@ final class ProductionEntriesController
             exit;
         }
 
+        $organizationContext = self::resolveMonitoringContext((int)($row['organization_id'] ?? 0));
+        $dispositionResult = $organizationContext === null
+            ? ['state' => 'unavailable', 'reason' => 'organization_context_unavailable', 'rows' => []]
+            : ProductionDispositionService::listForEntry($id, $organizationContext);
+        $dispositionRows = is_array($dispositionResult['rows'] ?? null) ? $dispositionResult['rows'] : [];
+
         $view->render('ProductionEntries::edit.php', [
             'pageTitle' => 'Edit Production Entry',
             'row' => $row,
@@ -372,8 +381,56 @@ final class ProductionEntriesController
             'ownership_summary' => HandoffEngine::summaryForEntity('production_entry', $id),
             'activity_timeline' => AuditLogService::timeline('production_entry', $id, 80),
             'quality_evidence' => self::qualityEvidence($row),
+            'dispositions' => $dispositionRows,
+            'disposition_summary' => ProductionDispositionService::summarize($row, $dispositionRows),
+            'disposition_state' => (string)($dispositionResult['state'] ?? 'unavailable'),
+            'can_record_disposition' => self::canRecordDisposition(),
+            'csrf' => Auth::csrfToken(),
             'error' => self::pullFlash('err'),
         ]);
+    }
+
+    public static function recordDisposition(array $input): void
+    {
+        $entryId = (int)($input['id'] ?? 0);
+        $row = $entryId > 0
+            ? DB::fetchOne('SELECT organization_id FROM production_entries WHERE id=? LIMIT 1', [$entryId])
+            : null;
+        $context = is_array($row) ? self::resolveMonitoringContext((int)($row['organization_id'] ?? 0)) : null;
+        $actorUserId = (int)(Auth::user()['id'] ?? 0);
+
+        if ($context === null || $actorUserId <= 0) {
+            self::flash('err', (string)t('production_entries.disposition.unavailable'));
+            header('Location: /production-entries/edit?id=' . $entryId);
+            exit;
+        }
+
+        $qcEntryId = (int)($input['qc_entry_id'] ?? 0);
+        $result = ProductionDispositionService::record(
+            $entryId,
+            $qcEntryId > 0 ? $qcEntryId : null,
+            (string)($input['quantity'] ?? ''),
+            (string)($input['disposition'] ?? ''),
+            (string)($input['reason_code'] ?? ''),
+            (string)($input['note'] ?? ''),
+            $actorUserId,
+            $context
+        );
+        $recorded = ($result['state'] ?? '') === 'recorded';
+        self::flash($recorded ? 'ok' : 'err', (string)t($recorded
+            ? 'production_entries.disposition.recorded'
+            : 'production_entries.disposition.failed'));
+        header('Location: /production-entries/edit?id=' . $entryId);
+        exit;
+    }
+
+    private static function canRecordDisposition(): bool
+    {
+        $user = Auth::user();
+
+        return is_array($user)
+            && (int)($user['id'] ?? 0) > 0
+            && AclPolicy::can('manufacturing.disposition.record', $user);
     }
 
     public static function update(array $input): void

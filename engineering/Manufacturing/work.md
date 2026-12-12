@@ -2,8 +2,8 @@
 
 ## 2026-12-12 — Leader authority implementation (machine state, shift vocabulary, dispositions)
 
-**Status: IMPLEMENTED at source level (database-free probes 24/24, 15/15,
-39/39) — database qualification remains blocked.**
+**Status: IMPLEMENTED at source level (database-free probes 35/35, 15/15,
+49/49) with recording surfaces wired; database qualification remains blocked.**
 
 - [x] A1-A3: controlled `operational_state` vocabulary, append-only
   organization-owned interventions, organization-admitted read, transactional
@@ -14,10 +14,12 @@
   recorded rejected quantity, with exact QC links only and no derived metrics.
 - [x] C3: shift handover reuses the existing `handoff_tracking` ledger through a
   `shift_handover` stage (SLA and default owner included).
+- [x] Recording surfaces: Machines detail (state, open/close intervention under
+  `manufacturing.machine.manage`) and ProductionEntries edit (disposition
+  summary/history and recording under `manufacturing.disposition.record`).
 - [ ] Run the forward migrations and qualify against a disposable database
   (requires owner-controlled `OH_IPM_*` attestation).
-- [ ] Authenticated/browser acceptance and UI for recording interventions or
-  dispositions.
+- [ ] Authenticated/browser acceptance.
 
 Evidence:
 `docs/architecture/leader-authority-owner-decision-packages-2026-12-12.md`,

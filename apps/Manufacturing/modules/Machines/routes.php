@@ -68,6 +68,34 @@ $router->post('/machines/delete', function() {
     exit;
 });
 
+$router->post('/machines/operational-state/open', function() {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    if (!\App\Core\AclPolicy::can('manufacturing.machine.manage', Auth::user())) {
+        http_response_code(403);
+        echo t('common.access_denied');
+        return null;
+    }
+    MachinesController::openIntervention($_POST);
+    header('Location: /machines/detail?id=' . (int)($_POST['machine_id'] ?? 0));
+    exit;
+});
+
+$router->post('/machines/operational-state/close', function() {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    if (!\App\Core\AclPolicy::can('manufacturing.machine.manage', Auth::user())) {
+        http_response_code(403);
+        echo t('common.access_denied');
+        return null;
+    }
+    MachinesController::closeIntervention($_POST);
+    header('Location: /machines/detail?id=' . (int)($_POST['machine_id'] ?? 0));
+    exit;
+});
+
 $router->get('/machines/report', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();

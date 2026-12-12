@@ -84,5 +84,36 @@ $check(str_contains($service, 'begin(') && str_contains($service, 'commit(') && 
 $check(!preg_match('/\b(?:schedule|reserve|allocate|release)\w*\s*\(/i', $service), 'no scheduling, reservation, allocation, or release authority');
 $check(str_contains($service, "'availability_state' => 'unavailable'"), 'availability is explicitly unavailable');
 
+// --- Recording surface contract ---
+$routes = (string)file_get_contents($root . '/apps/Manufacturing/modules/Machines/routes.php');
+$controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/Machines/Controllers/MachinesController.php');
+$detailView = (string)file_get_contents($root . '/apps/Manufacturing/modules/Machines/Views/detail.php');
+$manifest = (string)file_get_contents($root . '/apps/Manufacturing/manifest.json');
+
+$check(str_contains($routes, '/machines/operational-state/open')
+    && str_contains($routes, '/machines/operational-state/close'),
+    'recording routes exist for open and close');
+$check(str_contains($routes, "AclPolicy::can('manufacturing.machine.manage'"),
+    'recording routes require the explicit machine permission');
+$check(str_contains($manifest, '"manufacturing.machine.manage"'), 'the permission is owner-declared in the app manifest');
+$check(substr_count($routes, 'requireCsrf') >= 3, 'recording routes keep CSRF enforcement');
+$check(str_contains($controller, 'openIntervention(') && str_contains($controller, 'closeIntervention(')
+    && str_contains($controller, 'organizationContextForMachine('),
+    'controller resolves organization context before recording');
+$check(str_contains($controller, 'ProductOrganizationScope::resolve'), 'controller uses the existing membership scope');
+$check(str_contains($detailView, '/machines/operational-state/open')
+    && str_contains($detailView, '/machines/operational-state/close')
+    && str_contains($detailView, "t('module.machines.intervention.title')"),
+    'detail view renders the intervention surface');
+$check(str_contains($service, 'WHERE machine_id=? AND organization_id=?'),
+    'intervention history is organization-scoped');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $labels = require $root . '/apps/Manufacturing/Resources/lang/' . $locale . '.php';
+    $check(isset($labels['module.machines.intervention.title'])
+        && isset($labels['module.machines.intervention.reason.breakdown'])
+        && trim((string)($labels['module.machines.intervention.availability_note'] ?? '')) !== '',
+        $locale . ' intervention labels are owner-scoped and populated');
+}
+
 echo sprintf("Machine operational state: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

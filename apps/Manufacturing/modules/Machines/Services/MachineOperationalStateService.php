@@ -242,6 +242,34 @@ SQL;
     }
 
     /**
+     * Bounded intervention history for one admitted machine.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function listInterventions(int $machineId, ?OrganizationMembershipContext $context, int $limit = 20): array
+    {
+        if ($machineId <= 0 || !self::usableContext($context)) {
+            return [];
+        }
+        $limit = max(1, min(50, $limit));
+
+        try {
+            return DB::fetchAll(
+                'SELECT id, machine_id, organization_id, reason_code, intervention_state,
+                        prior_operational_state, note, opened_at, opened_by_user_id,
+                        closed_at, closed_by_user_id
+                 FROM machine_interventions
+                 WHERE machine_id=? AND organization_id=?
+                 ORDER BY id DESC
+                 LIMIT ' . $limit,
+                [$machineId, $context->organizationId()]
+            );
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
      * Pure description of one machine state. It never claims availability.
      *
      * @param array<string,mixed> $machine

@@ -89,5 +89,26 @@ $check(str_contains($handoff, 'Shift Handover'), 'shift handover has an SLA entr
 $tracking = (string)file_get_contents($root . '/plugins/Base/migrations/003_handoff_tracking.sql');
 $check(str_contains($tracking, 'stage VARCHAR(50)'), 'the existing handoff ledger accepts the stage without a new table');
 
+// --- Recording surface contract ---
+$routes = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/routes.php');
+$controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php');
+$view = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/Views/edit.php');
+$manifest = (string)file_get_contents($root . '/apps/Manufacturing/manifest.json');
+
+$check(str_contains($routes, '/production-entries/disposition'), 'a disposition recording route exists');
+$check(str_contains($routes, "AclPolicy::can('manufacturing.disposition.record'"), 'the route requires the explicit disposition permission');
+$check(str_contains($manifest, '"manufacturing.disposition.record"'), 'the permission is owner-declared in the app manifest');
+$check(str_contains($controller, 'recordDisposition(') && str_contains($controller, 'canRecordDisposition('), 'the controller records only under the permission');
+$check(str_contains($controller, 'resolveMonitoringContext'), 'the controller reuses persisted organization admission');
+$check(str_contains($view, '/production-entries/disposition') && str_contains($view, "t('production_entries.disposition.title')"), 'the edit view renders the disposition surface');
+$check(!preg_match('/(?:yield|defect_rate|quality_score)/i', $view), 'the view derives no quality metrics');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $labels = require $root . '/apps/Manufacturing/modules/ProductionEntries/Resources/lang/' . $locale . '.php';
+    $check(isset($labels['production_entries.disposition.title'])
+        && isset($labels['production_entries.disposition.kind.rework'])
+        && trim((string)($labels['production_entries.disposition.description'] ?? '')) !== '',
+        $locale . ' disposition labels are owner-scoped and populated');
+}
+
 echo sprintf("Disposition and handover: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

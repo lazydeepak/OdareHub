@@ -47,6 +47,100 @@ $partMappings = is_array($partMappings ?? null) ? $partMappings : [];
 <div class="card">
   <div class="module-header">
     <div class="module-header-info">
+      <h3 class="u-style-1169661891"><?= e(t('module.machines.intervention.title')) ?></h3>
+      <div class="muted"><?= e(t('module.machines.intervention.availability_note')) ?></div>
+    </div>
+  </div>
+  <?php
+  $machineStateData = is_array($machineState ?? null) ? $machineState : [];
+  $machineEvidence = is_array($machineStateData['machine'] ?? null) ? $machineStateData['machine'] : [];
+  $openIntervention = is_array($machineStateData['open_intervention'] ?? null) ? $machineStateData['open_intervention'] : null;
+  $interventionRows = is_array($interventions ?? null) ? $interventions : [];
+  $canManageState = (bool)($canManageMachineState ?? false);
+  $stateAdmitted = (bool)($organizationAdmitted ?? false);
+  $stateLabel = static function (mixed $value, string $prefix): string {
+      $raw = strtolower(trim((string)$value));
+      $key = $prefix . $raw;
+      $label = t($key);
+      return $label === $key ? $raw : $label;
+  };
+  ?>
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        <tr><th><?= e(t('module.machines.intervention.state')) ?></th><td><?= e($stateLabel($machineEvidence['operational_state'] ?? 'unknown', 'module.machines.intervention.state.')) ?></td></tr>
+        <tr>
+          <th><?= e(t('module.machines.intervention.current')) ?></th>
+          <td>
+            <?php if ($openIntervention === null): ?>
+              <?= e(t('module.machines.intervention.none')) ?>
+            <?php else: ?>
+              <?= e($stateLabel($openIntervention['reason_code'] ?? '', 'module.machines.intervention.reason.')) ?>
+              · <?= e((string)($openIntervention['opened_at'] ?? '')) ?>
+              <?php if ($canManageState && $stateAdmitted): ?>
+              <form method="post" action="/machines/operational-state/close" class="row">
+                <input type="hidden" name="csrf" value="<?= e((string)($csrf ?? '')) ?>">
+                <input type="hidden" name="machine_id" value="<?= (int)($row['id'] ?? 0) ?>">
+                <input type="hidden" name="intervention_id" value="<?= (int)($openIntervention['id'] ?? 0) ?>">
+                <button class="btn" type="submit"><?= e(t('module.machines.intervention.close')) ?></button>
+              </form>
+              <?php endif; ?>
+            <?php endif; ?>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <?php if (!$stateAdmitted): ?>
+    <p class="muted"><?= e(t('module.machines.intervention.unavailable')) ?></p>
+  <?php elseif ($canManageState && $openIntervention === null): ?>
+    <form method="post" action="/machines/operational-state/open" class="row">
+      <input type="hidden" name="csrf" value="<?= e((string)($csrf ?? '')) ?>">
+      <input type="hidden" name="machine_id" value="<?= (int)($row['id'] ?? 0) ?>">
+      <label class="muted"><?= e(t('module.machines.intervention.reason')) ?>
+        <select class="input" name="reason_code">
+          <?php foreach (\Plugins\Machines\Services\MachineOperationalStateService::REASONS as $reasonCode): ?>
+            <option value="<?= e($reasonCode) ?>"><?= e($stateLabel($reasonCode, 'module.machines.intervention.reason.')) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <label class="muted"><?= e(t('module.machines.intervention.note')) ?>
+        <input class="input" name="note" maxlength="255">
+      </label>
+      <button class="btn ok" type="submit"><?= e(t('module.machines.intervention.open')) ?></button>
+    </form>
+  <?php endif; ?>
+
+  <?php if ($interventionRows !== []): ?>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th><?= e(t('module.machines.intervention.reason')) ?></th>
+          <th><?= e(t('common.status')) ?></th>
+          <th><?= e(t('module.machines.intervention.opened_at')) ?></th>
+          <th><?= e(t('module.machines.intervention.closed_at')) ?></th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach ($interventionRows as $intervention): ?>
+          <tr>
+            <td><?= e($stateLabel($intervention['reason_code'] ?? '', 'module.machines.intervention.reason.')) ?></td>
+            <td><?= e($stateLabel($intervention['intervention_state'] ?? '', 'module.machines.intervention.status.')) ?></td>
+            <td><?= e((string)($intervention['opened_at'] ?? '')) ?></td>
+            <td><?= e((string)($intervention['closed_at'] ?? '-')) ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
+</div>
+
+<div class="card">
+  <div class="module-header">
+    <div class="module-header-info">
       <h3 class="u-style-1169661891">Mapped Parts</h3>
       <div class="muted">Approved part-machine mappings linked to this machine.</div>
     </div>

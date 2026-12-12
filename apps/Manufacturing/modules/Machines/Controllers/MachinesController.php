@@ -3,11 +3,17 @@ declare(strict_types=1);
 
 namespace Plugins\Machines\Controllers;
 
+use App\Core\AclPolicy;
+use App\Core\Auth;
 use App\Core\DB;
 use App\Core\View;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
+use Plugins\Machines\Services\MachineOperationalStateService;
+use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/../Services/MachineLeaderDashboardService.php';
+require_once __DIR__ . '/../Services/MachineOperationalStateService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class MachinesController
 {
@@ -72,13 +78,114 @@ final class MachinesController
             $partMappings = [];
         }
 
+        $organizationContext = null;
+        $organizationId = (int)($row['organization_id'] ?? 0);
+        if ($organizationId > 0) {
+            $scope = ProductOrganizationScope::resolve($organizationId);
+            $candidate = $scope['context'] ?? null;
+            if (($scope['allowed'] ?? false) === true
+                && $candidate instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                && $candidate->organizationId() === $organizationId) {
+                $organizationContext = $candidate;
+            }
+        }
+
+        $machineState = $organizationContext === null
+            ? ['state' => 'unavailable', 'reason' => 'organization_context_unavailable', 'machine' => null, 'open_intervention' => null]
+            : MachineOperationalStateService::readForOrganization((int)$row['id'], $organizationContext);
+        $interventions = $organizationContext === null
+            ? []
+            : MachineOperationalStateService::listInterventions((int)$row['id'], $organizationContext);
+
         $view->render('Machines::detail.php', [
             'pageTitle' => 'Machine Detail',
             'row' => $row,
             'partMappings' => $partMappings,
+            'machineState' => $machineState,
+            'interventions' => $interventions,
+            'canManageMachineState' => self::canManageMachineState(),
+            'organizationAdmitted' => $organizationContext !== null,
+            'csrf' => Auth::csrfToken(),
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
         ]);
+    }
+
+    public static function openIntervention(array $input): void
+    {
+        $machineId = (int)($input['machine_id'] ?? 0);
+        $context = self::organizationContextForMachine($machineId);
+        $actorUserId = (int)(Auth::user()['id'] ?? 0);
+        if ($context === null || $actorUserId <= 0) {
+            self::flash('err', (string)t('module.machines.intervention.unavailable'));
+            return;
+        }
+
+        $result = MachineOperationalStateService::openIntervention(
+            $machineId,
+            (string)($input['reason_code'] ?? ''),
+            (string)($input['note'] ?? ''),
+            $actorUserId,
+            $context
+        );
+        $recorded = ($result['state'] ?? '') === 'recorded';
+        self::flash($recorded ? 'ok' : 'err', (string)t($recorded
+            ? 'module.machines.intervention.opened'
+            : 'module.machines.intervention.failed'));
+    }
+
+    public static function closeIntervention(array $input): void
+    {
+        $machineId = (int)($input['machine_id'] ?? 0);
+        $context = self::organizationContextForMachine($machineId);
+        $actorUserId = (int)(Auth::user()['id'] ?? 0);
+        if ($context === null || $actorUserId <= 0) {
+            self::flash('err', (string)t('module.machines.intervention.unavailable'));
+            return;
+        }
+
+        $result = MachineOperationalStateService::closeIntervention(
+            (int)($input['intervention_id'] ?? 0),
+            $actorUserId,
+            $context
+        );
+        $recorded = ($result['state'] ?? '') === 'recorded';
+        self::flash($recorded ? 'ok' : 'err', (string)t($recorded
+            ? 'module.machines.intervention.closed'
+            : 'module.machines.intervention.failed'));
+    }
+
+    private static function organizationContextForMachine(int $machineId): ?\Apps\Platform\Services\OrganizationMembershipContext
+    {
+        if ($machineId <= 0) {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne('SELECT organization_id FROM machines WHERE id=? LIMIT 1', [$machineId]);
+        } catch (\Throwable) {
+            return null;
+        }
+        $organizationId = (int)($row['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            return null;
+        }
+        $scope = ProductOrganizationScope::resolve($organizationId);
+        $context = $scope['context'] ?? null;
+
+        return (($scope['allowed'] ?? false) === true
+            && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            && $context->organizationId() === $organizationId)
+            ? $context
+            : null;
+    }
+
+    private static function canManageMachineState(): bool
+    {
+        $user = Auth::user();
+
+        return is_array($user)
+            && (int)($user['id'] ?? 0) > 0
+            && AclPolicy::can('manufacturing.machine.manage', $user);
     }
 
     public static function create(array $input): void

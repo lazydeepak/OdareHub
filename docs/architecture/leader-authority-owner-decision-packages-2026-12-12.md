@@ -226,6 +226,13 @@ All 12 decisions were approved as recommended and implemented at source level:
 
 Implemented behavior:
 
+- Recording surfaces are wired: the Machines detail page shows the admitted
+  operational state and intervention history and records open/close under
+  `manufacturing.machine.manage`; the ProductionEntries edit page shows the
+  disposition summary/history and records under
+  `manufacturing.disposition.record`. Both permissions are owner-declared in
+  `apps/Manufacturing/manifest.json`, so `platform_admin` receives them through
+  the existing registry and other roles need an explicit ACL grant.
 - `operational_state` is recorded evidence with a fixed vocabulary; it is
   never derived from `status`, `is_active`, plan rows, or queue counts.
 - Interventions are append-only and organization-owned; opening locks the

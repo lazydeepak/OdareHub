@@ -44,6 +44,8 @@
   "permissions": [
     "manufacturing.view",
     "manufacturing.manage",
+    "manufacturing.machine.manage",
+    "manufacturing.disposition.record",
     "materials.admin",
     "materials.master.manage",
     "materials.planning.manage",

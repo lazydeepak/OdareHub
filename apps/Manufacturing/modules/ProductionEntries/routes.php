@@ -46,6 +46,18 @@ $router->post('/production-entries/edit', function() {
     exit;
 });
 
+$router->post('/production-entries/disposition', function() {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    if (!\App\Core\AclPolicy::can('manufacturing.disposition.record', Auth::user())) {
+        http_response_code(403);
+        echo t('common.access_denied');
+        return null;
+    }
+    ProductionEntriesController::recordDisposition($_POST);
+});
+
 $router->post('/production-entries/delete', function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();

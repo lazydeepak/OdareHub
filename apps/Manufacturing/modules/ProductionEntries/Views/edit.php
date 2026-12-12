@@ -75,6 +75,62 @@ $qualityQuantity = static function (mixed $value): string {
     }) ?></div>
   <?php endif; ?>
 </div>
+<?php
+$dispositionRows = is_array($dispositions ?? null) ? $dispositions : [];
+$dispositionSummary = is_array($disposition_summary ?? null) ? $disposition_summary : [];
+$dispositionAvailable = (string)($disposition_state ?? '') === 'available';
+$canRecordDisposition = (bool)($can_record_disposition ?? false);
+$dispositionLabel = static function (string $value): string {
+  $key = 'production_entries.disposition.kind.' . strtolower(trim($value));
+  $label = t($key);
+  return $label === $key ? $value : $label;
+};
+?>
+<div class="card pe-dispositions">
+  <h3><?= e(t('production_entries.disposition.title')) ?></h3>
+  <div class="muted"><?= e(t('production_entries.disposition.description')) ?></div>
+  <div class="control-row">
+    <div class="ui-block"><strong><?= e(t('production_entries.disposition.rejected')) ?></strong> <?= e((string)($dispositionSummary['rejected_quantity'] ?? '0.0000')) ?></div>
+    <div class="ui-block"><strong><?= e(t('production_entries.disposition.disposed')) ?></strong> <?= e((string)($dispositionSummary['disposed_quantity'] ?? '0.0000')) ?></div>
+    <div class="ui-block"><strong><?= e(t('production_entries.disposition.remaining')) ?></strong> <?= e((string)($dispositionSummary['remaining_quantity'] ?? '0.0000')) ?></div>
+  </div>
+  <?php if ($dispositionRows !== []): ?>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th><?= e(t('production_entries.disposition.quantity')) ?></th>
+        <th><?= e(t('production_entries.disposition.kind')) ?></th>
+        <th><?= e(t('production_entries.disposition.reason')) ?></th>
+        <th><?= e(t('production_entries.disposition.qc_link')) ?></th>
+        <th><?= e(t('production_entries.disposition.decided_at')) ?></th>
+      </tr></thead>
+      <tbody><?php foreach ($dispositionRows as $disposition): ?>
+        <tr>
+          <td><?= e((string)($disposition['quantity'] ?? '')) ?></td>
+          <td><?= e($dispositionLabel((string)($disposition['disposition'] ?? ''))) ?></td>
+          <td><?= e((string)($disposition['reason_code'] ?? '')) ?></td>
+          <td><?= (int)($disposition['qc_entry_id'] ?? 0) > 0 ? '#' . (int)$disposition['qc_entry_id'] : '-' ?></td>
+          <td><?= e((string)($disposition['decided_at'] ?? '')) ?></td>
+        </tr>
+      <?php endforeach; ?></tbody>
+    </table></div>
+  <?php else: ?>
+    <div class="muted"><?= e(t('production_entries.disposition.none')) ?></div>
+  <?php endif; ?>
+  <?php if (!$dispositionAvailable): ?>
+    <div class="muted"><?= e(t('production_entries.disposition.unavailable')) ?></div>
+  <?php elseif ($canRecordDisposition): ?>
+    <form method="post" action="/production-entries/disposition" class="row">
+      <input type="hidden" name="csrf" value="<?= e((string)($csrf ?? '')) ?>">
+      <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+      <div><label class="muted"><?= e(t('production_entries.disposition.quantity')) ?></label><input class="input" type="number" name="quantity" min="0.0001" step="0.0001" required></div>
+      <div><label class="muted"><?= e(t('production_entries.disposition.kind')) ?></label><select class="input" name="disposition"><?php foreach (['rework', 'reject', 'scrap'] as $kind): ?><option value="<?= e($kind) ?>"><?= e($dispositionLabel($kind)) ?></option><?php endforeach; ?></select></div>
+      <div><label class="muted"><?= e(t('production_entries.disposition.reason')) ?></label><input class="input" name="reason_code" maxlength="40" required></div>
+      <div><label class="muted"><?= e(t('production_entries.disposition.qc_link')) ?></label><select class="input" name="qc_entry_id"><option value="">-</option><?php foreach ((array)($qualityEvidence['rows'] ?? []) as $qualityRow): ?><option value="<?= (int)($qualityRow['qc_entry_id'] ?? 0) ?>">#<?= (int)($qualityRow['qc_entry_id'] ?? 0) ?></option><?php endforeach; ?></select></div>
+      <div><label class="muted"><?= e(t('production_entries.disposition.note')) ?></label><input class="input" name="note" maxlength="255"></div>
+      <button class="btn ok" type="submit"><?= e(t('production_entries.disposition.record')) ?></button>
+    </form>
+  <?php endif; ?>
+</div>
 <div class="card"><form method="post" action="/production-entries/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
 <div class="u-style-eb62184e30"><label class="muted u-style-98847c28df">Production Date *</label><input class="input" type="date" name="production_date" required value="<?= e((string)$row['production_date']) ?>"></div>
 <div class="u-style-aae0403196"><label class="muted u-style-98847c28df">Shift</label><input class="input" name="shift" value="<?= e((string)$row['shift']) ?>"></div>
