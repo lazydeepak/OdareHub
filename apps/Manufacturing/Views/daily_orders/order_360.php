@@ -251,10 +251,14 @@ $renderList((string)t('module.daily_orders.linked_qc_plans'), (string)t('module.
 <?php
 });
 
-$renderList((string)t('module.daily_orders.linked_qc_entries'), (string)t('module.daily_orders.no_qc_entries'), $qcEntries, static function(array $rows): void {
+$qcGroups = \Apps\Manufacturing\Services\Order360Service::groupQcOrderRelations($qcEntries, (int)($order['id'] ?? 0));
+$qcRelationLabel = static function (string $relation): string {
+    return (string)t('module.daily_orders.qc_relation.' . $relation);
+};
+$renderQcTable = static function (array $rows, string $relation) use ($qcRelationLabel): void {
 ?>
 <table class="o360-table">
-  <thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.type')) ?></th><th><?= e(t('common.qty')) ?></th><th><?= e(t('common.status')) ?></th><th><?= e(t('module.production_plans.approval')) ?></th><th><?= e(t('module.production_plans.lock')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead>
+  <thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.type')) ?></th><th><?= e(t('common.qty')) ?></th><th><?= e(t('common.status')) ?></th><th><?= e(t('module.production_plans.approval')) ?></th><th><?= e(t('module.production_plans.lock')) ?></th><th><?= e(t('module.daily_orders.qc_relationship')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead>
   <tbody>
   <?php foreach ($rows as $r): ?>
     <tr>
@@ -264,12 +268,28 @@ $renderList((string)t('module.daily_orders.linked_qc_entries'), (string)t('modul
       <td><?= e((string)($r['status'] ?? '')) ?></td>
       <td><?= e((string)($r['approval_status'] ?? '')) ?></td>
       <td><?= trim((string)($r['locked_at'] ?? '')) !== '' ? e(t('module.production_plans.locked')) : e(t('module.production_plans.open')) ?></td>
+      <td><?= e($qcRelationLabel($relation)) ?></td>
       <td><a class="btn" href="/qc-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
 </table>
 <?php
+};
+?>
+<p class="o360-muted"><?= e(t('module.daily_orders.qc_reference_caveat')) ?></p>
+<?php
+$renderList((string)t('module.daily_orders.qc_group.this_order'), (string)t('module.daily_orders.qc_group.this_order_empty'), $qcGroups['this_order'], static function (array $rows) use ($renderQcTable): void {
+    $renderQcTable($rows, 'this_order');
+});
+$renderList((string)t('module.daily_orders.qc_group.contextual'), (string)t('module.daily_orders.qc_group.contextual_empty'), $qcGroups['contextual'], static function (array $rows) use ($renderQcTable): void {
+    $renderQcTable($rows, 'absent');
+});
+$renderList((string)t('module.daily_orders.qc_group.other_order'), (string)t('module.daily_orders.qc_group.other_order_empty'), $qcGroups['other_order'], static function (array $rows) use ($renderQcTable): void {
+    $renderQcTable($rows, 'other_order');
+});
+$renderList((string)t('module.daily_orders.qc_group.invalid'), (string)t('module.daily_orders.qc_group.invalid_empty'), $qcGroups['invalid'], static function (array $rows) use ($renderQcTable): void {
+    $renderQcTable($rows, 'invalid');
 });
 
 $renderList((string)t('module.daily_orders.linked_dispatch'), (string)t('module.daily_orders.no_dispatch'), $dispatchEntries, static function(array $rows): void {

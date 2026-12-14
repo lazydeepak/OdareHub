@@ -18,6 +18,63 @@ final class Order360Service
         'order_risk' => ['warn' => 12, 'breach' => 24, 'label' => 'Order Risk'],
     ];
 
+    public const QC_REFERENCE_THIS_ORDER = 'this_order';
+    public const QC_REFERENCE_OTHER_ORDER = 'other_order';
+    public const QC_REFERENCE_ABSENT = 'absent';
+    public const QC_REFERENCE_INVALID = 'invalid';
+
+    /**
+     * Classify a recorded QC order reference against the selected order.
+     *
+     * `daily_order_id` is a recorded reference, not verified production
+     * execution linkage. Malformed values are never coerced into an order id.
+     */
+    public static function classifyQcOrderReference(mixed $value, int $selectedOrderId): string
+    {
+        if ($selectedOrderId <= 0) {
+            return self::QC_REFERENCE_INVALID;
+        }
+        if ($value === null || $value === '' || $value === 0 || $value === '0') {
+            return self::QC_REFERENCE_ABSENT;
+        }
+        if (is_int($value)) {
+            $id = $value;
+        } elseif (is_string($value) && preg_match('/^[0-9]+$/', $value) === 1) {
+            $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($id === false) {
+                return self::QC_REFERENCE_INVALID;
+            }
+        } else {
+            return self::QC_REFERENCE_INVALID;
+        }
+        if ($id <= 0) {
+            return self::QC_REFERENCE_INVALID;
+        }
+
+        return $id === $selectedOrderId ? self::QC_REFERENCE_THIS_ORDER : self::QC_REFERENCE_OTHER_ORDER;
+    }
+
+    /**
+     * Mutually exclusive relationship groups for the existing QC rows.
+     *
+     * @param array<int,mixed> $rows
+     * @return array{this_order:array<int,array<string,mixed>>,contextual:array<int,array<string,mixed>>,other_order:array<int,array<string,mixed>>,invalid:array<int,array<string,mixed>>}
+     */
+    public static function groupQcOrderRelations(array $rows, int $selectedOrderId): array
+    {
+        $groups = ['this_order' => [], 'contextual' => [], 'other_order' => [], 'invalid' => []];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $relation = self::classifyQcOrderReference($row['daily_order_id'] ?? null, $selectedOrderId);
+            $group = $relation === self::QC_REFERENCE_ABSENT ? 'contextual' : $relation;
+            $groups[$group][] = $row;
+        }
+
+        return $groups;
+    }
+
     /**
      * @return array<string,mixed>|null
      */
