@@ -1,5 +1,20 @@
 # Shell — Work
 
+## 2026-12-15 — OH-SHELL-OPERATOR-TASK-01 read-all surface consistency
+
+**Status: IMPLEMENTED (database-free 23/23).**
+
+- [x] Messages read-all now marks only admin message/guide events.
+- [x] Notifications read-all excludes those events, so clearing messages no
+  longer clears unread operational alerts.
+- [x] Individual read/dismiss and task advance identity, ownership, read-only,
+  and transition handling remain unchanged.
+
+Evidence: `apps/Shell/Tests/probe_operator_notification_read_all_scope.php`
+(**23/23**); worker dashboard **42/42**, role home **26/26**, responsive
+navigation **51/51**, action tray **18/18**; operator confinement and
+architecture gates PASS.
+
 ## 2026-12-15 — OH-SHELL-PARTS-NAV-01 parts search-context continuity
 
 **Status: IMPLEMENTED (database-free 38/38) — no route, permission, service,

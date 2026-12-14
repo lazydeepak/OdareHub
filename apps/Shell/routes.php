@@ -1255,7 +1255,7 @@ $router->post('/u/notifications/read-all', function () use ($resolveOperatorPost
     $operatorRoute = $resolveOperatorPostRoute('notifications', true);
     $normalized = $operatorRoute['username'];
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
-    NotificationService::markAllRead($operatorRoute['user']);
+    NotificationService::markAllRead($operatorRoute['user'], NotificationService::messageEventTypes(), true);
     $redirectTo = $normalizeOperatorRedirect($normalized, 'notifications', (string)($_POST['redirect_to'] ?? ''));
     header('Location: ' . $redirectTo, true, 302);
     exit;
@@ -1299,7 +1299,7 @@ $router->post('/u/messages/read-all', function () use ($resolveOperatorPostRoute
     $normalized = $operatorRoute['username'];
 
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
-    NotificationService::markAllRead($operatorRoute['user']);
+    NotificationService::markAllRead($operatorRoute['user'], NotificationService::messageEventTypes());
 
     $redirectTo = $normalizeOperatorRedirect($normalized, 'messages', (string)($_POST['redirect_to'] ?? ''));
     header('Location: ' . $redirectTo, true, 302);

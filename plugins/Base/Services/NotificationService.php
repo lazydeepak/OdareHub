@@ -34,6 +34,16 @@ final class NotificationService
     public const EVENT_ADMIN_MESSAGE = 'admin_message';
     public const EVENT_ADMIN_GUIDE = 'admin_guide';
 
+    /**
+     * Event types presented by the operator Messages surface.
+     *
+     * @return array<int,string>
+     */
+    public static function messageEventTypes(): array
+    {
+        return [self::EVENT_ADMIN_MESSAGE, self::EVENT_ADMIN_GUIDE];
+    }
+
     private const STAGE_PROD_TO_QC = 'production_to_qc';
     private const STAGE_QC_TO_DISPATCH = 'qc_to_dispatch';
     private const STAGE_DISPATCH_TO_COMPLETION = 'dispatch_to_completion';
@@ -785,43 +795,74 @@ final class NotificationService
     /**
      * @param array<string,mixed>|null $user
      */
-    public static function markAllRead(?array $user): void
+    public static function markAllRead(?array $user, ?array $eventTypes = null, bool $excludeEventTypes = false): void
     {
         self::ensureTable();
 
+        $query = self::buildMarkAllReadQuery($user, $eventTypes, $excludeEventTypes);
+        if ($query === null) {
+            return;
+        }
+
+        DB::query($query['sql'], $query['params']);
+    }
+
+    /**
+     * Build the bounded read-all statement for an already-resolved recipient.
+     *
+     * A null event filter keeps the legacy all-notifications behavior. An
+     * explicit empty or malformed filter is invalid and performs no mutation.
+     *
+     * @param array<string,mixed>|null $user
+     * @param array<int,mixed>|null $eventTypes
+     * @return array{sql:string,params:array<int,mixed>}|null
+     */
+    public static function buildMarkAllReadQuery(?array $user, ?array $eventTypes = null, bool $excludeEventTypes = false): ?array
+    {
         $role = self::canonicalRole((string)($user['role'] ?? ''));
         $userId = (int)($user['id'] ?? 0);
         if ($role === '' && $userId <= 0) {
-            return;
+            return null;
+        }
+
+        $eventClause = '';
+        $eventParams = [];
+        if ($eventTypes !== null) {
+            $types = [];
+            foreach ($eventTypes as $type) {
+                if (!is_string($type) || trim($type) === '') {
+                    return null;
+                }
+                $types[] = trim($type);
+            }
+            if ($types === []) {
+                return null;
+            }
+            $placeholders = implode(',', array_fill(0, count($types), '?'));
+            // NULL and legacy event types remain operational notifications.
+            $eventClause = $excludeEventTypes
+                ? " AND (event_type IS NULL OR event_type NOT IN ({$placeholders}))"
+                : " AND event_type IN ({$placeholders})";
+            $eventParams = $types;
         }
 
         if ($role !== '' && $userId > 0) {
-            DB::query(
-                "UPDATE workflow_notifications
-                 SET status = ?, read_at = NOW(), updated_at = NOW()
-                 WHERE status = ?
-                   AND (recipient_role = ? OR recipient_user_id = ? OR user_id = ?)",
-                [self::STATUS_READ, self::STATUS_NEW, $role, $userId, $userId]
-            );
-            return;
+            $recipientClause = ' AND (recipient_role = ? OR recipient_user_id = ? OR user_id = ?)';
+            $recipientParams = [$role, $userId, $userId];
+        } elseif ($role !== '') {
+            $recipientClause = ' AND recipient_role = ?';
+            $recipientParams = [$role];
+        } else {
+            $recipientClause = ' AND (recipient_user_id = ? OR user_id = ?)';
+            $recipientParams = [$userId, $userId];
         }
 
-        if ($role !== '') {
-            DB::query(
-                "UPDATE workflow_notifications
-                 SET status = ?, read_at = NOW(), updated_at = NOW()
-                 WHERE status = ? AND recipient_role = ?",
-                [self::STATUS_READ, self::STATUS_NEW, $role]
-            );
-            return;
-        }
-
-        DB::query(
-            "UPDATE workflow_notifications
-             SET status = ?, read_at = NOW(), updated_at = NOW()
-             WHERE status = ? AND (recipient_user_id = ? OR user_id = ?)",
-            [self::STATUS_READ, self::STATUS_NEW, $userId, $userId]
-        );
+        return [
+            'sql' => "UPDATE workflow_notifications
+                      SET status = ?, read_at = NOW(), updated_at = NOW()
+                      WHERE status = ?{$recipientClause}{$eventClause}",
+            'params' => array_merge([self::STATUS_READ, self::STATUS_NEW], $recipientParams, $eventParams),
+        ];
     }
 
     public static function sendAdminCommunication(
