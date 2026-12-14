@@ -22,6 +22,8 @@ $targets = is_array($targets ?? null) ? $targets : [];
 
 <?php if (!is_array($report)): ?>
 <div class="card notice-err"><?= e($tt('production_entries.report_unavailable_message')) ?></div>
+<?php elseif (!empty($monitoring_organization_invalid)): ?>
+<div class="card notice-err"><?= e($tt('manufacturing.organization_selection_invalid')) ?></div>
 <?php elseif ($monitoring === null): ?>
 <div class="card notice-err"><?= e($tt('production_entries.monitoring_organization_required')) ?></div>
 <?php else: ?>

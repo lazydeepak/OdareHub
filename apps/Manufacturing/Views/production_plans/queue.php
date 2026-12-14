@@ -41,6 +41,8 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
 }
 ?>
 
+<?php if (!empty($organization_invalid)): ?><div class="card notice-err"><?= e(t('manufacturing.organization_selection_invalid')) ?></div><?php endif; ?>
+
 <!-- Header -->
 <div class="card u-style-d4645e97d7">
   <div class="ui-block">

@@ -36,4 +36,6 @@ return [
     'module.machines.intervention.reason.other' => 'Other',
     'module.machines.intervention.status.open' => 'Open',
     'module.machines.intervention.status.closed' => 'Closed',
+
+    'manufacturing.organization_selection_invalid' => 'The organization selection is invalid. No records are shown.',
 ];

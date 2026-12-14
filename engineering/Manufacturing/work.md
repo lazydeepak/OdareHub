@@ -1,5 +1,26 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-ORG-INPUT-01 organization identifier input integrity
+
+**Status: IMPLEMENTED (database-free 105/105).**
+
+- [x] Added a Manufacturing-owned three-state parser (`absent | selected |
+  invalid`) with an explicit legacy-branch predicate; invalid input can never
+  become absent.
+- [x] Applied it to ProductionEntries index, monitoring report, CSV export,
+  addForm context precedence, and the canonical Production Queue.
+- [x] Index and queue fail closed for invalid input instead of querying legacy
+  rows; report and export present the invalid state without resolving
+  membership; the queue suppresses demand/stage projections for invalid input.
+- [x] Preserved absent/empty/zero sentinel behavior, valid membership admission,
+  existing authorization, and localized presentation.
+- [ ] Database-backed filtering and authenticated acceptance remain unverified.
+
+Evidence: `apps/Manufacturing/Tests/probe_organization_selection_input.php`
+(**105/105**); IPM-038 **38/38**, IPM-043 **50/50**, IPM-044A **59/59**, Product
+organization ownership **26/26**, parts search filter **18/18**; architecture
+gates PASS.
+
 ## 2026-12-15 — OH-MFG-READINESS-REGRESSION-01 engineering identity regression protection
 
 **Status: IMPLEMENTED (test-only) — IPM-043 probe 27 → 50 assertions.**

@@ -19,6 +19,7 @@ use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\ProductionEntries\Services\ProductionDispositionService;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\QCEntries\Services\QcTraceabilityService;
+use Apps\Manufacturing\Services\OrganizationSelectionInput;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryPlanReferenceService.php';
@@ -26,6 +27,7 @@ require_once __DIR__ . '/../Services/ProductionEntryMonitoringService.php';
 require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
 require_once __DIR__ . '/../Services/ProductionDispositionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 
 final class ProductionEntriesController
@@ -36,8 +38,13 @@ final class ProductionEntriesController
         $machineId = (int)($_GET['machine_id'] ?? 0);
         $productId = (int)($_GET['product_id'] ?? 0);
         $status = trim((string)($_GET['status'] ?? ''));
-        $requestedOrganizationId = (int)($_GET['organization_id'] ?? 0);
-        $monitoringContext = self::resolveMonitoringContext($requestedOrganizationId);
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $requestedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput) ?? 0;
+        $monitoringContext = $requestedOrganizationId > 0
+            ? self::resolveMonitoringContext($requestedOrganizationId)
+            : null;
 
         $sql = "SELECT pe.*, m.machine_no, m.machine_name, p.parts_name, p.parts_number
                 FROM production_entries pe
@@ -48,12 +55,14 @@ final class ProductionEntriesController
         if ($monitoringContext !== null) {
             $sql .= ' AND pe.organization_id = ?';
             $params[] = $monitoringContext->organizationId();
-        } elseif ($requestedOrganizationId > 0) {
-            $sql .= ' AND 1=0';
-        } else {
+        } elseif (OrganizationSelectionInput::allowsLegacyBranch($organizationInput)) {
             // Preserve legacy list compatibility, but never expose an IPM-linked
             // entry without the selected authenticated organization context.
             $sql .= ' AND pe.production_plan_id IS NULL';
+        } else {
+            // Invalid explicit selection, or a selected organization that was
+            // not admitted: fail closed without becoming a legacy selection.
+            $sql .= ' AND 1=0';
         }
 
         if ($productionDate !== '') {
@@ -96,6 +105,7 @@ final class ProductionEntriesController
             'monitoring' => $monitoring,
             'monitoring_organization_id' => $monitoringContext?->organizationId() ?? 0,
             'monitoring_denied' => $requestedOrganizationId > 0 && $monitoringContext === null,
+            'organization_invalid' => OrganizationSelectionInput::isInvalid($organizationInput),
         ]);
     }
 
@@ -123,11 +133,17 @@ final class ProductionEntriesController
             $old['redirect'] = $redirect;
         }
 
-        $planReference = self::resolvePlanReference(
-            (int)($old['production_plan_id'] ?? $_GET['production_plan_id'] ?? 0),
-            (int)($old['organization_id'] ?? $_GET['organization_id'] ?? 0),
-            (int)($old['product_id'] ?? $_GET['product_id'] ?? 0)
-        );
+        $organizationRaw = array_key_exists('organization_id', $old)
+            ? $old['organization_id']
+            : (array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null);
+        $organizationInput = OrganizationSelectionInput::parse($organizationRaw);
+        $planReference = OrganizationSelectionInput::isInvalid($organizationInput)
+            ? ['plan' => null, 'reference' => [], 'error' => (string)t('manufacturing.organization_selection_invalid')]
+            : self::resolvePlanReference(
+                (int)($old['production_plan_id'] ?? $_GET['production_plan_id'] ?? 0),
+                OrganizationSelectionInput::selectedId($organizationInput) ?? 0,
+                (int)($old['product_id'] ?? $_GET['product_id'] ?? 0)
+            );
         if ((int)($old['production_plan_id'] ?? 0) > 0 && !is_string($old['submission_identity'] ?? null)) {
             $old['submission_identity'] = 'ipm-' . bin2hex(random_bytes(16));
         }
@@ -818,7 +834,13 @@ final class ProductionEntriesController
     public static function report(View $view): void
     {
         $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
-        $context = self::resolveMonitoringContext((int)($_GET['organization_id'] ?? 0));
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
+        $context = $selectedOrganizationId !== null
+            ? self::resolveMonitoringContext($selectedOrganizationId)
+            : null;
         $summary = $context === null ? null : ProductionEntryMonitoringService::summary($context);
         $from = trim((string)($_GET['from'] ?? date('Y-m-d', strtotime('-14 days'))));
         $to = trim((string)($_GET['to'] ?? date('Y-m-d')));
@@ -828,6 +850,7 @@ final class ProductionEntriesController
             'monitoring' => $summary,
             'targets' => $targets,
             'monitoring_organization_id' => $context?->organizationId() ?? 0,
+            'monitoring_organization_invalid' => OrganizationSelectionInput::isInvalid($organizationInput),
             'monitoring_from' => $from,
             'monitoring_to' => $to,
         ]);
@@ -835,10 +858,18 @@ final class ProductionEntriesController
 
     public static function export(): void
     {
-        $context = self::resolveMonitoringContext((int)($_GET['organization_id'] ?? 0));
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
+        $context = $selectedOrganizationId !== null
+            ? self::resolveMonitoringContext($selectedOrganizationId)
+            : null;
         if ($context === null) {
             http_response_code(403);
-            echo t('production_entries.monitoring_organization_required');
+            echo t(OrganizationSelectionInput::isInvalid($organizationInput)
+                ? 'manufacturing.organization_selection_invalid'
+                : 'production_entries.monitoring_organization_required');
             return;
         }
         $from = trim((string)($_GET['from'] ?? date('Y-m-d', strtotime('-14 days'))));

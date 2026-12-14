@@ -64,6 +64,8 @@
   </div>
   <div class="muted"><?= e(t('production_entries.monitoring_posted_only')) ?> · <?= e(t('production_entries.monitoring_legacy_excluded')) ?></div>
 </div>
+<?php elseif (!empty($organization_invalid)): ?>
+<div class="card notice-err"><?= e(t('manufacturing.organization_selection_invalid')) ?></div>
 <?php elseif (!empty($monitoring_denied)): ?>
 <div class="card notice-err"><?= e(t('production_entries.monitoring_organization_required')) ?></div>
 <?php endif; ?>

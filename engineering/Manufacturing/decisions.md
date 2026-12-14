@@ -1,5 +1,21 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Organization identifier input contract
+
+**Decision status: IMPLEMENTED.**
+
+Organization selection input is parsed into `absent | selected | invalid`
+before any resolution. Absent covers a missing parameter, an empty string, and
+the existing zero sentinel. Selected requires a canonical positive decimal
+string or positive integer that is representable. Leading zeros, trailing
+characters, decimal/scientific notation, negatives, arrays, booleans, floats,
+overflow, and whitespace-padded values are invalid and never reach
+`ProductOrganizationScope` or a legacy branch. The membership resolver remains
+the admission authority for a selected identifier.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_organization_selection_input.php` (**105/105**).
+
 ### 2026-12-15 — Parts search Unicode length contract
 
 **Decision status: IMPLEMENTED.**

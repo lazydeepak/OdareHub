@@ -36,4 +36,6 @@ return [
     'module.machines.intervention.reason.other' => 'अन्य',
     'module.machines.intervention.status.open' => 'खुला',
     'module.machines.intervention.status.closed' => 'बन्द',
+
+    'manufacturing.organization_selection_invalid' => 'संस्थाको चयन अमान्य छ। कुनै रेकर्ड देखाइएको छैन।',
 ];

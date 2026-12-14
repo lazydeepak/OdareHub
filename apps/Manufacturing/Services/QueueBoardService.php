@@ -9,6 +9,7 @@ use Apps\Manufacturing\Services\StageTransitionService;
 use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once __DIR__ . '/OrganizationSelectionInput.php';
 
 final class QueueBoardService
 {
@@ -17,7 +18,11 @@ final class QueueBoardService
         $today = date('Y-m-d');
         $date = (string)($_GET['date'] ?? $today);
         $machineId = (int)($_GET['machine_id'] ?? 0);
-        $organizationId = (int)($_GET['organization_id'] ?? 0);
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $organizationId = OrganizationSelectionInput::selectedId($organizationInput) ?? 0;
+        $organizationInvalid = OrganizationSelectionInput::isInvalid($organizationInput);
         $organizationDenied = false;
 
         $cond = 'pp.plan_date = ?';
@@ -34,10 +39,13 @@ final class QueueBoardService
                 $cond .= ' AND pp.organization_id = ?';
                 $params[] = $context->organizationId();
             }
-        } else {
+        } elseif (OrganizationSelectionInput::allowsLegacyBranch($organizationInput)) {
             // Legacy planning rows remain available; organization-owned IPM
             // plans require explicit authenticated organization context.
             $cond .= ' AND pp.mold_revision_id IS NULL';
+        } else {
+            // Invalid explicit selection never becomes a legacy selection.
+            $cond .= ' AND 1=0';
         }
         if ($machineId > 0) {
             $cond .= ' AND pp.machine_id = ?';
@@ -93,8 +101,8 @@ final class QueueBoardService
 
         $machines = DB::fetchAll('SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 ORDER BY machine_no ASC');
 
-        $demandMap = DemandExecutionService::productionDemandMapByDate($date);
-        $stageReadinessMap = StageTransitionService::computeForDate($date);
+        $demandMap = $organizationInvalid ? [] : DemandExecutionService::productionDemandMapByDate($date);
+        $stageReadinessMap = $organizationInvalid ? [] : StageTransitionService::computeForDate($date);
 
         $totalPlanned  = 0.0;
         $totalProduced = 0.0;
@@ -166,6 +174,7 @@ final class QueueBoardService
             'machine_id' => $machineId,
             'organization_id' => $organizationId,
             'organization_denied' => $organizationDenied,
+            'organization_invalid' => $organizationInvalid,
             'totalPlanned' => $totalPlanned,
             'totalProduced' => $totalProduced,
             'incompleteQueueCount' => $incompleteQueueCount,

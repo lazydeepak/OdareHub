@@ -36,4 +36,6 @@ return [
     'module.machines.intervention.reason.other' => 'その他',
     'module.machines.intervention.status.open' => '進行中',
     'module.machines.intervention.status.closed' => '終了',
+
+    'manufacturing.organization_selection_invalid' => '組織の選択が無効です。レコードは表示されません。',
 ];
