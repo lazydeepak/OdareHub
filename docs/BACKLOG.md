@@ -86,6 +86,27 @@ the release owner/state/permission, readiness blocker policy, machine shared
 catalog authority, and material inventory-read authority. No IPM-043
 implementation has started.
 
+## Proposed Qualification Milestone (not approved)
+
+Manufacturing production-control readiness qualification is a Planner–Worker
+proposal (2026-12-15), not an Owner-approved roadmap change and not a
+replacement for the IPM-028 dependency order.
+
+- Intended outcome: qualify the delivered Manufacturing planning, execution,
+  quality, disposition, machine-evidence and handover capabilities as one
+  coherent operational journey.
+- Exit criteria: record and report access model enforced; outstanding
+  migrations qualified in an authorized disposable environment; one
+  authenticated journey demonstrated (leader exceptions -> readiness ->
+  entry recording -> exact QC traceability -> disposition -> handover);
+  negative authorization cases pass; unavailable machine, staffing, inventory
+  and release authority remain explicit; deployment restrictions retained.
+- Prerequisites: Owner decisions on record/report access and legacy records;
+  renewed `OH_IPM_*` disposable qualification authorization; an authenticated
+  browser/HTTP acceptance executor.
+- Qualification references remain `scripts/testing/README.md` and
+  `docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`.
+
 ## Documentation Backlog
 
 - ~~Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.~~ Done 2026-12-12: root `AGENTS.md` history archived to `docs/history/agents-session-log.md` (7,453 lines, 304 blocks); `AGENTS.md` is now 514 lines of rules.

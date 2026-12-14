@@ -1,5 +1,59 @@
 # Manufacturing — Work
 
+## 2026-12-15 — Development cycle closeout (OH-OPS-CYCLE-CLOSEOUT-01)
+
+**Status: CLOSEOUT RECORDED — autonomous implementation paused pending Owner
+decisions and qualification authorization.**
+
+### Delivered this cycle (source-level, isolated verification)
+
+| Assignment | Commit | Evidence |
+|---|---|---|
+| OH-SHELL-OPERATOR-NAV-01 | `cb32eed` | Tray probe 18/18 |
+| OH-SHELL-PARTS-NAV-01 | `c004ac2` (+`896b7ea`) | Parts context 34/34 → 38/38 |
+| OH-MFG-PARTS-SEARCH-01 | `1de3975` | Manufacturing 27/27, Shell 38/38 |
+| OH-MFG-ORDER360-QC-01 | `016a4ba` | Relations 33/33; rendered verification outstanding |
+| OH-MFG-READINESS-REGRESSION-01 | `78ae073` | IPM-043 27 → 50 |
+| OH-MFG-ORG-INPUT-01 | `28050b7` | Organization input 105/105 |
+| OH-MFG-MUTATION-FEEDBACK-01 | `a867369` | Edit feedback 31/31; rendered verification outstanding |
+| OH-SHELL-OPERATOR-TASK-01 | `8a89554` | Read-all scope 23/23 |
+| OH-MFG-CALC-INTEGRITY-01 | `c8b4c35`, corrected `bde2779` | Disposition 49 → 64/64 |
+
+### Retained blocked assignments
+
+- `OH-MFG-RECORD-AUTH-01` — record admission implementation authority.
+- `OH-MFG-REPORT-AUTH-01` — report visibility and permission policy.
+- `OH-MFG-QUEUE-CONSISTENCY-01` — legacy attribution and disabled-app compatibility.
+- `OH-MFG-PLAN-DELETE-01` — retention policy and writer coordination.
+- `OH-MFG-AUDIT-CONSISTENCY-01` — persistence contracts and database qualification.
+
+These identifiers are Planner coordination identifiers recorded here for traceability.
+
+### Qualification status
+
+Historical disposable evidence exists for IPM-020 (38 assertions, 4 suites),
+IPM-023 20/20, IPM-024 38/38, IPM-025 14/14, IPM-026 27/27, IPM-027 32/32,
+IPM-029 50/50, IPM-030 73/73, IPM-033 41/41, and IPM-034 55/55. It does **not**
+qualify the current baseline.
+
+Outstanding: current-baseline requalification; IPM-040; the Machines and
+PartMachineMap ownership, machine operational-state, and disposition
+migrations; authenticated recording-form acceptance; browser acceptance.
+Qualification references remain `scripts/testing/README.md` and
+`docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`
+(no new runbook).
+
+### Proposed direction (not approved)
+
+Manufacturing production-control readiness qualification is recorded in
+`docs/BACKLOG.md` as a proposal, not an approved milestone.
+
+### Development hold
+
+Further autonomous implementation in this stream is paused pending Owner
+decisions on record/report access, legacy evidence, retention/persistence, and
+qualification authorization. No new feature assignment is active.
+
 ## 2026-12-15 — OH-MFG-CALC-INTEGRITY-01 disposition quantity range protection
 
 **Status: IMPLEMENTED (database-free 64/64).**

@@ -27,8 +27,12 @@ completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
 The active Manufacturing/IPM lifecycle implementation is complete through
-IPM-043, with IPM-044 assessment now complete and its implementation blocked
-on machine authority decisions. IPM-035 remains a bounded
+IPM-043. IPM-044A is implemented at source level: organization-admitted
+machine and Product–Machine evidence, explicit-snapshot compatibility, and a
+descriptive changeover estimate. Machine availability, maintenance, staffing,
+inventory, and production release remain unavailable authorities, and database
+qualification is blocked by missing owner-controlled `OH_IPM_*` attestation.
+IPM-035 remains a bounded
 theoretical calculation dependency;
 IPM-036 pins an explicitly selected released revision and immutable
 release-time snapshots only for opt-in new ProductionPlans. Governed
