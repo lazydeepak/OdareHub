@@ -1,5 +1,15 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Disposition quantity range contract
+
+**Decision status: IMPLEMENTED.**
+
+Disposition quantities are parsed as exact integer ten-thousandths and bounded by the `DECIMAL(14,4)` storage contract: at most 10 whole digits and 99,999,999,999,999 units. Values outside that range are rejected as `null`; they are never clamped, truncated, rounded, or converted to zero. The parser documents a 64-bit integer runtime requirement.
+
+The storage bound is additional to the existing rule that dispositions cannot exceed the entry's rejected quantity.
+
+Evidence: `apps/Manufacturing/modules/ProductionEntries/Tests/probe_production_disposition_contract.php` (**57/57**).
+
 ### 2026-12-15 — Rejected edit input restoration
 
 **Decision status: IMPLEMENTED.**

@@ -40,6 +40,15 @@ $check(ProductionDispositionService::quantityUnits('0.0001') === 1, 'smallest un
 $check(ProductionDispositionService::quantityUnits('01') === null, 'leading zeros are rejected');
 $check(ProductionDispositionService::quantityUnits('-1') === null, 'negative quantity is rejected');
 $check(ProductionDispositionService::quantityUnits('1.23456') === null, 'more than four decimals is rejected');
+$check(ProductionDispositionService::quantityUnits('9999999999.9998') === 99999999999998, 'near-maximum quantity is exact');
+$check(ProductionDispositionService::quantityUnits('9999999999.9999') === ProductionDispositionService::MAX_QUANTITY_UNITS, 'maximum storage quantity is accepted');
+$check(ProductionDispositionService::quantityUnits('10000000000.0000') === null, 'quantities beyond DECIMAL(14,4) are rejected');
+$check(ProductionDispositionService::quantityUnits('10000000000') === null, 'eleven-digit whole quantities are rejected');
+$check(ProductionDispositionService::quantityUnits(str_repeat('9', 400)) === null, 'oversized numeric strings are rejected without overflow');
+$check(ProductionDispositionService::formatUnits(ProductionDispositionService::MAX_QUANTITY_UNITS) === '9999999999.9999', 'maximum quantity round-trips exactly');
+$check(ProductionDispositionService::formatUnits(1) === '0.0001', 'smallest unit round-trips exactly');
+$overflowOutcome = ProductionDispositionService::record(1, null, str_repeat('9', 400), 'scrap', 'reason', '', 7, null);
+$check(($overflowOutcome['state'] ?? '') === 'rejected', 'out-of-range submitted quantity reaches the existing invalid outcome');
 $check(ProductionDispositionService::formatUnits(125000) === '12.5000', 'formatting is exact');
 
 // --- Pure summary ---

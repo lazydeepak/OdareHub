@@ -213,18 +213,39 @@ final class ProductionDispositionService
         return in_array($disposition, self::DISPOSITIONS, true) ? $disposition : null;
     }
 
+    /** Maximum integer units representable by DECIMAL(14,4). */
+    public const MAX_QUANTITY_UNITS = 99999999999999;
+
+    /** Maximum whole-number part representable by DECIMAL(14,4). */
+    public const MAX_QUANTITY_WHOLE = 9999999999;
+
     /**
      * Exact decimal to ten-thousandths; no float conversion.
+     *
+     * Bounded by the DECIMAL(14,4) storage contract so oversized input cannot
+     * overflow integer arithmetic or violate the return type.
      */
     public static function quantityUnits(mixed $value): ?int
     {
+        if (PHP_INT_SIZE < 8) {
+            // DECIMAL(14,4) units exceed a 32-bit integer.
+            return null;
+        }
         $text = is_string($value) ? trim($value) : (is_int($value) || is_float($value) ? (string)$value : '');
         if (preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$/', $text) !== 1) {
             return null;
         }
         [$whole, $fraction] = array_pad(explode('.', $text, 2), 2, '');
+        if (strlen($whole) > 10) {
+            return null;
+        }
+        $wholeUnits = (int)$whole;
+        if ($wholeUnits > self::MAX_QUANTITY_WHOLE) {
+            return null;
+        }
+        $units = ($wholeUnits * 10000) + (int)str_pad(substr($fraction, 0, 4), 4, '0');
 
-        return ((int)$whole * 10000) + (int)str_pad(substr($fraction, 0, 4), 4, '0');
+        return $units <= self::MAX_QUANTITY_UNITS ? $units : null;
     }
 
     public static function formatUnits(int $units): string
