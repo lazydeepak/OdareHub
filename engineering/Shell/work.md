@@ -2,7 +2,7 @@
 
 ## 2026-12-15 — OH-SHELL-PARTS-NAV-01 parts search-context continuity
 
-**Status: IMPLEMENTED (database-free 31/31) — no route, permission, service,
+**Status: IMPLEMENTED (database-free 34/34) — no route, permission, service,
 database, or Core change.**
 
 - [x] Parts list row navigation and part-name anchor now share one
@@ -10,9 +10,13 @@ database, or Core change.**
   `part_id` and the normalized `q` search.
 - [x] Back to Parts restores only the normalized search; direct detail entry
   keeps the unfiltered base URL.
-- [x] Search is trimmed, whitespace-collapsed, control-stripped, and bounded
-  to 80 characters; malformed shapes are dropped. Japanese and Nepali values
-  are preserved and percent-encoded.
+- [x] Search is trimmed and bounded exactly like
+  `OperatorPartsWorkspaceService::normalizeListSearch()`: string only, maximum
+  80 **bytes**, no truncation (so UTF-8 cannot be split) and no interior
+  whitespace rewriting. Japanese and Nepali values within the bound are
+  preserved and percent-encoded.
+- [x] Part identity is validated with `filter_var` (`min_range` 1), rejecting
+  unrepresentable numeric strings instead of casting them.
 - [x] Clear remains intentionally unfiltered; no referrer or session state is
   used, and part access/record scope is unchanged.
 

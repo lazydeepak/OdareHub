@@ -28,11 +28,13 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
 
 // --- Search normalization ---
 $check(OperatorDashboardComposer::normalizePartsSearch('  ABC  ') === 'ABC', 'outer whitespace is trimmed');
-$check(OperatorDashboardComposer::normalizePartsSearch("A\t B\nC") === 'A B C', 'whitespace collapses to single spaces');
-$check(strlen(OperatorDashboardComposer::normalizePartsSearch(str_repeat('x', 120))) === 80, 'search is bounded to 80 characters');
+$check(OperatorDashboardComposer::normalizePartsSearch(' A  B ') === 'A  B', 'interior whitespace is preserved like the search consumer');
+$check(OperatorDashboardComposer::normalizePartsSearch(str_repeat('x', 80)) === str_repeat('x', 80), 'exactly 80 bytes is accepted');
+$check(OperatorDashboardComposer::normalizePartsSearch(str_repeat('x', 81)) === '', 'over-length search is rejected, never truncated');
 $check(OperatorDashboardComposer::normalizePartsSearch(['x']) === '', 'non-scalar search is rejected');
 $check(OperatorDashboardComposer::normalizePartsSearch(null) === '', 'missing search is empty');
-$check(OperatorDashboardComposer::normalizePartsSearch("A\x00B") === 'A B', 'control characters cannot reach the URL');
+$check(OperatorDashboardComposer::normalizePartsSearch(str_repeat('あ', 26)) !== '', 'multibyte search within the byte bound is preserved');
+$check(OperatorDashboardComposer::normalizePartsSearch(str_repeat('あ', 27)) === '', 'the consumer byte bound applies to multibyte search');
 $check(OperatorDashboardComposer::normalizePartsSearch('部品 検索') === '部品 検索', 'Japanese search is preserved');
 $check(OperatorDashboardComposer::normalizePartsSearch('खोज शब्द') === 'खोज शब्द', 'Nepali search is preserved');
 
@@ -43,6 +45,7 @@ $check(OperatorDashboardComposer::partsDetailUrl($base, '7', 'A B&C/D') === $bas
     'reserved characters are percent-encoded');
 $check(OperatorDashboardComposer::partsDetailUrl($base, '07', 'x') === '', 'non-canonical ids are rejected');
 $check(OperatorDashboardComposer::partsDetailUrl($base, ['7'], 'x') === '', 'array ids are rejected');
+$check(OperatorDashboardComposer::partsDetailUrl($base, '99999999999999999999999999', 'x') === '', 'unrepresentable numeric ids are rejected');
 $check(OperatorDashboardComposer::partsDetailUrl($base, 0, 'x') === '', 'zero ids are rejected');
 $malicious = OperatorDashboardComposer::partsDetailUrl($base, 7, '../bob?x=1');
 $check(str_starts_with($malicious, $base . '?'), 'search cannot alter the destination path');

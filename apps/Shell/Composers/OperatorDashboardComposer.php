@@ -40,22 +40,21 @@ final class OperatorDashboardComposer
     /**
      * Normalize a parts search value for navigation only. It never becomes a
      * destination or authorization input.
+     *
+     * Mirrors OperatorPartsWorkspaceService::normalizeListSearch(): string
+     * only, trimmed, and rejected above 80 bytes. No truncation occurs, so a
+     * UTF-8 character can never be split.
      */
     public static function normalizePartsSearch(mixed $raw): string
     {
         if (!is_string($raw)) {
             return '';
         }
-        $value = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $raw);
-        if (!is_string($value)) {
+        $value = trim($raw);
+        if ($value === '' || strlen($value) > 80) {
             return '';
         }
-        $value = preg_replace('/\s+/u', ' ', $value);
-        $value = trim(is_string($value) ? $value : '');
-        if ($value === '') {
-            return '';
-        }
-        return function_exists('mb_substr') ? mb_substr($value, 0, 80, 'UTF-8') : substr($value, 0, 80);
+        return $value;
     }
 
     /**
@@ -63,11 +62,10 @@ final class OperatorDashboardComposer
      */
     public static function partsDetailUrl(string $detailBaseUrl, mixed $partId, mixed $search): string
     {
-        if (!is_int($partId) && !(is_string($partId) && preg_match('/^[1-9][0-9]*$/', $partId) === 1)) {
-            return '';
-        }
-        $id = (int)$partId;
-        if ($id <= 0 || trim($detailBaseUrl) === '') {
+        $id = is_int($partId)
+            ? $partId
+            : filter_var($partId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (!is_int($id) || $id <= 0 || trim($detailBaseUrl) === '') {
             return '';
         }
         $query = ['part_id' => $id];
