@@ -4,11 +4,13 @@
 
 **Decision status: IMPLEMENTED.**
 
-Disposition quantities are parsed as exact integer ten-thousandths and bounded by the `DECIMAL(14,4)` storage contract: at most 10 whole digits and 99,999,999,999,999 units. Values outside that range are rejected as `null`; they are never clamped, truncated, rounded, or converted to zero. The parser documents a 64-bit integer runtime requirement.
+Disposition quantities are parsed as exact integer ten-thousandths by a general, overflow-safe parser. The `DECIMAL(14,4)` column bound (at most 10 whole digits and 99,999,999,999,999 units) is applied only to submitted disposition quantities at the insertion boundary, via `submittedQuantityUnits()`. Values outside a contract are rejected as `null`; they are never clamped, truncated, rounded, or converted to zero. The parser documents a 64-bit integer runtime requirement.
+
+Rejected quantities (`DECIMAL(14,2)`) and accumulated disposition totals legitimately exceed the column bound and must keep parsing exactly; the general parser supports up to the signed 64-bit unit limit.
 
 The storage bound is additional to the existing rule that dispositions cannot exceed the entry's rejected quantity.
 
-Evidence: `apps/Manufacturing/modules/ProductionEntries/Tests/probe_production_disposition_contract.php` (**57/57**).
+Evidence: `apps/Manufacturing/modules/ProductionEntries/Tests/probe_production_disposition_contract.php` (**64/64**).
 
 ### 2026-12-15 — Rejected edit input restoration
 

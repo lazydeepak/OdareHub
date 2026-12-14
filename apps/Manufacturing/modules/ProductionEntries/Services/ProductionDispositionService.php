@@ -40,7 +40,7 @@ final class ProductionDispositionService
         ?OrganizationMembershipContext $context
     ): array {
         $disposition = self::normalizeDisposition($disposition);
-        $quantityUnits = self::quantityUnits($quantity);
+        $quantityUnits = self::submittedQuantityUnits($quantity);
         $reasonCode = trim($reasonCode);
         $note = trim($note);
 
@@ -222,13 +222,16 @@ final class ProductionDispositionService
     /**
      * Exact decimal to ten-thousandths; no float conversion.
      *
-     * Bounded by the DECIMAL(14,4) storage contract so oversized input cannot
-     * overflow integer arithmetic or violate the return type.
+     * General parser for both individual rows and aggregates (a DECIMAL(14,2)
+     * rejected quantity reaches 9,999,999,999,999,900 units). It is bounded
+     * only by the signed 64-bit integer limit so oversized input cannot
+     * overflow or violate the return type. The disposition column bound is
+     * applied by submittedQuantityUnits() at the insertion boundary.
      */
     public static function quantityUnits(mixed $value): ?int
     {
         if (PHP_INT_SIZE < 8) {
-            // DECIMAL(14,4) units exceed a 32-bit integer.
+            // Ten-thousandth units of a DECIMAL(14,2) value exceed a 32-bit integer.
             return null;
         }
         $text = is_string($value) ? trim($value) : (is_int($value) || is_float($value) ? (string)$value : '');
@@ -236,16 +239,35 @@ final class ProductionDispositionService
             return null;
         }
         [$whole, $fraction] = array_pad(explode('.', $text, 2), 2, '');
-        if (strlen($whole) > 10) {
+
+        $wholeLimit = intdiv(PHP_INT_MAX, 10000);
+        if (strlen($whole) > strlen((string)$wholeLimit)) {
             return null;
         }
         $wholeUnits = (int)$whole;
-        if ($wholeUnits > self::MAX_QUANTITY_WHOLE) {
+        if ($wholeUnits > $wholeLimit) {
             return null;
         }
-        $units = ($wholeUnits * 10000) + (int)str_pad(substr($fraction, 0, 4), 4, '0');
+        $fractionUnits = (int)str_pad(substr($fraction, 0, 4), 4, '0');
+        if ($wholeUnits === $wholeLimit && $fractionUnits > (PHP_INT_MAX % 10000)) {
+            return null;
+        }
 
-        return $units <= self::MAX_QUANTITY_UNITS ? $units : null;
+        return ($wholeUnits * 10000) + $fractionUnits;
+    }
+
+    /**
+     * Submitted disposition quantity: additionally bounded by the
+     * DECIMAL(14,4) storage column.
+     */
+    public static function submittedQuantityUnits(mixed $value): ?int
+    {
+        $units = self::quantityUnits($value);
+        if ($units === null || $units <= 0 || $units > self::MAX_QUANTITY_UNITS) {
+            return null;
+        }
+
+        return $units;
     }
 
     public static function formatUnits(int $units): string

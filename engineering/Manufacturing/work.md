@@ -2,23 +2,27 @@
 
 ## 2026-12-15 — OH-MFG-CALC-INTEGRITY-01 disposition quantity range protection
 
-**Status: IMPLEMENTED (database-free 57/57).**
+**Status: IMPLEMENTED (database-free 64/64).**
 
-- [x] `quantityUnits()` is now bounded by the `DECIMAL(14,4)` storage contract:
-      10 whole digits, maximum 9,999,999,999.9999, 99,999,999,999,999 units.
+- [x] `quantityUnits()` remains a general, overflow-safe parser: it supports
+      the full `DECIMAL(14,2)` rejected-quantity range
+      (9,999,999,999,999,900 units) and aggregate arithmetic within the signed
+      64-bit limit.
+- [x] `submittedQuantityUnits()` applies the `DECIMAL(14,4)` column bound only
+      at the disposition insertion boundary: 10 whole digits, maximum
+      9,999,999,999.9999, 99,999,999,999,999 units.
 - [x] Oversized whole parts and numeric strings are rejected before
       multiplication, so no integer overflow or return-type error is possible.
 - [x] Valid quantities, lexical rules, and existing rejection of negatives,
       leading zeros, excess decimals, and non-strings are unchanged.
-- [x] Verified all callers stay within the bound: submitted quantity and stored
-      dispositions are `DECIMAL(14,4)`; rejected quantity is `DECIMAL(14,2)`
-      (maximum exactly equals the unit bound); aggregates are bounded by the
-      rejected quantity.
+- [x] Corrected the earlier caller-impact error: a `DECIMAL(14,2)` maximum is
+      almost 100x the `DECIMAL(14,4)` column bound, so the column limit must not
+      apply to rejected quantities or aggregates.
 - [ ] Real SQL insertion behavior and database enforcement remain unverified.
 
 Evidence:
 `apps/Manufacturing/modules/ProductionEntries/Tests/probe_production_disposition_contract.php`
-(**57/57**); IPM-038 **38/38**, IPM-043 **50/50**, IPM-044A **59/59**,
+(**64/64**); IPM-038 **38/38**, IPM-043 **50/50**, IPM-044A **59/59**,
 organization input **105/105**; architecture gates PASS.
 
 ## 2026-12-15 — OH-MFG-MUTATION-FEEDBACK-01 ProductionPlans edit feedback
