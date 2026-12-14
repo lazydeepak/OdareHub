@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Apps\Shell\Services;
 
 require_once __DIR__ . '/OperatorSurfaceContributionRegistry.php';
+require_once __DIR__ . '/OperatorActionTrayFilter.php';
 
 /**
  * OperatorLayerWrapperComposer
@@ -281,14 +282,23 @@ HTML;
             return is_array($entry) ? $entry : $actionSets['default'];
         };
 
-        $quickActions = $resolveActions($currentFocus);
-        foreach ($quickActions as $index => $action) {
-            if (!is_array($action)) {
-                unset($quickActions[$index]);
-                continue;
+        $routeAccessResolver = $this->context['operator_route_access_resolver'] ?? null;
+        $canAccessRoute = is_callable($routeAccessResolver) ? $routeAccessResolver : null;
+        $prepareActions = static function (array $actions) use ($u): array {
+            $prepared = [];
+            foreach ($actions as $action) {
+                if (!is_array($action)) {
+                    continue;
+                }
+                $action['href'] = str_replace('{user}', $u, (string)($action['href'] ?? ''));
+                $prepared[] = $action;
             }
-            $action['href'] = str_replace('{user}', $u, (string)($action['href'] ?? '#'));
-            $quickActions[$index] = $action;
+            return $prepared;
+        };
+        $quickActions = OperatorActionTrayFilter::filter($prepareActions($resolveActions($currentFocus)), $username, $canAccessRoute);
+        if ($quickActions === []) {
+            // The default set is filtered independently; it never bypasses access.
+            $quickActions = OperatorActionTrayFilter::filter($prepareActions($resolveActions('default')), $username, $canAccessRoute);
         }
 
         $actionLabel = $this->tr('operator.bottom_nav.action_button', 'Act');
@@ -297,6 +307,7 @@ HTML;
 
         ob_start();
         ?>
+<?php if ($quickActions !== []): ?>
 <!-- Mobile action tray backdrop -->
 <div class="action-panel-backdrop" id="actionPanelBackdrop"></div>
 <!-- Mobile action tray (opens above the bottom bar from center action button) -->
@@ -311,6 +322,7 @@ HTML;
         <?php endforeach; ?>
     </div>
 </div>
+<?php endif; ?>
 <nav class="u-bottom-nav" aria-label="<?php echo htmlspecialchars($navLabel); ?>">
     <?php foreach ($leftTabs as $tab): ?>
         <?php $isActive = in_array($currentFocus, $tab['focuses'], true); ?>
@@ -319,6 +331,7 @@ HTML;
             <span class="u-bottom-nav-label"><?php echo htmlspecialchars($tab['label']); ?></span>
         </a>
     <?php endforeach; ?>
+    <?php if ($quickActions !== []): ?>
     <!-- Centre action button -->
     <button
         class="u-bottom-nav-item u-bottom-nav-action"
@@ -331,6 +344,7 @@ HTML;
         <span class="u-bottom-nav-icon u-bottom-nav-action-icon" aria-hidden="true"><?php echo $iconSvg('action'); ?></span>
         <span class="u-bottom-nav-label"><?php echo htmlspecialchars($actionLabel); ?></span>
     </button>
+    <?php endif; ?>
     <?php foreach ($rightTabs as $tab): ?>
         <?php $isActive = in_array($currentFocus, $tab['focuses'], true); ?>
         <?php if ($tab['href'] === null): ?>

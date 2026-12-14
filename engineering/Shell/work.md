@@ -1,5 +1,28 @@
 # Shell — Work
 
+## 2026-12-15 — OH-SHELL-OPERATOR-NAV-01 mobile action tray integrity
+
+**Status: IMPLEMENTED (database-free 18/18) — no database, route, permission,
+or Core change.**
+
+- [x] The mobile action tray rendered every contributed action without access
+  filtering, while the sidebar and role home already filtered through existing
+  resolvers.
+- [x] Added `OperatorActionTrayFilter`: reuses `isSafeOperatorUrl()` confinement
+  and the existing `operator_route_access_resolver` on the normalized path.
+  Missing or failing resolver evidence denies presentation.
+- [x] Extended the established URL-safety query allowlist with the already-used
+  `action` key (work-entry `?action=update`); unknown keys remain rejected.
+- [x] Filtered the focused set and the default fallback independently; the tray
+  and its centre button are not rendered when nothing is authorized.
+- [x] Preserved action order, labels, icons, fixed tabs, and the scan action.
+
+Evidence: `apps/Shell/Tests/probe_operator_action_tray_filter.php` (**18/18**);
+responsive navigation **51/51**, role-shaped home **26/26**, worker dashboard
+**42/42**, surface contribution contracts PASS, architecture gates PASS.
+
+- [ ] Authenticated mobile acceptance remains environment-bound.
+
 ## 2026-10-27 — OH-AUTO3-DATA-EXCHANGE-FINALIZATION-INTEGRITY-001
 
 **Status: Complete — database-free finalization proof; no installed database,
