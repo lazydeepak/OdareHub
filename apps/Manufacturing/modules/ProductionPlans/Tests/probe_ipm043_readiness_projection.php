@@ -137,6 +137,64 @@ $legacyProjection = ProductionPlanReadinessProjectionService::buildProjection(
 $check($legacyProjection['engineering']['state'] === 'unavailable', 'legacy plan engineering evidence is unavailable');
 $check($legacyProjection['release']['state'] === 'not_authorized', 'legacy plan does not gain release authority');
 
+// --- Negative identity and completeness fixtures (OH-MFG-READINESS-REGRESSION-01) ---
+$engineeringFixture = json_decode($plan['ipm_engineering_snapshot'], true, 512, JSON_THROW_ON_ERROR);
+$assumptionFixture = json_decode($plan['ipm_assumptions_snapshot'], true, 512, JSON_THROW_ON_ERROR);
+$calculationFixture = json_decode($plan['ipm_calculation_snapshot'], true, 512, JSON_THROW_ON_ERROR);
+
+foreach ([
+    'organization_id' => 99,
+    'product_id' => 78,
+    'mold_id' => 92,
+    'mold_revision_id' => 102,
+    'revision_no' => 5,
+] as $identityField => $contradictoryValue) {
+    $contradictorySnapshot = $engineeringFixture;
+    $contradictorySnapshot['identity'][$identityField] = $contradictoryValue;
+    $contradictoryProjection = ProductionPlanReadinessProjectionService::buildProjection(
+        $plan,
+        $entries,
+        $contradictorySnapshot,
+        $assumptionFixture,
+        $calculationFixture
+    );
+    $check($contradictoryProjection['engineering']['state'] === 'inconsistent', "engineering identity mismatch on {$identityField} is inconsistent");
+    $check($contradictoryProjection['engineering']['snapshot_identity_state'] === 'inconsistent', "snapshot identity reports mismatch on {$identityField}");
+    $check($contradictoryProjection['engineering']['reason'] === 'snapshot_identity_mismatch', "reason identifies snapshot mismatch on {$identityField}");
+}
+
+$liveMismatchProjection = ProductionPlanReadinessProjectionService::buildProjection(
+    $plan,
+    $entries,
+    $engineeringFixture,
+    $assumptionFixture,
+    $calculationFixture,
+    ['revision' => [
+        'organization_id' => 42,
+        'product_id' => 77,
+        'mold_id' => 91,
+        'revision_id' => 999,
+        'revision_no' => 4,
+    ], 'mold' => null]
+);
+$check($liveMismatchProjection['engineering']['live_identity_state'] === 'inconsistent', 'contradictory live revision identity is inconsistent');
+$check($liveMismatchProjection['engineering']['snapshot_identity_state'] === 'consistent', 'live mismatch does not rewrite the pinned snapshot identity state');
+
+foreach (['ipm_assumptions_snapshot', 'ipm_calculation_snapshot'] as $missingSnapshot) {
+    $partialPlan = $plan;
+    $partialPlan[$missingSnapshot] = null;
+    $partialProjection = ProductionPlanReadinessProjectionService::buildProjection(
+        $partialPlan,
+        $entries,
+        $engineeringFixture,
+        $missingSnapshot === 'ipm_assumptions_snapshot' ? null : $assumptionFixture,
+        $missingSnapshot === 'ipm_calculation_snapshot' ? null : $calculationFixture
+    );
+    $check($partialProjection['engineering']['state'] === 'incomplete', "missing {$missingSnapshot} is incomplete");
+    $check($partialProjection['engineering']['reason'] === 'snapshot_fields_incomplete', "missing {$missingSnapshot} reports incomplete snapshot fields");
+    $check($partialProjection['engineering']['snapshot_identity_state'] === 'consistent', "missing {$missingSnapshot} keeps identity assessment separate");
+}
+
 $context = new OrganizationMembershipContext(7, 42, 'ipm043-probe');
 $check($context->organizationId() === 42, 'probe uses opaque organization membership context');
 

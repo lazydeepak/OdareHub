@@ -1,5 +1,25 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-READINESS-REGRESSION-01 engineering identity regression protection
+
+**Status: IMPLEMENTED (test-only) — IPM-043 probe 27 → 50 assertions.**
+
+- [x] Added parameterized pinned-identity contradictions (organization, Product,
+  mold, revision id, revision number) asserting inconsistent state, inconsistent
+  snapshot identity, and the mismatch reason.
+- [x] Added a live-revision identity mismatch asserting live inconsistency
+  without rewriting the pinned snapshot identity state.
+- [x] Added partial pinned snapshot fixtures (missing assumptions, missing
+  calculation) asserting incomplete state, the incomplete-fields reason, and a
+  separate identity assessment.
+- [x] Preserved every existing assertion and fixture; no production code changed.
+- [ ] Database-backed identity, transaction, authorization, and concurrency
+  qualification remain unverified.
+
+Evidence: `apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm043_readiness_projection.php`
+(**50/50**); IPM-044A **59/59**, IPM-038 **38/38**, parts probes **38/38** and
+**27/27**; architecture gates PASS.
+
 ## 2026-12-15 — OH-MFG-PARTS-SEARCH-01 multilingual parts search contract
 
 **Status: IMPLEMENTED (database-free 27/27) with Shell normalization reconciled.**
