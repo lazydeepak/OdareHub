@@ -41,20 +41,32 @@ final class OperatorDashboardComposer
      * Normalize a parts search value for navigation only. It never becomes a
      * destination or authorization input.
      *
-     * Mirrors OperatorPartsWorkspaceService::normalizeListSearch(): string
-     * only, trimmed, and rejected above 80 bytes. No truncation occurs, so a
-     * UTF-8 character can never be split.
+     * Mirrors OperatorPartsWorkspaceService::normalizeSearchTerm(): valid
+     * UTF-8 strings only, trimmed, and bounded to 80 Unicode code points. No
+     * truncation occurs, so a UTF-8 sequence can never be split.
      */
     public static function normalizePartsSearch(mixed $raw): string
     {
-        if (!is_string($raw)) {
+        if (!is_string($raw) || preg_match('//u', $raw) !== 1) {
             return '';
         }
         $value = trim($raw);
-        if ($value === '' || strlen($value) > 80) {
+        if ($value === '' || self::unicodeLength($value) > 80) {
             return '';
         }
         return $value;
+    }
+
+    /**
+     * Count Unicode code points (see the parts search contract).
+     */
+    public static function unicodeLength(string $value): int
+    {
+        if (function_exists('mb_strlen')) {
+            return mb_strlen($value, 'UTF-8');
+        }
+        $count = preg_match_all('/./us', $value);
+        return $count === false ? 0 : $count;
     }
 
     /**

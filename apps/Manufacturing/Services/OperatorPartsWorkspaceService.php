@@ -380,10 +380,10 @@ final class OperatorPartsWorkspaceService
 
     private static function textSelector(mixed $value): ?string
     {
-        if (!is_string($value)) {
+        if (!is_string($value) || preg_match('//u', $value) !== 1) {
             return null;
         }
-        return trim(substr($value, 0, 120));
+        return trim(self::utf8PrefixBytes($value, 120));
     }
 
     private static function normalizeListSearch(array $query): ?string
@@ -391,19 +391,60 @@ final class OperatorPartsWorkspaceService
         if (!array_key_exists('q', $query)) {
             return '';
         }
-        if (!is_string($query['q'])) {
+
+        return self::normalizeSearchTerm($query['q']);
+    }
+
+    /**
+     * The parts search contract is 80 Unicode code points, matching the
+     * operator input allowance. Malformed UTF-8 and non-strings are rejected;
+     * an accepted value is never truncated.
+     */
+    public static function normalizeSearchTerm(mixed $raw): ?string
+    {
+        if (!is_string($raw) || preg_match('//u', $raw) !== 1) {
             return null;
         }
-
-        $raw = $query['q'];
         $value = trim($raw);
         if ($value === '' && $raw !== '') {
             return null;
         }
-        if (strlen($value) > 80) {
+        if (self::unicodeLength($value) > 80) {
             return null;
         }
         return $value;
+    }
+
+    /**
+     * Count Unicode code points. HTML maxlength counts UTF-16 code units, so
+     * supplementary-plane characters may be stricter in the browser.
+     */
+    public static function unicodeLength(string $value): int
+    {
+        if (function_exists('mb_strlen')) {
+            return mb_strlen($value, 'UTF-8');
+        }
+        $count = preg_match_all('/./us', $value);
+        return $count === false ? 0 : $count;
+    }
+
+    /**
+     * Byte-bounded, UTF-8-safe prefix. The byte limit is preserved; only an
+     * incomplete trailing sequence is removed.
+     */
+    public static function utf8PrefixBytes(string $value, int $maxBytes): string
+    {
+        if ($maxBytes <= 0) {
+            return '';
+        }
+        if (strlen($value) <= $maxBytes) {
+            return $value;
+        }
+        $prefix = substr($value, 0, $maxBytes);
+        while ($prefix !== '' && preg_match('//u', $prefix) !== 1) {
+            $prefix = substr($prefix, 0, -1);
+        }
+        return $prefix;
     }
 
     private static function escapeLike(string $value): string

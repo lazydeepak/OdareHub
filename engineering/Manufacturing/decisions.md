@@ -1,5 +1,23 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Parts search Unicode length contract
+
+**Decision status: IMPLEMENTED.**
+
+The parts search limit is **80 Unicode code points** in both the Manufacturing
+consumer and Shell navigation normalization. Code points are counted with
+`mb_strlen` when available and a `/u` regex fallback otherwise. The HTML
+`maxlength` counts UTF-16 code units, so supplementary-plane characters may be
+stricter in the browser; that residual difference is documented, not claimed
+equal.
+
+Malformed UTF-8 is rejected. The existing 120-byte selector prefix keeps its
+byte limit but truncates on a UTF-8 boundary so no character is split.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_parts_search_unicode.php` (**27/27**),
+`apps/Shell/Tests/probe_operator_parts_search_context.php` (**38/38**).
+
 ### 2026-12-12 — Stale Supply/Workflow report declarations removed
 
 **Decision status: IMPLEMENTED (declaration cleanup).**

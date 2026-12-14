@@ -2,7 +2,7 @@
 
 ## 2026-12-15 — OH-SHELL-PARTS-NAV-01 parts search-context continuity
 
-**Status: IMPLEMENTED (database-free 34/34) — no route, permission, service,
+**Status: IMPLEMENTED (database-free 38/38) — no route, permission, service,
 database, or Core change.**
 
 - [x] Parts list row navigation and part-name anchor now share one
@@ -10,10 +10,10 @@ database, or Core change.**
   `part_id` and the normalized `q` search.
 - [x] Back to Parts restores only the normalized search; direct detail entry
   keeps the unfiltered base URL.
-- [x] Search is trimmed and bounded exactly like
-  `OperatorPartsWorkspaceService::normalizeListSearch()`: string only, maximum
-  80 **bytes**, no truncation (so UTF-8 cannot be split) and no interior
-  whitespace rewriting. Japanese and Nepali values within the bound are
+- [x] Search is trimmed and bounded to the same **80 Unicode code points** as
+  the Manufacturing consumer (`OH-MFG-PARTS-SEARCH-01`): valid UTF-8 only, no
+  truncation (so a sequence cannot be split), and no interior whitespace
+  rewriting. Japanese, Nepali, supplementary-plane, and combining values are
   preserved and percent-encoded.
 - [x] Part identity is validated with `filter_var` (`min_range` 1), rejecting
   unrepresentable numeric strings instead of casting them.
@@ -21,7 +21,7 @@ database, or Core change.**
   used, and part access/record scope is unchanged.
 
 Evidence: `apps/Shell/Tests/probe_operator_parts_search_context.php`
-(**31/31**); action tray **18/18**, responsive navigation **51/51**,
+(**38/38**); action tray **18/18**, responsive navigation **51/51**,
 role-shaped home **26/26**, parts scope **14/14**; architecture gates PASS.
 
 - [ ] Authenticated mobile acceptance remains environment-bound.

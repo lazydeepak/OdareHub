@@ -1,5 +1,26 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-PARTS-SEARCH-01 multilingual parts search contract
+
+**Status: IMPLEMENTED (database-free 27/27) with Shell normalization reconciled.**
+
+- [x] Parts search now accepts valid UTF-8 up to **80 Unicode code points**
+  instead of 80 bytes, matching the operator input allowance.
+- [x] Malformed UTF-8 and non-string input are rejected; the value is trimmed,
+  never truncated, and interior whitespace and reserved characters are preserved.
+- [x] The 120-byte selector prefix keeps its byte-bounded semantic limit but now
+  truncates on a UTF-8 boundary.
+- [x] Shell parts-navigation normalization uses the same contract, so an accepted
+  multilingual search keeps its context on the way back.
+- [x] Source-level storage check: searchable columns are
+  `VARCHAR(100/190/255)` on `utf8mb4`, so the wider accepted input does not
+  conflict with an established constraint.
+- [ ] Runtime database/browser acceptance remains environment-bound.
+
+Evidence: `apps/Manufacturing/Tests/probe_parts_search_unicode.php` (**27/27**);
+Shell context probe **38/38**; parts scope **14/14**, parts search filter
+**18/18**, responsive navigation **51/51**; architecture gates PASS.
+
 ## 2026-12-12 — Stale report declarations removed
 
 **Status: IMPLEMENTED (declaration cleanup).**
