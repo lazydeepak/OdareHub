@@ -1,5 +1,24 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Rejected edit input restoration
+
+**Decision status: IMPLEMENTED.**
+
+Rejected ProductionPlans edit input may be restored for presentation only,
+through session state bound to the exact plan id and authenticated user,
+consumed once and expiring after ten minutes. Only whitelisted editable fields
+are restored; persisted governance, identity, ownership, organization, and
+engineering fields remain authoritative. Pinned plans exclude Product and
+planned quantity, and locked plans restore nothing.
+
+This does not change submission authority, authorization, lifecycle, or
+persistence behavior. The Core `EntityStore` double write and ignored update
+result remain separate Core debt.
+
+Evidence:
+`apps/Manufacturing/modules/ProductionPlans/Tests/probe_production_plan_edit_feedback.php`
+(**31/31**).
+
 ### 2026-12-15 — Organization identifier input contract
 
 **Decision status: IMPLEMENTED.**

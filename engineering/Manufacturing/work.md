@@ -1,5 +1,29 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-MUTATION-FEEDBACK-01 ProductionPlans edit feedback
+
+**Status: IMPLEMENTED (database-free 31/31).**
+
+- [x] Reconciled the active path: canonical edit/update is served by the
+  app-level controller; the module-level copy has no edit route.
+- [x] Invalid edit submissions now return to the canonical edit page and restore
+  whitelisted editable values from record- and user-bound, one-time,
+  ten-minute temporary state.
+- [x] The persisted row remains authoritative: governance, identity, ownership,
+  organization, engineering snapshot and pinned fields are never restored or
+  merged.
+- [x] Pinned plans keep Product and planned quantity immutable; locked plans and
+  users without edit authority restore nothing.
+- [x] D1/D2 (EntityStore double write and ignored update result) recorded as Core
+  debt outside this assignment; D3/D5 retained as findings.
+- [ ] Authenticated browser acceptance and database persistence behavior remain
+  unverified.
+
+Evidence:
+`apps/Manufacturing/modules/ProductionPlans/Tests/probe_production_plan_edit_feedback.php`
+(**31/31**); IPM-036 **25/25**, IPM-036A **39/39**, IPM-043 **50/50**, IPM-044A
+**59/59**, organization input **105/105**; architecture gates PASS.
+
 ## 2026-12-15 — OH-MFG-ORG-INPUT-01 organization identifier input integrity
 
 **Status: IMPLEMENTED (database-free 105/105).**

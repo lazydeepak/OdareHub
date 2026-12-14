@@ -269,6 +269,8 @@ final class ProductionPlansController
         $entityContext = EntityContext::fromUser($currentUser);
         $canEditPlan = self::canEditPlan($currentUser);
         $canEditAddedBy = self::canEditAddedBy($currentUser);
+        $isLocked = WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $row);
+        $editOld = self::consumeEditOldInput($id, (int)($currentUser['id'] ?? 0), $row, $canEditPlan, $isLocked);
         $workflowActions = WorkflowTransitionEngine::allowedActions(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $row, $currentUser);
         $workflowActionKeys = array_column($workflowActions, 'action');
         $readiness = ['state' => 'unavailable', 'reason' => 'organization_context_unavailable'];
@@ -307,9 +309,10 @@ final class ProductionPlansController
             'error' => self::pullFlash('err'),
             'pdf_ready' => self::pdfService()->isReady(),
             'can_edit_plan' => $canEditPlan,
+            'edit_old' => $editOld,
             'can_edit_added_by' => $canEditAddedBy,
             'governance' => [
-                'locked' => WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $row),
+                'locked' => $isLocked,
                 'can_submit' => in_array('submit', $workflowActionKeys, true),
                 'can_approve' => in_array('approve', $workflowActionKeys, true),
                 'can_reject' => in_array('reject', $workflowActionKeys, true),
@@ -347,7 +350,17 @@ final class ProductionPlansController
 
         if ($canEditPlan && ($id <= 0 || $data['plan_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['planned_qty'] <= 0)) {
             self::flash('err', 'Invalid payload.');
-            header('Location: /production-plans');
+            if ($id > 0) {
+                $_SESSION['production_plans_edit_old'] = [
+                    'plan_id' => $id,
+                    'user_id' => (int)($currentUser['id'] ?? 0),
+                    'stored_at' => time(),
+                    'values' => self::restorableSubmittedValues($data),
+                ];
+                header('Location: /apps/manufacturing/production-plans/edit?id=' . $id);
+            } else {
+                header('Location: /production-plans');
+            }
             exit;
         }
 
@@ -550,6 +563,100 @@ final class ProductionPlansController
         self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
         header('Location: ' . $redirect);
         exit;
+    }
+
+    /**
+     * Editable presentation fields that may be restored after a validation
+     * rejection. Governance, identity, ownership, and engineering fields are
+     * never restorable.
+     *
+     * @var array<int,string>
+     */
+    public const RESTORABLE_EDIT_FIELDS = [
+        'plan_date',
+        'machine_id',
+        'product_id',
+        'planned_qty',
+        'sequence_no',
+        'runtime',
+        'plan_type',
+        'reference_doctype',
+        'reference_name',
+        'notes',
+    ];
+
+    /**
+     * Extract only safely renderable scalar values from rejected input.
+     *
+     * @return array<string,string|int|float>
+     */
+    public static function restorableSubmittedValues(array $submitted): array
+    {
+        $values = [];
+        foreach (self::RESTORABLE_EDIT_FIELDS as $field) {
+            $value = $submitted[$field] ?? null;
+            if (is_string($value) || is_int($value) || is_float($value)) {
+                $values[$field] = $value;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Values that may be shown again for this persisted record and actor.
+     *
+     * @param array<string,mixed> $storedValues
+     * @param array<string,mixed> $row
+     * @return array<string,string|int|float>
+     */
+    public static function restorableEditValues(
+        array $storedValues,
+        array $row,
+        bool $canEditPlan,
+        bool $locked
+    ): array {
+        if (!$canEditPlan || $locked) {
+            return [];
+        }
+
+        $values = self::restorableSubmittedValues($storedValues);
+        if ((int)($row['mold_revision_id'] ?? 0) > 0) {
+            unset($values['product_id'], $values['planned_qty']);
+        }
+
+        return $values;
+    }
+
+    /**
+     * One-time, record- and actor-bound restoration of rejected edit input.
+     *
+     * @param array<string,mixed> $row
+     * @return array<string,string|int|float>
+     */
+    public static function consumeEditOldInput(
+        int $planId,
+        int $userId,
+        array $row,
+        bool $canEditPlan,
+        bool $locked,
+        ?int $now = null
+    ): array {
+        $stored = $_SESSION['production_plans_edit_old'] ?? null;
+        unset($_SESSION['production_plans_edit_old']);
+
+        if (!is_array($stored) || $planId <= 0 || $userId <= 0) {
+            return [];
+        }
+        if ((int)($stored['plan_id'] ?? 0) !== $planId
+            || (int)($stored['user_id'] ?? 0) !== $userId
+            || ($now ?? time()) - (int)($stored['stored_at'] ?? 0) > 600) {
+            return [];
+        }
+
+        $values = is_array($stored['values'] ?? null) ? $stored['values'] : [];
+
+        return self::restorableEditValues($values, $row, $canEditPlan, $locked);
     }
 
     private static function products(): array
