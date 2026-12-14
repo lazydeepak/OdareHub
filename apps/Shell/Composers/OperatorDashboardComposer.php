@@ -38,6 +38,59 @@ final class OperatorDashboardComposer
     }
 
     /**
+     * Normalize a parts search value for navigation only. It never becomes a
+     * destination or authorization input.
+     */
+    public static function normalizePartsSearch(mixed $raw): string
+    {
+        if (!is_string($raw)) {
+            return '';
+        }
+        $value = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $raw);
+        if (!is_string($value)) {
+            return '';
+        }
+        $value = preg_replace('/\s+/u', ' ', $value);
+        $value = trim(is_string($value) ? $value : '');
+        if ($value === '') {
+            return '';
+        }
+        return function_exists('mb_substr') ? mb_substr($value, 0, 80, 'UTF-8') : substr($value, 0, 80);
+    }
+
+    /**
+     * Build a part-detail destination from a trusted local base path.
+     */
+    public static function partsDetailUrl(string $detailBaseUrl, mixed $partId, mixed $search): string
+    {
+        if (!is_int($partId) && !(is_string($partId) && preg_match('/^[1-9][0-9]*$/', $partId) === 1)) {
+            return '';
+        }
+        $id = (int)$partId;
+        if ($id <= 0 || trim($detailBaseUrl) === '') {
+            return '';
+        }
+        $query = ['part_id' => $id];
+        $normalized = self::normalizePartsSearch($search);
+        if ($normalized !== '') {
+            $query['q'] = $normalized;
+        }
+        return rtrim($detailBaseUrl, '?&') . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Build the explicit Back to Parts destination, restoring only the search.
+     */
+    public static function partsBackUrl(string $partsBaseUrl, mixed $search): string
+    {
+        $normalized = self::normalizePartsSearch($search);
+        if ($normalized === '') {
+            return $partsBaseUrl;
+        }
+        return rtrim($partsBaseUrl, '?&') . '?' . http_build_query(['q' => $normalized], '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
      * @param array<string,mixed> $data
      * @param array<string,string> $i18n
      * @param array<string,mixed> $context

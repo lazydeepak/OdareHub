@@ -1,5 +1,27 @@
 # Shell — Work
 
+## 2026-12-15 — OH-SHELL-PARTS-NAV-01 parts search-context continuity
+
+**Status: IMPLEMENTED (database-free 31/31) — no route, permission, service,
+database, or Core change.**
+
+- [x] Parts list row navigation and part-name anchor now share one
+  destination built from the trusted local detail base plus the exact
+  `part_id` and the normalized `q` search.
+- [x] Back to Parts restores only the normalized search; direct detail entry
+  keeps the unfiltered base URL.
+- [x] Search is trimmed, whitespace-collapsed, control-stripped, and bounded
+  to 80 characters; malformed shapes are dropped. Japanese and Nepali values
+  are preserved and percent-encoded.
+- [x] Clear remains intentionally unfiltered; no referrer or session state is
+  used, and part access/record scope is unchanged.
+
+Evidence: `apps/Shell/Tests/probe_operator_parts_search_context.php`
+(**31/31**); action tray **18/18**, responsive navigation **51/51**,
+role-shaped home **26/26**, parts scope **14/14**; architecture gates PASS.
+
+- [ ] Authenticated mobile acceptance remains environment-bound.
+
 ## 2026-12-15 — OH-SHELL-OPERATOR-NAV-01 mobile action tray integrity
 
 **Status: IMPLEMENTED (database-free 18/18) — no database, route, permission,

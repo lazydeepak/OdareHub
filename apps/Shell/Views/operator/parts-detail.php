@@ -4,6 +4,10 @@
 ?>
 <?php
     $_pdSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? '')));
+    $_pdBackUrl = \Apps\Shell\Composers\OperatorDashboardComposer::partsBackUrl(
+        (string)$partsBaseUrl,
+        $currentQuery['q'] ?? ($currentQuery['part_q'] ?? '')
+    );
     $partDetail = (array)($data['part_detail_focus'] ?? []);
     $partProduct = is_array($partDetail['product'] ?? null) ? (array)$partDetail['product'] : [];
     $partState = is_array($partDetail['state'] ?? null) ? (array)$partDetail['state'] : [];
@@ -59,7 +63,7 @@
     <div class="coverage-focus-header">
         <div class="ui-block">
             <div class="u-flex-wrap u-items-center u-gap-8 u-mb-10">
-                <a class="btn" href="<?php echo htmlspecialchars($partsBaseUrl); ?>"><?php echo htmlspecialchars($this->tr('operator.parts.detail.back', 'Back to Parts')); ?></a>
+                <a class="btn" href="<?php echo htmlspecialchars($_pdBackUrl); ?>"><?php echo htmlspecialchars($this->tr('operator.parts.detail.back', 'Back to Parts')); ?></a>
                 <?php if (!$partEmpty): ?>
                     <span class="account-pill <?php echo htmlspecialchars($partTone); ?>"><?php echo htmlspecialchars(trim((string)($partState['state_label'] ?? '')) !== '' ? (string)$partState['state_label'] : $this->tr('operator.parts.detail.state.healthy', 'Healthy')); ?></span>
                 <?php endif; ?>

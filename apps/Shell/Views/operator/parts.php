@@ -4,8 +4,10 @@
 ?>
 <?php
     $_partsSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? '')));
-    $_partsSearchRaw = $currentQuery['q'] ?? '';
-    $_partsSearchValue = is_string($_partsSearchRaw) ? trim($_partsSearchRaw) : '';
+    $_partsSearchValue = \Apps\Shell\Composers\OperatorDashboardComposer::normalizePartsSearch($currentQuery['q'] ?? ($currentQuery['part_q'] ?? ''));
+    $_partsDetailHref = static function (mixed $partId) use ($partsDetailBaseUrl, $_partsSearchValue): string {
+        return \Apps\Shell\Composers\OperatorDashboardComposer::partsDetailUrl((string)$partsDetailBaseUrl, $partId, $_partsSearchValue);
+    };
 ?>
                     <nav class="operator-subnav" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.subnav.label', 'Production sections')); ?>">
                         <a class="operator-subnav-item" href="/u/<?php echo $_partsSubUser; ?>/production"><?php echo htmlspecialchars($this->tr('operator.production.subnav.production', 'Production')); ?></a>
@@ -58,14 +60,14 @@
                                                 data-part-number="<?php echo htmlspecialchars((string)($partRow['parts_number'] ?? '')); ?>"
                                                 data-part-name="<?php echo htmlspecialchars((string)($partRow['parts_name'] ?? '')); ?>"
                                                 data-part-search="<?php echo htmlspecialchars($partSearchValue); ?>"
-                                                data-part-detail-url="<?php echo htmlspecialchars($partsDetailBaseUrl . '?part_id=' . rawurlencode((string)($partRow['id'] ?? ''))); ?>"
+                                                data-part-detail-url="<?php echo htmlspecialchars($_partsDetailHref($partRow['id'] ?? '')); ?>"
                                                 class="parts-row-link"
                                                 tabindex="0"
                                                 role="link"
                                             >
                                                 <td><?php echo htmlspecialchars((string)($partRow['id'] ?? '')); ?></td>
                                                 <td>
-                                                    <a href="<?php echo htmlspecialchars($partsDetailBaseUrl . '?part_id=' . rawurlencode((string)($partRow['id'] ?? ''))); ?>">
+                                                    <a href="<?php echo htmlspecialchars($_partsDetailHref($partRow['id'] ?? '')); ?>">
                                                         <?php echo htmlspecialchars((string)($partRow['parts_name'] ?? '')); ?>
                                                     </a>
                                                 </td>
