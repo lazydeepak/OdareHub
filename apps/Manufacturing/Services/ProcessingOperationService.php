@@ -146,12 +146,59 @@ final class ProcessingOperationService
     }
 
     /**
+     * Current-plan planned-machine authority for confined QC guards
+     * (OH-MFG-HANDOFF-CONTINUITY-01 correction): the authoritative
+     * persisted ProductionPlan row — locked inside the shared recording /
+     * governance transactions, or the independently admitted selected plan
+     * in presentation — must carry a positive machine identity in exact
+     * plan/organization/Product parity with the entry, and that current
+     * machine must fall inside the production assignment scope. The
+     * entry's stored planned-machine snapshot is historical evidence and
+     * never substitutes for current plan admission; missing plan evidence
+     * fails closed.
+     *
+     * @param array<string,mixed> $entryRow
+     * @param array<string,mixed>|null $planRow
+     * @param array<int,int> $machineIds
+     */
+    private static function plannedMachineAllowed(array $entryRow, ?array $planRow, array $machineIds): bool
+    {
+        if (!is_array($planRow)) {
+            return false;
+        }
+        $planId = (int)($planRow['id'] ?? 0);
+        $entryPlanId = (int)($entryRow['production_plan_id'] ?? 0);
+        if ($planId <= 0 || ($entryPlanId > 0 && $entryPlanId !== $planId)) {
+            return false;
+        }
+        $entryOrganizationId = (int)($entryRow['organization_id'] ?? 0);
+        $planOrganizationId = (int)($planRow['organization_id'] ?? 0);
+        if ($planOrganizationId <= 0
+            || ($entryOrganizationId > 0 && $entryOrganizationId !== $planOrganizationId)) {
+            return false;
+        }
+        $planProductId = (int)($planRow['product_id'] ?? 0);
+        $entryProductId = (int)($entryRow['product_id'] ?? 0);
+        if ($planProductId <= 0 || $entryProductId !== $planProductId) {
+            return false;
+        }
+        $plannedMachineId = (int)($planRow['machine_id'] ?? 0);
+        if ($plannedMachineId <= 0) {
+            return false;
+        }
+
+        return $machineIds === [] || in_array($plannedMachineId, $machineIds, true);
+    }
+
+    /**
      * Pure confined exact-inspection guard decision
      * (OH-MFG-OPERATOR-QC-RECORDING-01): evaluated against the locked
      * ProductionEntry row plus already-resolved scopes. QC capability comes
      * from the established Processing operator scope (`qc_allowed` +
-     * `can_mutate`); Product assignment from that same scope; actual-machine
-     * assignment from the production scope; membership is proven by the
+     * `can_mutate`); Product assignment from that same scope; current
+     * planned-machine assignment from the authoritative persisted plan row
+     * and actual-machine assignment from the production scope; membership
+     * is proven by the
      * caller before this decision. Cancelled execution is never eligible
      * for new confined inspections; Draft/Open/Posted follow the existing
      * traceability admission (which has no status predicate).
@@ -161,7 +208,7 @@ final class ProcessingOperationService
      * @param array<string,mixed>|null $productionScope
      * @return array{allowed:bool,reason:string}
      */
-    public static function qcRecordingGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized = false): array
+    public static function qcRecordingGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized = false, ?array $planRow = null): array
     {
         if (!is_array($processingScope) || !empty($processingScope['denied'])
             || empty($processingScope['can_mutate']) || empty($processingScope['qc_allowed'])) {
@@ -189,9 +236,8 @@ final class ProcessingOperationService
         if ($productionPartIds !== [] && !in_array($productId, $productionPartIds, true)) {
             return ['allowed' => false, 'reason' => 'operator_qc_recording_product_not_assigned'];
         }
-        $plannedMachineId = (int)($entryRow['planned_machine_id'] ?? 0);
         $machineIds = array_map('intval', (array)($productionScope['machine_ids'] ?? []));
-        if ($plannedMachineId <= 0 || ($machineIds !== [] && !in_array($plannedMachineId, $machineIds, true))) {
+        if (!self::plannedMachineAllowed($entryRow, $planRow, $machineIds)) {
             return ['allowed' => false, 'reason' => 'operator_qc_recording_machine_not_assigned'];
         }
         $machineId = (int)($entryRow['machine_id'] ?? 0);
@@ -283,8 +329,8 @@ final class ProcessingOperationService
             $evidenceAuthorized = false;
         }
 
-        $guard = static function (array $link, array $lockedEntry) use ($processingScope, $productionScope, $evidenceAuthorized): void {
-            $decision = self::qcRecordingGuardDecision($lockedEntry, $processingScope, $productionScope, $evidenceAuthorized);
+        $guard = static function (array $link, array $lockedEntry, ?array $lockedPlan = null) use ($processingScope, $productionScope, $evidenceAuthorized): void {
+            $decision = self::qcRecordingGuardDecision($lockedEntry, $processingScope, $productionScope, $evidenceAuthorized, $lockedPlan);
             if (!$decision['allowed']) {
                 throw new \RuntimeException($decision['reason']);
             }
@@ -299,8 +345,10 @@ final class ProcessingOperationService
      * ProductionEntry row inside the shared governance transaction.
      * Capability, evidence authority, and the requested action's registry
      * permission intersect here; Product assignment must hold in both the
-     * Processing QC scope and the production scope; planned and actual
-     * machine assignment follow the production scope (empty scope lists
+     * Processing QC scope and the production scope; planned-machine
+     * assignment follows the current persisted plan (not the entry's
+     * historical snapshot) and actual-machine assignment follows the
+     * production scope (empty scope lists
      * keep their established unrestricted meaning, but a positive planned
      * machine identity is always required). The recording lifecycle
      * predicate is deliberately NOT reused: governance eligibility is
@@ -313,7 +361,7 @@ final class ProcessingOperationService
      * @param array<string,mixed>|null $productionScope
      * @return array{allowed:bool,reason:string}
      */
-    public static function qcApprovalGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized, bool $actionAuthorized): array
+    public static function qcApprovalGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized, bool $actionAuthorized, ?array $planRow = null): array
     {
         if (!is_array($processingScope) || !empty($processingScope['denied'])
             || empty($processingScope['can_mutate']) || empty($processingScope['qc_allowed'])) {
@@ -337,9 +385,8 @@ final class ProcessingOperationService
         if ($productionPartIds !== [] && !in_array($productId, $productionPartIds, true)) {
             return ['allowed' => false, 'reason' => 'operator_qc_approval_product_not_assigned'];
         }
-        $plannedMachineId = (int)($entryRow['planned_machine_id'] ?? 0);
         $machineIds = array_map('intval', (array)($productionScope['machine_ids'] ?? []));
-        if ($plannedMachineId <= 0 || ($machineIds !== [] && !in_array($plannedMachineId, $machineIds, true))) {
+        if (!self::plannedMachineAllowed($entryRow, $planRow, $machineIds)) {
             return ['allowed' => false, 'reason' => 'operator_qc_approval_machine_not_assigned'];
         }
         $machineId = (int)($entryRow['machine_id'] ?? 0);
@@ -378,7 +425,7 @@ final class ProcessingOperationService
      * @param array<string,bool> $actionAuthorized Per-action registry permission outcomes.
      * @return array{locked:bool,actions:array<int,array{action:string,requires_reason:bool,requires_note:bool,required_permission:string}>}
      */
-    public static function operatorQcApprovalActions(array $evidenceRow, array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized, array $actionAuthorized, bool $unlockOverrideAuthorized): array
+    public static function operatorQcApprovalActions(array $evidenceRow, array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized, array $actionAuthorized, bool $unlockOverrideAuthorized, ?array $planRow = null): array
     {
         $record = [
             'workflow_state' => $evidenceRow['workflow_state'] ?? '',
@@ -391,7 +438,7 @@ final class ProcessingOperationService
             $record
         );
 
-        $guard = self::qcApprovalGuardDecision($entryRow, $processingScope, $productionScope, $evidenceAuthorized, true);
+        $guard = self::qcApprovalGuardDecision($entryRow, $processingScope, $productionScope, $evidenceAuthorized, true, $planRow);
         if (!$guard['allowed']) {
             return ['locked' => $locked, 'actions' => []];
         }
@@ -560,8 +607,8 @@ final class ProcessingOperationService
             throw new \RuntimeException('operator_qc_approval_not_member');
         }
 
-        $guard = static function (array $link, array $lockedEntry, array $lockedQc) use ($processingScope, $productionScope, $evidenceAuthorized, $actionAuthorized): void {
-            $decision = self::qcApprovalGuardDecision($lockedEntry, $processingScope, $productionScope, $evidenceAuthorized, $actionAuthorized);
+        $guard = static function (array $link, array $lockedEntry, array $lockedQc, ?array $lockedPlan = null) use ($processingScope, $productionScope, $evidenceAuthorized, $actionAuthorized): void {
+            $decision = self::qcApprovalGuardDecision($lockedEntry, $processingScope, $productionScope, $evidenceAuthorized, $actionAuthorized, $lockedPlan);
             if (!$decision['allowed']) {
                 throw new \RuntimeException($decision['reason']);
             }

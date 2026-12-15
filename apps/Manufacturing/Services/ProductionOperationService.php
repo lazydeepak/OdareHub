@@ -344,7 +344,8 @@ final class ProductionOperationService
                                         $scope,
                                         true,
                                         $qcActionAuthorized,
-                                        $qcUnlockOverrideAuthorized
+                                        $qcUnlockOverrideAuthorized,
+                                        $selectedPlan
                                     );
                                 }
                                 unset($qcEvidenceRow);

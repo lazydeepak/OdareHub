@@ -87,8 +87,19 @@ final class QcEntryRecordingService
                 || (int)($lockedEntry['production_plan_id'] ?? 0) !== (int)$link['production_plan_id']) {
                 throw new \RuntimeException('The locked ProductionEntry does not match the admitted execution chain.');
             }
+            $lockedPlan = DB::fetchOne(
+                'SELECT * FROM production_plans WHERE id=? FOR UPDATE',
+                [$link['production_plan_id']]
+            );
+            if (!is_array($lockedPlan)
+                || (int)($lockedPlan['id'] ?? 0) !== (int)$link['production_plan_id']
+                || (int)($lockedPlan['organization_id'] ?? 0) !== (int)$link['organization_id']
+                || (int)($lockedPlan['product_id'] ?? 0) !== (int)$link['product_id']
+                || (int)($lockedPlan['machine_id'] ?? 0) !== (int)($link['plan_machine_id'] ?? 0)) {
+                throw new \RuntimeException('The locked ProductionPlan does not match the admitted execution chain.');
+            }
             if ($entryGuard !== null) {
-                $entryGuard($link, $lockedEntry);
+                $entryGuard($link, $lockedEntry, $lockedPlan);
             }
 
             $insertData = [
@@ -172,9 +183,9 @@ final class QcEntryRecordingService
      * reason, assignment scope) and sole recorder of transition/audit/
      * governance events — no duplicate event is produced here.
      *
-     * @param null|callable(array<string,mixed>,array<string,mixed>,array<string,mixed>):void $linkedGuard
-     *        Invoked with (admitted link, locked ProductionEntry, locked QC row)
-     *        for exact-linked records only; must throw to deny.
+     * @param null|callable(array<string,mixed>,array<string,mixed>,array<string,mixed>,array<string,mixed>):void $linkedGuard
+     *        Invoked with (admitted link, locked ProductionEntry, locked QC row,
+     *        locked ProductionPlan) for exact-linked records only; must throw to deny.
      * @return array{ok:true,qc_entry_id:int,action:string,from_state:string,to_state:string}
      */
     public static function transitionQcInspection(
@@ -254,8 +265,19 @@ final class QcEntryRecordingService
                     || (int)($lockedEntry['production_plan_id'] ?? 0) !== (int)$link['production_plan_id']) {
                     throw new \RuntimeException('The locked ProductionEntry does not match the admitted execution chain.');
                 }
+                $lockedPlan = DB::fetchOne(
+                    'SELECT * FROM production_plans WHERE id=? FOR UPDATE',
+                    [$link['production_plan_id']]
+                );
+                if (!is_array($lockedPlan)
+                    || (int)($lockedPlan['id'] ?? 0) !== (int)$link['production_plan_id']
+                    || (int)($lockedPlan['organization_id'] ?? 0) !== (int)$link['organization_id']
+                    || (int)($lockedPlan['product_id'] ?? 0) !== (int)$link['product_id']
+                    || (int)($lockedPlan['machine_id'] ?? 0) !== (int)($link['plan_machine_id'] ?? 0)) {
+                    throw new \RuntimeException('The locked ProductionPlan does not match the admitted execution chain.');
+                }
                 if ($linkedGuard !== null) {
-                    $linkedGuard($link, $lockedEntry, $row);
+                    $linkedGuard($link, $lockedEntry, $row, $lockedPlan);
                 }
             }
 

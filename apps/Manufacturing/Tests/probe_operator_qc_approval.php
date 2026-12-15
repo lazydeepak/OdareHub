@@ -35,12 +35,13 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
 // --- Pure guard decision (actual function) ---
 $processingScope = ['part_ids' => [21], 'denied' => false, 'can_mutate' => true, 'qc_allowed' => true];
 $productionScope = ['machine_ids' => [3], 'part_ids' => [21], 'denied' => false, 'can_mutate' => true];
-$entry = ['product_id' => 21, 'machine_id' => 3, 'planned_machine_id' => 3, 'status' => 'Open'];
-$decision = ProcessingOperationService::qcApprovalGuardDecision($entry, $processingScope, $productionScope, true, true);
+$entry = ['id' => 51, 'production_plan_id' => 11, 'organization_id' => 5, 'product_id' => 21, 'machine_id' => 3, 'planned_machine_id' => 3, 'status' => 'Open'];
+$planRow = ['id' => 11, 'organization_id' => 5, 'product_id' => 21, 'machine_id' => 3];
+$decision = ProcessingOperationService::qcApprovalGuardDecision($entry, $processingScope, $productionScope, true, true, $planRow);
 $check($decision['allowed'] === true, 'full intersection (capability, evidence, action, assignment) is allowed');
 
-$deny = static function (?array $row, ?array $processing, ?array $production, bool $evidence, bool $action, string $reason, string $label) use ($check): void {
-    $result = ProcessingOperationService::qcApprovalGuardDecision($row ?? [], $processing, $production, $evidence, $action);
+$deny = static function (?array $row, ?array $processing, ?array $production, bool $evidence, bool $action, string $reason, string $label, ?array $plan = null) use ($check, $planRow): void {
+    $result = ProcessingOperationService::qcApprovalGuardDecision($row ?? [], $processing, $production, $evidence, $action, $plan ?? $planRow);
     $check($result['allowed'] === false && $result['reason'] === $reason, $label);
 };
 $deny($entry, ['part_ids' => [21], 'denied' => false, 'can_mutate' => false, 'qc_allowed' => true], $productionScope, true, true,
@@ -59,14 +60,21 @@ $deny($row, $processingScope, $productionScope, true, true,
     'operator_qc_approval_product_not_assigned', 'Product outside Processing scope cannot govern QC');
 $deny($row, ['part_ids' => [], 'denied' => false, 'can_mutate' => true, 'qc_allowed' => true], $productionScope, true, true,
     'operator_qc_approval_product_not_assigned', 'Product outside production scope cannot govern QC');
-$row = $entry;
-$row['planned_machine_id'] = 0;
-$deny($row, $processingScope, $productionScope, true, true,
-    'operator_qc_approval_machine_not_assigned', 'missing planned machine identity fails closed');
-$row = $entry;
-$row['planned_machine_id'] = 8;
-$deny($row, $processingScope, $productionScope, true, true,
-    'operator_qc_approval_machine_not_assigned', 'planned machine outside assignment cannot govern QC');
+$noMachinePlan = $planRow;
+$noMachinePlan['machine_id'] = 0;
+$deny($entry, $processingScope, $productionScope, true, true,
+    'operator_qc_approval_machine_not_assigned', 'missing current plan machine identity fails closed', $noMachinePlan);
+$outOfScopePlan = $planRow;
+$outOfScopePlan['machine_id'] = 8;
+$deny($entry, $processingScope, $productionScope, true, true,
+    'operator_qc_approval_machine_not_assigned', 'current plan machine outside assignment cannot govern QC even when the historical snapshot is assigned', $outOfScopePlan);
+$deny($entry, $processingScope, $productionScope, true, true,
+    'operator_qc_approval_machine_not_assigned', 'missing current plan evidence fails closed', []);
+$snapshotRow = $entry;
+$snapshotRow['planned_machine_id'] = 8;
+$decision = ProcessingOperationService::qcApprovalGuardDecision($snapshotRow, $processingScope, $productionScope, true, true, $planRow);
+$check($decision['allowed'] === true,
+    'historical planned-machine snapshot outside scope does not override the current admitted plan machine');
 $row = $entry;
 $row['machine_id'] = 8;
 $deny($row, $processingScope, $productionScope, true, true,
@@ -76,12 +84,13 @@ $decision = ProcessingOperationService::qcApprovalGuardDecision(
     ['part_ids' => [], 'denied' => false, 'can_mutate' => true, 'qc_allowed' => true],
     ['machine_ids' => [], 'part_ids' => [], 'denied' => false, 'can_mutate' => true],
     true,
-    true
+    true,
+    $planRow
 );
 $check($decision['allowed'] === true, 'explicit unrestricted assignment scopes keep their established meaning');
 $row = $entry;
 $row['status'] = 'Cancelled';
-$decision = ProcessingOperationService::qcApprovalGuardDecision($row, $processingScope, $productionScope, true, true);
+$decision = ProcessingOperationService::qcApprovalGuardDecision($row, $processingScope, $productionScope, true, true, $planRow);
 $check($decision['allowed'] === true,
     'governance guard does not mechanically reuse the recording lifecycle predicate (engine owns QC eligibility)');
 
@@ -90,7 +99,7 @@ $allActions = ['submit' => true, 'approve' => true, 'reject' => true, 'reopen' =
 $actionNames = static fn(array $governance): array => array_column($governance['actions'] ?? [], 'action');
 
 $evidence = ['workflow_state' => 'submitted', 'approval_status' => 'Pending', 'qc_status' => 'Open', 'locked_at' => null];
-$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $allActions, false);
+$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $allActions, false, $planRow);
 $check($actionNames($governance) === ['approve', 'reject', 'cancel'], 'submitted inspection offers approve/reject/cancel under full authorization');
 $reject = null;
 foreach ($governance['actions'] as $option) {
@@ -102,27 +111,27 @@ $check(($reject['requires_reason'] ?? false) === true, 'reject presentation requ
 $check($governance['locked'] === false, 'submitted inspection is not locked');
 
 $submitOnly = ['submit' => true, 'approve' => false, 'reject' => false, 'reopen' => false, 'finalize' => false, 'cancel' => false];
-$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $submitOnly, false);
+$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $submitOnly, false, $planRow);
 $check($actionNames($governance) === [], 'submit-only actor is offered no approve action on a submitted inspection');
 
 $evidence = ['workflow_state' => 'reopened', 'approval_status' => 'Reopened', 'qc_status' => 'Approved', 'locked_at' => null];
-$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $submitOnly, false);
+$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $submitOnly, false, $planRow);
 $check($actionNames($governance) === ['submit'], 'reopened inspection with stale legacy Approved status offers submit only (no stale approve/finalize)');
 
 $evidence = ['workflow_state' => 'approved', 'approval_status' => 'Approved', 'qc_status' => 'Open', 'locked_at' => '2026-12-15 10:00:00'];
-$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $allActions, true);
+$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $allActions, true, $planRow);
 $check($actionNames($governance) === ['reopen', 'finalize', 'unlock_override'], 'approved locked inspection offers reopen/finalize/unlock-override under full authorization');
 $check($governance['locked'] === true, 'approved inspection reports locked state');
-$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $allActions, false);
+$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, true, $allActions, false, $planRow);
 $check(!in_array('unlock_override', $actionNames($governance), true), 'unlock override is hidden without its existing lock-override authority');
 
 $evidence = ['workflow_state' => 'draft', 'approval_status' => 'Draft', 'qc_status' => 'Open', 'locked_at' => null];
-$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, false, $allActions, false);
+$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $entry, $processingScope, $productionScope, false, $allActions, false, $planRow);
 $check($actionNames($governance) === [], 'without evidence authority no governance actions are presented');
 
 $outOfScopeEntry = $entry;
 $outOfScopeEntry['product_id'] = 99;
-$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $outOfScopeEntry, $processingScope, $productionScope, true, $allActions, false);
+$governance = ProcessingOperationService::operatorQcApprovalActions($evidence, $outOfScopeEntry, $processingScope, $productionScope, true, $allActions, false, $planRow);
 $check($actionNames($governance) === [], 'out-of-assignment entry presents no governance actions');
 
 // --- Facade / shared-operation contracts ---
@@ -147,6 +156,8 @@ $check(str_contains($facadeSegment, 'transitionQcInspection') && str_contains($f
 $recordingServiceSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Services/QcEntryRecordingService.php');
 $check(str_contains($recordingServiceSource, 'Exact QC governance requires a linked ProductionEntry'),
     'shared operation refuses guarded governance of unlinked inspections');
+$check(str_contains($recordingServiceSource, '$lockedPlan') && str_contains($recordingServiceSource, 'locked ProductionPlan does not match'),
+    'shared operations lock and verify the current ProductionPlan before guard evaluation');
 
 $productionSource = (string)file_get_contents($root . '/apps/Manufacturing/Services/ProductionOperationService.php');
 $check(str_contains($productionSource, 'operatorQcApprovalActions('),

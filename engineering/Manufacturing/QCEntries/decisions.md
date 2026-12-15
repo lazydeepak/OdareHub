@@ -2,6 +2,34 @@
 
 ## Decision Log
 
+### 2026-12-15 — Current-plan machine authority in confined QC guards (OH-MFG-HANDOFF-CONTINUITY-01 correction)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Both confined QC guards derived planned-machine assignment from the
+ProductionEntry's stored `planned_machine_id` snapshot. The snapshot is
+historical execution evidence; it does not establish the associated
+ProductionPlan's current machine assignment, and exact-linked admission
+already locks that plan.
+
+**Decision**
+The traceability link now also carries the locked plan's current
+`plan_machine_id`; both shared operations lock and verify the
+ProductionPlan row (identity, organization, Product, machine parity with
+the admitted link) before guard evaluation and pass it to the guard.
+`plannedMachineAllowed()` requires positive current-plan machine identity
+in exact plan/organization/Product parity with the entry and inside the
+production assignment scope; missing plan evidence fails closed. The
+historical snapshot is preserved on the entry but never consulted for
+assignment. Presentation uses the independently admitted selected plan
+the same way.
+
+**Evidence:** `probe_operator_qc_recording.php` (**45/45** — snapshot-outside/
+current-plan-inside allowed; snapshot-inside/current-plan-outside denied;
+missing plan denied); `probe_operator_qc_approval.php` **48/48**;
+approval integrity **59/59**; IPM-040 **68/68**.
+
 ### 2026-12-15 — Confined QC governance through the shared operation (OH-MFG-OPERATOR-QC-APPROVAL-01)
 
 **Status:** Accepted and implemented.
