@@ -1,5 +1,45 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — Descriptive checkout-to-housekeeping handoff (OH-HOSP-HOUSEKEEPING-CONTINUITY-01)
+
+**Status:** Accepted and implemented (descriptive); automatic
+dirty-on-checkout remains an unapproved proposal.
+
+`HousekeepingService::handoffBoard()` projects every room with its
+current housekeeping record, persisted checked-in occupancy (contradictory
+when multiple stays reference one room), and latest recorded departure;
+pure `handoffRow()` interpretation distinguishes cleaning after vs
+before departure, not-recorded cleaning, absent housekeeping records,
+and no-departure rooms without deriving readiness or selecting guest
+or assignee fields. The confined housekeeping board consumes the
+projection with the existing status-update action (active rooms only,
+matching the service prerequisite); administrative board behavior is
+unchanged. Status-only updates now preserve stored assignee/note when
+those keys are absent from the submission instead of silently clearing
+them (explicitly submitted values, including empty, still apply).
+
+**Automatic dirty-on-checkout — preserved proposal, not implemented.**
+No established approved requirement mandating it was found in the
+inspected records. The pending decision remains: whether successful
+departure from an assigned room establishes a housekeeping-required
+condition (candidate status `dirty`, preserving maintenance/
+out_of_service, assignee, notes, and cleaning timestamps), its
+interaction with concurrent manual updates, unassigned reservations,
+duplicate/rejected checkouts, reassignment/overlap protections, and
+whether housekeeping completion may ever gate check-in (it does not
+today and must not silently become a prerequisite).
+
+**Reservation preparation findings (no behavior changed):** creation
+permits unassigned rooms; assigned-room creation locks the room row
+and validates overlap, but check-in does not require assignment, room
+status can change after booking, and room reassignment/date correction
+operations do not exist. Any preparation operation needs its own
+established authority and lifecycle contract before implementation.
+
+**Evidence:** `probe_operator_housekeeping_handoff.php` (**15/15** —
+behavioral occupancy/timing derivation); continuity **27/27**,
+transition authorization **62/62**; architecture gates PASS.
+
 ### 2026-12-15 — Authoritative checkout routing, minimized lookup payload, bounded folio summary (OH-HOSP-HOUSEKEEPING-CONTINUITY-01 corrections)
 
 **Status:** Accepted and implemented.

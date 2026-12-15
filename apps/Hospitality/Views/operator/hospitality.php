@@ -429,7 +429,9 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
     <?php
         $kpis = (array)($summary['kpis'] ?? []);
         $arrivals = array_values((array)($summary['arrivals'] ?? []));
-        $hkRooms = array_values((array)(($summary['housekeeping'] ?? [])['rooms'] ?? []));
+        $hkRooms = is_array($summary['housekeeping_handoff'] ?? null)
+            ? array_values((array)$summary['housekeeping_handoff'])
+            : array_values((array)(($summary['housekeeping'] ?? [])['rooms'] ?? []));
         $statusLabelKeys = [
             'pending' => 'hospitality.hk_status.pending',
             'clean' => 'hospitality.hk_status.clean',
@@ -621,6 +623,9 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                     <tr>
                         <th><?php echo $tr('hospitality.field.room_number', 'Room number'); ?></th>
                         <th><?php echo $tr('hospitality.field.status', 'Status'); ?></th>
+                        <th><?php echo $tr('hospitality.operator.hk.occupancy', 'Occupancy'); ?></th>
+                        <th><?php echo $tr('hospitality.operator.hk.latest_departure', 'Latest departure'); ?></th>
+                        <th><?php echo $tr('hospitality.operator.hk.cleaning_evidence', 'Cleaning evidence'); ?></th>
                         <?php if ($canManage): ?>
                         <th><?php echo $tr('hospitality.operator.hk.save', 'Save status'); ?></th>
                         <?php endif; ?>
@@ -633,9 +638,12 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                         $statusKey = $status !== '' ? ($statusLabelKeys[$status] ?? 'hospitality.hk_status.pending') : 'hospitality.hk_status.pending';
                     ?>
                     <tr>
-                        <td><?php echo $esc($room['room_number'] ?? ''); ?></td>
+                        <td><?php echo $esc($room['room_number'] ?? ''); ?><?php if ((string)($room['room_status'] ?? '') !== '' && (string)($room['room_status'] ?? '') !== 'active'): ?> <span class="text-muted">(<?php echo $esc((string)$room['room_status']); ?>)</span><?php endif; ?></td>
                         <td><span class="hosp-chip <?php echo in_array($status, ['clean', 'inspected'], true) ? 'hosp-chip--ok' : ($status === '' ? 'hosp-chip--neutral' : 'hosp-chip--warning'); ?>"><?php echo $esc($translate($statusKey, $status !== '' ? $status : 'Pending')); ?></span></td>
-                        <?php if ($canManage): ?>
+                        <td><?php echo isset($room['occupancy']) ? $esc($translate('hospitality.operator.hk.occupancy_' . (string)$room['occupancy'], (string)$room['occupancy'])) : '&mdash;'; ?></td>
+                        <td><?php echo (string)($room['latest_departure_at'] ?? '') !== '' ? $esc((string)$room['latest_departure_at']) : '&mdash;'; ?></td>
+                        <td><?php echo isset($room['cleaning_timing']) ? $esc($translate('hospitality.operator.hk.cleaning_' . (string)$room['cleaning_timing'], (string)$room['cleaning_timing'])) : '&mdash;'; ?></td>
+                        <?php if ($canManage && (($room['room_status'] ?? 'active') === 'active')): ?>
                         <td>
                             <form method="post" action="/u/<?php echo $esc($opUsername); ?>/hospitality/housekeeping/status" class="hosp-inline-form">
                                 <input type="hidden" name="csrf" value="<?php echo $esc($csrfToken); ?>">

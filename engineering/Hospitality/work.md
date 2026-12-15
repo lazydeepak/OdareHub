@@ -1,5 +1,40 @@
 # Hospitality Work Log
 
+## 2026-12-15 — OH-HOSP-HOUSEKEEPING-CONTINUITY-01 descriptive handoff (implemented)
+
+**Status: IMPLEMENTED (database-free 15/15).** Preceded by corrections
+`2df10a6` (authoritative checkout routing, minimized lookup payload,
+bounded folio summary; continuity 27/27).
+
+- [x] `HousekeepingService::handoffBoard()` + pure `handoffRow()`
+      projection (occupancy from persisted checked-in evidence,
+      contradictory multi-stay occupancy preserved, latest recorded
+      departure per room, cleaning timing vs departure, absent-record
+      distinction, no guest/assignee/note selection).
+- [x] Confined housekeeping board consumes the projection with the
+      existing status action (active rooms only); administrative board
+      unchanged.
+- [x] Status-only housekeeping updates preserve stored assignee/note
+      when those keys are absent from the submission.
+- [x] Automatic dirty-on-checkout evaluated and preserved as a pending
+      lifecycle decision (no established approved requirement found);
+      reservation-preparation implications recorded in decisions.md.
+- [ ] Authenticated/database acceptance deferred.
+
+Evidence:
+`apps/Hospitality/Tests/probe_operator_housekeeping_handoff.php`
+(**15/15**); continuity **27/27**, lookup **36/36**, behavioral
+**57/57**, transition authorization **62/62**; architecture gates
+PASS. DB-guarded slice suites not run (disposable attestation
+required). No lifecycle, schema, permission, or readiness changes.
+
+**Rolling queue:** (1) automatic dirty-on-checkout decision +
+implementation; (2) reservation preparation/room-assignment usability;
+(3) next eligible Hospitality daily-operation increment;
+(4) cross-domain reassessment. Retained: checkout-semantics decisions
+above, Procurement Decisions A–E, Manufacturing posting/dispatch,
+SBAIO personnel, deferred runtime qualification.
+
 ## 2026-12-15 — OH-HOSP-OPERATIONAL-CONTINUITY-01 exact reservation continuity (implemented)
 
 **Status: IMPLEMENTED (database-free 22/22).** Preceded by the charge

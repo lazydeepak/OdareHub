@@ -74,6 +74,87 @@ final class HousekeepingService
         );
     }
 
+    /**
+     * Read-only departure/occupancy handoff projection over every room
+     * (OH-HOSP-HOUSEKEEPING-CONTINUITY-01): current housekeeping record,
+     * persisted checked-in occupancy count, and latest recorded
+     * departure per exact room. Derived timing is descriptive only —
+     * no readiness state is calculated and no guest identity is
+     * selected. Returns null only when schema is pending (same
+     * contract as board()).
+     *
+     * @return array<int,array<string,mixed>>|null
+     */
+    public static function handoffBoard(): ?array
+    {
+        try {
+            self::requireSchema();
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() === 'HOSPITALITY_SCHEMA_PENDING') {
+                return null;
+            }
+            throw $e;
+        }
+
+        $rows = DB::fetchAll(
+            "SELECT r.id AS room_id, r.room_number, r.room_type, r.floor, r.room_status,
+                    hk.id AS housekeeping_id, hk.hk_status, hk.last_cleaned_at, hk.updated_at,
+                    (SELECT COUNT(*) FROM hosp_reservations x
+                      WHERE x.room_id = r.id AND x.reservation_status = 'checked_in') AS checked_in_count,
+                    (SELECT MAX(x.actual_check_out_at) FROM hosp_reservations x
+                      WHERE x.room_id = r.id AND x.reservation_status = 'checked_out'
+                        AND x.actual_check_out_at IS NOT NULL) AS latest_departure_at
+             FROM hosp_rooms r
+             LEFT JOIN hosp_housekeeping_status hk ON hk.room_id = r.id
+             ORDER BY r.room_number ASC, r.id ASC
+             LIMIT 500"
+        ) ?: [];
+
+        return array_map(static fn(array $row): array => self::handoffRow($row), $rows);
+    }
+
+    /**
+     * Pure handoff interpretation of one raw projection row: occupancy
+     * from persisted checked-in evidence (contradictory when more than
+     * one stay references the room) and cleaning timing relative to
+     * the latest recorded departure. Never derives readiness.
+     *
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
+    public static function handoffRow(array $row): array
+    {
+        $checkedInCount = max(0, (int)($row['checked_in_count'] ?? 0));
+        $hkPresent = (int)($row['housekeeping_id'] ?? 0) > 0;
+        $latestDepartureAt = (string)($row['latest_departure_at'] ?? '');
+        $lastCleanedAt = (string)($row['last_cleaned_at'] ?? '');
+        if (!$hkPresent) {
+            $timing = 'absent';
+        } elseif ($latestDepartureAt === '') {
+            $timing = 'no_departure';
+        } elseif ($lastCleanedAt === '') {
+            $timing = 'not_recorded';
+        } else {
+            $timing = $lastCleanedAt >= $latestDepartureAt ? 'after_departure' : 'before_departure';
+        }
+
+        return [
+            'room_id' => (int)($row['room_id'] ?? 0),
+            'room_number' => (string)($row['room_number'] ?? ''),
+            'room_type' => (string)($row['room_type'] ?? ''),
+            'floor' => (string)($row['floor'] ?? ''),
+            'room_status' => strtolower(trim((string)($row['room_status'] ?? ''))),
+            'hk_present' => $hkPresent,
+            'hk_status' => strtolower(trim((string)($row['hk_status'] ?? ''))),
+            'last_cleaned_at' => $lastCleanedAt,
+            'hk_updated_at' => (string)($row['updated_at'] ?? ''),
+            'checked_in_count' => $checkedInCount,
+            'occupancy' => $checkedInCount > 1 ? 'contradictory' : ($checkedInCount === 1 ? 'occupied' : 'vacant'),
+            'latest_departure_at' => $latestDepartureAt,
+            'cleaning_timing' => $timing,
+        ];
+    }
+
     public static function updateStatus(int $roomId, array $post): void
     {
         self::requireSchema();
@@ -85,10 +166,22 @@ final class HousekeepingService
         if (!in_array($status, self::STATUSES, true)) {
             throw new \RuntimeException('HOSPITALITY_HK_STATUS_INVALID');
         }
-        $assignedTo = self::validateAssignedTo((string)($post['assigned_to'] ?? ''));
-        $note = self::validateNote((string)($post['note'] ?? ''));
 
-        $existing = DB::fetchOne('SELECT id FROM hosp_housekeeping_status WHERE room_id=? LIMIT 1', [$roomId]);
+        // Absent assignee/note keys preserve the stored values (the
+        // confined status-only form must not silently clear them);
+        // explicitly submitted values, including empty, are validated
+        // and applied exactly as before.
+        $existing = DB::fetchOne('SELECT id, assigned_to, note FROM hosp_housekeeping_status WHERE room_id=? LIMIT 1', [$roomId]);
+        $assignedTo = self::validateAssignedTo(
+            array_key_exists('assigned_to', $post)
+                ? (string)($post['assigned_to'] ?? '')
+                : (string)($existing['assigned_to'] ?? '')
+        );
+        $note = self::validateNote(
+            array_key_exists('note', $post)
+                ? (string)($post['note'] ?? '')
+                : (string)($existing['note'] ?? '')
+        );
         $cleanedAtSql = in_array($status, ['clean', 'inspected'], true) ? 'NOW()' : 'last_cleaned_at';
 
         if (is_array($existing)) {

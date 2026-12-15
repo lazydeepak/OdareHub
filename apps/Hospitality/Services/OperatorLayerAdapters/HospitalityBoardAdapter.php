@@ -278,6 +278,12 @@ final class HospitalityBoardAdapter
         $arrivals = array_values((array)($frontDesk['arrivals'] ?? []));
         $inhouse = array_values((array)($frontDesk['inhouse'] ?? []));
         $rooms = array_values($housekeeping);
+        $housekeepingHandoff = null;
+        try {
+            $housekeepingHandoff = HousekeepingService::handoffBoard();
+        } catch (\Throwable) {
+            $housekeepingHandoff = null;
+        }
         $displayedInhouse = array_slice($inhouse, 0, 12);
 
         // Bounded folio detail for the displayed stays only; the KPI
@@ -312,6 +318,7 @@ final class HospitalityBoardAdapter
             ],
             'folio_summaries' => $folioSummaries,
             'folio_evidence_available' => $folioEvidenceAvailable,
+            'housekeeping_handoff' => $housekeepingHandoff,
         ];
     }
 
