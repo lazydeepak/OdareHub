@@ -65,7 +65,7 @@ final class ProductionOperationService
      *
      * @return array<string,mixed>
      */
-    public static function operatorFocus(string $date, ?array $user): array
+    public static function operatorFocus(string $date, ?array $user, int $productionPlanId = 0, bool $planFilterInvalid = false): array
     {
         $today = date('Y-m-d');
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : $today;
@@ -78,6 +78,8 @@ final class ProductionOperationService
             'queue_rows' => [],
             'products' => [],
             'machines' => [],
+            'production_plan_id' => $planFilterInvalid ? 0 : max(0, $productionPlanId),
+            'plan_filter_invalid' => $planFilterInvalid,
         ];
         if ($scope === null || $scope['denied']) {
             return $empty;
@@ -122,20 +124,28 @@ final class ProductionOperationService
                 array_merge([$today], $productParams)
             );
 
-            $queueRows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status,
-                        COALESCE(pp.coverage_pct, 0) AS coverage_pct,
-                        COALESCE(pp.shortage_qty, 0) AS shortage_qty,
-                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pp.product_id)) AS part_name,
-                        COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') AS part_number,
-                        COALESCE(NULLIF(TRIM(m.machine_name), ''), COALESCE(NULLIF(TRIM(m.machine_no), ''), '-')) AS machine_label
-                 FROM production_plans pp
-                 LEFT JOIN products p ON p.id = pp.product_id
-                 LEFT JOIN machines m ON m.id = pp.machine_id
-                 WHERE pp.plan_date >= ? {$planFilter} {$machineFilter}
-                 ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
-                array_merge([$today], $planParams, $machineParams)
-            );
+            // OH-MFG-OPERATOR-EXECUTION-01: exact-plan filter. A malformed
+            // explicit filter fails closed (empty queue); a valid filter is
+            // applied inside the assignment scope filters below, so a plan
+            // outside the operator's machine/Product assignment never lists.
+            $queueRows = [];
+            if (!$planFilterInvalid) {
+                $planIdSql = $productionPlanId > 0 ? ' AND pp.id = ?' : '';
+                $queueRows = DB::fetchAll(
+                    "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status,
+                            COALESCE(pp.coverage_pct, 0) AS coverage_pct,
+                            COALESCE(pp.shortage_qty, 0) AS shortage_qty,
+                            COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pp.product_id)) AS part_name,
+                            COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') AS part_number,
+                            COALESCE(NULLIF(TRIM(m.machine_name), ''), COALESCE(NULLIF(TRIM(m.machine_no), ''), '-')) AS machine_label
+                     FROM production_plans pp
+                     LEFT JOIN products p ON p.id = pp.product_id
+                     LEFT JOIN machines m ON m.id = pp.machine_id
+                     WHERE pp.plan_date >= ? {$planFilter} {$machineFilter}{$planIdSql}
+                     ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
+                    array_merge([$today], $planParams, $machineParams, $productionPlanId > 0 ? [$productionPlanId] : [])
+                );
+            }
 
             foreach ($queueRows as &$row) {
                 $status = strtolower(trim((string)($row['status'] ?? '')));
@@ -168,6 +178,8 @@ final class ProductionOperationService
                 'queue_rows' => $queueRows,
                 'products' => $products,
                 'machines' => $machines,
+                'production_plan_id' => $planFilterInvalid ? 0 : max(0, $productionPlanId),
+                'plan_filter_invalid' => $planFilterInvalid,
             ];
         } catch (\Throwable) {
             return $empty;
@@ -351,13 +363,13 @@ final class ProductionOperationService
     /**
      * @return array<string,mixed>
      */
-    public static function build(string $date, int $machineId = 0, ?array $user = null): array
+    public static function build(string $date, int $machineId = 0, ?array $user = null, int $productionPlanId = 0): array
     {
         $today = date('Y-m-d');
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : $today;
         $scope = self::scopeForUser($user);
 
-        $rows = self::productionRows($date, $machineId, $scope['machine_ids'], $scope['part_ids']);
+        $rows = self::productionRows($date, $machineId, $scope['machine_ids'], $scope['part_ids'], $productionPlanId);
         $machines = self::machines($scope['machine_ids']);
 
         $demandMap = DemandExecutionService::productionDemandMapByDate($date);
@@ -552,6 +564,8 @@ final class ProductionOperationService
             'today' => $today,
             'date' => $date,
             'machine_id' => $machineId,
+            'production_plan_id' => $productionPlanId > 0 ? $productionPlanId : 0,
+            'plan_filter_invalid' => $productionPlanId < 0,
             'machines' => $machines,
             'rows' => $enriched,
             'machine_lanes' => $machineLanes,
@@ -565,13 +579,20 @@ final class ProductionOperationService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function productionRows(string $date, int $machineId, array $scopeMachineIds = [], array $scopePartIds = []): array
+    private static function productionRows(string $date, int $machineId, array $scopeMachineIds = [], array $scopePartIds = [], int $productionPlanId = 0): array
     {
         $cond = 'pp.plan_date = ?';
         $params = [$date];
         if ($machineId > 0) {
             $cond .= ' AND pp.machine_id = ?';
             $params[] = $machineId;
+        }
+        if ($productionPlanId < 0) {
+            // Malformed explicit plan filter: fail closed, never unrestricted.
+            $cond .= ' AND 1=0';
+        } elseif ($productionPlanId > 0) {
+            $cond .= ' AND pp.id = ?';
+            $params[] = $productionPlanId;
         }
         if ($scopeMachineIds !== []) {
             $ph = implode(',', array_fill(0, count($scopeMachineIds), '?'));

@@ -103,6 +103,12 @@
                         </section>
                         <?php endif; ?>
 
+                        <?php if (!empty($production['plan_filter_invalid'])): ?>
+                            <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.invalid', 'The selected production plan is not available.')); ?> <a href="<?php echo htmlspecialchars((string)($production['list_url'] ?? '/u/' . urlencode((string)($data['username'] ?? '')) . '/production')); ?>"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.clear', 'Clear filter')); ?></a></p>
+                        <?php elseif ((int)($production['production_plan_id'] ?? 0) > 0): ?>
+                            <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.active', 'Showing plan')); ?> #<?php echo (int)$production['production_plan_id']; ?> <a href="<?php echo htmlspecialchars((string)($production['list_url'] ?? '/u/' . urlencode((string)($data['username'] ?? '')) . '/production')); ?>"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.clear', 'Clear filter')); ?></a></p>
+                        <?php endif; ?>
+
                         <div class="recent-focus-table-wrap">
                             <table class="recent-focus-table">
                                 <thead>

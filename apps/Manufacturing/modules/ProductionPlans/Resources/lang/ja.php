@@ -65,4 +65,6 @@ return [
     'production_plans.schedule_access_denied' => 'このレポートを表示する権限がありません。',
     'production_plans.execution_record' => '生産を記録',
     'production_plans.execution_review_entries' => '記録済み実績を確認',
+    'production_plans.plan_filter_active' => 'プラン #%d を表示中',
+    'production_plans.plan_filter_invalid' => '選択した生産計画は利用できません。',
 ];

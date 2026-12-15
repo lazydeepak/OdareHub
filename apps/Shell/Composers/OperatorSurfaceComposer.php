@@ -1530,7 +1530,25 @@ final class OperatorSurfaceComposer
     private function buildProductionFocusData(): array
     {
         $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
-        $projection = ProductionOperationService::operatorFocus($today, Auth::user());
+        // OH-MFG-OPERATOR-EXECUTION-01: explicit exact-plan navigation is
+        // strictly normalized; a malformed filter fails closed in the service.
+        $rawPlanId = $_GET['production_plan_id'] ?? null;
+        $productionPlanId = 0;
+        $planFilterInvalid = false;
+        if ($rawPlanId !== null) {
+            $normalizedPlanId = ProductionOperationService::normalizeOperatorId($rawPlanId);
+            if ($normalizedPlanId === null) {
+                $planFilterInvalid = true;
+            } else {
+                $productionPlanId = $normalizedPlanId;
+            }
+        }
+        $projection = ProductionOperationService::operatorFocus(
+            $today,
+            Auth::user(),
+            $productionPlanId,
+            $planFilterInvalid
+        );
 
         $productionFlash = (string)($_SESSION['operator_production_flash_ok'] ?? '');
         $productionError = (string)($_SESSION['operator_production_flash_err'] ?? '');
@@ -1544,6 +1562,8 @@ final class OperatorSurfaceComposer
             'summary' => (array)($projection['summary'] ?? []),
             'coverage_rows' => (array)($projection['coverage_rows'] ?? []),
             'queue_rows' => (array)($projection['queue_rows'] ?? []),
+            'production_plan_id' => (int)($projection['production_plan_id'] ?? 0),
+            'plan_filter_invalid' => !empty($projection['plan_filter_invalid']),
             'products' => (array)($projection['products'] ?? []),
             'machines' => (array)($projection['machines'] ?? []),
             'today' => $today,

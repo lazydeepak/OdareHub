@@ -1,5 +1,30 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-OPERATOR-EXECUTION-01 Confined operator exact-plan continuity
+
+**Status: IMPLEMENTED (database-free 39/39).**
+
+- [x] Exact-plan filter on the existing operator production surface and the
+      admin operation projection: strictly normalized identity, applied
+      inside existing machine/Product assignment scope; malformed filters
+      fail closed with a localized notice (never unrestricted).
+- [x] Exception board: delayed/risk rows with exact plan identity link to
+      the confined `/u/{username}/production?production_plan_id=` surface;
+      waiting-QC keeps the confined QC surface; contextual rows keep
+      machine navigation. No administrative escape from operator views.
+- [x] Existing operator recording actions (plan start/complete status
+      transitions) remain plan-exact and unchanged. No confined
+      ProductionEntry recording endpoint exists — recorded as subsequent
+      dependency, no parallel pipeline invented.
+- [ ] Authenticated browser journey and database-backed filtering remain
+      deferred qualification.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_operator_plan_filter.php` (**39/39**);
+operator production authorization **39/39**, shift exceptions **14/14**,
+execution navigation **46/46**, widget scope **40/40**; architecture gates
+PASS. No Core/Auth/ACL, schema, assignment-model, or workflow changes.
+
 ## 2026-12-15 — OH-MFG-WIDGET-SCOPE-01 Dashboard organization consistency
 
 **Status: IMPLEMENTED (database-free 34/34).** Preceded by bounded

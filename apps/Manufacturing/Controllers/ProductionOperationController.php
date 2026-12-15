@@ -14,8 +14,13 @@ final class ProductionOperationController
         Auth::bootSession();
         $date = trim((string)($_GET['date'] ?? date('Y-m-d')));
         $machineId = (int)($_GET['machine_id'] ?? 0);
+        $productionPlanId = 0;
+        if (array_key_exists('production_plan_id', $_GET)) {
+            // Malformed explicit filter fails closed via the -1 sentinel.
+            $productionPlanId = ProductionOperationService::normalizeOperatorId($_GET['production_plan_id']) ?? -1;
+        }
 
-        $payload = ProductionOperationService::build($date, $machineId, Auth::user());
+        $payload = ProductionOperationService::build($date, $machineId, Auth::user(), $productionPlanId);
 
         $view->render('manufacturing::execution/production_operation.php', [
             'pageTitle' => 'Production Operation',

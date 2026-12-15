@@ -111,4 +111,6 @@ return [
     'production_plans.schedule_access_denied' => 'You do not have permission to view this report.',
     'production_plans.execution_record' => 'Record production',
     'production_plans.execution_review_entries' => 'Review recorded entries',
+    'production_plans.plan_filter_active' => 'Showing plan #%d',
+    'production_plans.plan_filter_invalid' => 'The selected production plan is not available.',
 ];

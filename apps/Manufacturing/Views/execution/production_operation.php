@@ -43,6 +43,12 @@ $fmt = static fn(float $v): string => number_format($v, 2, '.', ',');
   </div>
 </div>
 
+<?php if (!empty($payload['plan_filter_invalid'])): ?>
+<div class="card notice-err"><?= e((string)t('production_plans.plan_filter_invalid')) ?> <a href="/apps/manufacturing/production-operation?date=<?= urlencode($date) ?><?= $machineId > 0 ? '&machine_id=' . $machineId : '' ?>"><?= e((string)t('common.reset')) ?></a></div>
+<?php elseif ((int)($payload['production_plan_id'] ?? 0) > 0): ?>
+<div class="card"><div class="row"><span class="muted"><?= e(sprintf((string)t('production_plans.plan_filter_active'), (int)$payload['production_plan_id'])) ?></span><a class="btn" href="/apps/manufacturing/production-operation?date=<?= urlencode($date) ?><?= $machineId > 0 ? '&machine_id=' . $machineId : '' ?>"><?= e((string)t('common.reset')) ?></a></div></div>
+<?php endif; ?>
+
 <?php if ($flash !== ''): ?><div class="card dsp-flash-ok"><?= e($flash) ?></div><?php endif; ?>
 <?php if ($error !== ''): ?><div class="card dsp-flash-err"><?= e($error) ?></div><?php endif; ?>
 

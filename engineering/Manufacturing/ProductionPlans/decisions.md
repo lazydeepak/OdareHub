@@ -2,6 +2,39 @@
 
 ## Decision Log
 
+### 2026-12-15 — Confined operator exact-plan filtering (OH-MFG-OPERATOR-EXECUTION-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+The operator production surface (`/u/{username}/production`) carried exact
+plan identities in its queue rows and plan-scoped status actions, but no
+exact-plan filter existed, so exception-board navigation could only filter
+by machine. Organization membership is not part of the operator authority
+model (assignment scope + module authority is), and the two must not be
+conflated.
+
+**Decision**
+Add an optional strictly-normalized `production_plan_id` filter to both
+existing projections (`ProductionOperationService::operatorFocus` for the
+operator surface, `::build` for the admin operation page). The predicate is
+parameterized inside the existing assignment-scope SQL, so machine/Product
+restrictions remain enforced underneath it; malformed explicit filters fail
+closed (empty queue / `1=0`) with a localized notice and never become an
+unrestricted listing. Board rows with exact plan identity link to the
+confined production surface with the filter; waiting-QC rows keep the
+confined QC surface; contextual rows keep machine navigation. No operator
+ProductionEntry recording endpoint exists (operator recording remains
+plan status transitions + create), so no recording pipeline was invented —
+that integration is recorded as a subsequent dependency. No administrative
+escape links were added to operator views.
+
+**Evidence**
+`ProductionOperationService::{operatorFocus,build,productionRows}`,
+`ProductionOperationController`, Shell `OperatorSurfaceComposer`,
+operator production/machines views, admin operation view,
+`apps/Manufacturing/Tests/probe_operator_plan_filter.php` (**39/39**).
+
 ### 2026-12-15 — Plan-to-execution navigation links (OH-MFG-EXECUTION-NAV-01)
 
 **Status:** Accepted and implemented.
