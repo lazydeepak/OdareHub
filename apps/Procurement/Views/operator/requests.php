@@ -3,14 +3,47 @@ declare(strict_types=1);
 
 use Apps\Procurement\Services\ProcurementOverviewService;
 use Apps\Procurement\Services\ProcurementOrganizationScope;
+use Apps\Procurement\Services\ProcurementReportService;
 
 require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOverviewService.php';
 require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOrganizationScope.php';
+require_once APP_ROOT . '/apps/Procurement/Services/ProcurementReportService.php';
 
 $currentQuery = is_array($data['current_query'] ?? null) ? $data['current_query'] : [];
 $traceReference = is_string($currentQuery['view_ref'] ?? null) ? (string)$currentQuery['view_ref'] : '';
 $queueFilters = array_intersect_key($currentQuery, array_flip(['request_ref', 'status', 'receipt_status', 'needed_date', 'needed_from', 'needed_to']));
-$organizationScope = ProcurementOrganizationScope::resolve($currentQuery['organization_id'] ?? null);
+// Organization-selection continuity (OH-OPS-WORKSPACE-INTEGRATION-01):
+// absent selection enumerates eligible organizations through the same
+// membership contract as the report — one eligible organization is
+// auto-admitted, multiple are presented for explicit selection, and
+// malformed/unauthorized selections fail closed.
+$rawOrganizationId = $currentQuery['organization_id'] ?? null;
+$organizationSelectionState = 'ready';
+$eligibleOrganizationIds = [];
+$organizationLabels = [];
+if ($rawOrganizationId === null || $rawOrganizationId === '') {
+    $enumeration = ProcurementReportService::eligibleMembershipsForCurrentUser();
+    $decision = ProcurementReportService::absentSelectionDecision($enumeration['state'], $enumeration['ids']);
+    if ($decision['action'] === 'auto') {
+        $rawOrganizationId = $decision['organization_id'];
+    } elseif ($decision['action'] === 'required') {
+        $organizationSelectionState = 'required';
+        $eligibleOrganizationIds = $enumeration['ids'];
+        $organizationLabels = ProcurementOverviewService::organizationLabels($eligibleOrganizationIds);
+    } else {
+        $organizationSelectionState = 'denied';
+    }
+}
+$organizationScope = $organizationSelectionState === 'ready'
+    ? ProcurementOrganizationScope::resolve($rawOrganizationId)
+    : ['allowed' => false, 'context' => null, 'eligible_organization_ids' => [], 'reason_code' => ''];
+if ($organizationSelectionState === 'ready' && (($organizationScope['allowed'] ?? false) !== true)) {
+    $organizationSelectionState = (string)($organizationScope['reason_code'] ?? '') === 'invalid_organization_selection'
+        ? 'invalid'
+        : 'denied';
+    $eligibleOrganizationIds = array_values(array_filter(array_map('intval', (array)($organizationScope['eligible_organization_ids'] ?? [])), static fn(int $id): bool => $id > 0));
+    $organizationLabels = ProcurementOverviewService::organizationLabels($eligibleOrganizationIds);
+}
 $organizationId = (($organizationScope['allowed'] ?? false) === true && is_object($organizationScope['context'] ?? null))
     ? (int)$organizationScope['context']->organizationId()
     : null;
@@ -27,7 +60,7 @@ foreach (['request_ref', 'status', 'receipt_status', 'needed_date', 'needed_from
         $traceQuery[$traceFilterKey] = (string)$queueFilters[$traceFilterKey];
     }
 }
-$traceQuery['organization_id'] = (string)($currentQuery['organization_id'] ?? '');
+$traceQuery['organization_id'] = (string)($organizationId ?? ($currentQuery['organization_id'] ?? ''));
 $rows = (array)($queue['rows'] ?? []);
 $normalizedFilters = (array)($queue['filters'] ?? []);
 $invalidFilters = (array)($queue['invalid_filters'] ?? []);
@@ -134,7 +167,16 @@ $traceUrl = static function (string $reference, string $username, array $filters
 
     <form method="get" action="/u/<?= e(rawurlencode((string)($data['username'] ?? ''))) ?>/procurement" aria-label="<?= e($tr('proc.operator.queue.filter.title', 'Filter my requests')) ?>">
         <label><?= e($tr('proc.operator.queue.filter.organization', 'Organization ID')) ?>
-            <input type="number" name="organization_id" min="1" required value="<?= e((string)($currentQuery['organization_id'] ?? '')) ?>">
+            <?php if ($eligibleOrganizationIds !== []): ?>
+            <select name="organization_id" required>
+                <?php foreach ($eligibleOrganizationIds as $eligibleId): ?>
+                <?php $orgLabel = trim((string)($organizationLabels[$eligibleId] ?? '')); ?>
+                <option value="<?= (int)$eligibleId ?>"<?= (int)$eligibleId === (int)($organizationId ?? 0) ? ' selected' : '' ?>><?= e($orgLabel !== '' ? $orgLabel . ' #' . (int)$eligibleId : '#' . (int)$eligibleId) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php else: ?>
+            <input type="number" name="organization_id" min="1" required value="<?= e((string)($organizationId ?? ($currentQuery['organization_id'] ?? ''))) ?>">
+            <?php endif; ?>
         </label>
         <label><?= e($tr('proc.operator.queue.filter.reference', 'Reference')) ?>
             <input type="search" name="request_ref" maxlength="60" value="<?= e((string)($normalizedFilters['request_ref'] ?? '')) ?>">
@@ -177,7 +219,19 @@ $traceUrl = static function (string $reference, string $username, array $filters
         </div>
     <?php endif; ?>
 
-    <?php if ($invalidFilters !== []): ?>
+    <?php if ($organizationSelectionState === 'required'): ?>
+        <div class="empty-state">
+            <p><?= e($tr('proc.operator.queue.organization_required', 'Select an organization to see your requests.')) ?></p>
+        </div>
+    <?php elseif ($organizationSelectionState === 'invalid'): ?>
+        <div class="empty-state" role="alert">
+            <p><?= e($tr('proc.operator.queue.organization_invalid', 'The selected organization is invalid.')) ?></p>
+        </div>
+    <?php elseif ($organizationSelectionState === 'denied'): ?>
+        <div class="empty-state" role="alert">
+            <p><?= e($tr('proc.operator.queue.organization_denied', 'You are not authorized to view requests for this organization.')) ?></p>
+        </div>
+    <?php elseif ($invalidFilters !== []): ?>
     <?php elseif (($queue['available'] ?? false) !== true): ?>
         <div class="empty-state">
             <h3><?= e($tr('proc.operator.queue.unavailable_title', 'Requests unavailable')) ?></h3>

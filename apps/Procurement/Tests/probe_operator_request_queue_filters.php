@@ -62,7 +62,7 @@ if (is_string($service)) {
     $limit = strpos($service, 'LIMIT \' . $limit');
     $assert($ownership !== false && $additional !== false && $ownership < $additional, 'exact creator ownership precedes additional filter predicates');
     $assert($ordering !== false && $limit !== false && $additional < $ordering && $ordering < $limit, 'filters precede deterministic ordering and the existing limit');
-    $assert(str_contains($service, 'LEFT JOIN procurement_purchase_orders po ON po.id = latest_po.id'), 'latest purchase-order linkage is preserved');
+    $assert(str_contains($service, 'LEFT JOIN procurement_purchase_orders po') && str_contains($service, 'po.organization_id = r.organization_id'), 'latest purchase-order linkage is preserved with organization parity');
     $assert(str_contains($service, "return ['available' => true, 'rows' => [], 'filters' => \$normalizedFilters, 'invalid_filters' => \$normalizedFilters['invalid']];"), 'invalid filters return an empty fail-closed projection');
     $assert(str_contains($ownedBody, 'readReadiness()'), 'existing schema-readiness handling remains in the read path');
 }

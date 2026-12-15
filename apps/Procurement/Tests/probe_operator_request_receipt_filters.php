@@ -81,7 +81,7 @@ $check($ownerPredicate !== false && $ownedSubquery !== false && $ownerPredicate 
 $check($relatedJoin !== false && $ownedSubquery < $relatedJoin, 'PO and receipt access follows the creator-owned request set');
 $check(str_contains($ownedBody, 'receipt_summary.receipt_count IS NULL'), 'none filter selects requests with no linked receipt summary');
 $check(str_contains($ownedBody, 'receipt_summary.latest_receipt_status'), 'lifecycle filters use the projected latest receipt status');
-$check(str_contains($ownedBody, 'array_merge($params, $relatedParams)'), 'request and receipt filter parameters remain ordered and bound');
+$check(str_contains($ownedBody, 'array_merge($params, [$organizationId], $relatedParams)'), 'request, organization-parity, and receipt filter parameters remain ordered and bound');
 $check($innerLimit === false, 'bounded result limit is not applied before receipt filtering');
 $check($receiptClause !== false && $order !== false && $outerLimit !== false && $receiptClause < $order && $order < $outerLimit, 'receipt filtering precedes deterministic ordering and the bounded result limit');
 $check(str_contains($ownedBody, 'LOWER(COALESCE(receipt_summary.latest_receipt_status') && str_contains($ownedBody, ")) = ?'"), 'received, posted, and cancelled filters use exact normalized status matching');

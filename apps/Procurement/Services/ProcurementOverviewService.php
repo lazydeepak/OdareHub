@@ -276,6 +276,40 @@ final class ProcurementOverviewService
      * @param array<string,mixed> $filters
      * @return array{available:bool,rows:array<int,array<string,mixed>>,filters:array<string,mixed>,invalid_filters:array<int,string>}
      */
+    /**
+     * Readable organization labels for already-admitted eligible ids.
+     * Unavailable label storage degrades to opaque ids in presentation,
+     * never to invented names.
+     *
+     * @param array<int,int> $organizationIds
+     * @return array<int,string>
+     */
+    public static function organizationLabels(array $organizationIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $organizationIds), static fn(int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $rows = DB::fetchAll(
+                'SELECT id, company_name FROM org_companies WHERE id IN (' . $placeholders . ')',
+                $ids
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+        $labels = [];
+        foreach ($rows as $row) {
+            $name = trim((string)($row['company_name'] ?? ''));
+            if ($name !== '') {
+                $labels[(int)($row['id'] ?? 0)] = $name;
+            }
+        }
+
+        return $labels;
+    }
+
     public static function ownedOperatorRequests(string $actorEmail, int $limit = 40, array $filters = [], ?int $organizationId = null): array
     {
         $actorEmail = trim($actorEmail);
@@ -354,9 +388,11 @@ final class ProcurementOverviewService
                      SELECT request_id, MAX(id) AS id
                      FROM procurement_purchase_orders
                      WHERE request_id IS NOT NULL
+                       AND organization_id = ?
                      GROUP BY request_id
                  ) latest_po ON latest_po.request_id = r.id
-                 LEFT JOIN procurement_purchase_orders po ON po.id = latest_po.id
+                 LEFT JOIN procurement_purchase_orders po
+                        ON po.id = latest_po.id AND po.organization_id = r.organization_id
                  LEFT JOIN (
                      SELECT latest.po_id,
                             latest_receipt.receipt_ref,
@@ -364,29 +400,37 @@ final class ProcurementOverviewService
                             totals.receipt_count,
                             totals.posted_received_qty
                      FROM (
-                         SELECT po_id, MAX(id) AS id
-                         FROM procurement_receipts
-                         WHERE po_id IS NOT NULL
-                         GROUP BY po_id
+                         SELECT rc.po_id, MAX(rc.id) AS id
+                         FROM procurement_receipts rc
+                         WHERE rc.po_id IS NOT NULL
+                           AND (rc.po_line_id IS NULL OR EXISTS (
+                               SELECT 1 FROM procurement_purchase_order_lines lx
+                               WHERE lx.id = rc.po_line_id AND lx.po_id = rc.po_id
+                           ))
+                         GROUP BY rc.po_id
                      ) latest
                      INNER JOIN procurement_receipts latest_receipt
                          ON latest_receipt.id = latest.id
                      INNER JOIN (
-                         SELECT po_id,
+                         SELECT rc.po_id,
                                 COUNT(*) AS receipt_count,
                                 COALESCE(SUM(
-                                    CASE WHEN LOWER(COALESCE(receipt_status, \'\')) = \'posted\'
-                                         THEN received_qty ELSE 0 END
+                                    CASE WHEN LOWER(COALESCE(rc.receipt_status, \'\')) = \'posted\'
+                                         THEN rc.received_qty ELSE 0 END
                                 ), 0) AS posted_received_qty
-                         FROM procurement_receipts
-                         WHERE po_id IS NOT NULL
-                         GROUP BY po_id
+                         FROM procurement_receipts rc
+                         WHERE rc.po_id IS NOT NULL
+                           AND (rc.po_line_id IS NULL OR EXISTS (
+                               SELECT 1 FROM procurement_purchase_order_lines lx
+                               WHERE lx.id = rc.po_line_id AND lx.po_id = rc.po_id
+                           ))
+                         GROUP BY rc.po_id
                      ) totals ON totals.po_id = latest.po_id
                  ) receipt_summary ON receipt_summary.po_id = po.id' .
                 $relatedClause . '
                  ORDER BY r.created_at DESC, r.id DESC
                  LIMIT ' . $limit,
-                array_merge($params, $relatedParams)
+                array_merge($params, [$organizationId], $relatedParams)
             );
         } catch (\Throwable) {
             return ['available' => false, 'rows' => [], 'filters' => $normalizedFilters, 'invalid_filters' => []];
