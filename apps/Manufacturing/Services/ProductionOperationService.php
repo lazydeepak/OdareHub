@@ -11,6 +11,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionDispositionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 use Plugins\Products\Services\ProductOrganizationScope;
@@ -216,6 +217,12 @@ final class ProductionOperationService
             $recordedStatusSummary = [];
             $recordedState = 'not_selected';
             $qcReadScope = \Apps\Manufacturing\Services\ProcessingOperationService::operatorReadScope($user);
+            $dispositionCapability = false;
+            try {
+                $dispositionCapability = \App\Core\AclPolicy::can('manufacturing.disposition.record', $user);
+            } catch (\Throwable) {
+                $dispositionCapability = false;
+            }
             if ($productionPlanId > 0 && !$planFilterInvalid) {
                 $recordedState = 'unavailable';
                 try {
@@ -318,6 +325,32 @@ final class ProductionOperationService
                                     || in_array((int)($recordedEntry['product_id'] ?? 0), array_map('intval', (array)$qcReadScope['part_ids']), true))
                                 && (((array)($scope['part_ids'] ?? []) === [])
                                     || in_array((int)($recordedEntry['product_id'] ?? 0), array_map('intval', (array)$scope['part_ids']), true));
+                            try {
+                                $dispositionList = \Plugins\ProductionEntries\Services\ProductionDispositionService::listForEntry(
+                                    (int)($recordedEntry['id'] ?? 0),
+                                    $memberContext
+                                );
+                                $dispositionRows = ($dispositionList['state'] ?? '') === 'available'
+                                    ? (array)($dispositionList['rows'] ?? [])
+                                    : [];
+                                $recordedEntry['disposition_preview'] = array_slice(array_reverse($dispositionRows), 0, 5);
+                                $recordedEntry['disposition_summary'] = \Plugins\ProductionEntries\Services\ProductionDispositionService::summarizeComplete(
+                                    $memberContext,
+                                    (int)($recordedEntry['id'] ?? 0),
+                                    $recordedEntry['rejected_qty'] ?? null
+                                );
+                            } catch (\Throwable) {
+                                $recordedEntry['disposition_preview'] = [];
+                                $recordedEntry['disposition_summary'] = \Plugins\ProductionEntries\Services\ProductionDispositionService::summarizeComplete(
+                                    null,
+                                    (int)($recordedEntry['id'] ?? 0),
+                                    null
+                                );
+                            }
+                            $recordedEntry['can_disposition'] = $dispositionCapability
+                                && $memberContext !== null
+                                && ($recordedEntry['disposition_summary']['complete'] ?? false) === true
+                                && (float)($recordedEntry['disposition_summary']['remaining_quantity'] ?? 0) > 0;
                         }
                         unset($recordedEntry);
                         $recordedState = 'ready';
@@ -474,6 +507,130 @@ final class ProductionOperationService
             $data,
             $guard,
             true
+        );
+    }
+
+    /**
+     * Pure confined-disposition guard decision, evaluated against the locked
+     * ProductionEntry row inside the disposition transaction: dedicated
+     * recording capability plus production assignment scope (Product and
+     * both planned and actual machines; empty scope keeps its established
+     * unrestricted meaning).
+     *
+     * @param array<string,mixed> $lockedEntry
+     * @param array<string,mixed>|null $productionScope
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function dispositionGuardDecision(array $lockedEntry, ?array $productionScope, bool $capabilityAllowed): array
+    {
+        if (!$capabilityAllowed) {
+            return ['allowed' => false, 'reason' => 'operator_disposition_capability_denied'];
+        }
+        if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
+            return ['allowed' => false, 'reason' => 'operator_disposition_unauthorized'];
+        }
+        $productId = (int)($lockedEntry['product_id'] ?? 0);
+        $partIds = array_map('intval', (array)($productionScope['part_ids'] ?? []));
+        if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_disposition_product_not_assigned'];
+        }
+        $machineIds = array_map('intval', (array)($productionScope['machine_ids'] ?? []));
+        if ($machineIds !== []) {
+            $actualMachineId = (int)($lockedEntry['machine_id'] ?? 0);
+            if (!in_array($actualMachineId, $machineIds, true)) {
+                return ['allowed' => false, 'reason' => 'operator_disposition_machine_not_assigned'];
+            }
+            $plannedMachineId = (int)($lockedEntry['planned_machine_id'] ?? 0);
+            if ($plannedMachineId > 0 && !in_array($plannedMachineId, $machineIds, true)) {
+                return ['allowed' => false, 'reason' => 'operator_disposition_machine_not_assigned'];
+            }
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Confined disposition facade (OH-MFG-DISPOSITION-CONTINUITY-01).
+     * Establishes production assignment authority, the dedicated
+     * disposition-recording capability, and persisted-organization
+     * membership before delegating to the one authoritative append-only
+     * disposition operation, which revalidates assignment against the
+     * locked entry row inside its transaction. Quantity/category/reason
+     * validation remains the disposition service's exact contract.
+     *
+     * @param array<string,mixed> $input
+     * @return array<string,mixed>
+     */
+    public static function recordOperatorDisposition(array $input, ?array $user): array
+    {
+        $entryId = self::normalizeOperatorId($input['production_entry_id'] ?? null);
+        if ($entryId === null) {
+            throw new \RuntimeException('operator_disposition_invalid_entry');
+        }
+
+        $productionScope = self::operatorScope($user);
+        if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
+            throw new \RuntimeException('operator_disposition_unauthorized');
+        }
+
+        $capabilityAllowed = false;
+        try {
+            $capabilityAllowed = \App\Core\AclPolicy::can('manufacturing.disposition.record', $user);
+        } catch (\Throwable) {
+            $capabilityAllowed = false;
+        }
+        if (!$capabilityAllowed) {
+            throw new \RuntimeException('operator_disposition_capability_denied');
+        }
+
+        $rawQcRef = $input['qc_entry_id'] ?? null;
+        $qcEntryId = null;
+        if ($rawQcRef !== null && $rawQcRef !== '' && $rawQcRef !== '0' && $rawQcRef !== 0) {
+            $qcEntryId = self::normalizeOperatorId($rawQcRef);
+            if ($qcEntryId === null) {
+                return ['state' => 'rejected', 'reason' => 'invalid_qc_identity', 'disposition_id' => null];
+            }
+        }
+
+        // Targeting read only: organization derivation for membership
+        // resolution. The locked row inside the service transaction and
+        // the guard remain authoritative.
+        $targetRow = DB::fetchOne(
+            'SELECT organization_id FROM production_entries WHERE id=? LIMIT 1',
+            [$entryId]
+        );
+        $organizationId = is_array($targetRow) ? self::normalizeOperatorId($targetRow['organization_id'] ?? null) : null;
+        if ($organizationId === null) {
+            throw new \RuntimeException('operator_disposition_invalid_entry');
+        }
+
+        $membership = ProductOrganizationScope::resolve(
+            $organizationId,
+            static fn (): ?array => $user
+        );
+        $membershipContext = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true
+            || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $membershipContext->organizationId() !== $organizationId) {
+            throw new \RuntimeException('operator_disposition_not_member');
+        }
+
+        $guard = static function (array $lockedEntry) use ($productionScope, $capabilityAllowed): ?string {
+            $decision = self::dispositionGuardDecision($lockedEntry, $productionScope, $capabilityAllowed);
+
+            return $decision['allowed'] ? null : $decision['reason'];
+        };
+
+        return \Plugins\ProductionEntries\Services\ProductionDispositionService::record(
+            $entryId,
+            $qcEntryId,
+            trim((string)($input['quantity'] ?? '')),
+            trim((string)($input['disposition'] ?? '')),
+            trim((string)($input['reason_code'] ?? '')),
+            trim((string)($input['note'] ?? $input['notes'] ?? '')),
+            (int)($user['id'] ?? 0),
+            $membershipContext,
+            $guard
         );
     }
 

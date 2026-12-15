@@ -1031,6 +1031,48 @@ $router->post('/u/production/qc/record', function () use ($resolveOperatorPostRo
     exit;
 });
 
+$router->post('/u/production/disposition/record', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $redirectTo = $normalizeOperatorRedirect($normalized, 'production', (string)($_POST['redirect_to'] ?? ''));
+
+    $dispositionOld = [
+        'production_entry_id' => is_scalar($_POST['production_entry_id'] ?? null) ? (string)$_POST['production_entry_id'] : '',
+        'disposition' => is_scalar($_POST['disposition'] ?? null) ? (string)$_POST['disposition'] : '',
+        'quantity' => is_scalar($_POST['quantity'] ?? null) ? (string)$_POST['quantity'] : '',
+        'reason_code' => is_scalar($_POST['reason_code'] ?? null) ? (string)$_POST['reason_code'] : '',
+        'qc_entry_id' => is_scalar($_POST['qc_entry_id'] ?? null) ? (string)$_POST['qc_entry_id'] : '',
+        'note' => is_scalar($_POST['note'] ?? null) ? (string)$_POST['note'] : '',
+    ];
+
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
+
+        $outcome = \Apps\Manufacturing\Services\ProductionOperationService::recordOperatorDisposition($_POST, $operatorRoute['user']);
+
+        if (($outcome['state'] ?? '') === 'recorded') {
+            unset($_SESSION['operator_disposition_old']);
+            $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.disposition_recorded', 'Disposition recorded.');
+        } else {
+            $_SESSION['operator_disposition_old'] = $dispositionOld;
+            $_SESSION['operator_production_flash_err'] = $operatorRouteTr(
+                ($outcome['reason'] ?? '') === 'disposition_exceeds_rejected_quantity'
+                    ? 'operator.production.error.disposition_exceeded'
+                    : 'operator.production.error.disposition_failed',
+                ($outcome['reason'] ?? '') === 'disposition_exceeds_rejected_quantity'
+                    ? 'Quantity exceeds the remaining rejected quantity.'
+                    : 'Unable to record disposition.'
+            );
+        }
+    } catch (\Throwable) {
+        $_SESSION['operator_disposition_old'] = $dispositionOld;
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.disposition_failed', 'Unable to record disposition.');
+    }
+
+    header('Location: ' . $redirectTo, true, 302);
+    exit;
+});
+
 $router->get('/u/processing', function () use ($resolveOperatorGetRoute) {
     $operatorRoute = $resolveOperatorGetRoute('processing', 'manufacturing');
 

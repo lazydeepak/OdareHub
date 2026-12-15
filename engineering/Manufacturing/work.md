@@ -1,5 +1,33 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-DISPOSITION-CONTINUITY-01 Confined disposition recording
+
+**Status: IMPLEMENTED (database-free 31/31).** Preceded by bounded QC
+admission correction `c3d6536` (full authority intersection, locked-chain
+admission, canonical decimal persistence; probe 43/43).
+
+- [x] Confined disposition form inside the recorded-entry section, gated by
+      the dedicated `manufacturing.disposition.record` capability +
+      assignment scope + membership + exact entry, revalidated by a guard
+      on the locked row inside the existing append-only transaction.
+- [x] Complete grouped summary (`summarizeComplete`) separate from the
+      bounded recent preview; missing rejected quantity is unavailable,
+      never zero; optional QC references enforce Product/Plan parity.
+- [x] QC approval assessment recorded in the delivery report: route allows
+      any-of-three permissions for every action with no per-action or
+      organization check in `approvalAction()`; `submit→Open` never reaches
+      `Submitted`, making approve unreachable via the governed path — no
+      approval route added this round.
+- [ ] Authenticated browser recording and database-backed persistence
+      remain deferred. Posting-authority Owner decision still pending.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_disposition_continuity.php` (**31/31**);
+disposition contract **64/64**, IPM-037 **53/53**, IPM-038 **38/38**,
+operator recording **56/56**, operator QC **43/43**, execution navigation
+**46/46**, record admission **81/81**; architecture gates PASS. No
+Core/Auth/ACL, schema, lifecycle, inventory, or permission changes.
+
 ## 2026-12-15 — OH-MFG-OPERATOR-QC-RECORDING-01 Confined exact-entry inspection recording
 
 **Status: IMPLEMENTED (database-free 34/34).** Preceded by raw-input

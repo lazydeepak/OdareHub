@@ -2,6 +2,35 @@
 
 ## Decision Log
 
+### 2026-12-15 — Confined disposition continuity through the authoritative operation (OH-MFG-DISPOSITION-CONTINUITY-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Disposition recording existed only administratively, although the service
+already provided append-only organization-admitted evidence with a dedicated
+capability (`manufacturing.disposition.record`), exact optional QC linkage,
+and bounded quantity validation against recorded rejected quantity.
+
+**Decision**
+Confined leaders record dispositions through the unchanged
+`ProductionDispositionService::record()` via a narrow locked-entry guard
+(assignment scope + capability evaluated against the locked row inside its
+transaction; administrative callers pass no guard and are unchanged). The
+locked projection now carries Product/machine/plan identity, optional QC
+references additionally enforce Product/Plan parity with the locked entry,
+and `summarizeComplete()` provides authoritative grouped totals so summaries
+never derive from the truncated 100-row preview (missing rejected quantity
+is unavailable, never zero). The confined form presents remaining quantity,
+category vocabulary, reason code, note, and only independently admitted
+exact QC references; it creates no inventory movement, rework order, scrap
+processing, or dispatch readiness.
+
+**Evidence:** `ProductionDispositionService::{record,summarizeComplete}`,
+`ProductionOperationService::recordOperatorDisposition`,
+`probe_disposition_continuity.php` (**31/31**);
+existing disposition contract probe **64/64**.
+
 ### Pending Owner decision — ProductionEntry posting authority (recorded 2026-12-15, OH-MFG-ENTRY-LIFECYCLE-01)
 
 **Status:** Pending — no implementation taken.

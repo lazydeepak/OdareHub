@@ -37,7 +37,8 @@ final class ProductionDispositionService
         string $reasonCode,
         string $note,
         int $actorUserId,
-        ?OrganizationMembershipContext $context
+        ?OrganizationMembershipContext $context,
+        ?callable $lockedEntryGuard = null
     ): array {
         $disposition = self::normalizeDisposition($disposition);
         $quantityUnits = self::submittedQuantityUnits($quantity);
@@ -65,7 +66,7 @@ final class ProductionDispositionService
             self::begin($conn, $open);
 
             $entry = DB::fetchOne(
-                'SELECT id, organization_id, rejected_qty
+                'SELECT id, organization_id, rejected_qty, product_id, machine_id, planned_machine_id, production_plan_id, status
                  FROM production_entries
                  WHERE id=? AND organization_id=?
                  LIMIT 1 FOR UPDATE',
@@ -78,14 +79,24 @@ final class ProductionDispositionService
 
             if ($qcEntryId !== null) {
                 $qc = DB::fetchOne(
-                    'SELECT id FROM qc_entries
+                    'SELECT id, product_id, production_plan_id FROM qc_entries
                      WHERE id=? AND production_entry_id=?
                      LIMIT 1',
                     [$qcEntryId, $entryId]
                 );
-                if (!is_array($qc)) {
+                if (!is_array($qc)
+                    || (int)($qc['product_id'] ?? 0) !== (int)($entry['product_id'] ?? 0)
+                    || (int)($qc['production_plan_id'] ?? 0) !== (int)($entry['production_plan_id'] ?? 0)) {
                     self::rollback($conn, $open);
                     return self::rejected('qc_entry_not_exactly_linked');
+                }
+            }
+
+            if ($lockedEntryGuard !== null) {
+                $guardReason = $lockedEntryGuard($entry);
+                if (is_string($guardReason) && $guardReason !== '') {
+                    self::rollback($conn, $open);
+                    return self::rejected($guardReason);
                 }
             }
 
@@ -202,6 +213,75 @@ final class ProductionDispositionService
             'reject_quantity' => self::formatUnits($byDisposition['reject']),
             'scrap_quantity' => self::formatUnits($byDisposition['scrap']),
             'unknown_quantity' => self::formatUnits($byDisposition['unknown']),
+            'semantics' => 'quantity_evidence_only',
+        ];
+    }
+
+    /**
+     * Complete disposition summary from authoritative aggregates (not from
+     * the bounded preview list). A missing/malformed rejected quantity is
+     * unavailable evidence, never silently zero.
+     *
+     * @return array<string,mixed>
+     */
+    public static function summarizeComplete(?OrganizationMembershipContext $context, int $entryId, mixed $rejectedQuantityRaw): array
+    {
+        $unavailable = static fn(string $reason): array => [
+            'state' => 'unavailable',
+            'reason' => $reason,
+            'rejected_quantity' => null,
+            'disposed_quantity' => null,
+            'remaining_quantity' => null,
+            'over_disposed' => false,
+            'rework_quantity' => null,
+            'reject_quantity' => null,
+            'scrap_quantity' => null,
+            'unknown_quantity' => null,
+            'complete' => false,
+            'semantics' => 'quantity_evidence_only',
+        ];
+
+        if ($entryId <= 0 || !self::usableContext($context)) {
+            return $unavailable('organization_context_unavailable');
+        }
+        $rejectedUnits = self::quantityUnits($rejectedQuantityRaw);
+        if ($rejectedUnits === null) {
+            return $unavailable('rejected_quantity_unavailable');
+        }
+
+        try {
+            $rows = DB::fetchAll(
+                'SELECT disposition, COALESCE(SUM(quantity), 0) AS total
+                 FROM production_dispositions
+                 WHERE production_entry_id=? AND organization_id=?
+                 GROUP BY disposition',
+                [$entryId, $context->organizationId()]
+            ) ?: [];
+        } catch (\Throwable) {
+            return $unavailable('disposition_evidence_unavailable');
+        }
+
+        $byDisposition = ['rework' => 0, 'reject' => 0, 'scrap' => 0, 'unknown' => 0];
+        $total = 0;
+        foreach ($rows as $row) {
+            $units = self::quantityUnits(is_array($row) ? ($row['total'] ?? 0) : 0) ?? 0;
+            $key = self::normalizeDisposition(is_array($row) ? ($row['disposition'] ?? null) : null) ?? 'unknown';
+            $byDisposition[$key] += $units;
+            $total += $units;
+        }
+
+        return [
+            'state' => $rejectedUnits > 0 && $total > 0 ? 'recorded' : 'unrecorded',
+            'reason' => 'organization_admitted_complete_summary',
+            'rejected_quantity' => self::formatUnits($rejectedUnits),
+            'disposed_quantity' => self::formatUnits($total),
+            'remaining_quantity' => self::formatUnits(max(0, $rejectedUnits - $total)),
+            'over_disposed' => $total > $rejectedUnits,
+            'rework_quantity' => self::formatUnits($byDisposition['rework']),
+            'reject_quantity' => self::formatUnits($byDisposition['reject']),
+            'scrap_quantity' => self::formatUnits($byDisposition['scrap']),
+            'unknown_quantity' => self::formatUnits($byDisposition['unknown']),
+            'complete' => true,
             'semantics' => 'quantity_evidence_only',
         ];
     }
