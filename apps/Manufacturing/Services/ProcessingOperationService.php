@@ -160,7 +160,7 @@ final class ProcessingOperationService
      * @param array<string,mixed>|null $productionScope
      * @return array{allowed:bool,reason:string}
      */
-    public static function qcRecordingGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope): array
+    public static function qcRecordingGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized = false): array
     {
         if (!is_array($processingScope) || !empty($processingScope['denied'])
             || empty($processingScope['can_mutate']) || empty($processingScope['qc_allowed'])) {
@@ -169,16 +169,31 @@ final class ProcessingOperationService
         if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
             return ['allowed' => false, 'reason' => 'operator_qc_recording_unauthorized'];
         }
-        if (strtolower(trim((string)($entryRow['status'] ?? ''))) === 'cancelled') {
+        if (!$evidenceAuthorized) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_evidence_denied'];
+        }
+        $status = strtolower(trim((string)($entryRow['status'] ?? '')));
+        if ($status === 'cancelled') {
             return ['allowed' => false, 'reason' => 'operator_qc_recording_cancelled'];
         }
+        if (!in_array($status, ['draft', 'open', 'posted'], true)) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_lifecycle_ineligible'];
+        }
         $productId = (int)($entryRow['product_id'] ?? 0);
-        $partIds = array_map('intval', (array)($processingScope['part_ids'] ?? []));
-        if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+        $processingPartIds = array_map('intval', (array)($processingScope['part_ids'] ?? []));
+        if ($processingPartIds !== [] && !in_array($productId, $processingPartIds, true)) {
             return ['allowed' => false, 'reason' => 'operator_qc_recording_product_not_assigned'];
         }
-        $machineId = (int)($entryRow['machine_id'] ?? 0);
+        $productionPartIds = array_map('intval', (array)($productionScope['part_ids'] ?? []));
+        if ($productionPartIds !== [] && !in_array($productId, $productionPartIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_product_not_assigned'];
+        }
+        $plannedMachineId = (int)($entryRow['planned_machine_id'] ?? 0);
         $machineIds = array_map('intval', (array)($productionScope['machine_ids'] ?? []));
+        if ($plannedMachineId <= 0 || ($machineIds !== [] && !in_array($plannedMachineId, $machineIds, true))) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_machine_not_assigned'];
+        }
+        $machineId = (int)($entryRow['machine_id'] ?? 0);
         if ($machineIds !== [] && !in_array($machineId, $machineIds, true)) {
             return ['allowed' => false, 'reason' => 'operator_qc_recording_machine_not_assigned'];
         }
@@ -260,8 +275,15 @@ final class ProcessingOperationService
             'remarks' => trim((string)($input['remarks'] ?? '')),
         ];
 
-        $guard = static function (array $link, array $lockedEntry) use ($processingScope, $productionScope): void {
-            $decision = self::qcRecordingGuardDecision($lockedEntry, $processingScope, $productionScope);
+        $evidenceAuthorized = false;
+        try {
+            $evidenceAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user);
+        } catch (\Throwable) {
+            $evidenceAuthorized = false;
+        }
+
+        $guard = static function (array $link, array $lockedEntry) use ($processingScope, $productionScope, $evidenceAuthorized): void {
+            $decision = self::qcRecordingGuardDecision($lockedEntry, $processingScope, $productionScope, $evidenceAuthorized);
             if (!$decision['allowed']) {
                 throw new \RuntimeException($decision['reason']);
             }

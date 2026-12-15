@@ -44,7 +44,8 @@ final class QcTraceabilityService
         OrganizationMembershipContext $context,
         int $productionEntryId,
         int $productId,
-        int $productionPlanId = 0
+        int $productionPlanId = 0,
+        bool $lock = false
     ): array {
         if ($productionEntryId <= 0 || $productId <= 0) {
             throw new \InvalidArgumentException('An exact ProductionEntry and Product identity are required.');
@@ -69,7 +70,7 @@ final class QcTraceabilityService
              WHERE pe.id = ?
                AND pe.organization_id = ?
                AND pp.organization_id = pe.organization_id
-             LIMIT 1',
+             LIMIT 1' . ($lock ? ' FOR UPDATE' : ''),
             [$productionEntryId, $context->organizationId()]
         );
 

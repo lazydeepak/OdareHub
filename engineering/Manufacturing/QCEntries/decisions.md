@@ -2,6 +2,24 @@
 
 ## Decision Log
 
+### 2026-12-15 — Complete confined QC admission intersection and locked-chain validation (correction)
+
+**Status:** Accepted and implemented.
+
+The confined guard now also requires independent `qc_entries.leader.view`
+evidence authority, production-scope Product assignment, planned-machine
+assignment, and a strict Draft/Open/Posted lifecycle set (unknown/missing
+statuses fail closed; Cancelled remains excluded). Presentation eligibility
+(`can_record_qc`) mirrors the same intersection. Traceability admission
+gained a bounded locking option used by the recording service: the exact
+chain is admitted under `FOR UPDATE`, the locked entry row is compared
+field-by-field against the admitted link before the guard runs, and
+validated canonical DECIMAL(14,2) texts reach persistence without float
+round-tripping. No concurrency qualification is claimed beyond this
+source-level ordering.
+
+**Evidence:** `probe_operator_qc_recording.php` (**43/43**).
+
 ### 2026-12-15 — Confined exact-entry inspection recording (OH-MFG-OPERATOR-QC-RECORDING-01)
 
 **Status:** Accepted and implemented.

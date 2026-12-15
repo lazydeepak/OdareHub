@@ -308,13 +308,16 @@ final class ProductionOperationService
                                 $recordedEntry['qc_evidence'] = ['state' => 'read_model_unavailable', 'rows' => []];
                             }
                             $recordedEntry['can_record_qc'] = $memberContext !== null
+                                && $qcAuthorized
                                 && is_array($qcReadScope)
                                 && !empty($qcReadScope['can_mutate'])
                                 && !empty($qcReadScope['qc_allowed'])
                                 && empty($qcReadScope['denied'])
-                                && strtolower(trim((string)($recordedEntry['status'] ?? ''))) !== 'cancelled'
+                                && in_array(strtolower(trim((string)($recordedEntry['status'] ?? ''))), ['draft', 'open', 'posted'], true)
                                 && (((array)($qcReadScope['part_ids'] ?? []) === [])
-                                    || in_array((int)($recordedEntry['product_id'] ?? 0), array_map('intval', (array)$qcReadScope['part_ids']), true));
+                                    || in_array((int)($recordedEntry['product_id'] ?? 0), array_map('intval', (array)$qcReadScope['part_ids']), true))
+                                && (((array)($scope['part_ids'] ?? []) === [])
+                                    || in_array((int)($recordedEntry['product_id'] ?? 0), array_map('intval', (array)$scope['part_ids']), true));
                         }
                         unset($recordedEntry);
                         $recordedState = 'ready';

@@ -65,7 +65,10 @@ final class QcEntryRecordingService
         $entryId = 0;
         $ledgerPosted = false;
         try {
-            $link = self::resolveTraceabilityLink($data, null);
+            // Authoritative transaction-time admission: the traceability
+            // query locks the entry+plan rows, and every derived identity
+            // is re-checked against that same locked evidence below.
+            $link = self::resolveTraceabilityLink($data, null, true);
             if ($link === null) {
                 throw new \RuntimeException('Exact QC recording requires an admitted production entry.');
             }
@@ -74,8 +77,12 @@ final class QcEntryRecordingService
                 'SELECT * FROM production_entries WHERE id=? FOR UPDATE',
                 [$link['production_entry_id']]
             );
-            if (!is_array($lockedEntry)) {
-                throw new \RuntimeException('The ProductionEntry is not admitted in the authenticated organization.');
+            if (!is_array($lockedEntry)
+                || (int)($lockedEntry['id'] ?? 0) !== (int)$link['production_entry_id']
+                || (int)($lockedEntry['organization_id'] ?? 0) !== (int)$link['organization_id']
+                || (int)($lockedEntry['product_id'] ?? 0) !== (int)$link['product_id']
+                || (int)($lockedEntry['production_plan_id'] ?? 0) !== (int)$link['production_plan_id']) {
+                throw new \RuntimeException('The locked ProductionEntry does not match the admitted execution chain.');
             }
             if ($entryGuard !== null) {
                 $entryGuard($link, $lockedEntry);
@@ -88,9 +95,9 @@ final class QcEntryRecordingService
                 'production_entry_id' => $link['production_entry_id'],
                 'product_id' => $link['product_id'],
                 'qc_type' => $data['qc_type'],
-                'checked_qty' => (float)$checkedText,
-                'pass_qty' => (float)$passText,
-                'fail_qty' => (float)$failText,
+                'checked_qty' => $checkedText,
+                'pass_qty' => $passText,
+                'fail_qty' => $failText,
                 'status' => $data['status'],
                 'remarks' => $data['remarks'],
             ];
@@ -159,7 +166,7 @@ final class QcEntryRecordingService
      * @param array<string,mixed>|null $existing
      * @return array<string,mixed>|null
      */
-    public static function resolveTraceabilityLink(array $data, ?array $existing): ?array
+    public static function resolveTraceabilityLink(array $data, ?array $existing, bool $lock = false): ?array
     {
         $submittedEntryId = (int)($data['production_entry_id'] ?? 0);
         $existingEntryId = (int)($existing['production_entry_id'] ?? 0);
@@ -196,7 +203,8 @@ final class QcEntryRecordingService
             $context,
             $submittedEntryId,
             (int)$data['product_id'],
-            (int)($data['production_plan_id'] ?? 0)
+            (int)($data['production_plan_id'] ?? 0),
+            $lock
         );
     }
 

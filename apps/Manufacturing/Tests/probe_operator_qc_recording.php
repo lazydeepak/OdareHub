@@ -34,47 +34,74 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
 // --- Pure guard decision (actual function) ---
 $processingScope = ['part_ids' => [21], 'denied' => false, 'can_mutate' => true, 'qc_allowed' => true];
 $productionScope = ['machine_ids' => [3], 'part_ids' => [21], 'denied' => false, 'can_mutate' => true];
-$entry = ['product_id' => 21, 'machine_id' => 3, 'status' => 'Open'];
-$decision = ProcessingOperationService::qcRecordingGuardDecision($entry, $processingScope, $productionScope);
+$entry = ['product_id' => 21, 'machine_id' => 3, 'planned_machine_id' => 3, 'status' => 'Open'];
+$decision = ProcessingOperationService::qcRecordingGuardDecision($entry, $processingScope, $productionScope, true);
 $check($decision['allowed'] === true, 'assigned Product/machine with QC capability is allowed');
 foreach (['Draft', 'Posted'] as $status) {
     $row = $entry;
     $row['status'] = $status;
-    $check(ProcessingOperationService::qcRecordingGuardDecision($row, $processingScope, $productionScope)['allowed'] === true,
+    $check(ProcessingOperationService::qcRecordingGuardDecision($row, $processingScope, $productionScope, true)['allowed'] === true,
         $status . ' entries follow the existing traceability admission eligibility');
 }
 $row = $entry;
 $row['status'] = 'Cancelled';
-$decision = ProcessingOperationService::qcRecordingGuardDecision($row, $processingScope, $productionScope);
+$decision = ProcessingOperationService::qcRecordingGuardDecision($row, $processingScope, $productionScope, true);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_cancelled',
     'cancelled execution is never eligible for new confined inspections');
+$row = $entry;
+$row['status'] = 'InProgress';
+$decision = ProcessingOperationService::qcRecordingGuardDecision($row, $processingScope, $productionScope, true);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_lifecycle_ineligible',
+    'unknown lifecycle states are not eligible merely because they are not Cancelled');
+$row = $entry;
+unset($row['status']);
+$decision = ProcessingOperationService::qcRecordingGuardDecision($row, $processingScope, $productionScope, true);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_lifecycle_ineligible',
+    'missing lifecycle identity fails closed');
+$decision = ProcessingOperationService::qcRecordingGuardDecision($entry, $processingScope, $productionScope, false);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_evidence_denied',
+    'missing independent evidence-read authority blocks recording');
 $decision = ProcessingOperationService::qcRecordingGuardDecision(
     $entry,
     ['part_ids' => [21], 'denied' => false, 'can_mutate' => true, 'qc_allowed' => false],
-    $productionScope
+    $productionScope,
+    true
 );
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_unauthorized',
     'QC capability denial blocks recording regardless of assignment');
 $decision = ProcessingOperationService::qcRecordingGuardDecision(
     $entry,
     ['part_ids' => [21], 'denied' => false, 'can_mutate' => false, 'qc_allowed' => true],
-    $productionScope
+    $productionScope,
+    true
 );
 $check($decision['allowed'] === false, 'read-only processing profile cannot record inspections');
-$decision = ProcessingOperationService::qcRecordingGuardDecision(['product_id' => 22, 'machine_id' => 3, 'status' => 'Open'], $processingScope, $productionScope);
+$decision = ProcessingOperationService::qcRecordingGuardDecision(['product_id' => 22, 'machine_id' => 3, 'planned_machine_id' => 3, 'status' => 'Open'], $processingScope, $productionScope, true);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_product_not_assigned',
     'Product outside QC assignment scope is denied');
-$decision = ProcessingOperationService::qcRecordingGuardDecision(['product_id' => 21, 'machine_id' => 9, 'status' => 'Open'], $processingScope, $productionScope);
+$decision = ProcessingOperationService::qcRecordingGuardDecision(
+    ['product_id' => 21, 'machine_id' => 3, 'planned_machine_id' => 3, 'status' => 'Open'],
+    $processingScope,
+    ['machine_ids' => [3], 'part_ids' => [99], 'denied' => false, 'can_mutate' => true],
+    true
+);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_product_not_assigned',
+    'Product outside production assignment scope is independently denied');
+$decision = ProcessingOperationService::qcRecordingGuardDecision(['product_id' => 21, 'machine_id' => 9, 'planned_machine_id' => 3, 'status' => 'Open'], $processingScope, $productionScope, true);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_machine_not_assigned',
     'actual machine outside production assignment scope is denied');
-$decision = ProcessingOperationService::qcRecordingGuardDecision($entry, null, $productionScope);
+$decision = ProcessingOperationService::qcRecordingGuardDecision(['product_id' => 21, 'machine_id' => 3, 'planned_machine_id' => 9, 'status' => 'Open'], $processingScope, $productionScope, true);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_qc_recording_machine_not_assigned',
+    'planned machine outside production assignment scope is denied');
+$decision = ProcessingOperationService::qcRecordingGuardDecision($entry, null, $productionScope, true);
 $check($decision['allowed'] === false, 'missing QC scope evidence fails closed');
-$decision = ProcessingOperationService::qcRecordingGuardDecision($entry, $processingScope, null);
+$decision = ProcessingOperationService::qcRecordingGuardDecision($entry, $processingScope, null, true);
 $check($decision['allowed'] === false, 'missing production scope evidence fails closed');
 $decision = ProcessingOperationService::qcRecordingGuardDecision(
     $entry,
     ['part_ids' => [], 'denied' => false, 'can_mutate' => true, 'qc_allowed' => true],
-    ['machine_ids' => [], 'part_ids' => [], 'denied' => false, 'can_mutate' => true]
+    ['machine_ids' => [], 'part_ids' => [], 'denied' => false, 'can_mutate' => true],
+    true
 );
 $check($decision['allowed'] === true, 'empty assignment scopes keep their unrestricted meaning');
 
@@ -154,6 +181,17 @@ $check($formSegment !== '' && !str_contains($formSegment, 'name="machine_id"')
     'confined inspection form accepts no machine/Product/plan selection');
 $check(!str_contains($view, '/apps/manufacturing/qc-entries'),
     'operator production view never escapes to administrative QC destinations');
+
+// --- Locked-chain admission contracts ---
+$traceability = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php');
+$check(str_contains($traceability, 'FOR UPDATE'),
+    'traceability admission supports a bounded locking option for transaction-time use');
+$check(str_contains($recording, 'self::resolveTraceabilityLink($data, null, true)'),
+    'recording service admits through the locked execution chain');
+$check(str_contains($recording, 'does not match the admitted execution chain'),
+    'locked entry evidence is compared against the admitted chain before guard evaluation');
+$check(str_contains($recording, "'checked_qty' => \$checkedText"),
+    'canonical validated decimal texts reach persistence without floatround-tripping');
 
 // --- Locale resources ---
 $keys = [
