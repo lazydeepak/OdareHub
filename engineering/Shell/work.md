@@ -1,5 +1,26 @@
 # Shell — Work
 
+## 2026-12-15 — OH-OPS-WORKSPACE-INTEGRATION-01 operational home tiles
+
+**Status: IMPLEMENTED (database-free 18/18).**
+
+- [x] Common worker home gains gated operational tiles for assigned
+  apps: Hospitality arrivals/in-house/attention from narrow complete
+  COUNT aggregates; Procurement creator-owned open requests per
+  eligible organization from the established membership contract.
+  Collection runs only on the dashboard surface, only after
+  assignment + view-permission gates, and failures omit tiles instead
+  of fabricating zeroes. No focus payloads are collected.
+- [x] Tiles render confined same-user links through the existing
+  tile contract (prefix + protocol-relative validation in view);
+  derived My Work items were not implemented and no restricted
+  provider was restored.
+
+Evidence: `apps/Shell/Tests/probe_operator_home_operational_tiles.php`
+(**18/18**); worker dashboard **42/42**, role home **26/26**;
+architecture gates PASS. Shell owns composition only — all business
+reads stay in Hospitality/Procurement owner-local services.
+
 ## 2026-12-15 — OH-SHELL-OPERATOR-TASK-01 read-all surface consistency
 
 **Status: IMPLEMENTED (database-free 23/23).**

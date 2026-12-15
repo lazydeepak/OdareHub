@@ -1,5 +1,21 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — Owner-local operational counts for workspace home tiles (OH-OPS-WORKSPACE-INTEGRATION-01)
+
+**Status:** Accepted and implemented.
+
+Home tiles use new narrow aggregate reads (`FrontDeskService::
+operationalCounts()`, `HousekeepingService::attentionCount()`) rather
+than the complete focus payload: complete COUNT totals over booked-
+today arrivals, checked-in stays, and active rooms in recorded
+attention states. No guest identities, folio charges, notes, or
+rates are retrieved for the tile, and counts are never derived from
+bounded preview slices. Evidence failures omit the tile at the Shell
+layer instead of fabricating zeroes.
+
+**Evidence:** `probe_operator_home_operational_tiles.php` (**18/18**);
+continuity **27/27**; architecture gates PASS.
+
 ### 2026-12-15 — NULL-assignment consistency across eligibility, candidates, presentation, persistence (OH-HOSP-RESERVATION-PREPARATION-01 correction)
 
 **Status:** Accepted and implemented.

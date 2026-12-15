@@ -159,6 +159,40 @@ final class FrontDeskService
     }
 
     /**
+     * Complete operational counts for home tiles (OH-OPS-WORKSPACE-
+     * INTEGRATION-01): direct COUNT aggregates over the whole booked/
+     * checked-in populations, never bounded board previews. Returns
+     * null when schema is pending so callers can distinguish
+     * unavailable evidence from a legitimate zero.
+     *
+     * @return array{arrivals_today:int,inhouse:int}|null
+     */
+    public static function operationalCounts(): ?array
+    {
+        try {
+            self::requireSchema();
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() === 'HOSPITALITY_SCHEMA_PENDING') {
+                return null;
+            }
+            throw $e;
+        }
+
+        $arrivals = DB::fetchOne(
+            "SELECT COUNT(*) AS c FROM hosp_reservations
+             WHERE reservation_status = 'booked' AND check_in_date = CURDATE()"
+        ) ?: [];
+        $inhouse = DB::fetchOne(
+            "SELECT COUNT(*) AS c FROM hosp_reservations WHERE reservation_status = 'checked_in'"
+        ) ?: [];
+
+        return [
+            'arrivals_today' => (int)($arrivals['c'] ?? 0),
+            'inhouse' => (int)($inhouse['c'] ?? 0),
+        ];
+    }
+
+    /**
      * Lifecycle delegation: the reservation status machine stays owned by
      * ReservationsService. On successful checkout the local folio is closed.
      */

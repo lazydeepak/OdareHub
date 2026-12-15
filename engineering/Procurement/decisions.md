@@ -1,5 +1,23 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Creator-owned home counts (OH-OPS-WORKSPACE-INTEGRATION-01)
+
+**Status:** Accepted and implemented.
+
+The worker home shows creator-owned open requests (established
+draft+approved definition) per eligible organization, counted by a
+new owner-local `ownedOperatorRequestCount()` under the same creator
+and organization predicates as the operator queue and the same
+read-readiness gate. Tiles link to the Procurement focus with the
+admitted organization selection preserved (single-organization
+auto-admission and multi-organization selection from the preceding
+commit); combined multi-organization tiles link to the general focus
+without claiming a single-organization context. No organization-wide
+purchasing evidence reaches the confined home.
+
+**Evidence:** `probe_operator_home_operational_tiles.php` (**18/18**);
+queue **20/20**, trace **28/28**; architecture gates PASS.
+
 ### 2026-12-15 — Creator-owned queue relationship parity and organization-selection continuity (OH-OPS-WORKSPACE-INTEGRATION-01)
 
 **Status:** Accepted and implemented.

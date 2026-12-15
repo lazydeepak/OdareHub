@@ -25,6 +25,10 @@ use Apps\Shell\Services\OperatorSurfaceContributionRegistry;
 use Apps\Shell\Services\PlatformWidgetBlueprintRuntimeService;
 use Apps\Shell\Services\OperatorPreferencesService;
 use Apps\Shell\Services\ThemePreferenceService;
+use Apps\Hospitality\Services\FrontDeskService;
+use Apps\Hospitality\Services\HousekeepingService;
+use Apps\Procurement\Services\ProcurementOverviewService;
+use Apps\Procurement\Services\ProcurementReportService;
 use Platform\Search\AuthorizedSearchIndexService;
 use Plugins\Base\Services\HostSurfaceRegistryService; // compatibility owner-surface bridge for OH-AUTO1-085
 use Plugins\Base\Services\NotificationService;
@@ -42,6 +46,10 @@ require_once __DIR__ . '/OperatorAccountPanelComposer.php';
 require_once __DIR__ . '/OperatorRecentActivityComposer.php';
 require_once __DIR__ . '/OperatorDashboardComposer.php';
 require_once __DIR__ . '/OperatorFocusLabelComposer.php';
+require_once APP_ROOT . '/apps/Hospitality/Services/FrontDeskService.php';
+require_once APP_ROOT . '/apps/Hospitality/Services/HousekeepingService.php';
+require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOverviewService.php';
+require_once APP_ROOT . '/apps/Procurement/Services/ProcurementReportService.php';
 require_once __DIR__ . '/OperatorHeaderComposer.php';
 require_once __DIR__ . '/OperatorInteractionScriptComposer.php';
 require_once __DIR__ . '/OperatorNotificationPresentationComposer.php';
@@ -462,18 +470,20 @@ final class OperatorSurfaceComposer
         array $tasksFocus,
         array $notificationsFocus,
         array $messagesFocus,
-        array $recentActivity
+        array $recentActivity,
+        bool $isDashboardSurface = false
     ): array
     {
         $assignedApps = array_values(array_filter((array)($this->context['active_assigned_apps'] ?? $this->context['assigned_apps'] ?? []), static function ($value): bool {
             return trim((string)$value) !== '';
         }));
+        $assignedAppKeys = array_map(static fn($value): string => strtolower(trim((string)$value)), $assignedApps);
 
         $appItems = array_map(function ($appKey): string {
             return strtoupper((string)$appKey);
         }, array_slice($assignedApps, 0, 4));
 
-        return [
+        $tiles = [
             [
                 'key' => 'apps',
                 'label' => $this->tr('operator.home.apps.label', 'Assigned Apps'),
@@ -506,6 +516,101 @@ final class OperatorSurfaceComposer
                 ],
             ],
         ];
+
+        // Operational home tiles (OH-OPS-WORKSPACE-INTEGRATION-01):
+        // collected only on the dashboard surface and only behind the
+        // same assignment + view authority as their source focuses.
+        // Owner-local aggregate reads only — no focus payloads, no
+        // record details, and failures omit the tile instead of
+        // fabricating zeroes.
+        if ($isDashboardSurface) {
+            $operatorUser = is_array($this->context['operator_user'] ?? null) ? $this->context['operator_user'] : Auth::user();
+            $operatorUser = is_array($operatorUser) ? $operatorUser : null;
+            if ($operatorUser !== null && (int)($operatorUser['id'] ?? 0) > 0) {
+                if (in_array('hospitality', $assignedAppKeys, true)
+                    && \App\Core\AclPolicy::can('hospitality.view', $operatorUser)) {
+                    try {
+                        $hospitalityCounts = FrontDeskService::operationalCounts();
+                        if (is_array($hospitalityCounts)) {
+                            $tiles[] = [
+                                'key' => 'hospitality_ops',
+                                'label' => $this->tr('operator.home.hospitality.label', 'Hospitality today'),
+                                'value' => (string)($hospitalityCounts['arrivals_today'] ?? 0),
+                                'subtitle' => $this->tr('operator.home.hospitality.arrivals_subtitle', 'Arrivals today'),
+                                'items' => [
+                                    $this->tr('operator.home.hospitality.inhouse', 'In-house stays: {count}', ['count' => (string)($hospitalityCounts['inhouse'] ?? 0)]),
+                                    $this->tr('operator.home.hospitality.attention', 'Rooms needing attention: {count}', ['count' => (string)HousekeepingService::attentionCount()]),
+                                ],
+                                'url' => $this->operatorUrl('hospitality'),
+                            ];
+                        }
+                    } catch (\Throwable) {
+                        // Unavailable evidence omits the tile; unrelated
+                        // home functionality is unaffected.
+                    }
+                }
+
+                if (in_array('procurement', $assignedAppKeys, true)
+                    && \App\Core\AclPolicy::can('procurement.view', $operatorUser)) {
+                    try {
+                        $actorEmail = trim((string)($operatorUser['email'] ?? ''));
+                        $enumeration = ProcurementReportService::eligibleMembershipsForCurrentUser();
+                        $eligibleIds = ($enumeration['state'] ?? '') === 'ok' ? array_values(array_map('intval', (array)($enumeration['ids'] ?? []))) : [];
+                        if ($actorEmail !== '' && $eligibleIds !== []) {
+                            $countsByOrganization = [];
+                            $countsFailed = false;
+                            foreach ($eligibleIds as $eligibleId) {
+                                $count = ProcurementOverviewService::ownedOperatorRequestCount($actorEmail, $eligibleId);
+                                if ($count === null) {
+                                    $countsFailed = true;
+                                    break;
+                                }
+                                $countsByOrganization[$eligibleId] = $count;
+                            }
+                            if (!$countsFailed) {
+                                $organizationLabels = ProcurementOverviewService::organizationLabels($eligibleIds);
+                                if (count($eligibleIds) === 1) {
+                                    $onlyOrganizationId = $eligibleIds[0];
+                                    $tiles[] = [
+                                        'key' => 'procurement_requests',
+                                        'label' => $this->tr('operator.home.procurement.label', 'My open requests'),
+                                        'value' => (string)$countsByOrganization[$onlyOrganizationId],
+                                        'subtitle' => $this->tr('operator.home.procurement.subtitle', 'Draft and approved requests created by you'),
+                                        'items' => [],
+                                        'url' => $this->operatorUrl('procurement', ['organization_id' => $onlyOrganizationId]),
+                                    ];
+                                } elseif (count($eligibleIds) <= 4) {
+                                    foreach ($eligibleIds as $eligibleId) {
+                                        $orgLabel = trim((string)($organizationLabels[$eligibleId] ?? ''));
+                                        $tiles[] = [
+                                            'key' => 'procurement_requests_' . $eligibleId,
+                                            'label' => $orgLabel !== '' ? $orgLabel : ('#' . $eligibleId),
+                                            'value' => (string)$countsByOrganization[$eligibleId],
+                                            'subtitle' => $this->tr('operator.home.procurement.subtitle', 'Draft and approved requests created by you'),
+                                            'items' => [],
+                                            'url' => $this->operatorUrl('procurement', ['organization_id' => $eligibleId]),
+                                        ];
+                                    }
+                                } else {
+                                    $tiles[] = [
+                                        'key' => 'procurement_requests',
+                                        'label' => $this->tr('operator.home.procurement.label', 'My open requests'),
+                                        'value' => (string)array_sum($countsByOrganization),
+                                        'subtitle' => $this->tr('operator.home.procurement.subtitle', 'Draft and approved requests created by you'),
+                                        'items' => [],
+                                        'url' => $this->operatorUrl('procurement'),
+                                    ];
+                                }
+                            }
+                        }
+                    } catch (\Throwable) {
+                        // Unavailable evidence omits the tile.
+                    }
+                }
+            }
+        }
+
+        return $tiles;
     }
 
     /**
@@ -523,7 +628,7 @@ final class OperatorSurfaceComposer
         $workerWork = OperatorWorkerWorkComposer::compose($tasksFocus, $this->context, $this->username);
         $roleHome = $this->buildRoleHomeComposition();
         $recentActivity = (new OperatorRecentActivityComposer())->build($this->context);
-        $commonHomeTiles = $this->buildCommonHomeTiles($tasksFocus, $notificationsFocus, $messagesFocus, $recentActivity);
+        $commonHomeTiles = $this->buildCommonHomeTiles($tasksFocus, $notificationsFocus, $messagesFocus, $recentActivity, $isDashboardSurface);
         $generatedWidgetTiles = PlatformWidgetBlueprintRuntimeService::resolveDashboardTiles($this->context);
         $generatedSummaryTiles = [];
         $generatedSecondaryTiles = [];

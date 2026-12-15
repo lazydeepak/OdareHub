@@ -310,6 +310,37 @@ final class ProcurementOverviewService
         return $labels;
     }
 
+    /**
+     * Creator-owned open-request count for one admitted organization
+     * (OH-OPS-WORKSPACE-INTEGRATION-01 home tile): the established
+     * open definition (draft + approved, matching summary()'s
+     * pending_requests predicate) over exact creator and organization
+     * predicates. Returns null when read storage is unavailable so
+     * callers never fabricate a zero.
+     */
+    public static function ownedOperatorRequestCount(string $actorEmail, int $organizationId): ?int
+    {
+        $actorEmail = trim($actorEmail);
+        if ($actorEmail === '' || $organizationId <= 0) {
+            return null;
+        }
+        if (($readiness = self::readReadiness())['available'] !== true) {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne(
+                "SELECT COUNT(*) AS c FROM procurement_requests
+                 WHERE created_by = ? AND organization_id = ?
+                   AND LOWER(COALESCE(request_status, 'draft')) IN ('draft', 'approved')",
+                [$actorEmail, $organizationId]
+            ) ?: [];
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return (int)($row['c'] ?? 0);
+    }
+
     public static function ownedOperatorRequests(string $actorEmail, int $limit = 40, array $filters = [], ?int $organizationId = null): array
     {
         $actorEmail = trim($actorEmail);

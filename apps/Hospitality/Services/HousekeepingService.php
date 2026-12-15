@@ -169,6 +169,26 @@ final class HousekeepingService
         ];
     }
 
+    /**
+     * Complete count of active rooms whose recorded housekeeping
+     * status requires attention (dirty, maintenance, out_of_service),
+     * mirroring the existing board definition. Direct COUNT query —
+     * never derived from a bounded preview slice.
+     */
+    public static function attentionCount(): int
+    {
+        self::requireSchema();
+        $row = DB::fetchOne(
+            "SELECT COUNT(*) AS c
+             FROM hosp_rooms r
+             INNER JOIN hosp_housekeeping_status hk ON hk.room_id = r.id
+             WHERE r.room_status = 'active'
+               AND LOWER(COALESCE(hk.hk_status, '')) IN ('dirty', 'maintenance', 'out_of_service')"
+        ) ?: [];
+
+        return (int)($row['c'] ?? 0);
+    }
+
     public static function updateStatus(int $roomId, array $post): void
     {
         self::requireSchema();
