@@ -288,6 +288,8 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                     <?php endif; ?>
                 <?php elseif (($continuity['assignment']['state'] ?? '') === 'unavailable'): ?>
                     <p class="text-muted"><?= $esc($translate('hospitality.operator.assignment.unavailable', 'Room candidates are unavailable.')) ?></p>
+                <?php elseif (($continuity['assignment']['state'] ?? '') === 'inconsistent'): ?>
+                    <p class="text-muted"><?= $esc($translate('hospitality.operator.assignment.inconsistent', 'Reservation assignment evidence is inconsistent.')) ?></p>
                 <?php endif; ?>
                 <?php if ($canManage): ?>
                     <?php $renderReservationActions((int)($lookupReservation['id'] ?? 0), (string)($lookupReservation['reservation_status'] ?? '')); ?>

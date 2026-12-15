@@ -205,6 +205,7 @@ return [
     'hospitality.operator.assignment.title' => 'Assign room',
     'hospitality.operator.assignment.select' => 'Room',
     'hospitality.operator.assignment.submit' => 'Assign room',
+    'hospitality.operator.assignment.inconsistent' => 'Reservation assignment evidence is inconsistent.',
     'hospitality.operator.assignment.conflict' => 'Planned conflict',
     'hospitality.operator.assignment.none' => 'No active rooms are available to assign.',
     'hospitality.operator.assignment.unavailable' => 'Room candidates are unavailable.',

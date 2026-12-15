@@ -205,6 +205,7 @@ return [
     'hospitality.operator.assignment.title' => 'कोठा तोक्नुहोस्',
     'hospitality.operator.assignment.select' => 'कोठा',
     'hospitality.operator.assignment.submit' => 'कोठा तोक्नुहोस्',
+    'hospitality.operator.assignment.inconsistent' => 'आरक्षण असाइनमेन्ट प्रमाण असङ्गत छ।',
     'hospitality.operator.assignment.conflict' => 'योजनाबद्ध द्वन्द्व',
     'hospitality.operator.assignment.none' => 'तोक्नका लागि सक्रिय कोठाहरू उपलब्ध छैनन्।',
     'hospitality.operator.assignment.unavailable' => 'कोठा उम्मेदवारहरू उपलब्ध छैनन्।',

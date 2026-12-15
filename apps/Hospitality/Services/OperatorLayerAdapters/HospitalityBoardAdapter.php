@@ -154,9 +154,10 @@ final class HospitalityBoardAdapter
     public static function continuityForReservation(array $reservation): array
     {
         $reservationId = (int)($reservation['id'] ?? 0);
-        $roomId = (int)($reservation['room_id'] ?? 0);
+        $rawRoomId = $reservation['room_id'] ?? null;
+        $roomId = (int)$rawRoomId;
 
-        $roomState = 'unassigned';
+        $roomState = $rawRoomId === null ? 'unassigned' : 'inconsistent';
         $room = null;
         $housekeeping = [
             'state' => 'absent',
@@ -165,6 +166,9 @@ final class HospitalityBoardAdapter
             'updated_at' => '',
             'cleaning_predates_checkout' => false,
         ];
+        if ($rawRoomId !== null && $roomId <= 0) {
+            $housekeeping['state'] = 'unavailable';
+        }
         if ($roomId > 0) {
             try {
                 $roomRow = RoomsService::findById($roomId);
@@ -240,17 +244,21 @@ final class HospitalityBoardAdapter
         }
 
         $assignment = ['state' => 'not_applicable', 'candidates' => [], 'truncated' => false];
-        if ((string)($reservation['reservation_status'] ?? '') === 'booked' && $roomId <= 0) {
+        if ((string)($reservation['reservation_status'] ?? '') === 'booked' && $rawRoomId === null) {
             try {
                 $candidateData = ReservationsService::roomAssignmentCandidates($reservationId);
                 $assignment = [
-                    'state' => ($candidateData['eligible'] ?? false) ? 'eligible' : 'not_applicable',
+                    'state' => ($candidateData['eligible'] ?? false)
+                        ? 'eligible'
+                        : ((string)($candidateData['reason'] ?? '') === 'invalid_dates' ? 'inconsistent' : 'not_applicable'),
                     'candidates' => (array)($candidateData['candidates'] ?? []),
                     'truncated' => ($candidateData['truncated'] ?? false) === true,
                 ];
             } catch (\Throwable) {
                 $assignment = ['state' => 'unavailable', 'candidates' => [], 'truncated' => false];
             }
+        } elseif ((string)($reservation['reservation_status'] ?? '') === 'booked' && $rawRoomId !== null && $roomId <= 0) {
+            $assignment = ['state' => 'inconsistent', 'candidates' => [], 'truncated' => false];
         }
 
         return [

@@ -139,5 +139,25 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $check($missing === [], $locale . ' assignment locale defines every label');
 }
 
+// --- NULL-assignment consistency (closeout) ---
+$expectThrow(
+    static fn() => ReservationsService::assignmentEligibility(['reservation_status' => 'booked', 'room_id' => 0], $activeRoom, 7),
+    'HOSPITALITY_RES_ROOM_INCONSISTENT',
+    'populated zero room identity is inconsistent evidence, not unassigned');
+$expectThrow(
+    static fn() => ReservationsService::assignmentEligibility(['reservation_status' => 'booked', 'room_id' => -3], $activeRoom, 7),
+    'HOSPITALITY_RES_ROOM_INCONSISTENT',
+    'negative populated room identity is inconsistent evidence');
+$expectThrow(
+    static fn() => ReservationsService::assignmentEligibility(['reservation_status' => 'booked', 'room_id' => 'abc'], $activeRoom, 7),
+    'HOSPITALITY_RES_ROOM_INCONSISTENT',
+    'malformed populated room identity is inconsistent evidence');
+$check(ReservationsService::assignmentEligibility(['reservation_status' => 'booked', 'room_id' => null], $activeRoom, 7) === 'ok',
+    'genuinely NULL room assignment remains eligible');
+$check(str_contains($service, "(\$reservation['room_id'] ?? null) !== null"),
+    'candidate eligibility requires a genuinely absent room assignment');
+$check(str_contains($service, "'reason' => 'invalid_dates'"),
+    'malformed persisted dates cannot produce candidate evidence');
+
 echo sprintf("Room assignment: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

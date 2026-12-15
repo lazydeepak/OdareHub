@@ -249,15 +249,24 @@ final class ReservationsService
      */
     public static function assignmentEligibility(array $reservation, array $room, int $roomId): string
     {
-        $currentRoomId = (int)($reservation['room_id'] ?? 0);
-        if ($currentRoomId > 0 && $currentRoomId === $roomId) {
+        // Only a genuinely absent (NULL) room_id is unassigned. Any
+        // populated value — including zero, negative, or malformed
+        // historical identities — is inconsistent evidence, matching
+        // the persistence predicate (room_id IS NULL).
+        $rawRoomId = $reservation['room_id'] ?? null;
+        $currentRoomId = (int)$rawRoomId;
+        if ($rawRoomId !== null && $currentRoomId > 0 && $currentRoomId === $roomId) {
             return 'already_assigned_same_room';
         }
         if ((string)($reservation['reservation_status'] ?? '') !== 'booked') {
             throw new \RuntimeException('HOSPITALITY_RES_NOT_BOOKED');
         }
-        if ($currentRoomId > 0) {
-            throw new \RuntimeException('HOSPITALITY_RES_ALREADY_ASSIGNED');
+        if ($rawRoomId !== null) {
+            if ($currentRoomId > 0) {
+                throw new \RuntimeException('HOSPITALITY_RES_ALREADY_ASSIGNED');
+            }
+
+            throw new \RuntimeException('HOSPITALITY_RES_ROOM_INCONSISTENT');
         }
         if ((string)($room['room_status'] ?? '') !== 'active') {
             throw new \RuntimeException('HOSPITALITY_RES_ROOM_INACTIVE');
@@ -363,12 +372,21 @@ final class ReservationsService
         );
         if (!is_array($reservation)
             || (string)($reservation['reservation_status'] ?? '') !== 'booked'
-            || (int)($reservation['room_id'] ?? 0) > 0) {
+            || ($reservation['room_id'] ?? null) !== null) {
             return ['eligible' => false, 'candidates' => [], 'truncated' => false];
         }
 
-        $checkIn = (string)($reservation['check_in_date'] ?? '');
-        $checkOut = (string)($reservation['check_out_date'] ?? '');
+        try {
+            $checkIn = self::validateDate((string)($reservation['check_in_date'] ?? ''), 'HOSPITALITY_RES_CHECKIN_INVALID');
+            $checkOut = self::validateDate((string)($reservation['check_out_date'] ?? ''), 'HOSPITALITY_RES_CHECKOUT_INVALID');
+            if ($checkOut <= $checkIn) {
+                throw new \RuntimeException('HOSPITALITY_RES_DATE_ORDER_INVALID');
+            }
+        } catch (\RuntimeException) {
+            // Malformed persisted dates can never produce apparently
+            // valid planned-conflict evidence.
+            return ['eligible' => false, 'candidates' => [], 'truncated' => false, 'reason' => 'invalid_dates'];
+        }
         $rows = DB::fetchAll(
             "SELECT r.id AS room_id, r.room_number, r.room_type, r.floor, r.room_status,
                     hk.hk_status, hk.last_cleaned_at,

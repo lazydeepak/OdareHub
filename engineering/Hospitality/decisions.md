@@ -1,5 +1,24 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — NULL-assignment consistency across eligibility, candidates, presentation, persistence (OH-HOSP-RESERVATION-PREPARATION-01 correction)
+
+**Status:** Accepted and implemented.
+
+Only a genuinely absent (`room_id IS NULL`) assignment now qualifies
+for first assignment, consistently across the pure eligibility
+decision, candidate eligibility, confined presentation, and the CAS
+persistence predicate. Populated zero, negative, or malformed room
+identities are inconsistent evidence (`HOSPITALITY_RES_ROOM_INCONSISTENT`)
+with explicit presentation, never treated as unassigned; the
+same-room idempotent outcome is preserved. Candidate generation
+revalidates persisted dates with the same validators as mutation and
+returns no candidates (`invalid_dates`) for malformed or contradictory
+date evidence instead of apparently valid planned-conflict data.
+
+**Evidence:** `probe_operator_room_assignment.php` (**30/30**);
+continuity **27/27**; transition authorization **62/62**; architecture
+gates PASS.
+
 ### 2026-12-15 — First room assignment for booked unassigned reservations (OH-HOSP-RESERVATION-PREPARATION-01)
 
 **Status:** Accepted and implemented.

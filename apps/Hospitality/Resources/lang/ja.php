@@ -205,6 +205,7 @@ return [
     'hospitality.operator.assignment.title' => '部屋を割り当て',
     'hospitality.operator.assignment.select' => '部屋',
     'hospitality.operator.assignment.submit' => '部屋を割り当て',
+    'hospitality.operator.assignment.inconsistent' => '予約の割り当てエビデンスに矛盾があります。',
     'hospitality.operator.assignment.conflict' => '予定の競合',
     'hospitality.operator.assignment.none' => '割り当て可能な有効な部屋はありません。',
     'hospitality.operator.assignment.unavailable' => '部屋候補を利用できません。',
