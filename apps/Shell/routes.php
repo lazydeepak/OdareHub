@@ -2074,6 +2074,20 @@ $router->post('/u/dispatch/create', function () use ($resolveOperatorPostRoute, 
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dispatchDate) || $productId <= 0 || $dispatchQty <= 0) {
             throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.required', 'Dispatch date, part, and quantity are required.'));
         }
+        // Established confined mutation restrictions (OH-MFG-DISPATCH-
+        // CONTINUITY-01 closeout): mutating assignment profile, dispatch
+        // module eligibility, and Product assignment scope. This legacy
+        // contextual create path is otherwise unchanged and is not
+        // extended toward exact-linked dispatch authority.
+        $dispatchScope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($operatorRoute['user']);
+        if (!is_array($dispatchScope) || !empty($dispatchScope['denied']) || empty($dispatchScope['can_mutate'])
+            || !\Apps\Manufacturing\Services\ProductionOperationService::dispatchModuleAccessible($operatorRoute['user'])) {
+            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.denied', 'You are not authorized to create dispatch entries.'));
+        }
+        $dispatchScopePartIds = array_map('intval', (array)($dispatchScope['part_ids'] ?? []));
+        if ($dispatchScopePartIds !== [] && !in_array($productId, $dispatchScopePartIds, true)) {
+            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.denied', 'You are not authorized to create dispatch entries.'));
+        }
         if ($destination === '') {
             throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.destination_required', 'Destination is required.'));
         }

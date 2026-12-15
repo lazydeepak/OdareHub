@@ -792,7 +792,12 @@ final class DispatchEntriesController
         }
         if ($rawAction === 'unlock_override') {
             $existingWithDefaults = WorkflowGovernance::withDefaults($existing);
-            if (!WorkflowPolicy::canOverrideLock(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $currentUser)
+            $reopenDefinition = \Plugins\Workflow\Services\WorkflowRegistry::entity(
+                \Plugins\Workflow\Services\WorkflowRegistry::ENTITY_DISPATCH_ENTRY
+            );
+            $reopenPermission = trim((string)(($reopenDefinition['transitions'] ?? [])['reopen']['permission'] ?? ''));
+            if ($reopenPermission === '' || !\App\Core\AclPolicy::can($reopenPermission, $currentUser)
+                || !WorkflowPolicy::canOverrideLock(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $currentUser)
                 || !WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $existingWithDefaults)) {
                 self::flash('err', 'You are not allowed to override lock for this record.');
                 header('Location: ' . $redirect);
@@ -815,6 +820,23 @@ final class DispatchEntriesController
         }
 
         if (\Plugins\DispatchEntries\DispatchEntryService::isGovernanceOnlyAction($action)) {
+            // The direct reject write enforces nothing by itself: the
+            // registry permission, current-state eligibility, and
+            // mandatory reason are established by the same engine
+            // validation every other governance action uses.
+            $rejectValidation = WorkflowTransitionEngine::validateTransition(
+                WorkflowPolicy::MODULE_DISPATCH_ENTRY,
+                $existing,
+                $action,
+                $currentUser,
+                $reason,
+                $note
+            );
+            if (!(bool)($rejectValidation['ok'] ?? false)) {
+                self::flash('err', (string)($rejectValidation['message'] ?? 'Invalid governance request.'));
+                header('Location: ' . $redirect);
+                exit;
+            }
             try {
                 $context = \App\Core\EntityContext::fromUser($currentUser);
                 \Plugins\DispatchEntries\DispatchEntryService::rejectDispatch($id, $context, $reason, $note);
@@ -852,10 +874,32 @@ final class DispatchEntriesController
         $targetStatus = \Plugins\DispatchEntries\DispatchEntryService::actionToStatus($action);
 
         if ($targetStatus !== null) {
+            // The direct status write enforces nothing by itself: the
+            // registry permission, current-state eligibility, and
+            // mandatory reason/note are established by the same engine
+            // validation the update/transition paths use, before any
+            // persistence. (Engine governance events are not claimed
+            // here; lifecycle audit below records what actually ran.)
+            $actionValidation = WorkflowTransitionEngine::validateTransition(
+                WorkflowPolicy::MODULE_DISPATCH_ENTRY,
+                $existing,
+                $action,
+                $currentUser,
+                $reason,
+                $note
+            );
+            if (!(bool)($actionValidation['ok'] ?? false)) {
+                self::flash('err', (string)($actionValidation['message'] ?? 'Invalid governance request.'));
+                header('Location: ' . $redirect);
+                exit;
+            }
+
+            $db = DB::conn();
+            $transactionOpen = false;
+            $preparedRelease = null;
+            $finalTargetStatus = $targetStatus;
             try {
                 $context = \App\Core\EntityContext::fromUser($currentUser);
-                $preparedRelease = null;
-                $finalTargetStatus = $targetStatus;
                 if (DispatchWorkflow::countsAsReleased($targetStatus)) {
                     // Released outcomes must pass the same DispatchWorkflow
                     // release validation as the transition path; the direct
@@ -864,6 +908,10 @@ final class DispatchEntriesController
                     $preparedRelease = DispatchWorkflow::transition($id, $targetStatus, $reason, $note, $currentUser);
                     $finalTargetStatus = (string)($preparedRelease['dispatch_status'] ?? $targetStatus);
                 }
+                if (!$db->begin_transaction()) {
+                    throw new \RuntimeException('Could not begin the dispatch governance transaction.');
+                }
+                $transactionOpen = true;
                 \Plugins\DispatchEntries\DispatchEntryService::transitionStatus($id, $finalTargetStatus, $context, $reason, $note);
                 if (is_array($preparedRelease)) {
                     DispatchWorkflow::recordTransition($id, is_array($preparedRelease['transition'] ?? null) ? $preparedRelease['transition'] : null);
@@ -875,16 +923,37 @@ final class DispatchEntriesController
                         $releaseEntry,
                         $finalTargetStatus
                     );
-                    HandoffTrackingService::syncDispatchEntry($id, (int)($releaseEntry['qc_entry_id'] ?? 0));
                 }
-                self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
-                header('Location: ' . $redirect);
-                exit;
+                if (!$db->commit()) {
+                    throw new \RuntimeException('Could not commit the dispatch governance transaction.');
+                }
+                $transactionOpen = false;
             } catch (\Throwable $e) {
+                if ($transactionOpen) {
+                    $db->rollback();
+                }
                 self::flash('err', $e->getMessage());
                 header('Location: ' . $redirect);
                 exit;
             }
+
+            // Post-commit secondary effects must never recharacterize a
+            // committed transition as a failed, nonexistent operation.
+            if (is_array($preparedRelease)) {
+                $releaseEntry = is_array($preparedRelease['entry'] ?? null) ? $preparedRelease['entry'] : [];
+                try {
+                    HandoffTrackingService::syncDispatchEntry($id, (int)($releaseEntry['qc_entry_id'] ?? 0));
+                } catch (\Throwable $e) {
+                    error_log('DispatchEntriesController::approvalAction handoff sync after commit: ' . $e->getMessage());
+                }
+            }
+            $afterAction = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1', [$id]) ?: [];
+            if (strtolower(trim((string)($existing['dispatch_status'] ?? ''))) !== strtolower(trim((string)($afterAction['dispatch_status'] ?? '')))) {
+                self::auditWorkflowLifecycle($id, $existing, $afterAction, $action, $currentUser, $reason, $note);
+            }
+            self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
+            header('Location: ' . $redirect);
+            exit;
         }
 
         $result = WorkflowTransitionEngine::transition(

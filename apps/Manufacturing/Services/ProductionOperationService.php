@@ -350,7 +350,7 @@ final class ProductionOperationService
                         foreach ($recordedEntries as &$recordedEntry) {
                             try {
                                 if (!$handoffVisible) {
-                                    $recordedEntry['handoff'] = ['state' => 'unavailable_under_authorization', 'production_to_qc' => null, 'dispatches' => []];
+                                    $recordedEntry['handoff'] = ['state' => 'unavailable_under_authorization', 'production_to_qc' => null, 'dispatches' => [], 'dispatches_limited' => false];
                                 } else {
                                     $handoffEntryId = (int)($recordedEntry['id'] ?? 0);
                                     $productionTracking = $handoffEntryId > 0
@@ -363,6 +363,7 @@ final class ProductionOperationService
                                     ];
                                     if ($dispatchVisible && $handoffEntryId > 0) {
                                         $recordedEntry['handoff']['dispatches'] = self::exactDispatchEvidence($recordedEntry, [], $qcAuthorized);
+                                        $recordedEntry['handoff']['dispatches_limited'] = count($recordedEntry['handoff']['dispatches']) >= 20;
                                     }
                                 }
                             } catch (\Throwable) {
@@ -410,6 +411,7 @@ final class ProductionOperationService
                                             $qcRows
                                         );
                                         $recordedEntry['handoff']['dispatches'] = self::exactDispatchEvidence($recordedEntry, $admittedQcIds, true);
+                                        $recordedEntry['handoff']['dispatches_limited'] = count($recordedEntry['handoff']['dispatches']) >= 20;
                                     } catch (\Throwable) {
                                         $recordedEntry['handoff']['dispatches'] = [];
                                     }
@@ -1040,6 +1042,9 @@ final class ProductionOperationService
         if (!is_array($productionScope) || !empty($productionScope['denied'])) {
             return $empty('denied');
         }
+        if (!self::dispatchModuleAccessible($user)) {
+            return $empty('denied');
+        }
 
         $dispatchVisible = false;
         $qcVisible = false;
@@ -1120,7 +1125,7 @@ final class ProductionOperationService
                 'parts_number' => (string)($candidate['parts_number'] ?? ''),
                 'production_entry_id' => (int)($candidate['production_entry_id'] ?? 0),
                 'production_plan_id' => (int)($candidate['production_plan_id'] ?? 0),
-                'qc_entry_id' => $qcVisible ? (int)($candidate['qc_entry_id'] ?? 0) : null,
+                'qc_entry_id' => ($qcVisible && $admitted['qc_exact']) ? (int)($candidate['qc_entry_id'] ?? 0) : null,
                 'derived_production_entry_id' => $admitted['entry_id'],
                 'link_scope' => $admitted['link_scope'],
                 'dispatchable_qty' => (string)($candidate['dispatchable_qty'] ?? ''),
@@ -1139,8 +1144,142 @@ final class ProductionOperationService
         if ($rows === [] && $candidates !== []) {
             return $empty('denied');
         }
+        if ($rows === [] && $candidates === [] && ($productionId > 0 || $qcId > 0)) {
+            // An admitted empty collection requires admitted upstream
+            // context; invalid, nonexistent, or unauthorized upstream
+            // context is denied, never a valid empty result.
+            $upstreamPlanId = self::admitDispatchUpstreamContext($productionId, $qcId, $productionScope, $user);
+            if ($upstreamPlanId === null) {
+                return $empty('denied');
+            }
+            $returnPlanId = $upstreamPlanId;
+        }
 
         return ['state' => 'ready', 'rows' => $rows, 'return_plan_id' => $returnPlanId];
+    }
+
+    /**
+     * Independent Dispatch module access for confined dispatch surfaces
+     * (OH-MFG-DISPATCH-CONTINUITY-01 closeout): manufacturing assignment
+     * plus the established platform module-eligibility contract for the
+     * dispatch module. Production access or a visibility permission
+     * alone never substitutes for module access.
+     */
+    public static function dispatchModuleAccessible(?array $user): bool
+    {
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0
+            || !function_exists('platform_user_context_contract')
+            || !function_exists('platform_user_access_policy_contract')) {
+            return false;
+        }
+        try {
+            $context = platform_user_context_contract()->resolveUserContext($user);
+            $apps = array_map(
+                static fn($value): string => strtolower(trim((string)$value)),
+                (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? [])
+            );
+            $policy = platform_user_access_policy_contract();
+
+            return in_array('manufacturing', $apps, true)
+                && $policy->isAppEnabled('manufacturing')
+                && $policy->canAccessModule($user, 'dispatch');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Admit the upstream production/inspection context itself (used when
+     * an exact collection is legitimately empty): the entry must exist,
+     * its plan must agree on organization and Product, assignment scopes
+     * must hold, and persisted organization membership must be proven.
+     * An explicit QC context whose QC record does not chain to the entry
+     * is not an exact upstream context. Returns the plan id, or null.
+     *
+     * @param array<string,mixed> $productionScope
+     */
+    private static function admitDispatchUpstreamContext(int $productionId, int $qcId, array $productionScope, ?array $user): ?int
+    {
+        $entryId = $productionId;
+        if ($qcId > 0) {
+            $qcRow = DB::fetchOne(
+                'SELECT id, product_id, production_plan_id, production_entry_id FROM qc_entries WHERE id = ? LIMIT 1',
+                [$qcId]
+            );
+            if (!is_array($qcRow)) {
+                return null;
+            }
+            $qcEntryLinkId = (int)($qcRow['production_entry_id'] ?? 0);
+            if ($qcEntryLinkId <= 0) {
+                return null;
+            }
+            if ($entryId > 0 && $entryId !== $qcEntryLinkId) {
+                return null;
+            }
+            $entryId = $qcEntryLinkId;
+        }
+        if ($entryId <= 0) {
+            return 0;
+        }
+
+        $entry = DB::fetchOne(
+            'SELECT id, organization_id, product_id, production_plan_id, machine_id FROM production_entries WHERE id = ? LIMIT 1',
+            [$entryId]
+        );
+        if (!is_array($entry)) {
+            return null;
+        }
+        $productId = (int)($entry['product_id'] ?? 0);
+        $partIds = array_map('intval', (array)($productionScope['part_ids'] ?? []));
+        if ($productId <= 0 || ($partIds !== [] && !in_array($productId, $partIds, true))) {
+            return null;
+        }
+        if ($qcId > 0) {
+            $qcRow = DB::fetchOne(
+                'SELECT id, product_id, production_plan_id, production_entry_id FROM qc_entries WHERE id = ? LIMIT 1',
+                [$qcId]
+            );
+            if (!is_array($qcRow) || (int)($qcRow['product_id'] ?? 0) !== $productId) {
+                return null;
+            }
+        }
+        $planId = (int)($entry['production_plan_id'] ?? 0);
+        if ($planId <= 0) {
+            return null;
+        }
+        $planRow = DB::fetchOne(
+            'SELECT id, organization_id, product_id, machine_id FROM production_plans WHERE id = ? LIMIT 1',
+            [$planId]
+        );
+        if (!is_array($planRow)
+            || (int)($planRow['organization_id'] ?? 0) <= 0
+            || (int)($planRow['organization_id'] ?? 0) !== (int)($entry['organization_id'] ?? 0)
+            || (int)($planRow['product_id'] ?? 0) !== $productId) {
+            return null;
+        }
+        $machineIds = array_map('intval', (array)($productionScope['machine_ids'] ?? []));
+        if ($machineIds !== []) {
+            if (!in_array((int)($entry['machine_id'] ?? 0), $machineIds, true)
+                || !in_array((int)($planRow['machine_id'] ?? 0), $machineIds, true)) {
+                return null;
+            }
+        }
+        $organizationId = self::normalizeOperatorId($entry['organization_id'] ?? null);
+        if ($organizationId === null) {
+            return null;
+        }
+        $membership = ProductOrganizationScope::resolve(
+            $organizationId,
+            static fn (): ?array => $user
+        );
+        $membershipContext = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true
+            || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $membershipContext->organizationId() !== $organizationId) {
+            return null;
+        }
+
+        return $planId;
     }
 
     /**
@@ -1195,6 +1334,20 @@ final class ProductionOperationService
         if ($planId <= 0) {
             return null;
         }
+        // The persisted plan is always established, regardless of
+        // assignment restrictions: unrestricted scope must never mean
+        // unrestricted record integrity.
+        $planRow = DB::fetchOne(
+            'SELECT id, organization_id, product_id, machine_id FROM production_plans WHERE id = ? LIMIT 1',
+            [$planId]
+        );
+        if (!is_array($planRow)
+            || (int)($planRow['organization_id'] ?? 0) <= 0
+            || (int)($planRow['organization_id'] ?? 0) !== (int)($entry['organization_id'] ?? 0)
+            || (int)($planRow['product_id'] ?? 0) !== $productId
+            || (int)($planRow['product_id'] ?? 0) !== (int)($entry['product_id'] ?? 0)) {
+            return null;
+        }
         if (is_array($qcRow)) {
             $qcEntryLinkId = (int)($qcRow['production_entry_id'] ?? 0);
             if ($qcEntryLinkId > 0 && $qcEntryLinkId !== $entryId) {
@@ -1221,11 +1374,7 @@ final class ProductionOperationService
             if (!in_array((int)($entry['machine_id'] ?? 0), $machineIds, true)) {
                 return null;
             }
-            $planRow = DB::fetchOne(
-                'SELECT machine_id FROM production_plans WHERE id = ? LIMIT 1',
-                [$planId]
-            );
-            if (!is_array($planRow) || !in_array((int)($planRow['machine_id'] ?? 0), $machineIds, true)) {
+            if (!in_array((int)($planRow['machine_id'] ?? 0), $machineIds, true)) {
                 return null;
             }
         }
@@ -1245,11 +1394,16 @@ final class ProductionOperationService
             return null;
         }
 
-        $linkScope = ((int)($row['production_entry_id'] ?? 0) > 0 && $rowQcId > 0)
+        // A populated QC reference is exact only when that QC record
+        // itself chains to the admitted entry; an unlinked contextual QC
+        // reference beside an exact production link stays incomplete
+        // evidence and is never promoted to an exact QC relationship.
+        $qcExact = $rowQcId > 0 && is_array($qcRow) && (int)($qcRow['production_entry_id'] ?? 0) === $entryId;
+        $linkScope = ((int)($row['production_entry_id'] ?? 0) > 0 && $qcExact)
             ? 'exact_both'
-            : ($rowQcId > 0 ? 'exact_qc' : 'exact_production');
+            : ($qcExact ? 'exact_qc' : 'exact_production');
 
-        return ['entry_id' => $entryId, 'plan_id' => $planId, 'link_scope' => $linkScope];
+        return ['entry_id' => $entryId, 'plan_id' => $planId, 'link_scope' => $linkScope, 'qc_exact' => $qcExact];
     }
 
     public static function operatorAssignmentScope(?array $user): ?array

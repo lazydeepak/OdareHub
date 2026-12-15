@@ -98,7 +98,7 @@ $check(str_contains($workflow, 'assertLinkedProductParity') && str_contains($wor
 
 // --- Confined exact dispatch context (source contracts) ---
 $contextStart = strpos($productionSource, 'function dispatchExactContext');
-$contextSegment = $contextStart === false ? '' : substr($productionSource, $contextStart, 9800);
+$contextSegment = $contextStart === false ? '' : substr($productionSource, $contextStart, 18000);
 $check(str_contains($contextSegment, 'normalizeOperatorId') && str_contains($contextSegment, "return \$empty('invalid')"),
     'exact context strictly parses identifiers and fails invalid without fallback');
 $check(str_contains($contextSegment, "canAny(['dispatch_entries.leader.view']"),
@@ -139,6 +139,39 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     }
     $check($missing === [], $locale . ' dispatch exact-context locale defines every label');
 }
+
+// --- Governance-authorization closeout contracts ---
+$candidateStart = strpos($productionSource, 'function admitDispatchCandidate');
+$candidateSegment = $candidateStart === false ? '' : substr($productionSource, $candidateStart, 5200);
+$planFetchPos = strpos($candidateSegment, 'FROM production_plans WHERE id = ?');
+$machineCondPos = strpos($candidateSegment, 'if ($machineIds !== [])');
+$check($planFetchPos !== false && $machineCondPos !== false && $planFetchPos < $machineCondPos,
+    'persisted plan is established before and independently of machine-scope restrictions');
+$check(str_contains($candidateSegment, "'organization_id'] ?? 0) !== (int)(\$entry['organization_id']")
+    && str_contains($candidateSegment, "'product_id'] ?? 0) !== \$productId"),
+    'plan organization and Product parity are required');
+$check(str_contains($candidateSegment, "'qc_exact' => \$qcExact"),
+    'QC completeness is distinguished from exact QC attribution');
+$check(str_contains($productionSource, 'function admitDispatchUpstreamContext'),
+    'empty exact collections establish upstream context admission explicitly');
+$check(str_contains($productionSource, "canAccessModule(\$user, 'dispatch')"),
+    'dispatch module access is established independently of production access');
+$check(str_contains($productionSource, 'dispatches_limited'),
+    'bounded dispatch preview is disclosed in the projection');
+
+$controllerSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/DispatchEntries/Controllers/DispatchEntriesController.php');
+$approvalStart = strpos($controllerSource, 'function approvalAction');
+$approvalSegment = $approvalStart === false ? '' : substr($controllerSource, $approvalStart, 14000);
+$check(substr_count($approvalSegment, 'WorkflowTransitionEngine::validateTransition') >= 2,
+    'reject and lifecycle governance branches enforce engine permission/state/reason validation');
+$check(str_contains($approvalSegment, "['reopen']['permission']"),
+    'unlock override enforces the reopen registry permission');
+$check(str_contains($approvalSegment, 'begin_transaction') && str_contains($approvalSegment, 'auditWorkflowLifecycle'),
+    'released governance mutation commits atomically and records its lifecycle audit');
+
+$shellRoutes = (string)file_get_contents($root . '/apps/Shell/routes.php');
+$check(str_contains($shellRoutes, 'dispatchModuleAccessible($operatorRoute') && str_contains($shellRoutes, "['can_mutate']"),
+    'legacy confined dispatch create enforces established mutation and module restrictions');
 
 echo sprintf("Dispatch continuity: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

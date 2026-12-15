@@ -1,5 +1,46 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Dispatch admission integrity and governance-authorization closeout (OH-MFG-DISPATCH-CONTINUITY-01 completion)
+
+**Decision status: IMPLEMENTED.**
+
+Exact dispatch admission now always establishes the persisted
+ProductionPlan — existence, organization parity with the entry, and
+Product parity — regardless of machine-assignment restrictions;
+unrestricted scope no longer means unrestricted record integrity.
+Current-plan and actual-entry machine restrictions apply on top of that
+integrity baseline, and organization membership is still proven through
+the upstream chain. A populated QC reference is exact only when that QC
+record itself chains to the admitted entry (`qc_exact`); an unlinked
+contextual QC reference beside an exact production link is presented as
+production-exact with the QC identity withheld, never promoted.
+`dispatchExactContext()` additionally requires independent Dispatch
+module access (`canAccessModule('dispatch')` via the established
+platform contracts) on top of production scope and leader-view
+permission, admits the upstream context itself for legitimately empty
+collections (invalid/nonexistent/unauthorized upstream contexts are
+denied, never valid-empty), and the projection discloses its 20-record
+bound as a preview limit.
+
+Administrative governance authorization is closed at the existing
+rules: `approvalAction()` now engine-validates reject and every
+lifecycle action (registry permission, current state, mandatory
+reason/note) before the direct service writes that previously enforced
+none of them, unlock-override additionally requires the reopen registry
+permission, and lifecycle effects actually performed are audited via
+the existing `auditWorkflowLifecycle()` (engine governance events are
+not claimed for direct writes). The released finalize sequence now
+runs inside one transaction (status write, transition record, ledger
+sync) with handoff synchronization moved post-commit so a secondary
+failure can never misreport a committed transition as nonexistent.
+The legacy confined dispatch create now enforces the established
+mutating-profile, Dispatch-module, and Product-assignment restrictions
+before its unchanged INSERT; OH-AUTO4-MFG-002 remains blocked for
+confined mutation as recorded previously.
+
+**Evidence:** `probe_dispatch_continuity.php` (**48/48**); handoff
+continuity **27/27**; architecture gates PASS.
+
 ### 2026-12-15 — Confined exact dispatch context and mutation dependency reconciliation (OH-MFG-DISPATCH-CONTINUITY-01)
 
 **Decision status: IMPLEMENTED (visibility); mutation remains blocked as recorded below.**
