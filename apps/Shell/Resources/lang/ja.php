@@ -73,6 +73,7 @@ return [
     'operator.home.hospitality.attention' => '対応が必要な部屋：{count}',
     'operator.home.procurement.label' => '私の未対応依頼',
     'operator.home.procurement.subtitle' => 'あなたが作成した下書きおよび承認済み依頼',
+    'operator.home.procurement.subtitle_multi' => 'あなたの組織全体の下書きおよび承認済み依頼',
     'operator.home.tasks.subtitle' => '',
     'operator.worker_work.title' => 'あなたの作業',
     'operator.worker_work.source' => '割り当て済み作業',

@@ -73,15 +73,19 @@ $check(str_contains($countSegment, 'readReadiness()'),
     'Procurement count gates on storage readiness without initialization');
 
 $dashboardView = (string)file_get_contents($root . '/apps/Shell/Views/operator/dashboard.php');
-$check(str_contains($dashboardView, "str_starts_with(\$tileUrl, '/u/')") && str_contains($dashboardView, "!str_contains(\$tileUrl, '//')"),
-    'tile navigation is confined to same-user workspace paths');
+$check(str_contains($composer, 'confinedDestinationIsAuthorized('),
+    'tile destinations pass through the shared confined-navigation authority');
+$check(str_contains($composer, '$identityBound') && str_contains($composer, "in_array(\$profile, ['worker', 'leader', 'read_only'], true)"),
+    'operational collection requires authenticated identity parity and a rendering-eligible profile');
+$check(!str_contains($dashboardView, "str_starts_with(\$tileUrl, '/u/')"),
+    'view no longer applies its own incomplete URL validation');
 $check(!str_contains($dashboardView, 'OPERATOR_FOCUS_PAYLOAD') && !str_contains($dashboardView, '/apps/'),
     'dashboard view renders no administrative destinations');
 
 $keys = [
     'operator.home.hospitality.label', 'operator.home.hospitality.arrivals_subtitle',
     'operator.home.hospitality.inhouse', 'operator.home.hospitality.attention',
-    'operator.home.procurement.label', 'operator.home.procurement.subtitle',
+    'operator.home.procurement.label', 'operator.home.procurement.subtitle', 'operator.home.procurement.subtitle_multi',
 ];
 foreach (['en', 'ja', 'ne'] as $locale) {
     $labels = require $root . '/apps/Shell/Resources/lang/' . $locale . '.php';

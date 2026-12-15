@@ -333,12 +333,15 @@ final class ProcurementOverviewService
                  WHERE created_by = ? AND organization_id = ?
                    AND LOWER(COALESCE(request_status, 'draft')) IN ('draft', 'approved')",
                 [$actorEmail, $organizationId]
-            ) ?: [];
+            );
         } catch (\Throwable) {
             return null;
         }
+        if (!is_array($row) || !isset($row['c']) || !is_numeric($row['c'])) {
+            return null;
+        }
 
-        return (int)($row['c'] ?? 0);
+        return (int)$row['c'];
     }
 
     public static function ownedOperatorRequests(string $actorEmail, int $limit = 40, array $filters = [], ?int $organizationId = null): array

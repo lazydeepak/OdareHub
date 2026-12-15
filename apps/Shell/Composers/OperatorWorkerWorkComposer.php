@@ -186,7 +186,33 @@ final class OperatorWorkerWorkComposer
         return $taskPath . '?' . $query;
     }
 
-    private static function isSafeOperatorUrl(string $url, string $username): bool
+    /**
+     * Shared confined-destination authority for composer-built links:
+     * exact same-user prefix, no traversal/encoding smuggling, scalar
+     * allowlisted query keys, and the existing operator route-access
+     * resolver. Returns false whenever authority cannot be established.
+     *
+     * @param array<string,mixed> $context
+     * @param array<int,string> $allowedQueryKeys
+     */
+    public static function confinedDestinationIsAuthorized(string $url, string $username, array $context, array $allowedQueryKeys = ['focus', 'tab']): bool
+    {
+        if (!self::isSafeOperatorUrl($url, $username, $allowedQueryKeys)) {
+            return false;
+        }
+        $resolver = $context['operator_route_access_resolver'] ?? null;
+        if (!is_callable($resolver)) {
+            return false;
+        }
+        $path = (string)parse_url($url, PHP_URL_PATH);
+        try {
+            return $resolver($path) === true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private static function isSafeOperatorUrl(string $url, string $username, array $allowedQueryKeys = ['focus', 'tab', 'task_id', 'id']): bool
     {
         if ($url === '' || str_contains($url, '\\') || preg_match('/[\x00-\x20]/', $url)) {
             return false;
@@ -223,7 +249,7 @@ final class OperatorWorkerWorkComposer
         parse_str($query, $queryValues);
         foreach ($queryValues as $key => $value) {
             $valueString = (string)$value;
-            if (!in_array((string)$key, ['focus', 'tab', 'task_id', 'id'], true) || is_array($value) || str_starts_with($valueString, '//') || str_contains($valueString, '://') || preg_match('/[\x00-\x20]/', $valueString)) {
+            if (!in_array((string)$key, $allowedQueryKeys, true) || is_array($value) || str_starts_with($valueString, '//') || str_contains($valueString, '://') || preg_match('/[\x00-\x20]/', $valueString)) {
                 return false;
             }
         }

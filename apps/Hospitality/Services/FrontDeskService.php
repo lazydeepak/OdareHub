@@ -181,14 +181,19 @@ final class FrontDeskService
         $arrivals = DB::fetchOne(
             "SELECT COUNT(*) AS c FROM hosp_reservations
              WHERE reservation_status = 'booked' AND check_in_date = CURDATE()"
-        ) ?: [];
+        );
         $inhouse = DB::fetchOne(
             "SELECT COUNT(*) AS c FROM hosp_reservations WHERE reservation_status = 'checked_in'"
-        ) ?: [];
+        );
+        if (!is_array($arrivals) || !is_array($inhouse)
+            || !isset($arrivals['c']) || !is_numeric($arrivals['c'])
+            || !isset($inhouse['c']) || !is_numeric($inhouse['c'])) {
+            return null;
+        }
 
         return [
-            'arrivals_today' => (int)($arrivals['c'] ?? 0),
-            'inhouse' => (int)($inhouse['c'] ?? 0),
+            'arrivals_today' => (int)$arrivals['c'],
+            'inhouse' => (int)$inhouse['c'],
         ];
     }
 

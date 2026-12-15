@@ -1,5 +1,27 @@
 # Shell — Work
 
+## 2026-12-15 — Operational home integrity closeout (OH-OPS-WORKSPACE-INTEGRATION-01)
+
+**Status: IMPLEMENTED (database-free 20/20).**
+
+- Tile destinations are validated once in the composer through the
+  shared `OperatorWorkerWorkComposer::confinedDestinationIsAuthorized()`
+  helper (exact same-user prefix, traversal/encoding rejection,
+  allowlisted scalar query keys, existing route-access resolver) for
+  built-in and contributed tiles alike; the view no longer applies
+  its own incomplete URL check.
+- Operational collection requires explicit identity parity between
+  the operator context identity and the authenticated identity before
+  any owner read, and runs only for dashboard surfaces and
+  rendering-eligible profiles (worker/leader/read_only).
+- Missing Hospitality metric fields or unavailable counts omit the
+  tile instead of fabricating zeroes (composer and owner-service
+  null handling aligned).
+
+Evidence: `probe_operator_home_operational_tiles.php` (**20/20**);
+worker dashboard **42/42**, role home **26/26**; architecture gates
+PASS.
+
 ## 2026-12-15 — OH-OPS-WORKSPACE-INTEGRATION-01 operational home tiles
 
 **Status: IMPLEMENTED (database-free 18/18).**

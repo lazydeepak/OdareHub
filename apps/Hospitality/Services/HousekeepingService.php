@@ -175,7 +175,7 @@ final class HousekeepingService
      * mirroring the existing board definition. Direct COUNT query —
      * never derived from a bounded preview slice.
      */
-    public static function attentionCount(): int
+    public static function attentionCount(): ?int
     {
         self::requireSchema();
         $row = DB::fetchOne(
@@ -184,9 +184,12 @@ final class HousekeepingService
              INNER JOIN hosp_housekeeping_status hk ON hk.room_id = r.id
              WHERE r.room_status = 'active'
                AND LOWER(COALESCE(hk.hk_status, '')) IN ('dirty', 'maintenance', 'out_of_service')"
-        ) ?: [];
+        );
+        if (!is_array($row) || !isset($row['c']) || !is_numeric($row['c'])) {
+            return null;
+        }
 
-        return (int)($row['c'] ?? 0);
+        return (int)$row['c'];
     }
 
     public static function updateStatus(int $roomId, array $post): void

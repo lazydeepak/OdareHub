@@ -524,22 +524,35 @@ final class OperatorSurfaceComposer
         // record details, and failures omit the tile instead of
         // fabricating zeroes.
         if ($isDashboardSurface) {
-            $operatorUser = is_array($this->context['operator_user'] ?? null) ? $this->context['operator_user'] : Auth::user();
-            $operatorUser = is_array($operatorUser) ? $operatorUser : null;
-            if ($operatorUser !== null && (int)($operatorUser['id'] ?? 0) > 0) {
+            $profile = strtolower(trim((string)($this->context['interaction_profile'] ?? 'worker')));
+            // Identity parity: the context operator identity and the
+            // authenticated identity must be the same person before any
+            // operational evidence is collected (membership enumeration
+            // independently uses Auth::user()).
+            $contextUser = is_array($this->context['operator_user'] ?? null) ? $this->context['operator_user'] : null;
+            $authUser = Auth::user();
+            $authUser = is_array($authUser) ? $authUser : null;
+            $identityBound = $contextUser !== null && $authUser !== null
+                && (int)($contextUser['id'] ?? 0) > 0
+                && (int)($contextUser['id'] ?? 0) === (int)($authUser['id'] ?? 0);
+            $operatorUser = $identityBound ? $authUser : null;
+            if ($operatorUser !== null && in_array($profile, ['worker', 'leader', 'read_only'], true)) {
                 if (in_array('hospitality', $assignedAppKeys, true)
                     && \App\Core\AclPolicy::can('hospitality.view', $operatorUser)) {
                     try {
                         $hospitalityCounts = FrontDeskService::operationalCounts();
-                        if (is_array($hospitalityCounts)) {
+                        $attentionCount = $hospitalityCounts !== null ? HousekeepingService::attentionCount() : null;
+                        if (is_array($hospitalityCounts)
+                            && isset($hospitalityCounts['arrivals_today'], $hospitalityCounts['inhouse'])
+                            && $attentionCount !== null) {
                             $tiles[] = [
                                 'key' => 'hospitality_ops',
                                 'label' => $this->tr('operator.home.hospitality.label', 'Hospitality today'),
-                                'value' => (string)($hospitalityCounts['arrivals_today'] ?? 0),
+                                'value' => (string)$hospitalityCounts['arrivals_today'],
                                 'subtitle' => $this->tr('operator.home.hospitality.arrivals_subtitle', 'Arrivals today'),
                                 'items' => [
-                                    $this->tr('operator.home.hospitality.inhouse', 'In-house stays: {count}', ['count' => (string)($hospitalityCounts['inhouse'] ?? 0)]),
-                                    $this->tr('operator.home.hospitality.attention', 'Rooms needing attention: {count}', ['count' => (string)HousekeepingService::attentionCount()]),
+                                    $this->tr('operator.home.hospitality.inhouse', 'In-house stays: {count}', ['count' => (string)$hospitalityCounts['inhouse']]),
+                                    $this->tr('operator.home.hospitality.attention', 'Rooms needing attention: {count}', ['count' => (string)$attentionCount]),
                                 ],
                                 'url' => $this->operatorUrl('hospitality'),
                             ];
@@ -596,7 +609,7 @@ final class OperatorSurfaceComposer
                                         'key' => 'procurement_requests',
                                         'label' => $this->tr('operator.home.procurement.label', 'My open requests'),
                                         'value' => (string)array_sum($countsByOrganization),
-                                        'subtitle' => $this->tr('operator.home.procurement.subtitle', 'Draft and approved requests created by you'),
+                                        'subtitle' => $this->tr('operator.home.procurement.subtitle_multi', 'Draft and approved requests across your organizations'),
                                         'items' => [],
                                         'url' => $this->operatorUrl('procurement'),
                                     ];
@@ -651,6 +664,32 @@ final class OperatorSurfaceComposer
         if ($generatedSecondaryTiles !== []) {
             $tiles = array_merge($generatedSecondaryTiles, $tiles);
         }
+
+        // Single confinement authority pass for every tile destination
+        // (built-in and contributed alike): links survive only when the
+        // existing confined-navigation validator and route-access
+        // resolver both admit them for this authenticated user.
+        $validateTileUrls = function (array $tileList): array {
+            foreach ($tileList as &$tile) {
+                if (!is_array($tile) || !array_key_exists('url', $tile)) {
+                    continue;
+                }
+                $candidateUrl = (string)$tile['url'];
+                if (!OperatorWorkerWorkComposer::confinedDestinationIsAuthorized(
+                    $candidateUrl,
+                    $this->username,
+                    $this->context,
+                    ['focus', 'tab', 'organization_id']
+                )) {
+                    unset($tile['url']);
+                }
+            }
+            unset($tile);
+
+            return $tileList;
+        };
+        $commonHomeTiles = $validateTileUrls($commonHomeTiles);
+        $tiles = $validateTileUrls($tiles);
 
         $workProcessSummary = [];
         if ($hasManufacturing && $isDashboardSurface) {

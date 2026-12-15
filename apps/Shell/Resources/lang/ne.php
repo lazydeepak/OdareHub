@@ -73,6 +73,7 @@ return [
     'operator.home.hospitality.attention' => 'ध्यान चाहिने कोठाहरू: {count}',
     'operator.home.procurement.label' => 'मेरा खुला अनुरोधहरू',
     'operator.home.procurement.subtitle' => 'तपाईँले सिर्जना गरेका ड्राफ्ट र स्वीकृत अनुरोधहरू',
+    'operator.home.procurement.subtitle_multi' => 'तपाईँका सङ्गठनहरूभरिका ड्राफ्ट र स्वीकृत अनुरोधहरू',
     'operator.home.tasks.subtitle' => '',
     'operator.worker_work.title' => 'तपाईंको काम',
     'operator.worker_work.source' => 'तोकिएको काम',

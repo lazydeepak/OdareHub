@@ -148,7 +148,7 @@
                         <?php if (!empty($data['common_home_tiles']) && is_array($data['common_home_tiles'])): ?>
                         <div class="dashboard-top-grid">
                             <?php foreach ((array)($data['common_home_tiles'] ?? []) as $tile): ?>
-                                <?php $tileUrl = trim((string)($tile['url'] ?? '')); $tileLinked = $tileUrl !== '' && str_starts_with($tileUrl, '/u/') && !str_contains($tileUrl, '//'); ?>
+                                <?php $tileUrl = trim((string)($tile['url'] ?? '')); $tileLinked = $tileUrl !== ''; ?>
                                 <article class="dashboard-tile<?php echo !empty($tile['primary']) ? ' dashboard-tile-primary' : ''; ?>" data-dashboard-key="<?php echo htmlspecialchars((string)($tile['key'] ?? '')); ?>">
                                     <div class="dashboard-tile-head">
                                         <div class="dashboard-tile-label"><?php if ($tileLinked): ?><a href="<?php echo htmlspecialchars($tileUrl); ?>"><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?><?php endif; ?></div>
@@ -173,7 +173,7 @@
                         <?php if (!empty($data['dashboard_tiles']) && is_array($data['dashboard_tiles'])): ?>
                         <div class="dashboard-top-grid u-style-8a359a76eb">
                             <?php foreach ((array)($data['dashboard_tiles'] ?? []) as $tile): ?>
-                                <?php $tileUrl = trim((string)($tile['url'] ?? '')); $tileLinked = $tileUrl !== '' && str_starts_with($tileUrl, '/u/') && !str_contains($tileUrl, '//'); ?>
+                                <?php $tileUrl = trim((string)($tile['url'] ?? '')); $tileLinked = $tileUrl !== ''; ?>
                                 <article class="dashboard-tile<?php echo !empty($tile['primary']) ? ' dashboard-tile-primary' : ''; ?>" data-dashboard-key="<?php echo htmlspecialchars((string)($tile['key'] ?? '')); ?>">
                                     <div class="dashboard-tile-head">
                                         <div class="dashboard-tile-label"><?php if ($tileLinked): ?><a href="<?php echo htmlspecialchars($tileUrl); ?>"><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?><?php endif; ?></div>

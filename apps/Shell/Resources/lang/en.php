@@ -73,6 +73,7 @@ return [
     'operator.home.hospitality.attention' => 'Rooms needing attention: {count}',
     'operator.home.procurement.label' => 'My open requests',
     'operator.home.procurement.subtitle' => 'Draft and approved requests created by you',
+    'operator.home.procurement.subtitle_multi' => 'Draft and approved requests across your organizations',
     'operator.home.tasks.subtitle' => 'Tasks waiting for your action',
     'operator.worker_work.title' => 'Your Work',
     'operator.worker_work.source' => 'Assigned work',
