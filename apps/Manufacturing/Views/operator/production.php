@@ -191,6 +191,68 @@
                             </table>
                         </div>
 
+                        <?php if ((int)($production['production_plan_id'] ?? 0) > 0): ?>
+                        <div class="recent-focus-table-wrap">
+                            <h3><?php echo htmlspecialchars($this->tr('operator.production.recorded.title', 'Recorded entries')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
+                            <?php if ((string)($production['recorded_entries_state'] ?? '') === 'unavailable'): ?>
+                                <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.unavailable', 'Recorded entries are not available for this plan.')); ?></p>
+                            <?php elseif ((string)($production['recorded_entries_state'] ?? '') === 'ready'): ?>
+                                <?php if ((array)($production['recorded_status_summary'] ?? []) !== []): ?>
+                                    <div class="u-muted-compact">
+                                        <?php foreach ((array)$production['recorded_status_summary'] as $recordedStatusRow): ?>
+                                            <span><?php echo htmlspecialchars((string)($recordedStatusRow['status'] ?? '-')); ?>: <?php echo (int)($recordedStatusRow['n'] ?? 0); ?><?php if ((string)($recordedStatusRow['status'] ?? '') === 'Posted'): ?> (<?php echo !empty($recordedStatusRow['incomplete_posted']) ? htmlspecialchars($this->tr('operator.production.recorded.posted_incomplete', 'quantities incomplete')) : number_format((float)($recordedStatusRow['posted_good_qty'] ?? 0)) . ' ' . htmlspecialchars($this->tr('operator.production.recorded.posted_good', 'posted good qty')); ?>)<?php endif; ?></span>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if ((array)($production['recorded_entries'] ?? []) === []): ?>
+                                    <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.empty', 'No production recorded for this plan yet.')); ?></p>
+                                <?php else: ?>
+                                    <table class="recent-focus-table">
+                                        <thead>
+                                            <tr>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.date', 'Date')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.shift', 'Shift')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.record.produced', 'Produced qty')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.record.rejected', 'Rejected qty')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.good', 'Good qty')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('common.status', 'Status')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.plan.machine', 'Machine')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc', 'QC evidence')); ?></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ((array)$production['recorded_entries'] as $recordedEntry): ?>
+                                                <?php $qcEvidence = is_array($recordedEntry['qc_evidence'] ?? null) ? $recordedEntry['qc_evidence'] : ['state' => 'unavailable_under_authorization', 'rows' => []]; ?>
+                                                <tr>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['production_date'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['shift'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['produced_qty'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['rejected_qty'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['good_qty'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['status'] ?? '-')); ?></td>
+                                                    <td><?php echo htmlspecialchars(trim((string)($recordedEntry['machine_no'] ?? '')) . ' ' . trim((string)($recordedEntry['machine_name'] ?? ''))); ?></td>
+                                                    <td>
+                                                        <?php if (($qcEvidence['state'] ?? '') === 'available'): ?>
+                                                            <?php foreach ((array)($qcEvidence['rows'] ?? []) as $qcRow): ?>
+                                                                <div class="u-muted-compact">#<?php echo (int)($qcRow['qc_entry_id'] ?? 0); ?> <?php echo htmlspecialchars((string)($qcRow['qc_type'] ?? '')); ?> · <?php echo htmlspecialchars((string)($qcRow['quality_state'] ?? '') === 'approved' ? $this->tr('operator.production.recorded.qc_approved', 'Approved') : $this->tr('operator.production.recorded.qc_not_final', 'Not final')); ?> · <?php echo htmlspecialchars((string)($qcRow['checked_qty'] ?? '')); ?>/<?php echo htmlspecialchars((string)($qcRow['pass_qty'] ?? '')); ?>/<?php echo htmlspecialchars((string)($qcRow['fail_qty'] ?? '')); ?><?php if ((string)($qcRow['historical_ipm_state'] ?? '') === 'incomplete_snapshot_chain'): ?> · <?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_incomplete', 'Incomplete attribution')); ?><?php endif; ?></div>
+                                                            <?php endforeach; ?>
+                                                        <?php elseif (($qcEvidence['state'] ?? '') === 'no_exact_linked_evidence'): ?>
+                                                            <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_none', 'No linked inspection')); ?></span>
+                                                        <?php elseif (($qcEvidence['state'] ?? '') === 'read_model_unavailable'): ?>
+                                                            <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_read_model_unavailable', 'Inspection evidence unavailable')); ?></span>
+                                                        <?php else: ?>
+                                                            <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_unavailable', 'Inspection evidence not authorized')); ?></span>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+                        <?php endif; ?>
+
                         <div class="recent-focus-table-wrap">
                             <table class="recent-focus-table">
                                 <thead>

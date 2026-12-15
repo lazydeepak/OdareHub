@@ -1,5 +1,36 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-EXECUTION-QC-01 Recorded-entry visibility and linked QC evidence
+
+**Status: IMPLEMENTED (database-free 50/50 incl. correction checks).**
+Preceded by bounded correction `f1b6423` (audit `ensureSchema()` before the
+recording transaction — no DDL inside it; committed-entry feedback
+distinguishes follow-up failure and actual ledger insertion).
+
+- [x] Exact-plan recorded-entries section on the confined production
+      surface: assignment scope **and** persisted-organization membership
+      both required; explicit fields only; per-status summary with Posted
+      achievement separated from Draft/Open/Cancelled and incomplete Posted
+      quantities shown unavailable.
+- [x] Linked QC evidence per entry only under independent
+      `qc_entries.leader.view` authorization via the exact-link read model
+      (available / no-exact-link / unauthorized / read-model-unavailable
+      distinguished; multiple inspections kept distinct).
+- [x] No confined exact-entry QC recording invented: the confined QC lane
+      is QC-plan contextual (`production_entry_id` unset) — recorded as the
+      subsequent integration candidate. Draft→Posted today is administrative
+      free-status edit only (app access + membership recheck); unchanged.
+- [ ] Authenticated browser journey and database-backed qualification
+      remain deferred (IPM-040 DB qualification inconclusive by design).
+
+Evidence:
+`apps/Manufacturing/Tests/probe_operator_recording.php` (**50/50**);
+IPM-037 **53/53**, IPM-038 **38/38**, IPM-040 contract **25/25**, IPM-042
+**57/57**, execution navigation **46/46**, operator authorization **39/39**,
+plan filter **39/39**, record admission **81/81**, widget scope **40/40**;
+architecture gates PASS. No Core/Auth/ACL, schema, posting/QC-permission,
+or lifecycle changes.
+
 ## 2026-12-15 — OH-MFG-OPERATOR-RECORDING-01 Confined production output recording
 
 **Status: IMPLEMENTED (database-free 37/37).** Two commits: behavior-preserving

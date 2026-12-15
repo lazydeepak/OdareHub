@@ -2,6 +2,38 @@
 
 ## Decision Log
 
+### 2026-12-15 — Recorded-entry visibility and linked QC evidence on the operator surface (OH-MFG-EXECUTION-QC-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Operators could record Draft output confined but could not see what they
+had recorded, nor any linked QC evidence, without leaving the wrapper.
+
+**Decision**
+The operator production projection now returns a bounded recorded-entries
+section for the exact selected plan — only when assignment scope admits the
+plan **and** persisted-organization membership is resolved (neither alone
+suffices; malformed/denied filters never fall back to an unfiltered list).
+Entries are exact-plan exact-organization rows with explicit fields (no
+snapshots/fingerprints), plus a per-status summary in which only Posted
+good quantity is presented as achievement (incomplete Posted quantities
+render unavailable, mirroring IPM-038A). QC evidence attaches per entry
+only under the independent `qc_entries.leader.view` authorization via the
+exact-link `QcTraceabilityService::entries()` projection, distinguishing
+available / no-exact-link / unauthorized / read-model-unavailable states.
+No confined exact-entry QC recording exists (the confined QC lane is
+QC-plan contextual with `production_entry_id` unset), so no QC mutation
+link was fabricated; that integration is recorded as a subsequent proposal.
+Lifecycle finding: Draft→Posted progression today exists only as a free
+status edit on the administrative entry form (app-access + CSRF + linked
+membership recheck, no dedicated posting permission); no new posting
+authority was introduced.
+
+**Evidence**
+`ProductionOperationService::operatorFocus` recorded-entries projection,
+operator production view, `probe_operator_recording.php` (**50/50**).
+
 ### 2026-12-15 — Confined operator linked recording through the shared operation (OH-MFG-OPERATOR-RECORDING-01)
 
 **Status:** Accepted and implemented.

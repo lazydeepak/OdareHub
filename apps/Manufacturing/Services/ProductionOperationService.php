@@ -9,6 +9,7 @@ use App\Core\EntityContext;
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReferenceService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 use Plugins\Products\Services\ProductOrganizationScope;
@@ -85,6 +86,9 @@ final class ProductionOperationService
             'machines' => [],
             'production_plan_id' => $planFilterInvalid ? 0 : max(0, $productionPlanId),
             'plan_filter_invalid' => $planFilterInvalid,
+            'recorded_entries' => [],
+            'recorded_status_summary' => [],
+            'recorded_entries_state' => 'not_selected',
         ];
         if ($scope === null || $scope['denied']) {
             return $empty;
@@ -161,6 +165,7 @@ final class ProductionOperationService
             // constrained the rows above; submit-time locked guard remains
             // authoritative regardless of presentation state.
             $membershipByOrganization = [];
+            $membershipContexts = [];
             foreach ($queueRows as &$row) {
                 $status = strtolower(trim((string)($row['status'] ?? '')));
                 $row['can_start'] = $scope['can_mutate'] && $status === 'planned';
@@ -176,6 +181,7 @@ final class ProductionOperationService
                         $membershipByOrganization[$rowOrganizationId] = ($membershipScope['allowed'] ?? false) === true
                             && $membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
                             && $membershipContext->organizationId() === $rowOrganizationId;
+                        $membershipContexts[$rowOrganizationId] = $membershipByOrganization[$rowOrganizationId] ? $membershipContext : null;
                     } catch (\Throwable) {
                         $membershipByOrganization[$rowOrganizationId] = false;
                     }
@@ -198,6 +204,105 @@ final class ProductionOperationService
                 $machineListParams
             );
 
+            // OH-MFG-EXECUTION-QC-01: recorded entries for the exact selected
+            // plan. Visibility requires assignment scope (machine/Product)
+            // AND persisted-organization membership; neither alone suffices.
+            // A plan outside today's queue window is resolved directly by id
+            // under the same two boundaries. QC evidence is attached only
+            // under its independent leader-view authorization, through the
+            // exact-link read model — never inferred contextually.
+            $recordedEntries = [];
+            $recordedStatusSummary = [];
+            $recordedState = 'not_selected';
+            if ($productionPlanId > 0 && !$planFilterInvalid) {
+                $recordedState = 'unavailable';
+                try {
+                    $selectedPlan = DB::fetchOne(
+                        'SELECT pp.id, pp.organization_id, pp.product_id, pp.machine_id
+                         FROM production_plans pp WHERE pp.id = ? LIMIT 1',
+                        [$productionPlanId]
+                    );
+                    $selectedOrganizationId = is_array($selectedPlan)
+                        ? self::normalizeOperatorId($selectedPlan['organization_id'] ?? null)
+                        : null;
+                    $memberContext = null;
+                    if ($selectedOrganizationId !== null) {
+                        if (array_key_exists($selectedOrganizationId, $membershipContexts)) {
+                            $memberContext = $membershipContexts[$selectedOrganizationId];
+                        } else {
+                            $selectedScope = ProductOrganizationScope::resolve(
+                                $selectedOrganizationId,
+                                static fn (): ?array => $user
+                            );
+                            $selectedContext = $selectedScope['context'] ?? null;
+                            if (($selectedScope['allowed'] ?? false) === true
+                                && $selectedContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                                && $selectedContext->organizationId() === $selectedOrganizationId) {
+                                $memberContext = $selectedContext;
+                            }
+                            $membershipContexts[$selectedOrganizationId] = $memberContext;
+                            $membershipByOrganization[$selectedOrganizationId] = $memberContext !== null;
+                        }
+                    }
+                    $machineInScope = is_array($selectedPlan)
+                        && ($scope['machine_ids'] === [] || in_array((int)($selectedPlan['machine_id'] ?? 0), $scope['machine_ids'], true));
+                    $productInScope = is_array($selectedPlan)
+                        && ($scope['part_ids'] === [] || in_array((int)($selectedPlan['product_id'] ?? 0), $scope['part_ids'], true));
+
+                    if (is_array($selectedPlan) && $selectedOrganizationId !== null && $machineInScope && $productInScope && $memberContext !== null) {
+                        $recordedEntries = DB::fetchAll(
+                            "SELECT pe.id, pe.production_date, pe.shift, pe.produced_qty, pe.rejected_qty,
+                                    pe.good_qty, pe.status, pe.machine_id, m.machine_no, m.machine_name
+                             FROM production_entries pe
+                             LEFT JOIN machines m ON m.id = pe.machine_id
+                             WHERE pe.production_plan_id = ? AND pe.organization_id = ?
+                             ORDER BY pe.production_date DESC, pe.id DESC LIMIT 20",
+                            [$productionPlanId, $selectedOrganizationId]
+                        ) ?: [];
+                        $recordedStatusSummary = DB::fetchAll(
+                            "SELECT pe.status AS status, COUNT(*) AS n,
+                                    COALESCE(SUM(CASE WHEN pe.status = 'Posted' THEN pe.good_qty END), 0) AS posted_good_qty,
+                                    SUM(CASE WHEN pe.status = 'Posted' AND (pe.produced_qty IS NULL OR pe.good_qty IS NULL OR pe.rejected_qty IS NULL) THEN 1 ELSE 0 END) AS incomplete_posted
+                             FROM production_entries pe
+                             WHERE pe.production_plan_id = ? AND pe.organization_id = ?
+                             GROUP BY pe.status ORDER BY pe.status ASC",
+                            [$productionPlanId, $selectedOrganizationId]
+                        ) ?: [];
+
+                        $qcAuthorized = false;
+                        try {
+                            $qcAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user);
+                        } catch (\Throwable) {
+                            $qcAuthorized = false;
+                        }
+                        foreach ($recordedEntries as &$recordedEntry) {
+                            if (!$qcAuthorized) {
+                                $recordedEntry['qc_evidence'] = ['state' => 'unavailable_under_authorization', 'rows' => []];
+                                continue;
+                            }
+                            try {
+                                $qcRows = \Plugins\QCEntries\Services\QcTraceabilityService::entries(
+                                    $memberContext,
+                                    ['production_entry_id' => (int)($recordedEntry['id'] ?? 0), 'limit' => 200]
+                                );
+                                $recordedEntry['qc_evidence'] = [
+                                    'state' => $qcRows === [] ? 'no_exact_linked_evidence' : 'available',
+                                    'rows' => $qcRows,
+                                ];
+                            } catch (\Throwable) {
+                                $recordedEntry['qc_evidence'] = ['state' => 'read_model_unavailable', 'rows' => []];
+                            }
+                        }
+                        unset($recordedEntry);
+                        $recordedState = 'ready';
+                    }
+                } catch (\Throwable) {
+                    $recordedEntries = [];
+                    $recordedStatusSummary = [];
+                    $recordedState = 'unavailable';
+                }
+            }
+
             return [
                 'authorized' => true,
                 'can_mutate' => $scope['can_mutate'],
@@ -213,6 +318,9 @@ final class ProductionOperationService
                 'machines' => $machines,
                 'production_plan_id' => $planFilterInvalid ? 0 : max(0, $productionPlanId),
                 'plan_filter_invalid' => $planFilterInvalid,
+                'recorded_entries' => $recordedEntries,
+                'recorded_status_summary' => $recordedStatusSummary,
+                'recorded_entries_state' => $recordedState,
             ];
         } catch (\Throwable) {
             return $empty;

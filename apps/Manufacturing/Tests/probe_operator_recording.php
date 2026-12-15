@@ -149,6 +149,27 @@ $check(!str_contains($controller, "'Create failed: ' . \$outcome['post_commit_er
 $check(str_contains($controller, "\$outcome['ledger_posted']"),
     'admin ledger feedback reflects actual ledger insertion, not table availability');
 
+// --- Recorded-entry visibility contracts (OH-MFG-EXECUTION-QC-01) ---
+$check(substr_count($operation, 'pe.production_plan_id = ?') >= 2,
+    'recorded entries and status summary bind the exact plan identity');
+$check(str_contains($operation, 'pe.organization_id = ?'),
+    'recorded entries bind the admitted persisted organization');
+$check(str_contains($operation, "pe.status = 'Posted'"),
+    'posted achievement sums only Posted entries');
+$check(str_contains($operation, 'QcTraceabilityService::entries'),
+    'QC evidence reuses the exact-link read model');
+$check(str_contains($operation, "AclPolicy::canAny(['qc_entries.leader.view']"),
+    'QC evidence requires its independent leader-view authorization');
+$check(str_contains($operation, "'recorded_entries_state'"),
+    'operator focus carries the recorded-entries admission state');
+$check(str_contains($composer, "'recorded_entries'") && str_contains($composer, "'recorded_entries_state'"),
+    'composer forwards recorded-entry visibility to the confined view');
+$check(str_contains($view, 'operator.production.recorded.title')
+    && str_contains($view, 'operator.production.recorded.qc_none'),
+    'operator view presents recorded entries and QC evidence states');
+$check(!str_contains($view, 'name="qc_plan_id"') && !str_contains($view, 'production_entry_id'),
+    'operator view invents no confined QC recording action from entry context');
+
 // --- Locale resources ---
 $keys = [
     'operator.production.record.date',
@@ -161,6 +182,21 @@ $keys = [
     'operator.production.flash.record_replayed',
     'operator.production.error.recording',
     'operator.production.error.recording_partial',
+    'operator.production.recorded.title',
+    'operator.production.recorded.empty',
+    'operator.production.recorded.unavailable',
+    'operator.production.recorded.posted_good',
+    'operator.production.recorded.posted_incomplete',
+    'operator.production.recorded.date',
+    'operator.production.recorded.shift',
+    'operator.production.recorded.good',
+    'operator.production.recorded.qc',
+    'operator.production.recorded.qc_none',
+    'operator.production.recorded.qc_unavailable',
+    'operator.production.recorded.qc_read_model_unavailable',
+    'operator.production.recorded.qc_approved',
+    'operator.production.recorded.qc_not_final',
+    'operator.production.recorded.qc_incomplete',
 ];
 foreach (['en', 'ja', 'ne'] as $locale) {
     $labels = require $root . '/apps/Shell/Resources/lang/' . $locale . '.php';
