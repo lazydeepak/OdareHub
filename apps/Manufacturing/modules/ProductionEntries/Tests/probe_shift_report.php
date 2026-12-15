@@ -100,6 +100,7 @@ $baseRow = static fn(array $overrides = []): array => array_merge([
     'exception_notes' => '',
     'parts_name' => 'Widget',
     'parts_number' => 'W-1',
+    'product_record_id' => 11,
     'product_organization_id' => 3,
     'machine_no' => 'M7',
     'machine_name' => 'Press 7',
@@ -126,6 +127,26 @@ foreach ([
 }
 $check(ShiftReport::classifyRow($baseRow(['product_organization_id' => 9]))['display_product_name'] === null,
     'product attributes are withheld without Product organization parity');
+$missingProduct = ShiftReport::classifyRow($baseRow([
+    'product_record_id' => null,
+    'parts_name' => null,
+    'parts_number' => null,
+    'product_organization_id' => null,
+    'production_plan_id' => null,
+    'plan_id' => null,
+    'plan_organization_id' => null,
+    'plan_product_id' => null,
+]));
+$check($missingProduct['linkage_state'] === 'inconsistent'
+    && $missingProduct['product_evidence_state'] === 'missing'
+    && $missingProduct['display_product_name'] === null,
+    'missing Product record is preserved as inconsistent evidence, never dropped or attributed');
+$check(ShiftReport::classifyRow($baseRow(['produced_qty' => '5.00', 'rejected_qty' => '10.00', 'good_qty' => '0.00']))['quantities_consistent'] === false,
+    'rejected quantity exceeding produced quantity is contradictory evidence');
+$check(ShiftReport::classifyRow($baseRow(['produced_qty' => '10.00', 'rejected_qty' => '1.00', 'good_qty' => '8.00']))['quantities_consistent'] === false,
+    'good quantity inconsistent with produced-minus-rejected is contradictory evidence');
+$check(ShiftReport::classifyRow($baseRow())['quantities_consistent'] === true,
+    'consistent quantity triple passes the established contract');
 $check(ShiftReport::classifyRow($baseRow(['shift' => '2nd']))['shift_canonical'] === 'swing',
     'stored shift alias canonicalizes at read time');
 $check(ShiftReport::classifyRow($baseRow(['shift' => 'Evening ']))['shift_canonical'] === 'swing',
@@ -150,10 +171,10 @@ $rows = array_map(ShiftReport::classifyRow(...), [
     $baseRow(),
     $baseRow(['id' => 2, 'shift' => '1st shift', 'produced_qty' => '0.10', 'rejected_qty' => '0.00', 'good_qty' => '0.10', 'duration_minutes' => null, 'rejection_reason' => 'scratch']),
     $baseRow(['id' => 3, 'shift' => 'day', 'produced_qty' => '0.20', 'rejected_qty' => '0.05', 'good_qty' => '0.15', 'duration_minutes' => '0.00', 'exception_notes' => 'jam']),
-    $baseRow(['id' => 4, 'shift' => 'Evening', 'product_id' => 22, 'machine_id' => 0, 'machine_no' => null, 'machine_name' => null, 'produced_qty' => '100.00', 'rejected_qty' => '10.00', 'good_qty' => '90.00', 'production_plan_id' => null, 'plan_id' => null, 'plan_organization_id' => null, 'plan_product_id' => null]),
-    $baseRow(['id' => 5, 'shift' => 'swing', 'product_id' => 22, 'status' => 'Cancelled', 'produced_qty' => '50.00', 'rejected_qty' => '5.00', 'good_qty' => '45.00']),
-    $baseRow(['id' => 6, 'shift' => 'night', 'product_id' => 33, 'status' => 'Weird', 'produced_qty' => '5.00', 'rejected_qty' => '0.00', 'good_qty' => '5.00']),
-    $baseRow(['id' => 7, 'shift' => 'gen', 'product_id' => 44, 'status' => 'Open', 'produced_qty' => null, 'rejected_qty' => '0.00', 'good_qty' => null]),
+    $baseRow(['id' => 4, 'shift' => 'Evening', 'product_id' => 22, 'product_record_id' => 22, 'machine_id' => 0, 'machine_no' => null, 'machine_name' => null, 'produced_qty' => '100.00', 'rejected_qty' => '10.00', 'good_qty' => '90.00', 'production_plan_id' => null, 'plan_id' => null, 'plan_organization_id' => null, 'plan_product_id' => null]),
+    $baseRow(['id' => 5, 'shift' => 'swing', 'product_id' => 22, 'product_record_id' => 22, 'plan_product_id' => 22, 'status' => 'Cancelled', 'produced_qty' => '50.00', 'rejected_qty' => '5.00', 'good_qty' => '45.00']),
+    $baseRow(['id' => 6, 'shift' => 'night', 'product_id' => 33, 'product_record_id' => 33, 'plan_product_id' => 33, 'status' => 'Weird', 'produced_qty' => '5.00', 'rejected_qty' => '0.00', 'good_qty' => '5.00']),
+    $baseRow(['id' => 7, 'shift' => 'gen', 'product_id' => 44, 'product_record_id' => 44, 'plan_product_id' => 44, 'status' => 'Open', 'produced_qty' => null, 'rejected_qty' => '0.00', 'good_qty' => null]),
     $baseRow(['id' => 8, 'shift' => '???', 'status' => 'Posted', 'produced_qty' => '2.00', 'rejected_qty' => '0.00', 'good_qty' => '2.00']),
 ]);
 $summary = ShiftReport::deriveSummary($rows);
@@ -195,7 +216,7 @@ $generalProducts = [];
 foreach ($groupsByShift['general']['products'] as $product) {
     $generalProducts[$product['product_id']] = $product;
 }
-$check(array_key_exists('recorded_good_qty', $generalProducts[44])
+$check(array_key_exists('recorded_good_qty', $generalProducts[44] ?? [])
     && $generalProducts[44]['recorded_good_qty'] === null
     && ($generalProducts[44]['incomplete_recorded_count'] ?? null) === 1,
     'incomplete quantity evidence makes the affected total unavailable');
@@ -208,6 +229,34 @@ $check($groupsByShift['day']['execution']['duration_recorded_count'] === 2
     && $groupsByShift['day']['execution']['rejection_reason_count'] === 1
     && $groupsByShift['day']['execution']['exception_notes_count'] === 1,
     'execution evidence distinguishes recorded, zero, and missing values descriptively');
+// Inconsistent rows stay descriptive but never feed Product summaries;
+// contradictory quantities make both recorded and Posted totals unavailable.
+$mixedSummary = ShiftReport::deriveSummary(array_map(ShiftReport::classifyRow(...), [
+    $baseRow(['id' => 21, 'produced_qty' => '100.00', 'rejected_qty' => '0.00', 'good_qty' => '100.00', 'plan_organization_id' => 9]),
+    $baseRow(['id' => 22]),
+    $baseRow(['id' => 23, 'product_id' => 55, 'product_record_id' => 55, 'plan_product_id' => 55, 'produced_qty' => '5.00', 'rejected_qty' => '10.00', 'good_qty' => '0.00']),
+]));
+$mixedGroups = [];
+foreach ($mixedSummary['shifts'] as $group) {
+    $mixedGroups[$group['shift']] = $group;
+}
+$mixedDay = $mixedGroups['day'] ?? [];
+$mixedProducts = [];
+foreach (($mixedDay['products'] ?? []) as $product) {
+    $mixedProducts[$product['product_id']] = $product;
+}
+$check(($mixedDay['linkage_counts']['inconsistent'] ?? null) === 1
+    && ($mixedProducts[11]['recorded_good_qty'] ?? null) === '9.00'
+    && ($mixedProducts[11]['recorded_entry_count'] ?? null) === 1,
+    'inconsistent linkage quantities are excluded from authoritative Product summaries');
+$check(array_key_exists('recorded_good_qty', $mixedProducts[55] ?? [])
+    && $mixedProducts[55]['recorded_good_qty'] === null
+    && array_key_exists('posted_good_qty', $mixedProducts[55] ?? [])
+    && $mixedProducts[55]['posted_good_qty'] === null
+    && ($mixedProducts[55]['incomplete_recorded_count'] ?? null) === 1
+    && ($mixedProducts[55]['incomplete_posted_count'] ?? null) === 1,
+    'contradictory quantities make recorded and Posted totals unavailable');
+
 $swingMachines = [];
 foreach ($groupsByShift['swing']['machines'] as $machine) {
     $swingMachines[$machine['machine_id']] = $machine;
@@ -272,6 +321,13 @@ $check(str_contains($shiftView, "['preview_rows']") && str_contains($shiftView, 
     'screen report separates bounded preview from complete summaries');
 $check(str_contains($printView, "['rows']") && str_contains($printView, '@page'),
     'print presentation reuses the established print convention and full dataset');
+$check(!str_contains($shiftView, "\$entryRow['parts_name']") && !str_contains($printView, "\$entryRow['parts_name']")
+    && str_contains($shiftView, "\$entryRow['display_product_name']"),
+    'screen and print never restore withheld raw Product attributes on entry rows');
+$check(str_contains($serviceSource, 'LEFT JOIN products p ON p.id = pe.product_id'),
+    'admitted population preserves entries whose Product record is missing');
+$check(str_contains($routes, 'requireAppAccess') && substr_count($routes, "Auth::requireAppAccess('manufacturing')") >= 3,
+    'declared app-access permission is enforced on report, export, and print routes');
 
 $overviewReport = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/plugin.json');
 $check(str_contains($overviewReport, 'manufacturing.production_entries.overview'),

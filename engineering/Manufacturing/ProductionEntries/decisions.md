@@ -2,6 +2,38 @@
 
 ## Decision Log
 
+### 2026-12-15 — Shift report targeted closeout (OH-MFG-SHIFT-REPORT-01 findings A–D)
+
+**Status:** Accepted and implemented.
+
+- **A (population):** `production_entries` has no FK to `products`
+  (migration 001: plain indexed INT), so missing-Product entries are
+  possible evidence. Retrieval now LEFT JOINs Products; a missing
+  Product record classifies the row `inconsistent` with attributes
+  withheld instead of disappearing from counts/coverage.
+- **B (consistency):** quantity triples are validated against the
+  established produced−rejected=good contract (rejected ≤ produced;
+  negatives/over-scale already rejected by cent parsing).
+  Contradictory triples make both recorded and Posted totals
+  unavailable. Inconsistent-linkage rows never contribute to Product
+  summaries; their descriptive quantities remain in entry rows only.
+- **C (authorization):** verified — the declared permission
+  `app.manufacturing.access` is enforced by `Auth::requireAppAccess(
+  'manufacturing')` (assigned-apps/platform-admin contract) on report,
+  export, and print routes independently, plus the active-report
+  contribution and membership context. That is the complete established
+  contract (the existing overview report uses the identical gate); no
+  redundant mechanism added.
+- **D (disclosure):** machine attributes use the established global
+  machine catalog (same join class as index/monitoring reads);
+  Product/plan attributes flow only through the parity-gated display
+  fields in screen, CSV, and print — raw joined attributes are never
+  rendered for inconsistent rows.
+
+**Evidence:** `probe_shift_report.php` (**79/79**); IPM-038 **38/38**,
+IPM-042 **57/57**, lifecycle **22/22**, update integrity **33/33**,
+disposition contract **64/64**; architecture gates PASS.
+
 ### 2026-12-15 — Date-and-shift production report (OH-MFG-SHIFT-REPORT-01)
 
 **Status:** Accepted and implemented (source level; runtime qualification deferred).

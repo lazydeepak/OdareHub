@@ -19,7 +19,10 @@
 - [ ] Authenticated browser, print-layout, and database qualification
       deferred. Posting-authority Owner decision unchanged.
 
-Evidence: `probe_shift_report.php` (**70/70**); shift vocabulary
+Evidence: `probe_shift_report.php` (**70/70** at delivery; **79/79**
+after the targeted A–D closeout: missing-Product population preserved
+as inconsistent evidence, quantity-consistency enforcement,
+inconsistent rows excluded from Product summaries); shift vocabulary
 **15/15**, IPM-038 **38/38**, IPM-042 **57/57**, lifecycle **22/22**,
 update integrity **33/33**; architecture gates PASS.
 

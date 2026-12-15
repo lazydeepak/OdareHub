@@ -199,11 +199,11 @@ final class ProductionEntryShiftReportService
                     pe.produced_qty, pe.rejected_qty, pe.good_qty, pe.production_plan_id, pe.organization_id,
                     pe.start_at, pe.finish_at, pe.duration_minutes, pe.setup_minutes, pe.changeover_minutes,
                     pe.downtime_minutes, pe.recorded_cycles, pe.rejection_reason, pe.exception_notes,
-                    p.parts_name, p.parts_number, p.organization_id AS product_organization_id,
+                    p.id AS product_record_id, p.parts_name, p.parts_number, p.organization_id AS product_organization_id,
                     m.machine_no, m.machine_name,
                     pp.id AS plan_id, pp.organization_id AS plan_organization_id, pp.product_id AS plan_product_id
              FROM production_entries pe
-             INNER JOIN products p ON p.id = pe.product_id
+             LEFT JOIN products p ON p.id = pe.product_id
              LEFT JOIN machines m ON m.id = pe.machine_id
              LEFT JOIN production_plans pp ON pp.id = pe.production_plan_id
              WHERE ' . implode(' AND ', $conditions) . '
@@ -234,9 +234,18 @@ final class ProductionEntryShiftReportService
         $planReferenceId = self::strictPositiveId($row['production_plan_id'] ?? null);
         $productOrganizationId = self::strictPositiveId($row['product_organization_id'] ?? null);
         $productParity = $entryOrganizationId !== null && $productOrganizationId === $entryOrganizationId;
+        // production_entries has no FK to products, so a missing Product
+        // record is possible evidence: the entry stays in the admitted
+        // population as inconsistent instead of disappearing, and its
+        // Product attributes stay withheld.
+        $productPresent = array_key_exists('product_record_id', $row)
+            ? self::strictPositiveId($row['product_record_id'] ?? null) !== null
+            : (($row['parts_name'] ?? null) !== null || ($row['product_organization_id'] ?? null) !== null);
 
         $linkageState = 'unlinked';
-        if ($planReferenceId !== null) {
+        if (!$productPresent) {
+            $linkageState = 'inconsistent';
+        } elseif ($planReferenceId !== null) {
             $planId = self::strictPositiveId($row['plan_id'] ?? null);
             $planOrganizationId = self::strictPositiveId($row['plan_organization_id'] ?? null);
             $planProductId = self::strictPositiveId($row['plan_product_id'] ?? null);
@@ -263,6 +272,16 @@ final class ProductionEntryShiftReportService
         $row['produced_cents'] = self::decimalCents($row['produced_qty'] ?? null);
         $row['rejected_cents'] = self::decimalCents($row['rejected_qty'] ?? null);
         $row['good_cents'] = self::decimalCents($row['good_qty'] ?? null);
+        $row['product_evidence_state'] = $productPresent ? 'present' : 'missing';
+        // Established quantity contract (validateQuantities): all three
+        // quantities present, rejected <= produced, and good exactly
+        // produced - rejected. Anything else is contradictory evidence
+        // and is excluded from authoritative quantity totals below.
+        $row['quantities_consistent'] = $row['produced_cents'] !== null
+            && $row['rejected_cents'] !== null
+            && $row['good_cents'] !== null
+            && $row['rejected_cents'] <= $row['produced_cents']
+            && $row['good_cents'] === $row['produced_cents'] - $row['rejected_cents'];
         $row['duration_cents'] = self::decimalCents($row['duration_minutes'] ?? null);
         $row['timing_recorded'] = trim((string)($row['start_at'] ?? '')) !== ''
             && trim((string)($row['finish_at'] ?? '')) !== '';
@@ -347,44 +366,50 @@ final class ProductionEntryShiftReportService
                 $group['execution']['duration_cents_sum'] = self::addCents($group['execution']['duration_cents_sum'], (int)$row['duration_cents']);
             }
 
-            $productId = (int)($row['product_id'] ?? 0);
-            if (!isset($group['products'][$productId])) {
-                $group['products'][$productId] = [
-                    'product_id' => $productId,
-                    'parts_name' => $row['display_product_name'] ?? null,
-                    'parts_number' => $row['display_product_number'] ?? null,
-                    'recorded_entry_count' => 0,
-                    'posted_entry_count' => 0,
-                    'incomplete_recorded_count' => 0,
-                    'incomplete_posted_count' => 0,
-                    'recorded_produced_cents' => 0,
-                    'recorded_rejected_cents' => 0,
-                    'recorded_good_cents' => 0,
-                    'posted_rejected_cents' => 0,
-                    'posted_good_cents' => 0,
-                ];
-            }
-            $product = &$group['products'][$productId];
-            if (in_array($statusClass, ['Draft', 'Open', 'Posted'], true)) {
-                $product['recorded_entry_count']++;
-                if (($row['produced_cents'] ?? null) === null || ($row['rejected_cents'] ?? null) === null || ($row['good_cents'] ?? null) === null) {
-                    $product['incomplete_recorded_count']++;
-                } else {
-                    $product['recorded_produced_cents'] = self::addCents($product['recorded_produced_cents'], (int)$row['produced_cents']);
-                    $product['recorded_rejected_cents'] = self::addCents($product['recorded_rejected_cents'], (int)$row['rejected_cents']);
-                    $product['recorded_good_cents'] = self::addCents($product['recorded_good_cents'], (int)$row['good_cents']);
+            // Inconsistent relationship evidence never contributes to
+            // authoritative Product summaries; its descriptive
+            // entry-owned quantities remain visible in the entry rows.
+            if ($linkageState !== 'inconsistent') {
+                $productId = (int)($row['product_id'] ?? 0);
+                if (!isset($group['products'][$productId])) {
+                    $group['products'][$productId] = [
+                        'product_id' => $productId,
+                        'parts_name' => $row['display_product_name'] ?? null,
+                        'parts_number' => $row['display_product_number'] ?? null,
+                        'recorded_entry_count' => 0,
+                        'posted_entry_count' => 0,
+                        'incomplete_recorded_count' => 0,
+                        'incomplete_posted_count' => 0,
+                        'recorded_produced_cents' => 0,
+                        'recorded_rejected_cents' => 0,
+                        'recorded_good_cents' => 0,
+                        'posted_rejected_cents' => 0,
+                        'posted_good_cents' => 0,
+                    ];
                 }
-            }
-            if ($statusClass === 'Posted') {
-                $product['posted_entry_count']++;
-                if (($row['rejected_cents'] ?? null) === null || ($row['good_cents'] ?? null) === null) {
-                    $product['incomplete_posted_count']++;
-                } else {
-                    $product['posted_rejected_cents'] = self::addCents($product['posted_rejected_cents'], (int)$row['rejected_cents']);
-                    $product['posted_good_cents'] = self::addCents($product['posted_good_cents'], (int)$row['good_cents']);
+                $product = &$group['products'][$productId];
+                $quantitiesConsistent = ($row['quantities_consistent'] ?? false) === true;
+                if (in_array($statusClass, ['Draft', 'Open', 'Posted'], true)) {
+                    $product['recorded_entry_count']++;
+                    if (!$quantitiesConsistent) {
+                        $product['incomplete_recorded_count']++;
+                    } else {
+                        $product['recorded_produced_cents'] = self::addCents($product['recorded_produced_cents'], (int)$row['produced_cents']);
+                        $product['recorded_rejected_cents'] = self::addCents($product['recorded_rejected_cents'], (int)$row['rejected_cents']);
+                        $product['recorded_good_cents'] = self::addCents($product['recorded_good_cents'], (int)$row['good_cents']);
+                    }
                 }
+                if ($statusClass === 'Posted') {
+                    $product['posted_entry_count']++;
+                    if (!$quantitiesConsistent) {
+                        $product['incomplete_posted_count']++;
+                    } else {
+                        $product['posted_rejected_cents'] = self::addCents($product['posted_rejected_cents'], (int)$row['rejected_cents']);
+                        $product['posted_good_cents'] = self::addCents($product['posted_good_cents'], (int)$row['good_cents']);
+                    }
+                }
+                unset($product);
             }
-            unset($product);
 
             $machineId = (int)($row['machine_id'] ?? 0);
             if (!isset($group['machines'][$machineId])) {
