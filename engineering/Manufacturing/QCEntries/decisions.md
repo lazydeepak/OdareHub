@@ -2,6 +2,36 @@
 
 ## Decision Log
 
+### 2026-12-15 — Confined exact-entry inspection recording (OH-MFG-OPERATOR-QC-RECORDING-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Exact inspections could only be recorded administratively; confined QC
+recording was contextual QC-plan progress with auto-pass semantics and no
+exact-entry linkage (and could overwrite exact-linked rows, corrected by
+the `production_entry_id IS NULL` selection exclusion).
+
+**Decision**
+One shared `QcEntryRecordingService::recordExactInspection()` (extracted
+in the preceding commit) now also serves the confined operator route. The
+facade in `ProcessingOperationService` intersects the established
+authorities: QC mutation capability + can_mutate (Processing operator
+scope), production assignment scope (machine/Product), persisted-
+organization membership, and exact-chain admission — all revalidated
+against the locked entry row inside the transaction. Product/organization/
+plan derive from the admitted chain; entry status is server-fixed to the
+existing Open semantics; failed-quantity ledger effects are preserved
+verbatim; no approval, posting, disposition, or duplicate-replay protection
+is claimed (QC has no submission-identity column — recorded limitation).
+Cancelled entries are ineligible confined; Draft/Open/Posted follow the
+existing traceability admission (no invented status predicate).
+
+**Evidence**
+`QcEntryRecordingService`, `ProcessingOperationService::{recordOperatorQcInspection,qcRecordingGuardDecision}`,
+Shell `POST /u/{username}/production/qc/record`, operator production view,
+`probe_operator_qc_recording.php` (**34/34**), `probe_operator_recording.php` (**56/56**).
+
 ### 2026-12-15 — Shared exact-inspection recording operation (OH-MFG-OPERATOR-QC-RECORDING-01, extraction)
 
 **Status:** Accepted and implemented (behavior-preserving extraction).

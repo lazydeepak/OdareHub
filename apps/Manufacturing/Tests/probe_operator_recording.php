@@ -167,8 +167,8 @@ $check(str_contains($composer, "'recorded_entries'") && str_contains($composer, 
 $check(str_contains($view, 'operator.production.recorded.title')
     && str_contains($view, 'operator.production.recorded.qc_none'),
     'operator view presents recorded entries and QC evidence states');
-$check(!str_contains($view, 'name="qc_plan_id"') && !str_contains($view, 'production_entry_id'),
-    'operator view invents no confined QC recording action from entry context');
+$check(!str_contains($view, 'name="qc_plan_id"'),
+    'operator view invents no contextual QC-plan recording action (exact-entry form is the only QC action)');
 
 // --- Entry-level scope correction (OH-MFG-ENTRY-LIFECYCLE-01) ---
 $check(substr_count($operation, 'pe.product_id = ?') >= 1 && str_contains($operation, '$entryScopeSql'),

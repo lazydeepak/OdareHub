@@ -993,6 +993,44 @@ $router->post('/u/production/plan/record', function () use ($resolveOperatorPost
     exit;
 });
 
+$router->post('/u/production/qc/record', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $redirectTo = $normalizeOperatorRedirect($normalized, 'production', (string)($_POST['redirect_to'] ?? ''));
+
+    $qcOld = [
+        'production_entry_id' => is_scalar($_POST['production_entry_id'] ?? null) ? (string)$_POST['production_entry_id'] : '',
+        'qc_type' => is_scalar($_POST['qc_type'] ?? null) ? (string)$_POST['qc_type'] : '',
+        'checked_qty' => is_scalar($_POST['checked_qty'] ?? null) ? (string)$_POST['checked_qty'] : '',
+        'pass_qty' => is_scalar($_POST['pass_qty'] ?? null) ? (string)$_POST['pass_qty'] : '',
+        'fail_qty' => is_scalar($_POST['fail_qty'] ?? null) ? (string)$_POST['fail_qty'] : '',
+        'remarks' => is_scalar($_POST['remarks'] ?? null) ? (string)$_POST['remarks'] : '',
+    ];
+
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
+
+        $outcome = \Apps\Manufacturing\Services\ProcessingOperationService::recordOperatorQcInspection($_POST, $operatorRoute['user']);
+
+        if (($outcome['post_commit_error'] ?? null) !== null) {
+            $_SESSION['operator_qc_old'] = $qcOld;
+            $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.qc_recording_partial', 'Inspection was recorded, but a follow-up step failed. Please review before recording again.');
+        } else {
+            unset($_SESSION['operator_qc_old']);
+            $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.qc_recorded', 'Inspection recorded.');
+            if (($outcome['coverage_error'] ?? null) !== null) {
+                $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.qc_recording_partial', 'Inspection was recorded, but a follow-up step failed. Please review before recording again.');
+            }
+        }
+    } catch (\Throwable) {
+        $_SESSION['operator_qc_old'] = $qcOld;
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.qc_recording', 'Unable to record inspection.');
+    }
+
+    header('Location: ' . $redirectTo, true, 302);
+    exit;
+});
+
 $router->get('/u/processing', function () use ($resolveOperatorGetRoute) {
     $operatorRoute = $resolveOperatorGetRoute('processing', 'manufacturing');
 

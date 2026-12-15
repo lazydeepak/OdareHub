@@ -246,6 +246,24 @@
                                                         <?php else: ?>
                                                             <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_unavailable', 'Inspection evidence not authorized')); ?></span>
                                                         <?php endif; ?>
+                                                        <?php if (!empty($recordedEntry['can_record_qc'])): ?>
+                                                            <?php
+                                                                $qcOld = is_array($production['qc_old'] ?? null) ? $production['qc_old'] : [];
+                                                                $qcMatchesEntry = (int)($qcOld['production_entry_id'] ?? 0) === (int)($recordedEntry['id'] ?? 0) && (int)($recordedEntry['id'] ?? 0) > 0;
+                                                                $qcReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/production?production_plan_id=' . (int)($production['production_plan_id'] ?? 0);
+                                                            ?>
+                                                            <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/qc/record" class="u-inline-form">
+                                                                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                                <input type="hidden" name="production_entry_id" value="<?php echo (int)($recordedEntry['id'] ?? 0); ?>">
+                                                                <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($qcReturnUrl); ?>">
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.qc_record.type', 'Inspection type')); ?><input type="text" name="qc_type" value="<?php echo htmlspecialchars($qcMatchesEntry ? (string)($qcOld['qc_type'] ?? 'Final') : 'Final'); ?>"></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.qc_record.checked', 'Checked qty')); ?><input type="number" step="0.01" min="0" name="checked_qty" required value="<?php echo htmlspecialchars($qcMatchesEntry ? (string)($qcOld['checked_qty'] ?? '') : ''); ?>"></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.qc_record.pass', 'Passed qty')); ?><input type="number" step="0.01" min="0" name="pass_qty" required value="<?php echo htmlspecialchars($qcMatchesEntry ? (string)($qcOld['pass_qty'] ?? '') : ''); ?>"></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.qc_record.fail', 'Failed qty')); ?><input type="number" step="0.01" min="0" name="fail_qty" required value="<?php echo htmlspecialchars($qcMatchesEntry ? (string)($qcOld['fail_qty'] ?? '') : ''); ?>"></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.qc_record.remarks', 'Remarks')); ?><input type="text" name="remarks" value="<?php echo htmlspecialchars($qcMatchesEntry ? (string)($qcOld['remarks'] ?? '') : ''); ?>"></label>
+                                                                <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.qc_record.submit', 'Record inspection')); ?></button>
+                                                            </form>
+                                                        <?php endif; ?>
                                                     </td>
                                                 </tr>
                                             <?php endforeach; ?>

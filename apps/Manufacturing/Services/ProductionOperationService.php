@@ -10,6 +10,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionP
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReferenceService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 use Plugins\Products\Services\ProductOrganizationScope;
@@ -214,6 +215,7 @@ final class ProductionOperationService
             $recordedEntries = [];
             $recordedStatusSummary = [];
             $recordedState = 'not_selected';
+            $qcReadScope = \Apps\Manufacturing\Services\ProcessingOperationService::operatorReadScope($user);
             if ($productionPlanId > 0 && !$planFilterInvalid) {
                 $recordedState = 'unavailable';
                 try {
@@ -265,7 +267,7 @@ final class ProductionOperationService
                         }
                         $recordedEntries = DB::fetchAll(
                             "SELECT pe.id, pe.production_date, pe.shift, pe.produced_qty, pe.rejected_qty,
-                                    pe.good_qty, pe.status, pe.machine_id, m.machine_no, m.machine_name
+                                    pe.good_qty, pe.status, pe.machine_id, pe.product_id, m.machine_no, m.machine_name
                              FROM production_entries pe
                              LEFT JOIN machines m ON m.id = pe.machine_id
                              WHERE pe.production_plan_id = ? AND pe.organization_id = ?{$entryScopeSql}
@@ -305,6 +307,14 @@ final class ProductionOperationService
                             } catch (\Throwable) {
                                 $recordedEntry['qc_evidence'] = ['state' => 'read_model_unavailable', 'rows' => []];
                             }
+                            $recordedEntry['can_record_qc'] = $memberContext !== null
+                                && is_array($qcReadScope)
+                                && !empty($qcReadScope['can_mutate'])
+                                && !empty($qcReadScope['qc_allowed'])
+                                && empty($qcReadScope['denied'])
+                                && strtolower(trim((string)($recordedEntry['status'] ?? ''))) !== 'cancelled'
+                                && (((array)($qcReadScope['part_ids'] ?? []) === [])
+                                    || in_array((int)($recordedEntry['product_id'] ?? 0), array_map('intval', (array)$qcReadScope['part_ids']), true));
                         }
                         unset($recordedEntry);
                         $recordedState = 'ready';
@@ -556,6 +566,17 @@ final class ProductionOperationService
     }
 
     /** @return array{machine_ids:array<int,int>,part_ids:array<int,int>,denied:bool,can_mutate:bool}|null */
+    /**
+     * Expose the established operator assignment scope to owner adapters
+     * (same contract as ProcessingOperationService::operatorReadScope).
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function operatorAssignmentScope(?array $user): ?array
+    {
+        return self::operatorScope($user);
+    }
+
     private static function operatorScope(?array $user): ?array
     {
         if (!is_array($user) || (int)($user['id'] ?? 0) <= 0

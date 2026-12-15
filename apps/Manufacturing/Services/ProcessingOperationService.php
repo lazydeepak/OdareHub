@@ -8,6 +8,9 @@ use App\Core\DB;
 use Plugins\MaterialManagement\Services\MaterialManagementService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcEntryRecordingService.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class ProcessingOperationService
 {
@@ -139,6 +142,132 @@ final class ProcessingOperationService
         } catch (\Throwable) {
             return $empty;
         }
+    }
+
+    /**
+     * Pure confined exact-inspection guard decision
+     * (OH-MFG-OPERATOR-QC-RECORDING-01): evaluated against the locked
+     * ProductionEntry row plus already-resolved scopes. QC capability comes
+     * from the established Processing operator scope (`qc_allowed` +
+     * `can_mutate`); Product assignment from that same scope; actual-machine
+     * assignment from the production scope; membership is proven by the
+     * caller before this decision. Cancelled execution is never eligible
+     * for new confined inspections; Draft/Open/Posted follow the existing
+     * traceability admission (which has no status predicate).
+     *
+     * @param array<string,mixed> $entryRow
+     * @param array<string,mixed>|null $processingScope
+     * @param array<string,mixed>|null $productionScope
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function qcRecordingGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope): array
+    {
+        if (!is_array($processingScope) || !empty($processingScope['denied'])
+            || empty($processingScope['can_mutate']) || empty($processingScope['qc_allowed'])) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_unauthorized'];
+        }
+        if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_unauthorized'];
+        }
+        if (strtolower(trim((string)($entryRow['status'] ?? ''))) === 'cancelled') {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_cancelled'];
+        }
+        $productId = (int)($entryRow['product_id'] ?? 0);
+        $partIds = array_map('intval', (array)($processingScope['part_ids'] ?? []));
+        if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_product_not_assigned'];
+        }
+        $machineId = (int)($entryRow['machine_id'] ?? 0);
+        $machineIds = array_map('intval', (array)($productionScope['machine_ids'] ?? []));
+        if ($machineIds !== [] && !in_array($machineId, $machineIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_qc_recording_machine_not_assigned'];
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Confined exact-entry inspection facade. Establishes QC capability,
+     * production assignment context, persisted organization membership, and
+     * lifecycle eligibility before delegating to the one authoritative
+     * exact-inspection operation, whose in-transaction guard re-evaluates
+     * assignment against the locked entry row. Product, organization and
+     * plan identities derive from the persisted execution chain; entry
+     * status is server-fixed to the existing Open initial state. No new
+     * approval, posting, or inventory authority is granted.
+     *
+     * @param array<string,mixed> $input
+     * @return array{state:string,qc_entry_id:int,ledger_posted:bool,coverage_error:?string,post_commit_error:?string}
+     */
+    public static function recordOperatorQcInspection(array $input, ?array $user): array
+    {
+        $entryId = ProductionOperationService::normalizeOperatorId($input['production_entry_id'] ?? null);
+        if ($entryId === null) {
+            throw new \RuntimeException('operator_qc_recording_invalid_entry');
+        }
+
+        $processingScope = self::operatorScope($user);
+        if (!is_array($processingScope) || !empty($processingScope['denied'])
+            || empty($processingScope['can_mutate']) || empty($processingScope['qc_allowed'])) {
+            throw new \RuntimeException('operator_qc_recording_unauthorized');
+        }
+        $productionScope = ProductionOperationService::operatorAssignmentScope($user);
+        if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
+            throw new \RuntimeException('operator_qc_recording_unauthorized');
+        }
+
+        // Targeting read only: organization derivation for membership
+        // resolution. Locked-row revalidation inside the recording
+        // transaction remains authoritative.
+        $targetRow = DB::fetchOne(
+            'SELECT organization_id, product_id, machine_id, status FROM production_entries WHERE id=? LIMIT 1',
+            [$entryId]
+        );
+        if (!is_array($targetRow)) {
+            throw new \RuntimeException('operator_qc_recording_invalid_entry');
+        }
+        $organizationId = ProductionOperationService::normalizeOperatorId($targetRow['organization_id'] ?? null);
+        if ($organizationId === null) {
+            throw new \RuntimeException('operator_qc_recording_invalid_entry');
+        }
+        if (strtolower(trim((string)($targetRow['status'] ?? ''))) === 'cancelled') {
+            throw new \RuntimeException('operator_qc_recording_cancelled');
+        }
+
+        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            $organizationId,
+            static fn (): ?array => $user
+        );
+        $membershipContext = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true
+            || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $membershipContext->organizationId() !== $organizationId) {
+            throw new \RuntimeException('operator_qc_recording_not_member');
+        }
+
+        $data = [
+            'qc_plan_id' => 0,
+            'daily_order_id' => 0,
+            'production_plan_id' => 0,
+            'production_entry_id' => $entryId,
+            'organization_id' => $organizationId,
+            'product_id' => (int)($targetRow['product_id'] ?? 0),
+            'qc_type' => trim((string)($input['qc_type'] ?? '')) !== '' ? trim((string)$input['qc_type']) : 'Final',
+            'checked_qty' => $input['checked_qty'] ?? null,
+            'pass_qty' => $input['pass_qty'] ?? null,
+            'fail_qty' => $input['fail_qty'] ?? null,
+            'status' => 'Open',
+            'remarks' => trim((string)($input['remarks'] ?? '')),
+        ];
+
+        $guard = static function (array $link, array $lockedEntry) use ($processingScope, $productionScope): void {
+            $decision = self::qcRecordingGuardDecision($lockedEntry, $processingScope, $productionScope);
+            if (!$decision['allowed']) {
+                throw new \RuntimeException($decision['reason']);
+            }
+        };
+
+        return \Plugins\QCEntries\Services\QcEntryRecordingService::recordExactInspection($input, $data, $guard);
     }
 
     /** @return array{allowed:bool,reason:string} */

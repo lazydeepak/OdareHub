@@ -1555,6 +1555,8 @@ final class OperatorSurfaceComposer
         unset($_SESSION['operator_production_flash_ok'], $_SESSION['operator_production_flash_err']);
         $recordOld = $_SESSION['operator_production_old'] ?? [];
         unset($_SESSION['operator_production_old']);
+        $qcOld = $_SESSION['operator_qc_old'] ?? [];
+        unset($_SESSION['operator_qc_old']);
 
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
@@ -1567,6 +1569,7 @@ final class OperatorSurfaceComposer
             'production_plan_id' => (int)($projection['production_plan_id'] ?? 0),
             'plan_filter_invalid' => !empty($projection['plan_filter_invalid']),
             'record_old' => is_array($recordOld) ? $recordOld : [],
+            'qc_old' => is_array($qcOld) ? $qcOld : [],
             'recorded_entries' => (array)($projection['recorded_entries'] ?? []),
             'recorded_status_summary' => (array)($projection['recorded_status_summary'] ?? []),
             'recorded_entries_state' => (string)($projection['recorded_entries_state'] ?? 'not_selected'),

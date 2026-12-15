@@ -1,5 +1,30 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-OPERATOR-QC-RECORDING-01 Confined exact-entry inspection recording
+
+**Status: IMPLEMENTED (database-free 34/34).** Preceded by raw-input
+correction `eeb3bb3` (68/68) and extraction `2b002ad`.
+
+- [x] Shared `QcEntryRecordingService` extraction; admin exact creation is a
+      thin delegation with identical destinations/feedback.
+- [x] Confined route + per-entry form: intersection of QC mutation
+      capability, production assignment, membership, and exact-chain
+      admission revalidated on the locked row; Product/organization/plan
+      derived from the chain; actual machine assignment enforced; status
+      server-fixed Open; explicit quantities only (no pass fabrication, no
+      auto-approval); failed-qty ledger preserved.
+- [x] Duplicate-submission limitation documented honestly (no durable QC
+      submission identity exists; PRG + feedback only, no replay claim).
+- [ ] Authenticated browser recording and database-backed persistence
+      remain deferred qualification.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_operator_qc_recording.php` (**34/34**);
+operator recording **56/56**, IPM-040 **68/68**, IPM-042 **57/57**,
+execution navigation **46/46**; architecture gates PASS. No Core/Auth/ACL,
+schema, lifecycle-definition, permission, or contextual-writer changes
+beyond the linked-row exclusion.
+
 ## 2026-12-15 — OH-MFG-QC-EXACT-RECORDING-01 Exact-linked QC creation correction
 
 **Status: IMPLEMENTED (database-free IPM-040 53/53).**
