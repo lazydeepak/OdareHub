@@ -126,6 +126,8 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
             'HOSPITALITY_FD_CHARGE_ADDED' => 'hospitality.operator.flash.charge_added',
             'HOSPITALITY_RES_CANCELLED' => 'hospitality.operator.flash.cancelled',
             'HOSPITALITY_RES_NO_SHOW' => 'hospitality.operator.flash.no_show',
+            'HOSPITALITY_RES_ROOM_ASSIGNED' => 'hospitality.operator.flash.room_assigned',
+            'HOSPITALITY_RES_ROOM_ALREADY_ASSIGNED' => 'hospitality.operator.flash.room_already_assigned',
             default => 'hospitality.operator.flash.updated',
         };
     ?>
@@ -250,6 +252,42 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                     <?php if (!empty($continuity['charges_truncated'])): ?>
                     <p class="text-muted"><?= $esc($translate('hospitality.operator.continuity.folio_truncated', 'Showing the first 50 charges.')) ?></p>
                     <?php endif; ?>
+                <?php endif; ?>
+                <?php if (($continuity['assignment']['state'] ?? '') === 'eligible'): ?>
+                    <h4><?php echo $tr('hospitality.operator.assignment.title', 'Assign room'); ?></h4>
+                    <?php if ((array)($continuity['assignment']['candidates'] ?? []) === []): ?>
+                        <p class="text-muted"><?= $esc($translate('hospitality.operator.assignment.none', 'No active rooms are available to assign.')) ?></p>
+                    <?php else: ?>
+                        <?php if ($canManage): ?>
+                        <form method="post" action="/u/<?php echo $esc($opUsername); ?>/hospitality/reservations/assign-room" class="hosp-inline-form">
+                            <input type="hidden" name="csrf" value="<?php echo $esc($csrfToken); ?>">
+                            <input type="hidden" name="reservation_id" value="<?php echo (int)($lookupReservation['id'] ?? 0); ?>">
+                            <label><?php echo $tr('hospitality.operator.assignment.select', 'Room'); ?>
+                                <select name="room_id" required>
+                                    <?php foreach ((array)$continuity['assignment']['candidates'] as $candidateRoom): ?>
+                                    <option value="<?php echo (int)($candidateRoom['room_id'] ?? 0); ?>">
+                                        <?php echo $esc((string)($candidateRoom['room_number'] ?? '')); ?>
+                                        <?php if ((string)($candidateRoom['room_type'] ?? '') !== ''): ?>· <?php echo $esc((string)$candidateRoom['room_type']); ?><?php endif; ?>
+                                        <?php if (!empty($candidateRoom['planned_conflict'])): ?>· <?php echo $esc($translate('hospitality.operator.assignment.conflict', 'Planned conflict')); ?><?php endif; ?>
+                                    </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <button class="btn" type="submit"><?php echo $tr('hospitality.operator.assignment.submit', 'Assign room'); ?></button>
+                        </form>
+                        <?php else: ?>
+                        <p class="text-muted">
+                            <?php foreach ((array)$continuity['assignment']['candidates'] as $candidateRoom): ?>
+                                <?php echo $esc((string)($candidateRoom['room_number'] ?? '')); ?><?php if (!empty($candidateRoom['planned_conflict'])): ?> (<?php echo $esc($translate('hospitality.operator.assignment.conflict', 'Planned conflict')); ?>)<?php endif; ?> ·
+                            <?php endforeach; ?>
+                        </p>
+                        <?php endif; ?>
+                        <?php if (!empty($continuity['assignment']['truncated'])): ?>
+                            <p class="text-muted"><?= $esc($translate('hospitality.operator.assignment.truncated', 'Showing a bounded room preview.')) ?></p>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                <?php elseif (($continuity['assignment']['state'] ?? '') === 'unavailable'): ?>
+                    <p class="text-muted"><?= $esc($translate('hospitality.operator.assignment.unavailable', 'Room candidates are unavailable.')) ?></p>
                 <?php endif; ?>
                 <?php if ($canManage): ?>
                     <?php $renderReservationActions((int)($lookupReservation['id'] ?? 0), (string)($lookupReservation['reservation_status'] ?? '')); ?>

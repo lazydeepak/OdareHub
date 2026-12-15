@@ -52,6 +52,40 @@ final class OperatorActions
         exit;
     }
 
+    /**
+     * First room assignment for a booked, unassigned reservation through
+     * the shared Hospitality-owned operation. Continuation always
+     * returns to the exact reservation (success and rejection alike).
+     */
+    public static function frontDeskAssignRoom(array $operatorRoute): void
+    {
+        $username = rawurlencode((string)($operatorRoute['username'] ?? ''));
+        $reservationId = self::submittedReservationId();
+        $redirectTo = self::continuationPath($username, $reservationId);
+
+        try {
+            if (!AclPolicy::can('hospitality.manage', Auth::user())) {
+                throw new \RuntimeException('HOSPITALITY_FORBIDDEN_MANAGE');
+            }
+
+            Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
+
+            $result = ReservationsService::assignRoomToBookedReservation(
+                $reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST['reservation_id'] ?? null),
+                self::normalizePositiveId($_POST['room_id'] ?? null)
+            );
+
+            $_SESSION['operator_hospitality_flash_ok'] = ($result['outcome'] ?? '') === 'already_assigned_same_room'
+                ? 'HOSPITALITY_RES_ROOM_ALREADY_ASSIGNED'
+                : 'HOSPITALITY_RES_ROOM_ASSIGNED';
+        } catch (Throwable $e) {
+            $_SESSION['operator_hospitality_flash_err'] = $e->getMessage();
+        }
+
+        header('Location: ' . $redirectTo, true, 302);
+        exit;
+    }
+
     public static function housekeepingStatus(array $operatorRoute): void
     {
         $username = rawurlencode((string)($operatorRoute['username'] ?? ''));

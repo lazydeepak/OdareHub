@@ -95,6 +95,11 @@
       "feature_key": "reservations_index"
     },
     {
+      "path": "/apps/hospitality/reservations/assign-room",
+      "kind": "canonical",
+      "feature_key": "reservations_assign_room"
+    },
+    {
       "path": "/apps/hospitality/front-desk",
       "kind": "canonical",
       "feature_key": "front_desk_index"

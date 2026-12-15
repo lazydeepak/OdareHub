@@ -125,6 +125,18 @@ $transitionButtonClass = [
                     <td><?= e((string)($res['actual_check_in_at'] ?? '')) ?></td>
                     <td><?= e((string)($res['actual_check_out_at'] ?? '')) ?></td>
                     <td>
+                        <?php if ($status === 'booked' && (int)($res['room_id'] ?? 0) <= 0): ?>
+                            <form method="post" action="/apps/hospitality/reservations/assign-room" class="hosp-inline-form">
+                                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                                <input type="hidden" name="id" value="<?= (int)$res['id'] ?>">
+                                <select name="room_id" required>
+                                    <?php foreach (($roomOptions ?? []) as $roomOption): ?>
+                                    <option value="<?= (int)$roomOption['id'] ?>"><?= e((string)$roomOption['room_number']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button type="submit" class="btn"><?= e(t('hospitality.operator.assignment.submit')) ?></button>
+                            </form>
+                        <?php endif; ?>
                         <?php foreach ($nexts as $next): ?>
                             <form method="post" action="/apps/hospitality/reservations/transition" class="hosp-inline-form">
                                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">

@@ -1,5 +1,36 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — First room assignment for booked unassigned reservations (OH-HOSP-RESERVATION-PREPARATION-01)
+
+**Status:** Accepted and implemented.
+
+`ReservationsService::assignRoomToBookedReservation()` is the single
+shared operation for administrative and confined consumers. Lock
+order matches creation (room row, then reservation row); state is
+re-read under lock and classified by the pure
+`assignmentEligibility()` decision (booked + unassigned + active room
+required; same-room repeats report `already_assigned_same_room`
+idempotently without mutation; different-room repeats and
+non-booked states are rejected distinctly). Persisted dates are
+revalidated and the established `assertNoOverlap()` predicate is
+reused; the write is a compare-and-set on booked+unassigned with
+affected-row verification, so competing assignments and delayed
+requests cannot overwrite each other and rejections leave the
+reservation unchanged. Only `room_id` changes. Candidate evidence is
+advisory only (active rooms, descriptive planned-conflict and
+housekeeping fields, bounded with disclosed truncation) and never
+establishes authority; the operation revalidates everything.
+Check-in eligibility is unchanged (unassigned check-in remains
+permitted; assignment is not a prerequisite), and reassignment,
+removal, date modification, and post-check-in assignment remain
+unauthorized.
+
+**Evidence:** `probe_operator_room_assignment.php` (**24/24** —
+behavioral eligibility decisions incl. idempotent same-room and
+competing-room cases); modification integrity **33/33**; transition
+authorization **62/62**; architecture gates PASS. Database-backed
+concurrency qualification remains deferred.
+
 ### 2026-12-15 — Strict administrative identity, omitted-field preservation, handoff coverage honesty (OH-HOSP-RESERVATION-PREPARATION-01 corrections)
 
 **Status:** Accepted and implemented.

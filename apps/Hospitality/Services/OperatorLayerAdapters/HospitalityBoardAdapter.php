@@ -239,7 +239,22 @@ final class HospitalityBoardAdapter
             $folioState = 'unavailable';
         }
 
+        $assignment = ['state' => 'not_applicable', 'candidates' => [], 'truncated' => false];
+        if ((string)($reservation['reservation_status'] ?? '') === 'booked' && $roomId <= 0) {
+            try {
+                $candidateData = ReservationsService::roomAssignmentCandidates($reservationId);
+                $assignment = [
+                    'state' => ($candidateData['eligible'] ?? false) ? 'eligible' : 'not_applicable',
+                    'candidates' => (array)($candidateData['candidates'] ?? []),
+                    'truncated' => ($candidateData['truncated'] ?? false) === true,
+                ];
+            } catch (\Throwable) {
+                $assignment = ['state' => 'unavailable', 'candidates' => [], 'truncated' => false];
+            }
+        }
+
         return [
+            'assignment' => $assignment,
             'reservation' => [
                 'id' => $reservationId,
                 'guest_label' => (string)($reservation['guest_label'] ?? ''),

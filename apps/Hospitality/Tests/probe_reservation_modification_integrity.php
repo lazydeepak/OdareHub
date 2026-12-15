@@ -48,8 +48,8 @@ $check(str_contains($service, 'AND reservation_status=\'booked\''), 'check-in us
 $check(str_contains($service, 'AND reservation_status=\'checked_in\''), 'checkout uses compare-and-set status guard');
 $check(str_contains($service, 'WHERE id=? AND reservation_status=? LIMIT 1'), 'terminal transitions use compare-and-set status guard');
 $check(!preg_match('/public static function\s+(update|reassign|extend|reactivate)\w*\s*\(/i', $service), 'no unsupported reservation modification API exists');
-$check(substr_count($controller, 'Auth::requireCsrf') === 2, 'both reservation POST handlers require CSRF');
-$check(substr_count($controller, 'HospitalityAccess::requireManage') === 2, 'both reservation POST handlers require manage access');
+$check(substr_count($controller, 'Auth::requireCsrf') === 3, 'all reservation POST handlers (create, transition, assign-room) require CSRF');
+$check(substr_count($controller, 'HospitalityAccess::requireManage') === 3, 'all reservation POST handlers (create, transition, assign-room) require manage access');
 $check(str_contains($controller, 'ReservationsService::create($_POST)'), 'reservation create controller delegates to service');
 $check(str_contains($controller, 'ReservationsService::transition('), 'reservation transition controller delegates to service');
 $check(str_contains($frontDesk, 'ReservationsService::transition($reservationId, \'checked_in\')'), 'FrontDesk check-in delegates to lifecycle service');

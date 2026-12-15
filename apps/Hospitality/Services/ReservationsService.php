@@ -236,6 +236,175 @@ final class ReservationsService
     }
 
     /**
+     * Pure first-assignment eligibility decision over locked rows
+     * (OH-HOSP-RESERVATION-PREPARATION-01). Returns 'ok' or
+     * 'already_assigned_same_room'; throws the canonical lifecycle
+     * codes otherwise. An idempotent same-room repeat is reported
+     * before lifecycle rejection so accurate duplicate feedback is
+     * preserved without mutating anything.
+     *
+     * @param array<string,mixed> $reservation Locked reservation row.
+     * @param array<string,mixed> $room Locked room row.
+     * @return 'ok'|'already_assigned_same_room'
+     */
+    public static function assignmentEligibility(array $reservation, array $room, int $roomId): string
+    {
+        $currentRoomId = (int)($reservation['room_id'] ?? 0);
+        if ($currentRoomId > 0 && $currentRoomId === $roomId) {
+            return 'already_assigned_same_room';
+        }
+        if ((string)($reservation['reservation_status'] ?? '') !== 'booked') {
+            throw new \RuntimeException('HOSPITALITY_RES_NOT_BOOKED');
+        }
+        if ($currentRoomId > 0) {
+            throw new \RuntimeException('HOSPITALITY_RES_ALREADY_ASSIGNED');
+        }
+        if ((string)($room['room_status'] ?? '') !== 'active') {
+            throw new \RuntimeException('HOSPITALITY_RES_ROOM_INACTIVE');
+        }
+
+        return 'ok';
+    }
+
+    /**
+     * First room assignment for a booked, unassigned reservation
+     * (OH-HOSP-RESERVATION-PREPARATION-01). Shared by administrative and
+     * confined consumers. Lock order matches creation (room row first,
+     * then reservation row) so concurrent creation/assignment serialize
+     * compatibly; state is re-read under lock and the write is a
+     * compare-and-set on booked+unassigned. Only room_id changes.
+     *
+     * @return array{outcome:string,reservation_id:int,room_id:int}
+     */
+    public static function assignRoomToBookedReservation(int $reservationId, int $roomId): array
+    {
+        self::requireSchema();
+        if ($reservationId <= 0 || $roomId <= 0) {
+            throw new \RuntimeException('HOSPITALITY_ID_INVALID');
+        }
+
+        $transactionStarted = false;
+        try {
+            DB::query('START TRANSACTION');
+            $transactionStarted = true;
+
+            $room = DB::fetchOne(
+                'SELECT id, room_status FROM hosp_rooms WHERE id=? LIMIT 1 FOR UPDATE',
+                [$roomId]
+            );
+            if (!is_array($room)) {
+                throw new \RuntimeException('HOSPITALITY_RES_ROOM_NOT_FOUND');
+            }
+
+            $reservation = DB::fetchOne(
+                'SELECT id, room_id, check_in_date, check_out_date, reservation_status
+                 FROM hosp_reservations WHERE id=? LIMIT 1 FOR UPDATE',
+                [$reservationId]
+            );
+            if (!is_array($reservation)) {
+                throw new \RuntimeException('HOSPITALITY_RES_NOT_FOUND');
+            }
+
+            $decision = self::assignmentEligibility($reservation, $room, $roomId);
+            if ($decision === 'already_assigned_same_room') {
+                DB::query('COMMIT');
+                $transactionStarted = false;
+
+                return ['outcome' => 'already_assigned_same_room', 'reservation_id' => $reservationId, 'room_id' => $roomId];
+            }
+
+            $checkIn = self::validateDate((string)($reservation['check_in_date'] ?? ''), 'HOSPITALITY_RES_CHECKIN_INVALID');
+            $checkOut = self::validateDate((string)($reservation['check_out_date'] ?? ''), 'HOSPITALITY_RES_CHECKOUT_INVALID');
+            if ($checkOut <= $checkIn) {
+                throw new \RuntimeException('HOSPITALITY_RES_DATE_ORDER_INVALID');
+            }
+            self::assertNoOverlap($roomId, $checkIn, $checkOut);
+
+            DB::query(
+                "UPDATE hosp_reservations SET room_id=?
+                 WHERE id=? AND reservation_status='booked' AND room_id IS NULL LIMIT 1",
+                [$roomId, $reservationId]
+            );
+            if ((int)(DB::conn()->affected_rows ?? 0) !== 1) {
+                throw new \RuntimeException('HOSPITALITY_RES_TRANSITION_INVALID');
+            }
+
+            DB::query('COMMIT');
+            $transactionStarted = false;
+
+            return ['outcome' => 'assigned', 'reservation_id' => $reservationId, 'room_id' => $roomId];
+        } catch (\Throwable $e) {
+            if ($transactionStarted) {
+                try {
+                    DB::query('ROLLBACK');
+                } catch (\Throwable) {
+                    // Preserve the original validation/database error.
+                }
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Advisory candidate rooms for first assignment to one booked,
+     * unassigned reservation. The shared assignment operation remains
+     * authoritative; planned-conflict evidence is descriptive and a
+     * candidate is never an availability guarantee.
+     *
+     * @return array{eligible:bool,candidates:array<int,array<string,mixed>>,truncated:bool}
+     */
+    public static function roomAssignmentCandidates(int $reservationId): array
+    {
+        self::requireSchema();
+        $reservation = DB::fetchOne(
+            'SELECT id, room_id, check_in_date, check_out_date, reservation_status
+             FROM hosp_reservations WHERE id=? LIMIT 1',
+            [$reservationId]
+        );
+        if (!is_array($reservation)
+            || (string)($reservation['reservation_status'] ?? '') !== 'booked'
+            || (int)($reservation['room_id'] ?? 0) > 0) {
+            return ['eligible' => false, 'candidates' => [], 'truncated' => false];
+        }
+
+        $checkIn = (string)($reservation['check_in_date'] ?? '');
+        $checkOut = (string)($reservation['check_out_date'] ?? '');
+        $rows = DB::fetchAll(
+            "SELECT r.id AS room_id, r.room_number, r.room_type, r.floor, r.room_status,
+                    hk.hk_status, hk.last_cleaned_at,
+                    EXISTS(
+                        SELECT 1 FROM hosp_reservations x
+                        WHERE x.room_id = r.id AND x.id <> ?
+                          AND x.reservation_status IN ('booked','checked_in')
+                          AND x.check_in_date < ? AND x.check_out_date > ?
+                    ) AS planned_conflict
+             FROM hosp_rooms r
+             LEFT JOIN hosp_housekeeping_status hk ON hk.room_id = r.id
+             WHERE r.room_status = 'active'
+             ORDER BY r.room_number ASC, r.id ASC
+             LIMIT 51",
+            [$reservationId, $checkOut, $checkIn]
+        ) ?: [];
+
+        $truncated = count($rows) > 50;
+        $candidates = [];
+        foreach (array_slice($rows, 0, 50) as $row) {
+            $candidates[] = [
+                'room_id' => (int)($row['room_id'] ?? 0),
+                'room_number' => (string)($row['room_number'] ?? ''),
+                'room_type' => (string)($row['room_type'] ?? ''),
+                'floor' => (string)($row['floor'] ?? ''),
+                'room_status' => (string)($row['room_status'] ?? ''),
+                'planned_conflict' => (int)($row['planned_conflict'] ?? 0) > 0,
+                'hk_status' => strtolower(trim((string)($row['hk_status'] ?? ''))),
+                'last_cleaned_at' => (string)($row['last_cleaned_at'] ?? ''),
+            ];
+        }
+
+        return ['eligible' => true, 'candidates' => $candidates, 'truncated' => $truncated];
+    }
+
+    /**
      * Apply an allowed status transition. checked_in/checked_out write the existing
      * actual_*_at lifecycle fields; cancelled/no_show change status only.
      */

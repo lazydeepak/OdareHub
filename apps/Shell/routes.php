@@ -1304,6 +1304,24 @@ $router->post('/u/hospitality/front-desk/check-in', function () use ($resolveOpe
     return null;
 });
 
+$router->post('/u/hospitality/reservations/assign-room', function () use ($resolveOperatorPostRoute) {
+    $operatorRoute = $resolveOperatorPostRoute('hospitality', false, 'hospitality');
+
+    // Same self-workspace rule as the other Hospitality operator actions.
+    $authenticatedHandleAr = WorkspaceWrapperRegistry::handleFromIdentity([
+        'username' => (string)($operatorRoute['user']['username'] ?? ''),
+        'email' => (string)($operatorRoute['user']['email'] ?? ''),
+    ]);
+    if ($authenticatedHandleAr === '' || !hash_equals($authenticatedHandleAr, (string)$operatorRoute['username'])) {
+        $safeHandleAr = $authenticatedHandleAr !== '' ? $authenticatedHandleAr : (string)$operatorRoute['username'];
+        header('Location: /u/' . rawurlencode($safeHandleAr) . '/dashboard', true, 302);
+        exit;
+    }
+
+    \Apps\Hospitality\Controllers\OperatorActions::frontDeskAssignRoom($operatorRoute);
+    return null;
+});
+
 $router->post('/u/hospitality/front-desk/check-out', function () use ($resolveOperatorPostRoute) {
     $operatorRoute = $resolveOperatorPostRoute('hospitality', false, 'hospitality');
 

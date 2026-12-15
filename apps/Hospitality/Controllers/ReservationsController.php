@@ -72,6 +72,29 @@ final class ReservationsController
      * confined operator actions): malformed, fractional, or overflowing
      * input fails closed instead of coercing into another record.
      */
+    /**
+     * First room assignment (OH-HOSP-RESERVATION-PREPARATION-01) through
+     * the shared Hospitality-owned operation.
+     */
+    public static function assignRoom($view): void
+    {
+        HospitalityAccess::requireManage($view);
+        Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+        try {
+            $reservationId = self::strictPositiveId($_POST['id'] ?? null);
+            $roomId = self::strictPositiveId($_POST['room_id'] ?? null);
+            $result = ReservationsService::assignRoomToBookedReservation($reservationId, $roomId);
+            HospitalityFlash::redirectOk(
+                '/apps/hospitality/reservations',
+                ($result['outcome'] ?? '') === 'already_assigned_same_room'
+                    ? 'HOSPITALITY_RES_ROOM_ALREADY_ASSIGNED'
+                    : 'HOSPITALITY_RES_ROOM_ASSIGNED'
+            );
+        } catch (Throwable $e) {
+            HospitalityFlash::redirectErr('/apps/hospitality/reservations', $e->getMessage());
+        }
+    }
+
     private static function strictPositiveId(mixed $value): int
     {
         if (is_int($value) && $value > 0) {

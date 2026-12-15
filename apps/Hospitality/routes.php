@@ -102,6 +102,13 @@ $router->post('/apps/hospitality/reservations/create', function () use ($view) {
     return null;
 });
 
+$router->post('/apps/hospitality/reservations/assign-room', function () use ($view) {
+    Auth::requireAppAccess('hospitality');
+    Auth::bootSession();
+    ReservationsController::assignRoom($view);
+    return null;
+});
+
 $router->post('/apps/hospitality/reservations/transition', function () use ($view) {
     ReservationsController::transition($view);
     return null;

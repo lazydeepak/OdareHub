@@ -1,5 +1,48 @@
 # Hospitality Work Log
 
+## 2026-12-15 — OH-HOSP-RESERVATION-PREPARATION-01 first assignment (implemented) + cycle assessment
+
+**Status: IMPLEMENTED (database-free 24/24).** Preceded by corrections
+`e58c14e` (strict admin identity, omitted-field preservation, handoff
+coverage; handoff probe 20/20).
+
+- [x] Shared `assignRoomToBookedReservation()` (room-first locking,
+      locked re-read, pure eligibility decision, established overlap
+      predicate, CAS write on booked+unassigned, idempotent same-room
+      reporting, distinct rejections, no partial mutation).
+- [x] Advisory candidate projection (active rooms bounded at 50 with
+      disclosed truncation, descriptive planned-conflict and
+      housekeeping fields; service remains authoritative).
+- [x] Confined lookup assignment form (eligible + manage only) and
+      administrative assign-room route/form, both delegating to the
+      shared operation with strict IDs, CSRF, manage authority, and
+      exact continuation; manifest registration updated.
+- [x] Check-in contract preserved (unassigned check-in still allowed;
+      no readiness prerequisite introduced).
+
+**Cycle assessment:** the daily journey is now continuous end-to-end
+(create → lookup/preparation incl. first assignment → arrivals with
+room readiness → check-in → folio → checkout → housekeeping handoff).
+Remaining Hospitality gaps are decision-gated, not independently
+eligible: automatic dirty-on-checkout semantics, room reassignment/
+removal and date modification authorities, and mandatory-assignment
+policy. No further substantive independently eligible Hospitality gap
+was demonstrated this cycle; recommend closing the Hospitality
+development cycle at the cross-domain reassessment rather than
+manufacturing additional features.
+
+Evidence:
+`apps/Hospitality/Tests/probe_operator_room_assignment.php`
+(**24/24**); continuity **27/27**, lookup **36/36**, behavioral
+**57/57**, transition authorization **62/62**, modification integrity
+**33/33** (handler-count expectation updated for the third gated
+POST handler); architecture gates PASS. DB-guarded suites not run.
+
+**Rolling queue:** (1) cross-domain milestone/priority reassessment;
+(2) Hospitality dirty-on-checkout decision (parked);
+(3) retained dependencies (Procurement A–E, Manufacturing posting/
+dispatch/quantity/handoff, SBAIO personnel, runtime qualification).
+
 ## 2026-12-15 — OH-HOSP-HOUSEKEEPING-CONTINUITY-01 descriptive handoff (implemented)
 
 **Status: IMPLEMENTED (database-free 15/15).** Preceded by corrections
