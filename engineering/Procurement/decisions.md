@@ -1,5 +1,29 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Creator-owned queue relationship parity and organization-selection continuity (OH-OPS-WORKSPACE-INTEGRATION-01)
+
+**Status:** Accepted and implemented.
+
+The creator-owned operator queue now applies the same relationship
+contract as the corrected trace: latest-PO selection requires
+organization parity in both subquery and join, and receipt
+latest/totals aggregation ignores receipts whose populated line
+reference does not belong to the receipt's purchase order (they can
+neither appear as latest evidence nor inflate posted totals).
+Related lifecycle filters remain presentation-only predicates over
+the already-admitted creator-owned set. The operator focus resolves
+absent organization selection through the existing membership
+enumeration contract: one eligible organization is auto-admitted,
+multiple are presented as a readable selector with explicit
+required/invalid/denied states, and trace links carry the resolved
+organization — no manual opaque-ID entry is required to discover
+one's queue, and no organization metadata is exposed before
+`procurement.view` admission in the focus admission chain.
+
+**Evidence:** queue filters **35/35**, receipt filters **30/30**
+(source needles updated for the strengthened predicates), trace
+**28/28**, read-safety **74/74**; architecture gates PASS.
+
 ### 2026-12-15 — Trace root integrity, consistent outstanding populations, and preview bounds (OH-PROC-REPORT-01 final closeout)
 
 **Status:** Accepted and implemented.
