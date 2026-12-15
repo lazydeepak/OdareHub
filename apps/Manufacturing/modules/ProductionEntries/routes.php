@@ -7,18 +7,30 @@ use Plugins\ProductionEntries\Controllers\ProductionEntriesController;
 
 require_once __DIR__ . '/Controllers/ProductionEntriesController.php';
 
-$router->get('/production-entries', function() use ($view) {
+$router->get('/apps/manufacturing/production-entries', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     ProductionEntriesController::index($view);
     return null;
 });
+$router->get('/production-entries', function() {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/production-entries' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
+});
 
-$router->get('/production-entries/add', function() use ($view) {
+$router->get('/apps/manufacturing/production-entries/add', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     ProductionEntriesController::addForm($view);
     return null;
+});
+$router->get('/production-entries/add', function() {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/production-entries/add' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
 $router->post('/production-entries/add', function() {

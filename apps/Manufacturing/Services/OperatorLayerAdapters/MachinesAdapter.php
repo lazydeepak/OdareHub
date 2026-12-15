@@ -130,13 +130,22 @@ final class MachinesAdapter
                 }
                 $machineId = (int)($row['machine_id'] ?? 0);
                 $product = trim((string)($row['product_name'] ?? $row['parts_name'] ?? ''));
-                $identity = $machineId . '|' . $product . '|' . (string)($row['planned_qty'] ?? '');
+                // OH-MFG-EXECUTION-NAV-01: carry the exact plan identity when
+                // the workboard row has one (pp.id); distinct plans are never
+                // collapsed into one another, and no identity is fabricated
+                // for contextual rows that lack one.
+                $productionPlanId = (int)($row['production_plan_id'] ?? $row['id'] ?? 0);
+                $productionPlanId = $productionPlanId > 0 ? $productionPlanId : 0;
+                $identity = $productionPlanId > 0
+                    ? 'plan:' . $productionPlanId . '|' . $kind
+                    : $machineId . '|' . $product . '|' . (string)($row['planned_qty'] ?? '');
                 if (isset($seen[$identity])) {
                     continue;
                 }
                 $seen[$identity] = true;
                 $out[] = [
                     'kind' => $kind,
+                    'production_plan_id' => $productionPlanId,
                     'machine_id' => $machineId,
                     'machine' => trim((string)($row['machine_no'] ?? $row['machine_name'] ?? '')),
                     'product' => $product,

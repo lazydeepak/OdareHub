@@ -137,6 +137,7 @@
                                     <?php
                                         $mchExceptionKind = (string)($mchException['kind'] ?? '');
                                         $mchExceptionMachineId = (int)($mchException['machine_id'] ?? 0);
+                                        $mchExceptionPlanId = (int)($mchException['production_plan_id'] ?? 0);
                                     ?>
                                     <tr>
                                         <td><?php echo htmlspecialchars((string)($mchExceptionLabels[$mchExceptionKind] ?? $mchExceptionKind)); ?></td>
@@ -144,7 +145,7 @@
                                         <td><?php echo htmlspecialchars((string)($mchException['product'] ?? '-')); ?></td>
                                         <td class="num"><?php echo number_format((float)($mchException['planned_qty'] ?? 0)); ?></td>
                                         <td><?php echo htmlspecialchars((string)($mchException['status'] ?? '-')); ?></td>
-                                        <td><?php if ($mchExceptionMachineId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/machines?machine_id=<?php echo $mchExceptionMachineId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td>
+                                        <td><?php if ($mchExceptionKind === 'waiting_qc' && $mchExceptionPlanId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/qc"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php elseif ($mchExceptionMachineId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/machines?machine_id=<?php echo $mchExceptionMachineId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 </tbody>

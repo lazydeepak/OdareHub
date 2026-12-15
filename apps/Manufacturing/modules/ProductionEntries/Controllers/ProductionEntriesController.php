@@ -46,6 +46,35 @@ final class ProductionEntriesController
             ? self::resolveMonitoringContext($requestedOrganizationId)
             : null;
 
+        // OH-MFG-EXECUTION-NAV-01: exact-plan filter. Admission is proven
+        // against the persisted plan organization before any retrieval; an
+        // unadmitted or malformed plan filter fails closed (no legacy or
+        // global fallback) instead of silently listing unrelated entries.
+        $planFilterRequested = array_key_exists('production_plan_id', $_GET);
+        $planFilterId = 0;
+        $planFilterState = null;
+        if ($planFilterRequested) {
+            try {
+                $planFilterId = ProductionEntryPlanReferenceService::optionalPositiveId($_GET['production_plan_id']);
+            } catch (\Throwable) {
+                $planFilterId = -1;
+            }
+            if ($planFilterId <= 0) {
+                $planFilterState = 'invalid';
+            } elseif ($monitoringContext === null) {
+                $planFilterState = OrganizationSelectionInput::isInvalid($organizationInput) ? 'invalid' : 'denied';
+            } else {
+                $planRow = DB::fetchOne(
+                    'SELECT organization_id FROM production_plans WHERE id=? LIMIT 1',
+                    [$planFilterId]
+                );
+                $planFilterState = (is_array($planRow)
+                    && ProductionEntryPlanReferenceService::optionalPositiveId($planRow['organization_id'] ?? null) === $monitoringContext->organizationId())
+                    ? 'ready'
+                    : 'denied';
+            }
+        }
+
         $sql = "SELECT pe.*, m.machine_no, m.machine_name, p.parts_name, p.parts_number
                 FROM production_entries pe
                 INNER JOIN machines m ON m.id = pe.machine_id
@@ -81,6 +110,14 @@ final class ProductionEntriesController
             $sql .= ' AND pe.status = ?';
             $params[] = $status;
         }
+        if ($planFilterRequested) {
+            if ($planFilterState === 'ready') {
+                $sql .= ' AND pe.production_plan_id = ?';
+                $params[] = $planFilterId;
+            } else {
+                $sql .= ' AND 1=0';
+            }
+        }
 
         $sql .= ' ORDER BY pe.production_date DESC, pe.id DESC LIMIT 400';
         AuditLogService::ensureSchema();
@@ -106,12 +143,23 @@ final class ProductionEntriesController
             'monitoring_organization_id' => $monitoringContext?->organizationId() ?? 0,
             'monitoring_denied' => $requestedOrganizationId > 0 && $monitoringContext === null,
             'organization_invalid' => OrganizationSelectionInput::isInvalid($organizationInput),
+            'production_plan_filter_requested' => $planFilterRequested,
+            'production_plan_filter_id' => $planFilterState === 'ready' ? $planFilterId : 0,
+            'production_plan_filter_state' => $planFilterState,
         ]);
     }
 
     public static function addForm(View $view): void
     {
-        $old = $_SESSION['production_entries_old'] ?? [];
+        // OH-MFG-EXECUTION-NAV-01: explicit plan/organization navigation
+        // establishes the intended context; stale rejected-input state for a
+        // different plan (and its submission identity) can never override it.
+        $formContext = ProductionEntryPlanReferenceService::resolveFormContext(
+            is_array($_SESSION['production_entries_old'] ?? null) ? $_SESSION['production_entries_old'] : [],
+            $_GET
+        );
+        $old = $formContext['old'];
+        $explicitPlanInvalid = $formContext['explicit_plan_invalid'];
         if ((int)($old['product_id'] ?? 0) <= 0 && (int)($_GET['product_id'] ?? 0) > 0) {
             $old['product_id'] = (int)$_GET['product_id'];
         }
@@ -144,6 +192,13 @@ final class ProductionEntriesController
                 OrganizationSelectionInput::selectedId($organizationInput) ?? 0,
                 (int)($old['product_id'] ?? $_GET['product_id'] ?? 0)
             );
+        if ($explicitPlanInvalid) {
+            $planReference = [
+                'plan' => null,
+                'reference' => [],
+                'error' => (string)t('production_entries.plan_reference_invalid'),
+            ];
+        }
         if ((int)($old['production_plan_id'] ?? 0) > 0 && !is_string($old['submission_identity'] ?? null)) {
             $old['submission_identity'] = 'ipm-' . bin2hex(random_bytes(16));
         }

@@ -76,4 +76,8 @@ return [
     'production_entries.targets_empty' => 'चयन गरिएको संस्था र अवधिका लागि IPM लक्ष्य भेटिएन।',
     'production_entries.organization_id_label' => 'संस्था ID',
     'production_entries.submission_replayed' => 'यो IPM पेश्की पहिले नै अभिलेख गरिएको छ; मूल अभिलेख फर्काइएको छ।',
+    'production_entries.plan_reference_invalid' => 'छानिएको उत्पादन योजना सन्दर्भ अमान्य छ।',
+    'production_entries.plan_filter_active' => 'उत्पादन योजना #%d का प्रविष्टिहरू देखाइँदैछन्',
+    'production_entries.plan_filter_invalid' => 'छानिएको उत्पादन योजना अमान्य छ। कुनै रेकर्ड देखाइँदैन।',
+    'production_entries.plan_filter_denied' => 'छानिएको उत्पादन योजना चयन गरिएको सङ्गठनमा उपलब्ध छैन। कुनै रेकर्ड देखाइँदैन।',
 ];

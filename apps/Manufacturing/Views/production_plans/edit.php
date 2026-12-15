@@ -53,6 +53,14 @@ $readinessValue = static function (mixed $value): string {
 		</div>
 		<span class="pp-readiness-badge pp-readiness-badge-<?= e(strtolower((string)($readiness['state'] ?? 'unavailable'))) ?>"><?= $readinessState($readiness['state'] ?? 'unavailable') ?></span>
 	</div>
+	<?php if (is_array($executionNavigation ?? null)): ?>
+	<div class="pp-readiness-execution">
+		<?php if (!empty($executionNavigation['recordable'])): ?>
+			<a class="btn ok" href="/apps/manufacturing/production-entries/add?production_plan_id=<?= (int)$executionNavigation['production_plan_id'] ?>&organization_id=<?= (int)$executionNavigation['organization_id'] ?>&redirect=<?= urlencode('/apps/manufacturing/production-plans/edit?id=' . (int)$executionNavigation['production_plan_id']) ?>"><?= e(t('production_plans.execution_record')) ?></a>
+		<?php endif; ?>
+		<a class="btn" href="/apps/manufacturing/production-entries?production_plan_id=<?= (int)$executionNavigation['production_plan_id'] ?>&organization_id=<?= (int)$executionNavigation['organization_id'] ?>"><?= e(t('production_plans.execution_review_entries')) ?></a>
+	</div>
+	<?php endif; ?>
 	<?php if (($readiness['state'] ?? '') !== 'available'): ?>
 		<p class="pp-readiness-unavailable"><?= e(t('module.production_plans.readiness.packet_unavailable')) ?></p>
 	<?php else: ?>

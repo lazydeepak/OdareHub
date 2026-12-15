@@ -2,6 +2,37 @@
 
 ## Decision Log
 
+### 2026-12-15 — Explicit navigation establishes entry form context (OH-MFG-EXECUTION-NAV-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+`addForm()` preferred session rejected-input over query parameters, so
+following a recording link for Plan B after abandoning Plan A's rejected
+attempt silently continued against Plan A, including its submission
+identity.
+
+**Decision**
+Explicit query context wins through one pure resolver in
+`ProductionEntryPlanReferenceService`: same plan preserves the feedback
+loop unchanged; a different explicit plan drops all previous-attempt values
+and the stale identity (a fresh identity is generated downstream and the
+existing fingerprint binding in `create()` is untouched); malformed explicit
+references surface a localized invalid-reference error and retain the raw
+value so submission still fails closed through sanitization rather than
+downgrading to generic unlinked creation; explicit zero drops only
+plan-bound fields; organization switches drop organization-bound identity
+and downstream resolution fails closed on mismatch. The index exact-plan
+filter admits only when the persisted plan organization equals the admitted
+membership organization, failing closed (`1=0`) otherwise. Recordable-plan
+link visibility reuses the same service's completeness predicate; the
+authoritative `buildReference` checks at resolve/submit time are unchanged.
+
+**Evidence**
+`ProductionEntryPlanReferenceService::{resolveFormContext,isRecordablePlan}`,
+`ProductionEntriesController::{addForm,index}`,
+`modules/ProductionEntries/Tests/probe_execution_navigation.php` (**40/40**).
+
 ### 2026-12-01 — IPM-037 planning reference integration
 **Status:** Accepted — bounded implementation and second-pass review complete.
 

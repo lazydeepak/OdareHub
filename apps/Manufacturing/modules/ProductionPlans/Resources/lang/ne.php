@@ -63,4 +63,6 @@ return [
     'production_plans.schedule_pdf_link' => 'PDF',
     'production_plans.schedule_machine_fallback' => 'मेसिन #%d',
     'production_plans.schedule_access_denied' => 'तपाईंलाई यो रिपोर्ट हेर्ने अनुमति छैन।',
+    'production_plans.execution_record' => 'उत्पादन रेकर्ड गर्नुहोस्',
+    'production_plans.execution_review_entries' => 'रेकर्ड गरिएका प्रविष्टिहरू हेर्नुहोस्',
 ];

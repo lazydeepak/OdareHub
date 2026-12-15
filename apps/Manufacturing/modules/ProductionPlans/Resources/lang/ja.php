@@ -63,4 +63,6 @@ return [
     'production_plans.schedule_pdf_link' => 'PDF',
     'production_plans.schedule_machine_fallback' => '機械 #%d',
     'production_plans.schedule_access_denied' => 'このレポートを表示する権限がありません。',
+    'production_plans.execution_record' => '生産を記録',
+    'production_plans.execution_review_entries' => '記録済み実績を確認',
 ];

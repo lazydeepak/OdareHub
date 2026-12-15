@@ -109,4 +109,6 @@ return [
     'production_plans.schedule_pdf_link' => 'PDF',
     'production_plans.schedule_machine_fallback' => 'Machine #%d',
     'production_plans.schedule_access_denied' => 'You do not have permission to view this report.',
+    'production_plans.execution_record' => 'Record production',
+    'production_plans.execution_review_entries' => 'Review recorded entries',
 ];

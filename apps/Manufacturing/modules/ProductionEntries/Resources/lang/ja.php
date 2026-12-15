@@ -76,4 +76,8 @@ return [
     'production_entries.targets_empty' => '選択した組織と期間にIPM目標はありません。',
     'production_entries.organization_id_label' => '組織ID',
     'production_entries.submission_replayed' => 'このIPM送信は記録済みです。元の記録を返しました。',
+    'production_entries.plan_reference_invalid' => '選択した生産計画への参照が無効です。',
+    'production_entries.plan_filter_active' => '生産計画 #%d の実績を表示しています',
+    'production_entries.plan_filter_invalid' => '選択した生産計画が無効です。記録は表示されません。',
+    'production_entries.plan_filter_denied' => '選択した生産計画は選択した組織では利用できません。記録は表示されません。',
 ];

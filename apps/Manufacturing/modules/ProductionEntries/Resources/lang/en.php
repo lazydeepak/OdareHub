@@ -114,4 +114,8 @@ return [
     'production_entries.targets_empty' => 'No IPM targets were found for the selected organization and period.',
     'production_entries.organization_id_label' => 'Organization ID',
     'production_entries.submission_replayed' => 'This IPM submission was already recorded; the original entry was returned.',
+    'production_entries.plan_reference_invalid' => 'The selected production plan reference is invalid.',
+    'production_entries.plan_filter_active' => 'Showing entries for production plan #%d',
+    'production_entries.plan_filter_invalid' => 'The selected production plan is invalid. No records are shown.',
+    'production_entries.plan_filter_denied' => 'The selected production plan is not available in the selected organization. No records are shown.',
 ];

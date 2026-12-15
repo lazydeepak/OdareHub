@@ -2,6 +2,39 @@
 
 ## Decision Log
 
+### 2026-12-15 — Plan-to-execution navigation links (OH-MFG-EXECUTION-NAV-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Readiness evidence was display-only: recording production against the exact
+plan or reviewing its recorded entries required manual re-navigation and
+re-selection, losing plan/organization context.
+
+**Decision**
+The plan detail now computes an execution-navigation context only for an
+admitted member of the plan organization (the existing record-admission
+verdict). The recording link additionally requires the shared
+recordable-plan predicate (in-progress pinned plan completeness from
+`ProductionEntryPlanReferenceService::isRecordablePlan`) and carries exact
+`production_plan_id` + `organization_id` plus a safe return redirect to the
+plan detail; the review link carries the same identity into the entries
+index exact-plan filter. Links grant nothing: every destination re-proves
+its own application, permission, membership, lifecycle and CSRF contracts,
+and readiness display never implies production-release authority. On the
+operator leader board, exact plan identity is now carried through
+consolidation (distinct plans are no longer collapsed), but no confined
+exact-plan destination exists in the operator wrapper, so waiting-QC rows
+link to the confined QC surface and other rows keep the existing machine
+filter — no administrative escape for operators.
+
+**Evidence**
+App-level `ProductionPlansController::editForm` (`execution_navigation`),
+`Views/production_plans/edit.php`,
+`apps/Manufacturing/Services/OperatorLayerAdapters/MachinesAdapter.php`
+(plan-scoped consolidation), `Views/operator/machines.php`,
+`modules/ProductionEntries/Tests/probe_execution_navigation.php` (**40/40**).
+
 ### 2026-12-15 — Admitted two-week schedule report across screen, print, PDF and CSV (OH-MFG-PLAN-REPORT-01)
 
 **Status:** Accepted and implemented.

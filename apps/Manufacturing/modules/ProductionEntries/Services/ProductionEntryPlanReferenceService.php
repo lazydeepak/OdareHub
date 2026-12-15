@@ -111,6 +111,120 @@ final class ProductionEntryPlanReferenceService
     }
 
     /**
+     * Whether a persisted plan satisfies the completeness conditions for
+     * linked execution recording (OH-MFG-EXECUTION-NAV-01), independent of
+     * caller membership and submitted Product (both still enforced by
+     * buildReference at form/resolve/submit time). Used only to decide
+     * whether a recording link may be presented; it grants no authority.
+     *
+     * @param array<string,mixed> $plan
+     */
+    public static function isRecordablePlan(array $plan): bool
+    {
+        if (self::positiveId($plan['id'] ?? null) === null
+            || self::positiveId($plan['organization_id'] ?? null) === null
+            || self::positiveId($plan['product_id'] ?? null) === null
+            || self::positiveId($plan['machine_id'] ?? null) === null
+            || self::positiveId($plan['mold_id'] ?? null) === null
+            || self::positiveId($plan['mold_revision_id'] ?? null) === null
+            || self::positiveId($plan['mold_revision_no'] ?? null) === null) {
+            return false;
+        }
+        if (strtolower(trim((string)($plan['status'] ?? ''))) !== 'inprogress') {
+            return false;
+        }
+        if (trim((string)($plan['ipm_contract_version'] ?? '')) !== self::CONTRACT_VERSION
+            || !self::jsonObject((string)($plan['ipm_engineering_snapshot'] ?? ''))
+            || !self::jsonObject((string)($plan['ipm_assumptions_snapshot'] ?? ''))
+            || !self::jsonObject((string)($plan['ipm_calculation_snapshot'] ?? ''))) {
+            return false;
+        }
+        $plannedQty = self::decimal((string)($plan['planned_qty'] ?? ''));
+
+        return $plannedQty !== null && self::cents($plannedQty) > 0;
+    }
+
+    /**
+     * Pure production-entry form-context resolution
+     * (OH-MFG-EXECUTION-NAV-01). Explicit navigation in the query establishes
+     * the intended record context:
+     *
+     * - Same plan as rejected-input session state: state (including the
+     *   submission identity) is preserved for the existing feedback loop.
+     * - A different explicit plan: all previous-attempt values are dropped
+     *   so they cannot contaminate the new plan's form; a fresh submission
+     *   identity is generated downstream for the new context.
+     * - Malformed explicit plan: previous state is dropped and the raw
+     *   value is retained in the returned old-input so submission still
+     *   fails closed through normal sanitization instead of silently
+     *   downgrading to generic unlinked creation.
+     * - Explicit zero plan with plan-bound state: plan/organization-bound
+     *   fields are dropped, other typed values are kept.
+     * - Explicit organization differing from session state: organization
+     *   and submission identity are dropped (plan identity is kept and
+     *   downstream resolution fails closed on mismatch).
+     *
+     * @param array<string,mixed> $sessionOld
+     * @param array<string,mixed> $query
+     * @return array{old:array<string,mixed>,explicit_plan_invalid:bool}
+     */
+    public static function resolveFormContext(array $sessionOld, array $query): array
+    {
+        $old = $sessionOld;
+        $explicitPlanInvalid = false;
+        $planBoundKeys = [
+            'production_plan_id',
+            'organization_id',
+            'submission_identity',
+            'submission_fingerprint',
+        ];
+
+        if (array_key_exists('production_plan_id', $query)) {
+            $rawPlanId = $query['production_plan_id'];
+            if ($rawPlanId === 0 || $rawPlanId === '0' || $rawPlanId === '') {
+                $explicitPlanId = 0;
+            } else {
+                try {
+                    $explicitPlanId = self::optionalPositiveId($rawPlanId);
+                } catch (\Throwable) {
+                    $explicitPlanId = -1;
+                }
+            }
+            $sessionPlanId = (int)($old['production_plan_id'] ?? 0);
+            if ($explicitPlanId < 0) {
+                $explicitPlanInvalid = true;
+                $old = ['production_plan_id' => $query['production_plan_id']];
+            } elseif ($explicitPlanId > 0 && $sessionPlanId !== $explicitPlanId) {
+                $old = [];
+            } elseif ($explicitPlanId === 0 && $sessionPlanId > 0) {
+                foreach ($planBoundKeys as $key) {
+                    unset($old[$key]);
+                }
+            }
+        }
+
+        if (array_key_exists('organization_id', $query)) {
+            $rawOrganizationId = $query['organization_id'];
+            if ($rawOrganizationId === 0 || $rawOrganizationId === '0' || $rawOrganizationId === '') {
+                $explicitOrganizationId = 0;
+            } else {
+                try {
+                    $explicitOrganizationId = self::optionalPositiveId($rawOrganizationId);
+                } catch (\Throwable) {
+                    $explicitOrganizationId = -1;
+                }
+            }
+            $sessionOrganizationId = (int)($old['organization_id'] ?? 0);
+            if ($explicitOrganizationId < 0
+                || ($explicitOrganizationId > 0 && $sessionOrganizationId > 0 && $sessionOrganizationId !== $explicitOrganizationId)) {
+                unset($old['organization_id'], $old['submission_identity'], $old['submission_fingerprint']);
+            }
+        }
+
+        return ['old' => $old, 'explicit_plan_invalid' => $explicitPlanInvalid];
+    }
+
+    /**
      * @param array<string,mixed> $data
      */
     public static function validateExecutionDetails(array $data): void

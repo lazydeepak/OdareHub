@@ -9,6 +9,9 @@ subsystem.
 
 ## In Progress
 
+- [ ] OH-MFG-EXECUTION-NAV-01 (form-context continuity + exact-plan index
+  filter) implemented 2026-12-15; see Completed. Disposable qualification
+  blocker below is unchanged.
 - [ ] Preserve the qualification blocker until valid owner-controlled
   `OH_IPM_*` evidence is available.
 - [ ] Keep all release, material/inventory, machine-performance, staff/operator,
@@ -29,6 +32,22 @@ subsystem.
 
 ## Completed
 
+- [x] 2026-12-15 — OH-MFG-EXECUTION-NAV-01: explicit plan/organization
+  navigation now establishes form context through the pure
+  `ProductionEntryPlanReferenceService::resolveFormContext` — a different
+  explicit plan drops all previous-attempt session values and the stale
+  submission identity (fresh identity downstream; fingerprint binding in
+  `create()` unchanged), same-plan retries preserve the feedback loop,
+  malformed explicit references fail closed without downgrading to generic
+  unlinked creation. Index gained an exact `production_plan_id` filter
+  admitted against the persisted plan organization (fail-closed `1=0`
+  otherwise, no legacy fallback). Canonical GET index/add routes
+  registered; short GETs redirect, POST form target unchanged. Probe
+  **40/40**; IPM-037 **53/53**, IPM-038 **38/38**. IPM-042 probe shows 2
+  pre-existing failures (55 passed) caused by later leader-authority
+  vocabulary in the untouched detail view — recorded probe drift, not this
+  assignment. Evidence:
+  `modules/ProductionEntries/Tests/probe_execution_navigation.php`.
 - [x] Added nullable planning-reference and recorded-execution fields through
   forward migration `002_ipm037_plan_references_and_actuals.sql`; historical
   ProductionEntries remain un-attributed.

@@ -5,6 +5,7 @@ namespace Apps\Manufacturing\Controllers;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReferenceService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanScheduleReportService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationService.php';
@@ -22,6 +23,7 @@ use App\Core\PdfService;
 use App\Core\View;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionPlans\ProductionPlanService;
+use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
 use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use Plugins\ProductionPlans\Services\ProductionPlanScheduleReportService;
 use Plugins\Organization\Services\OrganizationService;
@@ -329,6 +331,20 @@ final class ProductionPlansController
             ];
         }
 
+        // OH-MFG-EXECUTION-NAV-01: execution navigation is presented only for
+        // an admitted member of the plan organization; the recording link
+        // additionally requires the established recordable-plan conditions.
+        // Display grants no authority — destinations re-admit independently.
+        $executionNavigation = null;
+        if (self::admitPlanRecord($row, ProductionPlanRecordAdmissionService::PURPOSE_READ)
+            === ProductionPlanRecordAdmissionService::VERDICT_MEMBER) {
+            $executionNavigation = [
+                'production_plan_id' => (int)$row['id'],
+                'organization_id' => (int)($row['organization_id'] ?? 0),
+                'recordable' => ProductionEntryPlanReferenceService::isRecordablePlan($row),
+            ];
+        }
+
         $view->render('manufacturing::production_plans/edit.php', [
             'pageTitle' => 'Edit Production Plan',
             'row' => $row,
@@ -353,6 +369,7 @@ final class ProductionPlansController
             'ownership_summary' => HandoffEngine::summaryForEntity('production_plan', $id),
             'activity_timeline' => AuditLogService::timeline(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $id, 80),
             'readiness_projection' => $readiness,
+            'execution_navigation' => $executionNavigation,
         ]);
     }
 

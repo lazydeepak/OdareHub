@@ -52,6 +52,15 @@
     </div>
   </form>
 </div>
+<?php if (!empty($production_plan_filter_requested)): ?>
+<?php if (($production_plan_filter_state ?? null) === 'ready'): ?>
+<div class="card"><div class="row"><span class="muted"><?= e(sprintf((string)t('production_entries.plan_filter_active'), (int)($production_plan_filter_id ?? 0))) ?></span><a class="btn" href="/apps/manufacturing/production-entries?organization_id=<?= (int)($monitoring_organization_id ?? 0) ?>"><?= e(t('common.reset')) ?></a></div></div>
+<?php elseif (($production_plan_filter_state ?? null) === 'invalid'): ?>
+<div class="card notice-err"><?= e(t('production_entries.plan_filter_invalid')) ?></div>
+<?php elseif (($production_plan_filter_state ?? null) === 'denied'): ?>
+<div class="card notice-err"><?= e(t('production_entries.plan_filter_denied')) ?></div>
+<?php endif; ?>
+<?php endif; ?>
 <?php if (is_array($monitoring ?? null)): ?>
 <div class="card">
   <h3><?= e(t('production_entries.monitoring_title')) ?></h3>

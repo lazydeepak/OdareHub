@@ -1,5 +1,36 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-EXECUTION-NAV-01 Plan-to-execution workflow continuity
+
+**Status: IMPLEMENTED (database-free 40/40).**
+
+- [x] Plan detail (admitted members only) links to recording against the
+      exact plan when the shared recordable-plan predicate passes, and to
+      the exact-plan-filtered entries index; safe return redirect preserved.
+      No authority implied — destinations re-admit independently.
+- [x] Entry form context: explicit plan/organization navigation resets
+      stale rejected-input state and submission identity (pure
+      `resolveFormContext`); same-plan feedback loop unchanged; malformed
+      references fail closed without generic downgrade.
+- [x] Entries index exact-plan filter admitted against persisted plan
+      organization (fail-closed); canonical GET index/add routes
+      registered with short-path redirects.
+- [x] Leader board carries exact plan identity (plan-scoped dedupe);
+      waiting-QC rows link to the confined operator QC surface; no
+      administrative escape for operators.
+- [ ] Authenticated browser journey and database-backed filtering remain
+      deferred qualification. IPM-042 probe: 2 pre-existing failures from
+      later leader-authority vocabulary in the untouched detail view
+      (probe drift at baseline, not this assignment).
+
+Evidence:
+`apps/Manufacturing/modules/ProductionEntries/Tests/probe_execution_navigation.php`
+(**40/40**); IPM-037 **53/53**, IPM-038 **38/38**, record admission
+**81/81**, IPM-043 **50/50**, IPM-044A **59/59**, IPM-036 **25/25**, IPM-036A
+**39/39**, shift exceptions **14/14**, organization input **105/105**;
+architecture gates PASS. No Core/Auth/ACL, schema, workflow, or
+quantity/QC-rule changes.
+
 ## 2026-12-15 — OH-MFG-PLAN-REPORT-01 ProductionPlans printing, PDF and CSV
 
 **Status: IMPLEMENTED (database-free 54/54).**
