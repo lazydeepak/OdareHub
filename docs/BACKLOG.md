@@ -7,12 +7,15 @@ This file tracks confirmed future work that is not the current active task. Keep
 From `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`
 (OH-OPS-DOMAIN-RECONCILIATION-01):
 
-1. **OH-OPS-WORKSPACE-INTEGRATION-01** — Operational tiles on the common
-   worker home for assigned Hospitality/Procurement personnel from
-   existing scoped reads. **Assessment complete; implementation pending
-   Planner–Worker agreement** (`docs/architecture/oh-ops-workspace-integration-assessment-2026-12-15.md`).
-   OH-PROC-REPORT-01 itself is **delivered** (reporting, trace, integrity
-   closeouts through `c05c200`).
+1. **OH-OPS-BUSINESS-CONTINUITY-01** — Bounded read-only demand→request
+   continuity on the administrative Demand Workspace (per-demand exact
+   procurement linkage with parity classification and membership-gated
+   disclosure). **Assessment complete; implementation pending
+   Planner–Worker agreement**
+   (`docs/architecture/oh-ops-business-continuity-assessment-2026-12-15.md`).
+   OH-OPS-WORKSPACE-INTEGRATION-01 is **delivered** (operational home
+   tiles + closeout); OH-PROC-REPORT-01 is **delivered** (reporting,
+   trace, integrity closeouts through `c05c200`).
 2. **OH-PROC-MUTATION-AUTHORITY-01** — Record-level organization
    predicate and per-action actor mapping for Procurement mutations.
    **Decision-gated** (narrows OH-AUTO4-PROC-001; tenant source resolved

@@ -183,12 +183,14 @@ cross-domain reconciliation and ranked queue are recorded in
 (OH-OPS-DOMAIN-RECONCILIATION-01). Since that reconciliation,
 Procurement reporting/trace and the Hospitality operational-continuity
 cycle (exact lookup continuity, first room assignment, housekeeping
-handoff) have been delivered at source level through `8168df1`;
-Procurement administrative-scope and mutation decisions remain pending
-Owner approval. The workspace-integration assessment and recommended
-next increment are recorded in
-`docs/architecture/oh-ops-workspace-integration-assessment-2026-12-15.md`
-(OH-OPS-WORKSPACE-INTEGRATION-01; implementation pending agreement).
+handoff) have been delivered at source level, and the shared-workspace
+integration cycle has delivered operational home tiles with confined
+navigation (through `c1bff3f`). Procurement administrative-scope and
+mutation decisions remain pending Owner approval. The business-continuity
+assessment and recommended next increment (Manufacturing
+demand→Procurement request read continuity) are recorded in
+`docs/architecture/oh-ops-business-continuity-assessment-2026-12-15.md`
+(OH-OPS-BUSINESS-CONTINUITY-01; implementation pending agreement).
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
