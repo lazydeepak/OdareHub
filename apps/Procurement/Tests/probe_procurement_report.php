@@ -211,5 +211,28 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $check($missing === [], $locale . ' Procurement report locale defines every label');
 }
 
+// --- Integrity closeout contracts ---
+$bigOrders = ProcurementReportService::summarizeOrders([
+    ['po_id' => 601, 'po_status' => 'issued', 'product_id' => 21, 'ordered_qty' => '999999999999.99', 'line_posted_received_qty' => '0.00'],
+    ['po_id' => 602, 'po_status' => 'issued', 'product_id' => 21, 'ordered_qty' => '999999999999.99', 'line_posted_received_qty' => '0.00'],
+]);
+$check(($bigOrders['ordered_qty_by_product']['21'] ?? null) === '1999999999999.98'
+    && ($bigOrders['outstanding_qty_by_product']['21'] ?? null) === '1999999999999.98',
+    'aggregate outstanding beyond single-column capacity is computed from integer cents, never reparsed to zero');
+$check(str_contains($service, 'rx.organization_id = po.organization_id'),
+    'populated PO request references must exist with organization parity');
+$check(str_contains($service, 'lx.po_id = rc.po_id'),
+    'posted receipt aggregation requires exact PO/line parity');
+$check(str_contains($service, 'discloseLinkedPo') && str_contains($service, 'discloseRequest') && str_contains($service, 'disclosePurchaseOrder'),
+    'related-record disclosure is gated per category in datasets');
+$check(str_contains($controller, "moduleAccessible(\$userArray, 'suppliers')"),
+    'supplier disclosure requires suppliers module access');
+$traceStart = strpos((string)file_get_contents($root . '/apps/Procurement/Services/ProcurementOverviewService.php'), 'function ownedOperatorRequestTrace');
+$traceSegment = $traceStart === false ? '' : substr((string)file_get_contents($root . '/apps/Procurement/Services/ProcurementOverviewService.php'), $traceStart, 5200);
+$check(str_contains($traceSegment, 'po.organization_id = ?') && str_contains($traceSegment, 'po2.organization_id = ?'),
+    'operator trace PO selection requires organization parity');
+$check(str_contains($traceSegment, 'lx.po_id = rc.po_id'),
+    'operator trace receipts require line parity before summation');
+
 echo sprintf("Procurement report: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

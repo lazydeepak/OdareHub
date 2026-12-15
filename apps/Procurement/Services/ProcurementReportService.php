@@ -239,7 +239,7 @@ final class ProcurementReportService
      * @param array<string,mixed> $filters Normalized filters.
      * @return array{rows:array<int,array<string,mixed>>,truncated:bool}
      */
-    public static function requestsDataset(int $organizationId, array $filters, int $limit): array
+    public static function requestsDataset(int $organizationId, array $filters, int $limit, bool $discloseLinkedPo = true): array
     {
         $conditions = [
             'r.organization_id = ?',
@@ -260,7 +260,9 @@ final class ProcurementReportService
             'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
                     r.requested_qty, r.request_status, r.needed_date, r.created_at,
                     r.source_app, r.source_ref_type, r.source_ref_id,
-                    po.id AS linked_po_id, po.po_ref AS linked_po_ref, po.po_status AS linked_po_status
+                    ' . ($discloseLinkedPo
+                        ? 'po.id AS linked_po_id, po.po_ref AS linked_po_ref, po.po_status AS linked_po_status'
+                        : 'NULL AS linked_po_id, NULL AS linked_po_ref, NULL AS linked_po_status') . '
              FROM procurement_requests r
              LEFT JOIN products p ON p.id = r.product_id
              LEFT JOIN (
@@ -289,12 +291,18 @@ final class ProcurementReportService
      * @param array<string,mixed> $filters Normalized filters.
      * @return array{rows:array<int,array<string,mixed>>,truncated:bool}
      */
-    public static function ordersDataset(int $organizationId, array $filters, int $limit): array
+    public static function ordersDataset(int $organizationId, array $filters, int $limit, bool $discloseRequest = true, bool $discloseSupplier = true): array
     {
         $conditions = [
             'po.organization_id = ?',
             'po.order_date >= ?',
             'po.order_date <= ?',
+            // A populated request reference must identify an existing
+            // request in the same organization; dangling or cross-
+            // organization references are contradictory evidence and
+            // never enter the valid dataset. Genuinely absent references
+            // remain legitimate standalone purchase orders.
+            '(po.request_id IS NULL OR EXISTS (SELECT 1 FROM procurement_requests rx WHERE rx.id = po.request_id AND rx.organization_id = po.organization_id))',
         ];
         $params = [$organizationId, $filters['from_date'], $filters['to_date']];
         if (($filters['po_status'] ?? '') !== '') {
@@ -308,8 +316,8 @@ final class ProcurementReportService
 
         $rows = DB::fetchAll(
             'SELECT po.id AS po_id, po.po_ref, po.po_status, po.order_date, po.expected_date,
-                    po.request_id, r.request_ref,
-                    COALESCE(s.supplier_name, \'\') AS supplier_name,
+                    po.request_id, ' . ($discloseRequest ? 'r.request_ref' : 'NULL AS request_ref') . ',
+                    ' . ($discloseSupplier ? "COALESCE(s.supplier_name, '') AS supplier_name" : "'' AS supplier_name") . ',
                     l.id AS line_id, l.product_id, p.parts_number, p.parts_name,
                     l.ordered_qty, l.line_status,
                     COALESCE(posted.posted_qty, 0) AS line_posted_received_qty
@@ -320,11 +328,13 @@ final class ProcurementReportService
              LEFT JOIN procurement_requests r
                     ON r.id = po.request_id AND r.organization_id = po.organization_id
              LEFT JOIN (
-                 SELECT po_line_id, SUM(received_qty) AS posted_qty
-                 FROM procurement_receipts
-                 WHERE po_line_id IS NOT NULL
-                   AND LOWER(COALESCE(receipt_status, \'\')) = \'posted\'
-                 GROUP BY po_line_id
+                 SELECT rc.po_line_id, SUM(rc.received_qty) AS posted_qty
+                 FROM procurement_receipts rc
+                 INNER JOIN procurement_purchase_order_lines lx
+                        ON lx.id = rc.po_line_id AND lx.po_id = rc.po_id
+                 WHERE rc.po_line_id IS NOT NULL
+                   AND LOWER(COALESCE(rc.receipt_status, \'\')) = \'posted\'
+                 GROUP BY rc.po_line_id
              ) posted ON posted.po_line_id = l.id
              WHERE ' . implode(' AND ', $conditions) . '
              ORDER BY po.order_date DESC, po.id DESC, l.id ASC
@@ -350,12 +360,13 @@ final class ProcurementReportService
      * @param array<string,mixed> $filters Normalized filters.
      * @return array{rows:array<int,array<string,mixed>>,truncated:bool,contradictory_rows:int}
      */
-    public static function receiptsDataset(int $organizationId, array $filters, int $limit): array
+    public static function receiptsDataset(int $organizationId, array $filters, int $limit, bool $disclosePurchaseOrder = true): array
     {
         $conditions = [
             'po.organization_id = ?',
             'rc.receipt_date >= ?',
             'rc.receipt_date <= ?',
+            '(po.request_id IS NULL OR EXISTS (SELECT 1 FROM procurement_requests rx WHERE rx.id = po.request_id AND rx.organization_id = po.organization_id))',
         ];
         $params = [$organizationId, $filters['from_date'], $filters['to_date']];
         if (($filters['receipt_status'] ?? '') !== '') {
@@ -369,8 +380,8 @@ final class ProcurementReportService
         $lineParity = '(rc.po_line_id IS NULL OR EXISTS (SELECT 1 FROM procurement_purchase_order_lines lx WHERE lx.id = rc.po_line_id AND lx.po_id = rc.po_id))';
 
         $rows = DB::fetchAll(
-            'SELECT rc.id, rc.receipt_ref, rc.po_id, po.po_ref, po.po_status,
-                    rc.po_line_id, l.product_id, p.parts_number, p.parts_name,
+            'SELECT rc.id, rc.receipt_ref, rc.po_id, ' . ($disclosePurchaseOrder ? 'po.po_ref, po.po_status' : 'NULL AS po_ref, NULL AS po_status') . ',
+                    rc.po_line_id, l.product_id, ' . ($disclosePurchaseOrder ? 'p.parts_number, p.parts_name' : 'NULL AS parts_number, NULL AS parts_name') . ',
                     rc.received_qty, rc.receipt_date, rc.receipt_status
              FROM procurement_receipts rc
              INNER JOIN procurement_purchase_orders po ON po.id = rc.po_id
@@ -493,11 +504,15 @@ final class ProcurementReportService
         }
         $ordered = self::quantitiesByProduct($rows, 'ordered_qty');
         $posted = self::quantitiesByProduct($rows, 'line_posted_received_qty');
+        // Outstanding is computed from validated integer cents, never by
+        // reparsing formatted aggregates: a valid aggregate may exceed
+        // the single-column DECIMAL(14,2) range, and a null operand
+        // means incomplete evidence — never a silent zero.
         $outstandingByProduct = [];
-        foreach ($ordered['by_product'] as $productKey => $orderedQty) {
-            $postedQty = $posted['by_product'][$productKey] ?? null;
-            $outstandingByProduct[$productKey] = ($orderedQty !== null && $postedQty !== null)
-                ? self::centsToText((self::decimalCents($orderedQty) ?? 0) - (self::decimalCents($postedQty) ?? 0))
+        foreach ($ordered['by_product_cents'] as $productKey => $orderedCents) {
+            $postedCents = $posted['by_product_cents'][$productKey] ?? null;
+            $outstandingByProduct[$productKey] = ($orderedCents !== null && $postedCents !== null)
+                ? self::centsToText($orderedCents - $postedCents)
                 : null;
         }
 
@@ -563,7 +578,7 @@ final class ProcurementReportService
      * counted; a product with no parseable value yields a null total.
      *
      * @param array<int,array<string,mixed>> $rows
-     * @return array{by_product:array<string,?string>,incomplete_rows:int,overflow:bool}
+     * @return array{by_product:array<string,?string>,by_product_cents:array<string,?int>,incomplete_rows:int,overflow:bool}
      */
     public static function quantitiesByProduct(array $rows, string $valueKey): array
     {
@@ -590,12 +605,16 @@ final class ProcurementReportService
             $sums[$key] += $cents;
         }
         $byProduct = [];
+        $byProductCents = [];
         foreach ($sums as $key => $cents) {
-            $byProduct[$key] = (!$overflow && ($parseable[$key] ?? 0) > 0) ? self::centsToText($cents) : null;
+            $representable = !$overflow && ($parseable[$key] ?? 0) > 0;
+            $byProduct[$key] = $representable ? self::centsToText($cents) : null;
+            $byProductCents[$key] = $representable ? $cents : null;
         }
         ksort($byProduct);
+        ksort($byProductCents);
 
-        return ['by_product' => $byProduct, 'incomplete_rows' => $incompleteRows, 'overflow' => $overflow];
+        return ['by_product' => $byProduct, 'by_product_cents' => $byProductCents, 'incomplete_rows' => $incompleteRows, 'overflow' => $overflow];
     }
 
     /**

@@ -1,5 +1,36 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Report relationship/posted-aggregation integrity and operator trace parity (OH-PROC-REPORT-01 closeout)
+
+**Status:** Accepted and implemented.
+
+Purchase-order dataset admission now distinguishes a genuinely absent
+request reference (legitimate standalone PO) from a populated one: a
+populated `request_id` must identify an existing request in the same
+organization, otherwise the PO never enters valid organization
+evidence — the same contract applies to receipt derivation.
+The posted-receipt subquery now joins through the exact line/PO
+parity (`lx.po_id = rc.po_id`), so a contradictory cross-order receipt
+can neither count as posted nor shrink another line's outstanding;
+unattributed receipts are never distributed across lines. Product
+outstanding quantities are computed from validated integer cents,
+never by reparsing formatted aggregates through the single-column
+parser (valid aggregates beyond DECIMAL(14,2) remain exact; null
+operands stay null, never zero). Related-record disclosure is gated
+per category module access: linked PO evidence on requests requires
+purchase_orders access, request references on orders require requests
+access, supplier names require suppliers access, and PO/product
+evidence on receipts requires purchase_orders access — validation
+internally is unchanged. The creator-owned operator trace now
+requires organization parity on its latest-PO selection and line
+parity on its receipt join/window sums, with creator ownership,
+organization admission, reference validation, and preview limits
+unchanged.
+
+**Evidence:** `probe_procurement_report.php` (**55/55** — incl.
+beyond-column-capacity aggregate outstanding); operator trace **28/28**,
+queue **20/20**, read-safety **74/74**; architecture gates PASS.
+
 ### 2026-12-15 — Organization-admitted operational reporting (OH-PROC-REPORT-01) and administrative scope findings
 
 **Status:** Accepted and implemented (reporting); administrative list

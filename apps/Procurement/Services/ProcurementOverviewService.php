@@ -445,15 +445,21 @@ final class ProcurementOverviewService
                  ) r
                   LEFT JOIN procurement_purchase_orders po
                       ON po.request_id = r.id
+                     AND po.organization_id = ?
                      AND po.id = (
                          SELECT MAX(po2.id)
                          FROM procurement_purchase_orders po2
                          WHERE po2.request_id = r.id
+                           AND po2.organization_id = ?
                      )
                  LEFT JOIN procurement_receipts rc ON rc.po_id = po.id
+                     AND (rc.po_line_id IS NULL OR EXISTS (
+                         SELECT 1 FROM procurement_purchase_order_lines lx
+                         WHERE lx.id = rc.po_line_id AND lx.po_id = rc.po_id
+                     ))
                  ORDER BY rc.id ASC
                  LIMIT ' . ($receiptLimit + 1),
-                [$actorEmail, $requestRef, $organizationId]
+                [$actorEmail, $requestRef, $organizationId, $organizationId, $organizationId]
             );
         } catch (\Throwable) {
             return ['available' => false, 'trace' => null, 'invalid_reference' => false];

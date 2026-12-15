@@ -136,19 +136,19 @@ final class ProcurementDashboardController
                     $data['filters'] = $filters;
                     $organizationId = $context->organizationId();
                     if ($admission['category_access']['requests']) {
-                        $dataset = ProcurementReportService::requestsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS);
+                        $dataset = ProcurementReportService::requestsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS, $admission['category_access']['purchase_orders']);
                         $data['requests_summary'] = ProcurementReportService::summarizeRequests($dataset['rows']);
                         $data['requests_preview'] = array_slice($dataset['rows'], 0, ProcurementReportService::PREVIEW_LIMIT);
                         $data['requests_truncated'] = $dataset['truncated'];
                     }
                     if ($admission['category_access']['purchase_orders']) {
-                        $dataset = ProcurementReportService::ordersDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS);
+                        $dataset = ProcurementReportService::ordersDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS, $admission['category_access']['requests'], $admission['suppliers_access']);
                         $data['orders_summary'] = ProcurementReportService::summarizeOrders($dataset['rows']);
                         $data['orders_preview'] = array_slice($dataset['rows'], 0, ProcurementReportService::PREVIEW_LIMIT);
                         $data['orders_truncated'] = $dataset['truncated'];
                     }
                     if ($admission['category_access']['receipts']) {
-                        $dataset = ProcurementReportService::receiptsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS);
+                        $dataset = ProcurementReportService::receiptsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS, $admission['category_access']['purchase_orders']);
                         $data['receipts_summary'] = ProcurementReportService::summarizeReceipts($dataset['rows'], $dataset['contradictory_rows']);
                         $data['receipts_preview'] = array_slice($dataset['rows'], 0, ProcurementReportService::PREVIEW_LIMIT);
                         $data['receipts_truncated'] = $dataset['truncated'];
@@ -219,9 +219,9 @@ final class ProcurementDashboardController
         $organizationId = $context->organizationId();
         try {
             $dataset = match ($category) {
-                'requests' => ProcurementReportService::requestsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS),
-                'purchase_orders' => ProcurementReportService::ordersDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS),
-                default => ProcurementReportService::receiptsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS),
+                'requests' => ProcurementReportService::requestsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS, $admission['category_access']['purchase_orders']),
+                'purchase_orders' => ProcurementReportService::ordersDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS, $admission['category_access']['requests'], $admission['suppliers_access']),
+                default => ProcurementReportService::receiptsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS, $admission['category_access']['purchase_orders']),
             };
         } catch (\Throwable) {
             http_response_code(503);
@@ -273,6 +273,7 @@ final class ProcurementDashboardController
                 'eligible' => [],
                 'labels' => [],
                 'category_access' => $noAccess,
+                'suppliers_access' => false,
             ];
         }
 
@@ -281,6 +282,7 @@ final class ProcurementDashboardController
             'purchase_orders' => ProcurementReportService::moduleAccessible($userArray, 'purchase_orders'),
             'receipts' => ProcurementReportService::moduleAccessible($userArray, 'receipts'),
         ];
+        $suppliersAccess = ProcurementReportService::moduleAccessible($userArray, 'suppliers');
 
         $rawOrganization = $_GET['organization_id'] ?? null;
         if ($rawOrganization === null || $rawOrganization === '') {
@@ -296,6 +298,7 @@ final class ProcurementDashboardController
                     'eligible' => $eligibleIds,
                     'labels' => self::organizationLabels($eligibleIds),
                     'category_access' => $categoryAccess,
+                    'suppliers_access' => $suppliersAccess,
                 ];
             }
             $selectedOrganizationId = $decision['organization_id'];
@@ -311,6 +314,7 @@ final class ProcurementDashboardController
                     'eligible' => [],
                     'labels' => [],
                     'category_access' => $categoryAccess,
+                    'suppliers_access' => $suppliersAccess,
                 ];
             }
             $selectionContext = $selectionScope['context'] ?? null;
@@ -325,6 +329,7 @@ final class ProcurementDashboardController
                     'eligible' => [],
                     'labels' => [],
                     'category_access' => $categoryAccess,
+                    'suppliers_access' => $suppliersAccess,
                 ];
             }
         }
@@ -343,6 +348,7 @@ final class ProcurementDashboardController
             'eligible' => $eligible,
             'labels' => self::organizationLabels($eligible),
             'category_access' => $categoryAccess,
+                    'suppliers_access' => $suppliersAccess,
         ];
     }
 
