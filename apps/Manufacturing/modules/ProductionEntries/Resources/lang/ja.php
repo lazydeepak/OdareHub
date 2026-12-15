@@ -125,5 +125,12 @@ return [
     'production_entries.plan_filter_denied' => '選択した生産計画は選択した組織では利用できません。記録は表示されません。',
     'production_entries.lifecycle_status_label' => 'ステータス',
     'production_entries.lifecycle_locked_notice' => 'この記録は確定済みまたは取消済みのため編集できません。',
+    'production_entries.lifecycle_title' => 'ライフサイクル操作',
+    'production_entries.lifecycle_current_label' => '現在のステータス',
+    'production_entries.lifecycle_action_open' => '記録を開く',
+    'production_entries.lifecycle_action_posted' => '記録を確定する',
+    'production_entries.lifecycle_action_cancelled' => '記録を取り消す',
+    'production_entries.lifecycle_confirm' => 'ステータスを {from} から {to} に変更しますか？',
+    'production_entries.lifecycle_separation_note' => '確定操作は生産ステータスの記録のみです。QC承認、資材リリース、発送準備を意味しません。',
     'production_entries.quality_evidence_record_link' => '検査を記録',
 ];

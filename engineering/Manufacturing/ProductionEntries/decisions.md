@@ -2,6 +2,34 @@
 
 ## Decision Log
 
+### 2026-12-16 — Explicit administrative lifecycle actions (OH-MFG-LIFECYCLE-USABILITY-01, DEV)
+
+**Status:** Accepted and implemented.
+
+The edit surface gains a lifecycle panel (current state, guard-permitted
+transitions only as Open entry / Post entry / Cancel entry with
+confirmation, Activity Timeline presented before the controls) backed
+by a lifecycle-only mode of the existing update transaction. The
+action accepts only id + expected/target states (canonical ID,
+recognized states, route CSRF + app access); inside the shared
+transaction it compares expected vs locked state (stale rejection),
+resolves permitted transitions from the locked state via the registered
+guard, rechecks the terminal-state edit policy, and derives every
+unrelated field verbatim from the locked row — no unlocked snapshot is
+ever replayed, so concurrent field edits cannot be clobbered by a
+status-only act. Ordinary edit delegates to the same executor in
+full-field mode; exactly one transaction/EntityStore implementation
+serves both. Authority is unchanged (administrative app access +
+linked-organization membership, existing transitions, no new keys, no
+confined surface); QC evidence remains independent and posting implies
+neither QC approval nor dispatch readiness.
+
+**Evidence:** `probe_entry_lifecycle_action.php` (**32/32**); entry
+lifecycle **22/22**, update integrity **33/33**, delete integrity
+**24/24**, disposition **64/64**, IPM-042 **57/57**, shift report
+**79/79**, organization selection **39/39**; architecture gates PASS.
+Concurrent database behavior remains deferred qualification.
+
 ### 2026-12-16 — Monitoring organization-selection contract (OH-MFG-ORG-SELECTION-01, DEV)
 
 **Status:** Accepted and implemented.

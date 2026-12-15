@@ -9,6 +9,18 @@ subsystem.
 
 ## In Progress
 
+- [x] OH-MFG-LIFECYCLE-USABILITY-01 (DEV, 2026-12-16): explicit
+  administrative lifecycle actions (Open/Post/Cancel) via a
+  lifecycle-only mode inside the existing update transaction —
+  strict id/expected/target input, locked-state transition validation
+  with stale rejection, unrelated fields preserved verbatim from the
+  locked row (no snapshot replay), shared executor so ordinary edit
+  compatibility is preserved. Lifecycle panel + evidence-first
+  timeline on the edit surface; QC presentation stays independent.
+  Database-free probe **32/32**; lifecycle **22/22**, update integrity
+  **33/33**, IPM-042 **57/57**, disposition **64/64**; gates pass.
+  Baseline `f9519cd` (published atop `0f8c1bf`, another slot's commit
+  that landed in the shared tree during implementation).
 - [x] OH-MFG-ORG-SELECTION-01 (DEV, 2026-12-16): ProductionEntries
   organization-selection usability — shared `resolveMonitoringAdmission`
   (strict parse, single-eligible auto-select with independent membership

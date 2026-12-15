@@ -58,6 +58,15 @@ $router->post('/production-entries/edit', function() {
     exit;
 });
 
+$router->post('/production-entries/lifecycle', function() {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    ProductionEntriesController::lifecycleAction($_POST);
+    header('Location: /production-entries');
+    exit;
+});
+
 $router->post('/production-entries/disposition', function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();

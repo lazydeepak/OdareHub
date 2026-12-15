@@ -134,6 +134,26 @@ $dispositionLabel = static function (string $value): string {
     </form>
   <?php endif; ?>
 </div>
+<?php if (!empty($activityTimeline)): ?><div class="card"><h3 class="u-style-d462248a40">Activity Timeline</h3><div class="table-wrap"><table><thead><tr><th>When</th><th>Action</th><th>Type</th><th> <?= e($tt('production_entries.state_column')) ?> </th><th>Reason / Note</th><th>Changes</th><th>Actor</th></tr></thead><tbody><?php foreach ($activityTimeline as $event): ?><tr><td><?= e((string)($event['created_at'] ?? '')) ?></td><td><?= e((string)($event['action_name'] ?? '')) ?></td><td><?= e((string)($event['event_type'] ?? '')) ?></td><td><?= e((string)($event['old_state'] ?? '-')) ?> -> <?= e((string)($event['new_state'] ?? '-')) ?></td><td><?= e(trim((string)($event['reason_text'] ?? '')) !== '' ? (string)$event['reason_text'] : (string)($event['note_text'] ?? '')) ?></td><td><?php $diff = is_array($event['diff'] ?? null) ? $event['diff'] : []; ?><?php if (!empty($diff)): ?><?php $items = []; foreach ($diff as $d) { $items[] = (string)($d['field'] ?? '') . ': ' . (string)($d['old'] ?? '-') . ' -> ' . (string)($d['new'] ?? '-'); } ?><?= e(implode(' | ', $items)) ?><?php else: ?>-<?php endif; ?></td><td><?= e((string)($event['actor_label'] ?? 'System')) ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
+<?php if (!empty($can_edit_entry) && !empty($status_options)): ?>
+<div class="card">
+  <h3><?= e(t('production_entries.lifecycle_title')) ?></h3>
+  <div class="muted"><?= e(t('production_entries.lifecycle_current_label')) ?>: <strong><?= e((string)$row['status']) ?></strong></div>
+  <div class="control-row">
+  <?php foreach ((array)$status_options as $targetStatus): ?>
+    <?php $lifecycleActionLabelKey = 'production_entries.lifecycle_action_' . strtolower((string)$targetStatus); ?>
+    <form method="post" action="/production-entries/lifecycle" onsubmit="return confirm('<?= e(str_replace(['{from}', '{to}'], [(string)$row['status'], (string)$targetStatus], t('production_entries.lifecycle_confirm'))) ?>')">
+      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+      <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+      <input type="hidden" name="expected_status" value="<?= e((string)$row['status']) ?>">
+      <input type="hidden" name="target_status" value="<?= e((string)$targetStatus) ?>">
+      <button class="btn ok" type="submit"><?= e(t($lifecycleActionLabelKey)) ?></button>
+    </form>
+  <?php endforeach; ?>
+  </div>
+  <div class="muted"><?= e(t('production_entries.lifecycle_separation_note')) ?></div>
+</div>
+<?php endif; ?>
 <?php if (empty($can_edit_entry)): ?>
 <div class="card"><div class="notice-err"><?= e(t('production_entries.lifecycle_locked_notice')) ?></div></div>
 <?php else: ?>
@@ -158,5 +178,4 @@ $dispositionLabel = static function (string $value): string {
 <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('update_production_entry')) ?></button><a class="btn" href="/production-entries"><?= e(t('cancel')) ?></a></div>
 </form></div>
 <?php endif; ?>
-<?php if (!empty($activityTimeline)): ?><div class="card"><h3 class="u-style-d462248a40">Activity Timeline</h3><div class="table-wrap"><table><thead><tr><th>When</th><th>Action</th><th>Type</th><th> <?= e($tt('production_entries.state_column')) ?> </th><th>Reason / Note</th><th>Changes</th><th>Actor</th></tr></thead><tbody><?php foreach ($activityTimeline as $event): ?><tr><td><?= e((string)($event['created_at'] ?? '')) ?></td><td><?= e((string)($event['action_name'] ?? '')) ?></td><td><?= e((string)($event['event_type'] ?? '')) ?></td><td><?= e((string)($event['old_state'] ?? '-')) ?> -> <?= e((string)($event['new_state'] ?? '-')) ?></td><td><?= e(trim((string)($event['reason_text'] ?? '')) !== '' ? (string)$event['reason_text'] : (string)($event['note_text'] ?? '')) ?></td><td><?php $diff = is_array($event['diff'] ?? null) ? $event['diff'] : []; ?><?php if (!empty($diff)): ?><?php $items = []; foreach ($diff as $d) { $items[] = (string)($d['field'] ?? '') . ': ' . (string)($d['old'] ?? '-') . ' -> ' . (string)($d['new'] ?? '-'); } ?><?= e(implode(' | ', $items)) ?><?php else: ?>-<?php endif; ?></td><td><?= e((string)($event['actor_label'] ?? 'System')) ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

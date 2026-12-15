@@ -486,18 +486,67 @@ final class ProductionEntriesController
 
     public static function update(array $input): void
     {
-        AuditLogService::ensureSchema();
-        $id = (int)($input['id'] ?? 0);
-        try {
-            $data = self::sanitize($input);
-        } catch (\Throwable $e) {
-            self::flash('err', 'Update failed: ' . $e->getMessage());
-            header('Location: /production-entries');
+        self::executeEntryUpdate($input, false);
+    }
+
+    /**
+     * Explicit administrative lifecycle action (OH-MFG-LIFECYCLE-USABILITY-01).
+     * Accepts only the entry identifier and expected/target lifecycle
+     * states; all other values are taken from the locked row inside
+     * the existing update transaction, never replayed from a snapshot.
+     */
+    public static function lifecycleAction(array $input): void
+    {
+        $rawId = $input['id'] ?? null;
+        $id = null;
+        if (is_int($rawId) && $rawId > 0) {
+            $id = $rawId;
+        } elseif (is_string($rawId) && preg_match('/^[1-9][0-9]*$/D', trim($rawId)) === 1) {
+            $parsed = filter_var(trim($rawId), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $id = $parsed === false ? null : (int)$parsed;
+        }
+        $expectedStatus = is_string($input['expected_status'] ?? null) ? trim($input['expected_status']) : '';
+        $targetStatus = is_string($input['target_status'] ?? null) ? trim($input['target_status']) : '';
+        $recognizedStates = ['Draft', 'Open', 'Posted', 'Cancelled'];
+        if ($id === null
+            || !in_array($expectedStatus, $recognizedStates, true)
+            || !in_array($targetStatus, $recognizedStates, true)) {
+            self::flash('err', 'Invalid lifecycle action.');
+            header('Location: ' . ($id !== null ? '/production-entries/edit?id=' . $id : '/production-entries'));
             exit;
         }
 
-        if ($id <= 0 || $data['production_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['produced_qty'] < 0 || $data['rejected_qty'] < 0) {
-            self::flash('err', 'Invalid payload.');
+        self::executeEntryUpdate(
+            [
+                'id' => $id,
+                'lifecycle_expected_status' => $expectedStatus,
+                'lifecycle_target_status' => $targetStatus,
+            ],
+            true
+        );
+    }
+
+    private static function executeEntryUpdate(array $input, bool $lifecycleOnly): void
+    {
+        AuditLogService::ensureSchema();
+        $id = (int)($input['id'] ?? 0);
+        $data = null;
+        if (!$lifecycleOnly) {
+            try {
+                $data = self::sanitize($input);
+            } catch (\Throwable $e) {
+                self::flash('err', 'Update failed: ' . $e->getMessage());
+                header('Location: /production-entries');
+                exit;
+            }
+
+            if ($id <= 0 || $data['production_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['produced_qty'] < 0 || $data['rejected_qty'] < 0) {
+                self::flash('err', 'Invalid payload.');
+                header('Location: /production-entries');
+                exit;
+            }
+        } elseif ($id <= 0) {
+            self::flash('err', 'Invalid lifecycle action.');
             header('Location: /production-entries');
             exit;
         }
@@ -544,42 +593,83 @@ final class ProductionEntriesController
             self::authorizeLinkedEntry($existing);
             $oldProductId = (int)($existing['product_id'] ?? 0);
 
-            $submittedReference = [];
-            foreach ([
-                'production_plan_id',
-                'organization_id',
-                'submission_identity',
-                'submission_fingerprint',
-                'planned_machine_id',
-                'planned_qty_snapshot',
-                'execution_reference_state',
-                'ipm_mold_id',
-                'ipm_mold_revision_id',
-                'ipm_mold_revision_no',
-                'ipm_contract_version',
-                'ipm_engineering_snapshot',
-                'ipm_assumptions_snapshot',
-                'ipm_calculation_snapshot',
-            ] as $referenceField) {
-                if (array_key_exists($referenceField, $input)) {
-                    $submittedReference[$referenceField] = $input[$referenceField];
+            if ($lifecycleOnly) {
+                // Status-only transition: the expected state must match
+                // the locked state, the target must be a guard-permitted
+                // transition from it, and every unrelated field is taken
+                // verbatim from the locked row (no snapshot replay).
+                $expectedStatus = trim((string)($input['lifecycle_expected_status'] ?? ''));
+                $targetStatus = trim((string)($input['lifecycle_target_status'] ?? ''));
+                $lockedStatus = trim((string)($existing['status'] ?? ''));
+                if ($lockedStatus !== $expectedStatus) {
+                    throw new \RuntimeException('Production entry state changed; reload before continuing.');
                 }
-            }
-            ProductionEntryPlanReferenceService::assertReferenceImmutable($submittedReference, $existing);
-            if ((int)($existing['production_plan_id'] ?? 0) > 0) {
-                if ((int)$data['product_id'] !== (int)($existing['product_id'] ?? 0)) {
-                    throw new \RuntimeException('The Product on an IPM-linked production entry is immutable.');
+                $allowedTransitions = (new \App\Core\EntityWorkflowGuard())->getAllowedTransitions('ProductionEntry', $lockedStatus);
+                if (!in_array($targetStatus, $allowedTransitions, true)) {
+                    throw new \RuntimeException('Lifecycle transition is not permitted from the current state.');
                 }
-                $quantities = ProductionEntryPlanReferenceService::validateQuantities(
-                    $input['produced_qty'] ?? null,
-                    $input['rejected_qty'] ?? '0'
-                );
-                $data = array_merge($data, $quantities);
+                if (!\Plugins\ProductionEntries\ProductionEntryPolicies::canEdit($existing, EntityContext::fromUser(Auth::user()))) {
+                    throw new \RuntimeException('Production entry lifecycle is locked.');
+                }
+                $nullableFloat = static fn(mixed $value): ?float => $value === null || $value === '' ? null : (float)$value;
+                $data = [
+                    'production_date' => (string)($existing['production_date'] ?? ''),
+                    'shift' => (string)($existing['shift'] ?? 'Day'),
+                    'machine_id' => (int)($existing['machine_id'] ?? 0),
+                    'product_id' => (int)($existing['product_id'] ?? 0),
+                    'produced_qty' => (float)($existing['produced_qty'] ?? 0),
+                    'rejected_qty' => (float)($existing['rejected_qty'] ?? 0),
+                    'good_qty' => (float)($existing['good_qty'] ?? 0),
+                    'status' => $targetStatus,
+                    'notes' => (string)($existing['notes'] ?? ''),
+                    'start_at' => $existing['start_at'] ?? null,
+                    'finish_at' => $existing['finish_at'] ?? null,
+                    'duration_minutes' => $nullableFloat($existing['duration_minutes'] ?? null),
+                    'setup_minutes' => $nullableFloat($existing['setup_minutes'] ?? null),
+                    'changeover_minutes' => $nullableFloat($existing['changeover_minutes'] ?? null),
+                    'downtime_minutes' => $nullableFloat($existing['downtime_minutes'] ?? null),
+                    'recorded_cycles' => $nullableFloat($existing['recorded_cycles'] ?? null),
+                    'rejection_reason' => (string)($existing['rejection_reason'] ?? ''),
+                    'exception_notes' => (string)($existing['exception_notes'] ?? ''),
+                ];
             } else {
-                $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
-            }
-            if ((int)($existing['production_plan_id'] ?? 0) > 0) {
-                ProductionEntryPlanReferenceService::validateExecutionDetails($input);
+                $submittedReference = [];
+                foreach ([
+                    'production_plan_id',
+                    'organization_id',
+                    'submission_identity',
+                    'submission_fingerprint',
+                    'planned_machine_id',
+                    'planned_qty_snapshot',
+                    'execution_reference_state',
+                    'ipm_mold_id',
+                    'ipm_mold_revision_id',
+                    'ipm_mold_revision_no',
+                    'ipm_contract_version',
+                    'ipm_engineering_snapshot',
+                    'ipm_assumptions_snapshot',
+                    'ipm_calculation_snapshot',
+                ] as $referenceField) {
+                    if (array_key_exists($referenceField, $input)) {
+                        $submittedReference[$referenceField] = $input[$referenceField];
+                    }
+                }
+                ProductionEntryPlanReferenceService::assertReferenceImmutable($submittedReference, $existing);
+                if ((int)($existing['production_plan_id'] ?? 0) > 0) {
+                    if ((int)$data['product_id'] !== (int)($existing['product_id'] ?? 0)) {
+                        throw new \RuntimeException('The Product on an IPM-linked production entry is immutable.');
+                    }
+                    $quantities = ProductionEntryPlanReferenceService::validateQuantities(
+                        $input['produced_qty'] ?? null,
+                        $input['rejected_qty'] ?? '0'
+                    );
+                    $data = array_merge($data, $quantities);
+                } else {
+                    $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
+                }
+                if ((int)($existing['production_plan_id'] ?? 0) > 0) {
+                    ProductionEntryPlanReferenceService::validateExecutionDetails($input);
+                }
             }
             $goodQty = $data['good_qty'];
             $context = EntityContext::fromUser(Auth::user());
@@ -647,7 +737,7 @@ final class ProductionEntriesController
                     'module' => 'production',
                     'old_state' => (string)($existing['status'] ?? ''),
                     'new_state' => (string)($after['status'] ?? ''),
-                    'note' => 'Production entry updated.',
+                    'note' => $lifecycleOnly ? 'Production entry lifecycle updated.' : 'Production entry updated.',
                     'diff' => AuditLogService::diffImportantFields($existing, $after, self::auditDiffFields()),
                 ]
             );
@@ -668,7 +758,7 @@ final class ProductionEntriesController
                     // not claimed when it cannot be established.
                 }
             }
-            self::flash('err', 'Update failed: ' . $e->getMessage());
+            self::flash('err', ($lifecycleOnly ? 'Lifecycle action failed: ' : 'Update failed: ') . $e->getMessage());
             header('Location: /production-entries/edit?id=' . $id);
             exit;
         }
@@ -690,7 +780,9 @@ final class ProductionEntriesController
             $postCommitWarnings[] = 'handoff';
         }
 
-        $successMessage = $hasLedgerTable ? 'Production entry updated and ledger resynced.' : 'Production entry updated.';
+        $successMessage = $hasLedgerTable
+            ? ($lifecycleOnly ? 'Production entry status updated and ledger resynced.' : 'Production entry updated and ledger resynced.')
+            : ($lifecycleOnly ? 'Production entry status updated.' : 'Production entry updated.');
         if ($postCommitWarnings !== []) {
             $successMessage .= ' Post-commit sync pending: ' . implode(', ', $postCommitWarnings) . '.';
         }

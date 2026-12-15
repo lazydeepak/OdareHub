@@ -163,5 +163,12 @@ return [
     'production_entries.plan_filter_denied' => 'The selected production plan is not available in the selected organization. No records are shown.',
     'production_entries.lifecycle_status_label' => 'Status',
     'production_entries.lifecycle_locked_notice' => 'This entry is posted or cancelled and cannot be edited.',
+    'production_entries.lifecycle_title' => 'Lifecycle actions',
+    'production_entries.lifecycle_current_label' => 'Current status',
+    'production_entries.lifecycle_action_open' => 'Open entry',
+    'production_entries.lifecycle_action_posted' => 'Post entry',
+    'production_entries.lifecycle_action_cancelled' => 'Cancel entry',
+    'production_entries.lifecycle_confirm' => 'Change status from {from} to {to}?',
+    'production_entries.lifecycle_separation_note' => 'Posting records production status only. It does not establish QC approval, material release, or dispatch readiness.',
     'production_entries.quality_evidence_record_link' => 'Record inspection',
 ];

@@ -125,5 +125,12 @@ return [
     'production_entries.plan_filter_denied' => 'छानिएको उत्पादन योजना चयन गरिएको सङ्गठनमा उपलब्ध छैन। कुनै रेकर्ड देखाइँदैन।',
     'production_entries.lifecycle_status_label' => 'स्थिति',
     'production_entries.lifecycle_locked_notice' => 'यो प्रविष्टि पोस्ट वा रद्द गरिएको छ र सम्पादन गर्न सकिँदैन।',
+    'production_entries.lifecycle_title' => 'लाइफसाइकल कार्यहरू',
+    'production_entries.lifecycle_current_label' => 'हालको स्थिति',
+    'production_entries.lifecycle_action_open' => 'प्रविष्टि खोल्नुहोस्',
+    'production_entries.lifecycle_action_posted' => 'प्रविष्टि पोस्ट गर्नुहोस्',
+    'production_entries.lifecycle_action_cancelled' => 'प्रविष्टि रद्द गर्नुहोस्',
+    'production_entries.lifecycle_confirm' => 'स्थिति {from} बाट {to} मा परिवर्तन गर्ने?',
+    'production_entries.lifecycle_separation_note' => 'पोस्टिङले उत्पादन स्थिति मात्र रेकर्ड गर्छ। यसले QC स्वीकृति, सामग्री रिलिज वा डिस्प्याच तयारी स्थापित गर्दैन।',
     'production_entries.quality_evidence_record_link' => 'निरीक्षण रेकर्ड गर्नुहोस्',
 ];
