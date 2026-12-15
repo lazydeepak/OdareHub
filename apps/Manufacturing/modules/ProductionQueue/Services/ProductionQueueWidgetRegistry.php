@@ -39,8 +39,17 @@ final class ProductionQueueWidgetRegistry
         $scope = self::resolveWidgetScope($context);
         $organizationId = $scope['organization_id'];
         $ready = $scope['state'] === 'ready';
+        $queueSummary = null;
+        if ($ready) {
+            try {
+                $queueSummary = ProductionQueueReportService::summary($organizationId);
+            } catch (\Throwable) {
+                $queueSummary = null;
+            }
+        }
+        $usable = $queueSummary !== null;
         $scopeText = match (true) {
-            $ready => (string)t('production_queue.widget_scope_label') . ': #' . $organizationId,
+            $usable => (string)t('production_queue.widget_scope_label') . ': #' . $organizationId,
             $scope['state'] === 'required' => (string)t('production_queue.widget_organization_required'),
             default => (string)t('production_queue.widget_organization_unavailable'),
         };
@@ -48,19 +57,35 @@ final class ProductionQueueWidgetRegistry
         return ModuleSurfaceWidgetFactory::build($region, $context, [
             'key' => 'production_queue',
             'title' => 'Production Queue',
-            'url' => '/apps/manufacturing/production-queue',
+            'url' => '/apps/manufacturing/production-queue'
+                . ($usable ? '?organization_id=' . $organizationId : ''),
             'form_action' => '/apps/manufacturing/production-queue',
             'report_url' => '/apps/manufacturing/production-queue/report'
-                . ($ready ? '?organization_id=' . $organizationId : ''),
+                . ($usable ? '?organization_id=' . $organizationId : ''),
             'export_url' => '/apps/manufacturing/production-queue/export'
-                . ($ready ? '?organization_id=' . $organizationId : ''),
+                . ($usable ? '?organization_id=' . $organizationId : ''),
             'table' => 'production_entries',
             'priority' => 25,
             'include_summary' => true,
+            'summary_value' => static fn (): int|string => $usable ? (int)$queueSummary['queued'] : '',
+            'summary_meta' => static fn (): string => $usable
+                ? $scopeText . ' · ' . (string)t('production_queue.report_today') . ': ' . (int)$queueSummary['today']
+                    . ' · ' . (string)t('production_queue.report_tomorrow') . ': ' . (int)$queueSummary['tomorrow']
+                : $scopeText,
+            'summary_tone' => static fn (): string => $usable && ((int)$queueSummary['today'] > 0 || (int)$queueSummary['low_cov'] > 0) ? 'warn' : 'neutral',
+            'summary_widget_type' => static fn (): string => $usable && ((int)$queueSummary['today'] > 0 || (int)$queueSummary['low_cov'] > 0) ? 'alert' : 'reference',
+            'chart_empty_message' => $scopeText,
+            'chart_rows' => static fn (): array => $usable ? [
+                ['label' => (string)t('production_queue.report_today'), 'value' => (int)$queueSummary['today'], 'meta' => ''],
+                ['label' => (string)t('production_queue.report_tomorrow'), 'value' => (int)$queueSummary['tomorrow'], 'meta' => ''],
+                ['label' => (string)t('production_queue.report_due_7day'), 'value' => (int)$queueSummary['week'], 'meta' => ''],
+                ['label' => (string)t('production_queue.report_low_coverage'), 'value' => (int)$queueSummary['low_cov'], 'meta' => ''],
+                ['label' => (string)t('production_queue.report_full_coverage'), 'value' => (int)$queueSummary['full_cov'], 'meta' => ''],
+            ] : [],
             'worker_title' => 'Production Queue · Live Lanes',
             'worker_description' => $scopeText,
             'worker_empty_message' => $scopeText,
-            'worker_rows' => static fn (): array => $ready
+            'worker_rows' => static fn (): array => $usable
                 ? self::workerQueueRows($organizationId)
                 : [[
                     'title' => $scopeText,
@@ -201,7 +226,7 @@ final class ProductionQueueWidgetRegistry
                 $subtitle .= ($subtitle !== '' ? ' ' : '') . $partNumber;
             }
 
-            $mapped[] = [
+            $mappedRow = [
                 'title' => $title,
                 'subtitle' => $subtitle,
                 'meta' => 'Plan #' . (int)($row['id'] ?? 0)
@@ -224,6 +249,12 @@ final class ProductionQueueWidgetRegistry
                         : number_format($progressPct, 1) . '%',
                 ],
             ];
+            // Never present incomplete evidence as 0% progress: omit the
+            // indicator entirely so the renderer shows no progress value.
+            if ($incomplete) {
+                unset($mappedRow['progress_pct']);
+            }
+            $mapped[] = $mappedRow;
         }
 
         return $mapped;

@@ -52,7 +52,9 @@ final class DailyOrderWidgetRegistry
         return ModuleSurfaceWidgetFactory::build($region, $context, [
             'key' => 'daily_orders',
             'title' => 'Daily Orders',
-            'url' => '/daily-orders',
+            'url' => $usable
+                ? '/apps/manufacturing/daily-orders/report?organization_id=' . $organizationId
+                : '/apps/manufacturing/daily-orders/report',
             'report_url' => $reportUrl,
             'export_url' => $exportUrl,
             'table' => 'daily_orders',

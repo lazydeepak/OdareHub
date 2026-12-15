@@ -26,6 +26,14 @@ Evidence: `apps/Manufacturing/Tests/probe_widget_organization_scope.php`
 admission **81/81**, execution navigation **46/46**, shift exceptions
 **14/14**; architecture gates PASS. No Core/Auth/ACL, schema, canonical
 queue calculation, fallback, or factory changes.
+**Bounded correction:** the queue widget's factory-default summary/chart
+global counts are now replaced by explicit organization-scoped
+summary/chart definitions from the shared report summary; DailyOrders
+summary clickthrough targets the admitted report; incomplete queue rows
+omit the progress indicator instead of rendering 0%. Enumeration helpers
+remain owner-local per report service (identical established composition;
+shared extraction deferred to the selection-usability candidate). Probe
+now **40/40**.
 
 ## 2026-12-15 — OH-MFG-EXECUTION-NAV-01 Plan-to-execution workflow continuity
 

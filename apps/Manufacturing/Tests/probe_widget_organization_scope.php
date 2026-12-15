@@ -99,6 +99,21 @@ foreach ([
         $name . ' distinguishes malformed duplicate membership evidence from a legitimate empty set');
 }
 
+// --- Factory-consumed configuration (complete widget surface) ---
+$check(str_contains($queueRegistry, 'ProductionQueueReportService::summary'),
+    'queue summary/chart reuse the admitted report summary definition');
+$check(str_contains($queueRegistry, "'summary_value' =>") && str_contains($queueRegistry, "'summary_meta' =>")
+    && str_contains($queueRegistry, "'chart_rows' =>"),
+    'queue widget supplies explicit summary/chart definitions (factory global-count defaults cannot leak)');
+$check(str_contains($queueRegistry, "'chart_empty_message' =>"),
+    'queue chart distinguishes unavailable scope from an empty queue');
+$check(substr_count($queueRegistry, "?organization_id=") >= 3,
+    'queue summary clickthrough, report and export all preserve the admitted organization');
+$check(str_contains($queueRegistry, "unset(\$mappedRow['progress_pct'])"),
+    'incomplete exact evidence omits the progress indicator instead of rendering 0%');
+$check(str_contains($dailyRegistry, "'/apps/manufacturing/daily-orders/report?organization_id='"),
+    'DailyOrders summary clickthrough targets the admitted report with organization context');
+
 // --- Locale resources ---
 $dailyKeys = [
     'daily_orders.widget_scope_label',
