@@ -177,6 +177,23 @@ $check(str_contains($machinesView, '/qc') && str_contains($machinesView, "mchExc
 $check(!str_contains($machinesView, '/apps/manufacturing/production-plans'),
     'operator exception board never escapes to administrative plan destinations');
 
+// --- Controller-to-view form contract (bounded correction) ---
+$addView = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/Views/add.php');
+$check(str_contains($entriesController, "'linked_context_failed' => \$linkedContextFailed"),
+    'controller passes the linked-context failure flag to the view');
+$failedPos = strpos($addView, 'if ($linkedContextFailed)');
+$firstFormPos = strpos($addView, '<form');
+$check($failedPos !== false && $firstFormPos !== false && $failedPos < $firstFormPos,
+    'failed linked context renders no usable form in either variant');
+$check(!str_contains($addView, "(int)(\$old['production_plan_id']"),
+    'linked plan hidden field is no longer lossy-cast (malformed values cannot become 0 or a valid identity)');
+$check(!str_contains($addView, "(int)(\$old['organization_id']"),
+    'linked organization hidden field is no longer lossy-cast before strict parsing');
+$check(str_contains($addView, 'e($rawPlanId)'),
+    'hidden linked plan field preserves the raw submitted reference for fail-closed sanitization');
+$check(str_contains($entriesController, "\$_SESSION['production_entries_old']"),
+    'rejected-input state remains bound to the existing actor session lifecycle (no new session framework)');
+
 // --- Locale resources ---
 $entryKeys = [
     'production_entries.plan_reference_invalid',

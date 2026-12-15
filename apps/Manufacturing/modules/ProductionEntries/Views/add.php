@@ -14,9 +14,22 @@ $productionPlan = is_array($production_plan ?? null) ? $production_plan : null;
 $planReference = is_array($plan_reference ?? null) ? $plan_reference : [];
 $planReferenceError = (string)($plan_reference_error ?? '');
 $selectedMachineId = (int)($old['machine_id'] ?? 0);
+$linkedContextFailed = !empty($linked_context_failed);
+$rawPlanId = (string)($old['production_plan_id'] ?? '');
+$planLinked = $rawPlanId !== '';
 ?>
 
-<?php if ($quickUpdate): ?>
+<?php if ($linkedContextFailed): ?>
+<div class="card">
+  <div class="control-actions">
+    <?php if ($redirect !== ''): ?>
+      <a class="btn" href="<?= e($redirect) ?>"><?= e($tt('common.cancel_action')) ?></a>
+    <?php else: ?>
+      <a class="btn" href="/production-entries"><?= e($tt('common.cancel_action')) ?></a>
+    <?php endif; ?>
+  </div>
+</div>
+<?php elseif ($quickUpdate): ?>
 <div class="card">
   <div class="module-header">
     <div class="module-header-info">
@@ -68,9 +81,9 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
 <div class="card">
   <form method="post" action="/production-entries/add" class="control-row">
      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
-     <?php if ((int)($old['production_plan_id'] ?? 0) > 0): ?>
-       <input type="hidden" name="production_plan_id" value="<?= (int)($old['production_plan_id'] ?? 0) ?>">
-        <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+     <?php if ($planLinked): ?>
+       <input type="hidden" name="production_plan_id" value="<?= e($rawPlanId) ?>">
+        <input type="hidden" name="organization_id" value="<?= e((string)($old['organization_id'] ?? '')) ?>">
         <input type="hidden" name="submission_identity" value="<?= e((string)($old['submission_identity'] ?? '')) ?>">
      <?php endif; ?>
     <?php if ($redirect !== ''): ?>
@@ -133,9 +146,9 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
 <div class="card">
   <form method="post" action="/production-entries/add" class="row">
      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
-     <?php if ((int)($old['production_plan_id'] ?? 0) > 0): ?>
-       <input type="hidden" name="production_plan_id" value="<?= (int)($old['production_plan_id'] ?? 0) ?>">
-        <input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+     <?php if ($planLinked): ?>
+       <input type="hidden" name="production_plan_id" value="<?= e($rawPlanId) ?>">
+        <input type="hidden" name="organization_id" value="<?= e((string)($old['organization_id'] ?? '')) ?>">
         <input type="hidden" name="submission_identity" value="<?= e((string)($old['submission_identity'] ?? '')) ?>">
      <?php endif; ?>
     <?php if ($redirect !== ''): ?>

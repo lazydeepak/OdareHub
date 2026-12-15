@@ -43,7 +43,12 @@ subsystem.
   admitted against the persisted plan organization (fail-closed `1=0`
   otherwise, no legacy fallback). Canonical GET index/add routes
   registered; short GETs redirect, POST form target unchanged. Probe
-  **40/40**; IPM-037 **53/53**, IPM-038 **38/38**. IPM-042 probe shows 2
+  **40/40**; bounded form correction 2026-12-15: the add template no longer
+  lossy-casts linked plan/organization hidden fields and renders no usable
+  form (either variant) when the intended linked context is invalid,
+  contradictory or denied — controller passes `linked_context_failed`
+  (probe now **46/46**, incl. controller-to-view contract checks).
+  IPM-037 **53/53**, IPM-038 **38/38**. IPM-042 probe shows 2
   pre-existing failures (55 passed) caused by later leader-authority
   vocabulary in the untouched detail view — recorded probe drift, not this
   assignment. Evidence:

@@ -202,6 +202,11 @@ final class ProductionEntriesController
         if ((int)($old['production_plan_id'] ?? 0) > 0 && !is_string($old['submission_identity'] ?? null)) {
             $old['submission_identity'] = 'ipm-' . bin2hex(random_bytes(16));
         }
+        // OH-MFG-EXECUTION-NAV-01 correction: an intended linked context that
+        // is invalid, contradictory or denied must not render a usable form
+        // (in either variant). Generic unlinked intent is unaffected.
+        $linkedContextFailed = $explicitPlanInvalid
+            || ((int)($old['production_plan_id'] ?? 0) > 0 && (string)$planReference['error'] !== '');
         if ((int)($old['product_id'] ?? 0) <= 0 && is_array($planReference['plan'])) {
             $old['product_id'] = (int)($planReference['plan']['product_id'] ?? 0);
         }
@@ -220,6 +225,7 @@ final class ProductionEntriesController
             'production_plan' => $planReference['plan'],
             'plan_reference' => $planReference['reference'],
             'plan_reference_error' => $planReference['error'],
+            'linked_context_failed' => $linkedContextFailed,
         ]);
         unset($_SESSION['production_entries_old']);
     }
