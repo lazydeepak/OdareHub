@@ -2,6 +2,40 @@
 
 ## Decision Log
 
+### 2026-12-15 — Administrative update transaction integrity (OH-MFG-ENTRY-UPDATE-INTEGRITY-01)
+
+**Status:** Accepted and implemented.
+
+The existing administrative ProductionEntry update is now transactionally
+coherent without any change to its authority, lifecycle vocabulary, or
+ledger semantics: a preliminary unlocked read identifies only the lock
+target; inside one transaction the plan row (when linked) then the entry
+row lock `FOR UPDATE`, the locked entry's plan relationship is verified
+against the lock target, and authorization, immutable-reference,
+quantity, and execution-detail validation all re-run against locked
+evidence (the locked row is also EntityStore's `$original`, so policy and
+workflow guards see authoritative state). The service update, ledger
+delete/rebuild (including balance recalculation when a positive
+contribution is removed or the Product changes), after-state
+verification, and lifecycle audit share that transaction; begin/commit
+results are checked, rollback is attempted only while the transaction is
+open, and EntityStore's unconditional-true result is never trusted —
+the persisted after-state is verified with normalization-tolerant
+comparisons. Audit schema initialization remains outside the transaction
+(statically guarded; membership resolution in this path is read-only
+SELECT evidence, and hooks/validator are pure, so no DDL/implicit commit
+participates). Coverage and handoff synchronization run independently
+after a confirmed commit and report failures as pending sync.
+
+**Evidence:** `probe_entry_update_integrity.php` (**33/33** — behavioral
+after-state verification incl. unchanged updates and immutable-reference
+rejection; single-transaction/lock-order/post-commit contracts);
+entry lifecycle **22/22**, disposition contract **64/64**, operator
+recording **56/56**, QC recording **45/45**; architecture gates PASS.
+Database rollback/concurrency behavior remains deferred qualification.
+The pending Owner posting-authority decision is unchanged; Core's
+EntityStore double-write remains recorded debt outside this assignment.
+
 ### 2026-12-15 — Disposition admission completion (OH-MFG-DISPOSITION-CONTINUITY-01 correction)
 
 **Status:** Accepted and implemented.

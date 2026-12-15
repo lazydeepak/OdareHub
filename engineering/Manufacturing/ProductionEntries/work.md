@@ -9,6 +9,13 @@ subsystem.
 
 ## In Progress
 
+- [x] OH-MFG-ENTRY-UPDATE-INTEGRITY-01 (2026-12-15): administrative
+  ProductionEntry update made transactionally coherent — locked
+  revalidation (plan→entry), entry+ledger+audit in one transaction,
+  after-state verification, positive-to-zero balance recalculation,
+  independent post-commit coverage/handoff. Database-free probe
+  **33/33**; regressions and architecture gates pass. Posting-authority
+  Owner decision remains pending and unchanged.
 - [ ] OH-MFG-EXECUTION-NAV-01 (form-context continuity + exact-plan index
   filter) implemented 2026-12-15; see Completed. Disposable qualification
   blocker below is unchanged.

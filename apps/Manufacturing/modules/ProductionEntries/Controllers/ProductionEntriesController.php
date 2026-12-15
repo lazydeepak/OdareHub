@@ -494,23 +494,48 @@ final class ProductionEntriesController
             exit;
         }
 
-        $existing = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1', [$id]);
-        if (!$existing) {
+        // Preliminary unlocked read identifies only the lock target; no
+        // authorization or validation evidence is taken from it.
+        $preliminary = DB::fetchOne('SELECT production_plan_id FROM production_entries WHERE id=? LIMIT 1', [$id]);
+        if (!$preliminary) {
             self::flash('err', 'Production entry not found.');
             header('Location: /production-entries');
             exit;
         }
+        $preliminaryPlanId = (int)($preliminary['production_plan_id'] ?? 0);
+        $hasLedgerTable = self::hasLedgerTable();
+
+        $db = DB::conn();
+        $transactionOpen = false;
         try {
+            if (!$db->begin_transaction()) {
+                throw new \RuntimeException('Could not begin the production entry update transaction.');
+            }
+            $transactionOpen = true;
+
+            // Lock order matches creation/recording: plan row first
+            // (when linked), then the entry row.
+            if ($preliminaryPlanId > 0) {
+                $lockedPlan = DB::fetchOne(
+                    'SELECT id FROM production_plans WHERE id=? LIMIT 1 FOR UPDATE',
+                    [$preliminaryPlanId]
+                );
+                if (!is_array($lockedPlan)) {
+                    throw new \RuntimeException('Linked production plan not found.');
+                }
+            }
+
+            $existing = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
+            if (!is_array($existing)) {
+                throw new \RuntimeException('Production entry not found.');
+            }
+            if ((int)($existing['production_plan_id'] ?? 0) !== $preliminaryPlanId) {
+                throw new \RuntimeException('Production entry plan relationship changed during update.');
+            }
+
             self::authorizeLinkedEntry($existing);
-        } catch (\Throwable $e) {
-            self::flash('err', $e->getMessage());
-            header('Location: /production-entries');
-            exit;
-        }
+            $oldProductId = (int)($existing['product_id'] ?? 0);
 
-        $oldProductId = (int)($existing['product_id'] ?? 0);
-
-        try {
             $submittedReference = [];
             foreach ([
                 'production_plan_id',
@@ -570,49 +595,171 @@ final class ProductionEntriesController
                 'rejection_reason' => $data['rejection_reason'],
                 'exception_notes' => $data['exception_notes'],
             ];
+
+            $hadLedgerContribution = false;
+            if ($hasLedgerTable) {
+                $contributionRow = DB::fetchOne(
+                    "SELECT COUNT(*) AS c FROM stock_ledger_entries WHERE source_module='ProductionEntries' AND source_id=?",
+                    [$id]
+                ) ?: [];
+                $hadLedgerContribution = (int)($contributionRow['c'] ?? 0) > 0;
+            }
+
+            // EntityStore participates in this same connection/transaction.
+            // Its boolean result is not a reliable write signal (always
+            // true), so the persisted after-state is verified explicitly
+            // below before commit.
             ProductionEntryService::update($id, $updateData, $context, $existing);
 
-            $db = DB::conn();
-            $db->begin_transaction();
-            try {
+            if ($hasLedgerTable) {
                 self::deleteLedgerForEntry($id);
-                self::syncLedgerForEntry($id, $data['product_id'], $goodQty, $data['notes']);
+                $posted = self::syncLedgerForEntry($id, $data['product_id'], $goodQty, $data['notes']);
                 if ($oldProductId > 0 && $oldProductId !== $data['product_id']) {
                     self::recalculateBalancesForProduct($oldProductId);
                 }
-                $db->commit();
-            } catch (\Throwable $e) {
-                $db->rollback();
-                throw $e;
+                if ($hadLedgerContribution && !$posted) {
+                    // Removing a positive contribution (e.g. update to
+                    // zero good quantity) leaves remaining balance_after
+                    // values stale unless the affected product is rebuilt.
+                    self::recalculateBalancesForProduct($data['product_id']);
+                }
             }
+
+            $after = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1', [$id]);
+            self::verifyUpdatedEntryState(is_array($after) ? $after : null, $updateData, $existing);
+
+            $auditResult = AuditLogService::logEvent(
+                'production_entry',
+                $id,
+                AuditLogService::EVENT_LIFECYCLE,
+                AuditLogService::ACTION_UPDATED,
+                Auth::user(),
+                [
+                    'app' => 'manufacturing',
+                    'module' => 'production',
+                    'old_state' => (string)($existing['status'] ?? ''),
+                    'new_state' => (string)($after['status'] ?? ''),
+                    'note' => 'Production entry updated.',
+                    'diff' => AuditLogService::diffImportantFields($existing, $after, self::auditDiffFields()),
+                ]
+            );
+            if (!($auditResult['ok'] ?? false)) {
+                throw new \RuntimeException('Production entry audit evidence could not be recorded.');
+            }
+
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the production entry update transaction.');
+            }
+            $transactionOpen = false;
         } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $db->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original failure; rollback outcome is
+                    // not claimed when it cannot be established.
+                }
+            }
             self::flash('err', 'Update failed: ' . $e->getMessage());
             header('Location: /production-entries/edit?id=' . $id);
             exit;
         }
 
-        self::recalculateCoverage([$oldProductId, $data['product_id']]);
-        HandoffTrackingService::syncProductionEntry($id);
+        // Post-commit effects are independent: each failure is reported
+        // as pending synchronization without denying the committed update.
+        $postCommitWarnings = [];
+        try {
+            // Direct service call (not the flash-swallowing helper) so a
+            // coverage failure is reported as pending sync below instead
+            // of an ambiguous error flash beside the success message.
+            CoverageService::recalculateForProducts([$oldProductId, $data['product_id']]);
+        } catch (\Throwable) {
+            $postCommitWarnings[] = 'coverage';
+        }
+        try {
+            HandoffTrackingService::syncProductionEntry($id);
+        } catch (\Throwable) {
+            $postCommitWarnings[] = 'handoff';
+        }
 
-        $after = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1', [$id]) ?: [];
-        AuditLogService::logEvent(
-            'production_entry',
-            $id,
-            AuditLogService::EVENT_LIFECYCLE,
-            AuditLogService::ACTION_UPDATED,
-            Auth::user(),
-            [
-                'app' => 'manufacturing',
-                'module' => 'production',
-                'old_state' => (string)($existing['status'] ?? ''),
-                'new_state' => (string)($after['status'] ?? ''),
-                'note' => 'Production entry updated.',
-                'diff' => AuditLogService::diffImportantFields($existing, $after, self::auditDiffFields()),
-            ]
-        );
-
-        self::flash('ok', self::hasLedgerTable() ? 'Production entry updated and ledger resynced.' : 'Production entry updated.');
+        $successMessage = $hasLedgerTable ? 'Production entry updated and ledger resynced.' : 'Production entry updated.';
+        if ($postCommitWarnings !== []) {
+            $successMessage .= ' Post-commit sync pending: ' . implode(', ', $postCommitWarnings) . '.';
+        }
+        self::flash('ok', $successMessage);
     }
+
+    /**
+     * Verify the in-transaction after-state before commit: the entry
+     * exists, the requested lifecycle state and material fields were
+     * persisted (with normal decimal/string normalization tolerated),
+     * and immutable linked references are unchanged.
+     *
+     * @param array<string,mixed>|null $after
+     * @param array<string,mixed> $expected
+     * @param array<string,mixed> $lockedOriginal
+     */
+    private static function verifyUpdatedEntryState(?array $after, array $expected, array $lockedOriginal): void
+    {
+        if (!is_array($after) || (int)($after['id'] ?? 0) <= 0) {
+            throw new \RuntimeException('Production entry update could not be verified.');
+        }
+
+        $normalize = static function (mixed $value): string {
+            if ($value === null) {
+                return '';
+            }
+
+            return trim((string)$value);
+        };
+        $sameText = static fn(mixed $a, mixed $b): bool => $normalize($a) === $normalize($b);
+        $sameNumber = static function (mixed $a, mixed $b): bool {
+            if (!is_numeric($a) || !is_numeric($b)) {
+                return false;
+            }
+
+            return abs((float)$a - (float)$b) <= 0.000001;
+        };
+
+        if (!$sameText($after['status'] ?? null, $expected['status'] ?? null)
+            || !$sameText($after['production_date'] ?? null, $expected['production_date'] ?? null)
+            || !$sameText($after['shift'] ?? null, $expected['shift'] ?? null)
+            || !$sameText($after['notes'] ?? null, $expected['notes'] ?? null)
+            || (int)($after['machine_id'] ?? 0) !== (int)($expected['machine_id'] ?? 0)
+            || (int)($after['product_id'] ?? 0) !== (int)($expected['product_id'] ?? 0)
+            || !$sameNumber($after['produced_qty'] ?? null, $expected['produced_qty'] ?? null)
+            || !$sameNumber($after['rejected_qty'] ?? null, $expected['rejected_qty'] ?? null)
+            || !$sameNumber($after['good_qty'] ?? null, $expected['good_qty'] ?? null)) {
+            throw new \RuntimeException('Production entry update could not be verified.');
+        }
+
+        foreach ([
+            'production_plan_id',
+            'organization_id',
+            'submission_identity',
+            'submission_fingerprint',
+            'planned_machine_id',
+            'planned_qty_snapshot',
+            'execution_reference_state',
+            'ipm_mold_id',
+            'ipm_mold_revision_id',
+            'ipm_mold_revision_no',
+            'ipm_contract_version',
+            'ipm_engineering_snapshot',
+            'ipm_assumptions_snapshot',
+            'ipm_calculation_snapshot',
+        ] as $referenceField) {
+            $before = $lockedOriginal[$referenceField] ?? null;
+            $now = $after[$referenceField] ?? null;
+            $unchanged = (is_numeric($before) && is_numeric($now))
+                ? $sameNumber($before, $now)
+                : $sameText($before, $now);
+            if (!$unchanged) {
+                throw new \RuntimeException('Production entry update could not be verified.');
+            }
+        }
+    }
+
 
     public static function delete(int $id): void
     {
