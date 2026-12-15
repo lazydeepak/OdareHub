@@ -7,7 +7,7 @@
       <div class="muted"><?= e(t('module.production_entries.subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/production-entries/export"><?= e(t('common.export')) ?></a>
+      <?php if ((int)($monitoring_organization_id ?? 0) > 0): ?><a class="btn" href="/production-entries/export?organization_id=<?= (int)$monitoring_organization_id ?>"><?= e(t('common.export')) ?></a><?php endif; ?>
       <a class="btn ok" href="/production-entries/add"><?= e(t('module.production_entries.add')) ?></a>
     </div>
   </div>
@@ -44,7 +44,16 @@
     </label>
     <label class="control-field-compact">
       <span class="control-label"><?= e(t('production_entries.organization_id_label')) ?></span>
-      <input class="input" name="organization_id" value="<?= (int)($monitoring_organization_id ?? 0) ?>" min="1" type="number">
+      <select name="organization_id">
+        <option value=""<?= (int)($organization_requested_id ?? 0) === 0 ? ' selected' : '' ?>><?= e(t('production_entries.organization_legacy_label')) ?></option>
+        <?php $eligibleOrganizationIds = array_map('intval', (array)($organization_eligible_ids ?? [])); ?>
+        <?php foreach ($eligibleOrganizationIds as $eligibleOrganizationId): ?>
+          <option value="<?= (int)$eligibleOrganizationId ?>"<?= (int)($organization_requested_id ?? 0) === (int)$eligibleOrganizationId ? ' selected' : '' ?>>#<?= (int)$eligibleOrganizationId ?></option>
+        <?php endforeach; ?>
+        <?php if ((int)($organization_requested_id ?? 0) > 0 && !in_array((int)$organization_requested_id, $eligibleOrganizationIds, true)): ?>
+          <option value="<?= (int)$organization_requested_id ?>" selected>#<?= (int)$organization_requested_id ?></option>
+        <?php endif; ?>
+      </select>
     </label>
     <div class="control-actions">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
@@ -54,7 +63,7 @@
 </div>
 <?php if (!empty($production_plan_filter_requested)): ?>
 <?php if (($production_plan_filter_state ?? null) === 'ready'): ?>
-<div class="card"><div class="row"><span class="muted"><?= e(sprintf((string)t('production_entries.plan_filter_active'), (int)($production_plan_filter_id ?? 0))) ?></span><a class="btn" href="/apps/manufacturing/production-entries?organization_id=<?= (int)($monitoring_organization_id ?? 0) ?>"><?= e(t('common.reset')) ?></a></div></div>
+<div class="card"><div class="row"><span class="muted"><?= e(sprintf((string)t('production_entries.plan_filter_active'), (int)($production_plan_filter_id ?? 0))) ?></span><a class="btn" href="/apps/manufacturing/production-entries<?= (int)($monitoring_organization_id ?? 0) > 0 ? ('?organization_id=' . (int)$monitoring_organization_id) : '' ?>"><?= e(t('common.reset')) ?></a></div></div>
 <?php elseif (($production_plan_filter_state ?? null) === 'invalid'): ?>
 <div class="card notice-err"><?= e(t('production_entries.plan_filter_invalid')) ?></div>
 <?php elseif (($production_plan_filter_state ?? null) === 'denied'): ?>

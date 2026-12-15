@@ -35,7 +35,7 @@ $shiftLabel = static function (string $shift) use ($tt): string {
       <div class="muted"><?= e($tt('production_entries.shift_report_scope')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/production-entries/report"><?= e($tt('production_entries.production_entries_report_title')) ?></a>
+      <a class="btn" href="/production-entries/report<?= $organizationId > 0 ? ('?organization_id=' . (int)$organizationId) : '' ?>"><?= e($tt('production_entries.production_entries_report_title')) ?></a>
     </div>
   </div>
 </div>

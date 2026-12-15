@@ -2,6 +2,31 @@
 
 ## Decision Log
 
+### 2026-12-16 — Monitoring organization-selection contract (OH-MFG-ORG-SELECTION-01, DEV)
+
+**Status:** Accepted and implemented.
+
+Overview report, shift report, and entries index now share one
+owner-local admission helper (`resolveMonitoringAdmission`):
+strict `OrganizationSelectionInput` parsing, eligible-organization
+enumeration, single-organization auto-selection (membership still
+proven independently via `resolveMonitoringContext`), and fail-closed
+malformed/unavailable evidence. Explicit invalid or denied selections
+never fall back to auto-selection. The entries index deliberately does
+**not** auto-select: its absent-selection legacy branch (all unlinked
+entries, `production_plan_id IS NULL`) is preserved as an explicit
+selector option, and invalid/denied selections still fail closed.
+Navigation (overview→shift, shift→overview, index export, plan-filter
+reset) carries `organization_id` only when an organization was
+admitted; no zero-identifier links are generated, and export is not
+offered without admitted context. No authority, visibility, or
+legacy-branch semantics changed.
+
+**Evidence:** `probe_org_selection.php` (**39/39**); IPM-038 **38/38**,
+execution navigation **46/46**, IPM-042 **57/57**, shift report
+**79/79**, organization input **105/105**; architecture gates PASS.
+Browser/database qualification remains deferred.
+
 ### 2026-12-15 — Administrative deletion transaction integrity (OH-MFG-ENTRY-DELETE-INTEGRITY-01)
 
 **Status:** Accepted and implemented (technical integrity only).

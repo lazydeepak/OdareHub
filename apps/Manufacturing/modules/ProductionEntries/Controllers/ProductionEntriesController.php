@@ -48,6 +48,10 @@ final class ProductionEntriesController
         $monitoringContext = $requestedOrganizationId > 0
             ? self::resolveMonitoringContext($requestedOrganizationId)
             : null;
+        // Selector options only (OH-MFG-ORG-SELECTION-01): the index
+        // legacy branch stays the absent-selection default and is
+        // never auto-replaced by a single eligible organization.
+        $eligibleOrganizations = ProductionEntryShiftReportService::eligibleOrganizationIds(Auth::user());
 
         // OH-MFG-EXECUTION-NAV-01: exact-plan filter. Admission is proven
         // against the persisted plan organization before any retrieval; an
@@ -145,6 +149,8 @@ final class ProductionEntriesController
             'monitoring' => $monitoring,
             'monitoring_organization_id' => $monitoringContext?->organizationId() ?? 0,
             'monitoring_denied' => $requestedOrganizationId > 0 && $monitoringContext === null,
+            'organization_requested_id' => $requestedOrganizationId,
+            'organization_eligible_ids' => ($eligibleOrganizations['state'] ?? '') === 'ok' ? $eligibleOrganizations['ids'] : [],
             'organization_invalid' => OrganizationSelectionInput::isInvalid($organizationInput),
             'production_plan_filter_requested' => $planFilterRequested,
             'production_plan_filter_id' => $planFilterState === 'ready' ? $planFilterId : 0,
@@ -1032,23 +1038,27 @@ final class ProductionEntriesController
     public static function report(View $view): void
     {
         $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
-        $organizationInput = OrganizationSelectionInput::parse(
-            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
-        );
-        $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
-        $context = $selectedOrganizationId !== null
-            ? self::resolveMonitoringContext($selectedOrganizationId)
-            : null;
+        $admission = self::resolveMonitoringAdmission(true);
+        $context = $admission['context'];
         $summary = $context === null ? null : ProductionEntryMonitoringService::summary($context);
-        $from = trim((string)($_GET['from'] ?? date('Y-m-d', strtotime('-14 days'))));
-        $to = trim((string)($_GET['to'] ?? date('Y-m-d')));
+        $from = is_string($_GET['from'] ?? null) ? trim($_GET['from']) : date('Y-m-d', strtotime('-14 days'));
+        $to = is_string($_GET['to'] ?? null) ? trim($_GET['to']) : date('Y-m-d');
+        if ($from === '') {
+            $from = date('Y-m-d', strtotime('-14 days'));
+        }
+        if ($to === '') {
+            $to = date('Y-m-d');
+        }
         $targets = $context === null ? [] : ProductionEntryMonitoringService::targets($context, $from, $to);
         $view->render('ProductionEntries::report.php', [
             'report' => $report,
             'monitoring' => $summary,
             'targets' => $targets,
             'monitoring_organization_id' => $context?->organizationId() ?? 0,
-            'monitoring_organization_invalid' => OrganizationSelectionInput::isInvalid($organizationInput),
+            'monitoring_requested_organization_id' => (int)$admission['selected_organization_id'],
+            'monitoring_organization_state' => (string)$admission['state'],
+            'monitoring_eligible_organization_ids' => $admission['eligible_ids'],
+            'monitoring_organization_invalid' => $admission['state'] === 'invalid',
             'monitoring_from' => $from,
             'monitoring_to' => $to,
         ]);
@@ -1199,18 +1209,37 @@ final class ProductionEntriesController
      */
     private static function resolveShiftReportAdmission(bool $allowAutoSelect): array
     {
+        $admission = self::resolveMonitoringAdmission($allowAutoSelect);
+
+        return array_merge($admission, [
+            'filters' => ProductionEntryShiftReportService::normalizeFilters($_GET),
+        ]);
+    }
+
+    /**
+     * Shared monitoring organization admission (OH-MFG-ORG-SELECTION-01):
+     * strict input parsing, optional single-organization auto-selection
+     * from proven eligibility (explicit invalid/denied selections never
+     * fall back), and membership context resolution. Enumeration also
+     * populates selector options; explicit-selection admission never
+     * depends on enumeration succeeding.
+     *
+     * @return array{state:string,context:?OrganizationMembershipContext,selected_organization_id:int,eligible_state:string,eligible_ids:array<int,int>}
+     */
+    private static function resolveMonitoringAdmission(bool $allowAutoSelect): array
+    {
         $organizationInput = OrganizationSelectionInput::parse(
             array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
         );
-        $filters = ProductionEntryShiftReportService::normalizeFilters($_GET);
-        $eligible = ['state' => 'ok', 'ids' => []];
+        $eligible = $allowAutoSelect
+            ? ProductionEntryShiftReportService::eligibleOrganizationIds(Auth::user())
+            : ['state' => 'ok', 'ids' => []];
         $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
         $state = 'ok';
 
         if (OrganizationSelectionInput::isInvalid($organizationInput)) {
             $state = 'invalid';
         } elseif ($selectedOrganizationId === null && $allowAutoSelect) {
-            $eligible = ProductionEntryShiftReportService::eligibleOrganizationIds(Auth::user());
             $decision = ProductionEntryShiftReportService::absentSelectionDecision($eligible['state'], $eligible['ids']);
             if ($decision['action'] === 'selected') {
                 $selectedOrganizationId = $decision['organization_id'];
@@ -1235,7 +1264,6 @@ final class ProductionEntriesController
             'selected_organization_id' => (int)($selectedOrganizationId ?? 0),
             'eligible_state' => (string)$eligible['state'],
             'eligible_ids' => $eligible['ids'],
-            'filters' => $filters,
         ];
     }
 

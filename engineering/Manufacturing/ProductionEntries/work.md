@@ -9,6 +9,18 @@ subsystem.
 
 ## In Progress
 
+- [x] OH-MFG-ORG-SELECTION-01 (DEV, 2026-12-16): ProductionEntries
+  organization-selection usability — shared `resolveMonitoringAdmission`
+  (strict parse, single-eligible auto-select with independent membership
+  proof, malformed/unavailable fail-closed) now drives the overview
+  report form and the shift report; the entries index gained an
+  eligible-organization selector that explicitly preserves the legacy
+  all-unlinked branch as the absent-selection default (no auto-select);
+  export/report/shift navigation carries organization context only when
+  admitted (no `organization_id=0` links, deliberate reset preserved).
+  Database-free probe **39/39**; IPM-038 **38/38**, execution navigation
+  **46/46**, shift report **79/79**, organization input **105/105**;
+  architecture gates PASS. Baseline `e8f1359`.
 - [x] OH-MFG-ENTRY-DELETE-INTEGRITY-01 (2026-12-15): administrative
   deletion made transactionally coherent (locked revalidation,
   plan→entry locks, single transaction with/without ledger table,

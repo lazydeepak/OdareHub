@@ -5,6 +5,9 @@ $tt = static function (string $key): string {
 $report = $report ?? null;
 $monitoring = is_array($monitoring ?? null) ? $monitoring : null;
 $targets = is_array($targets ?? null) ? $targets : [];
+$organizationState = (string)($monitoring_organization_state ?? 'ok');
+$eligibleIds = array_map('intval', (array)($monitoring_eligible_organization_ids ?? []));
+$requestedOrganizationId = (int)($monitoring_requested_organization_id ?? ($monitoring_organization_id ?? 0));
 ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
 
@@ -15,16 +18,48 @@ $targets = is_array($targets ?? null) ? $targets : [];
       <div class="muted"><?= e($tt('production_entries.monitoring_posted_only')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/apps/manufacturing/production-entries/shift-report?organization_id=<?= (int)($monitoring_organization_id ?? 0) ?>"><?= e($tt('production_entries.shift_report_title')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries/shift-report<?= (int)($monitoring_organization_id ?? 0) > 0 ? ('?organization_id=' . (int)$monitoring_organization_id) : '' ?>"><?= e($tt('production_entries.shift_report_title')) ?></a>
       <a class="btn" href="/production-entries"><?= e($tt('production_entries.open_link')) ?></a>
     </div>
   </div>
 </div>
 
+<?php if (is_array($report)): ?>
+<div class="card">
+  <form method="get" action="/production-entries/report">
+    <div class="form-grid">
+      <div>
+        <label class="control-label" for="report-organization"><?= e($tt('production_entries.monitoring_scope')) ?></label>
+        <select class="input" id="report-organization" name="organization_id">
+          <option value=""><?= e($tt('production_entries.shift_organization_placeholder')) ?></option>
+          <?php foreach ($eligibleIds as $eligibleId): ?>
+          <option value="<?= (int)$eligibleId ?>"<?= (int)$eligibleId === $requestedOrganizationId ? ' selected' : '' ?>>#<?= (int)$eligibleId ?></option>
+          <?php endforeach; ?>
+          <?php if ($requestedOrganizationId > 0 && !in_array($requestedOrganizationId, $eligibleIds, true)): ?>
+          <option value="<?= (int)$requestedOrganizationId ?>" selected>#<?= (int)$requestedOrganizationId ?></option>
+          <?php endif; ?>
+        </select>
+      </div>
+      <div>
+        <label class="control-label" for="report-from"><?= e($tt('production_entries.report_from_label')) ?></label>
+        <input class="input" type="date" id="report-from" name="from" value="<?= e((string)($monitoring_from ?? '')) ?>">
+      </div>
+      <div>
+        <label class="control-label" for="report-to"><?= e($tt('production_entries.report_to_label')) ?></label>
+        <input class="input" type="date" id="report-to" name="to" value="<?= e((string)($monitoring_to ?? '')) ?>">
+      </div>
+    </div>
+    <button class="btn" type="submit"><?= e($tt('production_entries.shift_apply_filters')) ?></button>
+  </form>
+</div>
+<?php endif; ?>
+
 <?php if (!is_array($report)): ?>
 <div class="card notice-err"><?= e($tt('production_entries.report_unavailable_message')) ?></div>
 <?php elseif (!empty($monitoring_organization_invalid)): ?>
 <div class="card notice-err"><?= e($tt('manufacturing.organization_selection_invalid')) ?></div>
+<?php elseif ($organizationState === 'malformed' || $organizationState === 'unavailable'): ?>
+<div class="card notice-err"><?= e($tt('production_entries.shift_membership_unavailable')) ?></div>
 <?php elseif ($monitoring === null): ?>
 <div class="card notice-err"><?= e($tt('production_entries.monitoring_organization_required')) ?></div>
 <?php else: ?>
