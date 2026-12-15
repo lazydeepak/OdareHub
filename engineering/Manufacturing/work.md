@@ -1,5 +1,41 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-OPERATOR-QC-APPROVAL-01 Confined QC governance integration
+
+**Status: IMPLEMENTED (database-free 45/45).** Preceded by shared-operation
+corrections `3b9f8d5` (guarded exact-link requirement + plan parity,
+approval-evidence precedence, notification pre-initialization,
+protocol-relative redirect rejection, disposition aggregate overflow guard;
+probes 59/59 + 42/42).
+
+- [x] `approveOperatorQcInspection()` facade: complete confined authority
+      intersection (QC capability/profile, production assignment, evidence
+      authority, per-action registry permission, lock-override contract,
+      persisted membership, exact persisted linkage) delegating to the one
+      shared `transitionQcInspection()` with a locked-row guard.
+- [x] Confined route `POST /u/{username}/production/qc/approval-action`;
+      compact per-inspection governance disclosure inside the existing
+      recorded-entry evidence cell (lifecycle/workflow/approval/lock
+      distinguished, reason inputs where required, confined
+      applied/denied/invalid feedback, same-context return).
+- [x] Handover inspection: confined shift notes exist; record-linked
+      tracking is admin-board only — next increment should expose that
+      existing projection confined-side before dispatch actions.
+- [ ] Authenticated browser governance interaction and database-backed
+      transitions/concurrency remain deferred qualification.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_operator_qc_approval.php` (**45/45**);
+approval integrity **59/59**, IPM-040 **68/68**, IPM-042 **57/57**,
+operator QC recording **43/43**, disposition continuity **42/42**;
+architecture gates PASS. No Core/Auth/ACL, schema, lifecycle-definition, or
+permission-key changes. Pending Owner posting-authority decision unchanged.
+
+**Rolling queue:** (1) handover/dispatch continuity — confined record-linked
+tracking projection first; (2) confined ProductionEntry progression —
+Owner posting-authority dependency; (3) QC operational reporting/export;
+(4) broader Manufacturing completeness reassessment.
+
 ## 2026-12-15 — OH-MFG-QC-APPROVAL-INTEGRITY-01 completion (dual-state coherence + governed transition seam)
 
 **Status: IMPLEMENTED (database-free 37/37).** Preceded by disposition

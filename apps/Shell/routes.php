@@ -1031,6 +1031,52 @@ $router->post('/u/production/qc/record', function () use ($resolveOperatorPostRo
     exit;
 });
 
+$router->post('/u/production/qc/approval-action', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $redirectTo = $normalizeOperatorRedirect($normalized, 'production', (string)($_POST['redirect_to'] ?? ''));
+
+    $qcApprovalOld = [
+        'qc_entry_id' => is_scalar($_POST['qc_entry_id'] ?? null) ? (string)$_POST['qc_entry_id'] : '',
+        'production_entry_id' => is_scalar($_POST['production_entry_id'] ?? null) ? (string)$_POST['production_entry_id'] : '',
+        'action' => is_scalar($_POST['action'] ?? null) ? (string)$_POST['action'] : '',
+        'reason' => is_scalar($_POST['reason'] ?? null) ? (string)$_POST['reason'] : '',
+        'note' => is_scalar($_POST['note'] ?? null) ? (string)$_POST['note'] : '',
+    ];
+
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
+
+        $outcome = \Apps\Manufacturing\Services\ProcessingOperationService::approveOperatorQcInspection($_POST, $operatorRoute['user']);
+
+        unset($_SESSION['operator_qc_approval_old']);
+        $appliedAction = (string)($outcome['requested_action'] ?? $outcome['action'] ?? '');
+        $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.qc_approval.applied', 'Inspection governance updated:')
+            . ' ' . $operatorRouteTr('operator.production.qc_approval.action.' . $appliedAction, ucfirst(str_replace('_', ' ', $appliedAction))) . '.';
+    } catch (\Throwable $e) {
+        $_SESSION['operator_qc_approval_old'] = $qcApprovalOld;
+        $deniedReasons = [
+            'operator_qc_approval_unauthorized',
+            'operator_qc_approval_evidence_denied',
+            'operator_qc_approval_action_denied',
+            'operator_qc_approval_not_member',
+            'operator_qc_approval_product_not_assigned',
+            'operator_qc_approval_machine_not_assigned',
+        ];
+        $invalidReasons = ['operator_qc_approval_invalid', 'operator_qc_approval_unlinked'];
+        if (in_array($e->getMessage(), $deniedReasons, true)) {
+            $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.qc_approval.denied', 'You are not authorized to apply this governance action.');
+        } elseif (in_array($e->getMessage(), $invalidReasons, true)) {
+            $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.qc_approval.invalid', 'This governance request is invalid.');
+        } else {
+            $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.qc_approval.failed', 'Unable to update inspection governance.');
+        }
+    }
+
+    header('Location: ' . $redirectTo, true, 302);
+    exit;
+});
+
 $router->post('/u/production/disposition/record', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
     $normalized = $operatorRoute['username'];

@@ -2,6 +2,63 @@
 
 ## Decision Log
 
+### 2026-12-15 — Confined QC governance through the shared operation (OH-MFG-OPERATOR-QC-APPROVAL-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+The confined recorded-entry workspace could record inspections and
+dispositions but could not exercise the now-coherent governed approval
+operation; an authorized actor had to leave the operator wrapper for
+inspection review. The shared seam also executed its guard only in the
+linked branch, and the quality derivation let stale legacy approval signals
+override explicit governance states.
+
+**Decision**
+`ProcessingOperationService::approveOperatorQcInspection()` is the confined
+facade over the one shared `transitionQcInspection()` operation (the same
+seam the administrative handler uses). It requires the complete authority
+intersection — Processing QC mutation capability and profile, production
+assignment scope, `qc_entries.leader.view` evidence authority, the requested
+action's registry permission (plus the existing lock-override contract for
+`unlock_override`), persisted organization membership, and exact persisted
+linkage — and re-evaluates assignment in a guard against the locked
+ProductionEntry inside the shared transaction. Submitted identities are
+never trusted: persisted linkage is authoritative, contradictory submitted
+entry identities fail closed, and unlinked inspections are rejected before
+the seam (which independently refuses guarded unlinked governance and
+requires positive plan parity). The recording lifecycle predicate is
+deliberately not reused for governance: eligibility is owned by the engine
+and the QC row's established approval preconditions, matching the
+administrative contract. Presentation (`operatorQcApprovalActions()`)
+mirrors the same intersection from registry rules and engine state
+derivation without schema initialization on the read path; POST
+revalidates everything. Actions appear in a compact disclosure in the
+existing recorded-entry evidence cell, with reason inputs where the
+registry requires them, confined applied/denied/invalid feedback naming
+the actual action, and return to the same confined production context.
+Approval implies no posting, completion, disposition, inventory, or
+dispatch authority. Evidence precedence and the guarded-seam/plumbing
+corrections landed in the preceding commit (`3b9f8d5`).
+
+**Evidence:** `probe_operator_qc_approval.php` (**45/45** — actual guard and
+presentation helper, submit-only and read-only denials, unlinked/order
+contracts); `probe_qc_approval_integrity.php` **59/59**; IPM-040 **68/68**;
+IPM-042 **57/57**; architecture gates PASS. Authenticated browser and
+database-backed transition qualification remain deferred.
+
+**Handover continuity (inspection recorded for the next increment)**
+The confined wrapper already has shift-handoff notes (`/u/handoff`,
+create/ack) and the Manufacturing admin handoff board already tracks
+record-linked stages (waiting for QC, QC passed awaiting release, dispatch
+hold/blocked) via `HandoffTrackingContributionService`/`HandoffBoardService`.
+What is missing confined-side is record-linked tracking visibility: the
+operator handoff surface shows free-text notes only, so an operator cannot
+discover an exact record's pending responsibility or downstream dispatch
+context from the wrapper. Recommendation: expose the existing tracking
+projection read-only in the confined workspace next; dispatch actions
+follow from that evidence rather than a new handover mechanism.
+
 ### 2026-12-15 — Exact-linked-only guarded governance, evidence precedence, and overflow-safe summaries (OH-MFG-OPERATOR-QC-APPROVAL-01 corrections)
 
 **Status:** Accepted and implemented.

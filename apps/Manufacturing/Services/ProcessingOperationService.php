@@ -11,6 +11,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcEntryRecordingService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowRegistry.php';
 
 final class ProcessingOperationService
 {
@@ -290,6 +291,301 @@ final class ProcessingOperationService
         };
 
         return \Plugins\QCEntries\Services\QcEntryRecordingService::recordExactInspection($input, $data, $guard);
+    }
+
+    /**
+     * Pure confined QC-governance guard decision
+     * (OH-MFG-OPERATOR-QC-APPROVAL-01): evaluated against the locked
+     * ProductionEntry row inside the shared governance transaction.
+     * Capability, evidence authority, and the requested action's registry
+     * permission intersect here; Product assignment must hold in both the
+     * Processing QC scope and the production scope; planned and actual
+     * machine assignment follow the production scope (empty scope lists
+     * keep their established unrestricted meaning, but a positive planned
+     * machine identity is always required). The recording lifecycle
+     * predicate is deliberately NOT reused: governance eligibility is
+     * owned by the workflow engine and the QC row's established approval
+     * preconditions, which is the contract the administrative path uses;
+     * no ProductionEntry status is inspected here.
+     *
+     * @param array<string,mixed> $entryRow
+     * @param array<string,mixed>|null $processingScope
+     * @param array<string,mixed>|null $productionScope
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function qcApprovalGuardDecision(array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized, bool $actionAuthorized): array
+    {
+        if (!is_array($processingScope) || !empty($processingScope['denied'])
+            || empty($processingScope['can_mutate']) || empty($processingScope['qc_allowed'])) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_unauthorized'];
+        }
+        if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_unauthorized'];
+        }
+        if (!$evidenceAuthorized) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_evidence_denied'];
+        }
+        if (!$actionAuthorized) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_action_denied'];
+        }
+        $productId = (int)($entryRow['product_id'] ?? 0);
+        $processingPartIds = array_map('intval', (array)($processingScope['part_ids'] ?? []));
+        if ($processingPartIds !== [] && !in_array($productId, $processingPartIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_product_not_assigned'];
+        }
+        $productionPartIds = array_map('intval', (array)($productionScope['part_ids'] ?? []));
+        if ($productionPartIds !== [] && !in_array($productId, $productionPartIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_product_not_assigned'];
+        }
+        $plannedMachineId = (int)($entryRow['planned_machine_id'] ?? 0);
+        $machineIds = array_map('intval', (array)($productionScope['machine_ids'] ?? []));
+        if ($plannedMachineId <= 0 || ($machineIds !== [] && !in_array($plannedMachineId, $machineIds, true))) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_machine_not_assigned'];
+        }
+        $machineId = (int)($entryRow['machine_id'] ?? 0);
+        if ($machineIds !== [] && !in_array($machineId, $machineIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_qc_approval_machine_not_assigned'];
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Registry permission for one QC governance action ('' when the action
+     * is not a registered QCEntry transition).
+     */
+    private static function qcApprovalRegistryPermission(string $action): string
+    {
+        $definition = \Plugins\Workflow\Services\WorkflowRegistry::entity(
+            \Plugins\Workflow\Services\WorkflowRegistry::ENTITY_QC_ENTRY
+        );
+        $transitions = is_array($definition['transitions'] ?? null) ? $definition['transitions'] : [];
+
+        return trim((string)($transitions[$action]['permission'] ?? ''));
+    }
+
+    /**
+     * Presentation-only governance availability for one confined evidence
+     * row: the complete confined authority intersection (guard) plus the
+     * engine's current-state derivation and the registry's per-action
+     * from-state/permission/reason rules. This calculation never grants
+     * mutation authority — the POST facade and the shared operation
+     * revalidate everything against locked evidence. Schema initialization
+     * is deliberately not invoked on this read path.
+     *
+     * @param array<string,mixed> $evidenceRow Row from the exact-linked read model.
+     * @param array<string,mixed> $entryRow Locked-entry-shaped recorded entry fields.
+     * @param array<string,bool> $actionAuthorized Per-action registry permission outcomes.
+     * @return array{locked:bool,actions:array<int,array{action:string,requires_reason:bool,requires_note:bool,required_permission:string}>}
+     */
+    public static function operatorQcApprovalActions(array $evidenceRow, array $entryRow, ?array $processingScope, ?array $productionScope, bool $evidenceAuthorized, array $actionAuthorized, bool $unlockOverrideAuthorized): array
+    {
+        $record = [
+            'workflow_state' => $evidenceRow['workflow_state'] ?? '',
+            'approval_status' => $evidenceRow['approval_status'] ?? '',
+            'status' => $evidenceRow['qc_status'] ?? $evidenceRow['status'] ?? '',
+            'locked_at' => $evidenceRow['locked_at'] ?? '',
+        ];
+        $locked = \Plugins\Workflow\Services\WorkflowPolicy::isLocked(
+            \Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY,
+            $record
+        );
+
+        $guard = self::qcApprovalGuardDecision($entryRow, $processingScope, $productionScope, $evidenceAuthorized, true);
+        if (!$guard['allowed']) {
+            return ['locked' => $locked, 'actions' => []];
+        }
+
+        $state = \Plugins\Workflow\Services\WorkflowTransitionEngine::currentState(
+            \Plugins\Workflow\Services\WorkflowRegistry::ENTITY_QC_ENTRY,
+            $record
+        );
+        $definition = \Plugins\Workflow\Services\WorkflowRegistry::entity(
+            \Plugins\Workflow\Services\WorkflowRegistry::ENTITY_QC_ENTRY
+        );
+        $transitions = is_array($definition['transitions'] ?? null) ? $definition['transitions'] : [];
+
+        $actions = [];
+        foreach (['submit', 'approve', 'reject', 'reopen', 'finalize', 'cancel'] as $action) {
+            $rule = is_array($transitions[$action] ?? null) ? $transitions[$action] : null;
+            if ($rule === null || empty($actionAuthorized[$action])) {
+                continue;
+            }
+            $fromStates = array_map(
+                static fn(mixed $value): string => strtolower(trim((string)$value)),
+                (array)($rule['from'] ?? [])
+            );
+            if (!in_array($state, $fromStates, true)) {
+                continue;
+            }
+            $actions[] = [
+                'action' => $action,
+                'requires_reason' => (bool)($rule['reason_required'] ?? false),
+                'requires_note' => (bool)($rule['note_required'] ?? false),
+                'required_permission' => trim((string)($rule['permission'] ?? '')),
+            ];
+        }
+
+        if ($unlockOverrideAuthorized && $locked) {
+            $actions[] = [
+                'action' => 'unlock_override',
+                'requires_reason' => true,
+                'requires_note' => false,
+                'required_permission' => '',
+            ];
+        }
+
+        return ['locked' => $locked, 'actions' => $actions];
+    }
+
+    /**
+     * Confined QC governance facade (OH-MFG-OPERATOR-QC-APPROVAL-01).
+     * Establishes the complete confined authority intersection — Processing
+     * QC mutation capability, production assignment scope, evidence
+     * authority, the requested action's registry permission (plus the
+     * lock-override contract for unlock_override), persisted organization
+     * membership, and exact persisted linkage — then delegates to the one
+     * shared QcEntryRecordingService::transitionQcInspection() operation,
+     * whose locked-row guard re-evaluates assignment against the
+     * authoritative locked evidence. Submitted Product, machine,
+     * organization, plan, and entry identities are never trusted as
+     * authority: the persisted QC row's linkage is authoritative and a
+     * contradictory submitted entry identity fails closed. No downstream
+     * posting, disposition, inventory, or dispatch authority is implied.
+     *
+     * @param array<string,mixed> $input
+     * @return array{ok:true,qc_entry_id:int,production_entry_id:int,action:string,requested_action:string,from_state:string,to_state:string}
+     */
+    public static function approveOperatorQcInspection(array $input, ?array $user): array
+    {
+        $qcEntryId = ProductionOperationService::normalizeOperatorId($input['qc_entry_id'] ?? null);
+        if ($qcEntryId === null) {
+            throw new \RuntimeException('operator_qc_approval_invalid');
+        }
+
+        $rawAction = is_scalar($input['action'] ?? null) ? strtolower(trim((string)$input['action'])) : '';
+        if (!in_array($rawAction, ['submit', 'approve', 'reject', 'reopen', 'finalize', 'cancel', 'unlock_override'], true)) {
+            throw new \RuntimeException('operator_qc_approval_invalid');
+        }
+        $unlockOverride = $rawAction === 'unlock_override';
+        $engineAction = $unlockOverride ? 'reopen' : $rawAction;
+
+        $reasonRaw = $input['reason'] ?? '';
+        $noteRaw = $input['note'] ?? '';
+        if (($reasonRaw !== null && !is_scalar($reasonRaw)) || ($noteRaw !== null && !is_scalar($noteRaw))) {
+            throw new \RuntimeException('operator_qc_approval_invalid');
+        }
+        $reason = trim((string)($reasonRaw ?? ''));
+        $note = trim((string)($noteRaw ?? ''));
+
+        $processingScope = self::operatorScope($user);
+        if (!is_array($processingScope) || !empty($processingScope['denied'])
+            || empty($processingScope['can_mutate']) || empty($processingScope['qc_allowed'])) {
+            throw new \RuntimeException('operator_qc_approval_unauthorized');
+        }
+        $productionScope = ProductionOperationService::operatorAssignmentScope($user);
+        if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
+            throw new \RuntimeException('operator_qc_approval_unauthorized');
+        }
+
+        $evidenceAuthorized = false;
+        try {
+            $evidenceAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user);
+        } catch (\Throwable) {
+            $evidenceAuthorized = false;
+        }
+        if (!$evidenceAuthorized) {
+            throw new \RuntimeException('operator_qc_approval_evidence_denied');
+        }
+
+        $actionAuthorized = false;
+        try {
+            $permission = self::qcApprovalRegistryPermission($engineAction);
+            $actionAuthorized = $permission !== '' && \App\Core\AclPolicy::can($permission, $user);
+            if ($unlockOverride && $actionAuthorized) {
+                $actionAuthorized = \Plugins\Workflow\Services\WorkflowPolicy::canOverrideLock(
+                    \Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY,
+                    $user
+                );
+            }
+        } catch (\Throwable) {
+            $actionAuthorized = false;
+        }
+        if (!$actionAuthorized) {
+            throw new \RuntimeException('operator_qc_approval_action_denied');
+        }
+
+        // Persisted linkage is authoritative. A confined request can never
+        // target an unlinked inspection, and a contradictory submitted
+        // entry identity fails closed.
+        $persistedQc = DB::fetchOne(
+            'SELECT id, production_entry_id, production_plan_id, product_id FROM qc_entries WHERE id=? LIMIT 1',
+            [$qcEntryId]
+        );
+        if (!is_array($persistedQc)) {
+            throw new \RuntimeException('operator_qc_approval_invalid');
+        }
+        $persistedEntryId = ProductionOperationService::normalizeOperatorId($persistedQc['production_entry_id'] ?? null);
+        if ($persistedEntryId === null) {
+            throw new \RuntimeException('operator_qc_approval_unlinked');
+        }
+        $submittedEntryRaw = $input['production_entry_id'] ?? null;
+        if ($submittedEntryRaw !== null && $submittedEntryRaw !== '') {
+            $submittedEntryId = ProductionOperationService::normalizeOperatorId($submittedEntryRaw);
+            if ($submittedEntryId === null || $submittedEntryId !== $persistedEntryId) {
+                throw new \RuntimeException('operator_qc_approval_invalid');
+            }
+        }
+
+        // Membership pre-check against the persisted chain; the shared
+        // operation re-admits under lock before any mutation.
+        $entryOrganizationRow = DB::fetchOne(
+            'SELECT organization_id FROM production_entries WHERE id=? LIMIT 1',
+            [$persistedEntryId]
+        );
+        $organizationId = is_array($entryOrganizationRow)
+            ? ProductionOperationService::normalizeOperatorId($entryOrganizationRow['organization_id'] ?? null)
+            : null;
+        if ($organizationId === null) {
+            throw new \RuntimeException('operator_qc_approval_invalid');
+        }
+        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            $organizationId,
+            static fn (): ?array => $user
+        );
+        $membershipContext = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true
+            || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $membershipContext->organizationId() !== $organizationId) {
+            throw new \RuntimeException('operator_qc_approval_not_member');
+        }
+
+        $guard = static function (array $link, array $lockedEntry, array $lockedQc) use ($processingScope, $productionScope, $evidenceAuthorized, $actionAuthorized): void {
+            $decision = self::qcApprovalGuardDecision($lockedEntry, $processingScope, $productionScope, $evidenceAuthorized, $actionAuthorized);
+            if (!$decision['allowed']) {
+                throw new \RuntimeException($decision['reason']);
+            }
+        };
+
+        $result = \Plugins\QCEntries\Services\QcEntryRecordingService::transitionQcInspection(
+            $qcEntryId,
+            $engineAction,
+            $reason,
+            $note,
+            $user,
+            $guard,
+            $unlockOverride
+        );
+
+        return [
+            'ok' => true,
+            'qc_entry_id' => $qcEntryId,
+            'production_entry_id' => $persistedEntryId,
+            'action' => (string)($result['action'] ?? $engineAction),
+            'requested_action' => $rawAction,
+            'from_state' => (string)($result['from_state'] ?? ''),
+            'to_state' => (string)($result['to_state'] ?? ''),
+        ];
     }
 
     /** @return array{allowed:bool,reason:string} */

@@ -1559,6 +1559,8 @@ final class OperatorSurfaceComposer
         unset($_SESSION['operator_qc_old']);
         $dispositionOld = $_SESSION['operator_disposition_old'] ?? [];
         unset($_SESSION['operator_disposition_old']);
+        $qcApprovalOld = $_SESSION['operator_qc_approval_old'] ?? [];
+        unset($_SESSION['operator_qc_approval_old']);
 
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
@@ -1573,6 +1575,7 @@ final class OperatorSurfaceComposer
             'record_old' => is_array($recordOld) ? $recordOld : [],
             'qc_old' => is_array($qcOld) ? $qcOld : [],
             'disposition_old' => is_array($dispositionOld) ? $dispositionOld : [],
+            'qc_approval_old' => is_array($qcApprovalOld) ? $qcApprovalOld : [],
             'recorded_entries' => (array)($projection['recorded_entries'] ?? []),
             'recorded_status_summary' => (array)($projection['recorded_status_summary'] ?? []),
             'recorded_entries_state' => (string)($projection['recorded_entries_state'] ?? 'not_selected'),

@@ -237,7 +237,35 @@
                                                     <td>
                                                         <?php if (($qcEvidence['state'] ?? '') === 'available'): ?>
                                                             <?php foreach ((array)($qcEvidence['rows'] ?? []) as $qcRow): ?>
+                                                                <?php
+                                                                    $qcGovernance = is_array($qcRow['qc_governance'] ?? null) ? $qcRow['qc_governance'] : ['locked' => false, 'actions' => []];
+                                                                    $qcApprovalOld = is_array($production['qc_approval_old'] ?? null) ? $production['qc_approval_old'] : [];
+                                                                    $qcApprovalMatches = ((int)($qcApprovalOld['qc_entry_id'] ?? 0)) === (int)($qcRow['qc_entry_id'] ?? 0) && (int)($qcRow['qc_entry_id'] ?? 0) > 0;
+                                                                    $qcApprovalReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/production?production_plan_id=' . (int)($production['production_plan_id'] ?? 0);
+                                                                ?>
                                                                 <div class="u-muted-compact">#<?php echo (int)($qcRow['qc_entry_id'] ?? 0); ?> <?php echo htmlspecialchars((string)($qcRow['qc_type'] ?? '')); ?> · <?php echo htmlspecialchars((string)($qcRow['quality_state'] ?? '') === 'approved' ? $this->tr('operator.production.recorded.qc_approved', 'Approved') : $this->tr('operator.production.recorded.qc_not_final', 'Not final')); ?> · <?php echo htmlspecialchars((string)($qcRow['checked_qty'] ?? '')); ?>/<?php echo htmlspecialchars((string)($qcRow['pass_qty'] ?? '')); ?>/<?php echo htmlspecialchars((string)($qcRow['fail_qty'] ?? '')); ?><?php if ((string)($qcRow['historical_ipm_state'] ?? '') === 'incomplete_snapshot_chain'): ?> · <?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_incomplete', 'Incomplete attribution')); ?><?php endif; ?></div>
+                                                                <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('common.status', 'Status')); ?>: <?php echo htmlspecialchars((string)($qcRow['qc_status'] ?? '-')); ?> · <?php echo htmlspecialchars($this->tr('operator.production.qc_approval.workflow', 'Workflow')); ?>: <?php echo htmlspecialchars(trim((string)($qcRow['workflow_state'] ?? '')) !== '' ? (string)$qcRow['workflow_state'] : '-'); ?> · <?php echo htmlspecialchars($this->tr('operator.production.qc_approval.approval', 'Approval')); ?>: <?php echo htmlspecialchars(trim((string)($qcRow['approval_status'] ?? '')) !== '' ? (string)$qcRow['approval_status'] : '-'); ?> · <?php echo htmlspecialchars(!empty($qcGovernance['locked']) ? $this->tr('operator.production.qc_approval.locked', 'Locked') : $this->tr('operator.production.qc_approval.unlocked', 'Not locked')); ?></div>
+                                                                <?php if ((array)($qcGovernance['actions'] ?? []) !== []): ?>
+                                                                    <details<?php echo $qcApprovalMatches ? ' open' : ''; ?>>
+                                                                        <summary class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.qc_approval.governance', 'Governance actions')); ?></summary>
+                                                                        <?php foreach ((array)$qcGovernance['actions'] as $qcActionOption): ?>
+                                                                            <?php
+                                                                                $qcActionName = (string)($qcActionOption['action'] ?? '');
+                                                                                $qcActionMatchesOld = $qcApprovalMatches && (string)($qcApprovalOld['action'] ?? '') === $qcActionName;
+                                                                            ?>
+                                                                            <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/qc/approval-action" class="u-inline-form">
+                                                                                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                                                <input type="hidden" name="qc_entry_id" value="<?php echo (int)($qcRow['qc_entry_id'] ?? 0); ?>">
+                                                                                <input type="hidden" name="production_entry_id" value="<?php echo (int)($recordedEntry['id'] ?? 0); ?>">
+                                                                                <input type="hidden" name="action" value="<?php echo htmlspecialchars($qcActionName); ?>">
+                                                                                <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($qcApprovalReturnUrl); ?>">
+                                                                                <?php if (!empty($qcActionOption['requires_reason'])): ?><label><?php echo htmlspecialchars($this->tr('operator.production.qc_approval.reason', 'Reason')); ?><input type="text" name="reason" required value="<?php echo htmlspecialchars($qcActionMatchesOld ? (string)($qcApprovalOld['reason'] ?? '') : ''); ?>"></label><?php endif; ?>
+                                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.qc_approval.note', 'Note')); ?><input type="text" name="note" value="<?php echo htmlspecialchars($qcActionMatchesOld ? (string)($qcApprovalOld['note'] ?? '') : ''); ?>"></label>
+                                                                                <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.qc_approval.action.' . $qcActionName, ucfirst(str_replace('_', ' ', $qcActionName)))); ?></button>
+                                                                            </form>
+                                                                        <?php endforeach; ?>
+                                                                    </details>
+                                                                <?php endif; ?>
                                                             <?php endforeach; ?>
                                                         <?php elseif (($qcEvidence['state'] ?? '') === 'no_exact_linked_evidence'): ?>
                                                             <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_none', 'No linked inspection')); ?></span>

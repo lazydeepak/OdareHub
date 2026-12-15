@@ -274,7 +274,7 @@ final class ProductionOperationService
                         }
                         $recordedEntries = DB::fetchAll(
                             "SELECT pe.id, pe.production_date, pe.shift, pe.produced_qty, pe.rejected_qty,
-                                    pe.good_qty, pe.status, pe.machine_id, pe.product_id, m.machine_no, m.machine_name
+                                    pe.good_qty, pe.status, pe.machine_id, pe.planned_machine_id, pe.product_id, m.machine_no, m.machine_name
                              FROM production_entries pe
                              LEFT JOIN machines m ON m.id = pe.machine_id
                              WHERE pe.production_plan_id = ? AND pe.organization_id = ?{$entryScopeSql}
@@ -297,6 +297,35 @@ final class ProductionOperationService
                         } catch (\Throwable) {
                             $qcAuthorized = false;
                         }
+                        // Presentation-only per-action outcomes for the
+                        // confined governance controls. Mutation authority is
+                        // re-established by the POST facade and the shared
+                        // locked-row operation; this map grants nothing.
+                        $qcActionAuthorized = [];
+                        $qcUnlockOverrideAuthorized = false;
+                        if ($qcAuthorized) {
+                            $qcDefinition = \Plugins\Workflow\Services\WorkflowRegistry::entity(
+                                \Plugins\Workflow\Services\WorkflowRegistry::ENTITY_QC_ENTRY
+                            );
+                            $qcTransitions = is_array($qcDefinition['transitions'] ?? null) ? $qcDefinition['transitions'] : [];
+                            foreach (['submit', 'approve', 'reject', 'reopen', 'finalize', 'cancel'] as $qcActionName) {
+                                $qcPermission = trim((string)($qcTransitions[$qcActionName]['permission'] ?? ''));
+                                try {
+                                    $qcActionAuthorized[$qcActionName] = $qcPermission !== ''
+                                        && \App\Core\AclPolicy::can($qcPermission, $user);
+                                } catch (\Throwable) {
+                                    $qcActionAuthorized[$qcActionName] = false;
+                                }
+                            }
+                            try {
+                                $qcUnlockOverrideAuthorized = \Plugins\Workflow\Services\WorkflowPolicy::canOverrideLock(
+                                    \Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY,
+                                    $user
+                                );
+                            } catch (\Throwable) {
+                                $qcUnlockOverrideAuthorized = false;
+                            }
+                        }
                         foreach ($recordedEntries as &$recordedEntry) {
                             if (!$qcAuthorized) {
                                 $recordedEntry['qc_evidence'] = ['state' => 'unavailable_under_authorization', 'rows' => []];
@@ -307,6 +336,18 @@ final class ProductionOperationService
                                     $memberContext,
                                     ['production_entry_id' => (int)($recordedEntry['id'] ?? 0), 'limit' => 200]
                                 );
+                                foreach ($qcRows as &$qcEvidenceRow) {
+                                    $qcEvidenceRow['qc_governance'] = \Apps\Manufacturing\Services\ProcessingOperationService::operatorQcApprovalActions(
+                                        $qcEvidenceRow,
+                                        $recordedEntry,
+                                        $qcReadScope,
+                                        $scope,
+                                        true,
+                                        $qcActionAuthorized,
+                                        $qcUnlockOverrideAuthorized
+                                    );
+                                }
+                                unset($qcEvidenceRow);
                                 $recordedEntry['qc_evidence'] = [
                                     'state' => $qcRows === [] ? 'no_exact_linked_evidence' : 'available',
                                     'rows' => $qcRows,

@@ -355,7 +355,7 @@ final class QcTraceabilityService
         return DB::fetchAll(
             'SELECT q.id AS qc_entry_id, q.production_entry_id, q.production_plan_id,
                     q.product_id, q.qc_type, q.checked_qty, q.pass_qty, q.fail_qty,
-                    q.status AS qc_status, q.approval_status, q.workflow_state, q.created_at, q.updated_at,
+                    q.status AS qc_status, q.approval_status, q.workflow_state, q.locked_at, q.created_at, q.updated_at,
                     pe.production_date, pe.status AS production_status,
                     pe.produced_qty, pe.rejected_qty, pe.good_qty,
                     pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
