@@ -1,5 +1,52 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Organization-admitted operational reporting (OH-PROC-REPORT-01) and administrative scope findings
+
+**Status:** Accepted and implemented (reporting); administrative list
+scope recorded as a follow-up decision.
+
+A Procurement-owned `ProcurementReportService` now serves the
+operational report at `/apps/procurement/report` with per-category CSV
+exports (`requests`, `purchase_orders`, `receipts`). Admission is the
+intersection of authenticated identity, administrative app access,
+`procurement.view`, per-category module access
+(requests/purchase_orders/receipts), and persisted organization
+membership resolved through `ProcurementOrganizationScope` with
+absent-selection enumeration and single-organization auto-admission.
+Creator-owned operator visibility is not widened: organization-wide
+report visibility is a separate, membership-gated administrative read.
+`procurement.manage`/`procurement.approve` are not treated as read
+admission substitutes. Datasets stay at their natural grains:
+requests by creation date with latest org-parity linked PO; PO lines
+by order date with line-posted received and outstanding evidence;
+receipts by receipt date with organization derived only through an
+admitted PO and populated line references required to belong to that
+PO (contradictory rows excluded and counted). NULL-owned legacy
+requests/orders never enter an organization dataset. Quantities are
+exact-decimal and grouped by Product (never summed across Products);
+posted receipt quantity follows the existing posted-only contract.
+Reads gate on `readReadiness()` and never initialize schema.
+
+**Administrative scope findings (no behavior changed):** dashboard
+summary, latest request/order/receipt lists, recent transitions,
+supplier options, and manufacturing-demand intake remain
+application-authorized only (route app access; documented as retained
+established visibility in `ownedPurchaseOrders()`), with no
+organization predicate and no `procurement.view` check in the
+controller. Suppliers carry no organization identity and are not
+assigned one. Recommendation: decide explicitly whether those broad
+admin lists should become organization-scoped
+(OH-PROC-ADMIN-SCOPE-01 candidate) rather than silently reinterpreting
+their historical authority; the new report deliberately does not
+follow their broader scope.
+
+**Evidence:** `probe_procurement_report.php` (**48/48** — behavioral
+filter/selection/decimal/summary/CSV cases plus admission, readiness,
+and registration contracts); operator queue/trace/read-safety and
+organization-ownership regressions pass; architecture gates PASS. One
+service defect (first-row-per-Product accumulation) was found by the
+probe and fixed before publication.
+
 ### 2026-10-30 — OH-AUTO4-PROC-001 mutation dependency reconciliation
 
 **Decision status: BLOCKED — Procurement owner approval is required before implementation.**

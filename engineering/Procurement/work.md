@@ -1,5 +1,44 @@
 # Procurement — Work
 
+## 2026-12-15 — OH-PROC-REPORT-01 Procurement operational reporting and export
+
+**Status: IMPLEMENTED (database-free 48/48).**
+
+- [x] `ProcurementReportService` (owner-local): strict filter
+      normalization with per-category inclusive period semantics,
+      eligible-organization enumeration with single-organization
+      auto-admission, three natural-grain datasets (requests with
+      org-parity linked PO; PO lines with posted/outstanding evidence;
+      receipts via admitted PO with line-parity admission and
+      contradictory-row counting), exact-decimal Product-grouped
+      summaries, bounded preview/export (5,000/category, disclosed).
+- [x] Controller admission shared by page and CSV: `procurement.view`,
+      per-category module access, membership-proven organization;
+      readiness-gated, no schema initialization, no mutation.
+- [x] Canonical `/apps/procurement/report` + `/apps/procurement/export`
+      routes with manifest menu/runtime registration; no aliases
+      (none previously existed); EN/JA/NE labels.
+- [x] Administrative scope findings recorded in decisions.md
+      (broad app-authorized lists retained; explicit follow-up
+      candidate **OH-PROC-ADMIN-SCOPE-01** to decide organization
+      scoping for dashboard/lists — not silently changed).
+- [ ] Authenticated rendering and database-backed aggregation remain
+      deferred qualification. OH-AUTO4-PROC-001 mutation authority
+      remains blocked as narrowed by OH-AUTO4-PROC-006.
+
+Evidence:
+`apps/Procurement/Tests/probe_procurement_report.php` (**48/48**);
+operator queue filters **35/35**, trace **28/28**, queue **20/20**,
+read-safety **74/74**, receipt handoff **13/13**, PO ownership
+**38/38**, tenant scope **15/15**; architecture gates PASS. No Core/
+Auth/ACL, schema, permission-key, or mutation changes.
+
+**Rolling queue:** (1) OH-PROC-ADMIN-SCOPE-01 decision (organization
+scoping for broad admin lists) or OH-PROC-MUTATION-AUTHORITY-01
+package; (2) request→order→receipt continuity refinements;
+(3) Manufacturing posting/dispatch Owner decisions (retained);
+(4) SBAIO personnel decisions (retained).
+
 ## 2026-12-15 — OH-OPS-DOMAIN-RECONCILIATION-01 blocker reconciliation
 
 **Status: RECORDED — PROC-001 narrowed by PROC-006; mutation authority

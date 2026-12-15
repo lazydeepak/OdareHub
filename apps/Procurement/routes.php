@@ -39,6 +39,20 @@ $router->get('/apps/procurement/receipts', function () use ($view) {
     return null;
 });
 
+$router->get('/apps/procurement/report', function () use ($view) {
+    Auth::requireAppAccess('procurement');
+    Auth::bootSession();
+    ProcurementDashboardController::report($view);
+    return null;
+});
+
+$router->get('/apps/procurement/export', function () {
+    Auth::requireAppAccess('procurement');
+    Auth::bootSession();
+    ProcurementDashboardController::exportReport();
+    return null;
+});
+
 $router->post('/apps/procurement/suppliers/edit', function () {
     Auth::requireAppAccess('procurement');
     Auth::bootSession();

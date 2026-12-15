@@ -80,6 +80,12 @@
     },
     {
       "path": "/apps/procurement/receipts"
+    },
+    {
+      "path": "/apps/procurement/report"
+    },
+    {
+      "path": "/apps/procurement/export"
     }
   ],
   "menus": [
@@ -113,6 +119,14 @@
       "url": "/apps/procurement/receipts",
       "parent": "app.procurement.root",
       "order": 63,
+      "perm": "procurement.view"
+    },
+    {
+      "key": "app.procurement.report",
+      "label": "Report",
+      "url": "/apps/procurement/report",
+      "parent": "app.procurement.root",
+      "order": 64,
       "perm": "procurement.view"
     }
   ],
@@ -180,6 +194,22 @@
         "kind": "canonical",
         "nav_visible": true,
         "search_visible": true,
+        "lifecycle_bound": true
+      },
+      {
+        "path": "/apps/procurement/report",
+        "feature_key": "procurement_report",
+        "kind": "canonical",
+        "nav_visible": true,
+        "search_visible": true,
+        "lifecycle_bound": true
+      },
+      {
+        "path": "/apps/procurement/export",
+        "feature_key": "procurement_export",
+        "kind": "canonical",
+        "nav_visible": false,
+        "search_visible": false,
         "lifecycle_bound": true
       }
     ]

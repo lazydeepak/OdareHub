@@ -6,6 +6,9 @@ namespace Apps\Procurement\Controllers;
 use App\Core\Auth;
 use Apps\Procurement\Services\ProcurementOverviewService;
 use Apps\Procurement\Services\ProcurementOrganizationScope;
+use Apps\Procurement\Services\ProcurementReportService;
+
+require_once APP_ROOT . '/apps/Procurement/Services/ProcurementReportService.php';
 
 final class ProcurementDashboardController
 {
@@ -88,6 +91,288 @@ final class ProcurementDashboardController
             'error' => (string)($_GET['err'] ?? ''),
             'readiness' => $readiness,
         ]);
+    }
+
+    /**
+     * Organization-admitted Procurement operational report
+     * (OH-PROC-REPORT-01). Readiness and admission always run before
+     * retrieval; no schema initialization or mutation occurs on this
+     * read path, and unavailable evidence is never presented as an
+     * empty report.
+     */
+    public static function report($view): void
+    {
+        $readiness = ProcurementOverviewService::readReadiness();
+        $admission = self::resolveReportAdmission();
+        $data = [
+            'pageTitle' => 'Procurement Report',
+            'readiness' => $readiness,
+            'selection_state' => $admission['state'],
+            'organization_id' => $admission['organization_id'],
+            'eligible_organization_ids' => $admission['eligible'],
+            'organization_labels' => $admission['labels'],
+            'category_access' => $admission['category_access'],
+            'filters' => null,
+            'filter_invalid' => false,
+            'evidence_unavailable' => false,
+            'requests_summary' => null,
+            'orders_summary' => null,
+            'receipts_summary' => null,
+            'requests_preview' => [],
+            'orders_preview' => [],
+            'receipts_preview' => [],
+            'requests_truncated' => false,
+            'orders_truncated' => false,
+            'receipts_truncated' => false,
+        ];
+
+        $context = $admission['context'];
+        if ($context !== null) {
+            if (!($readiness['available'] ?? false)) {
+                $data['evidence_unavailable'] = true;
+            } else {
+                try {
+                    $filters = ProcurementReportService::normalizeFilters($_GET);
+                    $data['filters'] = $filters;
+                    $organizationId = $context->organizationId();
+                    if ($admission['category_access']['requests']) {
+                        $dataset = ProcurementReportService::requestsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS);
+                        $data['requests_summary'] = ProcurementReportService::summarizeRequests($dataset['rows']);
+                        $data['requests_preview'] = array_slice($dataset['rows'], 0, ProcurementReportService::PREVIEW_LIMIT);
+                        $data['requests_truncated'] = $dataset['truncated'];
+                    }
+                    if ($admission['category_access']['purchase_orders']) {
+                        $dataset = ProcurementReportService::ordersDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS);
+                        $data['orders_summary'] = ProcurementReportService::summarizeOrders($dataset['rows']);
+                        $data['orders_preview'] = array_slice($dataset['rows'], 0, ProcurementReportService::PREVIEW_LIMIT);
+                        $data['orders_truncated'] = $dataset['truncated'];
+                    }
+                    if ($admission['category_access']['receipts']) {
+                        $dataset = ProcurementReportService::receiptsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS);
+                        $data['receipts_summary'] = ProcurementReportService::summarizeReceipts($dataset['rows'], $dataset['contradictory_rows']);
+                        $data['receipts_preview'] = array_slice($dataset['rows'], 0, ProcurementReportService::PREVIEW_LIMIT);
+                        $data['receipts_truncated'] = $dataset['truncated'];
+                    }
+                } catch (\InvalidArgumentException) {
+                    $data['filter_invalid'] = true;
+                } catch (\Throwable) {
+                    $data['evidence_unavailable'] = true;
+                    $data['requests_summary'] = null;
+                    $data['orders_summary'] = null;
+                    $data['receipts_summary'] = null;
+                    $data['requests_preview'] = [];
+                    $data['orders_preview'] = [];
+                    $data['receipts_preview'] = [];
+                }
+            }
+        }
+
+        $view->render('procurement::report.php', $data);
+    }
+
+    /**
+     * Category CSV download over the same admitted dataset as the
+     * report (OH-PROC-REPORT-01). Headers are sent only after rows
+     * arrive, so unavailable evidence can never masquerade as CSV.
+     */
+    public static function exportReport(): void
+    {
+        $category = strtolower(trim((string)($_GET['category'] ?? '')));
+        if (!in_array($category, ['requests', 'purchase_orders', 'receipts'], true)) {
+            http_response_code(400);
+            echo t('proc.report_filter_invalid');
+            return;
+        }
+
+        $admission = self::resolveReportAdmission();
+        $context = $admission['context'];
+        if ($context === null) {
+            http_response_code(403);
+            echo t(match ($admission['state']) {
+                'invalid' => 'proc.report_organization_invalid',
+                'denied' => 'proc.report_organization_denied',
+                default => 'proc.report_organization_required',
+            });
+            return;
+        }
+        if (!($admission['category_access'][$category] ?? false)) {
+            http_response_code(403);
+            echo t('proc.report_organization_denied');
+            return;
+        }
+
+        $readiness = ProcurementOverviewService::readReadiness();
+        if (!($readiness['available'] ?? false)) {
+            http_response_code(503);
+            echo t('proc.report_evidence_unavailable');
+            return;
+        }
+
+        try {
+            $filters = ProcurementReportService::normalizeFilters($_GET);
+        } catch (\Throwable) {
+            http_response_code(400);
+            echo t('proc.report_filter_invalid');
+            return;
+        }
+
+        $organizationId = $context->organizationId();
+        try {
+            $dataset = match ($category) {
+                'requests' => ProcurementReportService::requestsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS),
+                'purchase_orders' => ProcurementReportService::ordersDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS),
+                default => ProcurementReportService::receiptsDataset($organizationId, $filters, ProcurementReportService::MAX_EXPORT_ROWS),
+            };
+        } catch (\Throwable) {
+            http_response_code(503);
+            echo t('proc.report_evidence_unavailable');
+            return;
+        }
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="procurement-' . $category . '-org-' . $organizationId . '-' . $filters['from_date'] . '_to_' . $filters['to_date'] . '.csv"');
+        if ($dataset['truncated']) {
+            header('X-Report-Truncated: 1');
+        }
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, ProcurementReportService::csvHeaders($category), ',', '"', '');
+        foreach ($dataset['rows'] as $row) {
+            fputcsv($out, ProcurementReportService::csvRow($category, is_array($row) ? $row : [], $organizationId), ',', '"', '');
+        }
+        fclose($out);
+    }
+
+    /**
+     * Shared report admission: procurement.view, per-category module
+     * access, strict organization selection through the existing
+     * membership contract (with absent-selection enumeration and
+     * single-organization auto-admission), and membership identity
+     * match. Creator-owned operator visibility is never widened here.
+     *
+     * @return array{state:string,organization_id:int,context:?object,eligible:array<int,int>,labels:array<int,string>,category_access:array<string,bool>}
+     */
+    private static function resolveReportAdmission(): array
+    {
+        $noAccess = ['requests' => false, 'purchase_orders' => false, 'receipts' => false];
+        $user = Auth::user();
+        $userArray = is_array($user) ? $user : null;
+        $viewAuthorized = false;
+        try {
+            $viewAuthorized = \App\Core\AclPolicy::can('procurement.view', $userArray);
+        } catch (\Throwable) {
+            $viewAuthorized = false;
+        }
+        if (!$viewAuthorized) {
+            return [
+                'state' => 'denied',
+                'organization_id' => 0,
+                'context' => null,
+                'eligible' => [],
+                'labels' => [],
+                'category_access' => $noAccess,
+            ];
+        }
+
+        $categoryAccess = [
+            'requests' => ProcurementReportService::moduleAccessible($userArray, 'requests'),
+            'purchase_orders' => ProcurementReportService::moduleAccessible($userArray, 'purchase_orders'),
+            'receipts' => ProcurementReportService::moduleAccessible($userArray, 'receipts'),
+        ];
+
+        $rawOrganization = $_GET['organization_id'] ?? null;
+        if ($rawOrganization === null || $rawOrganization === '') {
+            $enumeration = ProcurementReportService::eligibleMembershipsForCurrentUser();
+            $decision = ProcurementReportService::absentSelectionDecision($enumeration['state'], $enumeration['ids']);
+            if ($decision['action'] !== 'auto') {
+                $eligibleIds = $decision['action'] === 'required' ? $enumeration['ids'] : [];
+
+                return [
+                    'state' => $decision['action'] === 'denied' ? 'denied' : 'required',
+                    'organization_id' => 0,
+                    'context' => null,
+                    'eligible' => $eligibleIds,
+                    'labels' => self::organizationLabels($eligibleIds),
+                    'category_access' => $categoryAccess,
+                ];
+            }
+            $selectedOrganizationId = $decision['organization_id'];
+        } else {
+            $selectionScope = ProcurementOrganizationScope::resolve($rawOrganization);
+            if (($selectionScope['allowed'] ?? false) !== true) {
+                $reason = (string)($selectionScope['reason_code'] ?? '');
+
+                return [
+                    'state' => $reason === 'invalid_organization_selection' ? 'invalid' : 'denied',
+                    'organization_id' => 0,
+                    'context' => null,
+                    'eligible' => [],
+                    'labels' => [],
+                    'category_access' => $categoryAccess,
+                ];
+            }
+            $selectionContext = $selectionScope['context'] ?? null;
+            $selectedOrganizationId = $selectionContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                ? $selectionContext->organizationId()
+                : 0;
+            if ($selectedOrganizationId <= 0) {
+                return [
+                    'state' => 'denied',
+                    'organization_id' => 0,
+                    'context' => null,
+                    'eligible' => [],
+                    'labels' => [],
+                    'category_access' => $categoryAccess,
+                ];
+            }
+        }
+
+        $scope = ProcurementOrganizationScope::resolve($selectedOrganizationId);
+        $eligible = array_values(array_filter(array_map('intval', (array)($scope['eligible_organization_ids'] ?? [])), static fn(int $id): bool => $id > 0));
+        $context = $scope['context'] ?? null;
+        $allowed = ($scope['allowed'] ?? false) === true
+            && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            && $context->organizationId() === $selectedOrganizationId;
+
+        return [
+            'state' => $allowed ? 'ready' : 'denied',
+            'organization_id' => $selectedOrganizationId,
+            'context' => $allowed ? $context : null,
+            'eligible' => $eligible,
+            'labels' => self::organizationLabels($eligible),
+            'category_access' => $categoryAccess,
+        ];
+    }
+
+    /**
+     * @param array<int,int> $eligibleIds
+     * @return array<int,string>
+     */
+    private static function organizationLabels(array $eligibleIds): array
+    {
+        if ($eligibleIds === []) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($eligibleIds), '?'));
+            $rows = \App\Core\DB::fetchAll(
+                'SELECT id, company_name FROM org_companies WHERE id IN (' . $placeholders . ')',
+                $eligibleIds
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+        $labels = [];
+        foreach ($rows as $row) {
+            $name = trim((string)($row['company_name'] ?? ''));
+            if ($name !== '') {
+                $labels[(int)($row['id'] ?? 0)] = $name;
+            }
+        }
+
+        return $labels;
     }
 
     private static function positiveQueryId($value): int
