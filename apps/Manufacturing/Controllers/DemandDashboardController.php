@@ -7,6 +7,11 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Services\TileActionResolverService;
 use App\Core\View;
+use Apps\Procurement\Services\ProcurementOverviewService;
+use Plugins\Products\Services\ProductOrganizationScope;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOverviewService.php';
 
 final class DemandDashboardController
 {
@@ -145,6 +150,85 @@ final class DemandDashboardController
         }
 
         $currentUser = Auth::user();
+
+        // Bounded procurement-demand preview with Procurement-owned
+        // purchasing linkage (OH-OPS-BUSINESS-CONTINUITY-01). Demand
+        // rows are admitted by current Product organization membership
+        // (or legacy unlinked-Product state, labeled as such); the
+        // purchasing relationship itself is prepared and disclosed
+        // exclusively by Procurement's seam.
+        $procurementDemands = [];
+        $procurementDemandsAvailable = false;
+        $procurementDemandsTruncated = false;
+        $purchasingDisclosureAuthorized = false;
+        try {
+            if (self::tableExists('mfg_procurement_demands')) {
+                $candidateRows = DB::fetchAll(
+                    "SELECT d.id, d.product_id, p.parts_number, p.parts_name,
+                            p.organization_id AS product_organization_id,
+                            d.required_qty, d.required_date, d.status,
+                            d.fulfillment_mode, d.dispatch_mode, d.route_family, d.execution_path_label
+                     FROM mfg_procurement_demands d
+                     LEFT JOIN products p ON p.id = d.product_id
+                     ORDER BY COALESCE(d.required_date, DATE(d.created_at)) ASC, d.id ASC
+                     LIMIT 100"
+                ) ?: [];
+                $organizationCache = [];
+                $admittedRows = [];
+                foreach ($candidateRows as $candidateRow) {
+                    $productOrganizationId = isset($candidateRow['product_organization_id'])
+                        ? (int)$candidateRow['product_organization_id']
+                        : 0;
+                    if ($productOrganizationId > 0) {
+                        if (!array_key_exists($productOrganizationId, $organizationCache)) {
+                            $scope = ProductOrganizationScope::resolve(
+                                $productOrganizationId,
+                                static fn(): ?array => is_array($currentUser) ? $currentUser : null
+                            );
+                            $scopeContext = $scope['context'] ?? null;
+                            $organizationCache[$productOrganizationId] = ($scope['allowed'] ?? false) === true
+                                && $scopeContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                                && $scopeContext->organizationId() === $productOrganizationId;
+                        }
+                        if (!$organizationCache[$productOrganizationId]) {
+                            continue;
+                        }
+                    }
+                    $candidateRow['product_organization_state'] = $productOrganizationId > 0 ? 'admitted' : 'legacy_unlinked';
+                    $admittedRows[] = $candidateRow;
+                }
+                $procurementDemandsAvailable = true;
+                $procurementDemandsTruncated = count($admittedRows) > 25;
+                $previewRows = array_slice($admittedRows, 0, 25);
+                $links = ProcurementOverviewService::purchasingLinksForManufacturingDemands(
+                    array_map(static fn(array $row): array => [
+                        'id' => (int)($row['id'] ?? 0),
+                        'product_id' => (int)($row['product_id'] ?? 0),
+                        'organization_id' => isset($row['product_organization_id']) ? (int)$row['product_organization_id'] : null,
+                    ], $previewRows),
+                    is_array($currentUser) ? $currentUser : null
+                );
+                $purchasingDisclosureAuthorized = ($links['disclosure_authorized'] ?? false) === true;
+                if (!(($links['available'] ?? false) === true)) {
+                    $procurementDemandsAvailable = false;
+                }
+                foreach ($previewRows as &$previewRow) {
+                    $demandId = (int)($previewRow['id'] ?? 0);
+                    $previewRow['purchasing'] = $links['by_demand'][$demandId] ?? [
+                        'state' => !$purchasingDisclosureAuthorized ? 'not_authorized' : 'unavailable',
+                        'requests' => [],
+                    ];
+                }
+                unset($previewRow);
+                $procurementDemands = $previewRows;
+            }
+        } catch (\Throwable $e) {
+            // Keep the rest of the dashboard available; the preview
+            // renders its explicit unavailable state.
+            $procurementDemands = [];
+            $procurementDemandsAvailable = false;
+        }
+
         $role = strtolower(trim((string)($currentUser['role'] ?? '')));
         $ctx = platform_user_context_contract()->resolveUserContext($currentUser);
         $quickLinks = self::quickLinksForRole($role, array_values(array_map('strval', (array)($ctx['module_visibility'] ?? []))));
@@ -160,6 +244,10 @@ final class DemandDashboardController
             'role_label' => (string)($currentUser['role'] ?? 'Operations'),
             'suite_role_template_labels' => (array)($ctx['suite_role_template_labels'] ?? []),
             'module_permission_template_labels' => (array)($ctx['module_permission_template_labels'] ?? []),
+            'procurement_demands' => $procurementDemands,
+            'procurement_demands_available' => $procurementDemandsAvailable,
+            'procurement_demands_truncated' => $procurementDemandsTruncated,
+            'purchasing_disclosure_authorized' => $purchasingDisclosureAuthorized,
         ]);
     }
 

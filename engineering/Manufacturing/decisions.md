@@ -1,5 +1,30 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Demand-to-procurement purchasing continuity projection (OH-OPS-BUSINESS-CONTINUITY-01)
+
+**Status:** Accepted and implemented (read-only).
+
+The administrative Demand Workspace now previews generated procurement
+demands (bounded, admission before limit) with purchasing
+relationships prepared exclusively by Procurement's
+`purchasingLinksForManufacturingDemands()`: Manufacturing owns demand
+selection and Product-organization admission (current Product
+ownership as a present read boundary, labeled legacy-unlinked when
+absent — never historical demand ownership); Procurement owns
+relationship selection and disclosure behind `procurement.view` +
+Requests module access + verified membership, checked before any
+purchasing query. States are scope-aware: exact / multiple /
+incomplete / no admitted match / not intaken (only when zero
+candidates exist globally) / not authorized / unavailable, with no
+hidden-record counts or identifiers exposed. Linked rows navigate to
+the existing Procurement report trace under its own admission.
+Decision E, intake, generation, and all mutation paths are unchanged.
+
+**Evidence:** `probe_demand_procurement_continuity.php` (**20/20** —
+behavioral classification incl. multiple/incomplete/no-admitted/
+not-intaken); Procurement queue/trace/report regressions pass;
+architecture gates PASS.
+
 ### 2026-12-15 — Dispatch admission integrity and governance-authorization closeout (OH-MFG-DISPATCH-CONTINUITY-01 completion)
 
 **Decision status: IMPLEMENTED.**

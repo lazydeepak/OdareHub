@@ -39,4 +39,18 @@ return [
 
     'manufacturing.organization_selection_invalid' => '組織の選択が無効です。レコードは表示されません。',
     'manufacturing.production_plan_access_denied' => 'この生産計画へのアクセスは許可されていません。',
+    'mfg.demand.procurement_title' => '調達需要',
+    'mfg.demand.procurement_note' => '生成された調達需要と承認された購買関係の限定プレビュー。数量は現在の需要と保存された依頼の値です。',
+    'mfg.demand.procurement_demand_col' => '需要',
+    'mfg.demand.procurement_status_col' => '需要ステータス',
+    'mfg.demand.procurement_purchasing_col' => '購買',
+    'mfg.demand.procurement_unavailable' => '調達需要エビデンスを利用できません。',
+    'mfg.demand.procurement_empty' => '承認された調達需要はありません。',
+    'mfg.demand.procurement_truncated' => '限定プレビューを表示しています。',
+    'mfg.demand.procurement_legacy_org' => '製品の組織が記録されていません',
+    'mfg.demand.procurement_state_multiple' => '承認された依頼が複数',
+    'mfg.demand.procurement_state_incomplete' => '関係エビデンスが不完全',
+    'mfg.demand.procurement_state_no_admitted_match' => '承認された一致依頼なし',
+    'mfg.demand.procurement_state_not_intaken' => '未取り込み',
+    'mfg.demand.procurement_state_not_authorized' => '購買エビデンスの権限がありません',
 ];

@@ -1,5 +1,25 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Purchasing links for Manufacturing demands (OH-OPS-BUSINESS-CONTINUITY-01)
+
+**Status:** Accepted and implemented (read-only).
+
+`ProcurementOverviewService::purchasingLinksForManufacturingDemands()`
+is the Procurement-owned read seam behind the Manufacturing Demand
+Workspace preview. Disclosure requires `procurement.view`, Requests
+module access, and verified membership in each candidate request's
+organization — established before any purchasing query. Pure
+`classifyDemandLink()` logic distinguishes exact, multiple,
+incomplete, no-admitted-match, and not-intaken evidence without
+exposing hidden records; global absence (zero candidates) is the
+only basis for a not-intaken claim. Source attribution alone is
+described as a verified persisted relationship, never authenticated
+provenance. Decision E and all mutation paths are unchanged.
+
+**Evidence:** `probe_demand_procurement_continuity.php` (**20/20**);
+queue **20/20**, trace **28/28**, report **71/71**; architecture
+gates PASS.
+
 ### 2026-12-15 — Creator-owned home counts (OH-OPS-WORKSPACE-INTEGRATION-01)
 
 **Status:** Accepted and implemented.

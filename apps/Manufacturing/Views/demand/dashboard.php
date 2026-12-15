@@ -111,4 +111,83 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
   </div>
 </div>
 
+<div class="card">
+  <div class="section-head">
+    <h2><?= e(t('mfg.demand.procurement_title')) ?></h2>
+    <div class="muted"><?= e(t('mfg.demand.procurement_note')) ?></div>
+  </div>
+  <?php if (!($procurement_demands_available ?? false)): ?>
+    <p class="muted"><?= e(t('mfg.demand.procurement_unavailable')) ?></p>
+  <?php elseif (($procurement_demands ?? []) === []): ?>
+    <p class="muted"><?= e(t('mfg.demand.procurement_empty')) ?></p>
+  <?php else: ?>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th><?= e(t('mfg.demand.procurement_demand_col')) ?></th>
+          <th><?= e(t('mfg.demand.part_col')) ?></th>
+          <th><?= e(t('mfg.demand.qty_col')) ?></th>
+          <th><?= e(t('mfg.demand.required_col')) ?></th>
+          <th><?= e(t('mfg.demand.procurement_status_col')) ?></th>
+          <th><?= e(t('mfg.demand.procurement_purchasing_col')) ?></th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach ((array)$procurement_demands as $demandRow): ?>
+          <?php $purchasing = is_array($demandRow['purchasing'] ?? null) ? $demandRow['purchasing'] : ['state' => 'unavailable', 'requests' => []]; ?>
+          <tr>
+            <td>#<?= (int)($demandRow['id'] ?? 0) ?></td>
+            <td>
+              <?= e((string)($demandRow['parts_name'] ?? '')) ?>
+              <span class="muted"><?= e((string)($demandRow['parts_number'] ?? '')) ?></span>
+              <?php if (($demandRow['product_organization_state'] ?? '') === 'legacy_unlinked'): ?>
+                <span class="muted">(<?= e(t('mfg.demand.procurement_legacy_org')) ?>)</span>
+              <?php endif; ?>
+            </td>
+            <td><?= e((string)($demandRow['required_qty'] ?? '')) ?></td>
+            <td><?= e((string)($demandRow['required_date'] ?? '')) ?></td>
+            <td><?= e((string)($demandRow['status'] ?? '')) ?></td>
+            <td>
+              <?php if (($purchasing['state'] ?? '') === 'exact' || ($purchasing['state'] ?? '') === 'multiple'): ?>
+                <?php foreach ((array)($purchasing['requests'] ?? []) as $linkedRequest): ?>
+                  <div>
+                    <a href="/apps/procurement/report?organization_id=<?= (int)($linkedRequest['organization_id'] ?? 0) ?>&amp;trace_request_ref=<?= e(rawurlencode((string)($linkedRequest['request_ref'] ?? ''))) ?>"><?= e((string)($linkedRequest['request_ref'] ?? '')) ?></a>
+                    · <?= e((string)($linkedRequest['request_status'] ?? '')) ?>
+                    · <?= e((string)($linkedRequest['requested_qty'] ?? '')) ?>
+                    · <?= e((string)($linkedRequest['needed_date'] ?? '')) ?>
+                  </div>
+                <?php endforeach; ?>
+                <?php if (($purchasing['state'] ?? '') === 'multiple'): ?>
+                  <span class="muted"><?= e(t('mfg.demand.procurement_state_multiple')) ?></span>
+                <?php endif; ?>
+              <?php elseif (($purchasing['state'] ?? '') === 'incomplete'): ?>
+                <?php foreach ((array)($purchasing['requests'] ?? []) as $linkedRequest): ?>
+                  <div>
+                    <a href="/apps/procurement/report?organization_id=<?= (int)($linkedRequest['organization_id'] ?? 0) ?>&amp;trace_request_ref=<?= e(rawurlencode((string)($linkedRequest['request_ref'] ?? ''))) ?>"><?= e((string)($linkedRequest['request_ref'] ?? '')) ?></a>
+                    · <?= e((string)($linkedRequest['request_status'] ?? '')) ?>
+                  </div>
+                <?php endforeach; ?>
+                <span class="muted"><?= e(t('mfg.demand.procurement_state_incomplete')) ?></span>
+              <?php elseif (($purchasing['state'] ?? '') === 'no_admitted_match'): ?>
+                <span class="muted"><?= e(t('mfg.demand.procurement_state_no_admitted_match')) ?></span>
+              <?php elseif (($purchasing['state'] ?? '') === 'not_intaken'): ?>
+                <span class="muted"><?= e(t('mfg.demand.procurement_state_not_intaken')) ?></span>
+              <?php elseif (($purchasing['state'] ?? '') === 'not_authorized'): ?>
+                <span class="muted"><?= e(t('mfg.demand.procurement_state_not_authorized')) ?></span>
+              <?php else: ?>
+                <span class="muted"><?= e(t('mfg.demand.procurement_unavailable')) ?></span>
+              <?php endif; ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php if (!empty($procurement_demands_truncated)): ?>
+    <p class="muted"><?= e(t('mfg.demand.procurement_truncated')) ?></p>
+  <?php endif; ?>
+  <?php endif; ?>
+</div>
+
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

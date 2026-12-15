@@ -39,4 +39,18 @@ return [
 
     'manufacturing.organization_selection_invalid' => 'The organization selection is invalid. No records are shown.',
     'manufacturing.production_plan_access_denied' => 'You are not allowed to access this production plan.',
+    'mfg.demand.procurement_title' => 'Procurement demands',
+    'mfg.demand.procurement_note' => 'Bounded preview of generated procurement demands with admitted purchasing relationships. Quantities are current demand and persisted request values.',
+    'mfg.demand.procurement_demand_col' => 'Demand',
+    'mfg.demand.procurement_status_col' => 'Demand status',
+    'mfg.demand.procurement_purchasing_col' => 'Purchasing',
+    'mfg.demand.procurement_unavailable' => 'Procurement demand evidence is unavailable.',
+    'mfg.demand.procurement_empty' => 'No admitted procurement demands.',
+    'mfg.demand.procurement_truncated' => 'Showing a bounded preview.',
+    'mfg.demand.procurement_legacy_org' => 'Product organization not recorded',
+    'mfg.demand.procurement_state_multiple' => 'Multiple admitted requests',
+    'mfg.demand.procurement_state_incomplete' => 'Relationship evidence incomplete',
+    'mfg.demand.procurement_state_no_admitted_match' => 'No admitted matching request',
+    'mfg.demand.procurement_state_not_intaken' => 'Not yet intaken',
+    'mfg.demand.procurement_state_not_authorized' => 'Purchasing evidence not authorized',
 ];

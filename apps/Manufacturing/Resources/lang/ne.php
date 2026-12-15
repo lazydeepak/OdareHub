@@ -39,4 +39,18 @@ return [
 
     'manufacturing.organization_selection_invalid' => 'संस्थाको चयन अमान्य छ। कुनै रेकर्ड देखाइएको छैन।',
     'manufacturing.production_plan_access_denied' => 'तपाईंलाई यो उत्पादन योजनामा पहुँच गर्ने अनुमति छैन।',
+    'mfg.demand.procurement_title' => 'खरीद मागहरू',
+    'mfg.demand.procurement_note' => 'उत्पन्न खरीद मागहरूको सीमित पूर्वावलोकन, स्वीकृत खरीद सम्बन्धसहित। मात्राहरू हालको माग र भण्डारण गरिएको अनुरोध मानहरू हुन्।',
+    'mfg.demand.procurement_demand_col' => 'माग',
+    'mfg.demand.procurement_status_col' => 'माग स्थिति',
+    'mfg.demand.procurement_purchasing_col' => 'खरीद',
+    'mfg.demand.procurement_unavailable' => 'खरीद माग प्रमाण उपलब्ध छैन।',
+    'mfg.demand.procurement_empty' => 'स्वीकृत खरीद मागहरू छैनन्।',
+    'mfg.demand.procurement_truncated' => 'सीमित पूर्वावलोकन देखाइँदैछ।',
+    'mfg.demand.procurement_legacy_org' => 'उत्पादन सङ्गठन रेकर्ड गरिएको छैन',
+    'mfg.demand.procurement_state_multiple' => 'धेरै स्वीकृत अनुरोधहरू',
+    'mfg.demand.procurement_state_incomplete' => 'सम्बन्ध प्रमाण अपूर्ण',
+    'mfg.demand.procurement_state_no_admitted_match' => 'स्वीकृत मिल्दो अनुरोध छैन',
+    'mfg.demand.procurement_state_not_intaken' => 'अझै लिइएको छैन',
+    'mfg.demand.procurement_state_not_authorized' => 'खरीद प्रमाणको अधिकार छैन',
 ];

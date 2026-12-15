@@ -1,5 +1,29 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-OPS-BUSINESS-CONTINUITY-01 demand-to-procurement continuity
+
+**Status: IMPLEMENTED (database-free 20/20).**
+
+- [x] Bounded demand preview on the administrative Demand Workspace
+      (admission before limit, deterministic order, disclosed
+      truncation, demand grain preserved).
+- [x] Procurement-owned purchasing-link preparation with independent
+      view/module/membership disclosure gates and scope-aware states
+      (exact/multiple/incomplete/no-admitted-match/not-intaken/
+      not-authorized/unavailable); exact trace navigation under
+      Procurement's own admission.
+- [ ] Authenticated/database integration verification deferred.
+      Decision E and all mutation paths unchanged.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_demand_procurement_continuity.php`
+(**20/20**); Procurement queue/trace/report regressions pass;
+architecture gates PASS.
+
+**Next:** assess whether confined demand-focus linkage has a
+demonstrated exact-identity basis (snapshot grain mismatch today);
+otherwise next substantive capability follows the cross-domain queue.
+
 ## 2026-12-15 — Manufacturing development-cycle closeout (OH-OPS-DOMAIN-RECONCILIATION-01)
 
 **Status: RECONCILED — cycle disposition recorded; no new Manufacturing

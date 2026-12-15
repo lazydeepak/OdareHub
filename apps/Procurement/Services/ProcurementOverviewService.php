@@ -344,6 +344,178 @@ final class ProcurementOverviewService
         return (int)$row['c'];
     }
 
+    /**
+     * Pure demand→request relationship classification over already
+     * fetched candidate rows (OH-OPS-BUSINESS-CONTINUITY-01). Only
+     * membership-authorized candidates are disclosed; exactness
+     * additionally requires Product parity and parity with the demand
+     * Product's current organization. A zero-candidate result is the
+     * only evidence that can establish absence of any intake
+     * relationship; unauthorized-only candidates collapse to
+     * no_admitted_match without exposing their existence.
+     *
+     * @param array<int,array<string,mixed>> $candidates
+     * @param array<int,int> $authorizedOrganizationIds
+     * @return array{state:string,requests:array<int,array<string,mixed>>}
+     */
+    public static function classifyDemandLink(array $candidates, int $demandProductId, ?int $demandProductOrganizationId, array $authorizedOrganizationIds): array
+    {
+        $authorizedOrgSet = [];
+        foreach ($authorizedOrganizationIds as $organizationId) {
+            $organizationId = (int)$organizationId;
+            if ($organizationId > 0) {
+                $authorizedOrgSet[$organizationId] = true;
+            }
+        }
+        $authorized = [];
+        foreach ($candidates as $candidate) {
+            if (!is_array($candidate)) {
+                continue;
+            }
+            $candidateOrgId = (int)($candidate['organization_id'] ?? 0);
+            if ($candidateOrgId > 0 && isset($authorizedOrgSet[$candidateOrgId])) {
+                $authorized[] = $candidate;
+            }
+        }
+
+        $exact = [];
+        foreach ($authorized as $candidate) {
+            if ($demandProductOrganizationId !== null
+                && (int)($candidate['organization_id'] ?? 0) === $demandProductOrganizationId
+                && (int)($candidate['product_id'] ?? 0) === $demandProductId) {
+                $exact[] = $candidate;
+            }
+        }
+
+        if ($exact !== []) {
+            return [
+                'state' => count($exact) > 1 ? 'multiple' : 'exact',
+                'requests' => $exact,
+            ];
+        }
+        if ($authorized !== []) {
+            return ['state' => 'incomplete', 'requests' => $authorized];
+        }
+        if ($candidates !== []) {
+            return ['state' => 'no_admitted_match', 'requests' => []];
+        }
+
+        return ['state' => 'not_intaken', 'requests' => []];
+    }
+
+    /**
+     * Purchasing-relationship preparation for Manufacturing procurement
+     * demands (OH-OPS-BUSINESS-CONTINUITY-01): Procurement-owned read
+     * seam used by the Manufacturing Demand Workspace. Disclosure
+     * requires procurement.view + Requests module access + verified
+     * membership in each candidate request's organization; without it
+     * no purchasing rows are queried for disclosure. Internal
+     * existence checks distinguish global absence (not_intaken) from
+     * unauthorized-only matches (no_admitted_match) without exposing
+     * hidden records. Batched by demand-id set; demand grain is
+     * preserved (one entry per demand id).
+     *
+     * @param array<int,array{id:int,product_id:int,organization_id:?int}> $demands
+     * @return array{disclosure_authorized:bool,available:bool,by_demand:array<int,array<string,mixed>>}
+     */
+    public static function purchasingLinksForManufacturingDemands(array $demands, ?array $user): array
+    {
+        $denied = ['disclosure_authorized' => false, 'available' => true, 'by_demand' => []];
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            return $denied;
+        }
+        $viewAuthorized = false;
+        try {
+            $viewAuthorized = \App\Core\AclPolicy::can('procurement.view', $user);
+        } catch (\Throwable) {
+            $viewAuthorized = false;
+        }
+        if (!$viewAuthorized || !ProcurementReportService::moduleAccessible($user, 'requests')) {
+            return $denied;
+        }
+
+        $readiness = self::readReadiness();
+        if (($readiness['available'] ?? false) !== true) {
+            return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+        }
+
+        $demandIds = [];
+        $demandById = [];
+        foreach ($demands as $demand) {
+            if (!is_array($demand)) {
+                continue;
+            }
+            $demandId = (int)($demand['id'] ?? 0);
+            if ($demandId > 0) {
+                $demandIds[] = $demandId;
+                $demandById[$demandId] = $demand;
+            }
+        }
+        if ($demandIds === []) {
+            return ['disclosure_authorized' => true, 'available' => true, 'by_demand' => []];
+        }
+
+        try {
+            $placeholders = implode(',', array_fill(0, count($demandIds), '?'));
+            $sourceRefs = array_map(static fn(int $id): string => (string)$id, $demandIds);
+            $candidates = DB::fetchAll(
+                "SELECT id, request_ref, organization_id, product_id, requested_qty,
+                        needed_date, request_status, source_ref_id
+                 FROM procurement_requests
+                 WHERE source_app = 'manufacturing'
+                   AND source_ref_type = 'mfg_procurement_demands'
+                   AND source_ref_id IN ({$placeholders})",
+                $sourceRefs
+            ) ?: [];
+        } catch (\Throwable) {
+            return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+        }
+
+        $organizationCache = [];
+        $authorizedOrgIds = [];
+        foreach ($candidates as $candidate) {
+            $candidateOrgId = (int)($candidate['organization_id'] ?? 0);
+            if ($candidateOrgId <= 0 || isset($organizationCache[$candidateOrgId])) {
+                continue;
+            }
+            $scope = ProcurementOrganizationScope::resolve(
+                $candidateOrgId,
+                static fn(): ?array => $user
+            );
+            $context = $scope['context'] ?? null;
+            $allowed = ($scope['allowed'] ?? false) === true
+                && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                && $context->organizationId() === $candidateOrgId;
+            $organizationCache[$candidateOrgId] = $allowed;
+            if ($allowed) {
+                $authorizedOrgIds[] = $candidateOrgId;
+            }
+        }
+
+        $candidatesByDemand = [];
+        foreach ($candidates as $candidate) {
+            $sourceDemandId = (int)($candidate['source_ref_id'] ?? 0);
+            if ($sourceDemandId > 0) {
+                $candidatesByDemand[$sourceDemandId][] = $candidate;
+            }
+        }
+
+        $byDemand = [];
+        foreach ($demandById as $demandId => $demand) {
+            $productOrganizationId = isset($demand['organization_id']) && $demand['organization_id'] !== null
+                ? (int)$demand['organization_id']
+                : null;
+            $byDemand[$demandId] = self::classifyDemandLink(
+                $candidatesByDemand[$demandId] ?? [],
+                (int)($demand['product_id'] ?? 0),
+                $productOrganizationId,
+                $authorizedOrgIds
+            );
+        }
+
+        return ['disclosure_authorized' => true, 'available' => true, 'by_demand' => $byDemand];
+    }
+
     public static function ownedOperatorRequests(string $actorEmail, int $limit = 40, array $filters = [], ?int $organizationId = null): array
     {
         $actorEmail = trim($actorEmail);
