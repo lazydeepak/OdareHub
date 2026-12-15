@@ -278,8 +278,19 @@ final class FrontDeskService
              VALUES (?,?,?,?,?,'posted',NOW())",
             [$folioId, $type, $description, (int)$qty, $amount]
         );
-        $row = DB::fetchOne('SELECT id FROM hosp_folio_charges ORDER BY id DESC LIMIT 1');
-        return (int)($row['id'] ?? 0);
+        // Current-connection insert identity (same established approach as
+        // reservation creation): a global latest-row lookup could return
+        // a concurrent insertion's charge under contention.
+        $chargeId = (int)(DB::conn()->insert_id ?? 0);
+        if ($chargeId <= 0) {
+            throw new \RuntimeException('HOSPITALITY_CHARGE_ID_INVALID');
+        }
+        $inserted = DB::fetchOne('SELECT id, folio_id FROM hosp_folio_charges WHERE id=? LIMIT 1', [$chargeId]);
+        if (!is_array($inserted) || (int)($inserted['folio_id'] ?? 0) !== $folioId) {
+            throw new \RuntimeException('HOSPITALITY_CHARGE_ID_INVALID');
+        }
+
+        return $chargeId;
     }
 
     /**

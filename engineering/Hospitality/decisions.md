@@ -1,5 +1,21 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — Current-connection charge identity (OH-HOSP-OPERATIONAL-CONTINUITY-01)
+
+**Status:** Implemented.
+
+`FrontDeskService::addCharge()` previously returned the globally
+latest charge id (`ORDER BY id DESC LIMIT 1`), which under concurrent
+insertion could return another charge's identity. It now uses the
+current connection's `insert_id` (the established reservation-creation
+approach), validates it is positive, and confirms the inserted row
+belongs to the target folio before returning. Transaction ownership
+is unchanged; no concurrency qualification is claimed from this
+source-level correction.
+
+**Evidence:** existing identity-continuity and operator behavioral
+probes pass (6/6, 57/57).
+
 ## 2026-10-26 — OH-AUTO3-HOSP-OP-PAGING-001 keyset pagination
 
 **Decision: Use an opaque, filter-bound keyset cursor over the existing bounded reservation search.**
