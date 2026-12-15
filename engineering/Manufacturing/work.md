@@ -1,5 +1,38 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-REPORT-EXPORT-01 Daily Orders reporting and CSV export
+
+**Status: IMPLEMENTED (database-free 58/58).** Development hold lifted per
+Owner direction relayed 2026-12-15 for agreed ordinary development.
+
+- [x] Report queries extracted from the view into owner-local
+      `DailyOrderReportService`; business definitions preserved (open,
+      overdue/7-day, shortage, coverage; status distribution keeps all
+      statuses).
+- [x] Organization admission via `OrganizationSelectionInput` +
+      `ProductOrganizationScope` on the ordered Product's current
+      organization; absent/invalid/non-member fail closed, no global or
+      legacy fallback, no backfill. Legacy no-organization orders excluded
+      and disclosed.
+- [x] Query failure renders a localized unavailable state (no zero-demand
+      fiction) and suppresses the CSV download (503 before headers).
+- [x] Export downloads the complete admitted 7-day/overdue open set
+      (preview remains labeled 20), preserves `organization_id` in the
+      destination, and neutralizes spreadsheet formula injection in text
+      cells while preserving numerics.
+- [x] Declared `export_view`/placeholder retained for the registry/gate
+      contract and bypassed by the route (ProductionEntries precedent);
+      canonical routes and widget links unchanged and now functional.
+- [ ] Database-backed filtering, actual HTTP download, and authenticated
+      browser acceptance remain deferred qualification.
+
+Evidence:
+`apps/Manufacturing/modules/DailyOrders/Tests/probe_daily_order_report_export.php`
+(**58/58**); Order 360 **33/33**, organization input **105/105**, IPM-038
+**38/38**; architecture gates PASS (deletion family 28/28). Route/permission
+requirements unchanged (`app.manufacturing.access` declaration retained);
+no Core/Auth/ACL, schema, or widget-query changes.
+
 ## 2026-12-15 — Development cycle closeout (OH-OPS-CYCLE-CLOSEOUT-01)
 
 **Status: CLOSEOUT RECORDED — autonomous implementation paused pending Owner

@@ -17,7 +17,7 @@ $renderDailyOrdersReport = function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('DailyOrders::report.php', ['report' => $report]);
+    DailyOrdersController::report($view);
     return null;
 };
 $router->get('/apps/manufacturing/daily-orders/report', $renderDailyOrdersReport);
@@ -37,7 +37,7 @@ $renderDailyOrdersExport = function() use ($view) {
         echo t('common.export_unavailable');
         return null;
     }
-    $view->render('DailyOrders::export.php', ['report' => $report]);
+    DailyOrdersController::export();
     return null;
 };
 $router->get('/apps/manufacturing/daily-orders/export', $renderDailyOrdersExport);

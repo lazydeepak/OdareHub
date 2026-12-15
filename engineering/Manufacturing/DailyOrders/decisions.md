@@ -2,6 +2,53 @@
 
 ## Decision Log
 
+### 2026-12-15 — Organization-admitted Daily Orders report and CSV export (OH-MFG-REPORT-EXPORT-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+The Daily Orders report queried all organizations from SQL embedded in the
+view, and its Export route rendered a placeholder page instead of a file.
+No approved DailyOrders contract requires global administrative visibility
+for this report; its declaration requires only `app.manufacturing.access`.
+
+**Decision**
+Reuse the existing admission contracts: strict three-state
+`OrganizationSelectionInput` plus membership resolution through
+`ProductOrganizationScope`. An order is in report scope only when its
+ordered Product **currently** belongs to the admitted organization — a
+current-ownership admission boundary for reporting, not immutable
+historical order ownership. Absent, invalid and non-member selections fail
+closed with localized states; there is no global or legacy fallback and no
+backfill. Query definitions (open/overdue/7-day/shortage/coverage) are
+preserved exactly and extracted into `DailyOrderReportService`; the status
+distribution keeps covering all statuses while the summary/list/count
+exclude terminal statuses. The screen preview stays limited to 20 rows and
+is labeled as such; CSV export downloads the complete admitted set with
+formula-injection neutralization for text cells and numeric preservation.
+
+The declared `export_view` and placeholder view file are retained because
+`check_business_app_module_contracts.sh` requires the declaration field for
+every declared report (the ProductionEntries precedent); the export route
+bypasses the placeholder and delivers the controller CSV. Retiring the
+declaration would require a separate architecture-gate decision.
+
+**Consequences**
+Cross-organization demand is no longer aggregated for app-access users in
+this report. Users without a selected/member organization see guidance
+states instead of data. Exported evidence matches the screen by sharing
+one service. The widget summary snapshot remains global (recorded
+follow-up, unchanged here). The ProductionEntries CSV lacks the same
+formula-injection protection; recorded as a separate hardening candidate,
+not changed by this assignment.
+
+**Evidence**
+`modules/DailyOrders/Services/DailyOrderReportService.php`,
+`modules/DailyOrders/Controllers/DailyOrdersController.php`
+(`report()`/`export()`/`resolveReportAdmission()`),
+`modules/DailyOrders/Views/report.php`,
+`modules/DailyOrders/Tests/probe_daily_order_report_export.php` (**58/58**).
+
 ### 2026-12-15 — Order 360 inspection relationship classification
 
 **Status:** Accepted and implemented.

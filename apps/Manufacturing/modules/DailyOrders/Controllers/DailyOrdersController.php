@@ -8,12 +8,18 @@ use App\Core\DB;
 use App\Core\EntityContext;
 use App\Core\View;
 use Plugins\DailyOrders\Services\Order360Service;
+use Plugins\DailyOrders\Services\DailyOrderReportService;
 use Plugins\DailyOrders\DailyOrderService;
 use Plugins\Coverage\Services\CoverageService;
+use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use ZipArchive;
 
 require_once __DIR__ . '/../Services/Order360Service.php';
+require_once __DIR__ . '/../Services/DailyOrderReportService.php';
 require_once __DIR__ . '/../DailyOrderService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 
 final class DailyOrdersController
 {
@@ -309,6 +315,138 @@ final class DailyOrdersController
             'products' => self::products(),
             'error' => self::pullFlash('err'),
         ]);
+    }
+
+    /**
+     * Organization-admitted operational report (OH-MFG-REPORT-EXPORT-01).
+     *
+     * Admission always runs before any operational retrieval. An absent,
+     * invalid or non-member selection never falls back to global records.
+     * A query failure renders a localized unavailable state instead of the
+     * previous misleading zero-demand summary.
+     */
+    public static function report(View $view): void
+    {
+        $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.daily_orders.overview');
+        if (!is_array($report)) {
+            http_response_code(404);
+            echo t('common.report_unavailable');
+            return;
+        }
+
+        $admission = self::resolveReportAdmission();
+        $data = [
+            'report' => $report,
+            'selection_state' => $admission['state'],
+            'organization_id' => $admission['organization_id'],
+            'eligible_organization_ids' => $admission['eligible'],
+            'summary' => null,
+            'by_status' => [],
+            'upcoming' => [],
+            'eligible_count' => 0,
+            'evidence_unavailable' => false,
+        ];
+
+        $context = $admission['context'];
+        if ($context !== null) {
+            try {
+                $organizationId = $context->organizationId();
+                $data['summary'] = DailyOrderReportService::summary($organizationId);
+                $data['by_status'] = DailyOrderReportService::byStatus($organizationId);
+                $data['upcoming'] = DailyOrderReportService::upcoming($organizationId);
+                $data['eligible_count'] = DailyOrderReportService::eligibleCount($organizationId);
+            } catch (\Throwable) {
+                $data['evidence_unavailable'] = true;
+                $data['summary'] = null;
+                $data['by_status'] = [];
+                $data['upcoming'] = [];
+                $data['eligible_count'] = 0;
+            }
+        }
+
+        $view->render('DailyOrders::report.php', $data);
+    }
+
+    /**
+     * Real CSV download of the complete admitted eligible set
+     * (OH-MFG-REPORT-EXPORT-01). Headers are sent only after the rows have
+     * been retrieved, so unavailable evidence can never contaminate or
+     * masquerade as a CSV response.
+     */
+    public static function export(): void
+    {
+        $admission = self::resolveReportAdmission();
+        $context = $admission['context'];
+        if ($context === null) {
+            http_response_code(403);
+            echo t(match ($admission['state']) {
+                'invalid' => 'manufacturing.organization_selection_invalid',
+                'denied' => 'daily_orders.report_organization_denied',
+                default => 'daily_orders.report_organization_required',
+            });
+            return;
+        }
+
+        $organizationId = $context->organizationId();
+        try {
+            $rows = DailyOrderReportService::exportRows($organizationId);
+        } catch (\Throwable) {
+            http_response_code(503);
+            echo t('daily_orders.report_evidence_unavailable');
+            return;
+        }
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="daily-orders-report-org-' . $organizationId . '.csv"');
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, DailyOrderReportService::csvHeaders());
+        foreach ($rows as $row) {
+            fputcsv($out, DailyOrderReportService::csvRow(is_array($row) ? $row : [], $organizationId));
+        }
+        fclose($out);
+    }
+
+    /**
+     * Resolve the selected organization through the existing membership
+     * authority. The submitted id is only ever a selection request; the
+     * admitted identity comes from the resolved membership context.
+     *
+     * @return array{state:string,organization_id:int,context:?object,eligible:array<int,int>}
+     */
+    private static function resolveReportAdmission(): array
+    {
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
+        if ($selectedOrganizationId === null) {
+            return [
+                'state' => OrganizationSelectionInput::isInvalid($organizationInput) ? 'invalid' : 'required',
+                'organization_id' => 0,
+                'context' => null,
+                'eligible' => [],
+            ];
+        }
+
+        $scope = ProductOrganizationScope::resolve($selectedOrganizationId);
+        $eligible = array_values(array_map(
+            'intval',
+            (array)($scope['eligible_organization_ids'] ?? [])
+        ));
+        $context = $scope['context'] ?? null;
+        $allowed = ($scope['allowed'] ?? false) === true
+            && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            && $context->organizationId() === $selectedOrganizationId;
+
+        return [
+            'state' => $allowed ? 'ready' : 'denied',
+            'organization_id' => $selectedOrganizationId,
+            'context' => $allowed ? $context : null,
+            'eligible' => $eligible,
+        ];
     }
 
     public static function order360(View $view, int $id): void
