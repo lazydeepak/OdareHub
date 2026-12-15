@@ -89,6 +89,7 @@ final class QCEntriesController
         );
         $old = $formContext['old'];
         $explicitEntryInvalid = $formContext['explicit_entry_invalid'];
+        $explicitOrganizationInvalid = $formContext['explicit_organization_invalid'] ?? false;
         if ((int)($old['product_id'] ?? 0) <= 0 && (int)($_GET['product_id'] ?? 0) > 0) {
             $old['product_id'] = (int)$_GET['product_id'];
         }
@@ -110,10 +111,11 @@ final class QCEntriesController
 
         // Admitted linked context: organization and Product derive from the
         // persisted execution chain; any failure renders no usable form.
-        $linkedContextFailed = $explicitEntryInvalid;
+        $linkedContextFailed = $explicitEntryInvalid
+            || ($explicitOrganizationInvalid && (int)($old['production_entry_id'] ?? 0) > 0);
         $linkedEntry = null;
         $intendedEntryId = (int)($old['production_entry_id'] ?? 0);
-        if ($intendedEntryId > 0) {
+        if ($intendedEntryId > 0 && !$linkedContextFailed) {
             try {
                 $organizationId = 0;
                 try {
@@ -152,6 +154,37 @@ final class QCEntriesController
                     (int)($old['product_id'] ?? 0),
                     (int)($old['production_plan_id'] ?? 0)
                 );
+                // Contradictory explicit Product/Plan parameters are rejected,
+                // never silently replaced by the admitted chain values.
+                foreach (['product_id' => $linkedEntry['product_id'], 'production_plan_id' => $linkedEntry['production_plan_id']] as $field => $admittedId) {
+                    if (array_key_exists($field, $_GET)) {
+                        $rawField = $_GET[$field];
+                        try {
+                            $parsedField = ($rawField === '' || $rawField === '0' || $rawField === 0)
+                                ? 0
+                                : QcTraceabilityService::optionalPositiveId($rawField);
+                        } catch (\Throwable) {
+                            $parsedField = -1;
+                        }
+                        if ($parsedField !== (int)$admittedId) {
+                            throw new \RuntimeException('Explicit linked context contradicts the admitted execution chain.');
+                        }
+                    }
+                }
+                // Optional contextual references must be product-compatible
+                // with the admitted chain or they attach nothing.
+                if ((int)($old['qc_plan_id'] ?? 0) > 0) {
+                    $qcPlanRow = DB::fetchOne('SELECT product_id FROM qc_plans WHERE id=? LIMIT 1', [(int)$old['qc_plan_id']]);
+                    if (!is_array($qcPlanRow) || (int)($qcPlanRow['product_id'] ?? 0) !== (int)$linkedEntry['product_id']) {
+                        throw new \RuntimeException('Explicit linked context contradicts the admitted execution chain.');
+                    }
+                }
+                if ((int)($old['daily_order_id'] ?? 0) > 0) {
+                    $dailyOrderRow = DB::fetchOne('SELECT product_id FROM daily_orders WHERE id=? LIMIT 1', [(int)$old['daily_order_id']]);
+                    if (!is_array($dailyOrderRow) || (int)($dailyOrderRow['product_id'] ?? 0) !== (int)$linkedEntry['product_id']) {
+                        throw new \RuntimeException('Explicit linked context contradicts the admitted execution chain.');
+                    }
+                }
                 $old['product_id'] = $linkedEntry['product_id'];
                 $old['production_plan_id'] = $linkedEntry['production_plan_id'];
                 $old['organization_id'] = $linkedEntry['organization_id'];
@@ -202,9 +235,16 @@ final class QCEntriesController
         }
 
         $exactLinked = $data['production_entry_id'] > 0;
+        $exactQuantities = null;
         if ($exactLinked) {
             try {
-                QcTraceabilityService::validateExactQuantities($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
+                // Raw submitted values are validated before any lossy float
+                // conversion in sanitize() can reshape them.
+                $exactQuantities = QcTraceabilityService::validateExactQuantities(
+                    $input['checked_qty'] ?? null,
+                    $input['pass_qty'] ?? null,
+                    $input['fail_qty'] ?? null
+                );
             } catch (\Throwable $e) {
                 self::flash('err', 'Create failed: ' . $e->getMessage());
                 header('Location: /qc-entries/add');
@@ -212,11 +252,11 @@ final class QCEntriesController
             }
         }
 
-        // Exact-linked inspections keep submitted quantities verbatim; the
-        // generic normalizer (which fabricates pass=checked from omitted
-        // evidence) is never applied to them.
+        // Exact-linked inspections persist the validated canonical decimal
+        // texts; the generic normalizer (which fabricates pass=checked from
+        // omitted evidence) is never applied to them.
         [$passQty, $failQty] = $exactLinked
-            ? [$data['pass_qty'], $data['fail_qty']]
+            ? [(float)$exactQuantities[1], (float)$exactQuantities[2]]
             : self::normalizePassFail($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
 
         $db = DB::conn();
@@ -422,14 +462,18 @@ final class QCEntriesController
         $existingProductId = (int)($existing['product_id'] ?? 0);
         if ((int)($existing['production_entry_id'] ?? 0) > 0 || $data['production_entry_id'] > 0) {
             try {
-                QcTraceabilityService::validateExactQuantities($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
+                $exactQuantities = QcTraceabilityService::validateExactQuantities(
+                    $input['checked_qty'] ?? null,
+                    $input['pass_qty'] ?? null,
+                    $input['fail_qty'] ?? null
+                );
             } catch (\Throwable $e) {
                 self::flash('err', 'Update failed: ' . $e->getMessage());
                 header('Location: /qc-entries/edit?id=' . $id);
                 exit;
             }
-            $passQty = $data['pass_qty'];
-            $failQty = $data['fail_qty'];
+            $passQty = (float)$exactQuantities[1];
+            $failQty = (float)$exactQuantities[2];
         }
         $link = self::resolveTraceabilityLink($data, $existing);
         if ($link !== null) {

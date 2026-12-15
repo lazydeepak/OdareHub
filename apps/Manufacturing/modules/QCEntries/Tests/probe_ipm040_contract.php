@@ -75,7 +75,7 @@ $assert(str_contains($qcController, 'resolveTraceabilityLink($data, $existing)')
     'update resolves traceability against the persisted record');
 $assert(substr_count($qcController, 'validateExactQuantities') >= 2,
     'exact-linked create and update both validate quantities explicitly');
-$assert(str_contains($qcController, "\$exactLinked\n            ? [\$data['pass_qty'], \$data['fail_qty']]"),
+$assert(str_contains($qcController, "(float)\$exactQuantities[1]"),
     'exact-linked creation bypasses pass fabrication in the generic normalizer');
 $assert(str_contains($qcController, 'QcTraceabilityService::resolveFormContext'),
     'add form resolves explicit entry context through the pure resolver');
@@ -145,6 +145,42 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $assert(trim((string)($labels['qc_entries.plan_reference_invalid'] ?? '')) !== '',
         $locale . ' qc locale defines the invalid-reference label');
 }
+
+// --- OH-MFG-QC-EXACT-RECORDING-01 correction: raw quantity + strict context ---
+$exactQuantities = static function (mixed $checked, mixed $pass, mixed $fail): ?array {
+    try {
+        return QcTraceabilityService::validateExactQuantities($checked, $pass, $fail);
+    } catch (\Throwable) {
+        return null;
+    }
+};
+$assert($exactQuantities('12abc', '0', '0') === null, 'malformed checked quantity cannot coerce to a valid number');
+$assert($exactQuantities('10', '1.005', '0') === null, 'excess scale beyond DECIMAL(14,2) fails closed');
+$assert($exactQuantities('999999999999.99', '0', '0') === ['999999999999.99', '0.00', '0.00'],
+    'maximum DECIMAL(14,2) quantity is accepted canonically');
+$assert($exactQuantities('9999999999999.99', '0', '0') === null, 'whole-part overflow beyond DECIMAL(14,2) fails closed');
+$assert($exactQuantities([1], '0', '0') === null, 'array quantity fails closed');
+$assert($exactQuantities('', '0', '0') === null, 'omitted checked quantity fails closed');
+$assert($exactQuantities('10', '', '') === ['10.00', '0.00', '0.00'],
+    'omitted pass/fail keep unclassified-zero semantics without fabrication');
+$assert($exactQuantities('10', '6', '5') === null, 'pass plus fail exceeding checked fails closed on raw values');
+$assert($exactQuantities(10, 4, 4) === ['10.00', '4.00', '4.00'], 'integer raw quantities canonicalize');
+
+$context = QcTraceabilityService::resolveFormContext($formOld, ['organization_id' => 'abc']);
+$assert(($context['explicit_organization_invalid'] ?? null) === true && !isset($context['old']['organization_id']),
+    'malformed explicit organization is flagged, never discarded into persisted derivation');
+$context = QcTraceabilityService::resolveFormContext($formOld, ['organization_id' => '05']);
+$assert(($context['explicit_organization_invalid'] ?? null) === true,
+    'non-canonical explicit organization is invalid rather than normalized');
+
+$assert(str_contains($controller, "validateExactQuantities(\n                    \$input['checked_qty']"),
+    'creation validates quantities from raw submitted input before lossy conversion');
+$assert(str_contains($controller, 'validateExactQuantities(') && substr_count($controller, 'validateExactQuantities(') >= 2,
+    'exact quantity validation covers both create and update');
+$assert(str_contains($controller, 'Explicit linked context contradicts the admitted execution chain'),
+    'contradictory explicit identities fail closed in the add form');
+$assert(str_contains($qcAddView, 'is_array($linked_entry ?? null)'),
+    'linked form presents admitted Product/Plan as fixed context');
 
 echo "IPM-040 contract probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

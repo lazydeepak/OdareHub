@@ -98,22 +98,84 @@ final class QcTraceabilityService
     }
 
     /**
-     * Pure exact-inspection quantity validation (OH-MFG-QC-EXACT-RECORDING-01).
-     * The exact-linked path never fabricates a pass result from omitted
-     * evidence: quantities must be finite, checked must be positive, pass and
-     * fail must be non-negative and cannot exceed checked. A pass+fail sum
-     * below checked (not-yet-classified remainder) remains legitimate; no
-     * cumulative production-output equality is invented.
+     * Pure exact-inspection quantity validation from RAW submitted values
+     * (OH-MFG-QC-EXACT-RECORDING-01 correction). Validation happens before
+     * any lossy float conversion: only canonical decimal strings within
+     * DECIMAL(14,2) representable range are accepted (malformed strings,
+     * arrays, non-finite and overflowing values fail closed instead of
+     * coercing to a valid-looking number). Omitted pass/fail keep their
+     * established unclassified-zero semantics; a pass+fail sum below checked
+     * (not-yet-classified remainder) remains legitimate and is never
+     * fabricated into a pass result by this validator.
+     *
+     * @return array{0:string,1:string,2:string} canonical DECIMAL(14,2) texts
      */
-    public static function validateExactQuantities(float $checked, float $pass, float $fail): void
+    public static function validateExactQuantities(mixed $checked, mixed $pass, mixed $fail): array
     {
-        if (!is_finite($checked) || !is_finite($pass) || !is_finite($fail)
-            || $checked <= 0 || $pass < 0 || $fail < 0) {
-            throw new \InvalidArgumentException('Exact inspection quantities must be non-negative with a positive checked quantity.');
+        $checkedText = self::exactDecimalText($checked, true);
+        $passText = self::exactDecimalText($pass, false);
+        $failText = self::exactDecimalText($fail, false);
+        if (self::exactCents($checkedText) <= 0) {
+            throw new \InvalidArgumentException('Exact inspection checked quantity must be positive.');
         }
-        if ($pass + $fail > $checked + 1e-9) {
+        if (self::exactCents($passText) + self::exactCents($failText) > self::exactCents($checkedText)) {
             throw new \InvalidArgumentException('Passed and failed quantities cannot exceed the checked quantity.');
         }
+
+        return [$checkedText, $passText, $failText];
+    }
+
+    private static function exactDecimalText(mixed $value, bool $required): string
+    {
+        if ($value === null || $value === '') {
+            if ($required) {
+                throw new \InvalidArgumentException('Exact inspection quantities must be explicit decimal values.');
+            }
+
+            return '0.00';
+        }
+        if (is_int($value)) {
+            if ($value < 0 || $value > 999999999999) {
+                throw new \InvalidArgumentException('Exact inspection quantity is outside the representable DECIMAL(14,2) range.');
+            }
+
+            return $value . '.00';
+        }
+        if (is_float($value)) {
+            if (!is_finite($value) || $value < 0) {
+                throw new \InvalidArgumentException('Exact inspection quantities must be finite and non-negative.');
+            }
+            $text = sprintf('%.2F', $value);
+            if (preg_match('/^\d+$/', $text) !== 1 && preg_match('/^(\d+)\.(\d{2})$/', $text, $m) !== 1) {
+                throw new \InvalidArgumentException('Exact inspection quantity is malformed.');
+            }
+            $whole = explode('.', $text)[0];
+            if (strlen(ltrim($whole, '0') ?: '0') > 12) {
+                throw new \InvalidArgumentException('Exact inspection quantity is outside the representable DECIMAL(14,2) range.');
+            }
+
+            return $text;
+        }
+        if (is_string($value)) {
+            $text = trim($value);
+            if (preg_match('/^(0|[1-9][0-9]*)(?:\.([0-9]{1,2}))?$/', $text, $matches) !== 1) {
+                throw new \InvalidArgumentException('Exact inspection quantity is malformed.');
+            }
+            if (strlen($matches[1]) > 12) {
+                throw new \InvalidArgumentException('Exact inspection quantity is outside the representable DECIMAL(14,2) range.');
+            }
+
+            return $matches[1] . '.' . str_pad($matches[2] ?? '', 2, '0');
+        }
+
+        throw new \InvalidArgumentException('Exact inspection quantity is malformed.');
+    }
+
+    private static function exactCents(string $canonicalText): int
+    {
+        [$whole, $fraction] = array_pad(explode('.', $canonicalText, 2), 2, '0');
+
+        return ((int)$whole * 100) + (int)$fraction;
     }
 
     /**
@@ -127,12 +189,13 @@ final class QcTraceabilityService
      *
      * @param array<string,mixed> $sessionOld
      * @param array<string,mixed> $query
-     * @return array{old:array<string,mixed>,explicit_entry_invalid:bool}
+     * @return array{old:array<string,mixed>,explicit_entry_invalid:bool,explicit_organization_invalid:bool}
      */
     public static function resolveFormContext(array $sessionOld, array $query): array
     {
         $old = $sessionOld;
         $explicitEntryInvalid = false;
+        $explicitOrganizationInvalid = false;
 
         if (array_key_exists('production_entry_id', $query)) {
             $rawEntryId = $query['production_entry_id'];
@@ -168,13 +231,19 @@ final class QcTraceabilityService
                 }
             }
             $sessionOrganizationId = (int)($old['organization_id'] ?? 0);
-            if ($explicitOrganizationId < 0
-                || ($explicitOrganizationId > 0 && $sessionOrganizationId > 0 && $sessionOrganizationId !== $explicitOrganizationId)) {
+            if ($explicitOrganizationId < 0) {
+                $explicitOrganizationInvalid = true;
+                unset($old['organization_id']);
+            } elseif ($explicitOrganizationId > 0 && $sessionOrganizationId > 0 && $sessionOrganizationId !== $explicitOrganizationId) {
                 unset($old['organization_id']);
             }
         }
 
-        return ['old' => $old, 'explicit_entry_invalid' => $explicitEntryInvalid];
+        return [
+            'old' => $old,
+            'explicit_entry_invalid' => $explicitEntryInvalid,
+            'explicit_organization_invalid' => $explicitOrganizationInvalid,
+        ];
     }
 
     /**

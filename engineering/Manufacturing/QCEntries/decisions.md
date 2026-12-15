@@ -2,6 +2,24 @@
 
 ## Decision Log
 
+### 2026-12-15 — Raw-input exact quantity and identity validation (OH-MFG-OPERATOR-QC-RECORDING-01 correction)
+
+**Status:** Accepted and implemented.
+
+Exact-linked quantities are now validated from the original submitted values
+before any float conversion (`validateExactQuantities()` accepts only
+canonical DECIMAL(14,2)-representable decimals; malformed strings, excess
+scale, overflow, arrays and non-finite values fail closed; omitted
+pass/fail keep unclassified-zero semantics with no pass fabrication on
+create or update). The add form distinguishes absent from malformed
+organization context (malformed fails closed without persisted-org
+derivation replacing it), performs no linked lookup with malformed
+identifiers, rejects contradictory explicit Product/Plan parameters and
+incompatible optional QCPlan/DailyOrder references instead of silently
+replacing them, and presents admitted Product/Plan as fixed context.
+
+**Evidence:** `probe_ipm040_contract.php` (**68/68** incl. raw-input matrix).
+
 ### 2026-12-15 — Exact-linked creation path, form context and quantity integrity (OH-MFG-QC-EXACT-RECORDING-01)
 
 **Status:** Accepted and implemented.
