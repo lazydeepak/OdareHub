@@ -1,5 +1,31 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-PLAN-REPORT-01 ProductionPlans printing, PDF and CSV
+
+**Status: IMPLEMENTED (database-free 54/54).**
+
+- [x] One admitted schedule definition (persisted plan organization;
+      today..+13 inclusive preserved; all statuses; machine grouping;
+      LEFT JOIN reference preservation) shared by screen report, HTML
+      print, PDF and real CSV.
+- [x] Declared `workflow.production_plan.approve` enforced via ACL on
+      module report/export routes atop existing route gates; print/PDF
+      route-access contracts preserved distinctly. No new permission,
+      admin bypass, or membership-as-permission substitution.
+- [x] Immediate eligible-organization selector (existing membership
+      enumeration + Platform company names); context preserved across
+      report/print/PDF/CSV; org-specific PDF/CSV filenames; admission
+      before any document generation.
+- [ ] Database filtering, PDF visual acceptance, browser printing, and
+      authenticated downloads remain deferred qualification.
+
+Evidence:
+`apps/Manufacturing/modules/ProductionPlans/Tests/probe_production_plan_schedule_report.php`
+(**54/54**); record admission **81/81**, IPM-043 **50/50**, IPM-036A
+**39/39**, edit feedback **31/31**, ProductionQueue **52/52**,
+DailyOrders **64/64**, organization input **105/105**; architecture gates
+PASS. No Core/Auth/ACL, schema, mutation, or widget changes.
+
 ## 2026-12-15 — OH-MFG-QUEUE-REPORT-01 ProductionQueue reporting and CSV export
 
 **Status: IMPLEMENTED (database-free 52/52).** Preceded by bounded numeric

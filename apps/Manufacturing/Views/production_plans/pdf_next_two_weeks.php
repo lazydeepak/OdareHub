@@ -3,12 +3,21 @@
 /** @var string $end_date */
 /** @var int $total_rows */
 /** @var array<int,array<string,mixed>> $groups */
+/** @var int $organization_id */
+/** @var string $organization_name */
+$windowText = strtr((string)t('module.production_plans.print_window'), [
+    '{start}' => (string)$start_date,
+    '{end}' => (string)$end_date,
+]);
+$totalText = strtr((string)t('module.production_plans.print_total'), [
+    '{count}' => (string)(int)$total_rows,
+]);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Production Plans - Next 2 Weeks</title>
+    <title><?= e((string)t('module.production_plans.print_title')) ?></title>
     <style>
         * {
             box-sizing: border-box;
@@ -93,28 +102,29 @@
 </head>
 <body>
     <div class="header">
-        <h1 class="title">Production Plans by Machine</h1>
-        <div class="muted">Window: <?= e((string)$start_date) ?> to <?= e((string)$end_date) ?> (next 2 weeks)</div>
-        <div class="muted">Total Plans: <?= (int)$total_rows ?></div>
+        <h1 class="title"><?= e((string)t('module.production_plans.print_title')) ?></h1>
+        <div class="muted"><?= e((string)t('production_plans.schedule_scope_label')) ?>: <?= e((string)($organization_name ?? ('#' . (int)($organization_id ?? 0)))) ?></div>
+        <div class="muted"><?= e($windowText) ?></div>
+        <div class="muted"><?= e($totalText) ?> &middot; <?= e((string)t('production_plans.schedule_all_statuses_note')) ?></div>
     </div>
 
     <?php if (empty($groups ?? [])): ?>
-        <div class="empty">No production plans found for the next 2 weeks.</div>
+        <div class="empty"><?= e((string)t('module.production_plans.print_none')) ?></div>
     <?php else: ?>
         <?php foreach ($groups as $group): ?>
             <div class="machine-block">
-                <h2 class="machine-title"><?= e((string)($group['machine_label'] ?? 'Machine')) ?></h2>
+                <h2 class="machine-title"><?= e(((string)($group['machine_label'] ?? '')) !== '' ? (string)$group['machine_label'] : sprintf((string)t('production_plans.schedule_machine_fallback'), (int)($group['machine_id'] ?? 0))) ?></h2>
                 <table>
                     <thead>
                         <tr>
-                            <th class="u-style-3d7d7015fc">ID</th>
-                            <th class="u-style-6bbafabf21">Plan Date</th>
-                            <th class="u-style-8db5008c7a">Seq</th>
-                            <th class="u-style-f54eceeaa1">Part</th>
-                            <th class="u-style-8c8f533b00">Qty</th>
-                            <th class="u-style-477d664a08">Status</th>
-                            <th class="u-style-fd14ca83c7">Added by</th>
-                            <th class="u-style-ffe23b7ae4">Reference</th>
+                            <th class="u-style-3d7d7015fc"><?= e((string)t('common.id')) ?></th>
+                            <th class="u-style-6bbafabf21"><?= e((string)t('module.production_plans.plan_date')) ?></th>
+                            <th class="u-style-8db5008c7a"><?= e((string)t('common.sequence')) ?></th>
+                            <th class="u-style-f54eceeaa1"><?= e((string)t('common.part')) ?></th>
+                            <th class="u-style-8c8f533b00"><?= e((string)t('common.qty')) ?></th>
+                            <th class="u-style-477d664a08"><?= e((string)t('common.status')) ?></th>
+                            <th class="u-style-fd14ca83c7"><?= e((string)t('module.production_plans.added_by')) ?></th>
+                            <th class="u-style-ffe23b7ae4"><?= e((string)t('module.production_plans.reference_doctype')) ?></th>
                         </tr>
                     </thead>
                     <tbody>

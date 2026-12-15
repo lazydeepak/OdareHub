@@ -2,6 +2,53 @@
 
 ## Decision Log
 
+### 2026-12-15 — Admitted two-week schedule report across screen, print, PDF and CSV (OH-MFG-PLAN-REPORT-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Three divergent surfaces existed: the module report used its own
+open-plan today..+14 global definition with broken plan links, the export
+was a placeholder, and the canonical print/PDF used today..+13 all-status
+grouped data with INNER JOINs and no organization scoping. The declaration
+requires `workflow.production_plan.approve` while routes used only
+route-access gates.
+
+**Decision**
+One authoritative definition in `ProductionPlanScheduleReportService`:
+persisted `production_plans.organization_id` admission (legacy NULL-owned
+excluded and disclosed), window today..today+13 inclusive (14 dates,
+preserved — distinct from ProductionQueue's +14), all statuses, established
+machine grouping/ordering, LEFT JOINs preserving evidence for missing
+references, explicit fields only. Authorization preserves the existing
+distinctions per the Report Runtime Contract: module report/export routes
+keep `requireRouteAccess('/production-plans')` **and** enforce the declared
+`permission` via `AclPolicy::can` at runtime (403 when denied); app-level
+print/PDF routes keep their own route-access contracts. Organization
+membership never substitutes for those operation permissions. The selector
+enumerates eligible organizations on context-free entry through the
+existing membership seam (no fabricated selection) and names via the
+established Platform organization mechanism. The module `export_view`
+placeholder declaration/file are retained for the registry/gate contract
+and bypassed by the controller-backed CSV. No ExportHistory recording was
+added: the canonical PDF path records none today, and established CSV
+patterns record none; the module controller's unreachable recording copy
+is unchanged dead code, noted not extended.
+
+**Consequences**
+All representations share admitted data/grouping/counts; pre-existing
+literal `{start}/{end}/{count}` placeholders in the print header are now
+substituted correctly. The module report's former divergent open/+14
+definition is superseded by the preserved print definition.
+
+**Evidence**
+`modules/ProductionPlans/Services/ProductionPlanScheduleReportService.php`,
+app-level `ProductionPlansController` (`scheduleReport`/`scheduleExport`/
+`resolveScheduleAdmission`, admission-aware `printNextTwoWeeks*`),
+`modules/ProductionPlans/routes.php` (declared-permission enforcement),
+module + app print/PDF views,
+`modules/ProductionPlans/Tests/probe_production_plan_schedule_report.php` (**54/54**).
+
 ### 2026-12-15 — Owned-plan record admission and canonical pinned-field integrity (OH-MFG-RECORD-AUTH-01)
 
 **Status:** Accepted and implemented.

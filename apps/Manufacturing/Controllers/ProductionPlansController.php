@@ -5,6 +5,9 @@ namespace Apps\Manufacturing\Controllers;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanScheduleReportService.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
+require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
@@ -20,6 +23,9 @@ use App\Core\View;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionPlans\ProductionPlanService;
 use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+use Plugins\ProductionPlans\Services\ProductionPlanScheduleReportService;
+use Plugins\Organization\Services\OrganizationService;
+use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\Workflow\Services\WorkflowGovernance;
@@ -1023,6 +1029,167 @@ final class ProductionPlansController
         );
     }
 
+    /**
+     * Screen schedule report (OH-MFG-PLAN-REPORT-01), sharing the print
+     * report definition. The module report route enforces the declared
+     * report permission before calling this handler; organization admission
+     * here precedes any operational retrieval. On context-free entry the
+     * eligible organization choices are enumerated through the existing
+     * membership seam so no selection needs to be fabricated.
+     *
+     * @param array<string,mixed>|null $report
+     */
+    public static function scheduleReport(View $view, ?array $report = null): void
+    {
+        $admission = self::resolveScheduleAdmission();
+        [$startDate, $endDate] = ProductionPlanScheduleReportService::windowBounds();
+        $data = [
+            'report' => $report,
+            'selection_state' => $admission['state'],
+            'organization_id' => $admission['organization_id'],
+            'eligible_organization_options' => $admission['options'],
+            'evidence_unavailable' => false,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'total_rows' => null,
+            'groups' => null,
+        ];
+
+        if ($admission['context'] !== null) {
+            try {
+                $schedule = self::nextTwoWeeksReportData($admission['context']->organizationId());
+                $data['start_date'] = $schedule['start_date'];
+                $data['end_date'] = $schedule['end_date'];
+                $data['total_rows'] = $schedule['total_rows'];
+                $data['groups'] = $schedule['groups'];
+            } catch (\Throwable) {
+                $data['evidence_unavailable'] = true;
+            }
+        }
+
+        $view->render('ProductionPlans::report.php', $data);
+    }
+
+    /**
+     * Real CSV download of the complete admitted schedule window. Headers
+     * are sent only after rows are retrieved, so unavailable evidence can
+     * never contaminate the CSV response.
+     */
+    public static function scheduleExport(): void
+    {
+        $admission = self::resolveScheduleAdmission();
+        $context = $admission['context'];
+        if ($context === null) {
+            http_response_code(403);
+            echo t(match ($admission['state']) {
+                'invalid' => 'manufacturing.organization_selection_invalid',
+                'denied' => 'manufacturing.production_plan_access_denied',
+                default => 'production_plans.schedule_organization_required',
+            });
+            return;
+        }
+
+        $organizationId = $context->organizationId();
+        try {
+            $schedule = self::nextTwoWeeksReportData($organizationId);
+        } catch (\Throwable) {
+            http_response_code(503);
+            echo t('production_plans.schedule_evidence_unavailable');
+            return;
+        }
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="production-plan-schedule-org-' . $organizationId . '.csv"');
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, ProductionPlanScheduleReportService::csvHeaders(), ',', '"', '');
+        foreach (ProductionPlanScheduleReportService::flattenGroups($schedule['groups']) as $row) {
+            fputcsv($out, ProductionPlanScheduleReportService::csvRow($row, $organizationId), ',', '"', '');
+        }
+        fclose($out);
+    }
+
+    /**
+     * Resolve schedule admission through the existing selection parser and
+     * membership authority. Eligible options are enumerated only for users
+     * already proven eligible for those organizations; admission itself is
+     * always re-resolved from the submitted selection.
+     *
+     * @return array{state:string,organization_id:int,context:?object,options:array<int,string>}
+     */
+    private static function resolveScheduleAdmission(): array
+    {
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
+        if ($selectedOrganizationId === null) {
+            $state = OrganizationSelectionInput::isInvalid($organizationInput) ? 'invalid' : 'required';
+            $options = [];
+            if ($state === 'required') {
+                $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+                if ($memberships['state'] === 'ok') {
+                    $options = self::scheduleOrganizationOptions($memberships['ids']);
+                }
+            }
+
+            return [
+                'state' => $state,
+                'organization_id' => 0,
+                'context' => null,
+                'options' => $options,
+            ];
+        }
+
+        $scope = ProductOrganizationScope::resolve($selectedOrganizationId);
+        $eligible = array_values(array_map(
+            'intval',
+            (array)($scope['eligible_organization_ids'] ?? [])
+        ));
+        $context = $scope['context'] ?? null;
+        $allowed = ($scope['allowed'] ?? false) === true
+            && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            && $context->organizationId() === $selectedOrganizationId;
+
+        return [
+            'state' => $allowed ? 'ready' : 'denied',
+            'organization_id' => $selectedOrganizationId,
+            'context' => $allowed ? $context : null,
+            'options' => self::scheduleOrganizationOptions($eligible),
+        ];
+    }
+
+    /**
+     * Display names for already-eligible organizations via the established
+     * Platform organization mechanism. Falls back to `#id` when a name is
+     * unavailable; names are never resolved for non-eligible ids.
+     *
+     * @param array<int,int> $organizationIds
+     * @return array<int,string>
+     */
+    private static function scheduleOrganizationOptions(array $organizationIds): array
+    {
+        $options = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizationId = (int)$organizationId;
+            if ($organizationId <= 0) {
+                continue;
+            }
+            $name = '';
+            try {
+                $company = OrganizationService::companyById($organizationId);
+                $name = trim((string)($company['company_name'] ?? ''));
+            } catch (\Throwable) {
+                $name = '';
+            }
+            $options[$organizationId] = $name !== '' ? $name : '#' . $organizationId;
+        }
+
+        return $options;
+    }
+
     public static function printPdf(int $id, bool $download): void
     {
         if ($id <= 0) {
@@ -1075,15 +1242,33 @@ final class ProductionPlansController
         WorkflowGovernance::ensureSchema();
         self::ensureAddedByColumn();
 
-        $report = self::nextTwoWeeksReportData();
-
-        $view->render('manufacturing::production_plans/print_next_two_weeks.php', [
+        $admission = self::resolveScheduleAdmission();
+        [$startDate, $endDate] = ProductionPlanScheduleReportService::windowBounds();
+        $data = [
             'pageTitle' => 'Production Plans Print',
-            'start_date' => $report['start_date'],
-            'end_date' => $report['end_date'],
-            'total_rows' => $report['total_rows'],
-            'groups' => $report['groups'],
-        ]);
+            'selection_state' => $admission['state'],
+            'organization_id' => $admission['organization_id'],
+            'eligible_organization_options' => $admission['options'],
+            'evidence_unavailable' => false,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'total_rows' => null,
+            'groups' => null,
+        ];
+
+        if ($admission['context'] !== null) {
+            try {
+                $report = self::nextTwoWeeksReportData($admission['context']->organizationId());
+                $data['start_date'] = $report['start_date'];
+                $data['end_date'] = $report['end_date'];
+                $data['total_rows'] = $report['total_rows'];
+                $data['groups'] = $report['groups'];
+            } catch (\Throwable) {
+                $data['evidence_unavailable'] = true;
+            }
+        }
+
+        $view->render('manufacturing::production_plans/print_next_two_weeks.php', $data);
     }
 
     public static function printNextTwoWeeksPdf(): void
@@ -1091,18 +1276,41 @@ final class ProductionPlansController
         WorkflowGovernance::ensureSchema();
         self::ensureAddedByColumn();
 
-        if (!self::pdfService()->isReady()) {
-            self::flash('err', 'PDF rendering is not available.');
-            header('Location: /production-plans/print-next-two-weeks');
+        // OH-MFG-PLAN-REPORT-01: admission precedes any PDF generation.
+        $admission = self::resolveScheduleAdmission();
+        $organizationId = $admission['organization_id'];
+        $printTarget = '/production-plans/print-next-two-weeks'
+            . ($organizationId > 0 ? '?organization_id=' . $organizationId : '');
+        if ($admission['context'] === null) {
+            self::flash('err', t(match ($admission['state']) {
+                'invalid' => 'manufacturing.organization_selection_invalid',
+                'denied' => 'manufacturing.production_plan_access_denied',
+                default => 'production_plans.schedule_organization_required',
+            }));
+            header('Location: ' . $printTarget);
             exit;
         }
 
-        $report = self::nextTwoWeeksReportData();
+        if (!self::pdfService()->isReady()) {
+            self::flash('err', 'PDF rendering is not available.');
+            header('Location: ' . $printTarget);
+            exit;
+        }
+
+        try {
+            $report = self::nextTwoWeeksReportData($organizationId);
+        } catch (\Throwable) {
+            self::flash('err', t('production_plans.schedule_evidence_unavailable'));
+            header('Location: ' . $printTarget);
+            exit;
+        }
         $html = self::renderPdfTemplate('manufacturing::production_plans/pdf_next_two_weeks.php', [
             'start_date' => $report['start_date'],
             'end_date' => $report['end_date'],
             'total_rows' => $report['total_rows'],
             'groups' => $report['groups'],
+            'organization_id' => $organizationId,
+            'organization_name' => $admission['options'][$organizationId] ?? ('#' . $organizationId),
         ]);
 
         $pdfBinary = self::pdfService()->outputFromHtml($html, [
@@ -1113,55 +1321,16 @@ final class ProductionPlansController
             'orientation' => 'landscape',
         ]);
 
-        $filename = 'production-plan-' . date('Ymd-His') . '.pdf';
+        $filename = 'production-plan-schedule-org-' . $organizationId . '-' . date('Ymd-His') . '.pdf';
         self::pdfService()->stream($pdfBinary, $filename, false);
     }
 
     /**
      * @return array{start_date:string,end_date:string,total_rows:int,groups:array<int,array<string,mixed>>}
      */
-    private static function nextTwoWeeksReportData(): array
+    private static function nextTwoWeeksReportData(int $organizationId): array
     {
-        $startDate = date('Y-m-d');
-        $endDate = date('Y-m-d', strtotime('+13 days'));
-
-        $rows = DB::fetchAll(
-            'SELECT pp.*, m.machine_no, m.machine_name, p.parts_name, p.parts_number
-             FROM production_plans pp
-             INNER JOIN machines m ON m.id = pp.machine_id
-             INNER JOIN products p ON p.id = pp.product_id
-             WHERE pp.plan_date >= ? AND pp.plan_date <= ?
-             ORDER BY m.machine_no ASC, m.machine_name ASC, pp.plan_date ASC, pp.sequence_no ASC, pp.id ASC',
-            [$startDate, $endDate]
-        );
-
-        $groups = [];
-        foreach ($rows as $row) {
-            $machineId = (int)($row['machine_id'] ?? 0);
-            if (!isset($groups[$machineId])) {
-                $machineNo = trim((string)($row['machine_no'] ?? ''));
-                $machineName = trim((string)($row['machine_name'] ?? ''));
-                $label = trim($machineNo . ' - ' . $machineName, ' -');
-                if ($label === '') {
-                    $label = 'Machine #' . $machineId;
-                }
-
-                $groups[$machineId] = [
-                    'machine_id' => $machineId,
-                    'machine_label' => $label,
-                    'rows' => [],
-                ];
-            }
-
-            $groups[$machineId]['rows'][] = $row;
-        }
-
-        return [
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-            'total_rows' => count($rows),
-            'groups' => array_values($groups),
-        ];
+        return ProductionPlanScheduleReportService::reportData($organizationId);
     }
 
     private static function pdfService(): PdfService
