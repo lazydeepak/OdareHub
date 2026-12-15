@@ -194,9 +194,12 @@
                         <?php if ((int)($production['production_plan_id'] ?? 0) > 0): ?>
                         <div class="recent-focus-table-wrap">
                             <h3><?php echo htmlspecialchars($this->tr('operator.production.recorded.title', 'Recorded entries')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
-                            <?php if ((string)($production['recorded_entries_state'] ?? '') === 'unavailable'): ?>
+                            <?php if ((string)($production['recorded_entries_state'] ?? '') === 'denied'): ?>
+                                <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.denied', 'Recorded entries are not available for your assignments.')); ?></p>
+                            <?php elseif ((string)($production['recorded_entries_state'] ?? '') === 'unavailable'): ?>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.unavailable', 'Recorded entries are not available for this plan.')); ?></p>
                             <?php elseif ((string)($production['recorded_entries_state'] ?? '') === 'ready'): ?>
+                                <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.preview_note', 'Showing the 20 most recent entries; status counts cover all recorded entries for this plan.')); ?></p>
                                 <?php if ((array)($production['recorded_status_summary'] ?? []) !== []): ?>
                                     <div class="u-muted-compact">
                                         <?php foreach ((array)$production['recorded_status_summary'] as $recordedStatusRow): ?>

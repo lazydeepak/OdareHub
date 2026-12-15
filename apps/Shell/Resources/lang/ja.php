@@ -691,6 +691,8 @@ return [
     'operator.production.recorded.qc_approved' => '承認済み',
     'operator.production.recorded.qc_not_final' => '最終確定前',
     'operator.production.recorded.qc_incomplete' => '帰属が不完全',
+    'operator.production.recorded.preview_note' => '最新20件を表示しています。ステータス集計はこの計画の記録済み実績すべてを含みます。',
+    'operator.production.recorded.denied' => '記録済み実績は割り当て範囲外のため表示できません。',
     'operator.production.plan.machine' => '',
     'operator.production.plan.part' => '',
      'operator.production.plan.qty' => '',

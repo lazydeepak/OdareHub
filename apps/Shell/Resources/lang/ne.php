@@ -691,6 +691,8 @@ return [
     'operator.production.recorded.qc_approved' => 'स्वीकृत',
     'operator.production.recorded.qc_not_final' => 'अन्तिम होइन',
     'operator.production.recorded.qc_incomplete' => 'अपूर्ण श्रेय',
+    'operator.production.recorded.preview_note' => 'पछिल्ला २० प्रविष्टिहरू देखाइँदैछन्; स्थिति सङ्ख्याले यो योजनाका सबै रेकर्ड गरिएका प्रविष्टिहरू समेट्छ।',
+    'operator.production.recorded.denied' => 'रेकर्ड गरिएका प्रविष्टिहरू तपाईंको जिम्मेवारी क्षेत्रभन्दा बाहिर भएकाले उपलब्ध छैनन्।',
     'operator.production.plan.machine' => '',
     'operator.production.plan.part' => '',
      'operator.production.plan.qty' => '',

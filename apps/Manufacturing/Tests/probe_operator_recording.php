@@ -170,6 +170,20 @@ $check(str_contains($view, 'operator.production.recorded.title')
 $check(!str_contains($view, 'name="qc_plan_id"') && !str_contains($view, 'production_entry_id'),
     'operator view invents no confined QC recording action from entry context');
 
+// --- Entry-level scope correction (OH-MFG-ENTRY-LIFECYCLE-01) ---
+$check(substr_count($operation, 'pe.product_id = ?') >= 1 && str_contains($operation, '$entryScopeSql'),
+    'recorded rows and summary share the entry-level Product parity predicate');
+$check(str_contains($operation, 'pe.machine_id IN ({$machinePlaceholders})'),
+    'actual-machine assignment scope is enforced per entry, not only per plan');
+$check(substr_count($operation, '{$entryScopeSql}') === 2,
+    'identical entry-scope predicates bind both the preview rows and the status summary');
+$check(str_contains($operation, "'denied'"),
+    'admission denial is distinguished from evidence retrieval failure');
+$check(str_contains($view, 'operator.production.recorded.preview_note'),
+    'preview limit is labeled against the complete status summary');
+$check(str_contains($view, 'operator.production.recorded.denied'),
+    'denied recorded-entry state is presented distinctly');
+
 // --- Locale resources ---
 $keys = [
     'operator.production.record.date',
@@ -197,6 +211,8 @@ $keys = [
     'operator.production.recorded.qc_approved',
     'operator.production.recorded.qc_not_final',
     'operator.production.recorded.qc_incomplete',
+    'operator.production.recorded.preview_note',
+    'operator.production.recorded.denied',
 ];
 foreach (['en', 'ja', 'ne'] as $locale) {
     $labels = require $root . '/apps/Shell/Resources/lang/' . $locale . '.php';

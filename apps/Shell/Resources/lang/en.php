@@ -691,6 +691,8 @@ return [
     'operator.production.recorded.qc_approved' => 'Approved',
     'operator.production.recorded.qc_not_final' => 'Not final',
     'operator.production.recorded.qc_incomplete' => 'Incomplete attribution',
+    'operator.production.recorded.preview_note' => 'Showing the 20 most recent entries; status counts cover all recorded entries for this plan.',
+    'operator.production.recorded.denied' => 'Recorded entries are not available for your assignments.',
     'operator.production.plan.machine' => 'Machine',
     'operator.production.plan.part' => 'Part',
      'operator.production.plan.qty' => 'Planned Qty',

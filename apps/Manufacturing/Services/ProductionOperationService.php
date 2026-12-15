@@ -250,23 +250,36 @@ final class ProductionOperationService
                         && ($scope['part_ids'] === [] || in_array((int)($selectedPlan['product_id'] ?? 0), $scope['part_ids'], true));
 
                     if (is_array($selectedPlan) && $selectedOrganizationId !== null && $machineInScope && $productInScope && $memberContext !== null) {
+                        // Entry-level scope (OH-MFG-ENTRY-LIFECYCLE-01 correction):
+                        // plan admission alone does not admit every linked entry.
+                        // Product must match the admitted plan, and the entry's
+                        // ACTUAL machine must fall inside the operator machine
+                        // scope (empty scope keeps its unrestricted meaning).
+                        // Excluded entries contribute to neither rows nor totals.
+                        $entryScopeSql = ' AND pe.product_id = ?';
+                        $entryScopeParams = [(int)($selectedPlan['product_id'] ?? 0)];
+                        if ($scope['machine_ids'] !== []) {
+                            $machinePlaceholders = implode(',', array_fill(0, count($scope['machine_ids']), '?'));
+                            $entryScopeSql .= " AND pe.machine_id IN ({$machinePlaceholders})";
+                            $entryScopeParams = array_merge($entryScopeParams, $scope['machine_ids']);
+                        }
                         $recordedEntries = DB::fetchAll(
                             "SELECT pe.id, pe.production_date, pe.shift, pe.produced_qty, pe.rejected_qty,
                                     pe.good_qty, pe.status, pe.machine_id, m.machine_no, m.machine_name
                              FROM production_entries pe
                              LEFT JOIN machines m ON m.id = pe.machine_id
-                             WHERE pe.production_plan_id = ? AND pe.organization_id = ?
+                             WHERE pe.production_plan_id = ? AND pe.organization_id = ?{$entryScopeSql}
                              ORDER BY pe.production_date DESC, pe.id DESC LIMIT 20",
-                            [$productionPlanId, $selectedOrganizationId]
+                            array_merge([$productionPlanId, $selectedOrganizationId], $entryScopeParams)
                         ) ?: [];
                         $recordedStatusSummary = DB::fetchAll(
                             "SELECT pe.status AS status, COUNT(*) AS n,
                                     COALESCE(SUM(CASE WHEN pe.status = 'Posted' THEN pe.good_qty END), 0) AS posted_good_qty,
                                     SUM(CASE WHEN pe.status = 'Posted' AND (pe.produced_qty IS NULL OR pe.good_qty IS NULL OR pe.rejected_qty IS NULL) THEN 1 ELSE 0 END) AS incomplete_posted
                              FROM production_entries pe
-                             WHERE pe.production_plan_id = ? AND pe.organization_id = ?
+                             WHERE pe.production_plan_id = ? AND pe.organization_id = ?{$entryScopeSql}
                              GROUP BY pe.status ORDER BY pe.status ASC",
-                            [$productionPlanId, $selectedOrganizationId]
+                            array_merge([$productionPlanId, $selectedOrganizationId], $entryScopeParams)
                         ) ?: [];
 
                         $qcAuthorized = false;
@@ -295,6 +308,11 @@ final class ProductionOperationService
                         }
                         unset($recordedEntry);
                         $recordedState = 'ready';
+                    } else {
+                        // Admission denial (missing plan, assignment or
+                        // membership mismatch) is distinct from evidence
+                        // retrieval failure below; neither discloses entries.
+                        $recordedState = 'denied';
                     }
                 } catch (\Throwable) {
                     $recordedEntries = [];

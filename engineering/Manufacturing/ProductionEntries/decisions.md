@@ -2,6 +2,21 @@
 
 ## Decision Log
 
+### 2026-12-15 — Entry-level scope on recorded-entry visibility (OH-MFG-ENTRY-LIFECYCLE-01 correction)
+
+**Status:** Accepted and implemented.
+
+Plan-level admission alone admitted every linked entry. Both recorded-entry
+queries now also bind entry-level Product parity with the admitted plan and
+the entry's actual machine within operator assignment scope (empty scope
+keeps its unrestricted meaning), identically for preview rows and status
+summary so excluded entries never contribute to Posted totals. Admission
+denial is now distinguished from evidence retrieval failure, and the view
+labels the 20-row preview against the complete status summary.
+
+**Evidence:** `ProductionOperationService::operatorFocus` entry-scope
+predicates, `probe_operator_recording.php` (**56/56**).
+
 ### 2026-12-15 — Recorded-entry visibility and linked QC evidence on the operator surface (OH-MFG-EXECUTION-QC-01)
 
 **Status:** Accepted and implemented.
