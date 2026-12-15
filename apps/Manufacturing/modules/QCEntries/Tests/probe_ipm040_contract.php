@@ -70,13 +70,13 @@ $guardPos = strpos($recordingServiceSource, 'if ($existing !== null)');
 $assertPos = strpos($recordingServiceSource, 'assertImmutableLink(');
 $assert($guardPos !== false && $assertPos !== false && $guardPos < $assertPos,
     'immutable-link assertion is guarded to existing records only (creation is not retroactive attribution) in the recording service');
-$assert(str_contains($recordingServiceSource, 'self::resolveTraceabilityLink($data, null)'),
+$assert(str_contains($recordingServiceSource, 'self::resolveTraceabilityLink($data, null, true)'),
     'creation resolves traceability with no existing record');
 $assert(str_contains($qcController, 'resolveTraceabilityLink($data, $existing)'),
     'update resolves traceability against the persisted record');
 $assert(substr_count($qcController, 'validateExactQuantities') >= 1 && str_contains($recordingServiceSource, 'validateExactQuantities'),
     'exact-linked create (service) and update (controller) both validate quantities explicitly');
-$assert(str_contains($recordingServiceSource, "(float)\$passText"),
+$assert(str_contains($recordingServiceSource, "'pass_qty' => \$passText"),
     'exact-linked creation bypasses pass fabrication in the generic normalizer');
 $assert(str_contains($qcController, 'QcTraceabilityService::resolveFormContext'),
     'add form resolves explicit entry context through the pure resolver');

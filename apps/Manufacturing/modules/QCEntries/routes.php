@@ -76,7 +76,10 @@ $router->post('/qc-entries/approval-action', function() {
     acl_require_any([
         'workflow.qc_entry.submit',
         'workflow.qc_entry.approve',
+        'workflow.qc_entry.reject',
         'workflow.qc_entry.reopen',
+        'workflow.qc_entry.finalize',
+        'workflow.qc_entry.cancel',
     ], '/qc-entries/leader');
 
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));

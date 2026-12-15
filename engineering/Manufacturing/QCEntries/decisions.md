@@ -2,6 +2,40 @@
 
 ## Decision Log
 
+### 2026-12-15 — Authoritative QC approval operation and bypass closures (OH-MFG-QC-APPROVAL-INTEGRITY-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+`approvalAction()` used its own action→status map (`submit → Open`) through
+`QCEntryService::quickStatusUpdate()`, bypassing the established governance
+mechanism: the route admitted any of three permissions for every action,
+the controller performed no per-action authorization or organization
+admission, `Submitted` was unreachable through governed actions, and
+ordinary create/update status fields could enter approval-sensitive states
+without the corresponding authority or mandatory reasons.
+
+**Decision**
+The approval handler now delegates to `WorkflowTransitionEngine::transition()`
+(the same authoritative mechanism as ProductionPlans approval): per-action
+registry permissions (`workflow.qc_entry.submit/approve/reject/reopen/
+finalize/cancel`), state + reason validation, assignment-scope validation,
+and the established transition/governance/audit events — no second audit
+event added. Exact-linked records additionally require persisted
+organization/Product/plan parity and membership before any transition;
+legacy unlinked records keep their established contract. `unlock_override`
+keeps its existing lock-authority + locked + mandatory-reason requirements
+mapped to reopen. Approve/finalize keep `validateForApproval()`. Creation
+can now only enter Draft/Open; ordinary-edit status changes into
+approval-sensitive states (Submitted/Approved/Rejected/Cancelled) must pass
+the same engine validation. Registered entity lifecycle definitions are
+unchanged; the engine's `workflow_state`/`approval_status` synchronization
+remains the established dual-state contract. No confined approval route was
+added — that integration is proposed in the delivery report.
+
+**Evidence:** `probe_qc_approval_integrity.php` (**35/35** against the actual
+registry, guard, and policy); IPM-040 **68/68**, IPM-042 **57/57**.
+
 ### 2026-12-15 — Complete confined QC admission intersection and locked-chain validation (correction)
 
 **Status:** Accepted and implemented.

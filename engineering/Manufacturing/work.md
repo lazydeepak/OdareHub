@@ -1,5 +1,35 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-QC-APPROVAL-INTEGRITY-01 QC approval governance correction
+
+**Status: IMPLEMENTED (database-free 35/35).** Preceded by bounded
+correction `b1135b8` (disposition plan admission, QC-reference authorization,
+fail-closed aggregates, true recent preview; probes 38/38 + 64/64).
+
+- [x] `approvalAction()` now delegates to `WorkflowTransitionEngine::
+      transition()` — per-action registry permissions, state/reason/scope
+      validation, established transition + audit + governance events; the old
+      `submit→Open` mapping (which could never reach Submitted) is retired
+      from this path. Unlock-override keeps lock-authority + locked +
+      mandatory-reason semantics mapped to reopen.
+- [x] Exact-linked inspections require persisted organization/Product/plan
+      parity and membership before any governance transition; legacy
+      unlinked records keep their established contract.
+- [x] Bypass closures: creation can only enter Draft/Open; ordinary-edit
+      changes into Submitted/Approved/Rejected/Cancelled must pass the same
+      engine validation; admin edit presents entity-lifecycle states as a
+      select and terminal records as non-editable.
+- [ ] Confined approval consumer deliberately not built this round —
+      focused proposal in the delivery report (reuse this corrected
+      operation behind the confined recorded-entry evidence section).
+
+Evidence:
+`apps/Manufacturing/modules/QCEntries/Tests/probe_qc_approval_integrity.php`
+(**35/35**); IPM-040 **68/68**, IPM-042 **57/57**, disposition continuity
+**38/38**, operator QC **43/43**; architecture gates PASS. No Core/Auth/ACL,
+schema, permission-key, lifecycle-definition, or posting changes. Pending
+Owner posting-authority decision unchanged.
+
 ## 2026-12-15 — OH-MFG-DISPOSITION-CONTINUITY-01 Confined disposition recording
 
 **Status: IMPLEMENTED (database-free 31/31).** Preceded by bounded QC

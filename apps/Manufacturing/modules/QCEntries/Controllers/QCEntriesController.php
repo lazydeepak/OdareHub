@@ -229,6 +229,13 @@ final class QCEntriesController
         }
         $_SESSION['qc_entries_old'] = $data;
 
+        // Creation may only enter the lifecycle at its initial states;
+        // approval-sensitive initial states are never accepted from input.
+        if (!in_array($data['status'], ['Draft', 'Open'], true)) {
+            $data['status'] = 'Open';
+            $_SESSION['qc_entries_old'] = $data;
+        }
+
         if ($data['product_id'] <= 0 || $data['checked_qty'] <= 0) {
             self::flash('err', 'Product and checked qty are required.');
             header('Location: /qc-entries/add');
@@ -391,6 +398,27 @@ final class QCEntriesController
         $workflowActions = WorkflowTransitionEngine::allowedActions(WorkflowPolicy::MODULE_QC_ENTRY, $row, $currentUser);
         $workflowActionKeys = array_column($workflowActions, 'action');
 
+        // Presentation eligibility mirrors mutation authority: state,
+        // per-action permission and assignment scope via the engine, with
+        // reason/note presence supplied by the forms themselves at POST.
+        $actionAvailable = static function (string $action) use ($row, $currentUser): bool {
+            $validation = WorkflowTransitionEngine::validateTransition(
+                WorkflowPolicy::MODULE_QC_ENTRY,
+                $row,
+                $action,
+                $currentUser,
+                'reason',
+                'note'
+            );
+
+            return (bool)($validation['ok'] ?? false);
+        };
+        $canEditEntry = \Plugins\QCEntries\QCEntryPolicies::canEdit($row, EntityContext::fromUser($currentUser));
+        $statusOptions = (new \App\Core\EntityWorkflowGuard())->getAllowedTransitions(
+            'QCEntry',
+            (string)($row['status'] ?? 'Draft')
+        );
+
         $view->render('QCEntries::edit.php', [
             'pageTitle' => 'Edit QC Entry',
             'row' => $row,
@@ -401,14 +429,16 @@ final class QCEntriesController
             'error' => self::pullFlash('err'),
             'governance' => [
                 'locked' => WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_QC_ENTRY, $row),
-                'can_submit' => in_array('submit', $workflowActionKeys, true),
-                'can_approve' => in_array('approve', $workflowActionKeys, true),
-                'can_reject' => in_array('reject', $workflowActionKeys, true),
-                'can_reopen' => in_array('reopen', $workflowActionKeys, true),
+                'can_submit' => $actionAvailable('submit'),
+                'can_approve' => $actionAvailable('approve'),
+                'can_reject' => $actionAvailable('reject'),
+                'can_reopen' => $actionAvailable('reopen'),
                 'can_override' => WorkflowPolicy::canTransitionApproval(WorkflowPolicy::MODULE_QC_ENTRY, $row, 'unlock_override', $currentUser),
                 'role' => WorkflowPolicy::roleSlug($currentUser),
                 'actions' => $workflowActions,
             ],
+            'can_edit_entry' => $canEditEntry,
+            'status_options' => $statusOptions,
             'approval_events' => self::approvalEvents(WorkflowPolicy::MODULE_QC_ENTRY, $id),
             'ownership_summary' => HandoffEngine::summaryForEntity('qc_entry', $id),
             'activity_timeline' => AuditLogService::timeline(WorkflowPolicy::MODULE_QC_ENTRY, $id, 80),
@@ -452,6 +482,35 @@ final class QCEntriesController
         }
 
         $existingProductId = (int)($existing['product_id'] ?? 0);
+
+        // Approval-sensitive status changes through ordinary editing must
+        // pass the same authoritative governance validation (per-action
+        // permission, state, reason, assignment scope) as the governed
+        // approval operation; preparation transitions remain entity-guarded.
+        if ((string)$data['status'] !== (string)($existing['status'] ?? '')) {
+            $sensitiveActions = [
+                'Submitted' => 'submit',
+                'Approved' => 'approve',
+                'Rejected' => 'reject',
+                'Cancelled' => 'cancel',
+            ];
+            if (array_key_exists((string)$data['status'], $sensitiveActions)) {
+                $validation = WorkflowTransitionEngine::validateTransition(
+                    WorkflowPolicy::MODULE_QC_ENTRY,
+                    $existing,
+                    $sensitiveActions[(string)$data['status']],
+                    Auth::user(),
+                    trim((string)($input['status_reason'] ?? '')),
+                    trim((string)($input['status_note'] ?? ''))
+                );
+                if (!($validation['ok'] ?? false)) {
+                    self::flash('err', (string)($validation['message'] ?? 'Invalid workflow transition.'));
+                    header('Location: /qc-entries/edit?id=' . $id);
+                    exit;
+                }
+            }
+        }
+
         if ((int)($existing['production_entry_id'] ?? 0) > 0 || $data['production_entry_id'] > 0) {
             try {
                 $exactQuantities = QcTraceabilityService::validateExactQuantities(
@@ -603,8 +662,6 @@ final class QCEntriesController
 
     public static function approvalAction(array $input): void
     {
-        require_once __DIR__ . '/../QCEntryService.php';
-
         $id = (int)($input['id'] ?? 0);
         $rawAction = strtolower(trim((string)($input['action'] ?? '')));
         $action = $rawAction === 'unlock_override' ? 'reopen' : $rawAction;
@@ -618,25 +675,86 @@ final class QCEntriesController
             exit;
         }
 
-        $newStatus = \Plugins\QCEntries\QCEntryService::actionToStatus($action);
-        if ($newStatus === null) {
-            self::flash('err', 'Invalid governance request.');
+        $currentUser = \App\Core\Auth::user();
+        $row = DB::fetchOne('SELECT * FROM qc_entries WHERE id=? LIMIT 1', [$id]);
+        if (!$row) {
+            self::flash('err', 'QC entry not found.');
             header('Location: /qc-entries');
             exit;
         }
+        $row = WorkflowGovernance::withDefaults($row);
 
-        $context = \App\Core\EntityContext::fromUser(\App\Core\Auth::user());
+        if ($rawAction === 'unlock_override') {
+            if (!WorkflowPolicy::canOverrideLock(WorkflowPolicy::MODULE_QC_ENTRY, $currentUser)
+                || !WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_QC_ENTRY, $row)
+                || $reason === '') {
+                self::flash('err', 'You are not allowed to override lock for this record.');
+                header('Location: ' . $redirect);
+                exit;
+            }
+        }
 
-        try {
-            \Plugins\QCEntries\QCEntryService::quickStatusUpdate($id, $newStatus, $context, $reason, $note);
-            self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
-            header('Location: ' . $redirect);
-            exit;
-        } catch (\RuntimeException $e) {
-            self::flash('err', $e->getMessage());
+        // Exact-linked records governor only through the persisted
+        // execution chain: organization parity across entry and plan,
+        // Product/plan parity with this inspection, and membership in
+        // that persisted organization. Legacy unlinked records keep their
+        // established contract (no inferred ownership).
+        if ((int)($row['production_entry_id'] ?? 0) > 0) {
+            $chain = DB::fetchOne(
+                "SELECT pe.organization_id, pe.product_id, pe.production_plan_id,
+                        pp.organization_id AS plan_organization_id, pp.product_id AS plan_product_id
+                 FROM production_entries pe
+                 INNER JOIN production_plans pp ON pp.id = pe.production_plan_id
+                 WHERE pe.id = ? LIMIT 1",
+                [(int)$row['production_entry_id']]
+            );
+            $admitted = is_array($chain)
+                && (int)($chain['organization_id'] ?? 0) > 0
+                && (int)($chain['organization_id'] ?? 0) === (int)($chain['plan_organization_id'] ?? 0)
+                && (int)($chain['product_id'] ?? 0) === (int)($chain['plan_product_id'] ?? 0)
+                && (int)($row['product_id'] ?? 0) === (int)($chain['product_id'] ?? 0)
+                && (int)($row['production_plan_id'] ?? 0) === (int)($chain['production_plan_id'] ?? 0);
+            if ($admitted) {
+                $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve((int)$chain['organization_id']);
+                $context = $scope['context'] ?? null;
+                $admitted = ($scope['allowed'] ?? false) === true
+                    && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                    && $context->organizationId() === (int)$chain['organization_id'];
+            }
+            if (!$admitted) {
+                self::flash('err', 'Invalid governance request.');
+                header('Location: ' . $redirect);
+                exit;
+            }
+        }
+
+        if (in_array($action, ['approve', 'finalize'], true)
+            && ($validationError = WorkflowPolicy::validateForApproval(WorkflowPolicy::MODULE_QC_ENTRY, $row)) !== null) {
+            self::flash('err', $validationError);
             header('Location: ' . $redirect);
             exit;
         }
+
+        // The transition engine is the authoritative governance operation:
+        // per-action permission, state, reason, and assignment-scope
+        // validation plus the established transition/audit/governance
+        // events. The former actionToStatus mapping (submit -> Open) could
+        // never reach Submitted, so approve was unreachable through it.
+        $result = WorkflowTransitionEngine::transition(
+            WorkflowPolicy::MODULE_QC_ENTRY,
+            $id,
+            $action,
+            $currentUser,
+            $reason,
+            $note
+        );
+        if (!($result['ok'] ?? false)) {
+            self::flash('err', (string)($result['message'] ?? 'Invalid governance request.'));
+        } else {
+            self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
+        }
+        header('Location: ' . $redirect);
+        exit;
     }
 
     private static function syncLedgerForEntry(int $entryId, int $productId, float $failQty, string $remarks): void

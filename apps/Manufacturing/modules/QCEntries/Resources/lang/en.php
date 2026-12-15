@@ -17,4 +17,6 @@ return [
     'q_c_entries.report_unavailable_message' => 'This report is unavailable because its owner module is inactive or not registered.',
     'q_c_entries.status_type_title' => 'Status & Type',
     'qc_entries.plan_reference_invalid' => 'The selected production entry reference is invalid.',
+    'qc_entries.lifecycle_status_label' => 'Status',
+    'qc_entries.lifecycle_locked_notice' => 'This inspection is approved or cancelled and cannot be edited.',
 ];
