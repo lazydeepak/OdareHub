@@ -116,7 +116,9 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
     <h2><?= e(t('mfg.demand.procurement_title')) ?></h2>
     <div class="muted"><?= e(t('mfg.demand.procurement_note')) ?></div>
   </div>
-  <?php if (!($procurement_demands_available ?? false)): ?>
+  <?php if (!($procurement_demands_authorized ?? false)): ?>
+    <p class="muted"><?= e(t('mfg.demand.procurement_state_not_authorized')) ?></p>
+  <?php elseif (!($procurement_demands_available ?? false)): ?>
     <p class="muted"><?= e(t('mfg.demand.procurement_unavailable')) ?></p>
   <?php elseif (($procurement_demands ?? []) === []): ?>
     <p class="muted"><?= e(t('mfg.demand.procurement_empty')) ?></p>
@@ -160,6 +162,17 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
                 <?php endforeach; ?>
                 <?php if (($purchasing['state'] ?? '') === 'multiple'): ?>
                   <span class="muted"><?= e(t('mfg.demand.procurement_state_multiple')) ?></span>
+                <?php endif; ?>
+              <?php elseif (($purchasing['state'] ?? '') === 'mixed'): ?>
+                <?php foreach ((array)($purchasing['requests'] ?? []) as $linkedRequest): ?>
+                  <div>
+                    <a href="/apps/procurement/report?organization_id=<?= (int)($linkedRequest['organization_id'] ?? 0) ?>&amp;trace_request_ref=<?= e(rawurlencode((string)($linkedRequest['request_ref'] ?? ''))) ?>"><?= e((string)($linkedRequest['request_ref'] ?? '')) ?></a>
+                    · <?= e((string)($linkedRequest['request_status'] ?? '')) ?>
+                    <?php if (empty($linkedRequest['exact'])): ?><span class="muted">(<?= e(t('mfg.demand.procurement_state_incomplete')) ?>)</span><?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+                <?php if (!empty($purchasing['requests_truncated'])): ?>
+                  <span class="muted"><?= e(t('mfg.demand.procurement_truncated')) ?></span>
                 <?php endif; ?>
               <?php elseif (($purchasing['state'] ?? '') === 'incomplete'): ?>
                 <?php foreach ((array)($purchasing['requests'] ?? []) as $linkedRequest): ?>

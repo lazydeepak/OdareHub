@@ -52,8 +52,20 @@ $result = ProcurementOverviewService::classifyDemandLink([$candidate(1, 9, 21)],
 $check($result['state'] === 'no_admitted_match' && $result['requests'] === [],
     'unauthorized-only candidates disclose nothing and prove no global absence');
 $result = ProcurementOverviewService::classifyDemandLink([], 21, 5, [5]);
-$check($result['state'] === 'not_intaken',
-    'zero candidates establishes absence of any intake relationship');
+$check($result['state'] === 'no_admitted_match',
+    'absence within the authorized population is uniform — no global not-intaken claim');
+$result = ProcurementOverviewService::classifyDemandLink([$candidate(1, 5, 21), $candidate(2, 5, 99)], 21, 5, [5]);
+$check($result['state'] === 'mixed' && count($result['requests']) === 2
+    && ($result['requests'][0]['exact'] ?? null) === true && ($result['requests'][1]['exact'] ?? null) === false,
+    'mixed exact and inconsistent admitted evidence stays distinguishable');
+$many = [];
+for ($i = 1; $i <= 6; $i++) {
+    $many[] = $candidate($i, 5, 21);
+}
+$result = ProcurementOverviewService::classifyDemandLink($many, 21, 5, [5]);
+$check($result['state'] === 'multiple' && count($result['requests']) === 5
+    && $result['authorized_count'] === 6 && $result['requests_truncated'] === true,
+    'relationship disclosure is bounded with explicit count and truncation');
 $result = ProcurementOverviewService::classifyDemandLink([$candidate(1, 5, 21)], 21, null, [5]);
 $check($result['state'] === 'incomplete',
     'missing Product organization can never produce exact parity');
@@ -83,7 +95,7 @@ $check(str_contains($controller, 'purchasingLinksForManufacturingDemands('),
     'Manufacturing controller composes Procurement-owned link evidence');
 $check(str_contains($controller, 'ProductOrganizationScope::resolve'),
     'demand preview admission uses established Product organization membership');
-$check(str_contains($controller, 'LIMIT 100') && str_contains($controller, 'array_slice($admittedRows, 0, 25)'),
+$check(str_contains($controller, 'LIMIT 200') && str_contains($controller, 'array_slice($admittedRows, 0, 25)'),
     'preview bound applies after admission at demand grain');
 
 $view = (string)file_get_contents($root . '/apps/Manufacturing/Views/demand/dashboard.php');
@@ -103,6 +115,7 @@ foreach (['en', 'ja', 'ne'] as $locale) {
         'mfg.demand.procurement_legacy_org', 'mfg.demand.procurement_state_multiple',
         'mfg.demand.procurement_state_incomplete', 'mfg.demand.procurement_state_no_admitted_match',
         'mfg.demand.procurement_state_not_intaken', 'mfg.demand.procurement_state_not_authorized',
+        'mfg.demand.procurement_state_mixed',
     ] as $key) {
         if (trim((string)($labels[$key] ?? '')) === '') {
             $missing[] = $key;
@@ -111,5 +124,19 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $check($missing === [], $locale . ' demand procurement locale defines every label');
 }
 
+$enumPos = strpos($linksSegment, 'eligibleMembershipsForCurrentUser()');
+$queryPos2 = strpos($linksSegment, 'FROM procurement_requests');
+$check($enumPos !== false && $queryPos2 !== false && $enumPos < $queryPos2,
+    'eligible organizations are established before any purchasing query');
+$check(str_contains($linksSegment, 'organization_id IN ({$organizationPlaceholders})'),
+    'purchasing query is restricted to the admitted organization population');
+$check(str_contains($linksSegment, "preg_match('/^[1-9][0-9]*$/D', \$sourceRefId)"),
+    'source references require canonical exact identity, never lossy casts');
+$check(str_contains($linksSegment, "(int)(\$authUser['id'] ?? 0) !== (int)\$user['id']"),
+    'membership identity is bound to the authenticated actor');
+$check(str_contains($controller, 'demandModuleAuthorized') && str_contains($controller, "canAccessModule(\$user, 'demands')"),
+    'demand preview requires established demand-module admission');
+$check(str_contains($controller, 'INNER JOIN products') && str_contains($controller, 'p.organization_id IS NOT NULL'),
+    'preview query requires existing Product records with persisted organization');
 echo sprintf("Demand procurement continuity: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

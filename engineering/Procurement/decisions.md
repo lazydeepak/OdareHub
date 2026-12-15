@@ -1,5 +1,28 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Admitted-population purchasing disclosure (OH-OPS-BUSINESS-CONTINUITY-01 closeout)
+
+**Status:** Accepted and implemented.
+
+Purchasing-link preparation now enumerates authenticated eligible
+organizations first (with explicit identity parity against the
+caller-supplied actor) and restricts purchasing queries to that
+admitted population before classification. Unauthorized relationship
+existence is unobservable: global absence and unauthorized-only
+matches return the identical `no_admitted_match` state, and the
+consumer-facing `not_intaken` claim was removed. Source references
+require canonical exact-string identity (no lossy casts); mixed
+exact+inconsistent authorized populations surface as `mixed` with
+per-row exact flags instead of collapsing to a single link;
+disclosure is bounded at five rows per demand with authorized-count
+and truncation reporting. Unavailable membership/storage evidence
+fails closed as unavailable, never as absence.
+
+**Evidence:** `probe_demand_procurement_continuity.php` (**28/28** —
+uniform absence semantics, mixed populations, bounded disclosure);
+queue **20/20**, trace **28/28**, report **71/71**; architecture
+gates PASS.
+
 ### 2026-12-15 — Purchasing links for Manufacturing demands (OH-OPS-BUSINESS-CONTINUITY-01)
 
 **Status:** Accepted and implemented (read-only).

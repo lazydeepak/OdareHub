@@ -53,4 +53,5 @@ return [
     'mfg.demand.procurement_state_no_admitted_match' => 'स्वीकृत मिल्दो अनुरोध छैन',
     'mfg.demand.procurement_state_not_intaken' => 'अझै लिइएको छैन',
     'mfg.demand.procurement_state_not_authorized' => 'खरीद प्रमाणको अधिकार छैन',
+    'mfg.demand.procurement_state_mixed' => 'मिश्रित स्वीकृत सम्बन्धहरू',
 ];

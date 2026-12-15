@@ -53,4 +53,5 @@ return [
     'mfg.demand.procurement_state_no_admitted_match' => 'No admitted matching request',
     'mfg.demand.procurement_state_not_intaken' => 'Not yet intaken',
     'mfg.demand.procurement_state_not_authorized' => 'Purchasing evidence not authorized',
+    'mfg.demand.procurement_state_mixed' => 'Mixed admitted relationships',
 ];

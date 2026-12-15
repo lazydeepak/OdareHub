@@ -349,14 +349,16 @@ final class ProcurementOverviewService
      * fetched candidate rows (OH-OPS-BUSINESS-CONTINUITY-01). Only
      * membership-authorized candidates are disclosed; exactness
      * additionally requires Product parity and parity with the demand
-     * Product's current organization. A zero-candidate result is the
-     * only evidence that can establish absence of any intake
-     * relationship; unauthorized-only candidates collapse to
-     * no_admitted_match without exposing their existence.
+     * Product's current organization. Absence within the authorized
+     * population is uniformly no_admitted_match — global existence
+     * outside that population is never observable from this result.
+     * Mixed exact+inconsistent authorized populations stay visibly
+     * mixed, and disclosure is bounded (first 5 authorized rows) with
+     * the authorized count reported.
      *
      * @param array<int,array<string,mixed>> $candidates
      * @param array<int,int> $authorizedOrganizationIds
-     * @return array{state:string,requests:array<int,array<string,mixed>>}
+     * @return array{state:string,requests:array<int,array<string,mixed>>,authorized_count:int,requests_truncated:bool}
      */
     public static function classifyDemandLink(array $candidates, int $demandProductId, ?int $demandProductOrganizationId, array $authorizedOrganizationIds): array
     {
@@ -368,52 +370,51 @@ final class ProcurementOverviewService
             }
         }
         $authorized = [];
+        $exactCount = 0;
         foreach ($candidates as $candidate) {
             if (!is_array($candidate)) {
                 continue;
             }
             $candidateOrgId = (int)($candidate['organization_id'] ?? 0);
-            if ($candidateOrgId > 0 && isset($authorizedOrgSet[$candidateOrgId])) {
-                $authorized[] = $candidate;
+            if ($candidateOrgId <= 0 || !isset($authorizedOrgSet[$candidateOrgId])) {
+                continue;
             }
-        }
-
-        $exact = [];
-        foreach ($authorized as $candidate) {
-            if ($demandProductOrganizationId !== null
-                && (int)($candidate['organization_id'] ?? 0) === $demandProductOrganizationId
-                && (int)($candidate['product_id'] ?? 0) === $demandProductId) {
-                $exact[] = $candidate;
+            $isExact = $demandProductOrganizationId !== null
+                && $candidateOrgId === $demandProductOrganizationId
+                && (int)($candidate['product_id'] ?? 0) === $demandProductId
+                && trim((string)($candidate['request_ref'] ?? '')) !== '';
+            if ($isExact) {
+                $exactCount++;
             }
+            $candidate['exact'] = $isExact;
+            $authorized[] = $candidate;
         }
 
-        if ($exact !== []) {
-            return [
-                'state' => count($exact) > 1 ? 'multiple' : 'exact',
-                'requests' => $exact,
-            ];
+        if ($authorized === []) {
+            return ['state' => 'no_admitted_match', 'requests' => [], 'authorized_count' => 0, 'requests_truncated' => false];
         }
-        if ($authorized !== []) {
-            return ['state' => 'incomplete', 'requests' => $authorized];
-        }
-        if ($candidates !== []) {
-            return ['state' => 'no_admitted_match', 'requests' => []];
-        }
+        $incompleteCount = count($authorized) - $exactCount;
+        $state = $exactCount > 0
+            ? ($incompleteCount > 0 ? 'mixed' : (count($authorized) > 1 ? 'multiple' : 'exact'))
+            : 'incomplete';
 
-        return ['state' => 'not_intaken', 'requests' => []];
+        return [
+            'state' => $state,
+            'requests' => array_slice($authorized, 0, 5),
+            'authorized_count' => count($authorized),
+            'requests_truncated' => count($authorized) > 5,
+        ];
     }
 
     /**
      * Purchasing-relationship preparation for Manufacturing procurement
      * demands (OH-OPS-BUSINESS-CONTINUITY-01): Procurement-owned read
      * seam used by the Manufacturing Demand Workspace. Disclosure
-     * requires procurement.view + Requests module access + verified
-     * membership in each candidate request's organization; without it
-     * no purchasing rows are queried for disclosure. Internal
-     * existence checks distinguish global absence (not_intaken) from
-     * unauthorized-only matches (no_admitted_match) without exposing
-     * hidden records. Batched by demand-id set; demand grain is
-     * preserved (one entry per demand id).
+     * requires procurement.view + Requests module access; eligible
+     * organizations are enumerated first and purchasing queries are
+     * restricted to that admitted population, so unauthorized
+     * relationship existence is never observable. Batched by demand-id
+     * set; demand grain is preserved (one entry per demand id).
      *
      * @param array<int,array{id:int,product_id:int,organization_id:?int}> $demands
      * @return array{disclosure_authorized:bool,available:bool,by_demand:array<int,array<string,mixed>>}
@@ -434,10 +435,23 @@ final class ProcurementOverviewService
             return $denied;
         }
 
+        // Identity parity: enumeration below uses Auth::user(); refusal
+        // to bind it to the caller-supplied actor fails closed.
+        $authUser = \App\Core\Auth::user();
+        if (!is_array($authUser) || (int)($authUser['id'] ?? 0) !== (int)$user['id']) {
+            return $denied;
+        }
+
         $readiness = self::readReadiness();
         if (($readiness['available'] ?? false) !== true) {
             return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
         }
+
+        $enumeration = ProcurementReportService::eligibleMembershipsForCurrentUser();
+        if (($enumeration['state'] ?? '') !== 'ok') {
+            return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+        }
+        $authorizedOrgIds = array_values(array_filter(array_map('intval', (array)($enumeration['ids'] ?? [])), static fn(int $id): bool => $id > 0));
 
         $demandIds = [];
         $demandById = [];
@@ -455,8 +469,18 @@ final class ProcurementOverviewService
             return ['disclosure_authorized' => true, 'available' => true, 'by_demand' => []];
         }
 
+        if ($authorizedOrgIds === []) {
+            $byDemand = [];
+            foreach (array_keys($demandById) as $demandId) {
+                $byDemand[$demandId] = self::classifyDemandLink([], 0, null, []);
+            }
+
+            return ['disclosure_authorized' => true, 'available' => true, 'by_demand' => $byDemand];
+        }
+
         try {
-            $placeholders = implode(',', array_fill(0, count($demandIds), '?'));
+            $organizationPlaceholders = implode(',', array_fill(0, count($authorizedOrgIds), '?'));
+            $sourcePlaceholders = implode(',', array_fill(0, count($demandIds), '?'));
             $sourceRefs = array_map(static fn(int $id): string => (string)$id, $demandIds);
             $candidates = DB::fetchAll(
                 "SELECT id, request_ref, organization_id, product_id, requested_qty,
@@ -464,40 +488,29 @@ final class ProcurementOverviewService
                  FROM procurement_requests
                  WHERE source_app = 'manufacturing'
                    AND source_ref_type = 'mfg_procurement_demands'
-                   AND source_ref_id IN ({$placeholders})",
-                $sourceRefs
+                   AND organization_id IN ({$organizationPlaceholders})
+                   AND source_ref_id IN ({$sourcePlaceholders})",
+                array_merge($authorizedOrgIds, $sourceRefs)
             ) ?: [];
         } catch (\Throwable) {
             return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
         }
 
-        $organizationCache = [];
-        $authorizedOrgIds = [];
-        foreach ($candidates as $candidate) {
-            $candidateOrgId = (int)($candidate['organization_id'] ?? 0);
-            if ($candidateOrgId <= 0 || isset($organizationCache[$candidateOrgId])) {
-                continue;
-            }
-            $scope = ProcurementOrganizationScope::resolve(
-                $candidateOrgId,
-                static fn(): ?array => $user
-            );
-            $context = $scope['context'] ?? null;
-            $allowed = ($scope['allowed'] ?? false) === true
-                && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
-                && $context->organizationId() === $candidateOrgId;
-            $organizationCache[$candidateOrgId] = $allowed;
-            if ($allowed) {
-                $authorizedOrgIds[] = $candidateOrgId;
-            }
-        }
-
         $candidatesByDemand = [];
         foreach ($candidates as $candidate) {
-            $sourceDemandId = (int)($candidate['source_ref_id'] ?? 0);
-            if ($sourceDemandId > 0) {
-                $candidatesByDemand[$sourceDemandId][] = $candidate;
+            // Canonical source identity only: the persisted reference
+            // must be exactly the demand's decimal identifier string —
+            // padded or otherwise noncanonical values never match
+            // through lossy integer conversion.
+            $sourceRefId = $candidate['source_ref_id'] ?? null;
+            if (!is_string($sourceRefId) || preg_match('/^[1-9][0-9]*$/D', $sourceRefId) !== 1) {
+                continue;
             }
+            $sourceDemandId = (int)$sourceRefId;
+            if ((string)$sourceDemandId !== $sourceRefId || !isset($demandById[$sourceDemandId])) {
+                continue;
+            }
+            $candidatesByDemand[$sourceDemandId][] = $candidate;
         }
 
         $byDemand = [];

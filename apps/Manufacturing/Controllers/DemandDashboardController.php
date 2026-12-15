@@ -161,44 +161,56 @@ final class DemandDashboardController
         $procurementDemandsAvailable = false;
         $procurementDemandsTruncated = false;
         $purchasingDisclosureAuthorized = false;
+        $demandPreviewAuthorized = false;
         try {
-            if (self::tableExists('mfg_procurement_demands')) {
+            // Demand-module admission is established before any preview
+            // query; without it the projection is omitted entirely
+            // (the rest of the dashboard is unaffected).
+            $demandPreviewAuthorized = self::demandModuleAuthorized(is_array($currentUser) ? $currentUser : null);
+            if ($demandPreviewAuthorized && self::tableExists('mfg_procurement_demands') && self::tableExists('products')) {
+                // Product existence and a positive persisted Product
+                // organization are query predicates, so admission (not
+                // the raw scan) precedes the preview limit. Missing
+                // Product records and NULL/malformed organization
+                // evidence never enter this projection.
                 $candidateRows = DB::fetchAll(
                     "SELECT d.id, d.product_id, p.parts_number, p.parts_name,
                             p.organization_id AS product_organization_id,
                             d.required_qty, d.required_date, d.status,
                             d.fulfillment_mode, d.dispatch_mode, d.route_family, d.execution_path_label
                      FROM mfg_procurement_demands d
-                     LEFT JOIN products p ON p.id = d.product_id
+                     INNER JOIN products p ON p.id = d.product_id
+                     WHERE p.organization_id IS NOT NULL AND p.organization_id > 0
                      ORDER BY COALESCE(d.required_date, DATE(d.created_at)) ASC, d.id ASC
-                     LIMIT 100"
+                     LIMIT 200"
                 ) ?: [];
                 $organizationCache = [];
                 $admittedRows = [];
                 foreach ($candidateRows as $candidateRow) {
-                    $productOrganizationId = isset($candidateRow['product_organization_id'])
-                        ? (int)$candidateRow['product_organization_id']
-                        : 0;
-                    if ($productOrganizationId > 0) {
-                        if (!array_key_exists($productOrganizationId, $organizationCache)) {
-                            $scope = ProductOrganizationScope::resolve(
-                                $productOrganizationId,
-                                static fn(): ?array => is_array($currentUser) ? $currentUser : null
-                            );
-                            $scopeContext = $scope['context'] ?? null;
-                            $organizationCache[$productOrganizationId] = ($scope['allowed'] ?? false) === true
-                                && $scopeContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
-                                && $scopeContext->organizationId() === $productOrganizationId;
-                        }
-                        if (!$organizationCache[$productOrganizationId]) {
-                            continue;
-                        }
+                    $productOrganizationId = (int)($candidateRow['product_organization_id'] ?? 0);
+                    if ($productOrganizationId <= 0) {
+                        continue;
                     }
-                    $candidateRow['product_organization_state'] = $productOrganizationId > 0 ? 'admitted' : 'legacy_unlinked';
+                    if (!array_key_exists($productOrganizationId, $organizationCache)) {
+                        $scope = ProductOrganizationScope::resolve(
+                            $productOrganizationId,
+                            static fn(): ?array => is_array($currentUser) ? $currentUser : null
+                        );
+                        $scopeContext = $scope['context'] ?? null;
+                        $organizationCache[$productOrganizationId] = ($scope['allowed'] ?? false) === true
+                            && $scopeContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                            && $scopeContext->organizationId() === $productOrganizationId;
+                    }
+                    if (!$organizationCache[$productOrganizationId]) {
+                        continue;
+                    }
+                    $candidateRow['product_organization_state'] = 'admitted';
                     $admittedRows[] = $candidateRow;
                 }
                 $procurementDemandsAvailable = true;
-                $procurementDemandsTruncated = count($admittedRows) > 25;
+                // Truncation is proven only within the admitted scan;
+                // hitting the candidate bound is disclosed conservatively.
+                $procurementDemandsTruncated = count($admittedRows) > 25 || count($candidateRows) >= 200;
                 $previewRows = array_slice($admittedRows, 0, 25);
                 $links = ProcurementOverviewService::purchasingLinksForManufacturingDemands(
                     array_map(static fn(array $row): array => [
@@ -209,9 +221,9 @@ final class DemandDashboardController
                     is_array($currentUser) ? $currentUser : null
                 );
                 $purchasingDisclosureAuthorized = ($links['disclosure_authorized'] ?? false) === true;
-                if (!(($links['available'] ?? false) === true)) {
-                    $procurementDemandsAvailable = false;
-                }
+                // Purchasing availability is reported per-row below and
+                // never suppresses otherwise valid Manufacturing
+                // demand evidence.
                 foreach ($previewRows as &$previewRow) {
                     $demandId = (int)($previewRow['id'] ?? 0);
                     $previewRow['purchasing'] = $links['by_demand'][$demandId] ?? [
@@ -246,9 +258,38 @@ final class DemandDashboardController
             'module_permission_template_labels' => (array)($ctx['module_permission_template_labels'] ?? []),
             'procurement_demands' => $procurementDemands,
             'procurement_demands_available' => $procurementDemandsAvailable,
+            'procurement_demands_authorized' => $demandPreviewAuthorized,
             'procurement_demands_truncated' => $procurementDemandsTruncated,
             'purchasing_disclosure_authorized' => $purchasingDisclosureAuthorized,
         ]);
+    }
+
+    /**
+     * Demand-module admission for the procurement-demand preview,
+     * through the established platform module contract. Fails closed
+     * when the contract is unavailable.
+     */
+    private static function demandModuleAuthorized(?array $user): bool
+    {
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0
+            || !function_exists('platform_user_context_contract')
+            || !function_exists('platform_user_access_policy_contract')) {
+            return false;
+        }
+        try {
+            $context = platform_user_context_contract()->resolveUserContext($user);
+            $apps = array_map(
+                static fn($value): string => strtolower(trim((string)$value)),
+                (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? [])
+            );
+            $policy = platform_user_access_policy_contract();
+
+            return in_array('manufacturing', $apps, true)
+                && $policy->isAppEnabled('manufacturing')
+                && $policy->canAccessModule($user, 'demands');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private static function tableExists(string $table): bool

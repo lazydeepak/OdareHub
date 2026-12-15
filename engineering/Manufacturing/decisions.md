@@ -1,5 +1,21 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Demand preview admission integrity (OH-OPS-BUSINESS-CONTINUITY-01 closeout)
+
+**Status:** Accepted and implemented.
+
+The demand preview now establishes demand-module admission before any
+query, requires existing Product records with positive persisted
+organization at the SQL boundary, applies membership admission before
+the 25-row preview limit (bounded 200-row scan with conservative
+truncation disclosure), and keeps Manufacturing availability
+independent of purchasing availability. Legacy NULL-organization
+products no longer enter the new projection (existing broader
+dashboard behavior outside the projection is unchanged).
+
+**Evidence:** `probe_demand_procurement_continuity.php` (**28/28**);
+architecture gates PASS.
+
 ### 2026-12-15 — Demand-to-procurement purchasing continuity projection (OH-OPS-BUSINESS-CONTINUITY-01)
 
 **Status:** Accepted and implemented (read-only).

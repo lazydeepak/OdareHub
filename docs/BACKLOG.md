@@ -10,9 +10,9 @@ From `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`
 1. **OH-OPS-BUSINESS-CONTINUITY-01** — Bounded read-only demand→request
    continuity on the administrative Demand Workspace (per-demand exact
    procurement linkage with parity classification and membership-gated
-   disclosure). **Assessment complete; implementation pending
-   Planner–Worker agreement**
-   (`docs/architecture/oh-ops-business-continuity-assessment-2026-12-15.md`).
+   disclosure). **Delivered with integrity closeout** (`4e5bede`,
+   follow-up corrections in the same cycle; see
+   `docs/architecture/oh-ops-business-continuity-assessment-2026-12-15.md`).
    OH-OPS-WORKSPACE-INTEGRATION-01 is **delivered** (operational home
    tiles + closeout); OH-PROC-REPORT-01 is **delivered** (reporting,
    trace, integrity closeouts through `c05c200`).

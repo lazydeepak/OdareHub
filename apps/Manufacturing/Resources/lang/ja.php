@@ -53,4 +53,5 @@ return [
     'mfg.demand.procurement_state_no_admitted_match' => '承認された一致依頼なし',
     'mfg.demand.procurement_state_not_intaken' => '未取り込み',
     'mfg.demand.procurement_state_not_authorized' => '購買エビデンスの権限がありません',
+    'mfg.demand.procurement_state_mixed' => '承認済み関係が混在しています',
 ];
