@@ -106,7 +106,11 @@ final class ProductionDispositionService
                  WHERE production_entry_id=? AND organization_id=?',
                 [$entryId, $context->organizationId()]
             );
-            $alreadyUnits = self::quantityUnits(is_array($recorded) ? ($recorded['total'] ?? 0) : 0) ?? 0;
+            $alreadyUnits = self::quantityUnits(is_array($recorded) ? ($recorded['total'] ?? 0) : 0);
+            if ($alreadyUnits === null) {
+                self::rollback($conn, $open);
+                return self::rejected('disposition_evidence_unavailable');
+            }
             $rejectedUnits = self::quantityUnits($entry['rejected_qty'] ?? 0) ?? 0;
             if ($alreadyUnits + $quantityUnits > $rejectedUnits) {
                 self::rollback($conn, $open);
@@ -264,7 +268,10 @@ final class ProductionDispositionService
         $byDisposition = ['rework' => 0, 'reject' => 0, 'scrap' => 0, 'unknown' => 0];
         $total = 0;
         foreach ($rows as $row) {
-            $units = self::quantityUnits(is_array($row) ? ($row['total'] ?? 0) : 0) ?? 0;
+            $units = self::quantityUnits(is_array($row) ? ($row['total'] ?? 0) : 0);
+            if ($units === null) {
+                return $unavailable('disposition_evidence_unavailable');
+            }
             $key = self::normalizeDisposition(is_array($row) ? ($row['disposition'] ?? null) : null) ?? 'unknown';
             $byDisposition[$key] += $units;
             $total += $units;
@@ -283,6 +290,42 @@ final class ProductionDispositionService
             'unknown_quantity' => self::formatUnits($byDisposition['unknown']),
             'complete' => true,
             'semantics' => 'quantity_evidence_only',
+        ];
+    }
+
+    /**
+     * Most recent disposition records (bounded preview). Unlike
+     * listForEntry()'s ascending read, this orders newest first so a
+     * preview slice always contains the latest actual records.
+     *
+     * @return array<string,mixed>
+     */
+    public static function recentForEntry(int $entryId, ?OrganizationMembershipContext $context, int $limit = 5): array
+    {
+        if ($entryId <= 0 || !self::usableContext($context)) {
+            return ['state' => 'unavailable', 'reason' => 'organization_context_unavailable', 'rows' => []];
+        }
+
+        $boundedLimit = max(1, min(20, $limit));
+        try {
+            $rows = DB::fetchAll(
+                'SELECT id, production_entry_id, qc_entry_id, quantity, disposition,
+                        reason_code, note, decided_by_user_id, decided_at
+                 FROM production_dispositions
+                 WHERE production_entry_id=? AND organization_id=?
+                 ORDER BY decided_at DESC, id DESC
+                 LIMIT ' . $boundedLimit,
+                [$entryId, $context->organizationId()]
+            );
+        } catch (\Throwable) {
+            return ['state' => 'unavailable', 'reason' => 'disposition_evidence_unavailable', 'rows' => []];
+        }
+
+        return [
+            'state' => 'available',
+            'reason' => 'organization_admitted_dispositions',
+            'rows' => $rows,
+            'semantics' => 'append_only_quantity_evidence',
         ];
     }
 

@@ -326,14 +326,21 @@ final class ProductionOperationService
                                 && (((array)($scope['part_ids'] ?? []) === [])
                                     || in_array((int)($recordedEntry['product_id'] ?? 0), array_map('intval', (array)$scope['part_ids']), true));
                             try {
-                                $dispositionList = \Plugins\ProductionEntries\Services\ProductionDispositionService::listForEntry(
+                                $dispositionList = \Plugins\ProductionEntries\Services\ProductionDispositionService::recentForEntry(
                                     (int)($recordedEntry['id'] ?? 0),
-                                    $memberContext
+                                    $memberContext,
+                                    5
                                 );
                                 $dispositionRows = ($dispositionList['state'] ?? '') === 'available'
                                     ? (array)($dispositionList['rows'] ?? [])
                                     : [];
-                                $recordedEntry['disposition_preview'] = array_slice(array_reverse($dispositionRows), 0, 5);
+                                if (!$qcAuthorized) {
+                                    $dispositionRows = array_map(
+                                        static fn(array $row): array => array_merge($row, ['qc_entry_id' => null]),
+                                        $dispositionRows
+                                    );
+                                }
+                                $recordedEntry['disposition_preview'] = $dispositionRows;
                                 $recordedEntry['disposition_summary'] = \Plugins\ProductionEntries\Services\ProductionDispositionService::summarizeComplete(
                                     $memberContext,
                                     (int)($recordedEntry['id'] ?? 0),
@@ -521,13 +528,23 @@ final class ProductionOperationService
      * @param array<string,mixed>|null $productionScope
      * @return array{allowed:bool,reason:string}
      */
-    public static function dispositionGuardDecision(array $lockedEntry, ?array $productionScope, bool $capabilityAllowed): array
+    public static function dispositionGuardDecision(array $lockedEntry, ?array $productionScope, bool $capabilityAllowed, ?array $planRow = null): array
     {
         if (!$capabilityAllowed) {
             return ['allowed' => false, 'reason' => 'operator_disposition_capability_denied'];
         }
         if (!is_array($productionScope) || !empty($productionScope['denied']) || empty($productionScope['can_mutate'])) {
             return ['allowed' => false, 'reason' => 'operator_disposition_unauthorized'];
+        }
+        // The exact linked plan itself must be admitted: present, and in
+        // organization/Product parity with the locked entry. A stored
+        // planned-machine snapshot alone never substitutes for plan admission.
+        $planId = (int)($lockedEntry['production_plan_id'] ?? 0);
+        if ($planId <= 0 || !is_array($planRow)
+            || (int)($planRow['id'] ?? 0) !== $planId
+            || (int)($planRow['organization_id'] ?? 0) !== (int)($lockedEntry['organization_id'] ?? 0)
+            || (int)($planRow['product_id'] ?? 0) !== (int)($lockedEntry['product_id'] ?? 0)) {
+            return ['allowed' => false, 'reason' => 'operator_disposition_plan_not_admitted'];
         }
         $productId = (int)($lockedEntry['product_id'] ?? 0);
         $partIds = array_map('intval', (array)($productionScope['part_ids'] ?? []));
@@ -540,8 +557,8 @@ final class ProductionOperationService
             if (!in_array($actualMachineId, $machineIds, true)) {
                 return ['allowed' => false, 'reason' => 'operator_disposition_machine_not_assigned'];
             }
-            $plannedMachineId = (int)($lockedEntry['planned_machine_id'] ?? 0);
-            if ($plannedMachineId > 0 && !in_array($plannedMachineId, $machineIds, true)) {
+            $plannedMachineId = (int)($planRow['machine_id'] ?? $lockedEntry['planned_machine_id'] ?? 0);
+            if ($plannedMachineId <= 0 || !in_array($plannedMachineId, $machineIds, true)) {
                 return ['allowed' => false, 'reason' => 'operator_disposition_machine_not_assigned'];
             }
         }
@@ -590,6 +607,17 @@ final class ProductionOperationService
             if ($qcEntryId === null) {
                 return ['state' => 'rejected', 'reason' => 'invalid_qc_identity', 'disposition_id' => null];
             }
+            // Referencing an inspection requires its independent evidence
+            // authority; linkage alone does not confer it.
+            $qcEvidenceAuthorized = false;
+            try {
+                $qcEvidenceAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user);
+            } catch (\Throwable) {
+                $qcEvidenceAuthorized = false;
+            }
+            if (!$qcEvidenceAuthorized) {
+                return ['state' => 'rejected', 'reason' => 'operator_disposition_qc_not_authorized', 'disposition_id' => null];
+            }
         }
 
         // Targeting read only: organization derivation for membership
@@ -616,7 +644,16 @@ final class ProductionOperationService
         }
 
         $guard = static function (array $lockedEntry) use ($productionScope, $capabilityAllowed): ?string {
-            $decision = self::dispositionGuardDecision($lockedEntry, $productionScope, $capabilityAllowed);
+            $planId = (int)($lockedEntry['production_plan_id'] ?? 0);
+            $planRow = $planId > 0
+                ? DB::fetchOne('SELECT id, organization_id, product_id, machine_id FROM production_plans WHERE id=? LIMIT 1', [$planId])
+                : null;
+            $decision = self::dispositionGuardDecision(
+                $lockedEntry,
+                $productionScope,
+                $capabilityAllowed,
+                is_array($planRow) ? $planRow : null
+            );
 
             return $decision['allowed'] ? null : $decision['reason'];
         };

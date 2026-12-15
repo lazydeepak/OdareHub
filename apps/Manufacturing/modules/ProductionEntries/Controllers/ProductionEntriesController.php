@@ -421,7 +421,9 @@ final class ProductionEntriesController
             'quality_evidence' => self::qualityEvidence($row),
             'can_open_qc' => function_exists('acl_can_any') && acl_can_any(['qc_entries.leader.view']),
             'dispositions' => $dispositionRows,
-            'disposition_summary' => ProductionDispositionService::summarize($row, $dispositionRows),
+            'disposition_summary' => $organizationContext !== null
+                ? ProductionDispositionService::summarizeComplete($organizationContext, $id, $row['rejected_qty'] ?? null)
+                : ProductionDispositionService::summarize($row, $dispositionRows),
             'disposition_state' => (string)($dispositionResult['state'] ?? 'unavailable'),
             'can_record_disposition' => self::canRecordDisposition(),
             'can_edit_entry' => $canEditEntry,

@@ -31,40 +31,58 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
 
 // --- Pure disposition guard decision (actual function) ---
 $scope = ['machine_ids' => [3], 'part_ids' => [21], 'denied' => false, 'can_mutate' => true];
-$locked = ['product_id' => 21, 'machine_id' => 3, 'planned_machine_id' => 3, 'status' => 'Posted'];
-$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, true);
+$locked = ['id' => 51, 'organization_id' => 5, 'production_plan_id' => 11, 'product_id' => 21, 'machine_id' => 3, 'planned_machine_id' => 3, 'status' => 'Posted'];
+$planRow = ['id' => 11, 'organization_id' => 5, 'product_id' => 21, 'machine_id' => 3];
+$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, true, $planRow);
 $check($decision['allowed'] === true, 'capable assigned actor is allowed');
-$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, false);
+$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, false, $planRow);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_capability_denied',
     'missing dedicated disposition capability is denied first');
-$decision = ProductionOperationService::dispositionGuardDecision($locked, null, true);
+$decision = ProductionOperationService::dispositionGuardDecision($locked, null, true, $planRow);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_unauthorized',
     'missing production scope fails closed');
 $decision = ProductionOperationService::dispositionGuardDecision(
     $locked,
     ['machine_ids' => [3], 'part_ids' => [21], 'denied' => false, 'can_mutate' => false],
-    true
+    true,
+    $planRow
 );
 $check($decision['allowed'] === false, 'read-only production profile cannot record dispositions');
+$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, true, null);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_plan_not_admitted',
+    'missing associated plan is denied (snapshot alone never admits)');
+$mismatchPlan = $planRow;
+$mismatchPlan['organization_id'] = 6;
+$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, true, $mismatchPlan);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_plan_not_admitted',
+    'plan organization contradicting the entry is denied');
+$mismatchPlan = $planRow;
+$mismatchPlan['product_id'] = 22;
+$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, true, $mismatchPlan);
+$check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_plan_not_admitted',
+    'plan Product contradicting the entry is denied');
 $row = $locked;
 $row['product_id'] = 22;
-$decision = ProductionOperationService::dispositionGuardDecision($row, $scope, true);
+$planRow22 = $planRow;
+$planRow22['product_id'] = 22;
+$decision = ProductionOperationService::dispositionGuardDecision($row, $scope, true, $planRow22);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_product_not_assigned',
-    'Product outside production assignment is denied');
+    'Product outside production assignment is denied (parity-consistent row)');
 $row = $locked;
 $row['machine_id'] = 9;
-$decision = ProductionOperationService::dispositionGuardDecision($row, $scope, true);
+$decision = ProductionOperationService::dispositionGuardDecision($row, $scope, true, $planRow);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_machine_not_assigned',
     'actual machine outside assignment is denied');
-$row = $locked;
-$row['planned_machine_id'] = 9;
-$decision = ProductionOperationService::dispositionGuardDecision($row, $scope, true);
+$mismatchPlan = $planRow;
+$mismatchPlan['machine_id'] = 9;
+$decision = ProductionOperationService::dispositionGuardDecision($locked, $scope, true, $mismatchPlan);
 $check($decision['allowed'] === false && $decision['reason'] === 'operator_disposition_machine_not_assigned',
-    'planned machine outside assignment is denied');
+    'admitted plan machine outside assignment is denied');
 $decision = ProductionOperationService::dispositionGuardDecision(
     $locked,
     ['machine_ids' => [], 'part_ids' => [], 'denied' => false, 'can_mutate' => true],
-    true
+    true,
+    $planRow
 );
 $check($decision['allowed'] === true, 'empty assignment scopes keep their unrestricted meaning');
 
@@ -139,6 +157,16 @@ $formStart = strpos($view, '/production/disposition/record');
 $formSegment = $formStart === false ? '' : substr($view, $formStart, 2400);
 $check($formSegment !== '' && !str_contains($formSegment, 'name="machine_id"') && !str_contains($formSegment, 'name="product_id"'),
     'confined disposition form accepts no machine/Product selection');
+
+// --- Complete-summary and preview integrity contracts ---
+$check(str_contains($service, 'function recentForEntry(') && str_contains($service, 'ORDER BY decided_at DESC'),
+    'recent preview query returns the latest records, not the oldest bounded slice');
+$check(str_contains($service, 'disposition_evidence_unavailable'),
+    'invalid aggregate evidence fails closed instead of becoming zero');
+$check(str_contains($operation, 'recentForEntry('),
+    'operator projection uses the bounded recent-record query');
+$check(str_contains($operation, "AclPolicy::canAny(['qc_entries.leader.view']"),
+    'optional QC references require independent evidence-read authority');
 
 // --- Locale resources ---
 $keys = [
