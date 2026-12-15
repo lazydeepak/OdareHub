@@ -1,5 +1,32 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-QUEUE-REPORT-01 ProductionQueue reporting and CSV export
+
+**Status: IMPLEMENTED (database-free 52/52).** Preceded by bounded numeric
+correction `440e07d` to OH-MFG-RECORD-AUTH-01 (SQL-NULL-only legacy
+predicate for the INT NULL column, verdict whitelist, overflow-safe
+identity compare, DECIMAL(14,2)-scale normalization, persisted pinned
+values preserved on unchanged writes; probe 81/81).
+
+- [x] Report queries extracted into `ProductionQueueReportService` with
+      definitions preserved (incl. all-status distribution, 15-machine and
+      30-focus limits distinguished from complete export coverage).
+- [x] Persisted-plan organization admission; legacy NULL-owned plans
+      excluded and disclosed; unavailable evidence distinct from empty.
+- [x] Real CSV export of the complete today+14 inclusive window with
+      standard quoting and formula neutralization.
+- [x] Canonical `/apps/manufacturing/production-queue/report|export`
+      routes with short-path alias redirects; broken focus links moved to
+      the canonical admitted edit destination.
+- [ ] Database-backed filtering, HTTP download, and authenticated browser
+      acceptance remain deferred qualification.
+
+Evidence:
+`apps/Manufacturing/modules/ProductionQueue/Tests/probe_production_queue_report_export.php`
+(**52/52**); record admission **81/81**, Daily Orders **64/64**,
+organization input **105/105**; architecture gates PASS. No Core/Auth/ACL,
+schema, canonical-queue calculation, fallback, or widget changes.
+
 ## 2026-12-15 — OH-MFG-RECORD-AUTH-01 ProductionPlans record admission and pinned integrity
 
 **Status: IMPLEMENTED (database-free 81/81 incl. bounded numeric correction).**

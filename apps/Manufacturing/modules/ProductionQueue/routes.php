@@ -3,11 +3,12 @@ declare(strict_types=1);
 
 use App\Core\Auth;
 use Apps\Manufacturing\Services\ModuleReportRegistryService;
-use Plugins\ProductionQueue\Controllers\QueueBoardService;
+use Plugins\ProductionQueue\Controllers\ProductionQueueController;
 
-require_once __DIR__ . '/Controllers/QueueBoardService.php';
+require_once __DIR__ . '/Controllers/ProductionQueueController.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/ModuleReportRegistryService.php';
 
-$router->get('/production-queue/report', function() use ($view) {
+$renderProductionQueueReport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_queue.overview');
@@ -16,11 +17,18 @@ $router->get('/production-queue/report', function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('ProductionQueue::report.php', ['report' => $report]);
+    ProductionQueueController::report($view);
     return null;
+};
+$router->get('/apps/manufacturing/production-queue/report', $renderProductionQueueReport);
+$router->get('/production-queue/report', function() {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/production-queue/report' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/production-queue/export', function() use ($view) {
+$renderProductionQueueExport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_queue.overview');
@@ -29,7 +37,13 @@ $router->get('/production-queue/export', function() use ($view) {
         echo t('common.export_unavailable');
         return null;
     }
-    $view->render('ProductionQueue::export.php', ['report' => $report]);
+    ProductionQueueController::export();
     return null;
+};
+$router->get('/apps/manufacturing/production-queue/export', $renderProductionQueueExport);
+$router->get('/production-queue/export', function() {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/production-queue/export' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
-
