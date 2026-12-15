@@ -866,7 +866,7 @@ final class QCEntriesController
     private static function normalizeRedirect(string $candidate, string $fallback): string
     {
         $candidate = trim($candidate);
-        if ($candidate === '' || !str_starts_with($candidate, '/')) {
+        if ($candidate === '' || !str_starts_with($candidate, '/') || str_starts_with($candidate, '//')) {
             return $fallback;
         }
         return $candidate;

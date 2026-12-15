@@ -126,6 +126,45 @@ final class QcTraceabilityService
         return [$checkedText, $passText, $failText];
     }
 
+    /**
+     * Authoritative interpretation of QC approval evidence, mirrored by
+     * the entries() SQL derivation. Explicit governance state takes
+     * precedence: only approved/finalized workflow states (or an Approved
+     * approval_status when workflow state is genuinely absent) yield
+     * 'approved'. Any other explicit governance signal — reopened,
+     * rejected, cancelled, submitted, draft, or an unrecognized value —
+     * blocks stale legacy signals. The legacy entity status fallback
+     * applies only when both governance signals are genuinely absent.
+     *
+     * @return 'approved'|'not_final'
+     */
+    public static function qualityStateFor(mixed $workflowState, mixed $approvalStatus, mixed $status): string
+    {
+        $workflow = is_scalar($workflowState)
+            ? strtolower(trim((string)$workflowState))
+            : ($workflowState === null ? '' : '?');
+        if ($workflow === 'approved' || $workflow === 'finalized') {
+            return 'approved';
+        }
+        if ($workflow !== '') {
+            return 'not_final';
+        }
+
+        $approval = is_scalar($approvalStatus)
+            ? trim((string)$approvalStatus)
+            : ($approvalStatus === null ? '' : '?');
+        if (strcasecmp($approval, 'Approved') === 0) {
+            return 'approved';
+        }
+        if ($approval !== '') {
+            return 'not_final';
+        }
+
+        $legacy = is_scalar($status) ? trim((string)$status) : '';
+
+        return strcasecmp($legacy, 'Approved') === 0 ? 'approved' : 'not_final';
+    }
+
     private static function exactDecimalText(mixed $value, bool $required): string
     {
         if ($value === null || $value === '') {
@@ -322,9 +361,10 @@ final class QcTraceabilityService
                     pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
                     pp.ipm_contract_version,
                     CASE
-                        WHEN LOWER(COALESCE(q.workflow_state, \'\')) IN (\'cancelled\', \'rejected\') THEN \'not_final\'
-                        WHEN LOWER(COALESCE(q.workflow_state, \'\')) = \'approved\' THEN \'approved\'
+                        WHEN LOWER(COALESCE(q.workflow_state, \'\')) IN (\'approved\', \'finalized\') THEN \'approved\'
+                        WHEN COALESCE(q.workflow_state, \'\') != \'\' THEN \'not_final\'
                         WHEN q.approval_status = \'Approved\' THEN \'approved\'
+                        WHEN COALESCE(q.approval_status, \'\') != \'\' THEN \'not_final\'
                         WHEN q.status = \'Approved\' THEN \'approved\'
                         ELSE \'not_final\'
                     END AS quality_state,

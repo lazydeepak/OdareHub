@@ -193,6 +193,9 @@ final class QcEntryRecordingService
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
         \Plugins\Workflow\Services\WorkflowTransitionEngine::ensureSchema();
+        if (class_exists('\\Plugins\\Base\\Services\\NotificationService')) {
+            \Plugins\Base\Services\NotificationService::ensureSchema();
+        }
 
         $db = DB::conn();
         if (!$db->begin_transaction()) {
@@ -207,6 +210,13 @@ final class QcEntryRecordingService
             }
             $row = WorkflowGovernance::withDefaults($row);
 
+            // A confined caller supplying a guard contracts for exact-linked
+            // governance only: legacy unlinked records can never pass
+            // through this seam's guarded branch.
+            if ($linkedGuard !== null && (int)($row['production_entry_id'] ?? 0) <= 0) {
+                throw new \RuntimeException('Exact QC governance requires a linked ProductionEntry.');
+            }
+
             if ($unlockOverride) {
                 if (!\Plugins\Workflow\Services\WorkflowPolicy::canOverrideLock(\Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY, $user)
                     || !\Plugins\Workflow\Services\WorkflowPolicy::isLocked(\Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY, $row)
@@ -216,13 +226,21 @@ final class QcEntryRecordingService
             }
 
             if ((int)($row['production_entry_id'] ?? 0) > 0) {
+                // Exact linkage is contradictory when the persisted plan
+                // reference is missing: a missing plan is never an optional
+                // filter for governance.
+                if ((int)($row['production_plan_id'] ?? 0) <= 0) {
+                    throw new \RuntimeException('Invalid governance request.');
+                }
                 $link = self::resolveTraceabilityLink([
                     'production_entry_id' => (int)$row['production_entry_id'],
                     'organization_id' => 0,
                     'product_id' => (int)($row['product_id'] ?? 0),
                     'production_plan_id' => (int)($row['production_plan_id'] ?? 0),
                 ], $row, true);
-                if ($link === null) {
+                if ($link === null
+                    || (int)($link['production_plan_id'] ?? 0) <= 0
+                    || (int)($link['production_plan_id'] ?? 0) !== (int)($row['production_plan_id'] ?? 0)) {
                     throw new \RuntimeException('Invalid governance request.');
                 }
                 $lockedEntry = DB::fetchOne(

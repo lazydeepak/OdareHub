@@ -178,6 +178,9 @@ $check(str_contains($facadeSegment, 'operator_disposition_qc_not_authorized'),
 $check(str_contains($operation, "'qc_entry_id' => null"),
     'preview rows strip QC identifiers when evidence authority is absent');
 
+$check(str_contains($service, 'PHP_INT_MAX - $units'),
+    'complete-summary aggregation guards integer overflow into unavailable evidence');
+
 // --- Locale resources ---
 $keys = [
     'operator.production.disposition.disposed',

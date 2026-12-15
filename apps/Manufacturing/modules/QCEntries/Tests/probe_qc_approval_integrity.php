@@ -131,5 +131,56 @@ foreach (['en', 'ja', 'ne'] as $locale) {
         $locale . ' qc locale defines every lifecycle label');
 }
 
+// --- Behavioral quality-state derivation (actual service helper) ---
+require_once $root . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
+$qualityState = static fn(mixed $workflow, mixed $approval, mixed $status): string =>
+    \Plugins\QCEntries\Services\QcTraceabilityService::qualityStateFor($workflow, $approval, $status);
+
+// approve -> reopen -> resubmit -> approve, with a stale legacy Approved
+// entity status present throughout: only the two governed approvals read
+// as approved.
+$journey = [
+    ['approved', 'Approved', 'Approved', 'approved'],
+    ['reopened', 'Reopened', 'Approved', 'not_final'],
+    ['submitted', 'Pending', 'Approved', 'not_final'],
+    ['approved', 'Approved', 'Approved', 'approved'],
+    ['finalized', 'Approved', 'Open', 'approved'],
+    ['rejected', 'Rejected', 'Approved', 'not_final'],
+    ['cancelled', 'Cancelled', 'Approved', 'not_final'],
+    ['draft', '', 'Approved', 'not_final'],
+    ['some-unrecognized-state', '', 'Approved', 'not_final'],
+    [null, 'Approved', 'Open', 'approved'],
+    ['', 'Approved', 'Open', 'approved'],
+    [null, 'Reopened', 'Approved', 'not_final'],
+    [null, null, 'Approved', 'approved'],
+    ['', '', 'Approved', 'approved'],
+    [null, null, 'Open', 'not_final'],
+    [[], 'Approved', 'Approved', 'not_final'],
+];
+foreach ($journey as $index => [$workflow, $approvalState, $legacyStatus, $expected]) {
+    $check($qualityState($workflow, $approvalState, $legacyStatus) === $expected,
+        'quality derivation case ' . ($index + 1) . ' (' . var_export($workflow, true) . '/' . $approvalState . '/' . $legacyStatus . ') is ' . $expected);
+}
+
+// --- Governed-evidence precedence + seam contracts (completion round) ---
+$traceability = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php');
+$workflowApprovedPos = strpos($traceability, "\\'approved\\', \\'finalized\\'");
+$approvalStatusPos = strpos($traceability, "q.approval_status = \\'Approved\\'");
+$legacyStatusPos = strpos($traceability, "q.status = \\'Approved\\'");
+$check($workflowApprovedPos !== false && $approvalStatusPos !== false && $legacyStatusPos !== false
+    && $workflowApprovedPos < $approvalStatusPos && $approvalStatusPos < $legacyStatusPos,
+    'quality derivation precedence: governance signals before legacy status fallback');
+$check(str_contains($traceability, "COALESCE(q.workflow_state, \\'\\') != \\'\\'"),
+    'non-approved governance states block stale legacy approved signals');
+$check(str_contains($recordingServiceSource, 'Exact QC governance requires a linked ProductionEntry'),
+    'guarded seam invocation requires exact linkage (legacy branch unreachable)');
+$check(str_contains($recordingServiceSource, "(int)(\$row['production_plan_id'] ?? 0) <= 0")
+    && str_contains($recordingServiceSource, "(int)(\$link['production_plan_id'] ?? 0) !== (int)(\$row['production_plan_id'] ?? 0)"),
+    'exact-linked governance requires positive persisted plan identity with QC-to-plan parity');
+$check(str_contains($recordingServiceSource, 'NotificationService::ensureSchema'),
+    'notification initialization precedes the governance transaction');
+$check(str_contains($controller, "str_starts_with(\$candidate, '//')"),
+    'administrative return destinations reject protocol-relative external URLs');
+
 echo sprintf("QC approval integrity: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

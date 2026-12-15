@@ -1270,6 +1270,16 @@ final class NotificationService
         return round($seconds / 3600, 2);
     }
 
+    /**
+     * Initialize notification storage without emitting anything. Callers
+     * about to begin a transaction should call this first so lazy DDL
+     * cannot implicitly commit inside their transaction boundary.
+     */
+    public static function ensureSchema(): void
+    {
+        self::ensureTable();
+    }
+
     private static function ensureTable(): void
     {
         DB::query(

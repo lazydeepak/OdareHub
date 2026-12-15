@@ -2,6 +2,41 @@
 
 ## Decision Log
 
+### 2026-12-15 — Exact-linked-only guarded governance, evidence precedence, and overflow-safe summaries (OH-MFG-OPERATOR-QC-APPROVAL-01 corrections)
+
+**Status:** Accepted and implemented.
+
+**Context**
+The shared `transitionQcInspection()` seam executed its `$linkedGuard` only
+inside the persisted-link branch, so a guarded (confined) caller could have
+governed a legacy unlinked inspection by falling through that branch. The
+quality-state derivation also let a stale legacy `status = 'Approved'`
+fallback override explicit non-approved governance states, and the complete
+disposition summary guarded individual grouped totals but not their sum.
+
+**Decision**
+A supplied guard now contracts for exact-linked governance only: guarded
+invocations reject records without a positive persisted ProductionEntry link,
+and every exact-linked governance record must carry a positive persisted
+ProductionPlan reference in exact parity with the admitted link (a missing
+plan reference is never an optional filter). Legitimate administrative legacy
+behavior (no guard) is unchanged. Quality derivation precedence is now
+unambiguous in both the SQL projection and the mirrored pure
+`QcTraceabilityService::qualityStateFor()` helper: approved/finalized
+workflow states approve; any other explicit workflow signal blocks; then
+approval_status Approved approves and any other explicit approval signal
+blocks; the legacy entity-status fallback applies only when both governance
+signals are genuinely absent. Contradictory/unrecognized evidence never
+becomes approved. Notification storage is initialized before the governance
+transaction (public `NotificationService::ensureSchema()`), administrative
+return destinations reject protocol-relative URLs, and disposition summary
+aggregation fails closed on integer overflow. No historical rows are
+modified and no contextual QC records are reinterpreted.
+
+**Evidence:** `probe_qc_approval_integrity.php` (**59/59**, including 16
+behavioral approve→reopen→resubmit→approve derivation cases with stale legacy
+status); IPM-040 **68/68**; disposition continuity **42/42**.
+
 ### 2026-12-15 — Governed approval coherence: dual-state derivation and one transition operation (OH-MFG-QC-APPROVAL-INTEGRITY-01 completion)
 
 **Status:** Accepted and implemented.

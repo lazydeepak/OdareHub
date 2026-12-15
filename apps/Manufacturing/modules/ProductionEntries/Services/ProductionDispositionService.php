@@ -269,7 +269,7 @@ final class ProductionDispositionService
         $total = 0;
         foreach ($rows as $row) {
             $units = self::quantityUnits(is_array($row) ? ($row['total'] ?? 0) : 0);
-            if ($units === null) {
+            if ($units === null || $total > PHP_INT_MAX - $units) {
                 return $unavailable('disposition_evidence_unavailable');
             }
             $key = self::normalizeDisposition(is_array($row) ? ($row['disposition'] ?? null) : null) ?? 'unknown';
