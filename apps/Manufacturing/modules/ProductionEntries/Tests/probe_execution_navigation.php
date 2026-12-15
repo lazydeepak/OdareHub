@@ -134,8 +134,9 @@ $check(str_contains($entriesController, 'ProductionEntryPlanReferenceService::re
     'addForm resolves explicit navigation context before rendering');
 $check(str_contains($entriesController, "t('production_entries.plan_reference_invalid')"),
     'malformed explicit plan context surfaces the invalid-reference error');
-$check(str_contains($entriesController, 'ProductionEntrySubmissionIdentityService::fingerprint'),
-    'submission identity fingerprint binding remains in create()');
+$recordingSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php');
+$check(str_contains($recordingSource, 'ProductionEntrySubmissionIdentityService::fingerprint'),
+    'submission identity fingerprint binding remains in the recording operation');
 $check(str_contains($entriesController, "'production_plan_filter_state'"),
     'index exposes the exact-plan filter state to the view');
 $check(str_contains($entriesController, "'AND pe.production_plan_id = ?'") || str_contains($entriesController, 'AND pe.production_plan_id = ?'),

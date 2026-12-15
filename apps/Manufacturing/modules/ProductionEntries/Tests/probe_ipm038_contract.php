@@ -90,6 +90,7 @@ $assert($combinedPosted['good_qty'] === '3.20' && $combinedPosted['rejected_qty'
 $identitySource = (string)file_get_contents(dirname(__DIR__) . '/Services/ProductionEntrySubmissionIdentityService.php');
 $monitoringSource = (string)file_get_contents(dirname(__DIR__) . '/Services/ProductionEntryMonitoringService.php');
 $controllerSource = (string)file_get_contents(dirname(__DIR__) . '/Controllers/ProductionEntriesController.php');
+$recordingSource = (string)file_get_contents(dirname(__DIR__) . '/Services/ProductionEntryRecordingService.php');
 $migrationSource = (string)file_get_contents(dirname(__DIR__) . '/migrations/003_ipm038_submission_identity.sql');
 $reportSource = (string)file_get_contents(dirname(__DIR__) . '/Views/report.php');
 
@@ -102,8 +103,8 @@ $assert(str_contains($monitoringSource, "status='Posted'"), 'official achievemen
 $assert(substr_count($monitoringSource, 'THEN NULL') >= 4, 'monitoring preserves incomplete Posted quantities as unavailable');
 $assert(str_contains($monitoringSource, 'nullableDecimalText'), 'monitoring keeps database decimals as bounded text');
 $assert(str_contains($monitoringSource, 'legacy_scope_unavailable'), 'monitoring discloses unavailable legacy scope');
-$assert(str_contains($controllerSource, 'ProductionEntrySubmissionIdentityService::resolveReplay'), 'create path handles replay');
-$assert(str_contains($controllerSource, 'isDuplicateSubmissionError'), 'create path handles unique-key concurrency race');
+$assert(str_contains($recordingSource, 'ProductionEntrySubmissionIdentityService::resolveReplay'), 'create path handles replay (recording service)');
+$assert(str_contains($recordingSource, 'isDuplicateSubmissionError'), 'create path handles unique-key concurrency race (recording service)');
 $assert(str_contains($controllerSource, 'submission_identity'), 'linked insert carries submission identity');
 $assert(substr_count($controllerSource, 'submission_fingerprint') >= 2, 'submission fingerprint is preserved outside mutable entry fields');
 $assert(str_contains($controllerSource, 'pe.production_plan_id IS NULL'), 'entry list excludes linked rows without organization context');

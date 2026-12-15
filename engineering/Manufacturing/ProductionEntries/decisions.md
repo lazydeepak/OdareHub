@@ -2,6 +2,32 @@
 
 ## Decision Log
 
+### 2026-12-15 — One authoritative linked-recording operation (OH-MFG-OPERATOR-RECORDING-01, extraction)
+
+**Status:** Accepted and implemented (behavior-preserving extraction).
+
+**Context**
+The linked-entry transaction, replay handling, ledger sync and post-commit
+effects lived inside the administrative controller, making confined
+operator reuse unsafe (admin redirects/session destinations) and duplication
+the only alternative.
+
+**Decision**
+Extract only the linked branch into `ProductionEntryRecordingService::
+recordLinkedEntry()` plus `resolvePlanReference()` (locked resolution) and
+the ledger helpers, with identical transaction boundaries, messages,
+fingerprinting and duplicate-retry semantics (retry transactions now always
+terminate). The controller delegates resolution/ledger helpers and keeps
+session feedback plus the untouched generic unlinked path. Outcomes are
+structured (`created`/`replayed` with entry identity, actual ledger-posted
+flag, coverage/post-commit error separation) so post-commit failures never
+misrepresent a committed entry as nonexistent. IPM-037/038 probe assertions
+were retargeted to the service source without weakening guarantees.
+
+**Evidence**
+`ProductionEntryRecordingService`, controller delegation, probes IPM-037
+**53/53**, IPM-038 **38/38**, execution navigation **46/46**.
+
 ### 2026-12-15 — Explicit navigation establishes entry form context (OH-MFG-EXECUTION-NAV-01)
 
 **Status:** Accepted and implemented.

@@ -23,6 +23,7 @@ use Apps\Manufacturing\Services\OrganizationSelectionInput;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryPlanReferenceService.php';
+require_once __DIR__ . '/../Services/ProductionEntryRecordingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryMonitoringService.php';
 require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
 require_once __DIR__ . '/../Services/ProductionDispositionService.php';
@@ -249,60 +250,43 @@ final class ProductionEntriesController
             exit;
         }
 
-        $planReference = [];
-        $linkedPlanTransaction = false;
-        $transactionConnection = null;
-        $replayedEntryId = 0;
-        $submissionIdentity = null;
-        $submissionFingerprint = null;
-        try {
-            if ($data['production_plan_id'] > 0) {
-                $transactionConnection = DB::conn();
-                if (!$transactionConnection->begin_transaction()) {
-                    throw new \RuntimeException('Could not begin the IPM plan admission transaction.');
-                }
-                $linkedPlanTransaction = true;
-                $quantities = ProductionEntryPlanReferenceService::validateQuantities(
-                    $input['produced_qty'] ?? null,
-                    $input['rejected_qty'] ?? '0'
-                );
-                $data = array_merge($data, $quantities);
-                ProductionEntryPlanReferenceService::validateExecutionDetails($input);
-                $planReference = self::requirePlanReference($data, true);
-                $submissionIdentity = ProductionEntrySubmissionIdentityService::normalize($input['submission_identity'] ?? null);
-                $submissionFingerprint = ProductionEntrySubmissionIdentityService::fingerprint($data, $planReference);
-                $replay = ProductionEntrySubmissionIdentityService::resolveReplay(
-                    (int)$data['organization_id'],
-                    $submissionIdentity,
-                    $submissionFingerprint
-                );
-                if ($replay['state'] === 'replay') {
-                    $replayedEntryId = $replay['entry_id'];
-                }
-            } else {
-                $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
+        if ($data['production_plan_id'] > 0) {
+            // OH-MFG-OPERATOR-RECORDING-01: the linked recording operation is
+            // owned by ProductionEntryRecordingService; this handler keeps
+            // session feedback and administrative destinations only.
+            try {
+                $outcome = ProductionEntryRecordingService::recordLinkedEntry($input, $data);
+            } catch (\Throwable $e) {
+                self::flash('err', 'Create failed: ' . $e->getMessage());
+                header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
+                exit;
             }
-        } catch (\Throwable $e) {
-            if ($linkedPlanTransaction && $transactionConnection !== null) {
-                $transactionConnection->rollback();
-            }
-            self::flash('err', 'Create failed: ' . $e->getMessage());
-            header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
-            exit;
-        }
-        $goodQty = $data['good_qty'];
-
-        try {
-            if ($replayedEntryId > 0) {
-                if (!$transactionConnection->commit()) {
-                    throw new \RuntimeException('Could not commit the IPM submission replay transaction.');
-                }
-                $linkedPlanTransaction = false;
+            if ($outcome['state'] === 'replayed') {
                 self::flash('ok', t('production_entries.submission_replayed'));
                 header('Location: /production-entries');
                 exit;
             }
+            if (($outcome['coverage_error'] ?? null) !== null) {
+                self::flash('err', 'Coverage refresh failed: ' . $outcome['coverage_error']);
+            }
+            if (($outcome['post_commit_error'] ?? null) !== null) {
+                self::flash('err', 'Create failed: ' . $outcome['post_commit_error']);
+                header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
+                exit;
+            }
+            unset($_SESSION['production_entries_old']);
+            self::flash('ok', self::hasLedgerTable() ? 'Production entry created and posted to ledger.' : 'Production entry created.');
+            header('Location: ' . ($redirect !== '' ? $redirect : '/production-entries'));
+            exit;
+        }
 
+        $planReference = [];
+        $submissionIdentity = null;
+        $submissionFingerprint = null;
+        $data['good_qty'] = max(0, $data['produced_qty'] - $data['rejected_qty']);
+        $goodQty = $data['good_qty'];
+
+        try {
             $context = EntityContext::fromUser(Auth::user());
             $insertData = [
                 'production_date' => $data['production_date'],
@@ -329,49 +313,16 @@ final class ProductionEntriesController
             $insertData = array_merge($insertData, $planReference);
             $entryId = ProductionEntryService::create($insertData, $context);
 
-            if ($linkedPlanTransaction) {
+            $db = DB::conn();
+            $db->begin_transaction();
+            try {
                 self::syncLedgerForEntry($entryId, $data['product_id'], $goodQty, $data['notes']);
-                if (!$transactionConnection->commit()) {
-                    throw new \RuntimeException('Could not commit the IPM plan admission transaction.');
-                }
-                $linkedPlanTransaction = false;
-            } else {
-                $db = DB::conn();
-                $db->begin_transaction();
-                try {
-                    self::syncLedgerForEntry($entryId, $data['product_id'], $goodQty, $data['notes']);
-                    $db->commit();
-                } catch (\Throwable $e) {
-                    $db->rollback();
-                    throw $e;
-                }
+                $db->commit();
+            } catch (\Throwable $e) {
+                $db->rollback();
+                throw $e;
             }
         } catch (\Throwable $e) {
-            if ($linkedPlanTransaction && $transactionConnection !== null) {
-                $transactionConnection->rollback();
-            }
-            if ($linkedPlanTransaction
-                && $submissionIdentity !== null
-                && $submissionFingerprint !== null
-                && self::isDuplicateSubmissionError($e)) {
-                $retryConnection = DB::conn();
-                if ($retryConnection->begin_transaction()) {
-                    try {
-                        $replay = ProductionEntrySubmissionIdentityService::resolveReplay(
-                            (int)$data['organization_id'],
-                            $submissionIdentity,
-                            $submissionFingerprint
-                        );
-                        if ($replay['state'] === 'replay' && $replay['entry_id'] > 0 && $retryConnection->commit()) {
-                            self::flash('ok', t('production_entries.submission_replayed'));
-                            header('Location: /production-entries');
-                            exit;
-                        }
-                    } catch (\Throwable) {
-                        $retryConnection->rollback();
-                    }
-                }
-            }
             self::flash('err', 'Create failed: ' . $e->getMessage());
             header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
             exit;
@@ -717,39 +668,7 @@ final class ProductionEntriesController
 
     private static function syncLedgerForEntry(int $entryId, int $productId, float $goodQty, string $notes): void
     {
-        if (!self::hasLedgerTable() || $productId <= 0 || $goodQty <= 0) {
-            return;
-        }
-
-        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-        $balanceAfter = $currentBalance + $goodQty;
-
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, 'PRODUCTION_IN', $goodQty, $balanceAfter, 'PE-' . $entryId, 'ProductionEntries', $entryId, $notes]
-        );
-
-        AuditLogService::logEvent(
-            'production_entry',
-            $entryId,
-            AuditLogService::EVENT_SYSTEM,
-            AuditLogService::ACTION_STOCK_ADJUSTMENT_POSTED,
-            Auth::user(),
-            [
-                'app' => 'manufacturing',
-                'module' => 'stock_ledger',
-                'note' => 'Stock adjustment posted from production output.',
-                'metadata' => [
-                    'product_id' => $productId,
-                    'qty_delta' => $goodQty,
-                    'balance_after' => $balanceAfter,
-                    'movement_type' => 'PRODUCTION_IN',
-                ],
-            ]
-        );
-
-        self::recalculateBalancesForProduct($productId);
+        ProductionEntryRecordingService::syncLedgerForEntry($entryId, $productId, $goodQty, $notes);
     }
 
     private static function deleteLedgerForEntry(int $entryId): void
@@ -847,35 +766,7 @@ final class ProductionEntriesController
         bool $lockPlan = false
     ): array
     {
-        if ($planId <= 0) {
-            return ['plan' => null, 'reference' => [], 'error' => ''];
-        }
-        if ($organizationId <= 0) {
-            return ['plan' => null, 'reference' => [], 'error' => 'An explicit organization selection is required for an IPM plan reference.'];
-        }
-        $scope = ProductOrganizationScope::resolve($organizationId);
-        $context = $scope['context'] ?? null;
-        if (($scope['allowed'] ?? false) !== true || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
-            return ['plan' => null, 'reference' => [], 'error' => 'The selected organization is not authorized for this IPM plan.'];
-        }
-        $planSql = 'SELECT * FROM production_plans WHERE id=? AND organization_id=? LIMIT 1';
-        if ($lockPlan) {
-            $planSql .= ' FOR UPDATE';
-        }
-        $plan = DB::fetchOne($planSql, [$planId, $context->organizationId()]);
-        if (!is_array($plan)) {
-            return ['plan' => null, 'reference' => [], 'error' => 'Selected production plan was not found in the authorized organization.'];
-        }
-        try {
-            $effectiveProductId = $productId > 0 ? $productId : (int)($plan['product_id'] ?? 0);
-            return [
-                'plan' => $plan,
-                'reference' => ProductionEntryPlanReferenceService::buildReference($plan, $context, $effectiveProductId),
-                'error' => '',
-            ];
-        } catch (\Throwable $e) {
-            return ['plan' => $plan, 'reference' => [], 'error' => $e->getMessage()];
-        }
+        return ProductionEntryRecordingService::resolvePlanReference($planId, $organizationId, $productId, $lockPlan);
     }
 
     private static function resolveMonitoringContext(int $organizationId): ?\Apps\Platform\Services\OrganizationMembershipContext
