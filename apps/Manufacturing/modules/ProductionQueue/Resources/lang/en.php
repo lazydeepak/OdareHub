@@ -49,4 +49,8 @@ return [
     'production_queue.report_col_shortage' => 'Shortage',
     'production_queue.report_col_coverage' => 'Cov %',
     'production_queue.report_col_status' => 'Status',
+    'production_queue.widget_scope_label' => 'Organization',
+    'production_queue.widget_organization_required' => 'Select an organization in the ProductionQueue report to view queue figures.',
+    'production_queue.widget_organization_unavailable' => 'Queue evidence is currently unavailable.',
+    'production_queue.widget_evidence_unavailable' => 'Evidence unavailable',
 ];

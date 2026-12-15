@@ -48,10 +48,11 @@ subsystem.
   form (either variant) when the intended linked context is invalid,
   contradictory or denied — controller passes `linked_context_failed`
   (probe now **46/46**, incl. controller-to-view contract checks).
-  IPM-037 **53/53**, IPM-038 **38/38**. IPM-042 probe shows 2
-  pre-existing failures (55 passed) caused by later leader-authority
-  vocabulary in the untouched detail view — recorded probe drift, not this
-  assignment. Evidence:
+  IPM-037 **53/53**, IPM-038 **38/38**. IPM-042 probe drift (2 failures from
+  later leader-authority vocabulary in the untouched detail view) was
+  reconciled test-only in `e2657a1` by scoping its panel assertions to the
+  quality panel region — now **57/57** with no QC assertion weakened.
+  Evidence:
   `modules/ProductionEntries/Tests/probe_execution_navigation.php`.
 - [x] Added nullable planning-reference and recorded-execution fields through
   forward migration `002_ipm037_plan_references_and_actuals.sql`; historical

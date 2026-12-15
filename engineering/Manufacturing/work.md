@@ -1,5 +1,32 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-WIDGET-SCOPE-01 Dashboard organization consistency
+
+**Status: IMPLEMENTED (database-free 34/34).** Preceded by bounded
+corrections `07ff2d6` (malformed linked-entry form context fail-closed;
+probe 46/46) and test-only `e2657a1` (IPM-042 panel assertions scoped to
+the quality panel they govern; 57/57, no QC assertion weakened).
+
+- [x] DailyOrders widget reuses the shared admitted report summary with
+      scope-keyed caching; missing/multiple/invalid context fails closed
+      with localized scope states and no figures; canonical scoped
+      report/export navigation; global-index quick-filter form suppressed.
+- [x] ProductionQueue worker rows: persisted-plan organization visibility
+      plus exact linked Posted evidence per plan (contextual
+      machine/Product/date aggregation removed; incomplete exact evidence
+      unavailable, never zero-derived; distinct plans never share totals).
+- [x] Scope strategy per contract: validated explicit selection → single
+      eligible membership → required-selection via admitted report →
+      fail closed. No first-organization picking, no combined statistics.
+- [ ] Authenticated dashboard rendering and database-backed aggregation
+      remain deferred qualification.
+
+Evidence: `apps/Manufacturing/Tests/probe_widget_organization_scope.php`
+(**34/34**); DailyOrders **64/64**, ProductionQueue **52/52**, record
+admission **81/81**, execution navigation **46/46**, shift exceptions
+**14/14**; architecture gates PASS. No Core/Auth/ACL, schema, canonical
+queue calculation, fallback, or factory changes.
+
 ## 2026-12-15 — OH-MFG-EXECUTION-NAV-01 Plan-to-execution workflow continuity
 
 **Status: IMPLEMENTED (database-free 40/40).**

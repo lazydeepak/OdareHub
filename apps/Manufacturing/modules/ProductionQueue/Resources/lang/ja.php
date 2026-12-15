@@ -49,4 +49,8 @@ return [
     'production_queue.report_col_shortage' => '不足',
     'production_queue.report_col_coverage' => 'カバレッジ%',
     'production_queue.report_col_status' => 'ステータス',
+    'production_queue.widget_scope_label' => '組織',
+    'production_queue.widget_organization_required' => 'キューの数値を表示するには、生産キューレポートで組織を選択してください。',
+    'production_queue.widget_organization_unavailable' => 'キューのデータは現在利用できません。',
+    'production_queue.widget_evidence_unavailable' => 'データ利用不可',
 ];

@@ -18,6 +18,13 @@ State the current verified objective.
 
 ## Completed
 
+- 2026-12-15 — OH-MFG-WIDGET-SCOPE-01 (DailyOrders half): widget figures now
+  reuse the organization-scoped report summary with scope-keyed caching and
+  fail-closed scope states; canonical scoped report/export navigation.
+  Probe `apps/Manufacturing/Tests/probe_widget_organization_scope.php`
+  (**34/34**); Daily Orders report probe **64/64** (its no-swallow assertion
+  scoped to the summary query after widget enumeration was added).
+
 - 2026-12-15 — OH-MFG-REPORT-EXPORT-01: Daily Orders report is now
   organization-admitted (current Product organization via
   `OrganizationSelectionInput` + `ProductOrganizationScope`; no global or

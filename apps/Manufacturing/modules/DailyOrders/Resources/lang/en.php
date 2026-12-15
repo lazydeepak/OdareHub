@@ -111,4 +111,7 @@ return [
     'select_part' => 'Select Part',
     'status' => 'Dispatch Deadline',
     'update_daily_order' => 'Update Daily Order',
+    'daily_orders.widget_scope_label' => 'Organization',
+    'daily_orders.widget_organization_required' => 'Select an organization in the Daily Orders report to view demand figures.',
+    'daily_orders.widget_organization_unavailable' => 'Demand evidence is currently unavailable.',
 ];

@@ -2,6 +2,31 @@
 
 ## Decision Log
 
+### 2026-12-15 — Organization-scoped DailyOrders widget reuses the report summary (OH-MFG-WIDGET-SCOPE-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+The widget maintained its own global snapshot query behind an unkeyed
+static cache, presenting cross-organization demand as the viewer's demand.
+
+**Decision**
+The widget resolves one admitted organization (validated explicit host
+candidate, else the single eligible membership via the report service's
+existing-seam enumeration; multiple memberships require selection in the
+admitted report; missing/invalid/unavailable evidence fails closed with a
+localized scope state and no figures). Figures come from the shared
+`DailyOrderReportService::summary()` definition, cached per organization
+only (failures are never cached as zeros), labeled with the organization
+scope. Navigation uses the canonical admitted report/export with the
+organization context; the quick-filter form targeting the
+non-organization-admitted demand index is suppressed.
+
+**Evidence**
+`DailyOrderWidgetRegistry::{contribute,resolveWidgetScope,snapshot}`,
+`DailyOrderReportService::eligibleMembershipsForCurrentUser`,
+`apps/Manufacturing/Tests/probe_widget_organization_scope.php` (**34/34**).
+
 ### 2026-12-15 — Organization-admitted Daily Orders report and CSV export (OH-MFG-REPORT-EXPORT-01)
 
 **Status:** Accepted and implemented.

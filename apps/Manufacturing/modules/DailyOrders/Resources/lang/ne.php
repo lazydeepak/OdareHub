@@ -47,4 +47,7 @@ return [
     'daily_orders.report_qty_label' => 'मात्रा',
     'daily_orders.report_shortage_label' => 'अभाव',
     'daily_orders.report_coverage_label' => 'कभरेज',
+    'daily_orders.widget_scope_label' => 'सङ्गठन',
+    'daily_orders.widget_organization_required' => 'माग तथ्याङ्क हेर्न दैनिक अर्डर रिपोर्टमा सङ्गठन छान्नुहोस्।',
+    'daily_orders.widget_organization_unavailable' => 'माग प्रमाण हाल उपलब्ध छैन।',
 ];

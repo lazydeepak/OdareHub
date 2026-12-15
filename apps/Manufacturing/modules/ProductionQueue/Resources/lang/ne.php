@@ -49,4 +49,8 @@ return [
     'production_queue.report_col_shortage' => 'अभाव',
     'production_queue.report_col_coverage' => 'कभरेज %',
     'production_queue.report_col_status' => 'स्थिति',
+    'production_queue.widget_scope_label' => 'सङ्गठन',
+    'production_queue.widget_organization_required' => 'कतार तथ्याङ्क हेर्न उत्पादन कतार रिपोर्टमा सङ्गठन छान्नुहोस्।',
+    'production_queue.widget_organization_unavailable' => 'कतार प्रमाण हाल उपलब्ध छैन।',
+    'production_queue.widget_evidence_unavailable' => 'प्रमाण उपलब्ध छैन',
 ];

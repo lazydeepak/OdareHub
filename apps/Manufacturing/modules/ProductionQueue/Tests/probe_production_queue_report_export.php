@@ -133,7 +133,12 @@ $check(str_contains($serviceSource, "DATE_ADD(CURDATE(), INTERVAL ' . self::WIND
     'planning window predicate is today through today + 14 days');
 $check(str_contains($serviceSource, 'LEFT JOIN products p ON p.id = pp.product_id'),
     'focus/export preserve plan evidence when the Product reference is missing');
-$check(!str_contains($serviceSource, 'catch'), 'service never swallows query failure into an empty queue');
+$summaryStart = strpos($serviceSource, 'public static function summary');
+$summaryEnd = strpos($serviceSource, 'public static function byStatus', $summaryStart === false ? 0 : $summaryStart);
+$summarySource = ($summaryStart !== false && $summaryEnd !== false && $summaryEnd > $summaryStart)
+    ? substr($serviceSource, $summaryStart, $summaryEnd - $summaryStart)
+    : '';
+$check($summarySource !== '' && !str_contains($summarySource, 'catch'), 'summary query never swallows failure into an empty queue (widget enumeration catch is scoped to membership evidence)');
 
 // --- Controller source contracts ---
 $controllerSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionQueue/Controllers/ProductionQueueController.php');

@@ -2,6 +2,32 @@
 
 ## Decision Log
 
+### 2026-12-15 — Queue widget: admitted plan visibility with exact execution attribution (OH-MFG-WIDGET-SCOPE-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+`workerQueueRows()` aggregated production entries by machine/Product/date
+and attached the same totals to every coincident plan, across all
+organizations — neither admissible visibility nor correct attribution.
+
+**Decision**
+Separate the responsibilities. Scheduled-plan visibility is admitted on
+persisted `production_plans.organization_id` (validated explicit candidate,
+else single eligible membership; multiple require selection via the admitted
+report; invalid/unavailable fails closed). Recorded evidence attaches only
+by exact `production_plan_id` + organization + Posted status; unlinked
+entries are never inferred onto a plan, incomplete exact quantities
+(Posted rows with missing quantities) render as unavailable for that row
+rather than zero-derived progress, and distinct plans can never share
+attributed totals. Legacy attribution and the disabled-app fallback remain
+separate retained dependencies, untouched.
+
+**Evidence**
+`ProductionQueueWidgetRegistry::{contribute,resolveWidgetScope,workerQueueRows}`,
+`ProductionQueueReportService::eligibleMembershipsForCurrentUser`,
+`apps/Manufacturing/Tests/probe_widget_organization_scope.php` (**34/34**).
+
 ### 2026-12-15 — Organization-admitted queue report and CSV export (OH-MFG-QUEUE-REPORT-01)
 
 **Status:** Accepted and implemented.

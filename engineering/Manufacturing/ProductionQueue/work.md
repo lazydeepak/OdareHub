@@ -18,6 +18,14 @@ State the current verified objective.
 
 ## Completed
 
+- 2026-12-15 — OH-MFG-WIDGET-SCOPE-01 (ProductionQueue half): worker rows now
+  show admitted plans only, with exact linked Posted evidence per plan
+  (contextual machine/Product/date aggregation removed; incomplete exact
+  evidence presented as unavailable, never zero-derived). Canonical scoped
+  report/export/queue navigation. Probe
+  `apps/Manufacturing/Tests/probe_widget_organization_scope.php` (**34/34**);
+  queue report probe **52/52** (no-swallow assertion scoped to summary).
+
 - 2026-12-15 — OH-MFG-QUEUE-REPORT-01: queue report is now
   organization-admitted on persisted `production_plans.organization_id`
   (legacy NULL-owned plans excluded and disclosed; no Product/machine/

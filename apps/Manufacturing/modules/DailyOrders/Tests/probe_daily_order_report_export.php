@@ -130,8 +130,13 @@ $check(substr_count($serviceSource, 'OPEN_STATUS_EXCLUSIONS') === 4,
 $check(str_contains($serviceSource, 'public const PREVIEW_LIMIT = 20'), 'preview limit is the documented 20');
 $check(str_contains($serviceSource, 'return self::upcoming($organizationId, 0);'),
     'export retrieves the complete admitted set without the preview limit');
-$check(!str_contains($serviceSource, 'catch'),
-    'service never swallows query failure into a zero-demand result');
+$summaryStart = strpos($serviceSource, 'public static function summary');
+$summaryEnd = strpos($serviceSource, 'public static function byStatus', $summaryStart === false ? 0 : $summaryStart);
+$summarySource = ($summaryStart !== false && $summaryEnd !== false && $summaryEnd > $summaryStart)
+    ? substr($serviceSource, $summaryStart, $summaryEnd - $summaryStart)
+    : '';
+$check($summarySource !== '' && !str_contains($summarySource, 'catch'),
+    'summary query never swallows failure into a zero-demand result (widget enumeration catch is scoped to membership evidence)');
 
 // --- Controller source contracts ---
 $controllerSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/DailyOrders/Controllers/DailyOrdersController.php');

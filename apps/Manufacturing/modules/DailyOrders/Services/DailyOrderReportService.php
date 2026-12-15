@@ -3,7 +3,13 @@ declare(strict_types=1);
 
 namespace Plugins\DailyOrders\Services;
 
+use App\Core\Auth;
 use App\Core\DB;
+use Plugins\Organization\Services\OrganizationMembershipRepository;
+
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipResolver.php';
+require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationMembershipRepository.php';
 
 /**
  * Daily Orders operational report data (OH-MFG-REPORT-EXPORT-01).
@@ -198,5 +204,74 @@ final class DailyOrderReportService
         $text = (string)$value;
 
         return is_numeric($text) ? $text : self::csvSafeText($text);
+    }
+
+    /**
+     * Enumerate the authenticated user's eligible organizations for widget
+     * scoping, reusing the authoritative membership repository and pure
+     * resolver composition with no fabricated selection. Multiple valid
+     * memberships are a legitimate result set; unavailable repository
+     * evidence and malformed evidence are distinguished from a legitimate
+     * empty membership set. Widget-only: the operational report keeps its
+     * explicit-selection contract.
+     *
+     * @return array{state:string,ids:array<int,int>}
+     */
+    public static function eligibleMembershipsForCurrentUser(): array
+    {
+        $user = Auth::user();
+        $userId = self::strictPositiveId(is_array($user) ? ($user['id'] ?? null) : null);
+        if ($userId === null) {
+            return ['state' => 'malformed', 'ids' => []];
+        }
+
+        try {
+            $evidence = (new OrganizationMembershipRepository())
+                ->listEvidenceForUser($userId, new \DateTimeImmutable('now'));
+        } catch (\Throwable) {
+            return ['state' => 'unavailable', 'ids' => []];
+        }
+
+        $resolved = \Apps\Platform\Services\OrganizationMembershipResolver::resolve(
+            $userId,
+            is_array($evidence) ? $evidence : [],
+            null
+        );
+        $reasonCode = (string)($resolved['reason_code'] ?? '');
+        $malformedReasons = [
+            'malformed_evidence',
+            'organization_evidence_malformed',
+            'organization_evidence_contradictory',
+            'duplicate_active_membership',
+            'invalid_identity',
+        ];
+        if (in_array($reasonCode, $malformedReasons, true)) {
+            return ['state' => 'malformed', 'ids' => []];
+        }
+
+        $ids = [];
+        foreach ((array)($resolved['eligible_organization_ids'] ?? []) as $candidate) {
+            $id = self::strictPositiveId($candidate);
+            if ($id !== null) {
+                $ids[$id] = $id;
+            }
+        }
+        $ids = array_values($ids);
+        sort($ids, SORT_NUMERIC);
+
+        return ['state' => 'ok', 'ids' => $ids];
+    }
+
+    private static function strictPositiveId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/', $value) !== 1) {
+            return null;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $id === false ? null : (int)$id;
     }
 }
