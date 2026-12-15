@@ -1,5 +1,18 @@
 # Hospitality Work Log
 
+## 2026-12-15 — Hospitality development-cycle closeout (OH-OPS-WORKSPACE-INTEGRATION-01 assessment)
+
+**Status: CLOSED at source level — no new Hospitality gap manufactured.**
+
+The 2026-12-15 cycle delivered exact lookup continuity, authoritative
+checkout, descriptive housekeeping handoff, and first room assignment
+(database-free verification; authenticated/database acceptance
+deferred). Remaining items are lifecycle decisions (dirty-on-checkout,
+reassignment/date modification, mandatory assignment) retained in
+decisions.md, not active implementation. Next cross-domain step is the
+workspace-integration proposal in
+`docs/architecture/oh-ops-workspace-integration-assessment-2026-12-15.md`.
+
 ## 2026-12-15 — OH-HOSP-RESERVATION-PREPARATION-01 first assignment (implemented) + cycle assessment
 
 **Status: IMPLEMENTED (database-free 24/24).** Preceded by corrections

@@ -180,8 +180,15 @@ mutation remain Owner/contract decisions, so the confined workflow is
 navigable and recordable but not fully executable end-to-end. The
 cross-domain reconciliation and ranked queue are recorded in
 `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`
-(OH-OPS-DOMAIN-RECONCILIATION-01); Procurement reporting is the
-recommended next increment.
+(OH-OPS-DOMAIN-RECONCILIATION-01). Since that reconciliation,
+Procurement reporting/trace and the Hospitality operational-continuity
+cycle (exact lookup continuity, first room assignment, housekeeping
+handoff) have been delivered at source level through `8168df1`;
+Procurement administrative-scope and mutation decisions remain pending
+Owner approval. The workspace-integration assessment and recommended
+next increment are recorded in
+`docs/architecture/oh-ops-workspace-integration-assessment-2026-12-15.md`
+(OH-OPS-WORKSPACE-INTEGRATION-01; implementation pending agreement).
 
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
@@ -323,10 +330,14 @@ After the release/update cycle is proven, resume the product roadmap focus from
 ## Deferred Product Work
 
 The Hospitality App Foundation remains complete and validated
-(`docs/architecture/hospitality-foundation-release-readiness.md`), and its
-operator/workspace composition plan remains preserved at
-`docs/active/hospitality-operator-composition-plan.md`. It is deferred product
-work, not the current project execution milestone.
+(`docs/architecture/hospitality-foundation-release-readiness.md`). The
+2026-12-15 operational-continuity cycle then delivered exact reservation
+continuity, authoritative checkout, descriptive housekeeping handoff, and
+first room assignment at source level (database-free verification;
+authenticated/database acceptance deferred). Remaining Hospitality items
+are lifecycle decisions (automatic dirty-on-checkout, reassignment/date
+modification, mandatory assignment), not missing plumbing. See
+`engineering/Hospitality/work.md`.
 
 Before implementation, verify whether a more recent active task exists under `docs/active/` or the relevant Engineering Workspace `work.md`.
 

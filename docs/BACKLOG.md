@@ -7,9 +7,12 @@ This file tracks confirmed future work that is not the current active task. Keep
 From `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`
 (OH-OPS-DOMAIN-RECONCILIATION-01):
 
-1. **OH-PROC-REPORT-01** — Procurement organization-admitted operational
-   reporting and CSV export. **Ready** (read-only; existing organization
-   columns, membership scope, and admin workflow).
+1. **OH-OPS-WORKSPACE-INTEGRATION-01** — Operational tiles on the common
+   worker home for assigned Hospitality/Procurement personnel from
+   existing scoped reads. **Assessment complete; implementation pending
+   Planner–Worker agreement** (`docs/architecture/oh-ops-workspace-integration-assessment-2026-12-15.md`).
+   OH-PROC-REPORT-01 itself is **delivered** (reporting, trace, integrity
+   closeouts through `c05c200`).
 2. **OH-PROC-MUTATION-AUTHORITY-01** — Record-level organization
    predicate and per-action actor mapping for Procurement mutations.
    **Decision-gated** (narrows OH-AUTO4-PROC-001; tenant source resolved
@@ -109,6 +112,12 @@ still blocks a trustworthy production workflow. Essential owner decisions are
 the release owner/state/permission, readiness blocker policy, machine shared
 catalog authority, and material inventory-read authority. No IPM-043
 implementation has started.
+
+**Disposition (2026-12-15):** IPM-043 has since been implemented at source
+level as the bounded ProductionPlans readiness packet recorded in
+`docs/CURRENT.md`; the proposal above is preserved as its historical
+rationale. Its essential owner decisions and qualification dependencies
+remain as recorded there and in the IPM-043 closeout.
 
 ## Proposed Qualification Milestone (not approved)
 
