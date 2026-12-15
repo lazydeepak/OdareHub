@@ -18,6 +18,31 @@
                         <h2 class="dashboard-top-title"><?php echo htmlspecialchars((string)($dispatch['title'] ?? $this->tr('operator.dispatch.title', 'Dispatch'))); ?></h2>
                         <p class="recent-focus-subtitle"><?php echo htmlspecialchars((string)($dispatch['subtitle'] ?? $this->tr('operator.dispatch.subtitle', 'Dispatch queue is populated from Preparation ready bundles and sorted by next schedule.'))); ?></p>
                         <p class="recent-focus-subtitle"><?php echo htmlspecialchars($this->tr('operator.dispatch.window.subtitle', 'Showing 7-day window: {from} to {to}', ['from' => $dispatchDate, 'to' => $dispatchToDate])); ?></p>
+                        <?php $dispatchExact = is_array($dispatch['exact_context'] ?? null) ? $dispatch['exact_context'] : ['state' => 'none', 'rows' => [], 'return_plan_id' => 0]; ?>
+                        <?php if (!empty($dispatch['exact_active'])): ?>
+                            <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.dispatch.exact.title', 'Linked dispatch records')); ?>">
+                                <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.dispatch.exact.title', 'Linked dispatch records')); ?></h3>
+                                <?php if (($dispatchExact['state'] ?? '') === 'invalid'): ?>
+                                    <p class="coverage-focus-error"><?php echo htmlspecialchars($this->tr('operator.dispatch.exact.invalid', 'This dispatch link is invalid.')); ?></p>
+                                <?php elseif (($dispatchExact['state'] ?? '') === 'denied'): ?>
+                                    <p><?php echo htmlspecialchars($this->tr('operator.dispatch.exact.denied', 'These dispatch records are not available for your assignments.')); ?></p>
+                                <?php elseif (($dispatchExact['state'] ?? '') === 'unavailable'): ?>
+                                    <p><?php echo htmlspecialchars($this->tr('operator.dispatch.exact.unavailable', 'Linked dispatch records are unavailable.')); ?></p>
+                                <?php elseif ((array)($dispatchExact['rows'] ?? []) === []): ?>
+                                    <p><?php echo htmlspecialchars($this->tr('operator.dispatch.exact.none', 'No dispatch records are linked to this record yet.')); ?></p>
+                                <?php else: ?>
+                                    <?php foreach ((array)$dispatchExact['rows'] as $exactDispatchRow): ?>
+                                        <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.dispatch.title', 'Dispatch')); ?> #<?php echo (int)($exactDispatchRow['id'] ?? 0); ?> · <?php echo htmlspecialchars((string)($exactDispatchRow['dispatch_date'] ?? '')); ?> · <?php echo htmlspecialchars(trim((string)($exactDispatchRow['parts_name'] ?? '')) . ' (' . trim((string)($exactDispatchRow['parts_number'] ?? '')) . ')'); ?> · <?php echo htmlspecialchars((string)($exactDispatchRow['dispatchable_qty'] ?? '')); ?> · <?php echo htmlspecialchars((string)($exactDispatchRow['dispatch_type'] ?? '')); ?> · <?php echo htmlspecialchars((string)($exactDispatchRow['dispatch_status'] ?? '')); ?> · <?php echo htmlspecialchars($this->tr('operator.production.qc_approval.workflow', 'Workflow')); ?>: <?php echo htmlspecialchars(trim((string)($exactDispatchRow['workflow_state'] ?? '')) !== '' ? (string)$exactDispatchRow['workflow_state'] : '-'); ?> · <?php echo htmlspecialchars($this->tr('operator.production.qc_approval.approval', 'Approval')); ?>: <?php echo htmlspecialchars(trim((string)($exactDispatchRow['approval_status'] ?? '')) !== '' ? (string)$exactDispatchRow['approval_status'] : '-'); ?> · <?php echo htmlspecialchars((string)($exactDispatchRow['completion_status'] ?? '')); ?><?php if ((int)($exactDispatchRow['derived_production_entry_id'] ?? 0) > 0): ?> · PE #<?php echo (int)$exactDispatchRow['derived_production_entry_id']; ?><?php endif; ?><?php if ((int)($exactDispatchRow['qc_entry_id'] ?? 0) > 0): ?> · QC #<?php echo (int)$exactDispatchRow['qc_entry_id']; ?><?php endif; ?><?php if (is_array($exactDispatchRow['tracking'] ?? null)): ?> · <?php echo htmlspecialchars($this->tr('operator.production.handoff.stage_dispatch_completion', 'Dispatch to Completion')); ?>: <?php echo htmlspecialchars($this->tr('operator.production.handoff.state.' . (string)($exactDispatchRow['tracking']['state'] ?? 'entered'), (string)($exactDispatchRow['tracking']['state'] ?? ''))); ?><?php endif; ?></div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                                <div class="u-muted-compact">
+                                    <?php if ((int)($dispatchExact['return_plan_id'] ?? 0) > 0): ?>
+                                        <a href="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production?production_plan_id=<?php echo (int)$dispatchExact['return_plan_id']; ?>"><?php echo htmlspecialchars($this->tr('operator.dispatch.exact.back', 'Back to production record')); ?></a>
+                                    <?php endif; ?>
+                                    <a href="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/fulfillment?tab=dispatch"><?php echo htmlspecialchars($this->tr('operator.dispatch.exact.clear', 'Show all dispatch')); ?></a>
+                                </div>
+                            </section>
+                        <?php endif; ?>
 
                         <?php if ($dispatchFlash !== ''): ?>
                             <div class="surface-card">

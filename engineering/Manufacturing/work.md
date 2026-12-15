@@ -1,5 +1,51 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-DISPATCH-CONTINUITY-01 Exact dispatch context and operational integration
+
+**Status: IMPLEMENTED (visibility; database-free 38/38).** Preceded by
+the exact-evidence correction `d6f3177` (relationship admission,
+strict admin identities, link consistency, release-validation parity,
+finalize bypass closure; probe 24/24).
+
+- [x] Confined exact dispatch context in the existing Dispatch/
+      Fulfillment workspace: strict `dispatch_entry_id` /
+      `production_entry_id` / `qc_entry_id` consumption, no unfiltered
+      fallback on invalid/denied exact navigation, upstream-chain
+      re-derivation with organization membership and Product/machine
+      scope, separate business/governance/completion presentation,
+      gated handoff tracking, confined return to the production record.
+- [x] Handoff dispatch lines now link into that exact context
+      (`/u/{username}/fulfillment?tab=dispatch&dispatch_entry_id=…`).
+- [x] Quantity/release assessment recorded (see decisions): existing
+      `validateRelease()` contract preserved; no simplified
+      pass-minus-dispatched balance presented as release authority;
+      multi-inspection double-count and missing approval/Posted checks
+      recorded as genuine missing quantity-authority decisions.
+- [x] Confined creation-path assessment recorded: legacy Shell INSERT
+      bypasses DispatchWorkflow/governance/audit/ledger/org/scope;
+      left intact pending the eligibility/scope decisions (documented
+      recommendation, no silent narrowing).
+- [x] OH-AUTO4-MFG-002 seven-dependency reconciliation recorded in
+      decisions.md: mutation (including a Draft-only facade) remains
+      blocked on Owner decisions (1) eligible profiles/keys and
+      (3) canonical state mapping, with (2) read-scope reusable,
+      (4)–(7) requiring the mutation proposal's explicit resolutions.
+- [ ] Authenticated rendering and database-backed dispatch reads remain
+      deferred qualification. Owner posting-authority decision unchanged.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_dispatch_continuity.php` (**38/38**);
+handoff continuity **27/27**, operator recording **56/56**, QC recording
+**45/45**, QC approval **48/48**, approval integrity **59/59**,
+disposition continuity **42/42**; architecture gates PASS. No
+Core/Auth/ACL, schema, permission-key, or mutation-authority changes.
+
+**Rolling queue:** (1) Dispatch recording/lifecycle mutation — blocked
+on OH-AUTO4-MFG-002 Owner decisions above; (2) QC operational reporting
+and export (independently eligible); (3) confined ProductionEntry
+progression — Owner posting-authority dependency; (4) tracking-semantics
+correction candidate; (5) broader Manufacturing completeness.
+
 ## 2026-12-15 — OH-MFG-HANDOFF-CONTINUITY-01 Record-linked operational handover
 
 **Status: IMPLEMENTED (database-free 27/27).** Preceded by the bounded

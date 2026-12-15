@@ -687,6 +687,28 @@ final class OperatorSurfaceComposer
 
         $selectedProductId = (int)($query['product_id'] ?? 0);
 
+        // Exact dispatch context (OH-MFG-DISPATCH-CONTINUITY-01): strict
+        // record identifiers consumed by the existing dispatch workspace.
+        // Any exact context suppresses the general bundle window below —
+        // invalid or denied exact navigation never falls back to
+        // unfiltered results.
+        $exactInput = [];
+        foreach (['dispatch_entry_id', 'production_entry_id', 'qc_entry_id'] as $exactKey) {
+            if (array_key_exists($exactKey, $query)) {
+                $exactInput[$exactKey] = $query[$exactKey];
+            }
+        }
+        $exactActive = $exactInput !== [];
+        $exactContext = ['state' => 'none', 'rows' => [], 'return_plan_id' => 0];
+        if ($exactActive) {
+            try {
+                $exactContext = ProductionOperationService::dispatchExactContext($exactInput, Auth::user());
+            } catch (\Throwable $e) {
+                error_log('OperatorSurfaceComposer::buildDispatchFocusData exact context: ' . $e->getMessage());
+                $exactContext = ['state' => 'unavailable', 'rows' => [], 'return_plan_id' => 0];
+            }
+        }
+
         $products = [];
         $rows = [];
         $destinations = [];
@@ -768,6 +790,10 @@ final class OperatorSurfaceComposer
         $error = (string)($_SESSION['operator_dispatch_flash_err'] ?? '');
         unset($_SESSION['operator_dispatch_flash_ok'], $_SESSION['operator_dispatch_flash_err']);
 
+        if ($exactActive) {
+            $rows = [];
+        }
+
         return [
             'title' => $this->tr('operator.dispatch.title', 'Dispatch'),
             'subtitle' => $this->tr('operator.dispatch.subtitle', 'Dispatch queue is populated from Preparation ready bundles and sorted by next schedule.'),
@@ -776,6 +802,8 @@ final class OperatorSurfaceComposer
             'selected_product_id' => $selectedProductId,
             'products' => $products,
             'rows' => $rows,
+            'exact_active' => $exactActive,
+            'exact_context' => $exactContext,
             'destinations' => array_values(array_unique($destinations)),
             'default_driver_name' => $defaultDriver,
             'default_truck_no' => $defaultTruck,

@@ -96,5 +96,49 @@ $check(str_contains($workflow, 'Linked QC entry does not belong to the linked pr
 $check(str_contains($workflow, 'assertLinkedProductParity') && str_contains($workflow, 'Linked daily order belongs to a different product.'),
     'release validation rejects daily-order links belonging to another product');
 
+// --- Confined exact dispatch context (source contracts) ---
+$contextStart = strpos($productionSource, 'function dispatchExactContext');
+$contextSegment = $contextStart === false ? '' : substr($productionSource, $contextStart, 9800);
+$check(str_contains($contextSegment, 'normalizeOperatorId') && str_contains($contextSegment, "return \$empty('invalid')"),
+    'exact context strictly parses identifiers and fails invalid without fallback');
+$check(str_contains($contextSegment, "canAny(['dispatch_entries.leader.view']"),
+    'exact context requires established dispatch visibility authority');
+$check(str_contains($contextSegment, '$qcId > 0 && !$qcVisible'),
+    'explicit QC context independently requires QC evidence authority');
+$check(str_contains($contextSegment, 'ProductOrganizationScope::resolve'),
+    'exact context proves persisted organization membership through the upstream chain');
+$check(!str_contains($contextSegment, 'ensureSchema') && !str_contains($contextSegment, 'INSERT') && !str_contains($contextSegment, 'UPDATE dispatch_entries'),
+    'exact context read performs no schema initialization or writes');
+
+$composer = (string)file_get_contents($root . '/apps/Shell/Composers/OperatorSurfaceComposer.php');
+$check(str_contains($composer, 'dispatchExactContext($exactInput') && str_contains($composer, '$rows = [];'),
+    'dispatch workspace consumes exact context and suppresses the general window under exact navigation');
+$check(str_contains($composer, "'exact_context' => \$exactContext"),
+    'composer exposes the exact-context result to the existing dispatch view');
+
+$dispatchView = (string)file_get_contents($root . '/apps/Manufacturing/Views/operator/dispatch.php');
+$check(str_contains($dispatchView, 'operator.dispatch.exact.title'),
+    'existing dispatch workspace presents the linked-records section');
+$check(str_contains($dispatchView, 'operator.dispatch.exact.back') && str_contains($dispatchView, '/production?production_plan_id='),
+    'exact context offers a confined return to the production record');
+$check(str_contains($dispatchView, 'completion_status') && str_contains($dispatchView, 'workflow_state') && str_contains($dispatchView, 'dispatch_status'),
+    'exact rows keep business, governance, and completion states separate');
+
+$productionView = (string)file_get_contents($root . '/apps/Manufacturing/Views/operator/production.php');
+$check(str_contains($productionView, '/fulfillment?tab=dispatch&amp;dispatch_entry_id='),
+    'handoff dispatch evidence links into the confined exact dispatch context');
+
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $labels = require $root . '/apps/Shell/Resources/lang/' . $locale . '.php';
+    $labels = is_array($labels) ? $labels : [];
+    $missing = [];
+    foreach (['operator.dispatch.exact.title', 'operator.dispatch.exact.invalid', 'operator.dispatch.exact.denied', 'operator.dispatch.exact.unavailable', 'operator.dispatch.exact.none', 'operator.dispatch.exact.back', 'operator.dispatch.exact.clear'] as $key) {
+        if (trim((string)($labels[$key] ?? '')) === '') {
+            $missing[] = $key;
+        }
+    }
+    $check($missing === [], $locale . ' dispatch exact-context locale defines every label');
+}
+
 echo sprintf("Dispatch continuity: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

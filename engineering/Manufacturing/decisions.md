@@ -1,5 +1,75 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Confined exact dispatch context and mutation dependency reconciliation (OH-MFG-DISPATCH-CONTINUITY-01)
+
+**Decision status: IMPLEMENTED (visibility); mutation remains blocked as recorded below.**
+
+The existing confined Dispatch workspace now consumes strict exact
+contexts (`dispatch_entry_id`, `production_entry_id`, `qc_entry_id`) via
+`ProductionOperationService::dispatchExactContext()`: malformed identifiers
+are invalid with no unfiltered fallback (the general bundle window is
+suppressed under any exact navigation); `dispatch_entries.leader.view`
+gates dispatch evidence and an explicit QC context additionally requires
+`qc_entries.leader.view`; every row re-derives its upstream chain
+(entry→plan→organization) with Product/plan/entry/QC parity, Product and
+machine assignment scope, and persisted organization membership.
+Business `dispatch_status`, governance `workflow_state`/`approval_status`,
+and fulfillment `completion_status` are presented as separate fields;
+handoff tracking appears only under `ops.handoff.view`. Handoff dispatch
+lines link into this context; no administrative destination is exposed.
+No confined dispatch mutation was added.
+
+**Quantity/release findings (no policy changed).**
+`DispatchWorkflow::validateRelease()` applies order-outstanding, QC-link,
+stage-allowance, and ledger checks for released outcomes, and
+`releasableQcQty()` is `pass_qty` minus previously released quantity for
+the **same** QC identity. It does not verify approved QC governance,
+Posted production, or execution-chain parity (parity at link level was
+added this assignment), and multiple inspections of one entry each carry
+their own pass-quantity allowance, so they can double-count the same
+physical output unless stage/ledger allowances happen to cap it. There
+are no reservation/locking semantics against concurrent writers. No
+cumulative-release policy was invented; a read-only breakdown must never
+be labeled an available-to-dispatch balance.
+
+**Confined creation-path finding (no behavior change applied).**
+`POST /u/dispatch/create` is a direct Shell INSERT (product/date/
+quantity/destination only; status `Ready`, approval `Draft`, completion
+`draft`): no DispatchWorkflow validation, no Product existence/assignment
+or fulfillment-mode check beyond a positive id, no organization, no
+exact linkage, and no transition/ledger/handoff/audit recording. Gating
+or removing it requires the unresolved operator-eligibility and
+record-scope decisions below, so it is documented and left intact rather
+than silently narrowed by an invented rule.
+
+**OH-AUTO4-MFG-002 reconciliation (still BLOCKED for mutation).** Against
+the seven-point irreducible dependency: (1) eligible profiles/per-action
+keys — **unresolved** (no approved confined dispatch actor contract);
+(2) record-scope predicate — read-side exact-chain admission now exists
+and is reusable, mutation scope still needs Owner approval;
+(3) one canonical state machine mapping dispatch_status /
+workflow_state+approval_status / completion_status — **unresolved**
+(three coexisting vocabularies, incl. the finalize bypass corrected
+this assignment); (4) migration-owned schema readiness — **unresolved**
+(runtime `ensureSchema()` DDL is the current pattern); (5) one
+transaction boundary — admin create partially establishes one
+(insert+ledger+transition), engine governance path does not;
+(6) audit authority/failure semantics — **unresolved** (separate
+transition-history and governance-event authorities);
+(7) duplicate/concurrent semantics — **unresolved** (no submission
+identity or unique key on dispatch_entries). A narrow Draft-only
+creation facade is technically constructible without release authority
+(`DispatchWorkflow::prepareForSave` with status Draft triggers no
+release/ledger checks; downstream Ready/Partial/Dispatched transitions
+remain gated), but it is **not** implemented here: eligibility of
+confined actors to record even a Draft, and its record scope, are
+precisely decisions (1)–(2). Recording a planned entry, preparing
+fulfillment, authorizing release, recording dispatch, and confirming
+completion remain five separately authorize-able acts.
+
+**Evidence:** `probe_dispatch_continuity.php` (**38/38**); handoff
+continuity **27/27**; architecture gates PASS.
+
 ### 2026-12-15 — Exact dispatch relationship admission and bounded admin corrections (OH-MFG-DISPATCH-CONTINUITY-01)
 
 **Decision status: IMPLEMENTED.**
