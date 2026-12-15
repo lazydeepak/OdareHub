@@ -1,5 +1,43 @@
 # Hospitality Work Log
 
+## 2026-12-15 — OH-HOSP-OPERATIONAL-CONTINUITY-01 exact reservation continuity (implemented)
+
+**Status: IMPLEMENTED (database-free 22/22).** Preceded by the charge
+identity correction `5f0dc3e`.
+
+- [x] Lookup continuity projection (allowlisted reservation, exact
+      room/housekeeping evidence with absent≠clean semantics and
+      predates-checkout flag, read-only bounded folio preview with
+      posted-only total independent of truncation).
+- [x] Shared reservation action forms (booked: check-in/cancel/
+      no-show; checked_in: checkout/add-charge; void gated by
+      posted+open+checked_in+manage in service), exact post-action
+      continuation for success and rejection (void context derived
+      server-side from the persisted charge relationship).
+- [x] Arrivals housekeeping evidence and search-to-lookup links
+      preserving filters/pagination context.
+- [ ] Authenticated/database acceptance deferred. Checkout→
+      housekeeping lifecycle semantics remain a separate decision
+      (recorded unresolved considerations: required state, manual
+      update interaction, note/assignee preservation, transaction
+      ownership, reassignment/overlap protections, admin/confined
+      compatibility, check-in gating).
+
+Evidence:
+`apps/Hospitality/Tests/probe_operator_reservation_continuity.php`
+(**22/22**); lookup **36/36**, search **36/36** + validation **12/12**,
+behavioral **57/57**, input identity **25/25**, created continuation
+**21/21**, identity continuity **6/6**; architecture gates PASS. No
+Core/Auth/ACL, schema, permission, or lifecycle changes. DB-guarded
+slice probes were not run (require disposable attestation).
+
+**Rolling queue:** (1) checkout→housekeeping lifecycle decision +
+implementation; (2) reservation preparation/room-assignment usability
+(existing authority to be established); (3) next eligible Hospitality
+daily-operation increment; (4) cross-domain completeness reassessment.
+Retained: Procurement Decisions A–E, Manufacturing posting/dispatch,
+SBAIO personnel, deferred runtime qualification.
+
 ## 2026-12-15 — OH-HOSP-OPERATIONAL-CONTINUITY-01 assessment and proposal (pending agreement)
 
 **Status: PROPOSED — no Hospitality functionality implemented this round.**

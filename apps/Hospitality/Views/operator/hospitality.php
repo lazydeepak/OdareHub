@@ -1,8 +1,9 @@
 <?php
-// Hospitality operator focus view (read-only).
+// Hospitality operator focus view.
 // Included by the Shell operator composer with the resolved view data scope
-// available. Data comes ONLY from the app-owned board adapter;
-// there are no forms, buttons, links, or writes on this surface.
+// available. Data comes ONLY from the app-owned board adapter; mutation
+// forms (gated by hospitality.manage) post to the registered confined
+// OperatorActions routes and delegate to the domain services.
 
 use App\Core\Auth;
 use App\Core\AclPolicy;
@@ -66,6 +67,55 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
         $createdReservation = $createdReservationId > 0
             ? HospitalityBoardAdapter::createdReservation($createdReservationId)
             : null;
+
+        // Shared reservation-level action forms (lookup card and board
+        // rows render the identical existing operations through this one
+        // structure; eligibility additionally re-validated server-side).
+        $renderReservationActions = static function (int $reservationId, string $status) use ($canManage, $csrfToken, $opUsername, $esc, $translate): void {
+            if (!$canManage || $reservationId <= 0) {
+                return;
+            }
+            if ($status === 'booked') {
+                ?>
+                <form method="post" action="/u/<?php echo $esc($opUsername); ?>/hospitality/front-desk/no-show" class="hosp-inline-form">
+                    <input type="hidden" name="csrf" value="<?php echo $esc($csrfToken); ?>">
+                    <input type="hidden" name="reservation_id" value="<?php echo $reservationId; ?>">
+                    <button class="btn" type="submit"><?php echo $esc($translate('hospitality.res_action.no_show', 'No Show')); ?></button>
+                </form>
+                <form method="post" action="/u/<?php echo $esc($opUsername); ?>/hospitality/front-desk/cancel" class="hosp-inline-form">
+                    <input type="hidden" name="csrf" value="<?php echo $esc($csrfToken); ?>">
+                    <input type="hidden" name="reservation_id" value="<?php echo $reservationId; ?>">
+                    <button class="btn btn-danger" type="submit"><?php echo $esc($translate('hospitality.res_action.cancel', 'Cancel')); ?></button>
+                </form>
+                <form method="post" action="/u/<?php echo $esc($opUsername); ?>/hospitality/front-desk/check-in" class="hosp-inline-form">
+                    <input type="hidden" name="csrf" value="<?php echo $esc($csrfToken); ?>">
+                    <input type="hidden" name="reservation_id" value="<?php echo $reservationId; ?>">
+                    <button class="btn" type="submit"><?php echo $esc($translate('hospitality.res_action.check_in', 'Check in')); ?></button>
+                </form>
+                <?php
+            } elseif ($status === 'checked_in') {
+                ?>
+                <form method="post" action="/u/<?php echo $esc($opUsername); ?>/hospitality/front-desk/check-out" class="hosp-inline-form">
+                    <input type="hidden" name="csrf" value="<?php echo $esc($csrfToken); ?>">
+                    <input type="hidden" name="reservation_id" value="<?php echo $reservationId; ?>">
+                    <button class="btn" type="submit"><?php echo $esc($translate('hospitality.res_action.check_out', 'Check out')); ?></button>
+                </form>
+                <form method="post" action="/u/<?php echo $esc($opUsername); ?>/hospitality/front-desk/charges/add" class="hosp-inline-form">
+                    <input type="hidden" name="csrf" value="<?php echo $esc($csrfToken); ?>">
+                    <input type="hidden" name="reservation_id" value="<?php echo $reservationId; ?>">
+                    <select name="charge_type">
+                        <?php foreach (\Apps\Hospitality\Services\FrontDeskService::CHARGE_TYPES as $ct): ?>
+                        <option value="<?php echo $esc($ct); ?>"><?php echo $esc($translate('hospitality.charge_type.' . $ct, $ct)); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <input type="text" name="description" maxlength="255" required placeholder="<?php echo $esc($translate('hospitality.field.charge_description', 'Description')); ?>">
+                    <input type="number" name="qty" min="1" max="9999" value="1">
+                    <input type="text" name="unit_amount" inputmode="decimal" required placeholder="<?php echo $esc($translate('hospitality.field.unit_amount', 'Amount')); ?>">
+                    <button class="btn" type="submit"><?php echo $esc($translate('hospitality.operator.charge.add', 'Add charge')); ?></button>
+                </form>
+                <?php
+            }
+        };
     ?>
     <?php if ($flashOk !== ''): ?>
     <?php
@@ -120,7 +170,86 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                 <dd><?php echo $esc($lookupReservation['check_out_date'] ?? ''); ?></dd>
                 <dt><?php echo $tr('hospitality.field.status', 'Status'); ?></dt>
                 <dd><?php echo $esc($translate('hospitality.res_status.' . (string)($lookupReservation['reservation_status'] ?? ''), (string)($lookupReservation['reservation_status'] ?? ''))); ?></dd>
+                <?php if ((string)($lookupReservation['actual_check_in_at'] ?? '') !== ''): ?>
+                <dt><?php echo $tr('hospitality.field.actual_check_in', 'Actual check-in'); ?></dt>
+                <dd><?php echo $esc((string)$lookupReservation['actual_check_in_at']); ?></dd>
+                <?php endif; ?>
+                <?php if ((string)($lookupReservation['actual_check_out_at'] ?? '') !== ''): ?>
+                <dt><?php echo $tr('hospitality.field.actual_check_out', 'Actual check-out'); ?></dt>
+                <dd><?php echo $esc((string)$lookupReservation['actual_check_out_at']); ?></dd>
+                <?php endif; ?>
             </dl>
+            <?php $continuity = is_array($reservationLookup['continuity'] ?? null) ? $reservationLookup['continuity'] : null; ?>
+            <?php if (is_array($continuity)): ?>
+                <h4><?php echo $tr('hospitality.operator.continuity.room_title', 'Assigned room'); ?></h4>
+                <?php if (($continuity['room_state'] ?? '') === 'unassigned'): ?>
+                    <p class="text-muted"><?php echo $esc($translate('hospitality.res_unassigned_room', 'Room unassigned')); ?></p>
+                <?php elseif (($continuity['room_state'] ?? '') === 'inconsistent'): ?>
+                    <p class="text-muted"><?= $esc($translate('hospitality.operator.continuity.room_inconsistent', 'Assigned room record is unavailable.')) ?></p>
+                <?php elseif (($continuity['room_state'] ?? '') === 'unavailable'): ?>
+                    <p class="text-muted"><?= $esc($translate('hospitality.operator.continuity.room_unavailable', 'Room evidence is unavailable.')) ?></p>
+                <?php elseif (is_array($continuity['room'] ?? null)): ?>
+                    <dl>
+                        <dt><?php echo $tr('hospitality.field.room', 'Room'); ?></dt>
+                        <dd><?php echo $esc((string)($continuity['room']['room_number'] ?? '')); ?></dd>
+                        <dt><?php echo $tr('hospitality.operator.continuity.hk_status', 'Housekeeping'); ?></dt>
+                        <?php $hkState = (string)($continuity['housekeeping']['state'] ?? 'absent'); ?>
+                        <?php if ($hkState === 'recorded'): ?>
+                        <dd>
+                            <?php echo $esc($translate('hospitality.hk_status.' . (string)($continuity['housekeeping']['hk_status'] ?? ''), (string)($continuity['housekeeping']['hk_status'] ?? ''))); ?>
+                            <?php if ((string)($continuity['housekeeping']['last_cleaned_at'] ?? '') !== ''): ?> · <?php echo $esc((string)$continuity['housekeeping']['last_cleaned_at']); ?><?php endif; ?>
+                            <?php if (!empty($continuity['housekeeping']['cleaning_predates_checkout'])): ?>
+                            <span class="text-muted">(<?php echo $esc($translate('hospitality.operator.continuity.cleaning_predates_checkout', 'Cleaning recorded before checkout.')); ?>)</span>
+                            <?php endif; ?>
+                        </dd>
+                        <?php elseif ($hkState === 'unavailable'): ?>
+                        <dd class="text-muted"><?php echo $esc($translate('hospitality.operator.continuity.hk_unavailable', 'Housekeeping evidence unavailable.')); ?></dd>
+                        <?php else: ?>
+                        <dd class="text-muted"><?php echo $esc($translate('hospitality.operator.continuity.hk_none', 'No housekeeping record.')); ?></dd>
+                        <?php endif; ?>
+                    </dl>
+                <?php endif; ?>
+                <h4><?php echo $tr('hospitality.operator.continuity.folio_title', 'Local folio'); ?></h4>
+                <?php if (($continuity['folio_state'] ?? '') === 'none'): ?>
+                    <p class="text-muted"><?= $esc($translate('hospitality.operator.continuity.folio_none', 'No local folio for this reservation.')) ?></p>
+                <?php elseif (($continuity['folio_state'] ?? '') === 'unavailable'): ?>
+                    <p class="text-muted"><?= $esc($translate('hospitality.operator.continuity.folio_unavailable', 'Folio evidence is unavailable.')) ?></p>
+                <?php elseif (is_array($continuity['folio'] ?? null)): ?>
+                    <p class="text-muted">
+                        <?= $esc($translate('hospitality.folio.total', ['total' => number_format((float)($continuity['posted_total'] ?? 0), 2)])) ?>
+                        · <?= $esc($translate('hospitality.operator.continuity.folio_posted_total', 'Posted charges only.')) ?>
+                    </p>
+                    <?php if ((array)($continuity['charges'] ?? []) !== []): ?>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th><?= $esc(t('hospitality.field.charge_type')) ?></th><th><?= $esc(t('hospitality.field.charge_description')) ?></th><th><?= $esc(t('hospitality.field.qty')) ?></th><th><?= $esc(t('hospitality.field.unit_amount')) ?></th><th><?= $esc(t('hospitality.field.status')) ?></th><th></th></tr></thead>
+                        <tbody>
+                        <?php foreach ((array)$continuity['charges'] as $charge): ?>
+                            <tr>
+                                <td><?= $esc($translate('hospitality.charge_type.' . (string)($charge['charge_type'] ?? ''), (string)($charge['charge_type'] ?? ''))) ?></td>
+                                <td><?= $esc((string)($charge['description'] ?? '')) ?></td>
+                                <td><?= $esc((string)($charge['qty'] ?? '')) ?></td>
+                                <td><?= $esc((string)($charge['unit_amount'] ?? '')) ?></td>
+                                <td><?= $esc($translate('hospitality.charge_status.' . (string)($charge['charge_status'] ?? ''), (string)($charge['charge_status'] ?? ''))) ?></td>
+                                <td><?php if (($charge['charge_status'] ?? '') === 'posted' && ($continuity['folio']['folio_status'] ?? '') === 'open' && (string)($lookupReservation['reservation_status'] ?? '') === 'checked_in' && $canManage): ?>
+                                    <form method="post" action="/u/<?= $esc($opUsername) ?>/hospitality/front-desk/charges/void" class="hosp-inline-form">
+                                        <input type="hidden" name="csrf" value="<?= $esc($csrfToken) ?>">
+                                        <input type="hidden" name="charge_id" value="<?= (int)($charge['id'] ?? 0) ?>">
+                                        <button type="submit" class="btn btn-danger"><?= $esc($translate('hospitality.res_action.void', 'Void charge')) ?></button>
+                                    </form>
+                                    <?php endif; ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table></div>
+                    <?php endif; ?>
+                    <?php if (!empty($continuity['charges_truncated'])): ?>
+                    <p class="text-muted"><?= $esc($translate('hospitality.operator.continuity.folio_truncated', 'Showing the first 50 charges.')) ?></p>
+                    <?php endif; ?>
+                <?php endif; ?>
+                <?php if ($canManage): ?>
+                    <?php $renderReservationActions((int)($lookupReservation['id'] ?? 0), (string)($lookupReservation['reservation_status'] ?? '')); ?>
+                <?php endif; ?>
+            <?php endif; ?>
             <?php endif; ?>
         <?php endif; ?>
     </div>
@@ -167,7 +296,7 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                     <tbody>
                     <?php foreach ((array)$reservationSearch['rows'] as $searchRow): ?>
                     <tr>
-                        <td><?php echo $esc((int)($searchRow['id'] ?? 0)); ?></td>
+                        <td><a href="/u/<?php echo $esc($opUsername); ?>/hospitality?<?php echo $esc(http_build_query(array_merge(array_intersect_key(array_filter((array)$currentQuery, 'is_scalar'), array_flip(['reservation_search', 'reservation_status', 'reservation_from', 'reservation_to', 'reservation_cursor'])), ['reservation_ref' => (int)($searchRow['id'] ?? 0)]))); ?>"><?php echo $esc((int)($searchRow['id'] ?? 0)); ?></a></td>
                         <td><?php echo $esc($searchRow['guest_label'] ?? ''); ?></td>
                         <td><?php echo $esc(($searchRow['room_label'] ?? '') !== '' ? $searchRow['room_label'] : $translate('hospitality.res_unassigned_room', 'Room unassigned')); ?></td>
                         <td><?php echo $esc($searchRow['check_in_date'] ?? ''); ?></td>
@@ -337,6 +466,7 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                     <tr>
                         <th><?php echo $tr('hospitality.field.guest', 'Guest'); ?></th>
                         <th><?php echo $tr('hospitality.field.room', 'Room'); ?></th>
+                        <th><?php echo $tr('hospitality.operator.continuity.hk_status', 'Housekeeping'); ?></th>
                         <th><?php echo $tr('hospitality.field.check_in_date', 'Arrival (planned)'); ?></th>
                         <th><?php echo $tr('hospitality.field.check_out_date', 'Departure (planned)'); ?></th>
                         <?php if ($canManage): ?>
@@ -349,6 +479,7 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                     <tr>
                         <td><?php echo $esc($arrival['guest_label'] ?? ''); ?></td>
                         <td><?php echo $esc(($arrival['room_label'] ?? '') !== '' ? $arrival['room_label'] : $translate('hospitality.res_unassigned_room', 'Room unassigned')); ?></td>
+                        <td><?php if (($arrival['room_label'] ?? '') === ''): ?>&mdash;<?php elseif ((string)($arrival['room_hk_status'] ?? '') !== ''): ?><?php echo $esc($translate('hospitality.hk_status.' . (string)$arrival['room_hk_status'], (string)$arrival['room_hk_status'])); ?><?php if ((string)($arrival['room_hk_last_cleaned_at'] ?? '') !== ''): ?> <span class="text-muted"><?php echo $esc((string)$arrival['room_hk_last_cleaned_at']); ?></span><?php endif; ?><?php else: ?><span class="text-muted"><?php echo $esc($translate('hospitality.operator.continuity.hk_none', 'No housekeeping record.')); ?></span><?php endif; ?></td>
                         <td><?php echo $esc($arrival['check_in_date'] ?? ''); ?></td>
                         <td><?php echo $esc($arrival['check_out_date'] ?? ''); ?></td>
                         <?php if ($canManage): ?>

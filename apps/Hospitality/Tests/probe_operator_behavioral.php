@@ -72,6 +72,11 @@ namespace Apps\Hospitality\Services {
             $GLOBALS['calls'][] = ['method' => 'frontDeskVoidCharge', 'id' => $id];
         }
 
+        public static function reservationIdForCharge(int $id): ?int
+        {
+            return $id > 0 ? (int)(9000 + $id) : null;
+        }
+
         public static function cancelReservation(int $id): void
         {
             $GLOBALS['calls'][] = ['method' => 'frontDeskCancelReservation', 'id' => $id];

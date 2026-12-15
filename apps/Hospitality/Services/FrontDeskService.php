@@ -51,10 +51,12 @@ final class FrontDeskService
         return [
             'arrivals' => DB::fetchAll(
                 "SELECT r.id, r.check_in_date, r.check_out_date, r.adults, r.children, r.reservation_status,
-                        g.full_name AS guest_label, rm.room_number AS room_label
+                        g.full_name AS guest_label, rm.room_number AS room_label,
+                        hk.hk_status AS room_hk_status, hk.last_cleaned_at AS room_hk_last_cleaned_at
                  FROM hosp_reservations r
                  LEFT JOIN hosp_guests g ON g.id = r.guest_id
                  LEFT JOIN hosp_rooms rm ON rm.id = r.room_id
+                 LEFT JOIN hosp_housekeeping_status hk ON hk.room_id = r.room_id
                  WHERE r.reservation_status = 'booked' AND r.check_in_date >= CURDATE()
                  ORDER BY r.check_in_date ASC, r.id ASC
                  LIMIT 200"
@@ -175,13 +177,64 @@ final class FrontDeskService
     /**
      * @return array<int,array<string,mixed>>
      */
-    public static function listCharges(int $folioId): array
+    /**
+     * Read-only folio lookup by reservation identity. Never creates a
+     * folio: display paths must not mutate via ensureFolio().
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function folioForReservation(int $reservationId): ?array
     {
-        return DB::fetchAll(
-            'SELECT id, charge_type, description, qty, unit_amount, charge_status, posted_at
-             FROM hosp_folio_charges WHERE folio_id=? ORDER BY id ASC',
-            [$folioId]
+        if ($reservationId <= 0) {
+            return null;
+        }
+        $row = DB::fetchOne(
+            'SELECT id, reservation_id, folio_status, opened_at, closed_at
+             FROM hosp_folios WHERE reservation_id=? LIMIT 1',
+            [$reservationId]
         );
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Resolve a charge's authoritative reservation identity through its
+     * folio (used for confined post-action continuation; never trusts a
+     * submitted reservation identity for a charge operation).
+     */
+    public static function reservationIdForCharge(int $chargeId): ?int
+    {
+        if ($chargeId <= 0) {
+            return null;
+        }
+        $row = DB::fetchOne(
+            'SELECT f.reservation_id AS reservation_id
+             FROM hosp_folio_charges c
+             INNER JOIN hosp_folios f ON f.id = c.folio_id
+             WHERE c.id = ? LIMIT 1',
+            [$chargeId]
+        );
+
+        return is_array($row) ? (int)$row['reservation_id'] : null;
+    }
+
+    /**
+     * Charge list with an optional bounded preview. The default (0)
+     * preserves the established administrative contract of returning
+     * every charge; bounded callers pass limit+1 to detect truncation
+     * at the query boundary instead of fetching all rows.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function listCharges(int $folioId, int $limit = 0): array
+    {
+        $sql = 'SELECT id, charge_type, description, qty, unit_amount, charge_status, posted_at
+             FROM hosp_folio_charges WHERE folio_id=? ORDER BY id ASC';
+        if ($limit > 0) {
+            $sql .= ' LIMIT ' . (int)$limit;
+        }
+
+        return DB::fetchAll($sql, [$folioId]) ?: [];
     }
 
     /** Computed on read: posted charges only. */

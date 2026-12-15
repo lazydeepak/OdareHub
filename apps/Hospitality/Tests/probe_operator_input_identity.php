@@ -27,12 +27,13 @@ echo "== Hospitality operator input identity ==\n";
 
 foreach ([
     'room_id' => 'HousekeepingService::updateStatus(self::normalizePositiveId($_POST[\'room_id\'] ?? null), $_POST)',
-    'reservation_id' => 'FrontDeskService::addChargeForReservation(self::normalizePositiveId($_POST[\'reservation_id\'] ?? null), $_POST)',
-    'no_show_id' => 'FrontDeskService::markReservationNoShow(self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
-    'charge_id' => 'FrontDeskService::voidCharge(self::normalizePositiveId($_POST[\'charge_id\'] ?? null))',
-    'cancel_id' => 'FrontDeskService::cancelReservation(self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
-    'checkout_id' => 'FrontDeskService::checkout(self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
-    'checkin_id' => 'FrontDeskService::checkIn(self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
+    'reservation_id' => 'FrontDeskService::addChargeForReservation($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST[\'reservation_id\'] ?? null), $_POST)',
+    'no_show_id' => 'FrontDeskService::markReservationNoShow($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
+    'charge_id' => 'FrontDeskService::voidCharge($chargeId)',
+    'charge_id_normalized' => '$chargeId = self::normalizePositiveId($_POST[\'charge_id\'] ?? null)',
+    'cancel_id' => 'FrontDeskService::cancelReservation($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
+    'checkout_id' => 'FrontDeskService::checkout($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
+    'checkin_id' => 'FrontDeskService::checkIn($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST[\'reservation_id\'] ?? null))',
     'reservation_guest_id' => "\$payload['guest_id'] = self::normalizePositiveId(\$_POST['guest_id'] ?? null)",
     'reservation_room_id' => "\$payload['room_id'] = self::normalizeOptionalPositiveId(\$_POST['room_id'] ?? null)",
 ] as $label => $needle) {

@@ -6,6 +6,7 @@ namespace Apps\Hospitality\Services\OperatorLayerAdapters;
 use Apps\Hospitality\Services\FrontDeskService;
 use Apps\Hospitality\Services\HousekeepingService;
 use Apps\Hospitality\Services\ReservationsService;
+use Apps\Hospitality\Services\RoomsService;
 
 final class HospitalityBoardAdapter
 {
@@ -70,6 +71,7 @@ final class HospitalityBoardAdapter
                 'valid' => true,
                 'available' => true,
                 'reservation' => is_array($reservation) ? $reservation : null,
+                'continuity' => is_array($reservation) ? self::continuityForReservation($reservation) : null,
             ];
         } catch (\Throwable) {
             return ['valid' => true, 'available' => false, 'reservation' => null];
@@ -104,6 +106,128 @@ final class HospitalityBoardAdapter
         } catch (\Throwable) {
             return ['valid' => true, 'available' => false, 'rows' => [], 'truncated' => false, 'limit' => 50, 'next_cursor' => null, 'filters' => []];
         }
+    }
+
+    /**
+     * Continuity evidence for one already-admitted exact reservation
+     * (OH-HOSP-OPERATIONAL-CONTINUITY-01): allowlisted reservation
+     * fields, assigned-room and recorded housekeeping evidence, and
+     * read-only local folio evidence. Never creates a folio, never
+     * interprets a missing housekeeping record as clean, and never
+     * derives a room-readiness authorization from stored timestamps.
+     *
+     * @param array<string,mixed> $reservation Row from ReservationsService::findById().
+     * @return array<string,mixed>
+     */
+    public static function continuityForReservation(array $reservation): array
+    {
+        $reservationId = (int)($reservation['id'] ?? 0);
+        $roomId = (int)($reservation['room_id'] ?? 0);
+
+        $roomState = 'unassigned';
+        $room = null;
+        $housekeeping = [
+            'state' => 'absent',
+            'hk_status' => null,
+            'last_cleaned_at' => '',
+            'updated_at' => '',
+            'cleaning_predates_checkout' => false,
+        ];
+        if ($roomId > 0) {
+            try {
+                $roomRow = RoomsService::findById($roomId);
+            } catch (\Throwable) {
+                $roomRow = null;
+                $roomState = 'unavailable';
+                $housekeeping['state'] = 'unavailable';
+            }
+            if ($roomState !== 'unavailable') {
+                if (!is_array($roomRow)) {
+                    $roomState = 'inconsistent';
+                    $housekeeping['state'] = 'unavailable';
+                } else {
+                    $roomState = 'assigned';
+                    $room = [
+                        'room_number' => (string)($roomRow['room_number'] ?? ''),
+                        'room_type' => (string)($roomRow['room_type'] ?? ''),
+                        'floor' => (string)($roomRow['floor'] ?? ''),
+                        'room_status' => (string)($roomRow['room_status'] ?? ''),
+                    ];
+                    try {
+                        $hkRow = HousekeepingService::forRoom($roomId);
+                        if (is_array($hkRow)) {
+                            $housekeeping = [
+                                'state' => 'recorded',
+                                'hk_status' => strtolower(trim((string)($hkRow['hk_status'] ?? ''))),
+                                'last_cleaned_at' => (string)($hkRow['last_cleaned_at'] ?? ''),
+                                'updated_at' => (string)($hkRow['updated_at'] ?? ''),
+                                'cleaning_predates_checkout' => false,
+                            ];
+                            $checkedOutAt = (string)($reservation['actual_check_out_at'] ?? '');
+                            $housekeeping['cleaning_predates_checkout'] = $checkedOutAt !== ''
+                                && $housekeeping['last_cleaned_at'] !== ''
+                                && $housekeeping['last_cleaned_at'] < $checkedOutAt;
+                        }
+                    } catch (\Throwable) {
+                        $housekeeping['state'] = 'unavailable';
+                    }
+                }
+            }
+        }
+
+        $folioState = 'none';
+        $folio = null;
+        $charges = [];
+        $chargesTruncated = false;
+        $postedTotal = null;
+        try {
+            $folioRow = FrontDeskService::folioForReservation($reservationId);
+            if (is_array($folioRow)) {
+                $folioState = 'available';
+                $folio = [
+                    'id' => (int)($folioRow['id'] ?? 0),
+                    'folio_status' => (string)($folioRow['folio_status'] ?? ''),
+                ];
+                $chargeRows = FrontDeskService::listCharges((int)$folioRow['id'], 51);
+                $chargesTruncated = count($chargeRows) > 50;
+                foreach (array_slice($chargeRows, 0, 50) as $chargeRow) {
+                    $charges[] = [
+                        'id' => (int)($chargeRow['id'] ?? 0),
+                        'charge_type' => (string)($chargeRow['charge_type'] ?? ''),
+                        'description' => (string)($chargeRow['description'] ?? ''),
+                        'qty' => (string)($chargeRow['qty'] ?? ''),
+                        'unit_amount' => (string)($chargeRow['unit_amount'] ?? ''),
+                        'charge_status' => strtolower(trim((string)($chargeRow['charge_status'] ?? ''))),
+                        'posted_at' => (string)($chargeRow['posted_at'] ?? ''),
+                    ];
+                }
+                $postedTotal = FrontDeskService::openTotal((int)$folioRow['id']);
+            }
+        } catch (\Throwable) {
+            $folioState = 'unavailable';
+        }
+
+        return [
+            'reservation' => [
+                'id' => $reservationId,
+                'guest_label' => (string)($reservation['guest_label'] ?? ''),
+                'check_in_date' => (string)($reservation['check_in_date'] ?? ''),
+                'check_out_date' => (string)($reservation['check_out_date'] ?? ''),
+                'actual_check_in_at' => (string)($reservation['actual_check_in_at'] ?? ''),
+                'actual_check_out_at' => (string)($reservation['actual_check_out_at'] ?? ''),
+                'reservation_status' => strtolower(trim((string)($reservation['reservation_status'] ?? ''))),
+                'adults' => (int)($reservation['adults'] ?? 0),
+                'children' => (int)($reservation['children'] ?? 0),
+            ],
+            'room_state' => $roomState,
+            'room' => $room,
+            'housekeeping' => $housekeeping,
+            'folio_state' => $folioState,
+            'folio' => $folio,
+            'charges' => $charges,
+            'charges_truncated' => $chargesTruncated,
+            'posted_total' => $postedTotal,
+        ];
     }
 
     /**

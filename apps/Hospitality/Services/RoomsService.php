@@ -34,6 +34,26 @@ final class RoomsService
         return DB::fetchAll('SELECT id, room_number, room_type, floor, room_status, note, created_at, updated_at FROM hosp_rooms ORDER BY room_number ASC LIMIT 500');
     }
 
+    /**
+     * Exact room read for confined continuity projections. Internal
+     * fields (note, timestamps) are deliberately excluded.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findById(int $id): ?array
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        self::requireSchema();
+        $row = DB::fetchOne(
+            'SELECT id, room_number, room_type, floor, room_status FROM hosp_rooms WHERE id=? LIMIT 1',
+            [$id]
+        );
+
+        return is_array($row) ? $row : null;
+    }
+
     public static function create(array $post): int
     {
         self::requireSchema();

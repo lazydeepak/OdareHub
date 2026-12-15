@@ -1,5 +1,38 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — Exact reservation continuity in the confined lookup (OH-HOSP-OPERATIONAL-CONTINUITY-01)
+
+**Status:** Implemented.
+
+The existing exact lookup now resolves continuity evidence for the
+same admitted reservation in one `findById()` retrieval: an
+allowlisted reservation projection (no note, rate, or contact fields),
+assigned-room state via an exact room read, recorded housekeeping
+evidence via an exact per-room read (missing record stays explicitly
+absent, never clean; cleaning predating checkout is flagged
+descriptively; no readiness authorization is derived), and read-only
+local folio evidence through a new `folioForReservation()` lookup
+that never creates a folio on GET, a bounded `listCharges()` preview
+(limit+1 truncation detection, existing unbounded default preserved),
+and the existing posted-only `openTotal()` contract. Lookup actions
+render through one shared form structure and only when
+`hospitality.manage` and the lifecycle state allow; charge voiding
+additionally requires the existing posted-charge/open-folio/
+checked-in prerequisites in the service. Post-action redirects
+preserve the exact reservation through the existing confined lookup
+parameter — server-derived from the persisted charge→folio→reservation
+relationship for voids, never from a submitted identity alone — for
+both success and rejection. Arrivals rows show assigned-room
+housekeeping evidence, and search rows link into the exact lookup
+preserving search context. Checkout does not mutate housekeeping
+state in this increment; automatic dirty-on-checkout remains a
+separate lifecycle decision.
+
+**Evidence:** `probe_operator_reservation_continuity.php` (**22/22**);
+lookup **36/36**, search **36/36**, behavioral **57/57**, input
+identity **25/25**, created continuation **21/21**; architecture
+gates PASS. Authenticated/database acceptance remains deferred.
+
 ### 2026-12-15 — Current-connection charge identity (OH-HOSP-OPERATIONAL-CONTINUITY-01)
 
 **Status:** Implemented.

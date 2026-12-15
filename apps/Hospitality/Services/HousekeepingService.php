@@ -32,6 +32,25 @@ final class HousekeepingService
      *
      * @return array<int,array<string,mixed>>|null
      */
+    /**
+     * Exact housekeeping read for one room. A missing row stays null
+     * (no housekeeping record) and is never interpreted as clean.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function forRoom(int $roomId): ?array
+    {
+        if ($roomId <= 0) {
+            return null;
+        }
+        $row = DB::fetchOne(
+            'SELECT hk_status, last_cleaned_at, updated_at FROM hosp_housekeeping_status WHERE room_id=? LIMIT 1',
+            [$roomId]
+        );
+
+        return is_array($row) ? $row : null;
+    }
+
     public static function board(): ?array
     {
         try {

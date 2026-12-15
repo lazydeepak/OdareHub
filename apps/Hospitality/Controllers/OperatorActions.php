@@ -78,7 +78,8 @@ final class OperatorActions
     public static function frontDeskAddCharge(array $operatorRoute): void
     {
         $username = rawurlencode((string)($operatorRoute['username'] ?? ''));
-        $redirectTo = '/u/' . $username . '/hospitality';
+        $reservationId = self::submittedReservationId();
+        $redirectTo = self::continuationPath($username, $reservationId);
 
         try {
             if (!AclPolicy::can('hospitality.manage', Auth::user())) {
@@ -87,7 +88,7 @@ final class OperatorActions
 
             Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
 
-            FrontDeskService::addChargeForReservation(self::normalizePositiveId($_POST['reservation_id'] ?? null), $_POST);
+            FrontDeskService::addChargeForReservation($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST['reservation_id'] ?? null), $_POST);
 
             $_SESSION['operator_hospitality_flash_ok'] = 'HOSPITALITY_FD_CHARGE_ADDED';
         } catch (Throwable $e) {
@@ -101,13 +102,14 @@ final class OperatorActions
     public static function frontDeskMarkNoShow(array $operatorRoute): void
     {
         $username = rawurlencode((string)($operatorRoute['username'] ?? ''));
-        $redirectTo = '/u/' . $username . '/hospitality';
+        $reservationId = self::submittedReservationId();
+        $redirectTo = self::continuationPath($username, $reservationId);
         try {
             if (!AclPolicy::can('hospitality.manage', Auth::user())) {
                 throw new \RuntimeException('HOSPITALITY_FORBIDDEN_MANAGE');
             }
             Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
-            FrontDeskService::markReservationNoShow(self::normalizePositiveId($_POST['reservation_id'] ?? null));
+            FrontDeskService::markReservationNoShow($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST['reservation_id'] ?? null));
             $_SESSION['operator_hospitality_flash_ok'] = 'HOSPITALITY_RES_NO_SHOW';
         } catch (Throwable $e) {
             $_SESSION['operator_hospitality_flash_err'] = $e->getMessage();
@@ -127,7 +129,12 @@ final class OperatorActions
             }
             Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
 
-            FrontDeskService::voidCharge(self::normalizePositiveId($_POST['charge_id'] ?? null));
+            $chargeId = self::normalizePositiveId($_POST['charge_id'] ?? null);
+            // Continuation context derives from the authoritative
+            // persisted charge→folio→reservation relationship, never
+            // from a submitted reservation identity.
+            $redirectTo = self::continuationPath($username, FrontDeskService::reservationIdForCharge($chargeId) ?? 0);
+            FrontDeskService::voidCharge($chargeId);
             $_SESSION['operator_hospitality_flash_ok'] = 'HOSPITALITY_FD_CHARGE_VOIDED';
         } catch (Throwable $e) {
             $_SESSION['operator_hospitality_flash_err'] = $e->getMessage();
@@ -139,7 +146,8 @@ final class OperatorActions
     public static function frontDeskCancelReservation(array $operatorRoute): void
     {
         $username = rawurlencode((string)($operatorRoute['username'] ?? ''));
-        $redirectTo = '/u/' . $username . '/hospitality';
+        $reservationId = self::submittedReservationId();
+        $redirectTo = self::continuationPath($username, $reservationId);
 
         try {
             if (!AclPolicy::can('hospitality.manage', Auth::user())) {
@@ -148,7 +156,7 @@ final class OperatorActions
 
             Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
 
-            FrontDeskService::cancelReservation(self::normalizePositiveId($_POST['reservation_id'] ?? null));
+            FrontDeskService::cancelReservation($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST['reservation_id'] ?? null));
 
             $_SESSION['operator_hospitality_flash_ok'] = 'HOSPITALITY_RES_CANCELLED';
         } catch (Throwable $e) {
@@ -162,7 +170,8 @@ final class OperatorActions
     public static function frontDeskCheckOut(array $operatorRoute): void
     {
         $username = rawurlencode((string)($operatorRoute['username'] ?? ''));
-        $redirectTo = '/u/' . $username . '/hospitality';
+        $reservationId = self::submittedReservationId();
+        $redirectTo = self::continuationPath($username, $reservationId);
 
         try {
             if (!AclPolicy::can('hospitality.manage', Auth::user())) {
@@ -171,7 +180,7 @@ final class OperatorActions
 
             Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
 
-            FrontDeskService::checkout(self::normalizePositiveId($_POST['reservation_id'] ?? null));
+            FrontDeskService::checkout($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST['reservation_id'] ?? null));
 
             $_SESSION['operator_hospitality_flash_ok'] = 'HOSPITALITY_FD_CHECKED_OUT';
         } catch (Throwable $e) {
@@ -185,7 +194,8 @@ final class OperatorActions
     public static function frontDeskCheckIn(array $operatorRoute): void
     {
         $username = rawurlencode((string)($operatorRoute['username'] ?? ''));
-        $redirectTo = '/u/' . $username . '/hospitality';
+        $reservationId = self::submittedReservationId();
+        $redirectTo = self::continuationPath($username, $reservationId);
 
         try {
             if (!AclPolicy::can('hospitality.manage', Auth::user())) {
@@ -194,7 +204,7 @@ final class OperatorActions
 
             Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
 
-            FrontDeskService::checkIn(self::normalizePositiveId($_POST['reservation_id'] ?? null));
+            FrontDeskService::checkIn($reservationId > 0 ? $reservationId : self::normalizePositiveId($_POST['reservation_id'] ?? null));
 
             $_SESSION['operator_hospitality_flash_ok'] = 'HOSPITALITY_FD_CHECKED_IN';
         } catch (Throwable $e) {
@@ -203,6 +213,27 @@ final class OperatorActions
 
         header('Location: ' . $redirectTo, true, 302);
         exit;
+    }
+
+    /**
+     * Confined continuation target: same-user Hospitality focus with the
+     * exact reservation reference the existing lookup consumes. Only a
+     * server-validated positive identity is ever embedded.
+     */
+    private static function continuationPath(string $username, int $reservationId): string
+    {
+        $path = '/u/' . $username . '/hospitality';
+
+        return $reservationId > 0 ? $path . '?reservation_ref=' . $reservationId : $path;
+    }
+
+    private static function submittedReservationId(): int
+    {
+        try {
+            return self::normalizePositiveId($_POST['reservation_id'] ?? null);
+        } catch (Throwable) {
+            return 0;
+        }
     }
 
     /**
