@@ -2,6 +2,36 @@
 
 ## Decision Log
 
+### 2026-12-15 — Administrative lifecycle interaction consumes the registered workflow (OH-MFG-ENTRY-LIFECYCLE-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Correction to the OH-MFG-EXECUTION-QC-01 assessment: server-side lifecycle
+enforcement does exist — `ProductionEntryService::update()` →
+`EntityStore::update()` → row policy (`ProductionEntryPolicies::canEdit`)
+plus `EntityWorkflowGuard::validateTransition()` against the registered
+definition (Draft→Open/Cancelled, Open→Posted/Cancelled, Posted/Cancelled
+terminal; `field => status`). The free-text status input was therefore a
+poor interaction mechanism, not an unrestricted mutation path.
+
+**Decision**
+The admin edit form now consumes that same registered definition directly:
+`editForm()` passes policy editability and
+`EntityWorkflowGuard::getAllowedTransitions()` results; the view renders the
+current state plus only applicable next states in a select, and renders no
+editable form for Posted/Cancelled records (localized locked notice).
+Server-side guard, policy, linked-entry admission, ledger delete/reconstruct,
+coverage, handoff and audit behavior in `update()` are unchanged. No second
+workflow definition was introduced. The confined leader progression seam is
+proposed in the OH-MFG-ENTRY-LIFECYCLE-01 delivery report and remains
+unimplemented pending agreement on posting authority.
+
+**Evidence**
+`ProductionEntriesController::editForm`, `Views/edit.php`,
+`modules/ProductionEntries/Tests/probe_entry_lifecycle.php` (**22/22**
+against the actual guard and policy).
+
 ### 2026-12-15 — Entry-level scope on recorded-entry visibility (OH-MFG-ENTRY-LIFECYCLE-01 correction)
 
 **Status:** Accepted and implemented.

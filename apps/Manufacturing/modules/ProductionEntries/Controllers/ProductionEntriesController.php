@@ -402,6 +402,15 @@ final class ProductionEntriesController
             : ProductionDispositionService::listForEntry($id, $organizationContext);
         $dispositionRows = is_array($dispositionResult['rows'] ?? null) ? $dispositionResult['rows'] : [];
 
+        $canEditEntry = \Plugins\ProductionEntries\ProductionEntryPolicies::canEdit(
+            $row,
+            EntityContext::fromUser(Auth::user())
+        );
+        $statusOptions = (new \App\Core\EntityWorkflowGuard())->getAllowedTransitions(
+            'ProductionEntry',
+            (string)($row['status'] ?? 'Draft')
+        );
+
         $view->render('ProductionEntries::edit.php', [
             'pageTitle' => 'Edit Production Entry',
             'row' => $row,
@@ -414,6 +423,8 @@ final class ProductionEntriesController
             'disposition_summary' => ProductionDispositionService::summarize($row, $dispositionRows),
             'disposition_state' => (string)($dispositionResult['state'] ?? 'unavailable'),
             'can_record_disposition' => self::canRecordDisposition(),
+            'can_edit_entry' => $canEditEntry,
+            'status_options' => $statusOptions,
             'csrf' => Auth::csrfToken(),
             'error' => self::pullFlash('err'),
         ]);

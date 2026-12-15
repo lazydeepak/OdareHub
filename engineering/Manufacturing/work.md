@@ -1,5 +1,29 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-ENTRY-LIFECYCLE-01 Recorded-entry scope correction + administrative lifecycle usability
+
+**Status: IMPLEMENTED (probes 56/56 + 22/22).** Two commits: entry-scope
+correction `9fe897f`, admin lifecycle interaction below.
+
+- [x] Recorded rows and status summary now share entry-level Product-parity
+      and actual-machine assignment predicates; denied vs unavailable
+      distinguished; 20-row preview labeled against complete summary.
+- [x] Corrected lifecycle finding recorded: server-side guard/policy exist
+      (EntityStore → EntityWorkflowGuard + row policy); admin edit now
+      consumes the registered transitions (applicable-next-state select,
+      Posted/Cancelled non-editable presentation). No duplicate workflow.
+- [x] Confined progression deliberately not implemented this round: focused
+      proposal in the delivery report (status-only seam reusing the existing
+      update chain; posting-authority evidence and the one isolated Owner
+      decision identified).
+- [ ] Authenticated interaction and database-backed transitions deferred.
+
+Evidence:
+`probe_operator_recording.php` (**56/56**),
+`probe_entry_lifecycle.php` (**22/22**); IPM-037 **53/53**, IPM-038
+**38/38**, IPM-042 **57/57**, execution navigation **46/46**, record
+admission **81/81**; architecture gates PASS (recorded at commit time).
+
 ## 2026-12-15 — OH-MFG-EXECUTION-QC-01 Recorded-entry visibility and linked QC evidence
 
 **Status: IMPLEMENTED (database-free 50/50 incl. correction checks).**

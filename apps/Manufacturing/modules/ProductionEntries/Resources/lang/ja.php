@@ -80,4 +80,6 @@ return [
     'production_entries.plan_filter_active' => '生産計画 #%d の実績を表示しています',
     'production_entries.plan_filter_invalid' => '選択した生産計画が無効です。記録は表示されません。',
     'production_entries.plan_filter_denied' => '選択した生産計画は選択した組織では利用できません。記録は表示されません。',
+    'production_entries.lifecycle_status_label' => 'ステータス',
+    'production_entries.lifecycle_locked_notice' => 'この記録は確定済みまたは取消済みのため編集できません。',
 ];

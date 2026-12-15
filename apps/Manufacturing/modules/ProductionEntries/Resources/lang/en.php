@@ -118,4 +118,6 @@ return [
     'production_entries.plan_filter_active' => 'Showing entries for production plan #%d',
     'production_entries.plan_filter_invalid' => 'The selected production plan is invalid. No records are shown.',
     'production_entries.plan_filter_denied' => 'The selected production plan is not available in the selected organization. No records are shown.',
+    'production_entries.lifecycle_status_label' => 'Status',
+    'production_entries.lifecycle_locked_notice' => 'This entry is posted or cancelled and cannot be edited.',
 ];
