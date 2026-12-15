@@ -54,11 +54,24 @@ $check(str_contains($view, 'quality_evidence_production_qty'), 'production quant
 $check(str_contains($view, 'qualityQuantity'), 'missing quantities are not coerced to zero');
 $check(str_contains($view, 'quality_evidence_bounded'), 'bounded result presentation is disclosed');
 $check(!preg_match('#/qc-entries(?:[/?"])#', $view), 'QC drill-down navigation is absent');
-$check(!preg_match('/(?:yield|defect|scrap|rework|disposition|coverage|rate|certif)/i', $view), 'derived quality metrics and certification claims are absent');
-$check(str_contains($style, '.pe-quality-evidence'), 'presentation uses module-owned scoped CSS');
+// The vocabulary/mutation assertions govern the quality evidence panel
+// itself. A later approved feature (leader-authority dispositions) added a
+// separate disposition card after this panel; scoping the scan to the panel
+// region preserves the original intent without weakening it.
 $qualityPanel = strstr($view, '<div class="card pe-quality-evidence">');
-$qualityPanel = $qualityPanel === false ? '' : strstr($qualityPanel, '<div class="card"><form', true);
-$check($qualityPanel !== false && !str_contains((string)$qualityPanel, '<form'), 'quality evidence panel adds no mutation form');
+$qualityPanel = $qualityPanel === false ? '' : $qualityPanel;
+$qualityPanelEnd = strpos($qualityPanel, '<div class="card pe-dispositions">');
+$dispositionBlockPos = strpos($qualityPanel, '$dispositionRows =');
+if ($dispositionBlockPos !== false && ($qualityPanelEnd === false || $dispositionBlockPos < $qualityPanelEnd)) {
+    $qualityPanelEnd = $dispositionBlockPos;
+}
+if ($qualityPanelEnd === false) {
+    $qualityPanelEnd = strpos($qualityPanel, '<div class="card"><form');
+}
+$qualityPanel = $qualityPanelEnd === false ? $qualityPanel : substr($qualityPanel, 0, $qualityPanelEnd);
+$check($qualityPanel !== '' && !preg_match('/(?:yield|defect|scrap|rework|disposition|coverage|rate|certif)/i', $qualityPanel), 'quality evidence panel contains no derived quality metrics or certification claims');
+$check(str_contains($style, '.pe-quality-evidence'), 'presentation uses module-owned scoped CSS');
+$check($qualityPanel !== '' && !str_contains($qualityPanel, '<form'), 'quality evidence panel adds no mutation form');
 
 $requiredKeys = [
     'production_entries.quality_evidence_title',
