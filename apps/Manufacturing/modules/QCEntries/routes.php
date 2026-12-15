@@ -59,7 +59,7 @@ $router->post('/qc-entries/add', function() {
 $router->get('/qc-entries/edit', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
-    QCEntriesController::editForm($view, (int)($_GET['id'] ?? 0));
+    QCEntriesController::editForm($view, $_GET['id'] ?? null);
     return null;
 });
 
@@ -72,7 +72,22 @@ $router->post('/qc-entries/edit', function() {
     exit;
 });
 
-$router->post('/qc-entries/approval-action', function() {
+$router->post('/apps/manufacturing/qc-entries/approval-action', function() {
+    acl_require_any([
+        'workflow.qc_entry.submit',
+        'workflow.qc_entry.approve',
+        'workflow.qc_entry.reject',
+        'workflow.qc_entry.reopen',
+        'workflow.qc_entry.finalize',
+        'workflow.qc_entry.cancel',
+    ], '/apps/manufacturing/qc-entries');
+
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    QCEntriesController::approvalAction($_POST);
+    return null;
+});
+
+$router->post('/qc-entries/approval-action', function() { // compatibility alias handler (canonical above)
     acl_require_any([
         'workflow.qc_entry.submit',
         'workflow.qc_entry.approve',

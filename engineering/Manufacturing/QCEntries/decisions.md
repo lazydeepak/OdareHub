@@ -2,6 +2,38 @@
 
 ## Decision Log
 
+### 2026-12-15 — Governed approval coherence: dual-state derivation and one transition operation (OH-MFG-QC-APPROVAL-INTEGRITY-01 completion)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Governed approvals moved `workflow_state`/`approval_status` but never the
+entity `status`, while the exact-linked projection derived
+`quality_state` solely from `status = 'Approved'` — a valid approval
+continued to read `not_final` downstream. Ordinary editing could also
+produce approval-sensitive entity states without governance effects, and
+the edit form synchronized handoff before validating the record or its
+linked admission.
+
+**Decision**
+Quality derivation now recognizes every authoritative approval signal with
+explicit precedence (governance cancelled/rejected first, then workflow
+approved, approval_status Approved, legacy status Approved) — read-side
+only; no fields are mechanically synchronized and legacy rows are
+reinterpreted nowhere. All governance transitions flow through one
+QCEntries-owned `transitionQcInspection()` seam (initialization before the
+transaction, locked QC+execution rows, locked-chain consistency, guard,
+engine transition, commit) consumed by the administrative handler; the
+engine remains sole validator/recorder of transition, audit, and governance
+events. Ordinary editing can no longer enter Submitted/Approved/Rejected/
+Cancelled (governed actions only; Draft→Open preparation editing retained,
+entity guard unchanged). Edit-form admission now precedes handoff sync, and
+record lookup requires strict identity parsing. Canonical approval-action
+POST registered alongside the preserved alias handler.
+
+**Evidence:** `probe_qc_approval_integrity.php` (**37/37**);
+IPM-040 **68/68**; architecture gates PASS.
+
 ### 2026-12-15 — Authoritative QC approval operation and bypass closures (OH-MFG-QC-APPROVAL-INTEGRITY-01)
 
 **Status:** Accepted and implemented.

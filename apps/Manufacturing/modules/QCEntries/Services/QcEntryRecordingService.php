@@ -16,6 +16,9 @@ use Plugins\Workflow\Services\WorkflowPolicy;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowTransitionEngine.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowPolicy.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowGovernance.php';
 require_once __DIR__ . '/QcTraceabilityService.php';
 require_once dirname(__DIR__) . '/QCEntryService.php';
 
@@ -155,6 +158,124 @@ final class QcEntryRecordingService
             'coverage_error' => $coverageError,
             'post_commit_error' => $postCommitError,
         ];
+    }
+
+    /**
+     * The one authoritative QC governance transition
+     * (OH-MFG-QC-APPROVAL-INTEGRITY-01), consumed by the administrative
+     * approval handler today and the confined consumer prospectively.
+     * Workflow/audit initialization precedes the transaction; the QC and
+     * (for linked records) execution rows are locked before admission,
+     * guard evaluation, and the engine transition, so authorization and
+     * mutation always act on the same persisted evidence. The engine
+     * remains the sole transition validator (per-action permission, state,
+     * reason, assignment scope) and sole recorder of transition/audit/
+     * governance events — no duplicate event is produced here.
+     *
+     * @param null|callable(array<string,mixed>,array<string,mixed>,array<string,mixed>):void $linkedGuard
+     *        Invoked with (admitted link, locked ProductionEntry, locked QC row)
+     *        for exact-linked records only; must throw to deny.
+     * @return array{ok:true,qc_entry_id:int,action:string,from_state:string,to_state:string}
+     */
+    public static function transitionQcInspection(
+        int $qcEntryId,
+        string $action,
+        string $reason,
+        string $note,
+        ?array $user,
+        ?callable $linkedGuard = null,
+        bool $unlockOverride = false
+    ): array {
+        if ($qcEntryId <= 0) {
+            throw new \RuntimeException('Invalid governance request.');
+        }
+
+        WorkflowGovernance::ensureSchema();
+        AuditLogService::ensureSchema();
+        \Plugins\Workflow\Services\WorkflowTransitionEngine::ensureSchema();
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the QC governance transaction.');
+        }
+
+        $transactionOpen = true;
+        try {
+            $row = DB::fetchOne('SELECT * FROM qc_entries WHERE id=? FOR UPDATE', [$qcEntryId]);
+            if (!is_array($row)) {
+                throw new \RuntimeException('QC entry not found.');
+            }
+            $row = WorkflowGovernance::withDefaults($row);
+
+            if ($unlockOverride) {
+                if (!\Plugins\Workflow\Services\WorkflowPolicy::canOverrideLock(\Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY, $user)
+                    || !\Plugins\Workflow\Services\WorkflowPolicy::isLocked(\Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY, $row)
+                    || trim($reason) === '') {
+                    throw new \RuntimeException('You are not allowed to override lock for this record.');
+                }
+            }
+
+            if ((int)($row['production_entry_id'] ?? 0) > 0) {
+                $link = self::resolveTraceabilityLink([
+                    'production_entry_id' => (int)$row['production_entry_id'],
+                    'organization_id' => 0,
+                    'product_id' => (int)($row['product_id'] ?? 0),
+                    'production_plan_id' => (int)($row['production_plan_id'] ?? 0),
+                ], $row, true);
+                if ($link === null) {
+                    throw new \RuntimeException('Invalid governance request.');
+                }
+                $lockedEntry = DB::fetchOne(
+                    'SELECT * FROM production_entries WHERE id=? FOR UPDATE',
+                    [$link['production_entry_id']]
+                );
+                if (!is_array($lockedEntry)
+                    || (int)($lockedEntry['id'] ?? 0) !== (int)$link['production_entry_id']
+                    || (int)($lockedEntry['organization_id'] ?? 0) !== (int)$link['organization_id']
+                    || (int)($lockedEntry['product_id'] ?? 0) !== (int)$link['product_id']
+                    || (int)($lockedEntry['production_plan_id'] ?? 0) !== (int)$link['production_plan_id']) {
+                    throw new \RuntimeException('The locked ProductionEntry does not match the admitted execution chain.');
+                }
+                if ($linkedGuard !== null) {
+                    $linkedGuard($link, $lockedEntry, $row);
+                }
+            }
+
+            if (in_array($action, ['approve', 'finalize'], true)
+                && ($validationError = \Plugins\Workflow\Services\WorkflowPolicy::validateForApproval(\Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY, $row)) !== null) {
+                throw new \RuntimeException($validationError);
+            }
+
+            $result = \Plugins\Workflow\Services\WorkflowTransitionEngine::transition(
+                \Plugins\Workflow\Services\WorkflowPolicy::MODULE_QC_ENTRY,
+                $qcEntryId,
+                $action,
+                $user,
+                $reason,
+                $note
+            );
+            if (!($result['ok'] ?? false)) {
+                throw new \RuntimeException((string)($result['message'] ?? 'Invalid governance request.'));
+            }
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the QC governance transaction.');
+            }
+            $transactionOpen = false;
+
+            return [
+                'ok' => true,
+                'qc_entry_id' => $qcEntryId,
+                'action' => $action,
+                'from_state' => (string)($result['from_state'] ?? ''),
+                'to_state' => (string)($result['to_state'] ?? ''),
+            ];
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                $db->rollback();
+            }
+
+            throw $e;
+        }
     }
 
     /**

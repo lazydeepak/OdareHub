@@ -89,18 +89,23 @@ $approvalEnd = strpos($controller, 'private static function syncLedgerForEntry',
 $approval = ($approvalStart !== false && $approvalEnd !== false && $approvalEnd > $approvalStart)
     ? substr($controller, $approvalStart, $approvalEnd - $approvalStart)
     : '';
-$check(str_contains($approval, 'WorkflowTransitionEngine::transition('),
-    'approval action delegates to the authoritative governance engine');
-$check(str_contains($approval, 'validateForApproval'),
+$recordingServiceSource = (string)file_get_contents(dirname(__DIR__) . '/Services/QcEntryRecordingService.php');
+$check(str_contains($approval, 'QcEntryRecordingService::transitionQcInspection('),
+    'approval action delegates to the shared governance operation');
+$check(str_contains($recordingServiceSource, 'WorkflowTransitionEngine::transition('),
+    'shared operation delegates to the authoritative governance engine');
+$check(str_contains($recordingServiceSource, 'validateForApproval'),
     'approve/finalize apply the established governance validation');
-$check(str_contains($approval, 'plan_organization_id') && str_contains($approval, 'ProductOrganizationScope::resolve'),
+$check(str_contains($recordingServiceSource, 'ProductOrganizationScope::resolve'),
     'exact-linked approval admits organization through the persisted chain');
-$check(str_contains($approval, 'canOverrideLock'),
+$check(str_contains($recordingServiceSource, 'canOverrideLock'),
     'unlock override keeps its existing lock-authority and reason requirements');
+$check(str_contains($recordingServiceSource, 'FOR UPDATE'),
+    'transition locks the authoritative records before mutation');
 $check(str_contains($controller, "in_array(\$data['status'], ['Draft', 'Open'], true)"),
     'creation cannot enter approval-sensitive initial states');
-$check(str_contains($controller, 'validateTransition('),
-    'ordinary update validates approval-sensitive status changes through the governance engine');
+$check(str_contains($controller, 'Approval-sensitive status changes must use the governed approval actions'),
+    'ordinary edit cannot produce approval-sensitive outcomes; governed actions own them');
 $check(str_contains($controller, 'getAllowedTransitions'),
     'edit presentation consumes the registered entity workflow directly');
 

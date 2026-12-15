@@ -1,5 +1,30 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-QC-APPROVAL-INTEGRITY-01 completion (dual-state coherence + governed transition seam)
+
+**Status: IMPLEMENTED (database-free 37/37).** Preceded by disposition
+completion `6981438` (facade QC-reference authorization; probe 41/41).
+
+- [x] Quality derivation recognizes governed approvals: workflow
+      cancelled/rejected precedence, then workflow approved, approval_status
+      Approved, legacy status Approved — read-side only, no mechanical field
+      synchronization, legacy rows untouched.
+- [x] One QCEntries-owned `transitionQcInspection()` seam (initialization
+      before transaction, locked QC + execution rows, locked-chain
+      consistency, guard, engine transition) now serves the administrative
+      approval handler; engine remains sole validator/event recorder.
+- [x] Ordinary editing can no longer enter Submitted/Approved/Rejected/
+      Cancelled (governed actions only; Draft→Open preparation retained);
+      edit-form strict identity + linked admission now precede handoff sync.
+- [ ] Confined approval consumer deliberately deferred to the focused
+      proposal in the delivery report; authenticated/database qualification
+      remains deferred.
+
+Evidence:
+`probe_qc_approval_integrity.php` (**37/37**), IPM-040 **68/68**, IPM-042
+**57/57**, disposition continuity **41/41**; architecture gates PASS. No
+Core/Auth/ACL, schema, lifecycle-definition, or permission changes.
+
 ## 2026-12-15 — OH-MFG-QC-APPROVAL-INTEGRITY-01 QC approval governance correction
 
 **Status: IMPLEMENTED (database-free 35/35).** Preceded by bounded

@@ -46,7 +46,7 @@ $assert(str_contains($service, 'pe.organization_id = ?'), 'read model scopes per
 $assert(str_contains($service, 'pp.organization_id = pe.organization_id'), 'read model preserves plan organization parity');
 $assert(str_contains($service, 'q.product_id = pe.product_id'), 'read model requires QC/Product execution parity');
 $assert(str_contains($service, 'q.production_plan_id = pe.production_plan_id'), 'read model requires QC/ProductionEntry plan parity');
-$assert(str_contains($service, "CASE WHEN q.status = \\'Approved\\'"), 'read model exposes explicit QC lifecycle state');
+$assert(str_contains($service, "q.workflow_state") && str_contains($service, "q.status = \\'Approved\\'"), 'read model exposes governed QC lifecycle state across workflow, approval and legacy status signals');
 $assert(str_contains($service, 'incomplete_snapshot_chain'), 'read model exposes incomplete historical attribution');
 $assert(str_contains($service, 'quality_state'), 'read model does not invent a quality KPI');
 $assert(!str_contains($service, 'production_date = q'), 'read model does not infer linkage by date');

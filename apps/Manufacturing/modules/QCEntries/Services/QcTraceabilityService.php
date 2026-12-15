@@ -316,12 +316,18 @@ final class QcTraceabilityService
         return DB::fetchAll(
             'SELECT q.id AS qc_entry_id, q.production_entry_id, q.production_plan_id,
                     q.product_id, q.qc_type, q.checked_qty, q.pass_qty, q.fail_qty,
-                    q.status AS qc_status, q.approval_status, q.created_at, q.updated_at,
+                    q.status AS qc_status, q.approval_status, q.workflow_state, q.created_at, q.updated_at,
                     pe.production_date, pe.status AS production_status,
                     pe.produced_qty, pe.rejected_qty, pe.good_qty,
                     pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
                     pp.ipm_contract_version,
-                    CASE WHEN q.status = \'Approved\' THEN \'approved\' ELSE \'not_final\' END AS quality_state,
+                    CASE
+                        WHEN LOWER(COALESCE(q.workflow_state, \'\')) IN (\'cancelled\', \'rejected\') THEN \'not_final\'
+                        WHEN LOWER(COALESCE(q.workflow_state, \'\')) = \'approved\' THEN \'approved\'
+                        WHEN q.approval_status = \'Approved\' THEN \'approved\'
+                        WHEN q.status = \'Approved\' THEN \'approved\'
+                        ELSE \'not_final\'
+                    END AS quality_state,
                     CASE
                         WHEN pe.ipm_mold_id IS NOT NULL
                          AND pe.ipm_mold_revision_id IS NOT NULL
