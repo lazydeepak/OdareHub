@@ -7,6 +7,11 @@ use App\Core\DB;
 use App\Core\EntityContext;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReferenceService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+
+use Plugins\Products\Services\ProductOrganizationScope;
 
 final class ProductionOperationService
 {
@@ -132,7 +137,10 @@ final class ProductionOperationService
             if (!$planFilterInvalid) {
                 $planIdSql = $productionPlanId > 0 ? ' AND pp.id = ?' : '';
                 $queueRows = DB::fetchAll(
-                    "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status,
+                    "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.organization_id, pp.product_id,
+                        pp.machine_id, pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
+                        pp.ipm_contract_version, pp.ipm_engineering_snapshot,
+                        pp.ipm_assumptions_snapshot, pp.ipm_calculation_snapshot,
                             COALESCE(pp.coverage_pct, 0) AS coverage_pct,
                             COALESCE(pp.shortage_qty, 0) AS shortage_qty,
                             COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pp.product_id)) AS part_name,
@@ -147,10 +155,35 @@ final class ProductionOperationService
                 );
             }
 
+            // Recording presentation eligibility: mutation authority +
+            // recordable pinned plan + organization membership (resolved
+            // once per distinct organization). Assignment scope already
+            // constrained the rows above; submit-time locked guard remains
+            // authoritative regardless of presentation state.
+            $membershipByOrganization = [];
             foreach ($queueRows as &$row) {
                 $status = strtolower(trim((string)($row['status'] ?? '')));
                 $row['can_start'] = $scope['can_mutate'] && $status === 'planned';
                 $row['can_complete'] = $scope['can_mutate'] && $status === 'inprogress';
+                $rowOrganizationId = (int)($row['organization_id'] ?? 0);
+                if ($rowOrganizationId > 0 && !array_key_exists($rowOrganizationId, $membershipByOrganization)) {
+                    try {
+                        $membershipScope = ProductOrganizationScope::resolve(
+                            $rowOrganizationId,
+                            static fn (): ?array => $user
+                        );
+                        $membershipContext = $membershipScope['context'] ?? null;
+                        $membershipByOrganization[$rowOrganizationId] = ($membershipScope['allowed'] ?? false) === true
+                            && $membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                            && $membershipContext->organizationId() === $rowOrganizationId;
+                    } catch (\Throwable) {
+                        $membershipByOrganization[$rowOrganizationId] = false;
+                    }
+                }
+                $row['can_record'] = $scope['can_mutate']
+                    && $status === 'inprogress'
+                    && ($membershipByOrganization[$rowOrganizationId] ?? false)
+                    && \Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService::isRecordablePlan($row);
             }
             unset($row);
 
@@ -184,6 +217,125 @@ final class ProductionOperationService
         } catch (\Throwable) {
             return $empty;
         }
+    }
+
+    /**
+     * Pure assignment guard for confined linked recording, evaluated against
+     * the locked plan row plus an already-resolved operator scope. Empty
+     * scope id lists retain the existing unrestricted meaning; denied,
+     * missing, or read-only scopes fail closed.
+     *
+     * @param array<string,mixed> $plan
+     * @param array<string,mixed>|null $scope
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function recordingGuardDecision(array $plan, ?array $scope): array
+    {
+        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])) {
+            return ['allowed' => false, 'reason' => 'operator_recording_unauthorized'];
+        }
+        $machineId = (int)($plan['machine_id'] ?? 0);
+        $machineIds = array_map('intval', (array)($scope['machine_ids'] ?? []));
+        if ($machineIds !== [] && !in_array($machineId, $machineIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_recording_machine_not_assigned'];
+        }
+        $productId = (int)($plan['product_id'] ?? 0);
+        $partIds = array_map('intval', (array)($scope['part_ids'] ?? []));
+        if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+            return ['allowed' => false, 'reason' => 'operator_recording_product_not_assigned'];
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Confined operator linked-recording facade
+     * (OH-MFG-OPERATOR-RECORDING-01). Establishes assignment authority and
+     * organization membership before delegating to the one authoritative
+     * linked-recording operation, which revalidates both against the locked
+     * plan row inside its transaction (the in-transaction guard below).
+     * Product/organization/machine identities are never trusted from input:
+     * organization is derived from the persisted plan for membership
+     * targeting, Product and the fixed actual machine derive from the
+     * locked plan inside the recording service. Entry status is fixed to
+     * the existing Draft semantics; no new posting authority is granted.
+     *
+     * @param array<string,mixed> $input
+     * @return array{state:string,entry_id:int,good_qty:string,ledger_posted:bool,coverage_error:?string,post_commit_error:?string}
+     */
+    public static function recordOperatorProductionEntry(array $input, ?array $user): array
+    {
+        $planId = self::normalizeOperatorId($input['production_plan_id'] ?? null);
+        if ($planId === null) {
+            throw new \RuntimeException('operator_recording_invalid_plan');
+        }
+
+        $scope = self::operatorScope($user);
+        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])) {
+            throw new \RuntimeException('operator_recording_unauthorized');
+        }
+
+        $planOrganizationRow = DB::fetchOne(
+            'SELECT organization_id FROM production_plans WHERE id=? LIMIT 1',
+            [$planId]
+        );
+        $organizationId = self::normalizeOperatorId($planOrganizationRow['organization_id'] ?? null);
+        if ($organizationId === null) {
+            throw new \RuntimeException('operator_recording_invalid_plan');
+        }
+
+        $membership = ProductOrganizationScope::resolve(
+            $organizationId,
+            static fn (): ?array => $user
+        );
+        $membershipContext = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true
+            || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $membershipContext->organizationId() !== $organizationId) {
+            throw new \RuntimeException('operator_recording_not_member');
+        }
+
+        $productionDate = trim((string)($input['production_date'] ?? ''));
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $productionDate) !== 1) {
+            throw new \RuntimeException('operator_recording_invalid_date');
+        }
+
+        $data = [
+            'production_date' => $productionDate,
+            'shift' => trim((string)($input['shift'] ?? '')) !== '' ? trim((string)$input['shift']) : 'Day',
+            'machine_id' => 0,
+            'product_id' => 0,
+            'produced_qty' => $input['produced_qty'] ?? null,
+            'rejected_qty' => $input['rejected_qty'] ?? '0',
+            'good_qty' => '0',
+            'status' => 'Draft',
+            'notes' => trim((string)($input['notes'] ?? '')),
+            'start_at' => null,
+            'finish_at' => null,
+            'duration_minutes' => null,
+            'setup_minutes' => null,
+            'changeover_minutes' => null,
+            'downtime_minutes' => null,
+            'recorded_cycles' => null,
+            'rejection_reason' => null,
+            'exception_notes' => null,
+            'production_plan_id' => $planId,
+            'organization_id' => $organizationId,
+        ];
+
+        $guard = static function (array $plan) use ($scope): void {
+            $decision = self::recordingGuardDecision($plan, $scope);
+            if (!$decision['allowed']) {
+                throw new \RuntimeException($decision['reason']);
+            }
+        };
+
+        return \Plugins\ProductionEntries\Services\ProductionEntryRecordingService::recordLinkedEntry(
+            $input,
+            $data,
+            $guard,
+            true
+        );
     }
 
     /** @return array{allowed:bool,reason:string} */

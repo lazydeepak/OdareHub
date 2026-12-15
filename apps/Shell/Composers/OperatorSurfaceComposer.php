@@ -1553,6 +1553,8 @@ final class OperatorSurfaceComposer
         $productionFlash = (string)($_SESSION['operator_production_flash_ok'] ?? '');
         $productionError = (string)($_SESSION['operator_production_flash_err'] ?? '');
         unset($_SESSION['operator_production_flash_ok'], $_SESSION['operator_production_flash_err']);
+        $recordOld = $_SESSION['operator_production_old'] ?? [];
+        unset($_SESSION['operator_production_old']);
 
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
@@ -1564,6 +1566,7 @@ final class OperatorSurfaceComposer
             'queue_rows' => (array)($projection['queue_rows'] ?? []),
             'production_plan_id' => (int)($projection['production_plan_id'] ?? 0),
             'plan_filter_invalid' => !empty($projection['plan_filter_invalid']),
+            'record_old' => is_array($recordOld) ? $recordOld : [],
             'products' => (array)($projection['products'] ?? []),
             'machines' => (array)($projection['machines'] ?? []),
             'today' => $today,

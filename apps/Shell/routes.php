@@ -951,6 +951,48 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
     exit;
 });
 
+$router->post('/u/production/plan/record', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $redirectTo = $normalizeOperatorRedirect($normalized, 'production', (string)($_POST['redirect_to'] ?? ''));
+
+    $recordOld = [
+        'production_plan_id' => is_scalar($_POST['production_plan_id'] ?? null) ? (string)$_POST['production_plan_id'] : '',
+        'submission_identity' => is_scalar($_POST['submission_identity'] ?? null) ? trim((string)$_POST['submission_identity']) : '',
+        'production_date' => is_scalar($_POST['production_date'] ?? null) ? (string)$_POST['production_date'] : '',
+        'shift' => is_scalar($_POST['shift'] ?? null) ? (string)$_POST['shift'] : '',
+        'produced_qty' => is_scalar($_POST['produced_qty'] ?? null) ? (string)$_POST['produced_qty'] : '',
+        'rejected_qty' => is_scalar($_POST['rejected_qty'] ?? null) ? (string)$_POST['rejected_qty'] : '',
+        'notes' => is_scalar($_POST['notes'] ?? null) ? (string)$_POST['notes'] : '',
+    ];
+
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
+
+        $outcome = ProductionOperationService::recordOperatorProductionEntry($_POST, $operatorRoute['user']);
+
+        if (($outcome['post_commit_error'] ?? null) !== null) {
+            $_SESSION['operator_production_old'] = $recordOld;
+            $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.recording_partial', 'Production was recorded, but a follow-up step failed. Please review before recording again.');
+        } elseif ($outcome['state'] === 'replayed') {
+            unset($_SESSION['operator_production_old']);
+            $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.record_replayed', 'This submission was already recorded.');
+        } else {
+            unset($_SESSION['operator_production_old']);
+            $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.recorded', 'Production recorded.');
+            if (($outcome['coverage_error'] ?? null) !== null) {
+                $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.recording_partial', 'Production was recorded, but a follow-up step failed. Please review before recording again.');
+            }
+        }
+    } catch (\Throwable) {
+        $_SESSION['operator_production_old'] = $recordOld;
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.recording', 'Unable to record production output.');
+    }
+
+    header('Location: ' . $redirectTo, true, 302);
+    exit;
+});
+
 $router->get('/u/processing', function () use ($resolveOperatorGetRoute) {
     $operatorRoute = $resolveOperatorGetRoute('processing', 'manufacturing');
 

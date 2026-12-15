@@ -130,7 +130,7 @@
                                     <?php else: ?>
                                         <?php foreach ($productionQueueRows as $planRow): ?>
                                             <tr>
-                                                <td><?php echo htmlspecialchars(trim((string)($planRow['part_name'] ?? '-')) . ' (' . trim((string)($planRow['part_number'] ?? '-')) . ')'); ?></td>
+                                                <td><?php echo htmlspecialchars(trim((string)($planRow['part_name'] ?? '-')) . ' (' . trim((string)($planRow['part_number'] ?? '-')) . ')'); ?><div class="u-muted-compact">#<?php echo (int)($planRow['id'] ?? 0); ?></div></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['plan_date'] ?? '')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['machine_label'] ?? '-')); ?></td>
@@ -160,6 +160,28 @@
                                                         </form>
                                                     <?php else: ?>
                                                         <span class="u-muted-compact"><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></span>
+                                                    <?php endif; ?>
+                                                    <?php if (!empty($planRow['can_record'])): ?>
+                                                        <?php
+                                                            $recordOld = is_array($production['record_old'] ?? null) ? $production['record_old'] : [];
+                                                            $recordMatchesPlan = $planId > 0 && (int)($recordOld['production_plan_id'] ?? 0) === $planId;
+                                                            $recordIdentity = $recordMatchesPlan && is_string($recordOld['submission_identity'] ?? null) && trim($recordOld['submission_identity']) !== ''
+                                                                ? $recordOld['submission_identity']
+                                                                : 'ipm-' . bin2hex(random_bytes(16));
+                                                            $recordReturnUrl = $productionReturnUrl . ((int)($production['production_plan_id'] ?? 0) > 0 ? '?production_plan_id=' . (int)$production['production_plan_id'] : '');
+                                                        ?>
+                                                        <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/record" class="u-inline-form">
+                                                            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                            <input type="hidden" name="production_plan_id" value="<?php echo $planId; ?>">
+                                                            <input type="hidden" name="submission_identity" value="<?php echo htmlspecialchars($recordIdentity); ?>">
+                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($recordReturnUrl); ?>">
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.date', 'Date')); ?><input type="date" name="production_date" required value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['production_date'] ?? date('Y-m-d')) : date('Y-m-d')); ?>"></label>
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.shift', 'Shift')); ?><input type="text" name="shift" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['shift'] ?? 'Day') : 'Day'); ?>"></label>
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.produced', 'Produced qty')); ?><input type="number" step="0.01" min="0" name="produced_qty" required value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['produced_qty'] ?? '') : ''); ?>"></label>
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.rejected', 'Rejected qty')); ?><input type="number" step="0.01" min="0" name="rejected_qty" required value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['rejected_qty'] ?? '0') : '0'); ?>"></label>
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.notes', 'Notes')); ?><input type="text" name="notes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['notes'] ?? '') : ''); ?>"></label>
+                                                            <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.record.submit', 'Record output')); ?></button>
+                                                        </form>
                                                     <?php endif; ?>
                                                 </td>
                                             </tr>

@@ -1,5 +1,34 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-OPERATOR-RECORDING-01 Confined production output recording
+
+**Status: IMPLEMENTED (database-free 37/37).** Two commits: behavior-preserving
+extraction `7805ebf`, confined integration below.
+
+- [x] One authoritative linked-recording operation
+      (`ProductionEntryRecordingService`) now serves both the administrative
+      handler (thin delegation, generic path untouched) and the confined
+      operator route; identical transaction/replay/fingerprint/ledger
+      contracts, structured created/replayed outcomes with actual
+      ledger-posted and post-commit error separation.
+- [x] Intersection admission: assignment scope + `can_mutate` (locked-plan
+      guard inside the transaction) **and** persisted-organization
+      membership; Product/machine derived from the locked plan (actual
+      machine fixed to planned for this increment); status fixed to existing
+      `Draft` semantics with ledger effects preserved verbatim.
+- [x] Confined form on the operator production surface (recordable +
+      member + mutable rows only), same-plan rejected-input restoration with
+      submission identity, confined success/replay/failure feedback.
+- [ ] Authenticated browser recording and database-backed transaction
+      qualification remain deferred.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_operator_recording.php` (**37/37**);
+IPM-037 **53/53**, IPM-038 **38/38**, execution navigation **46/46**, operator
+authorization **39/39**, plan filter **39/39**, record admission **81/81**;
+architecture gates PASS. No Core/Auth/ACL, schema, assignment-model,
+ledger/posting-policy, or workflow changes.
+
 ## 2026-12-15 — OH-MFG-OPERATOR-EXECUTION-01 Confined operator exact-plan continuity
 
 **Status: IMPLEMENTED (database-free 39/39).**

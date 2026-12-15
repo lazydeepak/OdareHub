@@ -2,6 +2,38 @@
 
 ## Decision Log
 
+### 2026-12-15 — Confined operator linked recording through the shared operation (OH-MFG-OPERATOR-RECORDING-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+Operators could start/complete assigned plans inside `/u/*` but had no
+confined way to record production output; the only recording path was the
+administrative form (outside the operator wrapper).
+
+**Decision**
+The confined handler (`POST /u/{username}/production/plan/record`) invokes
+the same `ProductionEntryRecordingService::recordLinkedEntry()` through
+`ProductionOperationService::recordOperatorProductionEntry()`. Admission is
+the intersection of both authority systems: assignment scope +
+`can_mutate` (existing operator contract, re-evaluated by the locked-plan
+guard inside the transaction) **and** persisted-organization membership
+(existing resolver). Product derives from the locked plan, actual machine
+is fixed to the planned machine for this increment, entry status is the
+existing server-controlled `Draft` (no new posting authority; existing
+ledger effects preserved verbatim), and submission identity/fingerprint/
+replay semantics are shared with the administrative path. Rejected input
+restores through the existing per-actor session lifecycle keyed to the same
+plan; destinations never escape the operator wrapper. No operator
+organization bypass was introduced, and presentation eligibility
+(`can_record`) additionally requires membership + recordable-pin
+completeness, with POST revalidation authoritative.
+
+**Evidence**
+`ProductionOperationService::{recordOperatorProductionEntry,recordingGuardDecision}`,
+Shell `routes.php` record handler, operator production view,
+`apps/Manufacturing/Tests/probe_operator_recording.php` (**37/37**).
+
 ### 2026-12-15 — One authoritative linked-recording operation (OH-MFG-OPERATOR-RECORDING-01, extraction)
 
 **Status:** Accepted and implemented (behavior-preserving extraction).
