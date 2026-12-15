@@ -122,6 +122,9 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
     <p class="muted"><?= e(t('mfg.demand.procurement_unavailable')) ?></p>
   <?php elseif (($procurement_demands ?? []) === []): ?>
     <p class="muted"><?= e(t('mfg.demand.procurement_empty')) ?></p>
+    <?php if (!empty($procurement_demands_truncated)): ?>
+    <p class="muted"><?= e(t('mfg.demand.procurement_truncated')) ?></p>
+    <?php endif; ?>
   <?php else: ?>
   <div class="table-wrap">
     <table>

@@ -76,7 +76,7 @@ $check($result['state'] === 'no_admitted_match',
 // --- Ownership and admission contracts (source) ---
 $service = (string)file_get_contents($root . '/apps/Procurement/Services/ProcurementOverviewService.php');
 $linksStart = strpos($service, 'function purchasingLinksForManufacturingDemands');
-$linksSegment = $linksStart === false ? '' : substr($service, $linksStart, 5200);
+$linksSegment = $linksStart === false ? '' : substr($service, $linksStart, 12000);
 $check(str_contains($linksSegment, "AclPolicy::can('procurement.view'") && str_contains($linksSegment, "moduleAccessible(\$user, 'requests')"),
     'purchasing disclosure requires procurement.view and Requests module access');
 $viewCheckPos = strpos($linksSegment, "moduleAccessible(\$user, 'requests')");

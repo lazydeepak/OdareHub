@@ -186,20 +186,26 @@ final class DemandDashboardController
                 ) ?: [];
                 $organizationCache = [];
                 $admittedRows = [];
+                $membershipResolutionFailed = false;
                 foreach ($candidateRows as $candidateRow) {
                     $productOrganizationId = (int)($candidateRow['product_organization_id'] ?? 0);
                     if ($productOrganizationId <= 0) {
                         continue;
                     }
                     if (!array_key_exists($productOrganizationId, $organizationCache)) {
-                        $scope = ProductOrganizationScope::resolve(
-                            $productOrganizationId,
-                            static fn(): ?array => is_array($currentUser) ? $currentUser : null
-                        );
-                        $scopeContext = $scope['context'] ?? null;
-                        $organizationCache[$productOrganizationId] = ($scope['allowed'] ?? false) === true
-                            && $scopeContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
-                            && $scopeContext->organizationId() === $productOrganizationId;
+                        try {
+                            $scope = ProductOrganizationScope::resolve(
+                                $productOrganizationId,
+                                static fn(): ?array => is_array($currentUser) ? $currentUser : null
+                            );
+                            $scopeContext = $scope['context'] ?? null;
+                            $organizationCache[$productOrganizationId] = ($scope['allowed'] ?? false) === true
+                                && $scopeContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                                && $scopeContext->organizationId() === $productOrganizationId;
+                        } catch (\Throwable) {
+                            $membershipResolutionFailed = true;
+                            $organizationCache[$productOrganizationId] = false;
+                        }
                     }
                     if (!$organizationCache[$productOrganizationId]) {
                         continue;
@@ -207,19 +213,29 @@ final class DemandDashboardController
                     $candidateRow['product_organization_state'] = 'admitted';
                     $admittedRows[] = $candidateRow;
                 }
-                $procurementDemandsAvailable = true;
-                // Truncation is proven only within the admitted scan;
-                // hitting the candidate bound is disclosed conservatively.
-                $procurementDemandsTruncated = count($admittedRows) > 25 || count($candidateRows) >= 200;
-                $previewRows = array_slice($admittedRows, 0, 25);
-                $links = ProcurementOverviewService::purchasingLinksForManufacturingDemands(
-                    array_map(static fn(array $row): array => [
-                        'id' => (int)($row['id'] ?? 0),
-                        'product_id' => (int)($row['product_id'] ?? 0),
-                        'organization_id' => isset($row['product_organization_id']) ? (int)$row['product_organization_id'] : null,
-                    ], $previewRows),
-                    is_array($currentUser) ? $currentUser : null
-                );
+                if ($membershipResolutionFailed) {
+                    $procurementDemandsAvailable = false;
+                    $procurementDemands = [];
+                    $previewRows = [];
+                    $links = ['disclosure_authorized' => false, 'available' => false, 'by_demand' => []];
+                }
+                $procurementDemandsAvailable = !$membershipResolutionFailed;
+                if (!$membershipResolutionFailed) {
+                    // Truncation is proven only within the admitted scan;
+                    // hitting the candidate bound is disclosed conservatively.
+                    $procurementDemandsTruncated = count($admittedRows) > 25 || count($candidateRows) >= 200;
+                }
+                $previewRows = $membershipResolutionFailed ? [] : array_slice($admittedRows, 0, 25);
+                $links = $membershipResolutionFailed
+                    ? ['disclosure_authorized' => false, 'available' => false, 'by_demand' => []]
+                    : ProcurementOverviewService::purchasingLinksForManufacturingDemands(
+                        array_map(static fn(array $row): array => [
+                            'id' => (int)($row['id'] ?? 0),
+                            'product_id' => (int)($row['product_id'] ?? 0),
+                            'organization_id' => isset($row['product_organization_id']) ? (int)$row['product_organization_id'] : null,
+                        ], $previewRows),
+                        is_array($currentUser) ? $currentUser : null
+                    );
                 $purchasingDisclosureAuthorized = ($links['disclosure_authorized'] ?? false) === true;
                 // Purchasing availability is reported per-row below and
                 // never suppresses otherwise valid Manufacturing

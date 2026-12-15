@@ -375,13 +375,24 @@ final class ProcurementOverviewService
             if (!is_array($candidate)) {
                 continue;
             }
-            $candidateOrgId = (int)($candidate['organization_id'] ?? 0);
-            if ($candidateOrgId <= 0 || !isset($authorizedOrgSet[$candidateOrgId])) {
+            // Canonical identity evidence only: malformed or coerced
+            // identifiers never become authorized relationship rows.
+            $candidateId = self::canonicalPositiveId($candidate['id'] ?? null);
+            $candidateOrgId = self::canonicalPositiveId($candidate['organization_id'] ?? null);
+            $candidateProductId = self::canonicalPositiveId($candidate['product_id'] ?? null);
+            if ($candidateId === null || $candidateOrgId === null || $candidateProductId === null
+                || !isset($authorizedOrgSet[$candidateOrgId])) {
+                continue;
+            }
+            if (array_key_exists('source_app', $candidate) && $candidate['source_app'] !== 'manufacturing') {
+                continue;
+            }
+            if (array_key_exists('source_ref_type', $candidate) && $candidate['source_ref_type'] !== 'mfg_procurement_demands') {
                 continue;
             }
             $isExact = $demandProductOrganizationId !== null
                 && $candidateOrgId === $demandProductOrganizationId
-                && (int)($candidate['product_id'] ?? 0) === $demandProductId
+                && $candidateProductId === $demandProductId
                 && trim((string)($candidate['request_ref'] ?? '')) !== '';
             if ($isExact) {
                 $exactCount++;
@@ -404,6 +415,39 @@ final class ProcurementOverviewService
             'authorized_count' => count($authorized),
             'requests_truncated' => count($authorized) > 5,
         ];
+    }
+
+    /**
+     * Pure state derivation from complete authorized-population counts
+     * (aggregate query), so classification never depends on how many
+     * detail rows the bounded preview happened to fetch.
+     */
+    public static function classifyDemandLinkFromCounts(int $authorizedCount, int $exactCount): string
+    {
+        if ($authorizedCount <= 0) {
+            return 'no_admitted_match';
+        }
+        if ($exactCount <= 0) {
+            return 'incomplete';
+        }
+        if ($exactCount < $authorizedCount) {
+            return 'mixed';
+        }
+
+        return $authorizedCount > 1 ? 'multiple' : 'exact';
+    }
+
+    private static function canonicalPositiveId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
+            return null;
+        }
+        $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $parsed === false ? null : (int)$parsed;
     }
 
     /**
@@ -482,18 +526,71 @@ final class ProcurementOverviewService
             $organizationPlaceholders = implode(',', array_fill(0, count($authorizedOrgIds), '?'));
             $sourcePlaceholders = implode(',', array_fill(0, count($demandIds), '?'));
             $sourceRefs = array_map(static fn(int $id): string => (string)$id, $demandIds);
+            $queryParams = array_merge($authorizedOrgIds, $sourceRefs);
+
+            // Complete classification counts over the admitted
+            // population (canonical source references only), computed
+            // at aggregate grain before any bounded detail preview.
+            $aggregateRows = DB::fetchAll(
+                "SELECT r.source_ref_id,
+                        COUNT(*) AS authorized_count,
+                        SUM(CASE
+                            WHEN r.product_id = d.product_id
+                             AND r.organization_id = p.organization_id
+                             AND TRIM(r.request_ref) <> ''
+                             AND r.source_ref_id REGEXP '^[1-9][0-9]*$'
+                            THEN 1 ELSE 0 END) AS exact_count
+                 FROM procurement_requests r
+                 INNER JOIN mfg_procurement_demands d ON CAST(d.id AS CHAR) = r.source_ref_id
+                 INNER JOIN products p ON p.id = d.product_id
+                 WHERE r.source_app = 'manufacturing'
+                   AND r.source_ref_type = 'mfg_procurement_demands'
+                   AND r.organization_id IN ({$organizationPlaceholders})
+                   AND r.source_ref_id IN ({$sourcePlaceholders})
+                   AND r.source_ref_id REGEXP '^[1-9][0-9]*$'
+                 GROUP BY r.source_ref_id",
+                $queryParams
+            );
+            if (!is_array($aggregateRows)) {
+                return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+            }
+
+            // Bounded deterministic detail preview (5 per demand plus
+            // detection slack); classification above already accounts
+            // for the complete admitted population.
             $candidates = DB::fetchAll(
                 "SELECT id, request_ref, organization_id, product_id, requested_qty,
-                        needed_date, request_status, source_ref_id
+                        needed_date, request_status, source_app, source_ref_type, source_ref_id
                  FROM procurement_requests
                  WHERE source_app = 'manufacturing'
                    AND source_ref_type = 'mfg_procurement_demands'
                    AND organization_id IN ({$organizationPlaceholders})
-                   AND source_ref_id IN ({$sourcePlaceholders})",
-                array_merge($authorizedOrgIds, $sourceRefs)
-            ) ?: [];
+                   AND source_ref_id IN ({$sourcePlaceholders})
+                 ORDER BY source_ref_id ASC, id ASC
+                 LIMIT 251",
+                $queryParams
+            );
+            if (!is_array($candidates)) {
+                return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+            }
         } catch (\Throwable) {
             return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+        }
+
+        $countsByDemand = [];
+        foreach ($aggregateRows as $aggregateRow) {
+            $sourceRefId = $aggregateRow['source_ref_id'] ?? null;
+            if (!is_string($sourceRefId) || preg_match('/^[1-9][0-9]*$/D', $sourceRefId) !== 1) {
+                continue;
+            }
+            $sourceDemandId = (int)$sourceRefId;
+            if ((string)$sourceDemandId !== $sourceRefId || !isset($demandById[$sourceDemandId])) {
+                continue;
+            }
+            $countsByDemand[$sourceDemandId] = [
+                'authorized_count' => max(0, (int)($aggregateRow['authorized_count'] ?? 0)),
+                'exact_count' => max(0, (int)($aggregateRow['exact_count'] ?? 0)),
+            ];
         }
 
         $candidatesByDemand = [];
@@ -518,12 +615,20 @@ final class ProcurementOverviewService
             $productOrganizationId = isset($demand['organization_id']) && $demand['organization_id'] !== null
                 ? (int)$demand['organization_id']
                 : null;
-            $byDemand[$demandId] = self::classifyDemandLink(
+            $demandProductId = (int)($demand['product_id'] ?? 0);
+            $counts = $countsByDemand[$demandId] ?? ['authorized_count' => 0, 'exact_count' => 0];
+            $classified = self::classifyDemandLink(
                 $candidatesByDemand[$demandId] ?? [],
-                (int)($demand['product_id'] ?? 0),
+                $demandProductId,
                 $productOrganizationId,
                 $authorizedOrgIds
             );
+            $byDemand[$demandId] = [
+                'state' => self::classifyDemandLinkFromCounts($counts['authorized_count'], $counts['exact_count']),
+                'requests' => $classified['requests'],
+                'authorized_count' => $counts['authorized_count'],
+                'requests_truncated' => $counts['authorized_count'] > count($classified['requests']),
+            ];
         }
 
         return ['disclosure_authorized' => true, 'available' => true, 'by_demand' => $byDemand];
