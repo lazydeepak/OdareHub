@@ -1,5 +1,26 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Demand preview coverage and membership-failure honesty (OH-OPS-BUSINESS-CONTINUITY-01 final closeout)
+
+**Status:** Accepted and implemented.
+
+The preview establishes demand-module admission before querying and
+requires existing Product records with positive persisted
+organization at the SQL boundary; membership resolution outcomes are
+classified through `ProductOrganizationScope::membershipFailureKind()`
+so non-throwing malformed/unavailable resolver results fail the
+preview closed as unavailable evidence instead of silently shrinking
+it to an empty population. Truncation is disclosed consistently,
+including on empty previews after a bounded scan, and purchasing
+availability remains independent of Manufacturing evidence
+availability. The administrative Product contract for this surface is
+documented in the controller: application access + demand-module
+access + per-Product organization membership (operator assignment
+scopes are confined-surface contracts and are not imported here).
+
+**Evidence:** `probe_demand_procurement_continuity.php` (**41/41**);
+architecture gates PASS.
+
 ### 2026-12-15 — Demand preview admission integrity (OH-OPS-BUSINESS-CONTINUITY-01 closeout)
 
 **Status:** Accepted and implemented.

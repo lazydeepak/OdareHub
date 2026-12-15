@@ -46,6 +46,47 @@ final class ProductOrganizationScope
         }
     }
 
+    /**
+     * Classify a resolve() outcome without throwing:
+     * - 'resolved': allowed with an identity-matching context.
+     * - 'unavailable': malformed/contradictory evidence or unavailable
+     *   membership/authentication infrastructure (fail closed).
+     * - 'not_member': evidence resolved cleanly but does not admit
+     *   this organization.
+     *
+     * @param array<string,mixed> $scope Result of resolve().
+     */
+    public static function membershipFailureKind(array $scope): string
+    {
+        if (($scope['allowed'] ?? false) === true && ($scope['context'] ?? null) !== null) {
+            return 'resolved';
+        }
+        $reason = strtolower(trim((string)($scope['reason_code'] ?? '')));
+        $status = strtolower(trim((string)($scope['status'] ?? '')));
+        $unavailableReasons = [
+            'malformed_evidence',
+            'organization_evidence_malformed',
+            'organization_evidence_contradictory',
+            'invalid_identity',
+            'duplicate_active_membership',
+            'invalid_authenticated_identity',
+            'authentication_unavailable',
+            'unauthenticated',
+            'membership_evidence_unavailable',
+            'organization_context_unavailable',
+            'context_integrity_failure',
+        ];
+        if (in_array($reason, $unavailableReasons, true)
+            || in_array($status, ['malformed_evidence', 'ambiguous_membership', 'authentication_unavailable', 'membership_evidence_unavailable', 'context_integrity_failure'], true)
+            || str_contains($reason, 'unavailable')
+            || str_contains($reason, 'malformed')
+            || str_contains($reason, 'contradictory')) {
+            return 'unavailable';
+        }
+
+        return 'not_member';
+    }
+
     private static function positiveId(mixed $value): ?int
     {
         if (is_int($value)) {

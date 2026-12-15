@@ -174,9 +174,6 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
                     <?php if (empty($linkedRequest['exact'])): ?><span class="muted">(<?= e(t('mfg.demand.procurement_state_incomplete')) ?>)</span><?php endif; ?>
                   </div>
                 <?php endforeach; ?>
-                <?php if (!empty($purchasing['requests_truncated'])): ?>
-                  <span class="muted"><?= e(t('mfg.demand.procurement_truncated')) ?></span>
-                <?php endif; ?>
               <?php elseif (($purchasing['state'] ?? '') === 'incomplete'): ?>
                 <?php foreach ((array)($purchasing['requests'] ?? []) as $linkedRequest): ?>
                   <div>
@@ -187,12 +184,13 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
                 <span class="muted"><?= e(t('mfg.demand.procurement_state_incomplete')) ?></span>
               <?php elseif (($purchasing['state'] ?? '') === 'no_admitted_match'): ?>
                 <span class="muted"><?= e(t('mfg.demand.procurement_state_no_admitted_match')) ?></span>
-              <?php elseif (($purchasing['state'] ?? '') === 'not_intaken'): ?>
-                <span class="muted"><?= e(t('mfg.demand.procurement_state_not_intaken')) ?></span>
               <?php elseif (($purchasing['state'] ?? '') === 'not_authorized'): ?>
                 <span class="muted"><?= e(t('mfg.demand.procurement_state_not_authorized')) ?></span>
               <?php else: ?>
                 <span class="muted"><?= e(t('mfg.demand.procurement_unavailable')) ?></span>
+              <?php endif; ?>
+              <?php if (!empty($purchasing['requests_truncated'])): ?>
+                <span class="muted"><?= e(t('mfg.demand.procurement_truncated')) ?></span>
               <?php endif; ?>
             </td>
           </tr>

@@ -157,6 +157,13 @@ final class DemandDashboardController
         // (or legacy unlinked-Product state, labeled as such); the
         // purchasing relationship itself is prepared and disclosed
         // exclusively by Procurement's seam.
+        //
+        // Administrative Product read contract for this surface: the
+        // route's Manufacturing application access plus demand-module
+        // access plus per-Product organization membership — the same
+        // contract as existing administrative product reads. Operator
+        // assignment scopes are confined-surface contracts and are not
+        // imported into this administrative dashboard.
         $procurementDemands = [];
         $procurementDemandsAvailable = false;
         $procurementDemandsTruncated = false;
@@ -199,9 +206,17 @@ final class DemandDashboardController
                                 static fn(): ?array => is_array($currentUser) ? $currentUser : null
                             );
                             $scopeContext = $scope['context'] ?? null;
-                            $organizationCache[$productOrganizationId] = ($scope['allowed'] ?? false) === true
+                            $resolved = ($scope['allowed'] ?? false) === true
                                 && $scopeContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
                                 && $scopeContext->organizationId() === $productOrganizationId;
+                            $kind = ProductOrganizationScope::membershipFailureKind($scope);
+                            if (!$resolved && $kind === 'unavailable') {
+                                // Non-throwing resolver failures are
+                                // unavailable evidence, never ordinary
+                                // non-membership or an empty population.
+                                $membershipResolutionFailed = true;
+                            }
+                            $organizationCache[$productOrganizationId] = $resolved;
                         } catch (\Throwable) {
                             $membershipResolutionFailed = true;
                             $organizationCache[$productOrganizationId] = false;

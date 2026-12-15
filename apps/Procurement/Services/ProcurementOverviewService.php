@@ -555,19 +555,26 @@ final class ProcurementOverviewService
                 return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
             }
 
-            // Bounded deterministic detail preview (5 per demand plus
-            // detection slack); classification above already accounts
-            // for the complete admitted population.
+            // Bounded deterministic detail preview: at most five rows
+            // per demand enforced at the query boundary (window
+            // partition), so one duplicated demand cannot starve the
+            // preview of later demands. Classification above already
+            // accounts for the complete admitted population.
             $candidates = DB::fetchAll(
                 "SELECT id, request_ref, organization_id, product_id, requested_qty,
                         needed_date, request_status, source_app, source_ref_type, source_ref_id
-                 FROM procurement_requests
-                 WHERE source_app = 'manufacturing'
-                   AND source_ref_type = 'mfg_procurement_demands'
-                   AND organization_id IN ({$organizationPlaceholders})
-                   AND source_ref_id IN ({$sourcePlaceholders})
-                 ORDER BY source_ref_id ASC, id ASC
-                 LIMIT 251",
+                 FROM (
+                     SELECT r.id, r.request_ref, r.organization_id, r.product_id, r.requested_qty,
+                            r.needed_date, r.request_status, r.source_app, r.source_ref_type, r.source_ref_id,
+                            ROW_NUMBER() OVER (PARTITION BY r.source_ref_id ORDER BY r.id ASC) AS demand_rn
+                     FROM procurement_requests r
+                     WHERE r.source_app = 'manufacturing'
+                       AND r.source_ref_type = 'mfg_procurement_demands'
+                       AND r.organization_id IN ({$organizationPlaceholders})
+                       AND r.source_ref_id IN ({$sourcePlaceholders})
+                 ) ranked_requests
+                 WHERE demand_rn <= 5
+                 ORDER BY source_ref_id ASC, id ASC",
                 $queryParams
             );
             if (!is_array($candidates)) {

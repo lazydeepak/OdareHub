@@ -138,5 +138,28 @@ $check(str_contains($controller, 'demandModuleAuthorized') && str_contains($cont
     'demand preview requires established demand-module admission');
 $check(str_contains($controller, 'INNER JOIN products') && str_contains($controller, 'p.organization_id IS NOT NULL'),
     'preview query requires existing Product records with persisted organization');
+// --- Membership failure kinds + final closeout contracts ---
+require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+use Plugins\Products\Services\ProductOrganizationScope;
+
+$check(ProductOrganizationScope::membershipFailureKind(['allowed' => true, 'context' => new stdClass()]) === 'resolved',
+    'resolved membership outcome is distinguished');
+$check(ProductOrganizationScope::membershipFailureKind(['allowed' => false, 'reason_code' => 'organization_not_member', 'status' => 'organization_not_member']) === 'not_member',
+    'ordinary non-membership is distinguished from evidence failure');
+foreach (['malformed_evidence', 'organization_evidence_malformed', 'organization_evidence_contradictory', 'organization_context_unavailable', 'membership_evidence_unavailable', 'duplicate_active_membership'] as $failureReason) {
+    $check(ProductOrganizationScope::membershipFailureKind(['allowed' => false, 'reason_code' => $failureReason, 'status' => $failureReason]) === 'unavailable',
+        'non-throwing resolver failure ' . $failureReason . ' is unavailable evidence');
+}
+$check(str_contains($linksSegment, 'ROW_NUMBER() OVER (PARTITION BY r.source_ref_id'),
+    'detail preview is bounded per demand at the query boundary');
+$check(str_contains($controller, 'demandModuleAuthorized') && str_contains($controller, "canAccessModule(\$user, 'demands')"),
+    'preview establishes demand-module admission before querying');
+$check(str_contains($controller, 'membershipFailureKind'),
+    'preview distinguishes unavailable membership evidence from non-membership');
+$check(!str_contains($view, 'not_intaken'),
+    'obsolete not-intaken presentation branch is removed');
+$check(substr_count($view, 'requests_truncated') >= 1,
+    'relationship truncation is disclosed consistently');
+
 echo sprintf("Demand procurement continuity: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

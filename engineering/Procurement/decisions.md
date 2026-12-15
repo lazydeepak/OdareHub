@@ -1,5 +1,25 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Aggregate/detail identity consistency and per-demand bounded detail (OH-OPS-BUSINESS-CONTINUITY-01 final closeout)
+
+**Status:** Accepted and implemented.
+
+Classification counts now come from a complete admitted-population
+aggregate whose predicates mirror detail validation exactly
+(canonical source reference, Product/organization parity, non-empty
+reference), while detail disclosure is a deterministic per-demand
+bounded preview (ROW_NUMBER window, 5 per demand) that cannot
+starve later demands or claim completeness beyond the aggregate.
+Candidate identities are validated canonically (no lossy casts) and
+source attribution strings are asserted after retrieval. Mixed
+exact+inconsistent populations remain visibly mixed; truncation is
+disclosed consistently across states.
+
+**Evidence:** `probe_demand_procurement_continuity.php` (**41/41** —
+uniform absence, mixed populations, bounded disclosure, gate
+ordering); queue **20/20**, trace **28/28**, report **71/71**;
+architecture gates PASS.
+
 ### 2026-12-15 — Admitted-population purchasing disclosure (OH-OPS-BUSINESS-CONTINUITY-01 closeout)
 
 **Status:** Accepted and implemented.
