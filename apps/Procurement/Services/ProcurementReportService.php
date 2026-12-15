@@ -412,6 +412,205 @@ final class ProcurementReportService
     }
 
     /**
+     * Strict exact-reference normalization for trace navigation: absent
+     * stays absent; malformed references throw 'invalid_trace' instead
+     * of coercing into a different record.
+     */
+    public static function normalizeTraceReference(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value)) {
+            throw new \InvalidArgumentException('invalid_trace');
+        }
+        $reference = trim($value);
+        if ($reference === '' || strlen($reference) > 60
+            || preg_match('/[\x00-\x1F\x7F]/', $reference) === 1
+            || preg_match('//u', $reference) !== 1) {
+            throw new \InvalidArgumentException('invalid_trace');
+        }
+
+        return $reference;
+    }
+
+    /**
+     * Exact purchasing trace within one admitted organization
+     * (OH-PROC-ADMIN-SCOPE-01): request-rooted or PO-rooted current
+     * evidence, independent of the report period. The root record must
+     * exist in the admitted organization; linked evidence is admitted
+     * only through persisted parity (request↔PO organization, receipt
+     * line↔PO). Category disclosure is withheld per module access
+     * without weakening internal validation. Read-only.
+     *
+     * @return array{state:string,request:array<string,mixed>|null,purchase_orders:array<int,array<string,mixed>>,orders_truncated:bool}
+     */
+    public static function exactTrace(
+        int $organizationId,
+        ?string $requestRef,
+        ?string $poRef,
+        bool $canRequests,
+        bool $canPurchaseOrders,
+        bool $canReceipts,
+        bool $canSuppliers
+    ): array {
+        $empty = static fn(string $state): array => [
+            'state' => $state,
+            'request' => null,
+            'purchase_orders' => [],
+            'orders_truncated' => false,
+        ];
+        if ($organizationId <= 0 || (($requestRef === null || $requestRef === '') && ($poRef === null || $poRef === ''))) {
+            return $empty('invalid');
+        }
+
+        $requestRow = null;
+        $poRows = [];
+        if ($requestRef !== null && $requestRef !== '') {
+            if (!$canRequests) {
+                return $empty('denied');
+            }
+            $requestRow = DB::fetchOne(
+                'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
+                        r.requested_qty, r.request_status, r.needed_date, r.created_at
+                 FROM procurement_requests r
+                 LEFT JOIN products p ON p.id = r.product_id
+                 WHERE r.request_ref = ? AND r.organization_id = ?
+                 LIMIT 1',
+                [$requestRef, $organizationId]
+            );
+            if (!is_array($requestRow)) {
+                return $empty('none');
+            }
+            if ($canPurchaseOrders) {
+                $poRows = DB::fetchAll(
+                    'SELECT po.id, po.po_ref, po.po_status, po.order_date, po.expected_date, po.request_id,
+                            ' . ($canSuppliers ? "COALESCE(s.supplier_name, '') AS supplier_name" : "'' AS supplier_name") . '
+                     FROM procurement_purchase_orders po
+                     LEFT JOIN procurement_suppliers s ON s.id = po.supplier_id
+                     WHERE po.request_id = ? AND po.organization_id = ?
+                     ORDER BY po.id ASC
+                     LIMIT 21',
+                    [(int)$requestRow['id'], $organizationId]
+                ) ?: [];
+            }
+        } else {
+            if (!$canPurchaseOrders) {
+                return $empty('denied');
+            }
+            $poRow = DB::fetchOne(
+                'SELECT po.id, po.po_ref, po.po_status, po.order_date, po.expected_date, po.request_id,
+                        ' . ($canSuppliers ? "COALESCE(s.supplier_name, '') AS supplier_name" : "'' AS supplier_name") . '
+                 FROM procurement_purchase_orders po
+                 LEFT JOIN procurement_suppliers s ON s.id = po.supplier_id
+                 WHERE po.po_ref = ? AND po.organization_id = ?
+                 LIMIT 1',
+                [$poRef, $organizationId]
+            );
+            if (!is_array($poRow)) {
+                return $empty('none');
+            }
+            $poRows = [$poRow];
+            if ($canRequests && (int)($poRow['request_id'] ?? 0) > 0) {
+                $linkedRequest = DB::fetchOne(
+                    'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
+                            r.requested_qty, r.request_status, r.needed_date, r.created_at
+                     FROM procurement_requests r
+                     LEFT JOIN products p ON p.id = r.product_id
+                     WHERE r.id = ? AND r.organization_id = ?
+                     LIMIT 1',
+                    [(int)$poRow['request_id'], $organizationId]
+                );
+                $requestRow = is_array($linkedRequest) ? $linkedRequest : null;
+            }
+        }
+
+        $ordersTruncated = count($poRows) > 20;
+        if ($ordersTruncated) {
+            $poRows = array_slice($poRows, 0, 20);
+        }
+
+        $purchaseOrders = [];
+        foreach ($poRows as $poRow) {
+            $poId = (int)($poRow['id'] ?? 0);
+            $lines = DB::fetchAll(
+                'SELECT l.id AS line_id, l.product_id, p.parts_number, p.parts_name,
+                        l.ordered_qty, l.line_status,
+                        COALESCE(posted.posted_qty, 0) AS line_posted_received_qty
+                 FROM procurement_purchase_order_lines l
+                 LEFT JOIN products p ON p.id = l.product_id
+                 LEFT JOIN (
+                     SELECT rc.po_line_id, SUM(rc.received_qty) AS posted_qty
+                     FROM procurement_receipts rc
+                     INNER JOIN procurement_purchase_order_lines lx
+                            ON lx.id = rc.po_line_id AND lx.po_id = rc.po_id
+                     WHERE rc.po_line_id IS NOT NULL
+                       AND LOWER(COALESCE(rc.receipt_status, \'\')) = \'posted\'
+                     GROUP BY rc.po_line_id
+                 ) posted ON posted.po_line_id = l.id
+                 WHERE l.po_id = ?
+                 ORDER BY l.id ASC
+                 LIMIT 51',
+                [$poId]
+            ) ?: [];
+            foreach ($lines as &$line) {
+                $line['outstanding_qty'] = self::lineOutstandingText($line);
+            }
+            unset($line);
+
+            $receipts = [];
+            if ($canReceipts) {
+                $receiptRows = DB::fetchAll(
+                    'SELECT rc.id, rc.receipt_ref, rc.po_line_id, l.product_id,
+                            p.parts_number, p.parts_name, rc.received_qty, rc.receipt_date, rc.receipt_status
+                     FROM procurement_receipts rc
+                     LEFT JOIN procurement_purchase_order_lines l
+                            ON l.id = rc.po_line_id AND l.po_id = rc.po_id
+                     LEFT JOIN products p ON p.id = l.product_id
+                     WHERE rc.po_id = ?
+                       AND (rc.po_line_id IS NULL OR EXISTS (
+                           SELECT 1 FROM procurement_purchase_order_lines lx
+                           WHERE lx.id = rc.po_line_id AND lx.po_id = rc.po_id
+                       ))
+                     ORDER BY rc.id ASC
+                     LIMIT 51',
+                    [$poId]
+                ) ?: [];
+                $receiptsTruncated = count($receiptRows) > 50;
+                foreach (array_slice($receiptRows, 0, 50) as $receiptRow) {
+                    $receipts[] = [
+                        'id' => (int)($receiptRow['id'] ?? 0),
+                        'receipt_ref' => (string)($receiptRow['receipt_ref'] ?? ''),
+                        'po_line_id' => (int)($receiptRow['po_line_id'] ?? 0),
+                        'product_id' => (int)($receiptRow['product_id'] ?? 0),
+                        'parts_number' => $canPurchaseOrders ? (string)($receiptRow['parts_number'] ?? '') : '',
+                        'parts_name' => $canPurchaseOrders ? (string)($receiptRow['parts_name'] ?? '') : '',
+                        'received_qty' => (string)($receiptRow['received_qty'] ?? ''),
+                        'receipt_date' => (string)($receiptRow['receipt_date'] ?? ''),
+                        'receipt_status' => strtolower(trim((string)($receiptRow['receipt_status'] ?? ''))),
+                    ];
+                }
+            } else {
+                $receiptsTruncated = false;
+            }
+
+            $purchaseOrders[] = [
+                'po' => $poRow,
+                'lines' => $lines,
+                'receipts' => $receipts,
+                'receipts_truncated' => $receiptsTruncated,
+            ];
+        }
+
+        return [
+            'state' => 'ready',
+            'request' => $requestRow,
+            'purchase_orders' => $purchaseOrders,
+            'orders_truncated' => $ordersTruncated,
+        ];
+    }
+
+    /**
      * @param array<int,array<string,mixed>> $rows
      * @return array{rows:array<int,array<string,mixed>>,truncated:bool}
      */

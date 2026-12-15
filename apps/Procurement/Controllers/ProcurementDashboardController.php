@@ -167,6 +167,33 @@ final class ProcurementDashboardController
             }
         }
 
+        $traceRequested = array_key_exists('trace_request_ref', $_GET) || array_key_exists('trace_po_ref', $_GET);
+        $data['trace_active'] = $traceRequested;
+        $data['trace'] = ['state' => 'none', 'request' => null, 'purchase_orders' => [], 'orders_truncated' => false];
+        if ($traceRequested && $context !== null) {
+            if (!($readiness['available'] ?? false)) {
+                $data['trace'] = ['state' => 'unavailable', 'request' => null, 'purchase_orders' => [], 'orders_truncated' => false];
+            } else {
+                try {
+                    $traceRequestRef = ProcurementReportService::normalizeTraceReference($_GET['trace_request_ref'] ?? null);
+                    $tracePoRef = ProcurementReportService::normalizeTraceReference($_GET['trace_po_ref'] ?? null);
+                    $data['trace'] = ProcurementReportService::exactTrace(
+                        $context->organizationId(),
+                        $traceRequestRef,
+                        $tracePoRef,
+                        $admission['category_access']['requests'],
+                        $admission['category_access']['purchase_orders'],
+                        $admission['category_access']['receipts'],
+                        $admission['suppliers_access']
+                    );
+                } catch (\InvalidArgumentException) {
+                    $data['trace'] = ['state' => 'invalid', 'request' => null, 'purchase_orders' => [], 'orders_truncated' => false];
+                } catch (\Throwable) {
+                    $data['trace'] = ['state' => 'unavailable', 'request' => null, 'purchase_orders' => [], 'orders_truncated' => false];
+                }
+            }
+        }
+
         $view->render('procurement::report.php', $data);
     }
 

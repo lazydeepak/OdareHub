@@ -108,6 +108,81 @@ $qtyCell = static function ($value): string {
 <div class="card notice-err"><?= e($tt('proc.report.evidence_unavailable')) ?></div>
 <?php endif; ?>
 
+<?php if (!empty($trace_active)): ?>
+  <?php $trace = is_array($trace ?? null) ? $trace : ['state' => 'unavailable', 'request' => null, 'purchase_orders' => []]; ?>
+  <div class="card">
+    <h3 class="u-style-d462248a40"><?= e($tt('proc.report.trace_title')) ?></h3>
+    <?php if (($trace['state'] ?? '') === 'invalid'): ?>
+      <p class="notice-err"><?= e($tt('proc.report.trace_invalid')) ?></p>
+    <?php elseif (($trace['state'] ?? '') === 'denied'): ?>
+      <p class="muted"><?= e($tt('proc.report.trace_denied')) ?></p>
+    <?php elseif (($trace['state'] ?? '') === 'unavailable'): ?>
+      <p class="muted"><?= e($tt('proc.report.trace_unavailable')) ?></p>
+    <?php elseif (($trace['state'] ?? '') === 'none'): ?>
+      <p class="muted"><?= e($tt('proc.report.trace_none')) ?></p>
+    <?php else: ?>
+      <?php if (is_array($trace['request'] ?? null)): ?>
+        <div class="ui-block">
+          <strong><?= e($tt('proc.report.trace_request')) ?>:</strong>
+          <?= e((string)$trace['request']['request_ref']) ?> ·
+          <?= e((string)($trace['request']['request_status'] ?? '')) ?> ·
+          <?= e(trim((string)($trace['request']['parts_number'] ?? '')) . ' ' . trim((string)($trace['request']['parts_name'] ?? ''))) ?> ·
+          <?= e((string)($trace['request']['requested_qty'] ?? '')) ?> ·
+          <?= e((string)($trace['request']['needed_date'] ?? '')) ?>
+        </div>
+      <?php endif; ?>
+      <?php if (!empty($trace['orders_truncated'])): ?>
+        <p class="muted"><?= e($tt('proc.report.trace_orders_truncated')) ?></p>
+      <?php endif; ?>
+      <?php foreach ((array)($trace['purchase_orders'] ?? []) as $tracePo): ?>
+        <?php $tracePoRow = is_array($tracePo['po'] ?? null) ? $tracePo['po'] : []; ?>
+        <div class="ui-block">
+          <strong><?= e($tt('proc.report.trace_order')) ?>:</strong>
+          <?= e((string)($tracePoRow['po_ref'] ?? '')) ?> ·
+          <?= e((string)($tracePoRow['po_status'] ?? '')) ?> ·
+          <?= e((string)($tracePoRow['supplier_name'] ?? '')) ?> ·
+          <?= e((string)($tracePoRow['order_date'] ?? '')) ?> ·
+          <?= e((string)($tracePoRow['expected_date'] ?? '')) ?>
+        </div>
+        <?php if ((array)($tracePo['lines'] ?? []) !== []): ?>
+          <div class="muted"><?= e($tt('proc.report.trace_lines')) ?></div>
+          <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>Ordered</th><th>Posted received</th><th>Outstanding</th><th><?= e($tt('proc.operator.queue.status')) ?></th></tr></thead><tbody>
+            <?php foreach ((array)$tracePo['lines'] as $traceLine): ?>
+              <tr>
+                <td><?= e(trim((string)($traceLine['parts_number'] ?? '')) . ' ' . trim((string)($traceLine['parts_name'] ?? ''))) ?></td>
+                <td class="u-style-54c2afb7ba"><?= $qtyCell($traceLine['ordered_qty'] ?? null) ?></td>
+                <td class="u-style-54c2afb7ba"><?= $qtyCell($traceLine['line_posted_received_qty'] ?? null) ?></td>
+                <td class="u-style-54c2afb7ba"><?= $qtyCell($traceLine['outstanding_qty'] ?? null) ?></td>
+                <td><?= e((string)($traceLine['line_status'] ?? '')) ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody></table></div>
+        <?php endif; ?>
+        <?php if (($categoryAccess['receipts'] ?? false) && (array)($tracePo['receipts'] ?? []) !== []): ?>
+          <div class="muted"><?= e($tt('proc.report.trace_receipts')) ?></div>
+          <div class="table-wrap"><table class="table"><thead><tr><th>Receipt</th><th>Product</th><th><?= e($tt('proc.operator.queue.quantity')) ?></th><th>Date</th><th><?= e($tt('proc.operator.queue.status')) ?></th></tr></thead><tbody>
+            <?php foreach ((array)$tracePo['receipts'] as $traceReceipt): ?>
+              <tr>
+                <td><?= e((string)($traceReceipt['receipt_ref'] ?? '')) ?></td>
+                <td><?= e(trim((string)($traceReceipt['parts_number'] ?? '')) . ' ' . trim((string)($traceReceipt['parts_name'] ?? ''))) ?></td>
+                <td class="u-style-54c2afb7ba"><?= $qtyCell($traceReceipt['received_qty'] ?? null) ?></td>
+                <td><?= e((string)($traceReceipt['receipt_date'] ?? '')) ?></td>
+                <td><?= e((string)($traceReceipt['receipt_status'] ?? '')) ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody></table></div>
+          <?php if (!empty($tracePo['receipts_truncated'])): ?>
+            <p class="muted"><?= e($tt('proc.report.trace_receipts_truncated')) ?></p>
+          <?php endif; ?>
+        <?php endif; ?>
+      <?php endforeach; ?>
+    <?php endif; ?>
+    <div class="ui-block">
+      <a class="btn" href="/apps/procurement/report?<?= e(http_build_query($exportBase)) ?>"><?= e($tt('proc.report.trace_back')) ?></a>
+    </div>
+  </div>
+<?php endif; ?>
+
 <?php if ($selectionState === 'ready' && empty($evidence_unavailable) && empty($filter_invalid)): ?>
   <?php
     $categorySections = [
@@ -167,7 +242,7 @@ $qtyCell = static function ($value): string {
           <div class="table-wrap"><table class="table"><thead><tr><th>Reference</th><th>Product</th><th><?= e($tt('proc.operator.queue.quantity')) ?></th><th><?= e($tt('proc.operator.queue.status')) ?></th><th><?= e($tt('proc.operator.queue.needed_date')) ?></th><th><?= e($tt('proc.operator.queue.purchase_order')) ?></th></tr></thead><tbody>
             <?php foreach ((array)$section['preview'] as $r): ?>
               <tr>
-                <td><?= e((string)$r['request_ref']) ?></td>
+                <td><a href="/apps/procurement/report?<?= e(http_build_query(array_merge($exportBase, ['trace_request_ref' => (string)$r['request_ref']]))) ?>"><?= e((string)$r['request_ref']) ?></a></td>
                 <td><?= e(trim((string)($r['parts_number'] ?? '')) . ' ' . trim((string)($r['parts_name'] ?? ''))) ?></td>
                 <td class="u-style-54c2afb7ba"><?= $qtyCell($r['requested_qty'] ?? null) ?></td>
                 <td><?= e((string)$r['request_status']) ?></td>
@@ -180,7 +255,7 @@ $qtyCell = static function ($value): string {
           <div class="table-wrap"><table class="table"><thead><tr><th>PO</th><th>Supplier</th><th>Product</th><th>Ordered</th><th>Posted received</th><th>Outstanding</th><th><?= e($tt('proc.operator.queue.status')) ?></th><th>Request</th></tr></thead><tbody>
             <?php foreach ((array)$section['preview'] as $r): ?>
               <tr>
-                <td><?= e((string)$r['po_ref']) ?></td>
+                <td><a href="/apps/procurement/report?<?= e(http_build_query(array_merge($exportBase, ['trace_po_ref' => (string)$r['po_ref']]))) ?>"><?= e((string)$r['po_ref']) ?></a></td>
                 <td><?= e((string)($r['supplier_name'] ?? '')) ?></td>
                 <td><?= e(trim((string)($r['parts_number'] ?? '')) . ' ' . trim((string)($r['parts_name'] ?? ''))) ?></td>
                 <td class="u-style-54c2afb7ba"><?= $qtyCell($r['ordered_qty'] ?? null) ?></td>

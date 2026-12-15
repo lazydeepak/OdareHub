@@ -1,5 +1,29 @@
 # Procurement — Work
 
+## 2026-12-15 — OH-PROC-ADMIN-SCOPE-01 exact purchasing trace (functional increment)
+
+**Status: IMPLEMENTED (database-free 66/66).** Preceded by the report
+integrity closeout `3070ced` (PO request-parity admission, posted
+PO/line parity, cents-based outstanding, per-category disclosure,
+operator trace parity; probe 55/55).
+
+- [x] Exact request/PO trace inside the existing report with strict
+      references, organization admission, parity-verified linked
+      evidence, per-category disclosure withholding, distinct
+      invalid/none/denied/unavailable states, and confined return
+      navigation preserving organization and filters.
+- [x] Administrative scope reconciliation and Owner decision package
+      recorded separately (see OH-PROC-ADMIN-SCOPE-01 decision record);
+      no broad admin list behavior was changed.
+- [ ] Authenticated rendering and database-backed trace queries remain
+      deferred qualification.
+
+Evidence:
+`apps/Procurement/Tests/probe_procurement_report.php` (**66/66**);
+operator trace **28/28**, queue **20/20**, read-safety **74/74**,
+receipt handoff **13/13**, PO ownership **38/38**; architecture
+gates PASS. No mutation, schema, or permission changes.
+
 ## 2026-12-15 — OH-PROC-REPORT-01 Procurement operational reporting and export
 
 **Status: IMPLEMENTED (database-free 48/48).**

@@ -234,5 +234,42 @@ $check(str_contains($traceSegment, 'po.organization_id = ?') && str_contains($tr
 $check(str_contains($traceSegment, 'lx.po_id = rc.po_id'),
     'operator trace receipts require line parity before summation');
 
+// --- Exact purchasing trace contracts ---
+$traceInvalid = static function (mixed $value, string $label) use ($check): void {
+    try {
+        ProcurementReportService::normalizeTraceReference($value);
+        $check(false, $label);
+    } catch (\InvalidArgumentException $e) {
+        $check($e->getMessage() === 'invalid_trace', $label);
+    }
+};
+$check(ProcurementReportService::normalizeTraceReference(' REQ-1001 ') === 'REQ-1001'
+    && ProcurementReportService::normalizeTraceReference('') === null
+    && ProcurementReportService::normalizeTraceReference(null) === null,
+    'trace references normalize strictly with absent staying absent');
+$traceInvalid(['REQ-1'], 'array trace reference is invalid, never coerced');
+$traceInvalid(str_repeat('x', 61), 'oversized trace reference is invalid');
+$traceInvalid("REQ\t1", 'control-character trace reference is invalid');
+$check(str_contains($service, 'function exactTrace') && str_contains($service, 'r.organization_id = ?') && str_contains($service, 'po.organization_id = ?'),
+    'trace roots require persisted organization admission');
+$check(str_contains($controller, 'exactTrace('),
+    'report controller resolves exact traces through the shared admission');
+$reportView = (string)file_get_contents($root . '/apps/Procurement/Views/report.php');
+$check(str_contains($reportView, 'trace_request_ref') && str_contains($reportView, 'trace_po_ref'),
+    'preview rows link into the exact trace within the same report');
+$check(str_contains($reportView, 'proc.report.trace_back'),
+    'trace offers a confined return to the filtered report');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $labels = require $root . '/apps/Procurement/Resources/lang/' . $locale . '.php';
+    $labels = is_array($labels) ? $labels : [];
+    $missing = [];
+    foreach (['proc.report.trace_title', 'proc.report.trace_request', 'proc.report.trace_order', 'proc.report.trace_lines', 'proc.report.trace_receipts', 'proc.report.trace_none', 'proc.report.trace_invalid', 'proc.report.trace_denied', 'proc.report.trace_unavailable', 'proc.report.trace_back', 'proc.report.trace_view', 'proc.report.trace_orders_truncated', 'proc.report.trace_receipts_truncated'] as $key) {
+        if (trim((string)($labels[$key] ?? '')) === '') {
+            $missing[] = $key;
+        }
+    }
+    $check($missing === [], $locale . ' trace locale defines every label');
+}
+
 echo sprintf("Procurement report: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

@@ -1,5 +1,31 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Exact purchasing trace inside the admitted report (OH-PROC-ADMIN-SCOPE-01 functional increment)
+
+**Status:** Accepted and implemented (read-only).
+
+The existing report now resolves exact request/PO references into a
+current-evidence trace (`ProcurementReportService::exactTrace()`):
+the root record must exist in the admitted organization, and linked
+evidence is admitted only through the same parity contracts as the
+datasets (request↔PO organization, receipt↔line↔PO). Trace evidence
+is current operational evidence independent of the report period —
+an order outside the period still appears when exactly linked —
+while period activity remains labeled as such. Category disclosure
+is withheld per module access (PO evidence, receipts, supplier name,
+request evidence) without weakening internal validation; invalid,
+nonexistent, denied, and unavailable roots are distinct states with
+no fallback to broad results. Preview rows for requests and orders
+link into the trace preserving organization and filters, with a
+confined return to the filtered report. No mutation controls, new
+navigation targets, or broad-workspace exactness claims were added;
+the creator-owned operator trace is unchanged apart from the parity
+correction in the preceding commit.
+
+**Evidence:** `probe_procurement_report.php` (**66/66** — strict trace
+references, admission and navigation contracts); operator trace
+**28/28**; architecture gates PASS.
+
 ### 2026-12-15 — Report relationship/posted-aggregation integrity and operator trace parity (OH-PROC-REPORT-01 closeout)
 
 **Status:** Accepted and implemented.
