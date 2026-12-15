@@ -326,7 +326,48 @@ final class ProductionOperationService
                                 $qcUnlockOverrideAuthorized = false;
                             }
                         }
+                        // Record-linked handoff visibility
+                        // (OH-MFG-HANDOFF-CONTINUITY-01): read-only tracking
+                        // evidence under its established authorities —
+                        // ops.handoff.view for tracking rows, plus
+                        // dispatch_entries.leader.view for dispatch records.
+                        // Retrieval never initializes schema or syncs.
+                        $handoffVisible = false;
+                        try {
+                            $handoffVisible = \App\Core\AclPolicy::can('ops.handoff.view', $user);
+                        } catch (\Throwable) {
+                            $handoffVisible = false;
+                        }
+                        $dispatchVisible = false;
+                        try {
+                            $dispatchVisible = \App\Core\AclPolicy::canAny(['dispatch_entries.leader.view'], $user);
+                        } catch (\Throwable) {
+                            $dispatchVisible = false;
+                        }
+                        if ($handoffVisible && !class_exists(\Apps\Manufacturing\Services\HandoffBoardService::class, false)) {
+                            require_once APP_ROOT . '/apps/Manufacturing/Services/HandoffBoardService.php';
+                        }
                         foreach ($recordedEntries as &$recordedEntry) {
+                            try {
+                                if (!$handoffVisible) {
+                                    $recordedEntry['handoff'] = ['state' => 'unavailable_under_authorization', 'production_to_qc' => null, 'dispatches' => []];
+                                } else {
+                                    $handoffEntryId = (int)($recordedEntry['id'] ?? 0);
+                                    $productionTracking = $handoffEntryId > 0
+                                        ? \Apps\Manufacturing\Services\HandoffBoardService::exactTracking('production_entry', $handoffEntryId, 'production_to_qc')
+                                        : null;
+                                    $recordedEntry['handoff'] = [
+                                        'state' => $productionTracking === null ? 'none' : 'available',
+                                        'production_to_qc' => $productionTracking,
+                                        'dispatches' => [],
+                                    ];
+                                    if ($dispatchVisible && $handoffEntryId > 0) {
+                                        $recordedEntry['handoff']['dispatches'] = self::exactDispatchEvidence($recordedEntry, [], $qcAuthorized);
+                                    }
+                                }
+                            } catch (\Throwable) {
+                                $recordedEntry['handoff'] = ['state' => 'unavailable', 'production_to_qc' => null, 'dispatches' => []];
+                            }
                             if (!$qcAuthorized) {
                                 $recordedEntry['qc_evidence'] = ['state' => 'unavailable_under_authorization', 'rows' => []];
                                 continue;
@@ -347,8 +388,32 @@ final class ProductionOperationService
                                         $qcUnlockOverrideAuthorized,
                                         $selectedPlan
                                     );
+                                    $qcEvidenceRow['handoff_tracking'] = null;
+                                    if ($handoffVisible && (int)($qcEvidenceRow['qc_entry_id'] ?? 0) > 0) {
+                                        try {
+                                            $qcEvidenceRow['handoff_tracking'] = \Apps\Manufacturing\Services\HandoffBoardService::exactTracking(
+                                                'qc_entry',
+                                                (int)$qcEvidenceRow['qc_entry_id'],
+                                                'qc_to_dispatch'
+                                            );
+                                        } catch (\Throwable) {
+                                            $qcEvidenceRow['handoff_tracking'] = null;
+                                        }
+                                    }
                                 }
                                 unset($qcEvidenceRow);
+                                if ($dispatchVisible && $handoffVisible
+                                    && in_array((string)($recordedEntry['handoff']['state'] ?? ''), ['available', 'none'], true)) {
+                                    try {
+                                        $admittedQcIds = array_map(
+                                            static fn(array $qcRow): int => (int)($qcRow['qc_entry_id'] ?? 0),
+                                            $qcRows
+                                        );
+                                        $recordedEntry['handoff']['dispatches'] = self::exactDispatchEvidence($recordedEntry, $admittedQcIds, true);
+                                    } catch (\Throwable) {
+                                        $recordedEntry['handoff']['dispatches'] = [];
+                                    }
+                                }
                                 $recordedEntry['qc_evidence'] = [
                                     'state' => $qcRows === [] ? 'no_exact_linked_evidence' : 'available',
                                     'rows' => $qcRows,
@@ -820,6 +885,66 @@ final class ProductionOperationService
      *
      * @return array<string,mixed>|null
      */
+    /**
+     * Exact-linked dispatch evidence for one admitted recorded entry
+     * (OH-MFG-HANDOFF-CONTINUITY-01): a dispatch row qualifies only by its
+     * persisted production_entry_id or persisted qc_entry_id against
+     * independently admitted identities, with Product parity against the
+     * admitted entry. Product/date/quantity proximity never qualifies a
+     * row. A linked QC identity is disclosed only when that inspection is
+     * itself admitted evidence for this entry; otherwise it is stripped
+     * rather than presented as an exact relationship. Read-only: no
+     * schema initialization; per-row tracking lookup failures degrade to
+     * no tracking evidence for that row.
+     *
+     * @param array<string,mixed> $recordedEntry
+     * @param array<int,int> $admittedQcIds
+     * @return array<int,array<string,mixed>>
+     */
+    private static function exactDispatchEvidence(array $recordedEntry, array $admittedQcIds, bool $qcAuthorized): array
+    {
+        $entryId = (int)($recordedEntry['id'] ?? 0);
+        $productId = (int)($recordedEntry['product_id'] ?? 0);
+        if ($entryId <= 0 || $productId <= 0) {
+            return [];
+        }
+        $admittedQcIds = array_values(array_unique(array_filter(
+            array_map('intval', $admittedQcIds),
+            static fn(int $id): bool => $id > 0
+        )));
+        $sql = 'SELECT d.id, d.dispatch_date, d.dispatch_status, d.dispatchable_qty, d.production_entry_id, d.qc_entry_id, d.workflow_state, d.approval_status
+                FROM dispatch_entries d
+                WHERE d.product_id = ? AND (d.production_entry_id = ?';
+        $params = [$productId, $entryId];
+        if ($admittedQcIds !== []) {
+            $sql .= ' OR d.qc_entry_id IN (' . implode(',', array_fill(0, count($admittedQcIds), '?')) . ')';
+            array_push($params, ...$admittedQcIds);
+        }
+        $sql .= ') ORDER BY d.id DESC LIMIT 20';
+        $rows = DB::fetchAll($sql, $params) ?: [];
+        foreach ($rows as &$row) {
+            $linkedQcId = (int)($row['qc_entry_id'] ?? 0);
+            if (!$qcAuthorized || !in_array($linkedQcId, $admittedQcIds, true)) {
+                $row['qc_entry_id'] = null;
+            }
+            $row['tracking'] = null;
+            if (class_exists(\Apps\Manufacturing\Services\HandoffBoardService::class, false)) {
+                try {
+                    $row['tracking'] = \Apps\Manufacturing\Services\HandoffBoardService::exactTracking(
+                        'dispatch_entry',
+                        (int)($row['id'] ?? 0),
+                        'dispatch_to_completion'
+                    );
+                } catch (\Throwable) {
+                    $row['tracking'] = null;
+                }
+            }
+        }
+        unset($row);
+
+        return $rows;
+    }
+
     public static function operatorAssignmentScope(?array $user): ?array
     {
         return self::operatorScope($user);

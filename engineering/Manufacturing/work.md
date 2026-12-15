@@ -1,5 +1,54 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-HANDOFF-CONTINUITY-01 Record-linked operational handover
+
+**Status: IMPLEMENTED (database-free 27/27).** Preceded by the bounded
+current-plan machine correction `e3cecb8` (locked plan-row authority in
+both confined QC guards; probes 45/45 + 48/48).
+
+- [x] Read-only `HandoffBoardService::exactTracking()` seam (exact
+      entity/stage, existing SLA policy, no schema init/sync, no actor
+      identities) and pure `trackingStateForRow()` derivation.
+- [x] Confined disclosure inside the recorded-entry evidence cell:
+      production→QC tracking for the exact admitted entry, QC→dispatch
+      tracking per admitted inspection, and exact-linked dispatch rows —
+      gated by `ops.handoff.view`, `qc_entries.leader.view`, and
+      `dispatch_entries.leader.view` respectively; denied/unavailable/
+      absent/present states distinguished; descriptive disclaimer shown.
+- [x] Tracking-consistency finding recorded (governance transitions do
+      not resync quantity-driven QC tracking; reject/reopen/cancel can
+      leave stale ready evidence) — mitigated descriptively, semantic
+      correction deferred as a recorded dependency.
+- [x] Dispatch source assessment (no Dispatch mutation implemented):
+      admin DispatchEntries own the full lifecycle
+      (Draft/Ready/Partial/Hold/Blocked/Dispatched/Cancelled) and registry
+      governance incl. a handoff action; exact `qc_entry_id`/
+      `production_entry_id` links exist but are optional; the confined
+      dispatch create is a legacy contextual Shell INSERT (product/date/
+      qty/destination, no organization, no exact linkage, no assignment
+      scope). Highest-value next increment: a Manufacturing-owned confined
+      exact-linked dispatch facade — approved-QC evidence → bounded
+      dispatchable quantity (approved pass minus exact-linked dispatched)
+      → existing DispatchEntry governance — replacing reliance on the
+      contextual create path for linked flows. Not every Product follows
+      production→QC→dispatch (direct/regular modes exist), so the facade
+      must admit per existing dispatch-mode contracts, not assume one path.
+- [ ] Authenticated rendering and database-backed tracking reads remain
+      deferred qualification. Owner posting-authority decision unchanged.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_handoff_continuity.php` (**27/27**);
+operator recording **56/56**, QC recording **45/45**, QC approval **48/48**,
+approval integrity **59/59**, IPM-040 **68/68**, IPM-042 **57/57**,
+disposition continuity **42/42**; architecture gates PASS. No
+Core/Auth/ACL, schema, permission-key, or handoff-note changes.
+
+**Rolling queue:** (1) Dispatch operational continuity (exact-linked
+confined dispatch facade); (2) confined ProductionEntry progression —
+Owner posting-authority dependency; (3) QC operational reporting/export;
+(4) tracking-semantics correction candidate (governance-aware sync);
+(5) broader Manufacturing completeness reassessment.
+
 ## 2026-12-15 — OH-MFG-OPERATOR-QC-APPROVAL-01 Confined QC governance integration
 
 **Status: IMPLEMENTED (database-free 45/45).** Preceded by shared-operation

@@ -1,5 +1,42 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Record-linked handoff visibility is descriptive tracking evidence (OH-MFG-HANDOFF-CONTINUITY-01)
+
+**Decision status: IMPLEMENTED.**
+
+The confined recorded-entry workspace now discloses existing
+`handoff_tracking` evidence for exact admitted records through a new
+read-only `HandoffBoardService::exactTracking()` seam: one persisted row by
+exact entity/stage, decorated with the board's existing SLA policy, with no
+schema initialization, no synchronization, and no actor-identifying fields
+(owner role label and an explicit-assignment flag only). Disclosure gates:
+`ops.handoff.view` for tracking rows (the board's established visibility
+authority), the existing `qc_entries.leader.view` boundary for QC-linked
+evidence, and `dispatch_entries.leader.view` for dispatch records. Dispatch
+rows qualify only by persisted `production_entry_id` or an admitted exact
+`qc_entry_id` with Product parity; non-admitted QC linkage is stripped, and
+contextual (Product/date/quantity) association is never presented as exact.
+Denied, unavailable, absent, and present evidence are distinct states.
+Presentation is descriptive only — stored tracking state (ready/blocked/
+released/entered) is shown alongside authoritative business state with an
+explicit note that tracking proves neither posting, approval, release, nor
+dispatch. No new table, stage registry, assignment model, SLA system,
+notification, or mutation was introduced; shift-handoff notes and the admin
+board are unchanged.
+
+**Tracking-consistency finding (recorded dependency, not redesigned here):**
+governance transitions (approve/reject/reopen/cancel/finalize) do not
+synchronize `qc_to_dispatch` tracking, whose sync is quantity-driven
+(pass-quantity based). Reject/reopen/cancel can therefore leave a stale
+“ready” tracking row. This increment mitigates descriptively (business
+quality state is shown next to tracking state); correcting stage-entry/
+release semantics — e.g. an authoritative sync invocation point or
+governance-aware stage rules — is a subsequent assignment candidate.
+
+**Evidence:** `apps/Manufacturing/Tests/probe_handoff_continuity.php`
+(**27/27**); operator recording **56/56**, QC recording **45/45**, QC
+approval **48/48**, disposition **42/42**; architecture gates PASS.
+
 ### 2026-12-15 — Disposition quantity range contract
 
 **Decision status: IMPLEMENTED.**

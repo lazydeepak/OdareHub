@@ -140,6 +140,100 @@ final class HandoffBoardService
     /**
      * @param array<string,mixed> $input
      */
+    /**
+     * Pure stored-state interpretation of one handoff_tracking row:
+     * released takes precedence over blocked, which takes precedence over
+     * ready, which takes precedence over entered. This describes stored
+     * tracking evidence only; it derives no business readiness.
+     *
+     * @param array<string,mixed> $row
+     */
+    public static function trackingStateForRow(array $row): string
+    {
+        if (trim((string)($row['released_since'] ?? '')) !== '') {
+            return 'released';
+        }
+        if (trim((string)($row['blocked_since'] ?? '')) !== '') {
+            return 'blocked';
+        }
+        if (trim((string)($row['ready_since'] ?? '')) !== '') {
+            return 'ready';
+        }
+
+        return 'entered';
+    }
+
+    /**
+     * Read-only exact-record tracking seam (OH-MFG-HANDOFF-CONTINUITY-01)
+     * for confined consumers. Returns the already-persisted tracking row
+     * for one exact entity/stage pair, decorated with the board's existing
+     * SLA policy, or null when no tracking evidence exists. Deliberately
+     * performs no schema initialization and no synchronization: missing
+     * tracking storage surfaces as a retrieval failure to the caller,
+     * which reports an explicit unavailable state. Actor-identifying
+     * fields (owner display name, user id beyond the explicit-assignment
+     * flag, free-text notes) are never selected.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function exactTracking(string $entityType, int $entityId, string $stage): ?array
+    {
+        if ($entityId <= 0 || !self::isValidTrackingTarget($entityType, $entityId, $stage)) {
+            return null;
+        }
+
+        $row = DB::fetchOne(
+            'SELECT owner_role, owner_user_id, entered_stage_at, ready_since, blocked_since, released_since,
+                    escalation_level, escalation_state, escalated_at, updated_at, created_at
+             FROM handoff_tracking
+             WHERE entity_type = ? AND entity_id = ? AND stage = ?
+             LIMIT 1',
+            [$entityType, $entityId, $stage]
+        );
+        if (!is_array($row)) {
+            return null;
+        }
+
+        $ownerRole = trim((string)($row['owner_role'] ?? ''));
+        $fallbackOwner = match ($stage) {
+            self::STAGE_PROD_TO_QC => 'QC Leader',
+            self::STAGE_QC_TO_DISPATCH, self::STAGE_DISPATCH_TO_COMPLETION => 'Dispatch Leader',
+            default => '',
+        };
+
+        $stageSince = trim((string)($row['entered_stage_at'] ?? ''));
+        if ($stageSince === '') {
+            $stageSince = trim((string)($row['ready_since'] ?? ''));
+        }
+        if ($stageSince === '') {
+            $stageSince = trim((string)($row['updated_at'] ?? ''));
+        }
+        if ($stageSince === '') {
+            $stageSince = trim((string)($row['created_at'] ?? ''));
+        }
+
+        $sla = self::evaluateSla($stage, $stageSince !== '' ? self::hoursDiff($stageSince, date('Y-m-d H:i:s')) : 0.0);
+
+        return [
+            'entity_type' => $entityType,
+            'entity_id' => $entityId,
+            'stage' => $stage,
+            'state' => self::trackingStateForRow($row),
+            'owner_role' => $ownerRole !== '' ? $ownerRole : $fallbackOwner,
+            'owner_explicit' => $ownerRole !== '' || (int)($row['owner_user_id'] ?? 0) > 0,
+            'entered_stage_at' => trim((string)($row['entered_stage_at'] ?? '')),
+            'ready_since' => trim((string)($row['ready_since'] ?? '')),
+            'blocked_since' => trim((string)($row['blocked_since'] ?? '')),
+            'released_since' => trim((string)($row['released_since'] ?? '')),
+            'stage_since_at' => $stageSince,
+            'sla_level' => (string)($sla['level'] ?? 'ok'),
+            'escalation_level' => trim((string)($row['escalation_level'] ?? '')),
+            'escalation_state' => trim((string)($row['escalation_state'] ?? '')),
+            'escalated_at' => trim((string)($row['escalated_at'] ?? '')),
+            'updated_at' => trim((string)($row['updated_at'] ?? '')),
+        ];
+    }
+
     public static function assignOwner(array $input): void
     {
         self::ensureTrackingTable();
