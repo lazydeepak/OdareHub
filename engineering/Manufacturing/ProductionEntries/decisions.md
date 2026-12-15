@@ -2,6 +2,21 @@
 
 ## Decision Log
 
+### 2026-12-15 — Disposition admission completion (OH-MFG-DISPOSITION-CONTINUITY-01 correction)
+
+**Status:** Accepted and implemented.
+
+Plan-level admission (exact plan parity + planned/actual machine assignment),
+fail-closed aggregate handling, true recent-preview querying, and preview QC
+stripping were already delivered in `b1135b8`; this bounded completion adds
+the remaining facade boundary: an optional QC reference now requires
+independent `qc_entries.leader.view` authorization before linkage is even
+attempted, distinct from disposition capability. Recording without a QC
+reference remains available to otherwise eligible actors. No approval
+prerequisite was introduced.
+
+**Evidence:** `probe_disposition_continuity.php` (facade authorization contracts).
+
 ### 2026-12-15 — Confined disposition continuity through the authoritative operation (OH-MFG-DISPOSITION-CONTINUITY-01)
 
 **Status:** Accepted and implemented.

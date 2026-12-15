@@ -607,6 +607,15 @@ final class ProductionOperationService
             if ($qcEntryId === null) {
                 return ['state' => 'rejected', 'reason' => 'invalid_qc_identity', 'disposition_id' => null];
             }
+            $qcEvidenceAuthorized = false;
+            try {
+                $qcEvidenceAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user);
+            } catch (\Throwable) {
+                $qcEvidenceAuthorized = false;
+            }
+            if (!$qcEvidenceAuthorized) {
+                return ['state' => 'rejected', 'reason' => 'operator_disposition_qc_not_authorized', 'disposition_id' => null];
+            }
             // Referencing an inspection requires its independent evidence
             // authority; linkage alone does not confer it.
             $qcEvidenceAuthorized = false;

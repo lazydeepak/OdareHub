@@ -168,6 +168,16 @@ $check(str_contains($operation, 'recentForEntry('),
 $check(str_contains($operation, "AclPolicy::canAny(['qc_entries.leader.view']"),
     'optional QC references require independent evidence-read authority');
 
+// --- Optional QC reference authorization (bounded completion) ---
+$facadePos = strpos($operation, 'function recordOperatorDisposition');
+$facadeSegment = $facadePos === false ? '' : substr($operation, $facadePos, 4200);
+$check(str_contains($facadeSegment, "canAny(['qc_entries.leader.view']"),
+    'facade requires independent QC evidence authority when a QC reference is supplied');
+$check(str_contains($facadeSegment, 'operator_disposition_qc_not_authorized'),
+    'unauthorized QC references are rejected with a distinct reason');
+$check(str_contains($operation, "'qc_entry_id' => null"),
+    'preview rows strip QC identifiers when evidence authority is absent');
+
 // --- Locale resources ---
 $keys = [
     'operator.production.disposition.disposed',
