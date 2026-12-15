@@ -264,15 +264,27 @@ class ProductionPlanService
     private static function identityValuesEqual(mixed $submitted, mixed $original): bool
     {
         if ((is_int($submitted) || is_string($submitted)) && (is_int($original) || is_string($original))) {
-            $submittedText = trim((string)$submitted);
-            $originalText = trim((string)$original);
-            if (preg_match('/^-?[0-9]+$/', $submittedText) === 1
-                && preg_match('/^-?[0-9]+$/', $originalText) === 1) {
-                return (int)$submittedText === (int)$originalText;
+            $submittedNormalized = self::normalizeIdentityText(trim((string)$submitted));
+            $originalNormalized = self::normalizeIdentityText(trim((string)$original));
+            if ($submittedNormalized !== null && $originalNormalized !== null) {
+                // String-normalized comparison: no integer cast, so distinct
+                // identities beyond PHP_INT_MAX can never saturate-equal.
+                return $submittedNormalized === $originalNormalized;
             }
         }
 
         return (string)$submitted === (string)$original;
+    }
+
+    private static function normalizeIdentityText(string $text): ?string
+    {
+        if (preg_match('/^(-?)([0-9]+)$/', $text, $matches) !== 1) {
+            return null;
+        }
+        $digits = ltrim($matches[2], '0');
+        $digits = $digits === '' ? '0' : $digits;
+
+        return ($matches[1] === '-' && $digits !== '0' ? '-' : '') . $digits;
     }
 
     private static function decimalValuesEqual(mixed $submitted, mixed $original): bool
@@ -295,7 +307,10 @@ class ProductionPlanService
             if (!is_finite($value)) {
                 return null;
             }
-            $text = sprintf('%.10F', $value);
+            // planned_qty is DECIMAL(14,2): formatting at the column scale
+            // keeps legitimate large values exact (a wider format exposes
+            // binary-float residue such as 999999999999.9899902344).
+            $text = sprintf('%.2F', $value);
 
             return self::normalizeDecimalText($text);
         }

@@ -20,9 +20,9 @@ require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/Organizati
  * never a substitute for them. It introduces no new permission, role, or
  * administrative authority:
  *
- * - Legacy plans (actual NULL organization, plus the empty-string value the
- *   pre-existing detail contract already treats as legacy) preserve existing
- *   behavior for every purpose.
+ * - Legacy plans (actual SQL NULL organization in the nullable INT column)
+ *   preserve existing behavior for every purpose. The empty string is not a
+ *   legacy value for this column and is malformed below.
  * - Organization-owned plans require a valid membership in the persisted
  *   organization. Membership evidence that is unavailable or malformed
  *   fails closed; there is no global fallback.
@@ -54,14 +54,15 @@ final class ProductionPlanRecordAdmissionService
     public const CLASS_MALFORMED = 'malformed';
 
     /**
-     * Classify a persisted organization value. Only an actual NULL (or the
-     * empty string the pre-existing detail contract treats as legacy) is
-     * legacy; strictly positive identities are owned; everything else —
-     * including zero and non-numeric values — is malformed.
+     * Classify a persisted organization value. Only an actual SQL NULL is
+     * legacy (the column is INT NULL); strictly positive identities are
+     * owned; everything else — including zero, the empty string, and
+     * non-numeric values — is malformed. No empty-string SQL comparison is
+     * used anywhere, avoiding numeric-coercion ambiguity for identity 0.
      */
     public static function classifyPersistedOrganization(mixed $value): string
     {
-        if ($value === null || $value === '') {
+        if ($value === null) {
             return self::CLASS_LEGACY;
         }
 
@@ -112,7 +113,7 @@ final class ProductionPlanRecordAdmissionService
 
     public static function isAdmitted(string $verdict): bool
     {
-        return $verdict !== self::VERDICT_DENIED;
+        return in_array($verdict, [self::VERDICT_LEGACY, self::VERDICT_MEMBER, self::VERDICT_SUPERVISORY], true);
     }
 
     /**
@@ -208,7 +209,7 @@ final class ProductionPlanRecordAdmissionService
      */
     public static function indexOrganizationPredicate(string $state, array $eligibleIds): array
     {
-        $legacyPart = "(pp.organization_id IS NULL OR pp.organization_id = '')";
+        $legacyPart = '(pp.organization_id IS NULL)';
         $ids = [];
         if ($state === 'ok') {
             foreach ($eligibleIds as $candidate) {

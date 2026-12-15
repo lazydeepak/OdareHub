@@ -30,7 +30,10 @@ State the current verified objective.
   normalized quantity, integer Product identity; no EntityStore reroute)
   and validates replacement-Product organization for owned plans; full,
   added-by, and delete mutations bind the admitted persisted organization
-  (`organization_id <=> ?`). Probe **73/73**; IPM-036 **25/25**, IPM-036A
+  (`organization_id <=> ?`). Probe **81/81** (incl. bounded numeric
+  correction: SQL-NULL-only legacy predicate, verdict whitelist, overflow-safe
+  identity compare, DECIMAL(14,2)-scale float normalization, persisted-value
+  preservation on unchanged pinned writes); IPM-036 **25/25**, IPM-036A
   **39/39**, IPM-043 **50/50**, IPM-044A **59/59**, organization-input
   **105/105**, edit-feedback **31/31**, Daily Orders **64/64**; architecture
   gates PASS. Database-backed concurrency and authenticated browser
@@ -40,5 +43,5 @@ State the current verified objective.
 ## Evidence
 
 - OH-MFG-RECORD-AUTH-01: `modules/ProductionPlans/Tests/probe_production_plan_record_admission.php`
-  (**73/73**, database-free); architecture gates PASS (deletion family 28/28).
+  (**81/81**, database-free); architecture gates PASS (deletion family 28/28).
   No database was contacted; mutations were not executed.

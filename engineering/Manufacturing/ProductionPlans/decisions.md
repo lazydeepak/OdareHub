@@ -19,9 +19,17 @@ Add one ProductionPlans-owned admission seam
 persisted plan organization and membership resolved through the existing
 `ProductOrganizationScope`. Matrix: member admitted (subject to existing
 permissions); non-member denied; unavailable/malformed membership evidence
-denied; actual NULL organization (and the empty string the pre-existing
-detail contract already treats as legacy) preserves existing behavior;
-zero/nonpositive/malformed persisted identities denied, never legacy;
+denied; actual NULL organization preserves existing behavior;
+zero/nonpositive/malformed persisted identities denied, never legacy.
+**Bounded correction (2026-12-15, same assignment):** the column is
+`organization_id INT NULL` (migration 004), so legacy is actual SQL NULL
+only — the index predicate no longer compares against `''` (which could
+numerically coerce identity 0), `''` classifies as malformed,
+`isAdmitted()` whitelists permitted verdicts, identity comparison is
+string-normalized (no saturating int cast), float quantity normalization
+uses the DECIMAL(14,2) column scale, and unchanged pinned writes preserve
+persisted values verbatim. MySQL comparison semantics remain
+database-unverified (source-level correction);
 explicit selection contradicting persisted ownership denied. Admission is
 additional to app access, ACL, role, workflow, CSRF and lock controls, and
 precedes rendering, session-state storage, mutation and PDF generation.

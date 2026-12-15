@@ -383,6 +383,8 @@ final class ProductionPlansController
             exit;
         }
         $persistedOrganizationId = $existing['organization_id'] ?? null;
+        $persistedProductId = $existing['product_id'] ?? null;
+        $persistedPlannedQty = $existing['planned_qty'] ?? null;
 
         // OH-MFG-RECORD-AUTH-01: record admission precedes rejected-input
         // session state, pinned/product validation outcomes, and mutation.
@@ -486,10 +488,16 @@ final class ProductionPlansController
 
         $oldProductId = (int)($existing['product_id'] ?? 0);
 
+        // Preserve persisted pinned values exactly on equivalent unchanged
+        // edits instead of rewriting them through float conversion.
+        $isPinnedPlan = (int)($existing['mold_revision_id'] ?? 0) > 0;
+        $writeProductId = $isPinnedPlan ? $persistedProductId : $data['product_id'];
+        $writePlannedQty = $isPinnedPlan ? $persistedPlannedQty : $data['planned_qty'];
+
         DB::query(
             'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?, updated_at=NOW() WHERE id=? AND organization_id <=> ?',
             [
-                $data['plan_date'], $data['machine_id'], $data['product_id'], $data['planned_qty'], $data['sequence_no'],
+                $data['plan_date'], $data['machine_id'], $writeProductId, $writePlannedQty, $data['sequence_no'],
                 $data['runtime'], $data['status'], $data['plan_type'], $data['reference_doctype'], $data['reference_name'],
                 $data['coverage_pct'], $data['shortage_qty'], $data['auto_created'], $data['notes'], $requestedAddedBy, $id, $persistedOrganizationId
             ]

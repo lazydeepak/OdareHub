@@ -2,7 +2,7 @@
 
 ## 2026-12-15 — OH-MFG-RECORD-AUTH-01 ProductionPlans record admission and pinned integrity
 
-**Status: IMPLEMENTED (database-free 73/73).**
+**Status: IMPLEMENTED (database-free 81/81 incl. bounded numeric correction).**
 
 - [x] Owned-plan admission (persisted organization → existing membership
       resolver) at index, detail/edit, full update, added-by, submit/
