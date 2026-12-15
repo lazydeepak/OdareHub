@@ -1,5 +1,27 @@
 # Shell — Work
 
+## 2026-12-15 — OH-OPS-WORK-ATTENTION-01 assessment (proposal pending agreement)
+
+**Status: ASSESSED — no derived-work implementation; smallest exact-navigation increment proposed.**
+
+Evidence: home tiles now surface scoped operational counts with
+confined links; My Work lanes remain manual-task only by contract
+(explicit assignment ≠ operational observation). Per-source findings:
+Hospitality arrivals/in-house rows render guest names as plain text
+while search rows link to the exact lookup — the one demonstrated
+navigation discontinuity. Housekeeping rooms have no exact-room
+destination (board already lists them with departure evidence).
+Procurement creator requests already link to exact trace views.
+Manufacturing pending/extant queues are scope-filtered focus data,
+not personal assignments.
+
+**Recommended smallest increment (pending agreement):** link
+arrivals and in-house guest cells to the existing exact lookup
+(`?reservation_ref={id}`) — no new section, provider, task semantics,
+or guest-data exposure. Derived My Work items remain deferred: the
+provider-containment history requires proven personal assignment,
+which arrivals/pending inspections/dirty rooms do not establish.
+
 ## 2026-12-15 — Operational home integrity closeout (OH-OPS-WORKSPACE-INTEGRATION-01)
 
 **Status: IMPLEMENTED (database-free 20/20).**
