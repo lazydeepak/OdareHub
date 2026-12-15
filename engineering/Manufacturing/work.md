@@ -1,5 +1,34 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-RECORD-AUTH-01 ProductionPlans record admission and pinned integrity
+
+**Status: IMPLEMENTED (database-free 73/73).**
+
+- [x] Owned-plan admission (persisted organization → existing membership
+      resolver) at index, detail/edit, full update, added-by, submit/
+      reopen/supervisory workflow, delete, and individual print/PDF.
+      Legacy NULL behavior preserved; malformed/nonpositive/unavailable
+      cases fail closed; no new admin bypass for ordinary paths.
+- [x] Index membership enumeration via the authoritative repository +
+      pure resolver with no fabricated selection (multiple memberships
+      supported; unavailable/malformed evidence distinct from empty).
+- [x] Canonical update reuses the single pure pinned-field guard
+      (decimal-normalized quantity; no EntityStore reroute) and validates
+      replacement-Product organization for owned plans; mutations bind
+      `organization_id <=> ?`.
+- [x] Supervisory contracts preserved exactly (incl. unlock_override
+      distinction); cross-organization scope of supervisory authority
+      retained as a separate policy question in ProductionPlans decisions.
+- [ ] Database-backed concurrency, authenticated browser acceptance, and
+      actual operational qualification remain deferred.
+
+Evidence:
+`apps/Manufacturing/modules/ProductionPlans/Tests/probe_production_plan_record_admission.php`
+(**73/73**); IPM-036 **25/25**, IPM-036A **39/39**, IPM-043 **50/50**,
+IPM-044A **59/59**, organization input **105/105**, edit feedback **31/31**,
+Daily Orders **64/64**; architecture gates PASS. No Core/Auth/ACL, schema,
+legacy-creation, retention, or EntityStore changes.
+
 ## 2026-12-15 — OH-MFG-REPORT-EXPORT-01 Daily Orders reporting and CSV export
 
 **Status: IMPLEMENTED (database-free 58/58).** Development hold lifted per

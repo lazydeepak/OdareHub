@@ -207,8 +207,28 @@ class ProductionPlanService
 
     private static function assertPinnedFieldsImmutable(array $data, array $original): void
     {
+        if (self::pinnedFieldViolation($original, $data) !== null) {
+            throw new \RuntimeException('Pinned InjectionMolding identity and snapshots are immutable.');
+        }
+    }
+
+    /**
+     * Pure pinned-field validation (OH-MFG-RECORD-AUTH-01): returns the first
+     * pinned field whose submitted value differs from the persisted original,
+     * or null when the plan is unpinned or every pinned value is unchanged.
+     * Product identity compares as an integer and planned quantity compares
+     * as a normalized decimal, so equivalent representations (persisted
+     * DECIMAL string vs sanitized float) never falsely reject a legitimate
+     * unchanged edit. No persistence is invoked; canonical handlers that do
+     * not route through EntityStore reuse this same guard.
+     *
+     * @param array<string,mixed> $original
+     * @param array<string,mixed> $submitted
+     */
+    public static function pinnedFieldViolation(array $original, array $submitted): ?string
+    {
         if ((int)($original['mold_revision_id'] ?? 0) <= 0) {
-            return;
+            return null;
         }
         foreach ([
             'product_id',
@@ -224,10 +244,78 @@ class ProductionPlanService
             'ipm_assumptions_snapshot',
             'ipm_calculation_snapshot',
         ] as $field) {
-            if (array_key_exists($field, $data)
-                && (string)$data[$field] !== (string)($original[$field] ?? '')) {
-                throw new \RuntimeException('Pinned InjectionMolding identity and snapshots are immutable.');
+            if (!array_key_exists($field, $submitted)) {
+                continue;
+            }
+            $equal = match ($field) {
+                'planned_qty' => self::decimalValuesEqual($submitted[$field], $original[$field] ?? ''),
+                'product_id', 'organization_id', 'mold_revision_id', 'mold_id',
+                'ipm_revision_released_by_user_id' => self::identityValuesEqual($submitted[$field], $original[$field] ?? ''),
+                default => (string)$submitted[$field] === (string)($original[$field] ?? ''),
+            };
+            if (!$equal) {
+                return $field;
             }
         }
+
+        return null;
+    }
+
+    private static function identityValuesEqual(mixed $submitted, mixed $original): bool
+    {
+        if ((is_int($submitted) || is_string($submitted)) && (is_int($original) || is_string($original))) {
+            $submittedText = trim((string)$submitted);
+            $originalText = trim((string)$original);
+            if (preg_match('/^-?[0-9]+$/', $submittedText) === 1
+                && preg_match('/^-?[0-9]+$/', $originalText) === 1) {
+                return (int)$submittedText === (int)$originalText;
+            }
+        }
+
+        return (string)$submitted === (string)$original;
+    }
+
+    private static function decimalValuesEqual(mixed $submitted, mixed $original): bool
+    {
+        $submittedNormalized = self::normalizeDecimal($submitted);
+        $originalNormalized = self::normalizeDecimal($original);
+        if ($submittedNormalized !== null && $originalNormalized !== null) {
+            return $submittedNormalized === $originalNormalized;
+        }
+
+        return (string)$submitted === (string)$original;
+    }
+
+    private static function normalizeDecimal(mixed $value): ?string
+    {
+        if (is_int($value)) {
+            return (string)$value;
+        }
+        if (is_float($value)) {
+            if (!is_finite($value)) {
+                return null;
+            }
+            $text = sprintf('%.10F', $value);
+
+            return self::normalizeDecimalText($text);
+        }
+        if (is_string($value)) {
+            return self::normalizeDecimalText(trim($value));
+        }
+
+        return null;
+    }
+
+    private static function normalizeDecimalText(string $text): ?string
+    {
+        if (preg_match('/^([+-]?)([0-9]+)(?:\.([0-9]+))?$/', $text, $matches) !== 1) {
+            return null;
+        }
+        $whole = ltrim($matches[2], '0');
+        $whole = $whole === '' ? '0' : $whole;
+        $fraction = isset($matches[3]) ? rtrim($matches[3], '0') : '';
+        $sign = ($matches[1] === '-' && ($whole !== '0' || $fraction !== '')) ? '-' : '';
+
+        return $sign . $whole . ($fraction === '' ? '' : '.' . $fraction);
     }
 }

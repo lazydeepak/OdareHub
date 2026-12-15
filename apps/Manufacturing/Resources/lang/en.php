@@ -38,4 +38,5 @@ return [
     'module.machines.intervention.status.closed' => 'Closed',
 
     'manufacturing.organization_selection_invalid' => 'The organization selection is invalid. No records are shown.',
+    'manufacturing.production_plan_access_denied' => 'You are not allowed to access this production plan.',
 ];

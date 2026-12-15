@@ -38,4 +38,5 @@ return [
     'module.machines.intervention.status.closed' => '終了',
 
     'manufacturing.organization_selection_invalid' => '組織の選択が無効です。レコードは表示されません。',
+    'manufacturing.production_plan_access_denied' => 'この生産計画へのアクセスは許可されていません。',
 ];

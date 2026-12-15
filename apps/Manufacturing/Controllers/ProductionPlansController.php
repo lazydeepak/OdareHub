@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Apps\Manufacturing\Controllers;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
@@ -18,6 +19,7 @@ use App\Core\PdfService;
 use App\Core\View;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionPlans\ProductionPlanService;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\Workflow\Services\WorkflowGovernance;
@@ -55,6 +57,16 @@ final class ProductionPlansController
             $sql .= ' AND pp.plan_date = ?';
             $params[] = $planDate;
         }
+
+        // OH-MFG-RECORD-AUTH-01: legacy rows keep existing visibility; owned
+        // rows appear only for the viewer's eligible organizations.
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $organizationPredicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            $memberships['state'],
+            $memberships['ids']
+        );
+        $sql .= ' AND ' . $organizationPredicate['sql'];
+        $params = array_merge($params, $organizationPredicate['params']);
 
         $sql .= ' ORDER BY pp.plan_date DESC, pp.machine_id ASC, pp.sequence_no ASC, pp.id DESC LIMIT 400';
 
@@ -249,7 +261,6 @@ final class ProductionPlansController
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
         self::ensureAddedByColumn();
-        HandoffEngine::syncProductionPlan($id);
 
         if ($id <= 0) {
             self::flash('err', 'Invalid production plan id.');
@@ -263,6 +274,17 @@ final class ProductionPlansController
             header('Location: /production-plans');
             exit;
         }
+
+        // OH-MFG-RECORD-AUTH-01: admission precedes handoff/audit evidence
+        // exposure and rendering for organization-owned plans.
+        if (!ProductionPlanRecordAdmissionService::isAdmitted(
+            self::admitPlanRecord($row, ProductionPlanRecordAdmissionService::PURPOSE_READ)
+        )) {
+            self::flash('err', t('manufacturing.production_plan_access_denied'));
+            header('Location: /production-plans');
+            exit;
+        }
+        HandoffEngine::syncProductionPlan($id);
 
         $row = WorkflowGovernance::withDefaults($row);
         $currentUser = Auth::user();
@@ -348,6 +370,69 @@ final class ProductionPlansController
             exit;
         }
 
+        if ($id <= 0) {
+            self::flash('err', 'Invalid payload.');
+            header('Location: /production-plans');
+            exit;
+        }
+
+        $existing = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$id]);
+        if (!$existing) {
+            self::flash('err', 'Production plan not found.');
+            header('Location: /production-plans');
+            exit;
+        }
+        $persistedOrganizationId = $existing['organization_id'] ?? null;
+
+        // OH-MFG-RECORD-AUTH-01: record admission precedes rejected-input
+        // session state, pinned/product validation outcomes, and mutation.
+        $hasRequestedOrganizationId = array_key_exists('organization_id', $input)
+            && $input['organization_id'] !== null
+            && $input['organization_id'] !== '';
+        if (!ProductionPlanRecordAdmissionService::isAdmitted(self::admitPlanRecord(
+            $existing,
+            ProductionPlanRecordAdmissionService::PURPOSE_MUTATE,
+            false,
+            $input['organization_id'] ?? null,
+            $hasRequestedOrganizationId
+        ))) {
+            self::flash('err', t('manufacturing.production_plan_access_denied'));
+            header('Location: /production-plans');
+            exit;
+        }
+        $existing = WorkflowGovernance::withDefaults($existing);
+
+        if ($canEditPlan) {
+            $pinnedViolation = ProductionPlanService::pinnedFieldViolation($existing, [
+                'product_id' => $data['product_id'],
+                'planned_qty' => $data['planned_qty'],
+            ]);
+            $productBelongs = $pinnedViolation === null;
+            if ($productBelongs && (int)$data['product_id'] !== (int)($existing['product_id'] ?? 0)) {
+                $productRow = DB::fetchOne('SELECT organization_id FROM products WHERE id=? LIMIT 1', [(int)$data['product_id']]);
+                $productOrganizationId = is_array($productRow) ? ($productRow['organization_id'] ?? null) : null;
+                $productBelongs = ProductionPlanRecordAdmissionService::submittedProductBelongsToPlanOrganization(
+                    $persistedOrganizationId,
+                    (int)($existing['product_id'] ?? 0),
+                    (int)$data['product_id'],
+                    $productOrganizationId
+                );
+            }
+            if (!$productBelongs) {
+                self::flash('err', $pinnedViolation !== null
+                    ? 'Pinned InjectionMolding identity and snapshots are immutable.'
+                    : t('manufacturing.production_plan_access_denied'));
+                $_SESSION['production_plans_edit_old'] = [
+                    'plan_id' => $id,
+                    'user_id' => (int)($currentUser['id'] ?? 0),
+                    'stored_at' => time(),
+                    'values' => self::restorableSubmittedValues($data),
+                ];
+                header('Location: /apps/manufacturing/production-plans/edit?id=' . $id);
+                exit;
+            }
+        }
+
         if ($canEditPlan && ($id <= 0 || $data['plan_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['planned_qty'] <= 0)) {
             self::flash('err', 'Invalid payload.');
             if ($id > 0) {
@@ -364,20 +449,6 @@ final class ProductionPlansController
             exit;
         }
 
-        if ($id <= 0) {
-            self::flash('err', 'Invalid payload.');
-            header('Location: /production-plans');
-            exit;
-        }
-
-        $existing = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$id]);
-        if (!$existing) {
-            self::flash('err', 'Production plan not found.');
-            header('Location: /production-plans');
-            exit;
-        }
-        $existing = WorkflowGovernance::withDefaults($existing);
-
         if ($canEditPlan && WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $existing)) {
             self::flash('err', 'This production plan is locked. Reopen the record before editing.');
             header('Location: /production-plans/edit?id=' . $id);
@@ -392,8 +463,8 @@ final class ProductionPlansController
             }
 
             DB::query(
-                'UPDATE production_plans SET added_by=?, updated_at=NOW() WHERE id=?',
-                [$requestedAddedBy, $id]
+                'UPDATE production_plans SET added_by=?, updated_at=NOW() WHERE id=? AND organization_id <=> ?',
+                [$requestedAddedBy, $id, $persistedOrganizationId]
             );
             $afterAddedBy = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$id]) ?: [];
             AuditLogService::logEvent(
@@ -416,11 +487,11 @@ final class ProductionPlansController
         $oldProductId = (int)($existing['product_id'] ?? 0);
 
         DB::query(
-            'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?, updated_at=NOW() WHERE id=?',
+            'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?, updated_at=NOW() WHERE id=? AND organization_id <=> ?',
             [
                 $data['plan_date'], $data['machine_id'], $data['product_id'], $data['planned_qty'], $data['sequence_no'],
                 $data['runtime'], $data['status'], $data['plan_type'], $data['reference_doctype'], $data['reference_name'],
-                $data['coverage_pct'], $data['shortage_qty'], $data['auto_created'], $data['notes'], $requestedAddedBy, $id
+                $data['coverage_pct'], $data['shortage_qty'], $data['auto_created'], $data['notes'], $requestedAddedBy, $id, $persistedOrganizationId
             ]
         );
 
@@ -462,6 +533,16 @@ final class ProductionPlansController
             self::flash('err', 'Production plan not found.');
             return;
         }
+        $persistedOrganizationId = $existing['organization_id'] ?? null;
+
+        // OH-MFG-RECORD-AUTH-01: membership admission for owned plans. The
+        // pre-existing app-access deletion gate is unchanged.
+        if (!ProductionPlanRecordAdmissionService::isAdmitted(
+            self::admitPlanRecord($existing, ProductionPlanRecordAdmissionService::PURPOSE_DELETE)
+        )) {
+            self::flash('err', t('manufacturing.production_plan_access_denied'));
+            return;
+        }
 
         $existing = WorkflowGovernance::withDefaults($existing);
         if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $existing)) {
@@ -469,7 +550,7 @@ final class ProductionPlansController
             return;
         }
 
-        DB::query('DELETE FROM production_plans WHERE id=? LIMIT 1', [$id]);
+        DB::query('DELETE FROM production_plans WHERE id=? AND organization_id <=> ? LIMIT 1', [$id, $persistedOrganizationId]);
         AuditLogService::logEvent(
             WorkflowPolicy::MODULE_PRODUCTION_PLAN,
             $id,
@@ -519,6 +600,29 @@ final class ProductionPlansController
         if (!$existing) {
             self::flash('err', 'Production plan not found.');
             header('Location: /production-plans');
+            exit;
+        }
+
+        // OH-MFG-RECORD-AUTH-01: owned-plan admission before any transition.
+        // Supervisory purposes preserve the established authority contracts
+        // above; submit and ordinary reopen require membership like any
+        // other owned-plan operation.
+        $isSupervisoryPurpose = in_array($action, $supervisoryActions, true) || $rawAction === 'unlock_override';
+        $admissionPurpose = $isSupervisoryPurpose
+            ? ProductionPlanRecordAdmissionService::PURPOSE_SUPERVISORY
+            : ($action === 'submit'
+                ? ProductionPlanRecordAdmissionService::PURPOSE_SUBMIT
+                : ProductionPlanRecordAdmissionService::PURPOSE_REOPEN);
+        $supervisoryEligible = $authorityRole !== 'app_user';
+        if ($rawAction === 'unlock_override') {
+            $supervisoryEligible = $supervisoryEligible
+                && WorkflowPolicy::canOverrideLock(WorkflowPolicy::MODULE_PRODUCTION_PLAN, $currentUser);
+        }
+        if (!ProductionPlanRecordAdmissionService::isAdmitted(
+            self::admitPlanRecord($existing, $admissionPurpose, $supervisoryEligible)
+        )) {
+            self::flash('err', t('manufacturing.production_plan_access_denied'));
+            header('Location: ' . $redirect);
             exit;
         }
 
@@ -703,6 +807,47 @@ final class ProductionPlansController
         return $data;
     }
 
+    /**
+     * Resolve record admission for one persisted plan row
+     * (OH-MFG-RECORD-AUTH-01). Membership is resolved only for owned plans,
+     * from the persisted organization identity through the existing
+     * Products-owned scope; request input is never trusted as ownership
+     * proof. Returns the admission service verdict.
+     *
+     * @param array<string,mixed> $plan
+     */
+    private static function admitPlanRecord(
+        array $plan,
+        string $purpose,
+        bool $supervisoryEligible = false,
+        mixed $requestedOrganizationId = null,
+        bool $hasRequestedOrganizationId = false
+    ): string {
+        $persistedOrganizationId = $plan['organization_id'] ?? null;
+        $isMember = false;
+        if (ProductionPlanRecordAdmissionService::classifyPersistedOrganization($persistedOrganizationId)
+            === ProductionPlanRecordAdmissionService::CLASS_OWNED) {
+            $organizationId = ProductionPlanRecordAdmissionService::persistedOrganizationId($persistedOrganizationId);
+            $organization = ProductOrganizationScope::resolve(
+                $organizationId,
+                static fn (): ?array => Auth::user()
+            );
+            $context = $organization['context'] ?? null;
+            $isMember = ($organization['allowed'] ?? false) === true
+                && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                && $context->organizationId() === $organizationId;
+        }
+
+        return ProductionPlanRecordAdmissionService::decide(
+            $persistedOrganizationId,
+            $isMember,
+            $supervisoryEligible,
+            $purpose,
+            $requestedOrganizationId,
+            $hasRequestedOrganizationId
+        );
+    }
+
     private static function canEditPlan(?array $user): bool
     {
         return WorkflowPolicy::roleSlug($user) === 'admin';
@@ -885,6 +1030,15 @@ final class ProductionPlansController
 
         if (!$row) {
             self::flash('err', 'Production plan not found.');
+            header('Location: /production-plans');
+            exit;
+        }
+
+        // OH-MFG-RECORD-AUTH-01: admission precedes PDF generation.
+        if (!ProductionPlanRecordAdmissionService::isAdmitted(
+            self::admitPlanRecord($row, ProductionPlanRecordAdmissionService::PURPOSE_PRINT)
+        )) {
+            self::flash('err', t('manufacturing.production_plan_access_denied'));
             header('Location: /production-plans');
             exit;
         }

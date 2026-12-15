@@ -6,7 +6,7 @@ State the current verified objective.
 
 ## In Progress
 
-- [ ] Record active work here.
+- None. OH-MFG-RECORD-AUTH-01 completed 2026-12-15 (see Completed).
 
 ## Next
 
@@ -18,8 +18,27 @@ State the current verified objective.
 
 ## Completed
 
-- No completed work recorded yet.
+- 2026-12-15 — OH-MFG-RECORD-AUTH-01: organization-owned plans are now
+  admitted by persisted-organization membership across index, detail/edit,
+  full update, added-by reassignment, submit/reopen/supervisory workflow
+  actions, delete, and individual print/PDF — via the new
+  `ProductionPlanRecordAdmissionService` seam (legacy NULL behavior
+  preserved; malformed/nonpositive persisted identities, unavailable or
+  malformed membership evidence, and explicit organization contradictions
+  fail closed). The canonical update handler now reuses the single
+  `ProductionPlanService::pinnedFieldViolation` pure guard (decimal-
+  normalized quantity, integer Product identity; no EntityStore reroute)
+  and validates replacement-Product organization for owned plans; full,
+  added-by, and delete mutations bind the admitted persisted organization
+  (`organization_id <=> ?`). Probe **73/73**; IPM-036 **25/25**, IPM-036A
+  **39/39**, IPM-043 **50/50**, IPM-044A **59/59**, organization-input
+  **105/105**, edit-feedback **31/31**, Daily Orders **64/64**; architecture
+  gates PASS. Database-backed concurrency and authenticated browser
+  acceptance remain deferred. Evidence:
+  `modules/ProductionPlans/Tests/probe_production_plan_record_admission.php`.
 
 ## Evidence
 
-- No verification evidence recorded yet.
+- OH-MFG-RECORD-AUTH-01: `modules/ProductionPlans/Tests/probe_production_plan_record_admission.php`
+  (**73/73**, database-free); architecture gates PASS (deletion family 28/28).
+  No database was contacted; mutations were not executed.

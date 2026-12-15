@@ -38,4 +38,5 @@ return [
     'module.machines.intervention.status.closed' => 'बन्द',
 
     'manufacturing.organization_selection_invalid' => 'संस्थाको चयन अमान्य छ। कुनै रेकर्ड देखाइएको छैन।',
+    'manufacturing.production_plan_access_denied' => 'तपाईंलाई यो उत्पादन योजनामा पहुँच गर्ने अनुमति छैन।',
 ];
