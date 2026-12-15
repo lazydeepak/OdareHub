@@ -192,6 +192,8 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                     <dl>
                         <dt><?php echo $tr('hospitality.field.room', 'Room'); ?></dt>
                         <dd><?php echo $esc((string)($continuity['room']['room_number'] ?? '')); ?></dd>
+                        <dt><?php echo $tr('hospitality.field.status', 'Status'); ?></dt>
+                        <dd><?php echo $esc((string)($continuity['room']['room_status'] ?? '')); ?></dd>
                         <dt><?php echo $tr('hospitality.operator.continuity.hk_status', 'Housekeeping'); ?></dt>
                         <?php $hkState = (string)($continuity['housekeeping']['state'] ?? 'absent'); ?>
                         <?php if ($hkState === 'recorded'): ?>
@@ -200,6 +202,9 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                             <?php if ((string)($continuity['housekeeping']['last_cleaned_at'] ?? '') !== ''): ?> · <?php echo $esc((string)$continuity['housekeeping']['last_cleaned_at']); ?><?php endif; ?>
                             <?php if (!empty($continuity['housekeeping']['cleaning_predates_checkout'])): ?>
                             <span class="text-muted">(<?php echo $esc($translate('hospitality.operator.continuity.cleaning_predates_checkout', 'Cleaning recorded before checkout.')); ?>)</span>
+                            <?php endif; ?>
+                            <?php if ((string)($continuity['housekeeping']['updated_at'] ?? '') !== ''): ?>
+                            <span class="text-muted">· <?php echo $esc((string)$continuity['housekeeping']['updated_at']); ?></span>
                             <?php endif; ?>
                         </dd>
                         <?php elseif ($hkState === 'unavailable'): ?>
@@ -450,7 +455,7 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
         </div>
         <div class="card">
             <p class="text-muted"><?php echo $tr('hospitality.operator.kpi.open_folio_total', 'Open folio total'); ?></p>
-            <h3><?php echo $esc(number_format((float)($kpis['open_folio_total'] ?? 0), 2)); ?></h3>
+            <h3><?php echo ($kpis['open_folio_total'] ?? null) === null ? $esc($translate('hospitality.operator.continuity.folio_unavailable', 'Folio evidence is unavailable.')) : $esc(number_format((float)$kpis['open_folio_total'], 2)); ?></h3>
             <p class="text-muted"><?php echo $tr('hospitality.operator.local_folio_note', 'Local Hospitality folio records only; no payments or invoices.'); ?></p>
         </div>
     </div>

@@ -1,5 +1,32 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — Authoritative checkout routing, minimized lookup payload, bounded folio summary (OH-HOSP-HOUSEKEEPING-CONTINUITY-01 corrections)
+
+**Status:** Accepted and implemented.
+
+The administrative reservations transition now routes `checked_out`
+through `FrontDeskService::checkout()` — the single operation that
+transitions the lifecycle and closes the open folio atomically —
+instead of calling the bare lifecycle transition, which left folios
+open after administrative checkout. Check-in/cancel/no-show have no
+divergent bypass (FrontDeskService delegates those to the same
+canonical transition), so they are unchanged. The confined lookup
+payload is now an explicit allowlist (`operatorReservationProjection`):
+the unrestricted `findById` result (note, rate, guest identity fields)
+never leaves the adapter, while the room label needed by the card is
+preserved. The operator summary no longer retrieves every checked-in
+folio and charge: detail is bounded to the displayed stays via
+`folioSummariesForReservations()` (query-bound charge previews), the
+KPI total comes from the complete posted-charge aggregate query, and
+retrieval failure surfaces as unavailable evidence instead of an
+apparent zero total. The lookup card now also displays room status
+and housekeeping update timestamps descriptively, distinguishing
+inconsistent assigned-room references from genuinely unassigned stays.
+
+**Evidence:** `probe_operator_reservation_continuity.php` (**27/27**);
+lookup **36/36**, transition authorization **62/62**, modification
+integrity **33/33**; architecture gates PASS.
+
 ### 2026-12-15 — Exact reservation continuity in the confined lookup (OH-HOSP-OPERATIONAL-CONTINUITY-01)
 
 **Status:** Implemented.

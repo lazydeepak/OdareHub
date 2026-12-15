@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Apps\Hospitality\Controllers;
 
 use App\Core\Auth;
+use Apps\Hospitality\Services\FrontDeskService;
 use Apps\Hospitality\Services\ReservationsService;
 use Throwable;
 
@@ -50,7 +51,15 @@ final class ReservationsController
         HospitalityAccess::requireManage($view);
         Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
         try {
-            ReservationsService::transition((int)($_POST['id'] ?? 0), (string)($_POST['to_status'] ?? ''));
+            $toStatus = strtolower(trim((string)($_POST['to_status'] ?? '')));
+            if ($toStatus === 'checked_out') {
+                // Checkout is owned by FrontDeskService (canonical
+                // transition + folio closure in one transaction); the
+                // direct lifecycle transition would leave the folio open.
+                FrontDeskService::checkout((int)($_POST['id'] ?? 0));
+            } else {
+                ReservationsService::transition((int)($_POST['id'] ?? 0), (string)($_POST['to_status'] ?? ''));
+            }
             HospitalityFlash::redirectOk('/apps/hospitality/reservations', 'HOSPITALITY_RES_TRANSITION_DONE');
         } catch (Throwable $e) {
             HospitalityFlash::redirectErr('/apps/hospitality/reservations', $e->getMessage());

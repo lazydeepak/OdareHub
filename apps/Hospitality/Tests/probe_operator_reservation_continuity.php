@@ -101,5 +101,23 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $check($missing === [], $locale . ' continuity locale defines every label');
 }
 
+// --- Closeout corrections (OH-HOSP-HOUSEKEEPING-CONTINUITY-01) ---
+$reservationsController = (string)file_get_contents($root . '/apps/Hospitality/Controllers/ReservationsController.php');
+$check(str_contains($reservationsController, "FrontDeskService::checkout("),
+    'administrative checked_out transitions route through the authoritative folio-closing checkout');
+$projectionStart = strpos($adapter, 'function operatorReservationProjection');
+$projectionSegment = $projectionStart === false ? '' : substr($adapter, $projectionStart, 1100);
+$check($projectionSegment !== '' && !str_contains($projectionSegment, "'note'") && !str_contains($projectionSegment, "'rate'")
+    && !str_contains($projectionSegment, "'guest_id'") && !str_contains($projectionSegment, "'email'"),
+    'lookup payload is minimized to the operator-facing allowlist');
+$summaryStart = strpos($adapter, 'function summary');
+$summarySegment = $summaryStart === false ? '' : substr($adapter, $summaryStart, 2600);
+$check(str_contains($summarySegment, 'folioSummariesForReservations(') && !str_contains($summarySegment, 'FrontDeskService::folioSummaries()'),
+    'operator summary retrieves folio detail only for displayed stays');
+$check(str_contains($summarySegment, 'openFolioTotalForCheckedIn()') && str_contains($summarySegment, "'folio_evidence_available'"),
+    'folio KPI total is complete-aggregate and failure-distinguishable');
+$check(str_contains($view, "continuity['room']['room_status']"),
+    'lookup presentation displays assigned-room status');
+
 echo sprintf("Reservation continuity: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

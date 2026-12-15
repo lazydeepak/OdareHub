@@ -100,6 +100,65 @@ final class FrontDeskService
     }
 
     /**
+     * Bounded folio summaries for an explicit set of reservations
+     * (operator board display): detail charges are preview-bounded per
+     * folio (50 + truncation flag) instead of retrieving every charge.
+     * The established folioSummaries() administrative contract is
+     * unchanged.
+     *
+     * @param array<int,int> $reservationIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function folioSummariesForReservations(array $reservationIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $reservationIds), static fn(int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+        self::requireSchema();
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $folios = DB::fetchAll(
+            'SELECT f.*, r.id AS reservation_id
+             FROM hosp_folios f
+             INNER JOIN hosp_reservations r ON r.id = f.reservation_id
+             WHERE r.reservation_status = \'checked_in\'
+               AND r.id IN (' . $placeholders . ')
+             ORDER BY f.id ASC',
+            $ids
+        ) ?: [];
+        $map = [];
+        foreach ($folios as $folio) {
+            $chargeRows = self::listCharges((int)$folio['id'], 51);
+            $map[(int)$folio['reservation_id']] = [
+                'folio' => $folio,
+                'charges' => array_slice($chargeRows, 0, 50),
+                'charges_truncated' => count($chargeRows) > 50,
+                'total' => self::openTotal((int)$folio['id']),
+            ];
+        }
+
+        return $map;
+    }
+
+    /**
+     * Complete posted-charge total across checked-in folios, computed
+     * independently of any bounded detail preview.
+     */
+    public static function openFolioTotalForCheckedIn(): float
+    {
+        self::requireSchema();
+        $row = DB::fetchOne(
+            "SELECT COALESCE(SUM(c.qty * c.unit_amount), 0) AS total
+             FROM hosp_folio_charges c
+             INNER JOIN hosp_folios f ON f.id = c.folio_id
+             INNER JOIN hosp_reservations r ON r.id = f.reservation_id
+             WHERE r.reservation_status = 'checked_in' AND c.charge_status = 'posted'"
+        ) ?: [];
+
+        return round((float)($row['total'] ?? 0), 2);
+    }
+
+    /**
      * Lifecycle delegation: the reservation status machine stays owned by
      * ReservationsService. On successful checkout the local folio is closed.
      */

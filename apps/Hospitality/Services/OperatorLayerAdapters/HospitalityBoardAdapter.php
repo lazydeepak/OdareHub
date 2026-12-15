@@ -67,11 +67,18 @@ final class HospitalityBoardAdapter
 
         try {
             $reservation = ReservationsService::findById((int)$reference);
+            if (!is_array($reservation)) {
+                return ['valid' => true, 'available' => true, 'reservation' => null, 'continuity' => null];
+            }
+
             return [
                 'valid' => true,
                 'available' => true,
-                'reservation' => is_array($reservation) ? $reservation : null,
-                'continuity' => is_array($reservation) ? self::continuityForReservation($reservation) : null,
+                // Minimized operator-facing projection: the unrestricted
+                // findById payload (note, rate, internal guest identity)
+                // never leaves this adapter.
+                'reservation' => self::operatorReservationProjection($reservation),
+                'continuity' => self::continuityForReservation($reservation),
             ];
         } catch (\Throwable) {
             return ['valid' => true, 'available' => false, 'reservation' => null];
@@ -106,6 +113,31 @@ final class HospitalityBoardAdapter
         } catch (\Throwable) {
             return ['valid' => true, 'available' => false, 'rows' => [], 'truncated' => false, 'limit' => 50, 'next_cursor' => null, 'filters' => []];
         }
+    }
+
+    /**
+     * Allowlisted operator-facing reservation fields for the lookup
+     * card. Guest contact/identity fields, rate, and private notes from
+     * the administrative findById payload are deliberately excluded.
+     *
+     * @param array<string,mixed> $reservation
+     * @return array<string,mixed>
+     */
+    private static function operatorReservationProjection(array $reservation): array
+    {
+        return [
+            'id' => (int)($reservation['id'] ?? 0),
+            'guest_label' => (string)($reservation['guest_label'] ?? ''),
+            'room_id' => (int)($reservation['room_id'] ?? 0),
+            'room_label' => (string)($reservation['room_label'] ?? ''),
+            'check_in_date' => (string)($reservation['check_in_date'] ?? ''),
+            'check_out_date' => (string)($reservation['check_out_date'] ?? ''),
+            'actual_check_in_at' => (string)($reservation['actual_check_in_at'] ?? ''),
+            'actual_check_out_at' => (string)($reservation['actual_check_out_at'] ?? ''),
+            'reservation_status' => strtolower(trim((string)($reservation['reservation_status'] ?? ''))),
+            'adults' => (int)($reservation['adults'] ?? 0),
+            'children' => (int)($reservation['children'] ?? 0),
+        ];
     }
 
     /**
@@ -243,31 +275,43 @@ final class HospitalityBoardAdapter
             return null;
         }
 
-        $folioSummaries = [];
-        try {
-            $folioSummaries = FrontDeskService::folioSummaries();
-        } catch (\Throwable) {
-            $folioSummaries = [];
-        }
-
         $arrivals = array_values((array)($frontDesk['arrivals'] ?? []));
         $inhouse = array_values((array)($frontDesk['inhouse'] ?? []));
         $rooms = array_values($housekeeping);
+        $displayedInhouse = array_slice($inhouse, 0, 12);
+
+        // Bounded folio detail for the displayed stays only; the KPI
+        // total comes from the complete aggregate query. Retrieval
+        // failure is explicit evidence state, never an apparent zero.
+        $folioSummaries = [];
+        $folioEvidenceAvailable = true;
+        $openFolioTotal = null;
+        try {
+            $folioSummaries = FrontDeskService::folioSummariesForReservations(
+                array_map(static fn(array $stay): int => (int)($stay['id'] ?? 0), $displayedInhouse)
+            );
+            $openFolioTotal = FrontDeskService::openFolioTotalForCheckedIn();
+        } catch (\Throwable) {
+            $folioEvidenceAvailable = false;
+            $folioSummaries = [];
+            $openFolioTotal = null;
+        }
 
         return [
             'kpis' => [
                 'arrivals_today' => self::arrivalsToday($arrivals),
                 'inhouse' => count($inhouse),
                 'rooms_attention' => self::roomsNeedingAttention($rooms),
-                'open_folio_total' => self::openFolioTotal($folioSummaries),
+                'open_folio_total' => $openFolioTotal,
             ],
             'arrivals' => array_slice($arrivals, 0, 12),
-            'inhouse' => array_slice($inhouse, 0, 12),
+            'inhouse' => $displayedInhouse,
             'housekeeping' => [
                 'rooms' => array_slice($rooms, 0, 80),
                 'counts' => self::housekeepingCounts($rooms),
             ],
             'folio_summaries' => $folioSummaries,
+            'folio_evidence_available' => $folioEvidenceAvailable,
         ];
     }
 
@@ -300,18 +344,6 @@ final class HospitalityBoardAdapter
             }
         }
         return $count;
-    }
-
-    /**
-     * @param array<int,array<string,mixed>> $summaries
-     */
-    private static function openFolioTotal(array $summaries): float
-    {
-        $total = 0.0;
-        foreach ($summaries as $summary) {
-            $total += (float)($summary['total'] ?? 0);
-        }
-        return round($total, 2);
     }
 
     /**
