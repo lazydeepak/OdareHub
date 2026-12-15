@@ -48,6 +48,12 @@ final class ProductionEntryRecordingService
         ?callable $planGuard = null,
         bool $fixedPlannedMachine = false
     ): array {
+        // Audit schema initialization must happen before the transaction:
+        // logEvent() lazily runs CREATE TABLE IF NOT EXISTS on first use,
+        // and MySQL DDL implicitly commits. This mirrors the administrative
+        // controller's pre-transaction precondition for every consumer.
+        AuditLogService::ensureSchema();
+
         $connection = DB::conn();
         if (!$connection->begin_transaction()) {
             throw new \RuntimeException('Could not begin the IPM plan admission transaction.');

@@ -137,6 +137,18 @@ $check($formSegment !== '' && !str_contains($formSegment, 'name="machine_id"') &
 $check(!str_contains($view, '/apps/manufacturing/production-plans'),
     'operator production view never escapes to administrative destinations');
 
+// --- Transaction initialization (bounded correction) ---
+$ensurePos = strpos($recording, 'AuditLogService::ensureSchema()');
+$beginPos = strpos($recording, 'begin_transaction()');
+$check($ensurePos !== false && $beginPos !== false && $ensurePos < $beginPos,
+    'audit schema initialization precedes the recording transaction (no DDL inside it)');
+$check(str_contains($controller, 'Production entry was recorded, but a follow-up step failed'),
+    'admin feedback distinguishes a committed entry from follow-up failure');
+$check(!str_contains($controller, "'Create failed: ' . \$outcome['post_commit_error']"),
+    'committed entries are never reported as failed creations');
+$check(str_contains($controller, "\$outcome['ledger_posted']"),
+    'admin ledger feedback reflects actual ledger insertion, not table availability');
+
 // --- Locale resources ---
 $keys = [
     'operator.production.record.date',

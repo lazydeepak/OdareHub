@@ -270,12 +270,13 @@ final class ProductionEntriesController
                 self::flash('err', 'Coverage refresh failed: ' . $outcome['coverage_error']);
             }
             if (($outcome['post_commit_error'] ?? null) !== null) {
-                self::flash('err', 'Create failed: ' . $outcome['post_commit_error']);
-                header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
-                exit;
+                // The entry is committed; never present this as a failed
+                // creation (a resubmission would replay safely, but the
+                // feedback must say the entry exists).
+                self::flash('err', 'Production entry was recorded, but a follow-up step failed: ' . $outcome['post_commit_error']);
             }
             unset($_SESSION['production_entries_old']);
-            self::flash('ok', self::hasLedgerTable() ? 'Production entry created and posted to ledger.' : 'Production entry created.');
+            self::flash('ok', ($outcome['ledger_posted'] ?? false) ? 'Production entry created and posted to ledger.' : 'Production entry created.');
             header('Location: ' . ($redirect !== '' ? $redirect : '/production-entries'));
             exit;
         }
