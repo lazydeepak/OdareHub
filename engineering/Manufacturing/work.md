@@ -22,7 +22,11 @@ Owner direction relayed 2026-12-15 for agreed ordinary development.
       cells while preserving numerics.
 - [x] Declared `export_view`/placeholder retained for the registry/gate
       contract and bypassed by the route (ProductionEntries precedent);
-      canonical routes and widget links unchanged and now functional.
+      canonical routes and widget links unchanged. Clarification
+      2026-12-15: a context-free widget Export link does **not** download —
+      it returns the organization-required `403` until an eligible
+      organization is selected (widget report link likewise lands on the
+      organization-required state with the selector).
 - [ ] Database-backed filtering, actual HTTP download, and authenticated
       browser acceptance remain deferred qualification.
 

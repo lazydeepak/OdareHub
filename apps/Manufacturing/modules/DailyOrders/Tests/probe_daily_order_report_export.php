@@ -70,6 +70,38 @@ $row = DailyOrderReportService::csvRow([
 $check($row === [3, 7, "'=evil()", '2026-12-14', '2026-12-20', '10.00', '2.50', 'Low', "'@part", "'  +part name"],
     'CSV row preserves numerics, encodes text cells and binds the admitted organization');
 
+// --- Actual serialized bytes use standard quoting (explicit empty escape) ---
+$nastyRow = DailyOrderReportService::csvRow([
+    'id' => 9,
+    'customer_name' => "Acme, \"quoted\" \\path\nSecond line",
+    'order_date' => '2026-12-14',
+    'required_date' => '2026-12-21',
+    'qty' => '3.00',
+    'shortage_qty' => '0.00',
+    'coverage_status' => 'Full',
+    'parts_number' => 'x\\"y',
+    'parts_name' => '=cmd',
+], 4);
+$stream = fopen('php://temp', 'r+');
+fputcsv($stream, DailyOrderReportService::csvHeaders(), ',', '"', '');
+fputcsv($stream, $nastyRow, ',', '"', '');
+rewind($stream);
+$bytes = stream_get_contents($stream);
+rewind($stream);
+$parsedHeaders = fgetcsv($stream, 0, ',', '"', '');
+$parsedRow = fgetcsv($stream, 0, ',', '"', '');
+fclose($stream);
+$check($parsedHeaders === DailyOrderReportService::csvHeaders(),
+    'serialized headers round-trip through a standard CSV parser');
+$check($parsedRow === array_map('strval', $nastyRow),
+    'serialized row with commas, quotes, backslash, line break and formula prefix round-trips exactly');
+$check(is_string($bytes) && str_contains($bytes, '""quoted""'),
+    'embedded quotes are doubled per standard CSV, not backslash-escaped');
+$check(is_string($bytes) && str_contains($bytes, 'x\\""y'),
+    'backslash before a quote stays literal and the quote is doubled (no proprietary escape)');
+$check(is_string($bytes) && str_contains($bytes, "'=cmd"),
+    'formula-triggering cell remains neutralized in serialized bytes');
+
 // --- Three-state organization selection (existing shared parser) ---
 $check(OrganizationSelectionInput::selectedId(OrganizationSelectionInput::parse(null)) === null
     && !OrganizationSelectionInput::isInvalid(OrganizationSelectionInput::parse(null)),
@@ -126,6 +158,8 @@ $check($rowsPos !== false && $headerPos !== false && $rowsPos < $headerPos,
     'CSV headers are sent only after rows are retrieved');
 $check(str_contains($export, 'http_response_code(503)'), 'unavailable evidence suppresses the download');
 $check(str_contains($export, 'http_response_code(403)'), 'unadmitted selection is rejected before any CSV output');
+$check(substr_count($export, '\', \'"\', \'\')') === 2,
+    'both fputcsv calls pass the explicit empty escape argument');
 $check(str_contains($controllerSource, "'evidence_unavailable' => true")
     || str_contains($controllerSource, "['evidence_unavailable'] = true"),
     'report distinguishes unavailable evidence from a genuine empty result');

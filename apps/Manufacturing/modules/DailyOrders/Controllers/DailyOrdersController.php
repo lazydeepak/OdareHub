@@ -402,9 +402,9 @@ final class DailyOrdersController
         if ($out === false) {
             return;
         }
-        fputcsv($out, DailyOrderReportService::csvHeaders());
+        fputcsv($out, DailyOrderReportService::csvHeaders(), ',', '"', '');
         foreach ($rows as $row) {
-            fputcsv($out, DailyOrderReportService::csvRow(is_array($row) ? $row : [], $organizationId));
+            fputcsv($out, DailyOrderReportService::csvRow(is_array($row) ? $row : [], $organizationId), ',', '"', '');
         }
         fclose($out);
     }
