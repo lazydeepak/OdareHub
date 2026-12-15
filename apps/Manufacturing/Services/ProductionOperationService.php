@@ -274,7 +274,7 @@ final class ProductionOperationService
                         }
                         $recordedEntries = DB::fetchAll(
                             "SELECT pe.id, pe.production_date, pe.shift, pe.produced_qty, pe.rejected_qty,
-                                    pe.good_qty, pe.status, pe.machine_id, pe.planned_machine_id, pe.product_id, m.machine_no, m.machine_name
+                                    pe.good_qty, pe.status, pe.machine_id, pe.planned_machine_id, pe.production_plan_id, pe.product_id, m.machine_no, m.machine_name
                              FROM production_entries pe
                              LEFT JOIN machines m ON m.id = pe.machine_id
                              WHERE pe.production_plan_id = ? AND pe.organization_id = ?{$entryScopeSql}
@@ -886,6 +886,55 @@ final class ProductionOperationService
      * @return array<string,mixed>|null
      */
     /**
+     * Pure exact dispatch-relationship admission
+     * (OH-MFG-DISPATCH-CONTINUITY-01): every populated persisted
+     * relationship on a DispatchEntry must agree with the admitted
+     * upstream chain — Product, ProductionPlan, ProductionEntry, and
+     * (where the caller holds QC evidence authority) QCEntry. A
+     * legitimately absent optional reference is not a contradiction, but
+     * a populated contradictory reference excludes the row, and at least
+     * one exact anchor (the admitted entry or an admitted QC identity)
+     * is required. Organization admission is inherited from the admitted
+     * upstream entry, whose membership the projection has already proven;
+     * dispatch rows carry no organization identity of their own. When QC
+     * authority is absent, a populated QC reference is unverifiable and
+     * the row is admissible only through its exact production link (the
+     * QC identity itself is stripped by the caller).
+     *
+     * @param array<string,mixed> $row
+     * @param array<int,int> $admittedQcIds
+     */
+    public static function dispatchRelationshipAdmitted(array $row, int $entryId, int $planId, int $productId, array $admittedQcIds, bool $qcAuthorized): bool
+    {
+        if ($entryId <= 0 || $productId <= 0 || (int)($row['product_id'] ?? 0) !== $productId) {
+            return false;
+        }
+        $rowEntryId = (int)($row['production_entry_id'] ?? 0);
+        $rowPlanId = (int)($row['production_plan_id'] ?? 0);
+        $rowQcId = (int)($row['qc_entry_id'] ?? 0);
+        if ($rowEntryId > 0 && $rowEntryId !== $entryId) {
+            return false;
+        }
+        if ($rowPlanId > 0 && ($planId <= 0 || $rowPlanId !== $planId)) {
+            return false;
+        }
+        $qcAnchor = false;
+        if ($rowQcId > 0) {
+            if (!$qcAuthorized) {
+                if ($rowEntryId !== $entryId) {
+                    return false;
+                }
+            } elseif (!in_array($rowQcId, $admittedQcIds, true)) {
+                return false;
+            } else {
+                $qcAnchor = true;
+            }
+        }
+
+        return $rowEntryId === $entryId || $qcAnchor;
+    }
+
+    /**
      * Exact-linked dispatch evidence for one admitted recorded entry
      * (OH-MFG-HANDOFF-CONTINUITY-01): a dispatch row qualifies only by its
      * persisted production_entry_id or persisted qc_entry_id against
@@ -912,7 +961,7 @@ final class ProductionOperationService
             array_map('intval', $admittedQcIds),
             static fn(int $id): bool => $id > 0
         )));
-        $sql = 'SELECT d.id, d.dispatch_date, d.dispatch_status, d.dispatchable_qty, d.production_entry_id, d.qc_entry_id, d.workflow_state, d.approval_status
+        $sql = 'SELECT d.id, d.dispatch_date, d.dispatch_status, d.dispatchable_qty, d.production_entry_id, d.production_plan_id, d.qc_entry_id, d.workflow_state, d.approval_status
                 FROM dispatch_entries d
                 WHERE d.product_id = ? AND (d.production_entry_id = ?';
         $params = [$productId, $entryId];
@@ -922,6 +971,11 @@ final class ProductionOperationService
         }
         $sql .= ') ORDER BY d.id DESC LIMIT 20';
         $rows = DB::fetchAll($sql, $params) ?: [];
+        $planId = (int)($recordedEntry['production_plan_id'] ?? 0);
+        $rows = array_values(array_filter(
+            $rows,
+            static fn(array $row): bool => self::dispatchRelationshipAdmitted($row, $entryId, $planId, $productId, $admittedQcIds, $qcAuthorized)
+        ));
         foreach ($rows as &$row) {
             $linkedQcId = (int)($row['qc_entry_id'] ?? 0);
             if (!$qcAuthorized || !in_array($linkedQcId, $admittedQcIds, true)) {

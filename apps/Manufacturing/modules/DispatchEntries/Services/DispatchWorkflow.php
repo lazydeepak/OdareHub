@@ -403,6 +403,53 @@ final class DispatchWorkflow
     }
 
     /**
+     * A populated linked record whose Product contradicts the dispatch
+     * Product can never bound or authorize this release
+     * (OH-MFG-DISPATCH-CONTINUITY-01).
+     */
+    private static function assertLinkedProductParity(string $table, int $recordId, int $productId, string $message): void
+    {
+        $row = DB::fetchOne('SELECT product_id FROM ' . $table . ' WHERE id = ? LIMIT 1', [$recordId]);
+        if (!is_array($row)) {
+            throw new \RuntimeException('Linked record was not found.');
+        }
+        if ((int)($row['product_id'] ?? 0) !== $productId) {
+            throw new \RuntimeException($message);
+        }
+    }
+
+    /**
+     * A populated QC link must agree with the dispatch Product and with
+     * any populated production-entry/plan references; contradictory
+     * populated references are never silently ignored at release time.
+     *
+     * @param array<string,mixed> $data
+     */
+    private static function assertQcLinkParity(array $data, int $qcEntryId): void
+    {
+        $qc = DB::fetchOne(
+            'SELECT product_id, production_entry_id, production_plan_id FROM qc_entries WHERE id = ? LIMIT 1',
+            [$qcEntryId]
+        );
+        if (!is_array($qc)) {
+            throw new \RuntimeException('Linked QC entry was not found.');
+        }
+        if ((int)($qc['product_id'] ?? 0) !== (int)($data['product_id'] ?? 0)) {
+            throw new \RuntimeException('Linked QC entry belongs to a different product.');
+        }
+        $dataEntryId = (int)($data['production_entry_id'] ?? 0);
+        $qcEntryLinkId = (int)($qc['production_entry_id'] ?? 0);
+        if ($dataEntryId > 0 && $qcEntryLinkId > 0 && $dataEntryId !== $qcEntryLinkId) {
+            throw new \RuntimeException('Linked QC entry does not belong to the linked production entry.');
+        }
+        $dataPlanId = (int)($data['production_plan_id'] ?? 0);
+        $qcPlanId = (int)($qc['production_plan_id'] ?? 0);
+        if ($dataPlanId > 0 && $qcPlanId > 0 && $dataPlanId !== $qcPlanId) {
+            throw new \RuntimeException('Linked QC entry does not belong to the linked production plan.');
+        }
+    }
+
+    /**
      * @param array<string,mixed> $data
      * @param array<string,mixed>|null $existingRow
      * @param array<string,mixed> $product
@@ -416,6 +463,7 @@ final class DispatchWorkflow
 
         $dailyOrderId = (int)($data['daily_order_id'] ?? 0);
         if ($dailyOrderId > 0) {
+            self::assertLinkedProductParity('daily_orders', $dailyOrderId, (int)($data['product_id'] ?? 0), 'Linked daily order belongs to a different product.');
             $outstanding = self::outstandingOrderQty($dailyOrderId, $existingRow ? (int)($existingRow['id'] ?? 0) : 0);
             if ($qty - $outstanding > 0.0001) {
                 throw new \RuntimeException('Dispatch quantity exceeds the outstanding daily order balance.');
@@ -429,6 +477,7 @@ final class DispatchWorkflow
             throw new \RuntimeException('This product requires an IPM QC entry before dispatch release.');
         }
         if ($qcEntryId > 0) {
+            self::assertQcLinkParity($data, $qcEntryId);
             $releasableQty = self::releasableQcQty($qcEntryId, $existingRow ? (int)($existingRow['id'] ?? 0) : 0);
             if ($qty - $releasableQty > 0.0001) {
                 throw new \RuntimeException('Dispatch quantity exceeds releasable QC quantity.');

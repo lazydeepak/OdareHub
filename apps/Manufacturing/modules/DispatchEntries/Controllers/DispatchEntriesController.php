@@ -132,7 +132,13 @@ final class DispatchEntriesController
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
 
-        $data = self::sanitize($input);
+        try {
+            $data = self::sanitize($input);
+        } catch (\Throwable) {
+            self::flash('err', 'Invalid dispatch payload.');
+            header('Location: /dispatch-entries/add');
+            exit;
+        }
         $_SESSION['dispatch_entries_old'] = $data;
 
         if ($data['dispatch_date'] === '' || $data['product_id'] <= 0 || $data['dispatchable_qty'] <= 0) {
@@ -142,6 +148,7 @@ final class DispatchEntriesController
         }
 
         try {
+            self::assertDispatchLinksConsistent($data);
             $workflow = DispatchWorkflow::prepareForSave($data, null, Auth::user());
         } catch (\Throwable $e) {
             self::flash('err', $e->getMessage());
@@ -216,13 +223,19 @@ final class DispatchEntriesController
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
 
-        $productId = (int)($input['product_id'] ?? 0);
-        $dailyOrderId = (int)($input['daily_order_id'] ?? 0);
-        $qcEntryId = (int)($input['qc_entry_id'] ?? 0);
+        $fallback = self::normalizeRedirect((string)($input['failure_fallback'] ?? '/apps/manufacturing/coverage'), '/apps/manufacturing/coverage');
+        try {
+            $productId = self::strictOptionalId($input['product_id'] ?? 0);
+            $dailyOrderId = self::strictOptionalId($input['daily_order_id'] ?? 0);
+            $qcEntryId = self::strictOptionalId($input['qc_entry_id'] ?? 0);
+        } catch (\Throwable) {
+            self::flash('err', 'Invalid dispatch payload.');
+            header('Location: ' . $fallback);
+            exit;
+        }
         $dispatchableQty = round(max(0.0, (float)($input['covered_qty'] ?? 0)), 2);
         $dispatchDate = self::normalizeDraftDate((string)($input['required_date'] ?? ''));
         $customerName = trim((string)($input['customer_name'] ?? ''));
-        $fallback = self::normalizeRedirect((string)($input['failure_fallback'] ?? '/manufacturing/coverage'), '/manufacturing/coverage');
 
         if ($productId <= 0 || $dispatchableQty <= 0) {
             self::flash('err', 'Draft dispatch requires a product and covered quantity.');
@@ -406,10 +419,16 @@ final class DispatchEntriesController
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
 
-        $id = (int)($input['id'] ?? 0);
-        $data = self::sanitize($input);
+        try {
+            $id = self::strictRequiredId($input['id'] ?? 0);
+            $data = self::sanitize($input);
+        } catch (\Throwable) {
+            self::flash('err', 'Invalid dispatch payload.');
+            header('Location: /dispatch-entries');
+            exit;
+        }
 
-        if ($id <= 0 || $data['dispatch_date'] === '' || $data['product_id'] <= 0 || $data['dispatchable_qty'] <= 0) {
+        if ($data['dispatch_date'] === '' || $data['product_id'] <= 0 || $data['dispatchable_qty'] <= 0) {
             self::flash('err', 'Invalid payload.');
             header('Location: /dispatch-entries');
             exit;
@@ -425,6 +444,14 @@ final class DispatchEntriesController
         $existing = WorkflowGovernance::withDefaults($existing);
         if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $existing)) {
             self::flash('err', 'This dispatch entry is locked. Reopen the record before editing.');
+            header('Location: /dispatch-entries/edit?id=' . $id);
+            exit;
+        }
+
+        try {
+            self::assertDispatchLinksConsistent($data);
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
             header('Location: /dispatch-entries/edit?id=' . $id);
             exit;
         }
@@ -611,10 +638,11 @@ final class DispatchEntriesController
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
 
-        $id = (int)($input['id'] ?? 0);
         $redirect = self::normalizeRedirect((string)($input['redirect'] ?? '/apps/manufacturing/dispatch-ops'), '/apps/manufacturing/dispatch-ops');
 
-        if ($id <= 0) {
+        try {
+            $id = self::strictRequiredId($input['id'] ?? 0);
+        } catch (\Throwable) {
             self::flash('err', 'Invalid dispatch entry id.');
             header('Location: ' . $redirect);
             exit;
@@ -739,7 +767,11 @@ final class DispatchEntriesController
         WorkflowTransitionEngine::ensureSchema();
         DispatchWorkflow::ensureSchema();
 
-        $id = (int)($input['id'] ?? 0);
+        try {
+            $id = self::strictRequiredId($input['id'] ?? 0);
+        } catch (\Throwable) {
+            $id = 0;
+        }
         $rawAction = strtolower(trim((string)($input['action'] ?? '')));
         $action = $rawAction === 'unlock_override' ? 'reopen' : $rawAction;
         $note = trim((string)($input['note'] ?? ''));
@@ -822,7 +854,29 @@ final class DispatchEntriesController
         if ($targetStatus !== null) {
             try {
                 $context = \App\Core\EntityContext::fromUser($currentUser);
-                \Plugins\DispatchEntries\DispatchEntryService::transitionStatus($id, $targetStatus, $context, $reason, $note);
+                $preparedRelease = null;
+                $finalTargetStatus = $targetStatus;
+                if (DispatchWorkflow::countsAsReleased($targetStatus)) {
+                    // Released outcomes must pass the same DispatchWorkflow
+                    // release validation as the transition path; the direct
+                    // status write below previously bypassed quantity,
+                    // order, QC-link, stage, and ledger checks entirely.
+                    $preparedRelease = DispatchWorkflow::transition($id, $targetStatus, $reason, $note, $currentUser);
+                    $finalTargetStatus = (string)($preparedRelease['dispatch_status'] ?? $targetStatus);
+                }
+                \Plugins\DispatchEntries\DispatchEntryService::transitionStatus($id, $finalTargetStatus, $context, $reason, $note);
+                if (is_array($preparedRelease)) {
+                    DispatchWorkflow::recordTransition($id, is_array($preparedRelease['transition'] ?? null) ? $preparedRelease['transition'] : null);
+                    $releaseEntry = is_array($preparedRelease['entry'] ?? null) ? $preparedRelease['entry'] : [];
+                    self::syncLedgerState(
+                        $id,
+                        $releaseEntry,
+                        is_array($preparedRelease['product'] ?? null) ? $preparedRelease['product'] : [],
+                        $releaseEntry,
+                        $finalTargetStatus
+                    );
+                    HandoffTrackingService::syncDispatchEntry($id, (int)($releaseEntry['qc_entry_id'] ?? 0));
+                }
                 self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
                 header('Location: ' . $redirect);
                 exit;
@@ -936,15 +990,122 @@ final class DispatchEntriesController
         return DB::fetchAll('SELECT id, checked_qty, pass_qty, fail_qty FROM qc_entries ORDER BY id DESC LIMIT 300');
     }
 
+    /**
+     * Strict optional identifier (OH-MFG-DISPATCH-CONTINUITY-01): absent
+     * and the zero sentinel map to 0; any other malformed value fails
+     * closed instead of coercing into a different record identity.
+     */
+    private static function strictOptionalId(mixed $value): int
+    {
+        if ($value === null || $value === '' || $value === 0 || $value === '0') {
+            return 0;
+        }
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
+            throw new \InvalidArgumentException('Invalid record identifier.');
+        }
+        $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($parsed === false) {
+            throw new \InvalidArgumentException('Invalid record identifier.');
+        }
+
+        return (int)$parsed;
+    }
+
+    private static function strictRequiredId(mixed $value): int
+    {
+        $id = self::strictOptionalId($value);
+        if ($id <= 0) {
+            throw new \InvalidArgumentException('Invalid record identifier.');
+        }
+
+        return $id;
+    }
+
+    /**
+     * Populated execution references on a dispatch save must agree with
+     * each other and with the dispatch Product; legitimately absent
+     * optional references stay absent and are never inferred. Applies to
+     * exact-linked and contextual records alike without changing any
+     * fulfillment-mode or release-quantity rule.
+     *
+     * @param array<string,mixed> $data Sanitized payload (0 = absent link).
+     */
+    private static function assertDispatchLinksConsistent(array $data): void
+    {
+        $productId = (int)($data['product_id'] ?? 0);
+        $entryPlanId = 0;
+        $qcPlanId = 0;
+
+        if ((int)($data['production_entry_id'] ?? 0) > 0) {
+            $entry = DB::fetchOne(
+                'SELECT id, product_id, production_plan_id FROM production_entries WHERE id = ? LIMIT 1',
+                [(int)$data['production_entry_id']]
+            );
+            if (!is_array($entry)) {
+                throw new \RuntimeException('Linked production entry was not found.');
+            }
+            if ((int)($entry['product_id'] ?? 0) !== $productId) {
+                throw new \RuntimeException('Linked production entry belongs to a different product.');
+            }
+            $entryPlanId = (int)($entry['production_plan_id'] ?? 0);
+        }
+
+        if ((int)($data['qc_entry_id'] ?? 0) > 0) {
+            $qc = DB::fetchOne(
+                'SELECT id, product_id, production_plan_id, production_entry_id FROM qc_entries WHERE id = ? LIMIT 1',
+                [(int)$data['qc_entry_id']]
+            );
+            if (!is_array($qc)) {
+                throw new \RuntimeException('Linked QC entry was not found.');
+            }
+            if ((int)($qc['product_id'] ?? 0) !== $productId) {
+                throw new \RuntimeException('Linked QC entry belongs to a different product.');
+            }
+            $qcPlanId = (int)($qc['production_plan_id'] ?? 0);
+            $qcLinkedEntryId = (int)($qc['production_entry_id'] ?? 0);
+            if ($qcLinkedEntryId > 0
+                && (int)($data['production_entry_id'] ?? 0) > 0
+                && $qcLinkedEntryId !== (int)$data['production_entry_id']) {
+                throw new \RuntimeException('Linked QC entry does not belong to the linked production entry.');
+            }
+            if ($qcLinkedEntryId > 0 && $entryPlanId > 0 && $qcPlanId > 0 && $qcPlanId !== $entryPlanId) {
+                throw new \RuntimeException('Linked QC entry does not belong to the linked production entry plan.');
+            }
+        }
+
+        if ((int)($data['production_plan_id'] ?? 0) > 0) {
+            $planId = (int)$data['production_plan_id'];
+            $plan = DB::fetchOne(
+                'SELECT id, product_id FROM production_plans WHERE id = ? LIMIT 1',
+                [$planId]
+            );
+            if (!is_array($plan)) {
+                throw new \RuntimeException('Linked production plan was not found.');
+            }
+            if ((int)($plan['product_id'] ?? 0) !== $productId) {
+                throw new \RuntimeException('Linked production plan belongs to a different product.');
+            }
+            if ($entryPlanId > 0 && $planId !== $entryPlanId) {
+                throw new \RuntimeException('Linked production plan does not match the linked production entry.');
+            }
+            if ($qcPlanId > 0 && $planId !== $qcPlanId) {
+                throw new \RuntimeException('Linked production plan does not match the linked QC entry.');
+            }
+        }
+    }
+
     private static function sanitize(array $input): array
     {
         return [
             'dispatch_date' => trim((string)($input['dispatch_date'] ?? '')),
-            'daily_order_id' => (int)($input['daily_order_id'] ?? 0),
-            'production_plan_id' => (int)($input['production_plan_id'] ?? 0),
-            'production_entry_id' => (int)($input['production_entry_id'] ?? 0),
-            'qc_entry_id' => (int)($input['qc_entry_id'] ?? 0),
-            'product_id' => (int)($input['product_id'] ?? 0),
+            'daily_order_id' => self::strictOptionalId($input['daily_order_id'] ?? 0),
+            'production_plan_id' => self::strictOptionalId($input['production_plan_id'] ?? 0),
+            'production_entry_id' => self::strictOptionalId($input['production_entry_id'] ?? 0),
+            'qc_entry_id' => self::strictOptionalId($input['qc_entry_id'] ?? 0),
+            'product_id' => self::strictOptionalId($input['product_id'] ?? 0),
             'dispatchable_qty' => (float)($input['dispatchable_qty'] ?? 0),
             'destination' => trim((string)($input['destination'] ?? '')),
             'dispatch_type' => trim((string)($input['dispatch_type'] ?? 'Regular')),

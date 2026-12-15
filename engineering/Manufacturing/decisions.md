@@ -1,5 +1,40 @@
 # Manufacturing — Decisions
 
+### 2026-12-15 — Exact dispatch relationship admission and bounded admin corrections (OH-MFG-DISPATCH-CONTINUITY-01)
+
+**Decision status: IMPLEMENTED.**
+
+Confined dispatch evidence now passes every candidate through the pure
+`ProductionOperationService::dispatchRelationshipAdmitted()` admission:
+Product, ProductionPlan, ProductionEntry, and (under QC evidence
+authority) QCEntry references must all agree with the admitted upstream
+chain; a populated contradictory reference excludes the row, absent
+optional references are not contradictions, and at least one exact
+anchor (admitted entry or admitted QC identity) is required.
+Organization admission is inherited from the admitted upstream entry
+(dispatch rows carry no organization identity). Without QC authority a
+populated QC reference admits only via the exact production link and
+the QC identity remains stripped.
+
+Bounded administrative corrections on existing paths only: strict
+identifier parsing replaces lossy `(int)` coercion for dispatch record
+and link identities on create/update/draft/transition/approval;
+create/update assert populated-link consistency (existence, Product
+parity, entry/plan/QC agreement) before save; `DispatchWorkflow::
+validateRelease()` now rejects daily-order/QC links belonging to
+another product and QC links contradicting populated entry/plan
+references; and the governance `finalize` path (released outcome) now
+passes `DispatchWorkflow::transition()` release validation — recording
+its lifecycle transition, ledger sync, and handoff sync — instead of
+writing `Dispatched` directly. No fulfillment-mode, quantity-allocation,
+or lifecycle policy was changed; exact-linked organization admission
+for admin mutation and cumulative multi-inspection release authority
+remain unresolved dependencies for the mutation proposal.
+
+**Evidence:** `apps/Manufacturing/Tests/probe_dispatch_continuity.php`
+(**24/24**, behavioral admission cases incl. contradiction exclusions);
+handoff continuity **27/27**; architecture gates PASS.
+
 ### 2026-12-15 — Record-linked handoff visibility is descriptive tracking evidence (OH-MFG-HANDOFF-CONTINUITY-01)
 
 **Decision status: IMPLEMENTED.**
