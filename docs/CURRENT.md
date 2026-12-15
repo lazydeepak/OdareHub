@@ -170,6 +170,19 @@ descriptive mold-changeover estimate (`engineering_estimate_only`). Operational
 qualification remains blocked on `OH_IPM_*` attestation; machine availability,
 maintenance, scheduling, allocation, and release remain unavailable authorities.
 
+The 2026-12-15 Manufacturing development cycle is closed at source level
+(database-free verification; authenticated/database qualification deferred):
+confined production recording, exact QC recording and governance,
+disposition, record-linked handoff visibility, exact dispatch context,
+and organization-admitted QC reporting/export are delivered through
+`ebd6f3d`. ProductionEntry posting authority and confined Dispatch
+mutation remain Owner/contract decisions, so the confined workflow is
+navigable and recordable but not fully executable end-to-end. The
+cross-domain reconciliation and ranked queue are recorded in
+`docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`
+(OH-OPS-DOMAIN-RECONCILIATION-01); Procurement reporting is the
+recommended next increment.
+
 OH-AUTO2 assignment history is reconciled in
 `docs/active/oh-auto2-assignment-registry.md`. Legacy numeric IDs remain
 historical aliases; new assignments must use domain-qualified identifiers.

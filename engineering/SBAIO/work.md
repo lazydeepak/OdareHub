@@ -1,5 +1,20 @@
 # SBAIO — Work
 
+### 2026-12-15 — OH-OPS-DOMAIN-RECONCILIATION-01 boundary preserved
+
+**Status: RECORDED — no SBAIO change; personnel authorization remains
+Owner-decision blocked.**
+
+Cross-domain reconciliation
+(`docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`)
+confirms no independently eligible SBAIO increment without the pending
+D-01–D-04 owner decisions. All existing restrictions are preserved:
+staff identity/organization authority, Attendance/Timecard, Leave,
+Payroll, personnel dashboards, bulk import/export, Data Exchange, and
+suppressed provider restoration remain fail-closed. Platform
+membership alone does not resolve the SBAIO personnel authority
+contract.
+
 ### 2026-10-30 — OH-AUTO4-SBAIO-003 D-01–D-04 decision dependency reconciliation
 
 **Status: Complete — proposed decision record ready for owner approval;

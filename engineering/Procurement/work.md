@@ -1,5 +1,26 @@
 # Procurement — Work
 
+## 2026-12-15 — OH-OPS-DOMAIN-RECONCILIATION-01 blocker reconciliation
+
+**Status: RECORDED — PROC-001 narrowed by PROC-006; mutation authority
+still blocked; reporting recommended as next increment.**
+
+- OH-AUTO4-PROC-001's tenant-source blocker is resolved by
+  OH-AUTO4-PROC-006: organization columns/FKs on requests and purchase
+  orders, verified-membership creation stamping, conversion parity,
+  and organization-scoped read projections.
+- Still unresolved: record-level mutation authority. Status, supplier,
+  and receipt mutation services take an actor string with no
+  organization predicate or per-action permission mapping, so the
+  historical blocker disposition stands for mutation scope.
+- Recommended next Procurement increment (ready, read-only):
+  **OH-PROC-REPORT-01** — organization-admitted operational reporting
+  and CSV export over requests/Purchase orders/receipts (receipt
+  organization via purchase order). No mutation authority is created.
+- Full reconciliation: `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`.
+  Historical PROC-001/PROC-002/PROC-004/WORKFLOW-001 records below are
+  preserved unchanged.
+
 ## 2026-10-30 — OH-AUTO4-PROC-001 mutation dependency reconciliation
 
 **Status: Blocked — no mutation currently satisfies the complete safety contract.**

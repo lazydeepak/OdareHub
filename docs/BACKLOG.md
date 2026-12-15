@@ -2,6 +2,30 @@
 
 This file tracks confirmed future work that is not the current active task. Keep speculative ideas out unless they have a clear owner or reason.
 
+## Cross-domain development queue — reconciled 2026-12-15
+
+From `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`
+(OH-OPS-DOMAIN-RECONCILIATION-01):
+
+1. **OH-PROC-REPORT-01** — Procurement organization-admitted operational
+   reporting and CSV export. **Ready** (read-only; existing organization
+   columns, membership scope, and admin workflow).
+2. **OH-PROC-MUTATION-AUTHORITY-01** — Record-level organization
+   predicate and per-action actor mapping for Procurement mutations.
+   **Decision-gated** (narrows OH-AUTO4-PROC-001; tenant source resolved
+   by OH-AUTO4-PROC-006, mutation authority not).
+3. **OH-MFG-POSTING-AUTHORITY-01** — ProductionEntry review/posting
+   implementation. **Decision-gated** (pending Owner posting decision).
+4. **OH-MFG-DISPATCH-MUTATION-01** — Confined dispatch recording and
+   lifecycle. **Decision-gated** (OH-AUTO4-MFG-002 seven-point contract).
+5. **OH-MFG-TRACKING-SEMANTICS-01** — Governance-aware handoff tracking
+   semantics. **Deferred candidate.**
+
+Retained candidates: organization-selection usability, durable QC
+submission identity, SBAIO personnel-authorization restoration
+(Owner decisions D-01–D-04 pending), Hospitality disposable
+qualification of post-foundation increments.
+
 ## Product Roadmap
 
 From `README.md` short-term roadmap:

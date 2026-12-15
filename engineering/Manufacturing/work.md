@@ -1,5 +1,28 @@
 # Manufacturing — Work
 
+## 2026-12-15 — Manufacturing development-cycle closeout (OH-OPS-DOMAIN-RECONCILIATION-01)
+
+**Status: RECONCILED — cycle disposition recorded; no new Manufacturing
+implementation started.**
+
+The 2026-12-15 cycle delivered confined production recording, exact QC
+recording/governance, disposition, handoff visibility, exact dispatch
+context, and QC reporting at source level with database-free
+verification through `ebd6f3d`. Authenticated/browser and
+database-backed qualification remain deferred; production readiness is
+not claimed. Remaining Manufacturing work is decision-gated:
+ProductionEntry posting authority, OH-AUTO4-MFG-002 dispatch mutation
+(and multi-inspection quantity allocation), governance-aware tracking
+semantics, durable QC submission identity, and unavailable
+machine/material/staffing authorities. Full disposition and ranked
+queue: `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`.
+
+**Rolling queue:** (1) OH-PROC-REPORT-01 (cross-domain, ready);
+(2) OH-PROC-MUTATION-AUTHORITY-01 (decision-gated);
+(3) OH-MFG-POSTING-AUTHORITY-01 (decision-gated);
+(4) OH-MFG-DISPATCH-MUTATION-01 (decision-gated);
+(5) OH-MFG-TRACKING-SEMANTICS-01 (deferred).
+
 ## 2026-12-15 — OH-MFG-QC-REPORT-01 QC operational reporting and export
 
 **Status: IMPLEMENTED (database-free 49/49).** Preceded by the Dispatch

@@ -1,5 +1,18 @@
 # Hospitality Work Log
 
+## 2026-12-15 — OH-OPS-DOMAIN-RECONCILIATION-01 position recorded
+
+**Status: RECORDED — no Hospitality change.**
+
+Cross-domain reconciliation
+(`docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`)
+records the Foundation as complete and runtime-accepted in a disposable
+database (OH-AUTO2-HOSP-004), with post-foundation operator
+search/lookup/pagination implemented offline and disposable
+database/browser acceptance still environment-bound. No new Hospitality
+feature was started; qualification-oriented increments remain available
+when prioritized against Procurement reporting.
+
 ## 2026-10-26 — OH-AUTO3-HOSP-OP-PAGING-001 keyset pagination
 
 **Status: Implemented and verified offline; live database/browser acceptance remains environment-bound.**
