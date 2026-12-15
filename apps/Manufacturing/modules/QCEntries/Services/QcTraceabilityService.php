@@ -98,6 +98,86 @@ final class QcTraceabilityService
     }
 
     /**
+     * Pure exact-inspection quantity validation (OH-MFG-QC-EXACT-RECORDING-01).
+     * The exact-linked path never fabricates a pass result from omitted
+     * evidence: quantities must be finite, checked must be positive, pass and
+     * fail must be non-negative and cannot exceed checked. A pass+fail sum
+     * below checked (not-yet-classified remainder) remains legitimate; no
+     * cumulative production-output equality is invented.
+     */
+    public static function validateExactQuantities(float $checked, float $pass, float $fail): void
+    {
+        if (!is_finite($checked) || !is_finite($pass) || !is_finite($fail)
+            || $checked <= 0 || $pass < 0 || $fail < 0) {
+            throw new \InvalidArgumentException('Exact inspection quantities must be non-negative with a positive checked quantity.');
+        }
+        if ($pass + $fail > $checked + 1e-9) {
+            throw new \InvalidArgumentException('Passed and failed quantities cannot exceed the checked quantity.');
+        }
+    }
+
+    /**
+     * Pure QC form-context resolution (OH-MFG-QC-EXACT-RECORDING-01),
+     * mirroring the ProductionEntries pattern: explicit navigation to a
+     * different exact entry drops previous-attempt state; malformed explicit
+     * references are flagged and retained raw so submission fails closed
+     * through strict sanitization instead of downgrading to generic creation;
+     * same-entry retries preserve rejected input; organization switches drop
+     * organization-bound state only.
+     *
+     * @param array<string,mixed> $sessionOld
+     * @param array<string,mixed> $query
+     * @return array{old:array<string,mixed>,explicit_entry_invalid:bool}
+     */
+    public static function resolveFormContext(array $sessionOld, array $query): array
+    {
+        $old = $sessionOld;
+        $explicitEntryInvalid = false;
+
+        if (array_key_exists('production_entry_id', $query)) {
+            $rawEntryId = $query['production_entry_id'];
+            if ($rawEntryId === 0 || $rawEntryId === '0' || $rawEntryId === '') {
+                $explicitEntryId = 0;
+            } else {
+                try {
+                    $explicitEntryId = self::optionalPositiveId($rawEntryId);
+                } catch (\Throwable) {
+                    $explicitEntryId = -1;
+                }
+            }
+            $sessionEntryId = (int)($old['production_entry_id'] ?? 0);
+            if ($explicitEntryId < 0) {
+                $explicitEntryInvalid = true;
+                $old = ['production_entry_id' => $rawEntryId];
+            } elseif ($explicitEntryId > 0 && $sessionEntryId !== $explicitEntryId) {
+                $old = [];
+            } elseif ($explicitEntryId === 0 && $sessionEntryId > 0) {
+                unset($old['production_entry_id'], $old['organization_id'], $old['production_plan_id']);
+            }
+        }
+
+        if (array_key_exists('organization_id', $query)) {
+            $rawOrganizationId = $query['organization_id'];
+            if ($rawOrganizationId === 0 || $rawOrganizationId === '0' || $rawOrganizationId === '') {
+                $explicitOrganizationId = 0;
+            } else {
+                try {
+                    $explicitOrganizationId = self::optionalPositiveId($rawOrganizationId);
+                } catch (\Throwable) {
+                    $explicitOrganizationId = -1;
+                }
+            }
+            $sessionOrganizationId = (int)($old['organization_id'] ?? 0);
+            if ($explicitOrganizationId < 0
+                || ($explicitOrganizationId > 0 && $sessionOrganizationId > 0 && $sessionOrganizationId !== $explicitOrganizationId)) {
+                unset($old['organization_id']);
+            }
+        }
+
+        return ['old' => $old, 'explicit_entry_invalid' => $explicitEntryInvalid];
+    }
+
+    /**
      * Existing linked rows must remain linked to the same immutable execution.
      */
     public static function assertImmutableLink(

@@ -1,8 +1,11 @@
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
 <div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('module.qc_entries.add')) ?></h2><a class="btn" href="/qc-entries"><?= e(t('common.back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
+<?php if (!empty($linked_context_failed)): ?>
+<div class="card"><div class="notice-err"><?= e(t('qc_entries.plan_reference_invalid')) ?></div><div class="control-actions"><a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('common.cancel')) ?></a></div></div>
+<?php else: ?>
 <div class="card"><form method="post" action="/qc-entries/add" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
-<input type="hidden" name="production_entry_id" value="<?= (int)($old['production_entry_id'] ?? 0) ?>"><input type="hidden" name="organization_id" value="<?= (int)($old['organization_id'] ?? 0) ?>">
+<input type="hidden" name="production_entry_id" value="<?= e((string)($old['production_entry_id'] ?? '')) ?>"><input type="hidden" name="organization_id" value="<?= e((string)($old['organization_id'] ?? '')) ?>">
 <div class="u-style-c4bb1f9ef6"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.qc_plan_optional')) ?></label><select name="qc_plan_id"><option value="0"><?= e(t('ops.qc_dispatch_edit.none')) ?></option><?php foreach ($qc_plans as $q): ?><option value="<?= (int)$q['id'] ?>" <?= ((int)($old['qc_plan_id'] ?? 0) === (int)$q['id']) ? 'selected' : '' ?>>#<?= (int)$q['id'] ?> <?= e((string)$q['plan_date']) ?> (<?= e((string)$q['planned_qty']) ?>)</option><?php endforeach; ?></select></div>
 <div class="u-style-c4bb1f9ef6"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.daily_order_optional')) ?></label><select name="daily_order_id"><option value="0"><?= e(t('ops.qc_dispatch_edit.none')) ?></option><?php foreach ($daily_orders as $d): ?><option value="<?= (int)$d['id'] ?>" <?= ((int)($old['daily_order_id'] ?? 0) === (int)$d['id']) ? 'selected' : '' ?>>#<?= (int)$d['id'] ?> <?= e((string)$d['customer_name']) ?> (<?= e((string)$d['order_date']) ?>)</option><?php endforeach; ?></select></div>
 <div class="u-style-c4bb1f9ef6"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.production_plan_optional')) ?></label><select name="production_plan_id"><option value="0"><?= e(t('ops.qc_dispatch_edit.none')) ?></option><?php foreach ($production_plans as $pp): ?><option value="<?= (int)$pp['id'] ?>" <?= ((int)($old['production_plan_id'] ?? 0) === (int)$pp['id']) ? 'selected' : '' ?>>#<?= (int)$pp['id'] ?> <?= e((string)$pp['plan_date']) ?> (<?= e((string)$pp['planned_qty']) ?>)</option><?php endforeach; ?></select></div>
@@ -15,4 +18,5 @@
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('common.remarks')) ?></label><textarea name="remarks"><?= e((string)($old['remarks'] ?? '')) ?></textarea></div>
 <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.qc_entries.save')) ?></button><a class="btn" href="/qc-entries"><?= e(t('common.cancel')) ?></a></div>
 </form></div>
+<?php endif; ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

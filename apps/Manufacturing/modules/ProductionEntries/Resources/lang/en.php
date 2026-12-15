@@ -120,4 +120,5 @@ return [
     'production_entries.plan_filter_denied' => 'The selected production plan is not available in the selected organization. No records are shown.',
     'production_entries.lifecycle_status_label' => 'Status',
     'production_entries.lifecycle_locked_notice' => 'This entry is posted or cancelled and cannot be edited.',
+    'production_entries.quality_evidence_record_link' => 'Record inspection',
 ];

@@ -1,5 +1,34 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-QC-EXACT-RECORDING-01 Exact-linked QC creation correction
+
+**Status: IMPLEMENTED (database-free IPM-040 53/53).**
+
+- [x] Creation-vs-update defect corrected: immutable-link assertion now
+      guards existing records only; new exact-linked inspections admit via
+      `admitProductionEntry()` (historical immutability unchanged).
+- [x] Add-form context integrity: pure resolver (explicit different entry
+      drops stale state; malformed references fail closed with no usable
+      form and no generic downgrade; same-entry restoration preserved);
+      organization/Product/plan derive from the admitted execution chain.
+- [x] Exact-linked quantity integrity: explicit checked/pass/fail
+      validation with the pass-fabricating normalizer bypassed on that path
+      for both create and update; generic behavior unchanged.
+- [x] Contextual QC progress writer can no longer select/overwrite
+      exact-linked records. Canonical QC GET routes registered (short-path
+      redirects). Entry detail links to exact-entry QC creation under the
+      existing leader-view authority (IPM-042 probe boundary updated to the
+      single bounded link; 57/57).
+- [ ] Confined exact-entry QC recording remains a focused proposal in the
+      delivery report (admin creation authority = app access today; ledger
+      PRODUCTION_OUT effects preserved; no new authority granted).
+
+Evidence: `probe_ipm040_contract.php` (**53/53** incl. decision-path,
+form-context and quantity matrices); IPM-042 **57/57**, IPM-037 **53/53**,
+IPM-038 **38/38**; architecture gates PASS. Posting-authority Owner decision
+recorded as pending in ProductionEntries decisions. No Core/Auth/ACL,
+schema, lifecycle-definition, or permission changes.
+
 ## 2026-12-15 — OH-MFG-ENTRY-LIFECYCLE-01 Recorded-entry scope correction + administrative lifecycle usability
 
 **Status: IMPLEMENTED (probes 56/56 + 22/22).** Two commits: entry-scope

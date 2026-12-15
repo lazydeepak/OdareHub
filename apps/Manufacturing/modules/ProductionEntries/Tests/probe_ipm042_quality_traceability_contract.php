@@ -53,7 +53,10 @@ $check(str_contains($view, 'quality_evidence_history'), 'historical attribution 
 $check(str_contains($view, 'quality_evidence_production_qty'), 'production quantity completeness is displayed');
 $check(str_contains($view, 'qualityQuantity'), 'missing quantities are not coerced to zero');
 $check(str_contains($view, 'quality_evidence_bounded'), 'bounded result presentation is disclosed');
-$check(!preg_match('#/qc-entries(?:[/?"])#', $view), 'QC drill-down navigation is absent');
+preg_match_all('#/qc-entries[^\s"\']*#', $view, $qcLinks);
+$check(array_reduce($qcLinks[0], static fn(bool $carry, string $link): bool => $carry
+    && str_starts_with($link, '/qc-entries/add?production_entry_id='), true),
+    'only the bounded exact-entry QC record link navigates to QC (OH-MFG-QC-EXACT-RECORDING-01)');
 // The vocabulary/mutation assertions govern the quality evidence panel
 // itself. A later approved feature (leader-authority dispositions) added a
 // separate disposition card after this panel; scoping the scan to the panel

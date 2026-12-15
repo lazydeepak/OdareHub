@@ -37,6 +37,9 @@ $qualityQuantity = static function (mixed $value): string {
 <?php endif; ?>
 <div class="card pe-quality-evidence">
   <h3><?= e(t('production_entries.quality_evidence_title')) ?></h3>
+  <?php if (!empty($can_open_qc) && (int)($row['organization_id'] ?? 0) > 0 && (int)($row['production_plan_id'] ?? 0) > 0): ?>
+    <div class="control-actions"><a class="btn ok" href="/apps/manufacturing/qc-entries/add?production_entry_id=<?= (int)$row['id'] ?>&organization_id=<?= (int)$row['organization_id'] ?>"><?= e(t('production_entries.quality_evidence_record_link')) ?></a></div>
+  <?php endif; ?>
   <div class="muted"><?= e(t('production_entries.quality_evidence_description')) ?></div>
   <?php if (($qualityEvidence['state'] ?? '') === 'available' && !empty($qualityEvidence['rows'])): ?>
     <div class="muted pe-quality-evidence-bound"><?= e(str_replace('{limit}', (string)(int)($qualityEvidence['limit'] ?? 200), t('production_entries.quality_evidence_bounded'))) ?></div>

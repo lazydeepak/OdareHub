@@ -13,18 +13,30 @@ $router->get('/qc-entries/leader', function() use ($view) {
     return null;
 });
 
-$router->get('/qc-entries', function() use ($view) {
+$router->get('/apps/manufacturing/qc-entries', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     QCEntriesController::index($view);
     return null;
 });
+$router->get('/qc-entries', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-entries' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
+});
 
-$router->get('/qc-entries/add', function() use ($view) {
+$router->get('/apps/manufacturing/qc-entries/add', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     QCEntriesController::addForm($view);
     return null;
+});
+$router->get('/qc-entries/add', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-entries/add' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
 $router->post('/qc-entries/start-draft', function() {

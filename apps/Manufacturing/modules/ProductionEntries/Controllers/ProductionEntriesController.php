@@ -419,6 +419,7 @@ final class ProductionEntriesController
             'ownership_summary' => HandoffEngine::summaryForEntity('production_entry', $id),
             'activity_timeline' => AuditLogService::timeline('production_entry', $id, 80),
             'quality_evidence' => self::qualityEvidence($row),
+            'can_open_qc' => function_exists('acl_can_any') && acl_can_any(['qc_entries.leader.view']),
             'dispositions' => $dispositionRows,
             'disposition_summary' => ProductionDispositionService::summarize($row, $dispositionRows),
             'disposition_state' => (string)($dispositionResult['state'] ?? 'unavailable'),

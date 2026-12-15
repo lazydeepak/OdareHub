@@ -2,6 +2,40 @@
 
 ## Decision Log
 
+### 2026-12-15 — Exact-linked creation path, form context and quantity integrity (OH-MFG-QC-EXACT-RECORDING-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+`create()` called `resolveTraceabilityLink($data, null)`, whose unconditional
+immutable-link assertion treated every new exact-linked creation as
+retroactive attribution of a legacy row and rejected it. The add form also
+preferred stale session state over explicit navigation and lossy-cast linked
+identities, and the generic pass/fail normalizer fabricated pass=checked for
+exact inspections with omitted evidence. The contextual QC progress writer
+could select and overwrite an exact-linked record sharing its QC plan.
+
+**Decision**
+Immutability asserts now guard existing records only (`$existing !== null`);
+creation admission remains solely `admitProductionEntry()`. Historical
+immutability is unchanged. Form context resolves through the pure
+`QcTraceabilityService::resolveFormContext` (explicit different entry drops
+previous-attempt state; malformed references fail closed with no usable form
+and no generic downgrade; same-entry restoration preserved), organization
+and Product derive from the admitted execution chain, and exact-linked
+quantities are validated explicitly (`validateExactQuantities`) with the
+generic pass-fabricating normalizer bypassed on that path (remaining
+unclassified quantity stays unclassified — no production-output equality
+invented). The contextual writer now selects only `production_entry_id IS
+NULL` rows. Canonical QC index/add GET routes registered with short-path
+redirect aliases; POST targets unchanged.
+
+**Evidence**
+`QcTraceabilityService::{resolveFormContext,validateExactQuantities}`,
+`QCEntriesController::{addForm,create,update,resolveTraceabilityLink}`,
+`ProcessingOperationService::updateQcProgress`,
+`probe_ipm040_contract.php` (**53/53** incl. decision-path coverage).
+
 ### 2026-12-03 — IPM-040 exact QC execution linkage and traceability foundation
 **Status:** Accepted and implemented; qualification pending
 

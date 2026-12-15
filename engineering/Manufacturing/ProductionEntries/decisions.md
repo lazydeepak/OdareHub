@@ -2,6 +2,24 @@
 
 ## Decision Log
 
+### Pending Owner decision — ProductionEntry posting authority (recorded 2026-12-15, OH-MFG-ENTRY-LIFECYCLE-01)
+
+**Status:** Pending — no implementation taken.
+
+Questions for the Owner: who may review and advance Draft entries; who may
+post Open entries; should recording, review and posting be independently
+assigned capabilities; should existing administrative access be reconciled
+with that authority? Current evidence: administrative progression requires
+only manufacturing app access + CSRF + linked-entry membership recheck, row
+policy is status-only, and no dedicated posting permission exists (unlike
+the disposition capability key). Planner–Worker recommendation on record is
+explicit capability-based posting authority over extending the inherited
+broad gate — recorded here as a recommendation, not a decision. Until
+decided: no new permission keys, no confined status-mutation route, and the
+transition-seam proposal in the OH-MFG-ENTRY-LIFECYCLE-01 delivery report
+(non-atomic update+ledger sequence explicitly not accepted as final) stays
+a proposal. Administrative lifecycle usability (below) is unaffected.
+
 ### 2026-12-15 — Administrative lifecycle interaction consumes the registered workflow (OH-MFG-ENTRY-LIFECYCLE-01)
 
 **Status:** Accepted and implemented.

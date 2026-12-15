@@ -310,10 +310,13 @@ final class ProcessingOperationService
         $planStatus = $checkedQty > 0 && $targetQty > 0 && $checkedQty >= $targetQty ? 'Completed' : 'Open';
         $note = trim((string)($input['note'] ?? ''));
         $anchorTs = $planDate . ' 12:00:00';
+        // Contextual progress must never select (and thereby overwrite) an
+        // exact-linked inspection record that happens to share this QC plan.
         $existing = DB::fetchOne(
             "SELECT id
              FROM qc_entries
              WHERE qc_plan_id = ?
+               AND production_entry_id IS NULL
              ORDER BY id DESC
              LIMIT 1",
             [$planId]

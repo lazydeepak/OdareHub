@@ -80,7 +80,15 @@ final class QCEntriesController
     {
         WorkflowGovernance::ensureSchema();
 
-        $old = $_SESSION['qc_entries_old'] ?? [];
+        // OH-MFG-QC-EXACT-RECORDING-01: explicit entry navigation establishes
+        // context through the pure resolver (stale rejected input for a
+        // different entry can never override it).
+        $formContext = QcTraceabilityService::resolveFormContext(
+            is_array($_SESSION['qc_entries_old'] ?? null) ? $_SESSION['qc_entries_old'] : [],
+            $_GET
+        );
+        $old = $formContext['old'];
+        $explicitEntryInvalid = $formContext['explicit_entry_invalid'];
         if ((int)($old['product_id'] ?? 0) <= 0 && (int)($_GET['product_id'] ?? 0) > 0) {
             $old['product_id'] = (int)$_GET['product_id'];
         }
@@ -99,6 +107,59 @@ final class QCEntriesController
         if ((int)($old['organization_id'] ?? 0) <= 0 && (int)($_GET['organization_id'] ?? 0) > 0) {
             $old['organization_id'] = (int)$_GET['organization_id'];
         }
+
+        // Admitted linked context: organization and Product derive from the
+        // persisted execution chain; any failure renders no usable form.
+        $linkedContextFailed = $explicitEntryInvalid;
+        $linkedEntry = null;
+        $intendedEntryId = (int)($old['production_entry_id'] ?? 0);
+        if ($intendedEntryId > 0) {
+            try {
+                $organizationId = 0;
+                try {
+                    $organizationId = QcTraceabilityService::optionalPositiveId($old['organization_id'] ?? null);
+                } catch (\Throwable) {
+                    $organizationId = 0;
+                }
+                $entryRow = null;
+                if ($organizationId <= 0) {
+                    $entryRow = DB::fetchOne(
+                        'SELECT organization_id, product_id FROM production_entries WHERE id=? LIMIT 1',
+                        [$intendedEntryId]
+                    ) ?: [];
+                    try {
+                        $organizationId = QcTraceabilityService::optionalPositiveId($entryRow['organization_id'] ?? null);
+                    } catch (\Throwable) {
+                        $organizationId = 0;
+                    }
+                    if ($organizationId > 0 && (int)($old['product_id'] ?? 0) <= 0) {
+                        $old['product_id'] = (int)($entryRow['product_id'] ?? 0);
+                    }
+                }
+                if ($organizationId <= 0) {
+                    throw new \RuntimeException('An authorized organization context is required for IPM-linked QC evidence.');
+                }
+                $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId);
+                $context = $scope['context'] ?? null;
+                if (($scope['allowed'] ?? false) !== true
+                    || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                    || $context->organizationId() !== $organizationId) {
+                    throw new \RuntimeException('An authorized organization context is required for IPM-linked QC evidence.');
+                }
+                $linkedEntry = QcTraceabilityService::admitProductionEntry(
+                    $context,
+                    $intendedEntryId,
+                    (int)($old['product_id'] ?? 0),
+                    (int)($old['production_plan_id'] ?? 0)
+                );
+                $old['product_id'] = $linkedEntry['product_id'];
+                $old['production_plan_id'] = $linkedEntry['production_plan_id'];
+                $old['organization_id'] = $linkedEntry['organization_id'];
+            } catch (\Throwable) {
+                $linkedContextFailed = true;
+                $linkedEntry = null;
+            }
+        }
         if ((string)($old['qc_type'] ?? '') === '' && trim((string)($_GET['qc_type'] ?? '')) !== '') {
             $old['qc_type'] = trim((string)$_GET['qc_type']);
         }
@@ -114,6 +175,8 @@ final class QCEntriesController
             'production_plans' => self::productionPlans(),
             'old' => $old,
             'error' => self::pullFlash('err'),
+            'linked_context_failed' => $linkedContextFailed,
+            'linked_entry' => $linkedEntry,
         ]);
         unset($_SESSION['qc_entries_old']);
     }
@@ -138,7 +201,23 @@ final class QCEntriesController
             exit;
         }
 
-        [$passQty, $failQty] = self::normalizePassFail($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
+        $exactLinked = $data['production_entry_id'] > 0;
+        if ($exactLinked) {
+            try {
+                QcTraceabilityService::validateExactQuantities($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
+            } catch (\Throwable $e) {
+                self::flash('err', 'Create failed: ' . $e->getMessage());
+                header('Location: /qc-entries/add');
+                exit;
+            }
+        }
+
+        // Exact-linked inspections keep submitted quantities verbatim; the
+        // generic normalizer (which fabricates pass=checked from omitted
+        // evidence) is never applied to them.
+        [$passQty, $failQty] = $exactLinked
+            ? [$data['pass_qty'], $data['fail_qty']]
+            : self::normalizePassFail($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
 
         $db = DB::conn();
         $db->begin_transaction();
@@ -161,6 +240,7 @@ final class QCEntriesController
             if ($link !== null) {
                 $insertData['production_plan_id'] = $link['production_plan_id'];
                 $insertData['production_entry_id'] = $link['production_entry_id'];
+                $insertData['product_id'] = $link['product_id'];
             }
 
             $context = EntityContext::fromUser(Auth::user());
@@ -340,7 +420,21 @@ final class QCEntriesController
         }
 
         $existingProductId = (int)($existing['product_id'] ?? 0);
+        if ((int)($existing['production_entry_id'] ?? 0) > 0 || $data['production_entry_id'] > 0) {
+            try {
+                QcTraceabilityService::validateExactQuantities($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
+            } catch (\Throwable $e) {
+                self::flash('err', 'Update failed: ' . $e->getMessage());
+                header('Location: /qc-entries/edit?id=' . $id);
+                exit;
+            }
+            $passQty = $data['pass_qty'];
+            $failQty = $data['fail_qty'];
+        }
         $link = self::resolveTraceabilityLink($data, $existing);
+        if ($link !== null) {
+            $data['product_id'] = $link['product_id'];
+        }
 
         $db = DB::conn();
         $db->begin_transaction();
@@ -651,11 +745,16 @@ final class QCEntriesController
         if ($existingEntryId > 0 && $submittedEntryId <= 0) {
             $submittedEntryId = $existingEntryId;
         }
-        QcTraceabilityService::assertImmutableLink(
-            $existing ?? [],
-            $submittedEntryId,
-            (int)($data['production_plan_id'] ?? 0)
-        );
+        // Immutability guards existing records only. Creation ($existing
+        // null) must not be treated as retroactive attribution of a legacy
+        // row; admitProductionEntry() below is authoritative for new links.
+        if ($existing !== null) {
+            QcTraceabilityService::assertImmutableLink(
+                $existing,
+                $submittedEntryId,
+                (int)($data['production_plan_id'] ?? 0)
+            );
+        }
         if ($submittedEntryId <= 0) {
             return null;
         }

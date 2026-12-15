@@ -41,6 +41,13 @@ production-quality KPI is introduced.
 
 ## Completed
 
+- 2026-12-15 — OH-MFG-QC-EXACT-RECORDING-01: exact-linked creation defect
+  corrected (immutable-link assert now guards existing records only),
+  add-form context integrity (pure resolver, fail-closed invalid context,
+  admitted-chain derivation), exact quantity validation without pass
+  fabrication on create/update, contextual writer exclusion of linked rows,
+  canonical QC GET routes. Probe IPM-040 **53/53** incl. decision-path
+  coverage. See decisions.md.
 - IPM-040 source implementation and second-pass review completed; governed
   qualification remains pending.
 
