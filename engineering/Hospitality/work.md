@@ -1,5 +1,83 @@
 # Hospitality Work Log
 
+## 2026-12-15 — OH-HOSP-OPERATIONAL-CONTINUITY-01 assessment and proposal (pending agreement)
+
+**Status: PROPOSED — no Hospitality functionality implemented this round.**
+
+### Existing functionality (source-verified)
+
+- Operator focus (`/u/{username}/hospitality`, `hospitality.view` gate
+  in-view; `hospitality.manage` gates all mutation forms and is
+  re-checked server-side in `OperatorActions` with CSRF): reservation
+  create, exact-ID lookup, bounded status/date search with keyset
+  pagination, arrivals/in-house boards (12-row slices), housekeeping
+  board (80-room slice), KPI strip.
+- Front-desk lifecycle via existing Shell POST routes →
+  `OperatorActions` → domain services: check-in, check-out (row-locked
+  canonical transition + folio close), cancel, no-show, charge add
+  (reservation-scoped, atomic first folio), charge void, housekeeping
+  status update. Reservation lifecycle
+  booked→checked_in/cancelled/no_show, checked_in→checked_out is the
+  single state machine (`ReservationsService::TRANSITIONS`).
+- Local folio evidence exists in the in-house board: per-stay charges
+  (posted/voided), `openTotal()` = posted-only computed total,
+  explicit "no payments or invoices" labeling.
+
+### Demonstrated gap
+
+Exact lookup (`HospitalityBoardAdapter::lookupReservation`) returns
+only basic reservation fields — no folio, no room/housekeeping state,
+no stay timestamps, no lifecycle actions. Reservations beyond the
+12-row board slices (and any looked-up stay) are a dead end: an
+operator who finds a reservation by ID cannot review its charges or
+room readiness or act on it without returning to the boards.
+Additionally, `FrontDeskService::checkout()` never updates
+housekeeping state, so a checked-out room keeps its pre-stay
+`hk_status` (typically clean/inspected) — the housekeeping board
+descriptively misleads after checkout until someone manually updates
+it. No existing contract queues cleaning on checkout.
+
+### Proposed increment (implementation-ready, pending agreement)
+
+**Exact reservation continuity in the existing lookup card**, reusing
+only existing services and routes:
+
+1. `HospitalityBoardAdapter::reservationContinuity(int $id)` (new
+   read-only adapter method): reservation via existing `findById()`
+   (excluding `note`/`rate` from presentation), room + housekeeping
+   state via existing room/HousekeepingService reads (status,
+   last_cleaned_at), folio via existing `FrontDeskService` folio
+   lookup + `listCharges()` (bounded 50, truncation disclosed) +
+   `openTotal()`, stay evidence (`actual_check_in_at`/
+   `actual_check_out_at`). No new queries against guest contact/PII
+   beyond the existing `guest_label`.
+2. Lookup card renders continuity sections (stay, room readiness,
+   local folio with posted/voided distinction and the existing
+   "local folio only" note) and, only when `hospitality.manage` and
+   the lifecycle state allows, the **existing** action forms
+   (check-in/cancel/no-show for booked; add-charge/void/check-out for
+   checked_in) posting to the already-registered Shell operator
+   routes with CSRF. No new endpoints or mutation semantics.
+3. Arrivals board rows gain the assigned room's housekeeping status
+   (descriptive join at read time) so check-in readiness is visible.
+4. Checkout→housekeeping: descriptive only in this increment (room
+   housekeeping state shown on the stay; stale-after-checkout values
+   are labeled by `last_cleaned_at`). Automatically marking rooms
+   dirty at checkout is a lifecycle-semantics change requiring
+   separate agreement — explicitly out of scope here.
+
+**Authority:** unchanged — Shell hospitality assignment + view's
+`hospitality.view` read gate + `hospitality.manage` re-checked in
+`OperatorActions`; same-user `/u/*` confinement; no new permission,
+record-scope, or property model. **Risks:** guest-data minimization
+(keep `note`/`rate`/contact fields out), board-slice consistency
+(continuity is exact by ID, not board-derived), float money totals
+(existing `openTotal` contract retained, not redesigned).
+**Verification:** DB-free adapter/view contract probes following the
+existing lookup/search probe patterns, existing Hospitality operator
+regressions, architecture gates; authenticated/database acceptance
+deferred as before.
+
 ## 2026-12-15 — OH-OPS-DOMAIN-RECONCILIATION-01 position recorded
 
 **Status: RECORDED — no Hospitality change.**
