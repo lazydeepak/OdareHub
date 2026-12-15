@@ -1,5 +1,20 @@
 # Procurement — Work
 
+## 2026-12-15 — OH-PROC-ADMIN-SCOPE-01 decision package
+
+**Status: RECORDED — Owner decisions required; no authority changed.**
+
+`docs/architecture/oh-proc-admin-scope-decision-package-2026-12-15.md`
+records per-surface scope evidence (broad app-authorized admin lists
+are the implemented contract, not a demonstrated bypass of an enforced
+rule), five concrete decisions (A administrative scope — recommended
+phased per-category organization scoping; B supplier catalog —
+recommended confirmed shared master data; C mutation action matrix —
+recommended manage/approve mapping plus organization predicates;
+D NULL-owned legacy preservation; E demand intake — recommended
+Product-organization parity), and the narrowed OH-AUTO4-PROC-001
+disposition. Broad admin list behavior is unchanged pending approval.
+
 ## 2026-12-15 — OH-PROC-ADMIN-SCOPE-01 exact purchasing trace (functional increment)
 
 **Status: IMPLEMENTED (database-free 66/66).** Preceded by the report
