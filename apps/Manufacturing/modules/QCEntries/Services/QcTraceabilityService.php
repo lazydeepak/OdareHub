@@ -313,6 +313,47 @@ final class QcTraceabilityService
     }
 
     /**
+     * The one authoritative quality-state SQL expression (aliases q).
+     * Explicit governance state takes precedence: approved/finalized
+     * workflow states are approved; any other explicit workflow signal
+     * blocks; then approval_status Approved approves and any other
+     * explicit approval signal blocks; legacy entity status Approved is
+     * only a fallback when both governance signals are absent. Mirrored
+     * by qualityStateFor() for non-SQL consumers.
+     */
+    public static function qualityStateCaseSql(): string
+    {
+        return 'CASE
+                        WHEN LOWER(COALESCE(q.workflow_state, \'\')) IN (\'approved\', \'finalized\') THEN \'approved\'
+                        WHEN COALESCE(q.workflow_state, \'\') != \'\' THEN \'not_final\'
+                        WHEN q.approval_status = \'Approved\' THEN \'approved\'
+                        WHEN COALESCE(q.approval_status, \'\') != \'\' THEN \'not_final\'
+                        WHEN q.status = \'Approved\' THEN \'approved\'
+                        ELSE \'not_final\'
+                    END';
+    }
+
+    /**
+     * The one historical-attribution SQL expression (aliases pe/pp):
+     * attributed only when the immutable entry/plan snapshot chain is
+     * complete and in parity, otherwise incomplete_snapshot_chain.
+     */
+    public static function attributionCaseSql(): string
+    {
+        return 'CASE
+                        WHEN pe.ipm_mold_id IS NOT NULL
+                         AND pe.ipm_mold_revision_id IS NOT NULL
+                         AND pe.ipm_mold_revision_no IS NOT NULL
+                         AND pe.ipm_contract_version = pp.ipm_contract_version
+                         AND pe.ipm_engineering_snapshot = pp.ipm_engineering_snapshot
+                         AND pe.ipm_assumptions_snapshot = pp.ipm_assumptions_snapshot
+                         AND pe.ipm_calculation_snapshot = pp.ipm_calculation_snapshot
+                        THEN \'attributed\'
+                        ELSE \'incomplete_snapshot_chain\'
+                    END';
+    }
+
+    /**
      * Organization-scoped, exact-link read model. No inferred joins by
      * Product/date/quantity are permitted.
      *
@@ -361,26 +402,8 @@ final class QcTraceabilityService
                     pe.production_date, pe.status AS production_status,
                     pe.produced_qty, pe.rejected_qty, pe.good_qty,
                     pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
-                    pp.ipm_contract_version,
-                    CASE
-                        WHEN LOWER(COALESCE(q.workflow_state, \'\')) IN (\'approved\', \'finalized\') THEN \'approved\'
-                        WHEN COALESCE(q.workflow_state, \'\') != \'\' THEN \'not_final\'
-                        WHEN q.approval_status = \'Approved\' THEN \'approved\'
-                        WHEN COALESCE(q.approval_status, \'\') != \'\' THEN \'not_final\'
-                        WHEN q.status = \'Approved\' THEN \'approved\'
-                        ELSE \'not_final\'
-                    END AS quality_state,
-                    CASE
-                        WHEN pe.ipm_mold_id IS NOT NULL
-                         AND pe.ipm_mold_revision_id IS NOT NULL
-                         AND pe.ipm_mold_revision_no IS NOT NULL
-                         AND pe.ipm_contract_version = pp.ipm_contract_version
-                         AND pe.ipm_engineering_snapshot = pp.ipm_engineering_snapshot
-                         AND pe.ipm_assumptions_snapshot = pp.ipm_assumptions_snapshot
-                         AND pe.ipm_calculation_snapshot = pp.ipm_calculation_snapshot
-                        THEN \'attributed\'
-                        ELSE \'incomplete_snapshot_chain\'
-                    END AS historical_ipm_state,
+                    pp.ipm_contract_version, ' . self::qualityStateCaseSql() . ' AS quality_state,
+                    ' . self::attributionCaseSql() . ' AS historical_ipm_state,
                     CASE WHEN pe.produced_qty IS NULL OR pe.good_qty IS NULL OR pe.rejected_qty IS NULL
                          THEN 1 ELSE 0 END AS production_quantity_incomplete
              FROM qc_entries q

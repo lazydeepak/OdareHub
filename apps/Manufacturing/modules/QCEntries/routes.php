@@ -111,20 +111,21 @@ $router->post('/qc-entries/delete', function() {
     exit;
 });
 
-$router->get('/qc-entries/report', function() use ($view) {
+$renderQcReport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
-    $report = ModuleReportRegistryService::findActiveReport('manufacturing.qcentries.overview');
-    if (!is_array($report)) {
-        http_response_code(404);
-        echo t('common.report_unavailable');
-        return null;
-    }
-    $view->render('QCEntries::report.php', ['report' => $report]);
+    QCEntriesController::report($view);
     return null;
+};
+$router->get('/apps/manufacturing/qc-entries/report', $renderQcReport);
+$router->get('/qc-entries/report', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-entries/report' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/qc-entries/export', function() use ($view) {
+$renderQcExport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.qcentries.overview');
@@ -133,7 +134,22 @@ $router->get('/qc-entries/export', function() use ($view) {
         echo t('common.export_unavailable');
         return null;
     }
-    $view->render('QCEntries::export.php', ['report' => $report]);
+    QCEntriesController::export();
+    return null;
+};
+$router->get('/apps/manufacturing/qc-entries/export', $renderQcExport);
+$router->get('/qc-entries/export', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-entries/export' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
+});
+
+// Canonical exact-record destination (alias handler preserved above).
+$router->get('/apps/manufacturing/qc-entries/edit', function() use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    QCEntriesController::editForm($view, $_GET['id'] ?? null);
     return null;
 });
 

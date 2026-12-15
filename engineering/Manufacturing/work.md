@@ -1,5 +1,42 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-QC-REPORT-01 QC operational reporting and export
+
+**Status: IMPLEMENTED (database-free 49/49).** Preceded by the Dispatch
+correctness closeout `2894f69` (always-admitted plan parity, QC-exact
+distinction, upstream-context admission, independent Dispatch module
+access, preview disclosure, Shell create-path restriction enforcement,
+admin governance validation gates + finalize transaction; probes 48/48).
+
+- [x] `QcReportService` owns admission inputs, exact-linked dataset,
+      quality-state interpretation (shared traceability expression),
+      exact-decimal summary, bounded preview, and CSV rows; report and
+      export share one admission (strict organization selection +
+      membership + `qc_entries.leader.view`) and one dataset.
+- [x] Inspection-recording-date period (inclusive fourteen-day default,
+      bounded), consistent filters across summary/preview/export,
+      canonical report/export/edit routes with alias redirects.
+- [x] Real CSV export replacing the placeholder: same authority,
+      formula neutralization, canonical quantities, 5,000-row bound
+      with disclosed truncation, headers only after retrieval.
+- [ ] Authenticated rendering and database-backed aggregation remain
+      deferred qualification.
+
+Evidence:
+`apps/Manufacturing/Tests/probe_qc_report.php` (**49/49**); IPM-040
+**68/68**, IPM-042 **57/57**, approval integrity **59/59**, dispatch
+continuity **48/48**, handoff continuity **27/27**; prior report
+regressions pass; architecture gates PASS. No Core/Auth/ACL, schema,
+permission-key, or lifecycle changes.
+
+**Rolling queue:** (1) Manufacturing operational milestone
+reconciliation (assess Procurement/SBAIO vs. remaining Manufacturing
+gaps before selecting the next domain increment); (2) Dispatch
+recording/lifecycle mutation — OH-AUTO4-MFG-002 Owner decisions;
+(3) confined ProductionEntry progression — posting-authority decision;
+(4) tracking-semantics correction candidate; (5) retained candidates
+(organization-selection usability, durable QC submission identity).
+
 ## 2026-12-15 — OH-MFG-DISPATCH-CONTINUITY-01 Exact dispatch context and operational integration
 
 **Status: IMPLEMENTED (visibility; database-free 38/38).** Preceded by

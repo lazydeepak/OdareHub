@@ -24,9 +24,206 @@ require_once __DIR__ . '/../Services/QcTraceabilityService.php';
 require_once __DIR__ . '/../Services/QcEntryRecordingService.php';
 require_once __DIR__ . '/../QCEntryService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportService.php';
+
+use Apps\Manufacturing\Services\OrganizationSelectionInput;
+use Plugins\QCEntries\Services\QcReportService;
 
 final class QCEntriesController
 {
+    /**
+     * Organization-admitted exact-linked QC operational report
+     * (OH-MFG-QC-REPORT-01). Admission always runs before retrieval; an
+     * absent, invalid, or non-member selection never falls back to
+     * global records. Retrieval failures render an explicit unavailable
+     * state instead of misleading zeroes.
+     */
+    public static function report(View $view): void
+    {
+        $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.qcentries.overview');
+        if (!is_array($report)) {
+            http_response_code(404);
+            echo t('common.report_unavailable');
+            return;
+        }
+
+        $admission = self::resolveReportAdmission();
+        $data = [
+            'report' => $report,
+            'selection_state' => $admission['state'],
+            'organization_id' => $admission['organization_id'],
+            'eligible_organization_ids' => $admission['eligible'],
+            'organization_labels' => $admission['labels'],
+            'filters' => null,
+            'filter_invalid' => false,
+            'summary' => null,
+            'by_type' => [],
+            'by_quality_state' => [],
+            'recent' => [],
+            'evidence_unavailable' => false,
+            'export_truncated' => false,
+        ];
+
+        $context = $admission['context'];
+        if ($context !== null) {
+            try {
+                $filters = QcReportService::normalizeFilters($_GET);
+                $data['filters'] = $filters;
+                $dataset = QcReportService::exportDataset($context, $filters);
+                $data['export_truncated'] = $dataset['truncated'];
+                $data['summary'] = QcReportService::summarizeRows($dataset['rows']);
+                $data['by_type'] = $data['summary']['by_type'];
+                $data['by_quality_state'] = $data['summary']['by_quality_state'];
+                $data['recent'] = array_slice($dataset['rows'], 0, QcReportService::PREVIEW_LIMIT);
+            } catch (\InvalidArgumentException) {
+                $data['filter_invalid'] = true;
+            } catch (\Throwable) {
+                $data['evidence_unavailable'] = true;
+                $data['summary'] = null;
+                $data['by_type'] = [];
+                $data['by_quality_state'] = [];
+                $data['recent'] = [];
+            }
+        }
+
+        $view->render('QCEntries::report.php', $data);
+    }
+
+    /**
+     * Real CSV download over the same admitted dataset as the report
+     * (OH-MFG-QC-REPORT-01). Headers are sent only after rows arrive,
+     * so unavailable evidence can never masquerade as a CSV response.
+     */
+    public static function export(): void
+    {
+        $admission = self::resolveReportAdmission();
+        $context = $admission['context'];
+        if ($context === null) {
+            http_response_code(403);
+            echo t(match ($admission['state']) {
+                'invalid' => 'manufacturing.organization_selection_invalid',
+                'denied' => 'q_c_entries.report_organization_denied',
+                default => 'q_c_entries.report_organization_required',
+            });
+            return;
+        }
+
+        try {
+            $filters = QcReportService::normalizeFilters($_GET);
+        } catch (\Throwable) {
+            http_response_code(400);
+            echo t('q_c_entries.report_filter_invalid');
+            return;
+        }
+
+        $organizationId = $context->organizationId();
+        try {
+            $dataset = QcReportService::exportDataset($context, $filters);
+        } catch (\Throwable) {
+            http_response_code(503);
+            echo t('q_c_entries.report_evidence_unavailable');
+            return;
+        }
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="qc-inspection-report-org-' . $organizationId . '-' . $filters['from_date'] . '_to_' . $filters['to_date'] . '.csv"');
+        if ($dataset['truncated']) {
+            header('X-Report-Truncated: 1');
+        }
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, QcReportService::csvHeaders(), ',', '"', '');
+        foreach ($dataset['rows'] as $row) {
+            fputcsv($out, QcReportService::csvRow(is_array($row) ? $row : [], $organizationId), ',', '"', '');
+        }
+        fclose($out);
+    }
+
+    /**
+     * Resolve report admission through the existing membership authority
+     * plus the independent QC evidence-read permission. The submitted
+     * organization id is only a selection request; the admitted identity
+     * comes from the resolved membership context.
+     *
+     * @return array{state:string,organization_id:int,context:?object,eligible:array<int,int>,labels:array<int,string>}
+     */
+    private static function resolveReportAdmission(): array
+    {
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
+        if ($selectedOrganizationId === null) {
+            return [
+                'state' => OrganizationSelectionInput::isInvalid($organizationInput) ? 'invalid' : 'required',
+                'organization_id' => 0,
+                'context' => null,
+                'eligible' => [],
+                'labels' => [],
+            ];
+        }
+
+        $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($selectedOrganizationId);
+        $eligible = array_values(array_map(
+            'intval',
+            (array)($scope['eligible_organization_ids'] ?? [])
+        ));
+        $context = $scope['context'] ?? null;
+        $qcEvidenceAuthorized = false;
+        try {
+            $qcEvidenceAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], Auth::user());
+        } catch (\Throwable) {
+            $qcEvidenceAuthorized = false;
+        }
+        $allowed = ($scope['allowed'] ?? false) === true
+            && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            && $context->organizationId() === $selectedOrganizationId
+            && $qcEvidenceAuthorized;
+
+        return [
+            'state' => $allowed ? 'ready' : 'denied',
+            'organization_id' => $selectedOrganizationId,
+            'context' => $allowed ? $context : null,
+            'eligible' => $eligible,
+            'labels' => self::organizationLabels($eligible),
+        ];
+    }
+
+    /**
+     * Readable organization labels for eligible ids where the admitted
+     * metadata supports them; opaque ids remain the fallback.
+     *
+     * @param array<int,int> $eligibleIds
+     * @return array<int,string>
+     */
+    private static function organizationLabels(array $eligibleIds): array
+    {
+        if ($eligibleIds === []) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($eligibleIds), '?'));
+            $rows = DB::fetchAll(
+                'SELECT id, company_name FROM org_companies WHERE id IN (' . $placeholders . ')',
+                $eligibleIds
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+        $labels = [];
+        foreach ($rows as $row) {
+            $name = trim((string)($row['company_name'] ?? ''));
+            if ($name !== '') {
+                $labels[(int)($row['id'] ?? 0)] = $name;
+            }
+        }
+
+        return $labels;
+    }
+
     public static function leaderDashboard(View $view, ?array $currentUser = null): void
     {
         WorkflowGovernance::ensureSchema();

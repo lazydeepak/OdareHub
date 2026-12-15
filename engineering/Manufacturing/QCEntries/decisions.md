@@ -2,6 +2,51 @@
 
 ## Decision Log
 
+### 2026-12-15 — Organization-admitted exact-linked QC operational report and CSV export (OH-MFG-QC-REPORT-01)
+
+**Status:** Accepted and implemented.
+
+**Context**
+The registered `manufacturing.qcentries.overview` contribution rendered
+from view-embedded SQL with no organization scope, no exact-linked
+attribution, mismatched date scopes, approval counts independent of the
+governance-precedence contract, swallowed retrieval failures, truncated
+decimal quantities, broken record links, and a placeholder export view.
+
+**Decision**
+A QCEntries-owned `QcReportService` now owns filter normalization,
+exact-linked dataset selection, exact-decimal summarization, bounded
+preview, and CSV rows; views render prepared data only. Report and
+export share one admission resolver (strict organization selection +
+persisted membership + `qc_entries.leader.view`) and one dataset, so
+export can never exceed report authority. The dataset admits only
+persisted QCEntry→ProductionEntry→ProductionPlan chains with
+organization/Product/plan parity; contextual/legacy inspections stay
+available through their existing paths and are excluded here. The
+principal period is the inspection-recording date (inclusive,
+fourteen-day default, 366-day bound); production date is descriptive.
+Quality state reuses the single `QcTraceabilityService` SQL expression
+(extracted this assignment and now shared with `entries()`);
+entity/workflow/approval states are shown distinctly, and approval is
+never presented as pass. Quantities are exact-decimal
+inspection-event totals: repeated inspections may recount output,
+unclassified quantity is never auto-passed, missing/contradictory
+quantities are counted and excluded from affected sums rather than
+zero-filled, and a zero denominator renders no percentage. Export is
+a real CSV (UTF-8, standard quoting with explicit empty escape,
+formula neutralization, canonical quantities, no snapshots/audit/
+actor data), bounded at 5,000 rows with truncation disclosed, and
+headers are sent only after successful retrieval. Canonical
+report/export/edit routes are registered with legacy aliases retained
+as redirects; no new registry, engine, permission, or lifecycle was
+introduced.
+
+**Evidence:** `probe_qc_report.php` (**49/49** — actual filter/decimal/
+summary/CSV behavior); IPM-040 **68/68**, IPM-042 **57/57**; prior
+reporting regressions (DailyOrders 64/64, ProductionQueue 52/52,
+ProductionPlans 54/54) pass; architecture gates PASS. Authenticated
+rendering and database-backed aggregation remain deferred.
+
 ### 2026-12-15 — Current-plan machine authority in confined QC guards (OH-MFG-HANDOFF-CONTINUITY-01 correction)
 
 **Status:** Accepted and implemented.
