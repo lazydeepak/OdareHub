@@ -1,5 +1,21 @@
 # Hospitality Work Log
 
+## 2026-12-15 — OH-OPS-WORK-ATTENTION-01 arrivals/in-house exact-navigation links
+
+**Status: IMPLEMENTED (database-free probes pass).**
+
+- Arrivals and in-house guest cells now link to the existing exact
+  reservation lookup (`?reservation_ref={id}`) when the identity is a
+  canonical representable positive ID; malformed identities remain
+  plain text. Guest-label escaping and presentation are unchanged,
+  lookup read authority (`hospitality.view`) and mutation authority
+  (`hospitality.manage` server-side) are unchanged, and no new route,
+  data exposure, or persistence behavior was introduced. Search-row
+  links and continuity evidence are unchanged.
+
+Evidence: lookup **36/36**, search **36/36**, continuity **27/27**,
+behavioral **57/57**; architecture gates PASS.
+
 ## 2026-12-15 — Hospitality development-cycle closeout (OH-OPS-WORKSPACE-INTEGRATION-01 assessment)
 
 **Status: CLOSED at source level — no new Hospitality gap manufactured.**

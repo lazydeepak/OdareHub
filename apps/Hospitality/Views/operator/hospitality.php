@@ -523,8 +523,9 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                 </thead>
                 <tbody>
                 <?php foreach ($arrivals as $arrival): ?>
+                    <?php $arrivalId = is_int($arrival['id'] ?? null) ? $arrival['id'] : (is_string($arrival['id'] ?? null) && preg_match('/^[1-9][0-9]*$/D', (string)$arrival['id']) === 1 && strlen((string)$arrival['id']) <= strlen((string)PHP_INT_MAX) && strcmp((string)$arrival['id'], (string)PHP_INT_MAX) <= 0 ? (int)$arrival['id'] : 0); ?>
                     <tr>
-                        <td><?php echo $esc($arrival['guest_label'] ?? ''); ?></td>
+                        <td><?php if ($arrivalId > 0): ?><a href="/u/<?php echo $esc($opUsername); ?>/hospitality?reservation_ref=<?php echo $arrivalId; ?>"><?php echo $esc($arrival['guest_label'] ?? ''); ?></a><?php else: ?><?php echo $esc($arrival['guest_label'] ?? ''); ?><?php endif; ?></td>
                         <td><?php echo $esc(($arrival['room_label'] ?? '') !== '' ? $arrival['room_label'] : $translate('hospitality.res_unassigned_room', 'Room unassigned')); ?></td>
                         <td><?php if (($arrival['room_label'] ?? '') === ''): ?>&mdash;<?php elseif ((string)($arrival['room_hk_status'] ?? '') !== ''): ?><?php echo $esc($translate('hospitality.hk_status.' . (string)$arrival['room_hk_status'], (string)$arrival['room_hk_status'])); ?><?php if ((string)($arrival['room_hk_last_cleaned_at'] ?? '') !== ''): ?> <span class="text-muted"><?php echo $esc((string)$arrival['room_hk_last_cleaned_at']); ?></span><?php endif; ?><?php else: ?><span class="text-muted"><?php echo $esc($translate('hospitality.operator.continuity.hk_none', 'No housekeeping record.')); ?></span><?php endif; ?></td>
                         <td><?php echo $esc($arrival['check_in_date'] ?? ''); ?></td>
@@ -576,8 +577,9 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
                 </thead>
                 <tbody>
                 <?php foreach ($inhouse as $stay): ?>
+                    <?php $stayId = is_int($stay['id'] ?? null) ? $stay['id'] : (is_string($stay['id'] ?? null) && preg_match('/^[1-9][0-9]*$/D', (string)$stay['id']) === 1 && strlen((string)$stay['id']) <= strlen((string)PHP_INT_MAX) && strcmp((string)$stay['id'], (string)PHP_INT_MAX) <= 0 ? (int)$stay['id'] : 0); ?>
                     <tr>
-                        <td><?php echo $esc($stay['guest_label'] ?? ''); ?></td>
+                        <td><?php if ($stayId > 0): ?><a href="/u/<?php echo $esc($opUsername); ?>/hospitality?reservation_ref=<?php echo $stayId; ?>"><?php echo $esc($stay['guest_label'] ?? ''); ?></a><?php else: ?><?php echo $esc($stay['guest_label'] ?? ''); ?><?php endif; ?></td>
                         <td><?php echo $esc(($stay['room_label'] ?? '') !== '' ? $stay['room_label'] : $translate('hospitality.res_unassigned_room', 'Room unassigned')); ?></td>
                         <td><?php echo $esc($stay['actual_check_in_at'] ?? ''); ?></td>
                         <?php if ($canManage): ?>
