@@ -131,7 +131,28 @@ isolation, and matches the report/trace contracts delivered this
 cycle. Until approved, existing intake behavior is unchanged and no
 cross-domain authority is inferred from organization selection alone.
 
-## 7. What this package does not decide
+## 7. Planner dispositions (2026-12-15, recommendations — not approved policy)
+
+| Decision | Planner recommendation |
+|---|---|
+| A — Administrative scope | Phased organization scoping of organization-owned purchasing records |
+| B — Supplier catalog | Preserve shared master data for the current phase |
+| C — Mutation authority | Explicit per-action permissions plus persisted record-level organization admission |
+| D — Legacy NULL-owned records | Preserve separately; no inferred ownership |
+| E — Manufacturing intake | Require authoritative Product/demand ownership and admitted Procurement organization compatibility |
+
+These remain recommendations pending Owner approval; Planner–Worker
+agreement alone does not resolve them, and no implementation in this
+cycle treats them as approved policy.
+
+**Decision C clarification (suppliers):** supplier mutations cannot
+receive an organization predicate — suppliers have no organization
+identity. Their authority depends on Decision B (shared catalog) and
+the applicable catalog-management permission, and must be decided as
+such, not folded into the organization-predicate model for
+organization-owned records.
+
+## 8. What this package does not decide
 
 Confined operator approval/mutation, supplier ownership modeling,
 quantity allocation/reservation semantics, and any change to the

@@ -466,6 +466,27 @@ final class ProcurementReportService
 
         $requestRow = null;
         $poRows = [];
+        if (($requestRef !== null && $requestRef !== '') && ($poRef !== null && $poRef !== '')) {
+            // Simultaneous roots are ambiguous unless explicitly
+            // validated as one consistent request/PO pair; anything
+            // else fails closed instead of silently preferring a root.
+            if (!$canRequests || !$canPurchaseOrders) {
+                return $empty('denied');
+            }
+            $bothRequest = DB::fetchOne(
+                'SELECT id FROM procurement_requests WHERE request_ref = ? AND organization_id = ? LIMIT 1',
+                [$requestRef, $organizationId]
+            );
+            $bothPo = DB::fetchOne(
+                'SELECT id, request_id FROM procurement_purchase_orders WHERE po_ref = ? AND organization_id = ? LIMIT 1',
+                [$poRef, $organizationId]
+            );
+            if (!is_array($bothRequest) || !is_array($bothPo)
+                || (int)($bothPo['request_id'] ?? 0) !== (int)$bothRequest['id']) {
+                return $empty('invalid');
+            }
+            $poRef = null;
+        }
         if ($requestRef !== null && $requestRef !== '') {
             if (!$canRequests) {
                 return $empty('denied');
@@ -511,17 +532,30 @@ final class ProcurementReportService
                 return $empty('none');
             }
             $poRows = [$poRow];
-            if ($canRequests && (int)($poRow['request_id'] ?? 0) > 0) {
-                $linkedRequest = DB::fetchOne(
-                    'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
-                            r.requested_qty, r.request_status, r.needed_date, r.created_at
-                     FROM procurement_requests r
-                     LEFT JOIN products p ON p.id = r.product_id
-                     WHERE r.id = ? AND r.organization_id = ?
-                     LIMIT 1',
-                    [(int)$poRow['request_id'], $organizationId]
+            // Internal relationship validation is independent of
+            // disclosure permission: a populated request reference must
+            // exist in this organization even when the actor may not
+            // view requests; the details are then withheld.
+            if ((int)($poRow['request_id'] ?? 0) > 0) {
+                $linkedIdentity = DB::fetchOne(
+                    'SELECT id, organization_id FROM procurement_requests WHERE id = ? LIMIT 1',
+                    [(int)$poRow['request_id']]
                 );
-                $requestRow = is_array($linkedRequest) ? $linkedRequest : null;
+                if (!is_array($linkedIdentity) || (int)($linkedIdentity['organization_id'] ?? 0) !== $organizationId) {
+                    return $empty('denied');
+                }
+                if ($canRequests) {
+                    $linkedRequest = DB::fetchOne(
+                        'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
+                                r.requested_qty, r.request_status, r.needed_date, r.created_at
+                         FROM procurement_requests r
+                         LEFT JOIN products p ON p.id = r.product_id
+                         WHERE r.id = ? AND r.organization_id = ?
+                         LIMIT 1',
+                        [(int)$poRow['request_id'], $organizationId]
+                    );
+                    $requestRow = is_array($linkedRequest) ? $linkedRequest : null;
+                }
             }
         }
 
@@ -553,6 +587,10 @@ final class ProcurementReportService
                  LIMIT 51',
                 [$poId]
             ) ?: [];
+            $linesTruncated = count($lines) > 50;
+            if ($linesTruncated) {
+                $lines = array_slice($lines, 0, 50);
+            }
             foreach ($lines as &$line) {
                 $line['outstanding_qty'] = self::lineOutstandingText($line);
             }
@@ -597,6 +635,7 @@ final class ProcurementReportService
             $purchaseOrders[] = [
                 'po' => $poRow,
                 'lines' => $lines,
+                'lines_truncated' => $linesTruncated,
                 'receipts' => $receipts,
                 'receipts_truncated' => $receiptsTruncated,
             ];
@@ -703,17 +742,49 @@ final class ProcurementReportService
         }
         $ordered = self::quantitiesByProduct($rows, 'ordered_qty');
         $posted = self::quantitiesByProduct($rows, 'line_posted_received_qty');
-        // Outstanding is computed from validated integer cents, never by
-        // reparsing formatted aggregates: a valid aggregate may exceed
-        // the single-column DECIMAL(14,2) range, and a null operand
-        // means incomplete evidence — never a silent zero.
+        // Outstanding is computed from validated integer cents over the
+        // mutually valid line population only, never by reparsing
+        // formatted aggregates (a valid aggregate may exceed the
+        // single-column DECIMAL(14,2) range) and never by subtracting
+        // independently accumulated partial totals. A Product group
+        // with any incomplete line has no complete outstanding balance.
+        $completeSums = [];
+        $completeLinesByProduct = [];
+        $incompleteByProduct = [];
+        foreach ($rows as $completeRow) {
+            $completeRow = is_array($completeRow) ? $completeRow : [];
+            $completeProductId = (int)($completeRow['product_id'] ?? 0);
+            $completeKey = $completeProductId > 0 ? (string)$completeProductId : '(none)';
+            $completeOrdered = self::decimalCents($completeRow['ordered_qty'] ?? null);
+            $completePosted = self::decimalCents($completeRow['line_posted_received_qty'] ?? null);
+            if ($completeOrdered === null || $completePosted === null) {
+                $incompleteByProduct[$completeKey] = true;
+                continue;
+            }
+            $completeLinesByProduct[$completeKey] = ($completeLinesByProduct[$completeKey] ?? 0) + 1;
+            foreach ([['ordered', $completeOrdered], ['posted', $completePosted]] as [$operand, $operandCents]) {
+                $sumKey = $operand . ':' . $completeKey;
+                $completeSums[$sumKey] ??= 0;
+                if ($completeSums[$sumKey] > PHP_INT_MAX - $operandCents) {
+                    $incompleteByProduct[$completeKey] = true;
+                    continue 2;
+                }
+                $completeSums[$sumKey] += $operandCents;
+            }
+        }
         $outstandingByProduct = [];
+        $outstandingCompleteByProduct = [];
         foreach ($ordered['by_product_cents'] as $productKey => $orderedCents) {
-            $postedCents = $posted['by_product_cents'][$productKey] ?? null;
-            $outstandingByProduct[$productKey] = ($orderedCents !== null && $postedCents !== null)
-                ? self::centsToText($orderedCents - $postedCents)
+            $complete = !isset($incompleteByProduct[$productKey])
+                && ($completeLinesByProduct[$productKey] ?? 0) > 0
+                && isset($completeSums['ordered:' . $productKey], $completeSums['posted:' . $productKey]);
+            $outstandingCompleteByProduct[$productKey] = $complete;
+            $outstandingByProduct[$productKey] = $complete
+                ? self::centsToText($completeSums['ordered:' . $productKey] - $completeSums['posted:' . $productKey])
                 : null;
         }
+        ksort($outstandingByProduct);
+        ksort($outstandingCompleteByProduct);
 
         return [
             'total_lines' => count($rows),
@@ -723,6 +794,7 @@ final class ProcurementReportService
             'ordered_qty_by_product' => $ordered['by_product'],
             'posted_received_qty_by_product' => $posted['by_product'],
             'outstanding_qty_by_product' => $outstandingByProduct,
+            'outstanding_complete_by_product' => $outstandingCompleteByProduct,
             'incomplete_quantity_rows' => max($ordered['incomplete_rows'], $posted['incomplete_rows']),
             'totals_overflow' => $ordered['overflow'] || $posted['overflow'],
         ];

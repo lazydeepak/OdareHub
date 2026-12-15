@@ -1,5 +1,27 @@
 # Procurement — Work
 
+## 2026-12-15 — OH-PROC-REPORT-01 final integrity closeout
+
+**Status: IMPLEMENTED (database-free 71/71).**
+
+- [x] PO-rooted trace internal request validation independent of
+      disclosure; simultaneous roots validated as one consistent pair
+      or rejected as invalid.
+- [x] Outstanding balances from mutually valid line populations only,
+      with per-Product completeness flags; beyond-capacity aggregates
+      remain exact via integer cents.
+- [x] Trace line previews bounded at 50 with disclosed truncation;
+      receipt-derived PO aggregates retained under the existing PO
+      contract (raw receipts remain receipts-gated).
+- [x] Planner dispositions A–E recorded in the decision package as
+      recommendations (not approved policy), including the supplier
+      catalog clarification for Decision C; Procurement authority
+      work is parked pending Owner decisions.
+
+Evidence: `probe_procurement_report.php` (**71/71**); operator trace
+**28/28**, queue **20/20**, read-safety **74/74**; architecture gates
+PASS. No mutation, schema, or permission changes.
+
 ## 2026-12-15 — OH-PROC-ADMIN-SCOPE-01 decision package
 
 **Status: RECORDED — Owner decisions required; no authority changed.**

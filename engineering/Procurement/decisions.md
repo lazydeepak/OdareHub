@@ -1,5 +1,32 @@
 # Procurement — Decisions
 
+### 2026-12-15 — Trace root integrity, consistent outstanding populations, and preview bounds (OH-PROC-REPORT-01 final closeout)
+
+**Status:** Accepted and implemented.
+
+PO-rooted traces now validate a populated request relationship
+internally regardless of request disclosure permission (existence +
+organization parity; details withheld without requests access), and
+simultaneous request+PO roots are rejected as ambiguous unless both
+records exist in the admitted organization and the PO's populated
+request reference equals the request root. Product outstanding
+balances are computed only from mutually valid line operands:
+independent partial sums are never subtracted into an apparently
+complete balance, incomplete Product groups report null outstanding
+with an explicit completeness flag, and aggregate arithmetic stays in
+validated integer cents (a legitimate aggregate may exceed one stored
+quantity's range; negative over-receipt evidence is preserved). Trace
+line previews are bounded at 50 with disclosed truncation, matching
+the receipt/order preview convention. Receipt-derived posted/
+outstanding aggregates remain available to purchase_orders-authorized
+readers as established PO fulfillment evidence (the same basis the
+existing PO status recomputation uses), while raw receipt records
+remain receipts-module gated.
+
+**Evidence:** `probe_procurement_report.php` (**71/71** — consistent-
+population outstanding incl. mixed-evidence fixtures, beyond-capacity
+aggregates); operator trace **28/28**; architecture gates PASS.
+
 ### 2026-12-15 — Exact purchasing trace inside the admitted report (OH-PROC-ADMIN-SCOPE-01 functional increment)
 
 **Status:** Accepted and implemented (read-only).

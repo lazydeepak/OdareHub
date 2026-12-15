@@ -135,4 +135,5 @@ return [
     'proc.report.trace_view' => 'ट्रेस हेर्नुहोस्',
     'proc.report.trace_orders_truncated' => 'लिङ्क गरिएका पहिलो २० खरीद आदेशहरू देखाइँदैछ।',
     'proc.report.trace_receipts_truncated' => 'यो खरीद आदेशका पहिलो ५० रसिदहरू देखाइँदैछ।',
+    'proc.report.trace_lines_truncated' => 'यो खरीद आदेशका पहिलो ५० लाइनहरू देखाइँदैछ।',
 ];

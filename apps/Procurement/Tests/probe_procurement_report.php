@@ -263,13 +263,32 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $labels = require $root . '/apps/Procurement/Resources/lang/' . $locale . '.php';
     $labels = is_array($labels) ? $labels : [];
     $missing = [];
-    foreach (['proc.report.trace_title', 'proc.report.trace_request', 'proc.report.trace_order', 'proc.report.trace_lines', 'proc.report.trace_receipts', 'proc.report.trace_none', 'proc.report.trace_invalid', 'proc.report.trace_denied', 'proc.report.trace_unavailable', 'proc.report.trace_back', 'proc.report.trace_view', 'proc.report.trace_orders_truncated', 'proc.report.trace_receipts_truncated'] as $key) {
+    foreach (['proc.report.trace_title', 'proc.report.trace_request', 'proc.report.trace_order', 'proc.report.trace_lines', 'proc.report.trace_receipts', 'proc.report.trace_none', 'proc.report.trace_invalid', 'proc.report.trace_denied', 'proc.report.trace_unavailable', 'proc.report.trace_back', 'proc.report.trace_view', 'proc.report.trace_orders_truncated', 'proc.report.trace_receipts_truncated', 'proc.report.trace_lines_truncated'] as $key) {
         if (trim((string)($labels[$key] ?? '')) === '') {
             $missing[] = $key;
         }
     }
     $check($missing === [], $locale . ' trace locale defines every label');
 }
+
+// --- Integrity closeout contracts ---
+$mixedOrders = ProcurementReportService::summarizeOrders([
+    ['po_id' => 701, 'po_status' => 'issued', 'product_id' => 31, 'ordered_qty' => '10.00', 'line_posted_received_qty' => null],
+    ['po_id' => 702, 'po_status' => 'issued', 'product_id' => 31, 'ordered_qty' => null, 'line_posted_received_qty' => '4.00'],
+    ['po_id' => 703, 'po_status' => 'issued', 'product_id' => 32, 'ordered_qty' => '20.00', 'line_posted_received_qty' => '5.00'],
+]);
+$check(($mixedOrders['outstanding_qty_by_product']['31'] ?? null) === null
+    && ($mixedOrders['outstanding_complete_by_product']['31'] ?? null) === false,
+    'outstanding never subtracts independently accumulated partial populations');
+$check(($mixedOrders['outstanding_qty_by_product']['32'] ?? null) === '15.00'
+    && ($mixedOrders['outstanding_complete_by_product']['32'] ?? null) === true,
+    'complete Products still produce exact outstanding balances from mutually valid lines');
+$check(str_contains($service, 'Simultaneous roots are ambiguous'),
+    'simultaneous request+PO trace roots require explicit consistency validation');
+$check(str_contains($service, "'lines_truncated' => \$linesTruncated"),
+    'trace line previews disclose truncation instead of implying completeness');
+$check(str_contains($service, 'Internal relationship validation is independent of'),
+    'PO-rooted trace validation is independent of request disclosure permission');
 
 echo sprintf("Procurement report: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

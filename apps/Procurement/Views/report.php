@@ -157,6 +157,9 @@ $qtyCell = static function ($value): string {
               </tr>
             <?php endforeach; ?>
           </tbody></table></div>
+          <?php if (!empty($tracePo['lines_truncated'])): ?>
+            <p class="muted"><?= e($tt('proc.report.trace_lines_truncated')) ?></p>
+          <?php endif; ?>
         <?php endif; ?>
         <?php if (($categoryAccess['receipts'] ?? false) && (array)($tracePo['receipts'] ?? []) !== []): ?>
           <div class="muted"><?= e($tt('proc.report.trace_receipts')) ?></div>
