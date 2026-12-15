@@ -2,6 +2,35 @@
 
 ## Decision Log
 
+### 2026-12-15 — QC report admission completeness and quantity integrity (OH-MFG-QC-REPORT-01 correction)
+
+**Status:** Accepted and implemented.
+
+Organization selection is now operationally complete: an absent
+selection enumerates eligible organizations through the existing
+membership repository/resolver contract (`QcReportService::
+eligibleMembershipsForCurrentUser()`), a single eligible organization is
+auto-admitted subject to the same membership/module/scope checks,
+multiple choices are presented with readable labels, and
+malformed/unavailable evidence fails closed. Authority is completed
+with independent QC module access (`canAccessModule('qc')`) and the
+established assignment-scope contract from the QC leader workboard
+(strict part_ids, QC task-type gate, sentinel/malformed denied) applied
+as a Product restriction in the shared dataset — no operator mutation
+profile is imposed on this administrative report, and report/summary/
+preview/CSV share the one admission. Quantity integrity is hardened:
+negative and nonrepresentable (beyond DECIMAL(14,2)) quantities are
+rejected before any multiplication, aggregate additions are
+overflow-checked with totals failing to unavailable, columns with no
+parseable evidence are null rather than fabricated zeroes (legitimate
+zero rows still sum to `0.00`), and the recorded pass share is computed
+only over the complete mutually-consistent population. One prepared
+dataset serves summary, preview, and export within a request.
+
+**Evidence:** `probe_qc_report.php` (**67/67** — selection/scope
+decisions, negative/overflow quantities, consistent-population share);
+IPM-040 **68/68**; DailyOrders report **64/64**; architecture gates PASS.
+
 ### 2026-12-15 — Organization-admitted exact-linked QC operational report and CSV export (OH-MFG-QC-REPORT-01)
 
 **Status:** Accepted and implemented.

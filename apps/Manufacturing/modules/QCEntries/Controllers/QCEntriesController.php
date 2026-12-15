@@ -70,7 +70,7 @@ final class QCEntriesController
             try {
                 $filters = QcReportService::normalizeFilters($_GET);
                 $data['filters'] = $filters;
-                $dataset = QcReportService::exportDataset($context, $filters);
+                $dataset = QcReportService::exportDataset($context, $filters, $admission['allowed_product_ids']);
                 $data['export_truncated'] = $dataset['truncated'];
                 $data['summary'] = QcReportService::summarizeRows($dataset['rows']);
                 $data['by_type'] = $data['summary']['by_type'];
@@ -119,7 +119,7 @@ final class QCEntriesController
 
         $organizationId = $context->organizationId();
         try {
-            $dataset = QcReportService::exportDataset($context, $filters);
+            $dataset = QcReportService::exportDataset($context, $filters, $admission['allowed_product_ids']);
         } catch (\Throwable) {
             http_response_code(503);
             echo t('q_c_entries.report_evidence_unavailable');
@@ -157,13 +157,36 @@ final class QCEntriesController
         );
         $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
         if ($selectedOrganizationId === null) {
-            return [
-                'state' => OrganizationSelectionInput::isInvalid($organizationInput) ? 'invalid' : 'required',
-                'organization_id' => 0,
-                'context' => null,
-                'eligible' => [],
-                'labels' => [],
-            ];
+            if (OrganizationSelectionInput::isInvalid($organizationInput)) {
+                return [
+                    'state' => 'invalid',
+                    'organization_id' => 0,
+                    'context' => null,
+                    'eligible' => [],
+                    'labels' => [],
+                    'allowed_product_ids' => [],
+                ];
+            }
+            // Absent selection: enumerate eligible organizations through
+            // the existing membership contract. A single eligible
+            // organization is auto-admitted (membership still proven
+            // below); multiple choices are presented for selection;
+            // malformed/unavailable enumeration fails closed.
+            $enumeration = QcReportService::eligibleMembershipsForCurrentUser();
+            $decision = QcReportService::absentSelectionDecision($enumeration['state'], $enumeration['ids']);
+            if ($decision['action'] !== 'auto') {
+                $eligibleIds = $decision['action'] === 'required' ? $enumeration['ids'] : [];
+
+                return [
+                    'state' => $decision['action'] === 'denied' ? 'denied' : 'required',
+                    'organization_id' => 0,
+                    'context' => null,
+                    'eligible' => $eligibleIds,
+                    'labels' => self::organizationLabels($eligibleIds),
+                    'allowed_product_ids' => [],
+                ];
+            }
+            $selectedOrganizationId = $decision['organization_id'];
         }
 
         $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($selectedOrganizationId);
@@ -178,10 +201,14 @@ final class QCEntriesController
         } catch (\Throwable) {
             $qcEvidenceAuthorized = false;
         }
+        $currentUser = Auth::user();
+        $assignmentScope = is_array($currentUser) ? QcReportService::assignmentScopeForUser($currentUser) : null;
         $allowed = ($scope['allowed'] ?? false) === true
             && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
             && $context->organizationId() === $selectedOrganizationId
-            && $qcEvidenceAuthorized;
+            && $qcEvidenceAuthorized
+            && QcReportService::qcModuleAccessible(is_array($currentUser) ? $currentUser : null)
+            && $assignmentScope !== null;
 
         return [
             'state' => $allowed ? 'ready' : 'denied',
@@ -189,6 +216,7 @@ final class QCEntriesController
             'context' => $allowed ? $context : null,
             'eligible' => $eligible,
             'labels' => self::organizationLabels($eligible),
+            'allowed_product_ids' => $allowed ? $assignmentScope['part_ids'] : [],
         ];
     }
 

@@ -3,10 +3,15 @@ declare(strict_types=1);
 
 namespace Plugins\QCEntries\Services;
 
+use App\Core\Auth;
 use App\Core\DB;
 use Apps\Platform\Services\OrganizationMembershipContext;
+use Plugins\Organization\Services\OrganizationMembershipRepository;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipResolver.php';
+require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationMembershipRepository.php';
 
 /**
  * QCEntries operational report data (OH-MFG-QC-REPORT-01).
@@ -110,6 +115,213 @@ final class QcReportService
     }
 
     /**
+     * Enumerate the authenticated user's eligible organizations through
+     * the existing membership repository/resolver contract (same
+     * mechanism as the established operational reports). Malformed and
+     * unavailable evidence are distinguished from a legitimate empty
+     * membership set; all fail closed at the admission boundary.
+     *
+     * @return array{state:string,ids:array<int,int>}
+     */
+    public static function eligibleMembershipsForCurrentUser(): array
+    {
+        $user = Auth::user();
+        $userId = self::strictPositiveId(is_array($user) ? ($user['id'] ?? null) : null);
+        if ($userId === null) {
+            return ['state' => 'malformed', 'ids' => []];
+        }
+
+        try {
+            $evidence = (new OrganizationMembershipRepository())
+                ->listEvidenceForUser($userId, new \DateTimeImmutable('now'));
+        } catch (\Throwable) {
+            return ['state' => 'unavailable', 'ids' => []];
+        }
+
+        $resolved = \Apps\Platform\Services\OrganizationMembershipResolver::resolve(
+            $userId,
+            is_array($evidence) ? $evidence : [],
+            null
+        );
+        $reasonCode = (string)($resolved['reason_code'] ?? '');
+        $malformedReasons = [
+            'malformed_evidence',
+            'organization_evidence_malformed',
+            'organization_evidence_contradictory',
+            'duplicate_active_membership',
+            'invalid_identity',
+        ];
+        if (in_array($reasonCode, $malformedReasons, true)) {
+            return ['state' => 'malformed', 'ids' => []];
+        }
+
+        $ids = [];
+        foreach ((array)($resolved['eligible_organization_ids'] ?? []) as $candidate) {
+            $id = self::strictPositiveId($candidate);
+            if ($id !== null) {
+                $ids[$id] = $id;
+            }
+        }
+        $ids = array_values($ids);
+        sort($ids, SORT_NUMERIC);
+
+        return ['state' => 'ok', 'ids' => $ids];
+    }
+
+    /**
+     * Pure absent-selection decision: a single eligible organization is
+     * auto-admitted (membership is still proven by the caller), multiple
+     * eligible organizations require an explicit choice, none means
+     * required, and malformed/unavailable enumeration fails closed.
+     *
+     * @param array<int,mixed> $ids
+     * @return array{action:string,organization_id:int}
+     */
+    public static function absentSelectionDecision(string $enumerationState, array $ids): array
+    {
+        if ($enumerationState !== 'ok') {
+            return ['action' => 'denied', 'organization_id' => 0];
+        }
+        $clean = [];
+        foreach ($ids as $candidate) {
+            $id = self::strictPositiveId($candidate);
+            if ($id !== null) {
+                $clean[$id] = $id;
+            }
+        }
+        $clean = array_values($clean);
+        if ($clean === []) {
+            return ['action' => 'required', 'organization_id' => 0];
+        }
+        if (count($clean) === 1) {
+            return ['action' => 'auto', 'organization_id' => $clean[0]];
+        }
+
+        return ['action' => 'required', 'organization_id' => 0];
+    }
+
+    /**
+     * Pure assignment-scope decision mirroring the QC leader workboard
+     * contract: task types, when present, must include a QC task;
+     * part_ids must be strictly valid (empty = unrestricted, sole -1 =
+     * denied, mixed/malformed = unavailable). Returns null when the
+     * scope evidence cannot establish read authority.
+     *
+     * @return array{part_ids:array<int,int>}|null
+     */
+    public static function assignmentScopeDecision(mixed $partIdsRaw, mixed $taskTypesRaw): ?array
+    {
+        $taskTypes = [];
+        if ($taskTypesRaw !== null) {
+            if (!is_array($taskTypesRaw)) {
+                return null;
+            }
+            foreach ($taskTypesRaw as $taskType) {
+                if (!is_scalar($taskType)) {
+                    return null;
+                }
+                $taskTypes[] = strtolower(trim((string)$taskType));
+            }
+            $taskTypes = array_values(array_filter($taskTypes, static fn(string $v): bool => $v !== ''));
+            if ($taskTypes !== [] && array_intersect(['qc', 'qc_check', 'quality'], $taskTypes) === []) {
+                return null;
+            }
+        }
+
+        if (!is_array($partIdsRaw)) {
+            return null;
+        }
+        if (count($partIdsRaw) === 1) {
+            $only = reset($partIdsRaw);
+            if ($only === -1 || $only === '-1') {
+                return null;
+            }
+        }
+        $partIds = [];
+        foreach ($partIdsRaw as $rawPartId) {
+            if ($rawPartId === -1 || $rawPartId === '-1') {
+                return null;
+            }
+            $partId = self::strictPositiveId($rawPartId);
+            if ($partId === null) {
+                return null;
+            }
+            $partIds[] = $partId;
+        }
+
+        return ['part_ids' => array_values(array_unique($partIds))];
+    }
+
+    /**
+     * Resolve the current user's assignment scope through the existing
+     * platform user-context contract. No operator mutation profile is
+     * required for this administrative report; missing or malformed
+     * scope evidence fails closed.
+     *
+     * @return array{part_ids:array<int,int>}|null
+     */
+    public static function assignmentScopeForUser(?array $user): ?array
+    {
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0
+            || !function_exists('platform_user_context_contract')) {
+            return null;
+        }
+        try {
+            $context = platform_user_context_contract()->resolveUserContext($user);
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!is_array($context) || !array_key_exists('scope', $context) || !is_array($context['scope'])) {
+            return null;
+        }
+
+        return self::assignmentScopeDecision(
+            $context['scope']['part_ids'] ?? null,
+            $context['scope']['task_types'] ?? null
+        );
+    }
+
+    /**
+     * Independent QC module access through the established platform
+     * module-eligibility contract (no new permission key).
+     */
+    public static function qcModuleAccessible(?array $user): bool
+    {
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0
+            || !function_exists('platform_user_context_contract')
+            || !function_exists('platform_user_access_policy_contract')) {
+            return false;
+        }
+        try {
+            $context = platform_user_context_contract()->resolveUserContext($user);
+            $apps = array_map(
+                static fn($value): string => strtolower(trim((string)$value)),
+                (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? [])
+            );
+            $policy = platform_user_access_policy_contract();
+
+            return in_array('manufacturing', $apps, true)
+                && $policy->isAppEnabled('manufacturing')
+                && $policy->canAccessModule($user, 'qc');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private static function strictPositiveId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
+            return null;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $id === false ? null : (int)$id;
+    }
+
+    /**
      * Exact admitted dataset for one bounded inspection-recording period.
      * Fetches limit+1 rows internally when $limit > 0 so callers can
      * disclose truncation honestly.
@@ -117,7 +329,7 @@ final class QcReportService
      * @param array{from_date:string,to_date:string,qc_type:string,quality_state:string,product_id:int,production_entry_id:int} $filters
      * @return array{rows:array<int,array<string,mixed>>,truncated:bool}
      */
-    public static function dataset(OrganizationMembershipContext $context, array $filters, int $limit): array
+    public static function dataset(OrganizationMembershipContext $context, array $filters, int $limit, array $allowedProductIds = []): array
     {
         $conditions = [
             'q.production_entry_id IS NOT NULL',
@@ -149,6 +361,11 @@ final class QcReportService
         if ((int)($filters['production_entry_id'] ?? 0) > 0) {
             $conditions[] = 'q.production_entry_id = ?';
             $params[] = (int)$filters['production_entry_id'];
+        }
+        $allowedProductIds = array_values(array_unique(array_filter(array_map('intval', $allowedProductIds), static fn(int $id): bool => $id > 0)));
+        if ($allowedProductIds !== []) {
+            $conditions[] = 'q.product_id IN (' . implode(',', array_fill(0, count($allowedProductIds), '?')) . ')';
+            array_push($params, ...$allowedProductIds);
         }
 
         $fetchLimit = $limit + 1;
@@ -188,9 +405,9 @@ final class QcReportService
      * @param array<string,mixed> $filters Normalized filters.
      * @return array<int,array<string,mixed>>
      */
-    public static function preview(OrganizationMembershipContext $context, array $filters): array
+    public static function preview(OrganizationMembershipContext $context, array $filters, array $allowedProductIds = []): array
     {
-        return self::dataset($context, $filters, self::PREVIEW_LIMIT)['rows'];
+        return self::dataset($context, $filters, self::PREVIEW_LIMIT, $allowedProductIds)['rows'];
     }
 
     /**
@@ -200,9 +417,9 @@ final class QcReportService
      *
      * @param array<string,mixed> $filters Normalized filters.
      */
-    public static function summary(OrganizationMembershipContext $context, array $filters): array
+    public static function summary(OrganizationMembershipContext $context, array $filters, array $allowedProductIds = []): array
     {
-        return self::summarizeRows(self::dataset($context, $filters, self::MAX_EXPORT_ROWS)['rows']);
+        return self::summarizeRows(self::dataset($context, $filters, self::MAX_EXPORT_ROWS, $allowedProductIds)['rows']);
     }
 
     /**
@@ -211,9 +428,9 @@ final class QcReportService
      * @param array<string,mixed> $filters Normalized filters.
      * @return array{rows:array<int,array<string,mixed>>,truncated:bool}
      */
-    public static function exportDataset(OrganizationMembershipContext $context, array $filters): array
+    public static function exportDataset(OrganizationMembershipContext $context, array $filters, array $allowedProductIds = []): array
     {
-        return self::dataset($context, $filters, self::MAX_EXPORT_ROWS);
+        return self::dataset($context, $filters, self::MAX_EXPORT_ROWS, $allowedProductIds);
     }
 
     /**
@@ -243,6 +460,25 @@ final class QcReportService
         $contradictoryRows = 0;
         $byType = [];
         $byQualityState = ['approved' => 0, 'not_final' => 0];
+        $checkedParseable = 0;
+        $passParseable = 0;
+        $failParseable = 0;
+        $approvedCheckedParseable = 0;
+        $approvedPassParseable = 0;
+        $approvedFailParseable = 0;
+        $consistentRows = 0;
+        $consistentCheckedCents = 0;
+        $consistentPassCents = 0;
+        $totalsOverflow = false;
+        $addCents = static function (int $sum, int $add) use (&$totalsOverflow): int {
+            if ($add > 0 && $sum > PHP_INT_MAX - $add) {
+                $totalsOverflow = true;
+
+                return $sum;
+            }
+
+            return $sum + $add;
+        };
 
         foreach ($rows as $row) {
             $row = is_array($row) ? $row : [];
@@ -264,58 +500,86 @@ final class QcReportService
             if ($checked === null || $pass === null || $fail === null) {
                 $incompleteRows++;
                 if ($checked !== null) {
-                    $checkedCents += $checked;
+                    $checkedParseable++;
+                    $checkedCents = $addCents($checkedCents, $checked);
                 }
                 if ($pass !== null) {
-                    $passCents += $pass;
+                    $passParseable++;
+                    $passCents = $addCents($passCents, $pass);
                 }
                 if ($fail !== null) {
-                    $failCents += $fail;
+                    $failParseable++;
+                    $failCents = $addCents($failCents, $fail);
                 }
                 if ($qualityState === 'approved') {
                     if ($checked !== null) {
-                        $approvedCheckedCents += $checked;
+                        $approvedCheckedParseable++;
+                        $approvedCheckedCents = $addCents($approvedCheckedCents, $checked);
                     }
                     if ($pass !== null) {
-                        $approvedPassCents += $pass;
+                        $approvedPassParseable++;
+                        $approvedPassCents = $addCents($approvedPassCents, $pass);
                     }
                     if ($fail !== null) {
-                        $approvedFailCents += $fail;
+                        $approvedFailParseable++;
+                        $approvedFailCents = $addCents($approvedFailCents, $fail);
                     }
                 }
                 continue;
             }
-            $checkedCents += $checked;
-            $passCents += $pass;
-            $failCents += $fail;
+            $checkedParseable++;
+            $passParseable++;
+            $failParseable++;
+            $checkedCents = $addCents($checkedCents, $checked);
+            $passCents = $addCents($passCents, $pass);
+            $failCents = $addCents($failCents, $fail);
             if ($qualityState === 'approved') {
-                $approvedCheckedCents += $checked;
-                $approvedPassCents += $pass;
-                $approvedFailCents += $fail;
+                $approvedCheckedParseable++;
+                $approvedPassParseable++;
+                $approvedFailParseable++;
+                $approvedCheckedCents = $addCents($approvedCheckedCents, $checked);
+                $approvedPassCents = $addCents($approvedPassCents, $pass);
+                $approvedFailCents = $addCents($approvedFailCents, $fail);
             }
             $unclassified = $checked - $pass - $fail;
             if ($unclassified < 0) {
                 $contradictoryRows++;
             } else {
-                $unclassifiedCents += $unclassified;
+                $consistentRows++;
+                $unclassifiedCents = $addCents($unclassifiedCents, $unclassified);
+                $consistentCheckedCents = $addCents($consistentCheckedCents, $checked);
+                $consistentPassCents = $addCents($consistentPassCents, $pass);
             }
         }
         ksort($byType);
+
+        $quantityOrNull = static function (int $cents, int $parseable) use ($totalsOverflow): ?string {
+            if ($totalsOverflow || $parseable === 0) {
+                return null;
+            }
+
+            return self::centsToText($cents);
+        };
 
         return [
             'total_records' => count($rows),
             'approved_records' => $approvedCount,
             'not_final_records' => $notFinalCount,
-            'checked_qty' => self::centsToText($checkedCents),
-            'passed_qty' => self::centsToText($passCents),
-            'failed_qty' => self::centsToText($failCents),
-            'unclassified_qty' => self::centsToText($unclassifiedCents),
-            'approved_checked_qty' => self::centsToText($approvedCheckedCents),
-            'approved_passed_qty' => self::centsToText($approvedPassCents),
-            'approved_failed_qty' => self::centsToText($approvedFailCents),
-            'recorded_pass_share_percent' => $checkedCents > 0
-                ? round($passCents / $checkedCents * 100.0, 1)
+            'checked_qty' => $quantityOrNull($checkedCents, $checkedParseable),
+            'passed_qty' => $quantityOrNull($passCents, $passParseable),
+            'failed_qty' => $quantityOrNull($failCents, $failParseable),
+            'unclassified_qty' => $totalsOverflow ? null : ($consistentRows > 0 ? self::centsToText($unclassifiedCents) : null),
+            'approved_checked_qty' => $quantityOrNull($approvedCheckedCents, $approvedCheckedParseable),
+            'approved_passed_qty' => $quantityOrNull($approvedPassCents, $approvedPassParseable),
+            'approved_failed_qty' => $quantityOrNull($approvedFailCents, $approvedFailParseable),
+            // Share is computed only over the complete, mutually
+            // consistent population — never across mismatched evidence
+            // populations — and is null when that population is empty.
+            'recorded_pass_share_percent' => (!$totalsOverflow && $consistentCheckedCents > 0)
+                ? round($consistentPassCents / $consistentCheckedCents * 100.0, 1)
                 : null,
+            'complete_consistent_rows' => $consistentRows,
+            'totals_overflow' => $totalsOverflow,
             'incomplete_quantity_rows' => $incompleteRows,
             'contradictory_quantity_rows' => $contradictoryRows,
             'by_type' => $byType,
@@ -348,7 +612,16 @@ final class QcReportService
      */
     public static function decimalCents(mixed $value): ?int
     {
+        // Inspection quantities are non-negative DECIMAL(14,2) values:
+        // negative, malformed, or nonrepresentable input is never a
+        // valid quantity (null), and integer conversion is bounds-checked
+        // before any multiplication.
+        $maxCents = 99999999999999;
         if (is_int($value)) {
+            if ($value < 0 || $value > intdiv($maxCents, 100)) {
+                return null;
+            }
+
             return $value * 100;
         }
         if (is_float($value)) {
@@ -361,18 +634,16 @@ final class QcReportService
             return null;
         }
         $text = trim($value);
-        if ($text === '' || preg_match('/^-?\d+(\.\d{1,2})?$/D', $text) !== 1) {
+        if ($text === '' || preg_match('/^\d+(\.\d{1,2})?$/D', $text) !== 1) {
             return null;
         }
-        $negative = str_starts_with($text, '-');
-        $unsigned = $negative ? substr($text, 1) : $text;
-        [$whole, $fraction] = array_pad(explode('.', $unsigned, 2), 2, '');
-        if (strlen($whole) > 15) {
+        [$whole, $fraction] = array_pad(explode('.', $text, 2), 2, '');
+        if (strlen(ltrim($whole, '0')) > 12) {
             return null;
         }
         $cents = (int)$whole * 100 + (int)str_pad($fraction, 2, '0');
 
-        return $negative ? -$cents : $cents;
+        return $cents <= $maxCents ? $cents : null;
     }
 
     public static function centsToText(int $cents): string

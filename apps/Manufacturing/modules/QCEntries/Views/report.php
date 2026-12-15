@@ -120,6 +120,9 @@ $exportQuery = http_build_query([
       <?php if (($summary['incomplete_quantity_rows'] ?? 0) > 0 || ($summary['contradictory_quantity_rows'] ?? 0) > 0): ?>
         <div class="muted"><?= e($tt('q_c_entries.report_incomplete_note')) ?></div>
       <?php endif; ?>
+      <?php if (!empty($summary['totals_overflow'])): ?>
+        <div class="muted"><?= e($tt('q_c_entries.report_totals_unavailable')) ?></div>
+      <?php endif; ?>
       <?php if ($exportTruncated): ?>
         <div class="muted"><?= e($tt('q_c_entries.report_export_truncated')) ?></div>
       <?php endif; ?>
@@ -136,10 +139,10 @@ $exportQuery = http_build_query([
     <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_total_records')) ?></div><div class="u-style-b9199e22b2"><strong><?= (int)$summary['total_records'] ?></strong></div></div>
     <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_approved_records')) ?></div><div class="u-style-b9199e22b2"><strong><?= (int)$summary['approved_records'] ?></strong></div></div>
     <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_not_final_records')) ?></div><div class="u-style-b9199e22b2"><strong><?= (int)$summary['not_final_records'] ?></strong></div></div>
-    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_checked_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= e((string)$summary['checked_qty']) ?></strong></div></div>
-    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_passed_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= e((string)$summary['passed_qty']) ?></strong></div></div>
-    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_failed_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= e((string)$summary['failed_qty']) ?></strong></div></div>
-    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_unclassified_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= e((string)$summary['unclassified_qty']) ?></strong></div></div>
+    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_checked_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= ($summary['checked_qty'] ?? null) === null ? '&mdash;' : e((string)$summary['checked_qty']) ?></strong></div></div>
+    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_passed_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= ($summary['passed_qty'] ?? null) === null ? '&mdash;' : e((string)$summary['passed_qty']) ?></strong></div></div>
+    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_failed_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= ($summary['failed_qty'] ?? null) === null ? '&mdash;' : e((string)$summary['failed_qty']) ?></strong></div></div>
+    <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_unclassified_qty')) ?></div><div class="u-style-b9199e22b2"><strong><?= ($summary['unclassified_qty'] ?? null) === null ? '&mdash;' : e((string)$summary['unclassified_qty']) ?></strong></div></div>
     <div class="ui-block"><div class="muted"><?= e($tt('q_c_entries.report_pass_share')) ?></div><div class="u-style-b9199e22b2"><strong><?= ($summary['recorded_pass_share_percent'] ?? null) === null ? '&mdash;' : e(number_format((float)$summary['recorded_pass_share_percent'], 1)) . '%' ?></strong></div></div>
   </div>
 </div>

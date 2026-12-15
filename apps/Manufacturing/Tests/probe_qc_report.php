@@ -87,11 +87,50 @@ $check($summary['incomplete_quantity_rows'] === 1 && $summary['contradictory_qua
     'incomplete and contradictory rows are counted, never fabricated as zero');
 $check($summary['approved_passed_qty'] === '182.00' && $summary['by_type'] === ['(none)' => 1, 'Final' => 2, 'In-process' => 2],
     'approved subset and type distribution derive from the same rows');
-$check($summary['recorded_pass_share_percent'] === 75.8,
-    'pass share is a recorded inspection-event share, not physical yield');
+$check($summary['recorded_pass_share_percent'] === 72.0,
+    'pass share uses only the complete consistent population (180/250), never mismatched evidence populations');
+$check($summary['complete_consistent_rows'] === 3 && $summary['totals_overflow'] === false,
+    'summary reports its consistent-population basis');
 $empty = QcReportService::summarizeRows([]);
-$check($empty['total_records'] === 0 && $empty['recorded_pass_share_percent'] === null && $empty['checked_qty'] === '0.00',
-    'legitimate empty dataset yields zero counts and a null share, never a misleading 0%');
+$check($empty['total_records'] === 0 && $empty['recorded_pass_share_percent'] === null && $empty['checked_qty'] === null,
+    'empty dataset yields zero counts but unavailable (null) quantity evidence, never fabricated zero totals');
+$zeroRows = QcReportService::summarizeRows([
+    ['quality_state' => 'not_final', 'qc_type' => 'Final', 'checked_qty' => '0.00', 'pass_qty' => '0.00', 'fail_qty' => '0.00'],
+]);
+$check($zeroRows['checked_qty'] === '0.00' && $zeroRows['recorded_pass_share_percent'] === null,
+    'legitimate zero quantities remain zero evidence while the share stays undefined');
+$overflowRows = array_fill(0, 100000, ['quality_state' => 'not_final', 'qc_type' => 'Final', 'checked_qty' => '999999999999.99', 'pass_qty' => '0.00', 'fail_qty' => '0.00']);
+$overflow = QcReportService::summarizeRows($overflowRows);
+$check($overflow['totals_overflow'] === true && $overflow['checked_qty'] === null && $overflow['recorded_pass_share_percent'] === null,
+    'aggregate overflow fails closed to unavailable totals instead of wrapping');
+$check(QcReportService::decimalCents('-1.00') === null && QcReportService::decimalCents(-5) === null,
+    'negative quantities are never valid inspection quantities');
+$check(QcReportService::decimalCents('999999999999.99') === 99999999999999 && QcReportService::decimalCents('9999999999999.99') === null,
+    'DECIMAL(14,2) representable bound is enforced');
+$check(QcReportService::decimalCents(PHP_INT_MAX) === null,
+    'oversized integer quantities are rejected before multiplication');
+
+// --- Organization selection + assignment scope decisions (actual functions) ---
+$check(QcReportService::absentSelectionDecision('ok', [7]) === ['action' => 'auto', 'organization_id' => 7],
+    'single eligible organization is auto-admitted for absent selection');
+$check(QcReportService::absentSelectionDecision('ok', [7, 9]) === ['action' => 'required', 'organization_id' => 0],
+    'multiple eligible organizations require an explicit choice');
+$check(QcReportService::absentSelectionDecision('ok', []) === ['action' => 'required', 'organization_id' => 0],
+    'no eligible organizations yields the required state');
+$check(QcReportService::absentSelectionDecision('malformed', [7]) === ['action' => 'denied', 'organization_id' => 0]
+    && QcReportService::absentSelectionDecision('unavailable', []) === ['action' => 'denied', 'organization_id' => 0],
+    'malformed or unavailable membership evidence fails closed');
+$check(QcReportService::assignmentScopeDecision([], null) === ['part_ids' => []],
+    'empty assignment scope keeps its established unrestricted meaning');
+$check(QcReportService::assignmentScopeDecision([21, '22'], ['qc_check']) === ['part_ids' => [21, 22]],
+    'restricted assignment scope parses strictly');
+$check(QcReportService::assignmentScopeDecision([-1], null) === null
+    && QcReportService::assignmentScopeDecision([21, -1], null) === null
+    && QcReportService::assignmentScopeDecision(['21x'], null) === null
+    && QcReportService::assignmentScopeDecision('21', null) === null,
+    'denied-sentinel and malformed assignment scopes fail closed');
+$check(QcReportService::assignmentScopeDecision([21], ['assembly']) === null,
+    'non-QC task scope cannot read the QC report');
 $check(QcReportService::unclassifiedQtyText(['checked_qty' => '10.00', 'pass_qty' => '12.00', 'fail_qty' => '0.00']) === null,
     'contradictory stored quantities produce no unclassified quantity');
 $check(QcReportService::unclassifiedQtyText(['checked_qty' => '10.00', 'pass_qty' => '3.25', 'fail_qty' => '1.05']) === '5.70',
@@ -136,9 +175,18 @@ $check(str_contains($traceability, 'self::qualityStateCaseSql()') && str_contain
 $controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Controllers/QCEntriesController.php');
 $check(str_contains($controller, "canAny(['qc_entries.leader.view']"),
     'report admission requires independent QC evidence-read authority');
+$check(str_contains($controller, 'eligibleMembershipsForCurrentUser()')
+    && str_contains($controller, 'absentSelectionDecision('),
+    'absent organization selection enumerates eligible organizations through the existing contract');
+$check(str_contains($controller, 'qcModuleAccessible(') && str_contains($controller, 'assignmentScopeForUser('),
+    'report admission independently establishes QC module access and assignment scope');
+$check(str_contains($controller, "\$admission['allowed_product_ids']"),
+    'report and export apply the same assignment product restriction');
+$check(str_contains($reportSource, "'q.product_id IN ('"),
+    'dataset applies the assignment Product restriction in SQL');
 $check(substr_count($controller, 'resolveReportAdmission()') >= 3,
     'report and export share the one admission resolver');
-$check(str_contains($controller, 'normalizeFilters($_GET)') && str_contains($controller, 'exportDataset($context, $filters)'),
+$check(str_contains($controller, 'normalizeFilters($_GET)') && str_contains($controller, 'exportDataset($context, $filters, $admission'),
     'report and export share filter normalization and dataset');
 $check(str_contains($controller, "fputcsv(\$out, QcReportService::csvHeaders(), ',', '\"', '')"),
     'export uses explicit empty escape parameter');
@@ -172,7 +220,7 @@ $reportKeys = [
     'q_c_entries.report_unclassified_qty', 'q_c_entries.report_pass_share',
     'q_c_entries.report_by_type_title', 'q_c_entries.report_by_state_title', 'q_c_entries.report_recent_title',
     'q_c_entries.report_empty', 'q_c_entries.report_export_download', 'q_c_entries.report_export_truncated',
-    'q_c_entries.report_incomplete_note', 'q_c_entries.report_quantity_note',
+    'q_c_entries.report_incomplete_note', 'q_c_entries.report_quantity_note', 'q_c_entries.report_totals_unavailable',
 ];
 foreach (['en', 'ja', 'ne'] as $locale) {
     $labels = require $root . '/apps/Manufacturing/modules/QCEntries/Resources/lang/' . $locale . '.php';

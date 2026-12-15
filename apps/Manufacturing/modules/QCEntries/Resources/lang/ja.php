@@ -38,4 +38,5 @@ return [
     'q_c_entries.report_export_truncated' => 'エクスポートは検査日順の最初の5,000件の承認済み記録に制限されます。',
     'q_c_entries.report_incomplete_note' => '数量が不足または矛盾する行は別に集計され、影響する合計から除外されます。',
     'q_c_entries.report_quantity_note' => '数量は検査イベントの合計です。繰り返し検査により同じ出力が重複計上される場合があります。合格数量は出荷可能数量ではありません。',
+    'q_c_entries.report_totals_unavailable' => '選択されたエビデンスが表現可能な範囲を超えているため、数量合計を利用できません。',
 ];
