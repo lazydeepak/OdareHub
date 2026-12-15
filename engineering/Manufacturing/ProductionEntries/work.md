@@ -9,6 +9,13 @@ subsystem.
 
 ## In Progress
 
+- [x] OH-MFG-ENTRY-DELETE-INTEGRITY-01 (2026-12-15): administrative
+  deletion made transactionally coherent (locked revalidation,
+  plan→entry locks, single transaction with/without ledger table,
+  explicit disposition refusal, gone-verification, in-transaction
+  audit, independent post-commit sync). Retention policy for Posted
+  entries and exact QC/Dispatch dependents explicitly left open.
+  Database-free probe **24/24**; regressions/gates pass.
 - [x] OH-MFG-SHIFT-REPORT-01 (2026-12-15): date-and-shift production
   report extending the existing overview report contribution —
   owner-local shift report service, canonical report/export/print

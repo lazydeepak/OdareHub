@@ -771,68 +771,150 @@ final class ProductionEntriesController
             return;
         }
 
-        $existing = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1', [$id]);
-        if (!$existing) {
+        // Preliminary unlocked read identifies only the lock target; no
+        // authorization or restriction evidence is taken from it.
+        $preliminary = DB::fetchOne('SELECT production_plan_id FROM production_entries WHERE id=? LIMIT 1', [$id]);
+        if (!$preliminary) {
             self::flash('err', 'Production entry not found.');
             return;
         }
-        try {
-            self::authorizeLinkedEntry($existing);
-        } catch (\Throwable $e) {
-            self::flash('err', $e->getMessage());
-            return;
-        }
+        $preliminaryPlanId = (int)($preliminary['production_plan_id'] ?? 0);
+        $hasLedgerTable = self::hasLedgerTable();
+        $hasDispositionsTable = DB::fetchOne("SHOW TABLES LIKE 'production_dispositions'") !== null;
+        $productId = 0;
 
-        $productId = (int)($existing['product_id'] ?? 0);
+        $db = DB::conn();
+        $transactionOpen = false;
         try {
+            if (!$db->begin_transaction()) {
+                throw new \RuntimeException('Could not begin the production entry deletion transaction.');
+            }
+            $transactionOpen = true;
+
+            // Lock order matches creation/recording/update: plan row
+            // first (when linked), then the entry row. Recording QC
+            // against this entry serializes on the same entry lock;
+            // the legacy confined dispatch INSERT does not (known
+            // residual, unchanged by this operation).
+            if ($preliminaryPlanId > 0) {
+                $lockedPlan = DB::fetchOne(
+                    'SELECT id FROM production_plans WHERE id=? LIMIT 1 FOR UPDATE',
+                    [$preliminaryPlanId]
+                );
+                if (!is_array($lockedPlan)) {
+                    throw new \RuntimeException('Linked production plan not found.');
+                }
+            }
+
+            $existing = DB::fetchOne('SELECT * FROM production_entries WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
+            if (!is_array($existing)) {
+                throw new \RuntimeException('Production entry not found.');
+            }
+            if ((int)($existing['production_plan_id'] ?? 0) !== $preliminaryPlanId) {
+                throw new \RuntimeException('Production entry plan relationship changed during deletion.');
+            }
+
+            self::authorizeLinkedEntry($existing);
+            $productId = (int)($existing['product_id'] ?? 0);
+
+            // Established restriction: recorded dispositions reference
+            // this entry under FK ON DELETE RESTRICT. Refuse explicitly
+            // instead of surfacing the database failure.
+            if ($hasDispositionsTable) {
+                $dispositionRow = DB::fetchOne(
+                    'SELECT COUNT(*) AS c FROM production_dispositions WHERE production_entry_id=?',
+                    [$id]
+                ) ?: [];
+                if ((int)($dispositionRow['c'] ?? 0) > 0) {
+                    throw new \RuntimeException('Production entry has recorded dispositions and cannot be deleted.');
+                }
+            }
+
+            // Exact QC/dispatch dependents: no retention policy is
+            // decided here and this controller does not query those
+            // owner modules' tables. Nothing is blocked, cascaded,
+            // cleared, or rewritten for them by this operation.
+
             $context = EntityContext::fromUser(Auth::user());
 
-            if (self::hasLedgerTable()) {
-                $db = DB::conn();
-                $db->begin_transaction();
-                try {
-                    self::deleteLedgerForEntry($id);
-                    if ($productId > 0) {
-                        self::recalculateBalancesForProduct($productId);
-                    }
-                    ProductionEntryService::delete($id, $context);
-                    $db->commit();
-                } catch (\Throwable $e) {
-                    $db->rollback();
-                    throw $e;
+            if ($hasLedgerTable) {
+                self::deleteLedgerForEntry($id);
+                if ($productId > 0) {
+                    self::recalculateBalancesForProduct($productId);
                 }
-            } else {
-                ProductionEntryService::delete($id, $context);
             }
+
+            $deleted = ProductionEntryService::delete($id, $context);
+            $after = DB::fetchOne('SELECT id FROM production_entries WHERE id=? LIMIT 1', [$id]);
+            self::verifyDeletedEntryState(is_array($after) ? $after : null, $deleted === true);
+
+            $auditResult = AuditLogService::logEvent(
+                'production_entry',
+                $id,
+                AuditLogService::EVENT_LIFECYCLE,
+                AuditLogService::ACTION_DELETED,
+                Auth::user(),
+                [
+                    'app' => 'manufacturing',
+                    'module' => 'production',
+                    'old_state' => (string)($existing['status'] ?? ''),
+                    'note' => 'Production entry deleted.',
+                    'diff' => AuditLogService::diffImportantFields($existing, [], self::auditDiffFields()),
+                ]
+            );
+            if (!($auditResult['ok'] ?? false)) {
+                throw new \RuntimeException('Production entry deletion audit evidence could not be recorded.');
+            }
+
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the production entry deletion transaction.');
+            }
+            $transactionOpen = false;
         } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $db->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original failure; rollback outcome is
+                    // not claimed when it cannot be established.
+                }
+            }
             self::flash('err', 'Delete failed: ' . $e->getMessage());
             return;
         }
 
-        self::recalculateCoverage([$productId]);
-        HandoffTrackingService::syncProductionEntry($id);
+        // Post-commit effects are independent: each failure is reported
+        // as pending synchronization without denying the deletion.
+        $postCommitWarnings = [];
+        try {
+            CoverageService::recalculateForProducts([$productId]);
+        } catch (\Throwable) {
+            $postCommitWarnings[] = 'coverage';
+        }
+        try {
+            HandoffTrackingService::syncProductionEntry($id);
+        } catch (\Throwable) {
+            $postCommitWarnings[] = 'handoff';
+        }
 
-        AuditLogService::logEvent(
-            'production_entry',
-            $id,
-            AuditLogService::EVENT_LIFECYCLE,
-            AuditLogService::ACTION_DELETED,
-            Auth::user(),
-            [
-                'app' => 'manufacturing',
-                'module' => 'production',
-                'old_state' => (string)($existing['status'] ?? ''),
-                'note' => 'Production entry deleted.',
-                'diff' => AuditLogService::diffImportantFields($existing, [], self::auditDiffFields()),
-            ]
-        );
-
-        self::flash('ok', self::hasLedgerTable() ? 'Production entry deleted and ledger adjusted.' : 'Production entry deleted.');
+        $successMessage = $hasLedgerTable ? 'Production entry deleted and ledger adjusted.' : 'Production entry deleted.';
+        if ($postCommitWarnings !== []) {
+            $successMessage .= ' Post-commit sync pending: ' . implode(', ', $postCommitWarnings) . '.';
+        }
+        self::flash('ok', $successMessage);
     }
 
-    private static function syncLedgerForEntry(int $entryId, int $productId, float $goodQty, string $notes): void
+    /**
+     * Verify the intended persisted deletion before commit: the
+     * service reported success and the entry no longer exists.
+     *
+     * @param array<string,mixed>|null $after
+     */
+    private static function verifyDeletedEntryState(?array $after, bool $serviceResult): void
     {
-        ProductionEntryRecordingService::syncLedgerForEntry($entryId, $productId, $goodQty, $notes);
+        if ($serviceResult !== true || is_array($after)) {
+            throw new \RuntimeException('Production entry deletion could not be verified.');
+        }
     }
 
     private static function deleteLedgerForEntry(int $entryId): void

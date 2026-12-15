@@ -2,6 +2,38 @@
 
 ## Decision Log
 
+### 2026-12-15 — Administrative deletion transaction integrity (OH-MFG-ENTRY-DELETE-INTEGRITY-01)
+
+**Status:** Accepted and implemented (technical integrity only).
+
+`delete()` now mirrors the corrected update pattern: preliminary read
+targets only the plan lock; one transaction always (ledger table or
+not); plan→entry `FOR UPDATE`; locked existence/relationship verified;
+`authorizeLinkedEntry()` revalidated on the locked row; the established
+disposition restriction (FK ON DELETE RESTRICT) is refused explicitly
+under lock; ledger removal and balance recalculation, service deletion,
+in-transaction gone-verification (service result **and** absent row),
+and lifecycle audit (`ok`-checked) precede a checked commit; coverage
+and handoff run independently post-commit with pending-sync warnings.
+Locking serializes against QC recording admission (same entry lock);
+the legacy confined dispatch INSERT does not lock equivalently and
+remains a documented residual. No QC/Dispatch tables are queried by
+this controller (IPM-042 boundary preserved).
+
+**Explicitly not decided here:** permanent retention policy for
+Posted entries and for exact QC/Dispatch dependents remains an open
+business decision. No new prohibition, cascade, reference clearing, or
+evidence rewrite was introduced; today's effective dependent behavior
+is preserved inside the coherent transaction without being endorsed.
+Posted-entry deletability likewise remains undecided (no status gate
+was invented from edit policy).
+
+**Evidence:** `probe_entry_delete_integrity.php` (**24/24**); update
+integrity **33/33**, lifecycle **22/22**, disposition contract
+**64/64**, IPM-038 **38/38**, IPM-042 **57/57**, dispatch continuity
+**48/48**, handoff continuity **27/27**; architecture gates PASS.
+Database rollback/concurrency behavior remains deferred qualification.
+
 ### 2026-12-15 — Shift report targeted closeout (OH-MFG-SHIFT-REPORT-01 findings A–D)
 
 **Status:** Accepted and implemented.
