@@ -1,5 +1,25 @@
 # Hospitality — Decisions
 
+### 2026-12-15 — Strict administrative identity, omitted-field preservation, handoff coverage honesty (OH-HOSP-RESERVATION-PREPARATION-01 corrections)
+
+**Status:** Accepted and implemented.
+
+Administrative reservation transitions now strictly validate the
+reservation identity (canonical positive decimal, overflow rejected)
+before dispatch, matching the confined operator approach, instead of
+lossy `(int)` coercion. Housekeeping status updates write only
+caller-supplied fields: omitted assignee/note keys leave stored
+values untouched (no read-back overwrite of concurrent administrative
+edits), while explicitly submitted values — including empty — keep
+their established clearing semantics. The handoff projection orders
+active rooms first within its bound, returns explicit truncation
+state, and treats equal cleaning/departure timestamps as
+contemporaneous (ordering unprovable) rather than conclusively after.
+
+**Evidence:** `probe_operator_housekeeping_handoff.php` (**20/20** —
+contemporaneous derivation); continuity **27/27**; transition
+authorization **62/62**; architecture gates PASS.
+
 ### 2026-12-15 — Descriptive checkout-to-housekeeping handoff (OH-HOSP-HOUSEKEEPING-CONTINUITY-01)
 
 **Status:** Accepted and implemented (descriptive); automatic

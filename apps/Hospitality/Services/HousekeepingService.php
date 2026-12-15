@@ -83,7 +83,7 @@ final class HousekeepingService
      * selected. Returns null only when schema is pending (same
      * contract as board()).
      *
-     * @return array<int,array<string,mixed>>|null
+     * @return array{rows:array<int,array<string,mixed>>,truncated:bool}|null
      */
     public static function handoffBoard(): ?array
     {
@@ -96,6 +96,9 @@ final class HousekeepingService
             throw $e;
         }
 
+        // Active operational rooms sort first so the bounded preview can
+        // never silently displace them with inactive historical records;
+        // truncation is reported, never implied complete.
         $rows = DB::fetchAll(
             "SELECT r.id AS room_id, r.room_number, r.room_type, r.floor, r.room_status,
                     hk.id AS housekeeping_id, hk.hk_status, hk.last_cleaned_at, hk.updated_at,
@@ -106,11 +109,19 @@ final class HousekeepingService
                         AND x.actual_check_out_at IS NOT NULL) AS latest_departure_at
              FROM hosp_rooms r
              LEFT JOIN hosp_housekeeping_status hk ON hk.room_id = r.id
-             ORDER BY r.room_number ASC, r.id ASC
-             LIMIT 500"
+             ORDER BY (r.room_status = 'active') DESC, r.room_number ASC, r.id ASC
+             LIMIT 501"
         ) ?: [];
 
-        return array_map(static fn(array $row): array => self::handoffRow($row), $rows);
+        $truncated = count($rows) > 500;
+        if ($truncated) {
+            $rows = array_slice($rows, 0, 500);
+        }
+
+        return [
+            'rows' => array_map(static fn(array $row): array => self::handoffRow($row), $rows),
+            'truncated' => $truncated,
+        ];
     }
 
     /**
@@ -134,8 +145,11 @@ final class HousekeepingService
             $timing = 'no_departure';
         } elseif ($lastCleanedAt === '') {
             $timing = 'not_recorded';
+        } elseif ($lastCleanedAt === $latestDepartureAt) {
+            // Equal timestamps cannot establish ordering.
+            $timing = 'contemporaneous';
         } else {
-            $timing = $lastCleanedAt >= $latestDepartureAt ? 'after_departure' : 'before_departure';
+            $timing = $lastCleanedAt > $latestDepartureAt ? 'after_departure' : 'before_departure';
         }
 
         return [
@@ -167,29 +181,38 @@ final class HousekeepingService
             throw new \RuntimeException('HOSPITALITY_HK_STATUS_INVALID');
         }
 
-        // Absent assignee/note keys preserve the stored values (the
-        // confined status-only form must not silently clear them);
-        // explicitly submitted values, including empty, are validated
-        // and applied exactly as before.
-        $existing = DB::fetchOne('SELECT id, assigned_to, note FROM hosp_housekeeping_status WHERE room_id=? LIMIT 1', [$roomId]);
-        $assignedTo = self::validateAssignedTo(
-            array_key_exists('assigned_to', $post)
-                ? (string)($post['assigned_to'] ?? '')
-                : (string)($existing['assigned_to'] ?? '')
-        );
-        $note = self::validateNote(
-            array_key_exists('note', $post)
-                ? (string)($post['note'] ?? '')
-                : (string)($existing['note'] ?? '')
-        );
-        $cleanedAtSql = in_array($status, ['clean', 'inspected'], true) ? 'NOW()' : 'last_cleaned_at';
+        // Only fields actually supplied are written on the update path:
+        // omitted assignee/note keys leave stored values untouched (the
+        // confined status-only form must not silently clear them, and a
+        // concurrent administrative edit must not be overwritten by
+        // values read before locking). Explicitly submitted values,
+        // including empty, keep their established clearing semantics.
+        $suppliedAssignedTo = array_key_exists('assigned_to', $post)
+            ? self::validateAssignedTo((string)($post['assigned_to'] ?? ''))
+            : null;
+        $suppliedNote = array_key_exists('note', $post)
+            ? self::validateNote((string)($post['note'] ?? ''))
+            : null;
+        $existing = DB::fetchOne('SELECT id FROM hosp_housekeeping_status WHERE room_id=? LIMIT 1', [$roomId]);
 
         if (is_array($existing)) {
+            $sets = ['hk_status=?'];
+            $params = [$status];
+            if ($suppliedAssignedTo !== null) {
+                $sets[] = 'assigned_to=?';
+                $params[] = $suppliedAssignedTo;
+            }
+            if ($suppliedNote !== null) {
+                $sets[] = 'note=?';
+                $params[] = $suppliedNote;
+            }
+            if (in_array($status, ['clean', 'inspected'], true)) {
+                $sets[] = 'last_cleaned_at=NOW()';
+            }
+            $params[] = $roomId;
             DB::query(
-                "UPDATE hosp_housekeeping_status
-                 SET hk_status=?, assigned_to=?, note=?, last_cleaned_at={$cleanedAtSql}
-                 WHERE room_id=? LIMIT 1",
-                [$status, $assignedTo, $note, $roomId]
+                'UPDATE hosp_housekeeping_status SET ' . implode(', ', $sets) . ' WHERE room_id=? LIMIT 1',
+                $params
             );
             return;
         }
@@ -197,7 +220,7 @@ final class HousekeepingService
         DB::query(
             "INSERT INTO hosp_housekeeping_status (room_id, hk_status, assigned_to, note, last_cleaned_at)
              VALUES (?,?,?,?, " . (in_array($status, ['clean', 'inspected'], true) ? 'NOW()' : 'NULL') . ')',
-            [$roomId, $status, $assignedTo, $note]
+            [$roomId, $status, $suppliedAssignedTo ?? '', $suppliedNote ?? '']
         );
     }
 

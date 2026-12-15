@@ -51,19 +51,42 @@ final class ReservationsController
         HospitalityAccess::requireManage($view);
         Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
         try {
+            $reservationId = self::strictPositiveId($_POST['id'] ?? null);
             $toStatus = strtolower(trim((string)($_POST['to_status'] ?? '')));
             if ($toStatus === 'checked_out') {
                 // Checkout is owned by FrontDeskService (canonical
                 // transition + folio closure in one transaction); the
                 // direct lifecycle transition would leave the folio open.
-                FrontDeskService::checkout((int)($_POST['id'] ?? 0));
+                FrontDeskService::checkout($reservationId);
             } else {
-                ReservationsService::transition((int)($_POST['id'] ?? 0), (string)($_POST['to_status'] ?? ''));
+                ReservationsService::transition($reservationId, (string)($_POST['to_status'] ?? ''));
             }
             HospitalityFlash::redirectOk('/apps/hospitality/reservations', 'HOSPITALITY_RES_TRANSITION_DONE');
         } catch (Throwable $e) {
             HospitalityFlash::redirectErr('/apps/hospitality/reservations', $e->getMessage());
         }
+    }
+
+    /**
+     * Strict positive identity (same established approach as the
+     * confined operator actions): malformed, fractional, or overflowing
+     * input fails closed instead of coercing into another record.
+     */
+    private static function strictPositiveId(mixed $value): int
+    {
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
+            throw new \RuntimeException('HOSPITALITY_ID_INVALID');
+        }
+        $maximum = (string)PHP_INT_MAX;
+        if (strlen($value) > strlen($maximum)
+            || (strlen($value) === strlen($maximum) && strcmp($value, $maximum) > 0)) {
+            throw new \RuntimeException('HOSPITALITY_ID_INVALID');
+        }
+
+        return (int)$value;
     }
 
     private static function flashKey(string $param): string

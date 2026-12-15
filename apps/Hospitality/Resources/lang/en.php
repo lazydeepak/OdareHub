@@ -213,4 +213,6 @@ return [
     'hospitality.operator.hk.cleaning_not_recorded' => 'No cleaning recorded',
     'hospitality.operator.hk.cleaning_no_departure' => 'No recorded departure',
     'hospitality.operator.hk.cleaning_absent' => 'No housekeeping record',
+    'hospitality.operator.hk.cleaning_contemporaneous' => 'Cleaning at departure time',
+    'hospitality.operator.hk.truncated' => 'Showing a bounded room preview (active rooms first).',
 ];

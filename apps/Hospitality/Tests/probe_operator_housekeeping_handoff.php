@@ -101,7 +101,8 @@ $keys = [
     'hospitality.operator.hk.latest_departure', 'hospitality.operator.hk.cleaning_evidence',
     'hospitality.operator.hk.cleaning_after_departure', 'hospitality.operator.hk.cleaning_before_departure',
     'hospitality.operator.hk.cleaning_not_recorded', 'hospitality.operator.hk.cleaning_no_departure',
-    'hospitality.operator.hk.cleaning_absent',
+    'hospitality.operator.hk.cleaning_absent', 'hospitality.operator.hk.cleaning_contemporaneous',
+    'hospitality.operator.hk.truncated',
 ];
 foreach (['en', 'ja', 'ne'] as $locale) {
     $labels = require $root . '/apps/Hospitality/Resources/lang/' . $locale . '.php';
@@ -114,6 +115,26 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     }
     $check($missing === [], $locale . ' housekeeping handoff locale defines every label');
 }
+
+// --- Closeout corrections ---
+$equalRow = HousekeepingService::handoffRow([
+    'room_id' => 11, 'room_number' => '105', 'room_status' => 'active',
+    'housekeeping_id' => 9, 'hk_status' => 'clean', 'last_cleaned_at' => '2026-12-15 10:00:00',
+    'updated_at' => '2026-12-15 10:00:00', 'checked_in_count' => 0,
+    'latest_departure_at' => '2026-12-15 10:00:00',
+]);
+$check($equalRow['cleaning_timing'] === 'contemporaneous',
+    'equal cleaning/departure timestamps are ambiguous, never conclusively after');
+$check(str_contains($service, "ORDER BY (r.room_status = 'active') DESC"),
+    'handoff preview orders active operational rooms before inactive records');
+$check(str_contains($service, "'truncated' => \$truncated"),
+    'handoff projection reports truncation instead of implying completeness');
+$check(str_contains($service, "array_key_exists('assigned_to', \$post)") && str_contains($service, "'assigned_to=?'"),
+    'omitted assignee/note keys leave stored values untouched on update');
+$reservationsController = (string)file_get_contents($root . '/apps/Hospitality/Controllers/ReservationsController.php');
+$check(str_contains($reservationsController, 'function strictPositiveId')
+    && str_contains($reservationsController, '$reservationId = self::strictPositiveId($_POST[\'id\'] ?? null)'),
+    'administrative transitions strictly validate reservation identity before dispatch');
 
 echo sprintf("Housekeeping handoff: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

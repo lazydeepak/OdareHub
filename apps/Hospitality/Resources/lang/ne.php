@@ -213,4 +213,6 @@ return [
     'hospitality.operator.hk.cleaning_not_recorded' => 'सफाई रेकर्ड गरिएको छैन',
     'hospitality.operator.hk.cleaning_no_departure' => 'प्रस्थान रेकर्ड छैन',
     'hospitality.operator.hk.cleaning_absent' => 'हाउसकिपिङ रेकर्ड छैन',
+    'hospitality.operator.hk.cleaning_contemporaneous' => 'प्रस्थान समयमा सफाई रेकर्ड',
+    'hospitality.operator.hk.truncated' => 'सीमित कोठा पूर्वावलोकन देखाइँदैछ (सक्रिय कोठाहरू पहिले)।',
 ];

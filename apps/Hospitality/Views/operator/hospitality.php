@@ -614,6 +614,9 @@ $tr = static fn (string $key, string $fallback): string => htmlspecialchars($tra
 
     <div class="card">
         <h3><?php echo $tr('hospitality.operator.housekeeping.title', 'Housekeeping snapshot'); ?></h3>
+        <?php if (!empty($summary['housekeeping_handoff_truncated'])): ?>
+        <p class="text-muted"><?php echo $esc($translate('hospitality.operator.hk.truncated', 'Showing a bounded room preview (active rooms first).')); ?></p>
+        <?php endif; ?>
         <?php if ($hkRooms === []): ?>
         <p class="text-muted"><?php echo $tr('hospitality.hk.no_active_rooms', 'No active rooms to inspect.'); ?></p>
         <?php else: ?>

@@ -213,4 +213,6 @@ return [
     'hospitality.operator.hk.cleaning_not_recorded' => '清掃記録なし',
     'hospitality.operator.hk.cleaning_no_departure' => '記録されたチェックアウトなし',
     'hospitality.operator.hk.cleaning_absent' => 'ハウスキーピング記録なし',
+    'hospitality.operator.hk.cleaning_contemporaneous' => 'チェックアウト時刻と同時の清掃記録',
+    'hospitality.operator.hk.truncated' => '部屋のプレビューを表示しています（有効な部屋が優先）。',
 ];

@@ -279,8 +279,13 @@ final class HospitalityBoardAdapter
         $inhouse = array_values((array)($frontDesk['inhouse'] ?? []));
         $rooms = array_values($housekeeping);
         $housekeepingHandoff = null;
+        $housekeepingHandoffTruncated = false;
         try {
-            $housekeepingHandoff = HousekeepingService::handoffBoard();
+            $handoffData = HousekeepingService::handoffBoard();
+            if (is_array($handoffData)) {
+                $housekeepingHandoff = $handoffData['rows'] ?? null;
+                $housekeepingHandoffTruncated = ($handoffData['truncated'] ?? false) === true;
+            }
         } catch (\Throwable) {
             $housekeepingHandoff = null;
         }
@@ -319,6 +324,7 @@ final class HospitalityBoardAdapter
             'folio_summaries' => $folioSummaries,
             'folio_evidence_available' => $folioEvidenceAvailable,
             'housekeeping_handoff' => $housekeepingHandoff,
+            'housekeeping_handoff_truncated' => $housekeepingHandoffTruncated,
         ];
     }
 
