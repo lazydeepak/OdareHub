@@ -15,6 +15,7 @@ $targets = is_array($targets ?? null) ? $targets : [];
       <div class="muted"><?= e($tt('production_entries.monitoring_posted_only')) ?></div>
     </div>
     <div class="module-header-actions">
+      <a class="btn" href="/apps/manufacturing/production-entries/shift-report?organization_id=<?= (int)($monitoring_organization_id ?? 0) ?>"><?= e($tt('production_entries.shift_report_title')) ?></a>
       <a class="btn" href="/production-entries"><?= e($tt('production_entries.open_link')) ?></a>
     </div>
   </div>

@@ -15,6 +15,7 @@ use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionEntries\ProductionEntryService;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
 use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
+use Plugins\ProductionEntries\Services\ProductionEntryShiftReportService;
 use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\ProductionEntries\Services\ProductionDispositionService;
 use Plugins\Products\Services\ProductOrganizationScope;
@@ -25,6 +26,7 @@ require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryPlanReferenceService.php';
 require_once __DIR__ . '/../Services/ProductionEntryRecordingService.php';
 require_once __DIR__ . '/../Services/ProductionEntryMonitoringService.php';
+require_once __DIR__ . '/../Services/ProductionEntryShiftReportService.php';
 require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
 require_once __DIR__ . '/../Services/ProductionDispositionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
@@ -1009,6 +1011,150 @@ final class ProductionEntriesController
             ]);
         }
         fclose($out);
+    }
+
+    /**
+     * Date-and-shift production report (OH-MFG-SHIFT-REPORT-01). Uses
+     * the same active overview report contribution and monitoring
+     * admission contract as report()/export() above; membership and
+     * strict filter validation are established before any retrieval.
+     */
+    public static function shiftReport(View $view): void
+    {
+        $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
+        $admission = self::resolveShiftReportAdmission(true);
+        $context = $admission['context'];
+        $filters = $admission['filters'];
+        $dataset = null;
+        if ($context !== null && $filters['state'] === 'ok') {
+            $dataset = ProductionEntryShiftReportService::dataset($context, $filters);
+        }
+
+        $view->render('ProductionEntries::shift_report.php', [
+            'report' => $report,
+            'shift_organization_state' => $admission['state'],
+            'shift_eligible_organization_ids' => $admission['eligible_ids'],
+            'shift_organization_id' => $context?->organizationId() ?? (int)($admission['selected_organization_id'] ?? 0),
+            'shift_filters' => $filters,
+            'shift_dataset' => $dataset,
+            'shift_machines' => $context !== null ? self::machines() : [],
+            'shift_products' => $context !== null
+                ? (DB::fetchAll(
+                    'SELECT id, parts_name, parts_number FROM products WHERE is_active=1 AND organization_id=? ORDER BY parts_name ASC LIMIT 1000',
+                    [$context->organizationId()]
+                ) ?: [])
+                : [],
+        ]);
+    }
+
+    public static function shiftPrint(View $view): void
+    {
+        $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
+        $admission = self::resolveShiftReportAdmission(true);
+        $context = $admission['context'];
+        $filters = $admission['filters'];
+        $dataset = null;
+        if ($context !== null && $filters['state'] === 'ok') {
+            $dataset = ProductionEntryShiftReportService::dataset($context, $filters);
+        }
+
+        $view->render('ProductionEntries::shift_print.php', [
+            'report' => $report,
+            'shift_organization_state' => $admission['state'],
+            'shift_organization_id' => $context?->organizationId() ?? (int)($admission['selected_organization_id'] ?? 0),
+            'shift_filters' => $filters,
+            'shift_dataset' => $dataset,
+        ]);
+    }
+
+    public static function shiftExport(): void
+    {
+        // Explicit organization selection is required here, mirroring
+        // export() above; report/print links carry the admitted
+        // organization explicitly. All denial paths run before headers.
+        $admission = self::resolveShiftReportAdmission(false);
+        $context = $admission['context'];
+        $filters = $admission['filters'];
+        if ($admission['state'] === 'invalid' || $filters['state'] !== 'ok') {
+            http_response_code($admission['state'] === 'invalid' ? 403 : 400);
+            echo t($admission['state'] === 'invalid'
+                ? 'manufacturing.organization_selection_invalid'
+                : 'production_entries.shift_invalid_filters');
+            return;
+        }
+        if ($context === null) {
+            http_response_code(403);
+            echo t('production_entries.monitoring_organization_required');
+            return;
+        }
+
+        $dataset = ProductionEntryShiftReportService::dataset($context, $filters);
+        if (($dataset['state'] ?? '') !== 'ok') {
+            http_response_code(409);
+            echo t('production_entries.shift_incomplete_coverage');
+            return;
+        }
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="production-entries-shift-' . $context->organizationId() . '-' . $filters['production_date'] . '.csv"');
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+        fputcsv($out, ProductionEntryShiftReportService::csvHeaders());
+        foreach ((array)($dataset['rows'] ?? []) as $row) {
+            fputcsv($out, ProductionEntryShiftReportService::csvRow($row, $context->organizationId()));
+        }
+        fclose($out);
+    }
+
+    /**
+     * Shared admission for the shift report surfaces: strict
+     * organization selection plus proven membership context, and
+     * strict filter normalization. No report data is retrieved here.
+     *
+     * @return array{state:string,context:?OrganizationMembershipContext,selected_organization_id:int,eligible_state:string,eligible_ids:array<int,int>,filters:array<string,mixed>}
+     */
+    private static function resolveShiftReportAdmission(bool $allowAutoSelect): array
+    {
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $_GET) ? $_GET['organization_id'] : null
+        );
+        $filters = ProductionEntryShiftReportService::normalizeFilters($_GET);
+        $eligible = ['state' => 'ok', 'ids' => []];
+        $selectedOrganizationId = OrganizationSelectionInput::selectedId($organizationInput);
+        $state = 'ok';
+
+        if (OrganizationSelectionInput::isInvalid($organizationInput)) {
+            $state = 'invalid';
+        } elseif ($selectedOrganizationId === null && $allowAutoSelect) {
+            $eligible = ProductionEntryShiftReportService::eligibleOrganizationIds(Auth::user());
+            $decision = ProductionEntryShiftReportService::absentSelectionDecision($eligible['state'], $eligible['ids']);
+            if ($decision['action'] === 'selected') {
+                $selectedOrganizationId = $decision['organization_id'];
+            } else {
+                $state = $decision['action'];
+            }
+        } elseif ($selectedOrganizationId === null) {
+            $state = 'required';
+        }
+
+        $context = null;
+        if ($selectedOrganizationId !== null) {
+            $context = self::resolveMonitoringContext($selectedOrganizationId);
+            if ($context === null && $state === 'ok') {
+                $state = 'denied';
+            }
+        }
+
+        return [
+            'state' => $state,
+            'context' => $context,
+            'selected_organization_id' => (int)($selectedOrganizationId ?? 0),
+            'eligible_state' => (string)$eligible['state'],
+            'eligible_ids' => $eligible['ids'],
+            'filters' => $filters,
+        ];
     }
 
     /** @return array<string,mixed> */

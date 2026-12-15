@@ -104,3 +104,55 @@ $router->get('/production-entries/export', function() use ($view) {
     ProductionEntriesController::export();
     return null;
 });
+
+// OH-MFG-SHIFT-REPORT-01: date-and-shift production report. Canonical
+// routes are primary; the short paths are redirect aliases only. Each
+// handler independently establishes app access and the active report
+// contribution before delegating to the controller.
+$router->get('/apps/manufacturing/production-entries/shift-report', function() use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
+    if (!is_array($report)) {
+        http_response_code(404);
+        echo t('common.report_unavailable');
+        return null;
+    }
+    ProductionEntriesController::shiftReport($view);
+    return null;
+});
+
+$router->get('/apps/manufacturing/production-entries/shift-export', function() use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
+    if (!is_array($report)) {
+        http_response_code(404);
+        echo t('common.export_unavailable');
+        return null;
+    }
+    ProductionEntriesController::shiftExport();
+    return null;
+});
+
+$router->get('/apps/manufacturing/production-entries/shift-print', function() use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
+    if (!is_array($report)) {
+        http_response_code(404);
+        echo t('common.report_unavailable');
+        return null;
+    }
+    ProductionEntriesController::shiftPrint($view);
+    return null;
+});
+
+foreach (['shift-report', 'shift-export', 'shift-print'] as $shiftAlias) {
+    $router->get('/production-entries/' . $shiftAlias, function() use ($shiftAlias) {
+        $query = $_SERVER['QUERY_STRING'] ?? '';
+        $target = '/apps/manufacturing/production-entries/' . $shiftAlias . ($query !== '' ? ('?' . $query) : '');
+        header('Location: ' . $target, true, 302);
+        exit;
+    });
+}

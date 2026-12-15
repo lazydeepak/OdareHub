@@ -1,5 +1,28 @@
 # Manufacturing — Work
 
+## 2026-12-15 — OH-MFG-SHIFT-REPORT-01 ProductionEntries shift report
+
+**Status: IMPLEMENTED at source level (database-free 70/70).**
+
+- [x] Date-and-shift production report on the existing ProductionEntries
+      report surface: strict organization/membership admission before
+      retrieval, strict date/shift/machine/Product filters (absent ≠
+      malformed), canonical shift grouping via `ShiftVocabularyService`.
+- [x] Recorded (Draft/Open/Posted) vs Posted-only quantities at Product
+      grain with exact decimal arithmetic; Cancelled/unrecognized states
+      counted without quantities; incomplete evidence → unavailable
+      totals; exact/unlinked/inconsistent linkage classification with
+      attribute withholding; execution-evidence presence (missing ≠ zero).
+- [x] Bounded retrieval (2,000) with explicit incomplete-coverage state
+      (no partial aggregates/exports), 200-row preview separate from
+      complete summaries, real CSV and print views sharing the dataset.
+- [ ] Authenticated browser, print-layout, and database qualification
+      deferred. Posting-authority Owner decision unchanged.
+
+Evidence: `probe_shift_report.php` (**70/70**); shift vocabulary
+**15/15**, IPM-038 **38/38**, IPM-042 **57/57**, lifecycle **22/22**,
+update integrity **33/33**; architecture gates PASS.
+
 ## 2026-12-15 — OH-OPS-BUSINESS-CONTINUITY-01 demand-to-procurement continuity
 
 **Status: IMPLEMENTED (database-free 20/20).**

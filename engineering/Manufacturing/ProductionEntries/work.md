@@ -9,6 +9,15 @@ subsystem.
 
 ## In Progress
 
+- [x] OH-MFG-SHIFT-REPORT-01 (2026-12-15): date-and-shift production
+  report extending the existing overview report contribution —
+  owner-local shift report service, canonical report/export/print
+  routes with short-path aliases, strict admission before retrieval
+  and CSV headers, recorded-vs-Posted Product-grain summaries with
+  exact decimal arithmetic, bounded coverage with explicit
+  incomplete states. Database-free probe **70/70**; IPM-038/lifecycle
+  regressions and architecture gates pass. Authenticated/print/DB
+  qualification deferred; posting authority unchanged.
 - [x] OH-MFG-ENTRY-UPDATE-INTEGRITY-01 (2026-12-15): administrative
   ProductionEntry update made transactionally coherent — locked
   revalidation (plan→entry), entry+ledger+audit in one transaction,

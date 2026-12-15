@@ -2,6 +2,37 @@
 
 ## Decision Log
 
+### 2026-12-15 — Date-and-shift production report (OH-MFG-SHIFT-REPORT-01)
+
+**Status:** Accepted and implemented (source level; runtime qualification deferred).
+
+The existing IPM-038 overview report remains the plan-target surface; a
+distinct entry-grain shift report now extends the same ProductionEntries
+report contribution. Admission reuses the established contract on every
+surface independently: Manufacturing app access, active
+`manufacturing.production_entries.overview` contribution (verified:
+`findActiveReport()` enforces installed/active lifecycle only, so routes
+also establish app access explicitly), strict organization selection,
+and proven membership context before any retrieval or CSV headers.
+Population is persisted-organization entries for one production_date;
+linkage is classified exact only with plan existence plus
+entry/plan/Product organization parity, unlinked organization-owned
+entries remain distinct, and contradictory evidence is inconsistent
+(never downgraded, related attributes withheld). Recorded quantities
+(Draft/Open/Posted) and Posted quantities are reported separately at
+Product grain with exact cent arithmetic; Cancelled and unrecognized
+states are counted but contribute no quantities; incomplete evidence
+makes affected totals unavailable. Retrieval is bounded (2,000 rows):
+overflow yields an explicit incomplete-coverage state with no partial
+aggregates, preview (200) is separate from completeness, and CSV/print
+share the screen dataset. No cross-Product totals, OEE, or machine
+utilization claims; presence indicators replace free-text notes.
+
+**Evidence:** `probe_shift_report.php` (**70/70**); shift vocabulary
+**15/15**, IPM-038 **38/38**, IPM-042 **57/57**, lifecycle **22/22**,
+update integrity **33/33**; architecture gates PASS. Authenticated
+browser, print-layout, and database qualification remain deferred.
+
 ### 2026-12-15 — Administrative update transaction integrity (OH-MFG-ENTRY-UPDATE-INTEGRITY-01)
 
 **Status:** Accepted and implemented.
