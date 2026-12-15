@@ -21,6 +21,7 @@ use Plugins\Workflow\Services\WorkflowTransitionEngine;
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/QcLeaderDashboardService.php';
 require_once __DIR__ . '/../Services/QcTraceabilityService.php';
+require_once __DIR__ . '/../Services/QcEntryRecordingService.php';
 require_once __DIR__ . '/../QCEntryService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
@@ -234,30 +235,28 @@ final class QCEntriesController
             exit;
         }
 
-        $exactLinked = $data['production_entry_id'] > 0;
-        $exactQuantities = null;
-        if ($exactLinked) {
+        if ($data['production_entry_id'] > 0) {
+            // Exact-linked creation is owned by QcEntryRecordingService; this
+            // handler keeps session feedback and administrative destinations.
             try {
-                // Raw submitted values are validated before any lossy float
-                // conversion in sanitize() can reshape them.
-                $exactQuantities = QcTraceabilityService::validateExactQuantities(
-                    $input['checked_qty'] ?? null,
-                    $input['pass_qty'] ?? null,
-                    $input['fail_qty'] ?? null
-                );
+                $outcome = QcEntryRecordingService::recordExactInspection($input, $data);
             } catch (\Throwable $e) {
                 self::flash('err', 'Create failed: ' . $e->getMessage());
                 header('Location: /qc-entries/add');
                 exit;
             }
+            if (($outcome['coverage_error'] ?? null) !== null) {
+                self::flash('err', 'Coverage refresh failed: ' . $outcome['coverage_error']);
+            }
+            if (($outcome['post_commit_error'] ?? null) !== null) {
+                self::flash('err', 'QC entry was recorded, but a follow-up step failed: ' . $outcome['post_commit_error']);
+            }
+            unset($_SESSION['qc_entries_old']);
+            self::flash('ok', ($outcome['ledger_posted'] ?? false) ? 'QC entry created and ledger synced for failed quantity.' : 'QC entry created.');
+            return;
         }
 
-        // Exact-linked inspections persist the validated canonical decimal
-        // texts; the generic normalizer (which fabricates pass=checked from
-        // omitted evidence) is never applied to them.
-        [$passQty, $failQty] = $exactLinked
-            ? [(float)$exactQuantities[1], (float)$exactQuantities[2]]
-            : self::normalizePassFail($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
+        [$passQty, $failQty] = self::normalizePassFail($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
 
         $db = DB::conn();
         $db->begin_transaction();
@@ -275,13 +274,6 @@ final class QCEntriesController
                 'status' => $data['status'],
                 'remarks' => $data['remarks'],
             ];
-
-            $link = self::resolveTraceabilityLink($data, null);
-            if ($link !== null) {
-                $insertData['production_plan_id'] = $link['production_plan_id'];
-                $insertData['production_entry_id'] = $link['production_entry_id'];
-                $insertData['product_id'] = $link['product_id'];
-            }
 
             $context = EntityContext::fromUser(Auth::user());
             $entryId = QCEntryService::create($insertData, $context);
@@ -649,21 +641,7 @@ final class QCEntriesController
 
     private static function syncLedgerForEntry(int $entryId, int $productId, float $failQty, string $remarks): void
     {
-        if (!self::hasLedgerTable() || $productId <= 0 || $failQty <= 0) {
-            return;
-        }
-
-        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-        $qtyDelta = -abs($failQty);
-        $balanceAfter = $currentBalance + $qtyDelta;
-
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, 'PRODUCTION_OUT', $qtyDelta, $balanceAfter, 'QC-' . $entryId, 'QCEntries', $entryId, $remarks]
-        );
-
-        self::recalculateBalancesForProduct($productId);
+        QcEntryRecordingService::syncLedgerForEntry($entryId, $productId, $failQty, $remarks);
     }
 
     private static function deleteLedgerForEntry(int $entryId): void
@@ -692,7 +670,7 @@ final class QCEntriesController
 
     private static function hasLedgerTable(): bool
     {
-        return DB::fetchOne("SHOW TABLES LIKE 'stock_ledger_entries'") !== null;
+        return QcEntryRecordingService::hasLedgerTable();
     }
 
     private static function normalizePassFail(float $checked, float $pass, float $fail): array
@@ -784,45 +762,7 @@ final class QCEntriesController
      */
     private static function resolveTraceabilityLink(array $data, ?array $existing): ?array
     {
-        $submittedEntryId = (int)($data['production_entry_id'] ?? 0);
-        $existingEntryId = (int)($existing['production_entry_id'] ?? 0);
-        if ($existingEntryId > 0 && $submittedEntryId <= 0) {
-            $submittedEntryId = $existingEntryId;
-        }
-        // Immutability guards existing records only. Creation ($existing
-        // null) must not be treated as retroactive attribution of a legacy
-        // row; admitProductionEntry() below is authoritative for new links.
-        if ($existing !== null) {
-            QcTraceabilityService::assertImmutableLink(
-                $existing,
-                $submittedEntryId,
-                (int)($data['production_plan_id'] ?? 0)
-            );
-        }
-        if ($submittedEntryId <= 0) {
-            return null;
-        }
-
-        $organizationId = (int)($data['organization_id'] ?? 0);
-        if ($organizationId <= 0 && $existingEntryId > 0) {
-            $persisted = DB::fetchOne(
-                'SELECT organization_id FROM production_entries WHERE id=? LIMIT 1',
-                [$existingEntryId]
-            ) ?: [];
-            $organizationId = (int)($persisted['organization_id'] ?? 0);
-        }
-        $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId);
-        $context = $scope['context'] ?? null;
-        if (($scope['allowed'] ?? false) !== true
-            || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
-            throw new \RuntimeException('An authorized organization context is required for IPM-linked QC evidence.');
-        }
-        return QcTraceabilityService::admitProductionEntry(
-            $context,
-            $submittedEntryId,
-            (int)$data['product_id'],
-            (int)($data['production_plan_id'] ?? 0)
-        );
+        return QcEntryRecordingService::resolveTraceabilityLink($data, $existing);
     }
 
     /**

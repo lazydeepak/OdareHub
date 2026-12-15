@@ -65,17 +65,18 @@ $assert($throws(static fn(): mixed => QcTraceabilityService::optionalPositiveId(
 
 // --- OH-MFG-QC-EXACT-RECORDING-01: creation-vs-update decision path ---
 $qcController = (string)file_get_contents(dirname(__DIR__) . '/Controllers/QCEntriesController.php');
-$guardPos = strpos($qcController, 'if ($existing !== null)');
-$assertPos = strpos($qcController, 'assertImmutableLink(');
+$recordingServiceSource = (string)file_get_contents(dirname(__DIR__) . '/Services/QcEntryRecordingService.php');
+$guardPos = strpos($recordingServiceSource, 'if ($existing !== null)');
+$assertPos = strpos($recordingServiceSource, 'assertImmutableLink(');
 $assert($guardPos !== false && $assertPos !== false && $guardPos < $assertPos,
-    'immutable-link assertion is guarded to existing records only (creation is not retroactive attribution)');
-$assert(str_contains($qcController, 'resolveTraceabilityLink($data, null)'),
+    'immutable-link assertion is guarded to existing records only (creation is not retroactive attribution) in the recording service');
+$assert(str_contains($recordingServiceSource, 'self::resolveTraceabilityLink($data, null)'),
     'creation resolves traceability with no existing record');
 $assert(str_contains($qcController, 'resolveTraceabilityLink($data, $existing)'),
     'update resolves traceability against the persisted record');
-$assert(substr_count($qcController, 'validateExactQuantities') >= 2,
-    'exact-linked create and update both validate quantities explicitly');
-$assert(str_contains($qcController, "(float)\$exactQuantities[1]"),
+$assert(substr_count($qcController, 'validateExactQuantities') >= 1 && str_contains($recordingServiceSource, 'validateExactQuantities'),
+    'exact-linked create (service) and update (controller) both validate quantities explicitly');
+$assert(str_contains($recordingServiceSource, "(float)\$passText"),
     'exact-linked creation bypasses pass fabrication in the generic normalizer');
 $assert(str_contains($qcController, 'QcTraceabilityService::resolveFormContext'),
     'add form resolves explicit entry context through the pure resolver');
@@ -173,10 +174,10 @@ $context = QcTraceabilityService::resolveFormContext($formOld, ['organization_id
 $assert(($context['explicit_organization_invalid'] ?? null) === true,
     'non-canonical explicit organization is invalid rather than normalized');
 
-$assert(str_contains($controller, "validateExactQuantities(\n                    \$input['checked_qty']"),
-    'creation validates quantities from raw submitted input before lossy conversion');
-$assert(str_contains($controller, 'validateExactQuantities(') && substr_count($controller, 'validateExactQuantities(') >= 2,
-    'exact quantity validation covers both create and update');
+$assert(str_contains($recordingServiceSource, "validateExactQuantities(\n            \$input['checked_qty']"),
+    'creation validates quantities from raw submitted input before lossy conversion (recording service)');
+$assert(str_contains($controller, 'validateExactQuantities(') && str_contains($recordingServiceSource, 'validateExactQuantities('),
+    'exact quantity validation covers both create (service) and update (controller)');
 $assert(str_contains($controller, 'Explicit linked context contradicts the admitted execution chain'),
     'contradictory explicit identities fail closed in the add form');
 $assert(str_contains($qcAddView, 'is_array($linked_entry ?? null)'),

@@ -1,0 +1,270 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugins\QCEntries\Services;
+
+use App\Core\AuditLogService;
+use App\Core\Auth;
+use App\Core\DB;
+use App\Core\EntityContext;
+use Plugins\Base\Services\HandoffTrackingService;
+use Plugins\Coverage\Services\CoverageService;
+use Plugins\QCEntries\QCEntryService;
+use Plugins\Products\Services\ProductOrganizationScope;
+use Plugins\Workflow\Services\WorkflowGovernance;
+use Plugins\Workflow\Services\WorkflowPolicy;
+
+require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once __DIR__ . '/QcTraceabilityService.php';
+require_once dirname(__DIR__) . '/QCEntryService.php';
+
+/**
+ * The one authoritative exact-linked QC inspection recording operation
+ * (OH-MFG-OPERATOR-QC-RECORDING-01), extracted behavior-preservingly from
+ * the administrative controller's linked creation branch. Both the
+ * administrative handler and the confined operator handler consume this
+ * service; generic unlinked creation and the contextual QC progress writer
+ * remain in their existing owners. The service owns workflow/audit
+ * initialization, the transaction, exact-chain admission, insert, failed-
+ * quantity ledger sync, and post-commit coverage/handoff/audit. It owns
+ * no HTTP, session, flash, or wrapper navigation.
+ */
+final class QcEntryRecordingService
+{
+    /**
+     * Record one exact-linked inspection.
+     *
+     * @param array<string,mixed> $input Raw submitted values (exact quantities validated from here).
+     * @param array<string,mixed> $data Sanitized recording data (single authoritative interpretation).
+     * @param null|callable(array<string,mixed>,array<string,mixed>):void $entryGuard Invoked with the
+     *        admitted link and the locked ProductionEntry row inside the transaction; must throw to deny.
+     * @return array{state:string,qc_entry_id:int,ledger_posted:bool,coverage_error:?string,post_commit_error:?string}
+     */
+    public static function recordExactInspection(array $input, array $data, ?callable $entryGuard = null): array
+    {
+        if ((int)($data['production_entry_id'] ?? 0) <= 0) {
+            throw new \InvalidArgumentException('Exact QC recording requires a production entry identity.');
+        }
+
+        WorkflowGovernance::ensureSchema();
+        AuditLogService::ensureSchema();
+
+        [$checkedText, $passText, $failText] = QcTraceabilityService::validateExactQuantities(
+            $input['checked_qty'] ?? null,
+            $input['pass_qty'] ?? null,
+            $input['fail_qty'] ?? null
+        );
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the QC recording transaction.');
+        }
+
+        $transactionOpen = true;
+        $entryId = 0;
+        $ledgerPosted = false;
+        try {
+            $link = self::resolveTraceabilityLink($data, null);
+            if ($link === null) {
+                throw new \RuntimeException('Exact QC recording requires an admitted production entry.');
+            }
+
+            $lockedEntry = DB::fetchOne(
+                'SELECT * FROM production_entries WHERE id=? FOR UPDATE',
+                [$link['production_entry_id']]
+            );
+            if (!is_array($lockedEntry)) {
+                throw new \RuntimeException('The ProductionEntry is not admitted in the authenticated organization.');
+            }
+            if ($entryGuard !== null) {
+                $entryGuard($link, $lockedEntry);
+            }
+
+            $insertData = [
+                'qc_plan_id' => $data['qc_plan_id'] > 0 ? $data['qc_plan_id'] : null,
+                'daily_order_id' => $data['daily_order_id'] > 0 ? $data['daily_order_id'] : null,
+                'production_plan_id' => $link['production_plan_id'],
+                'production_entry_id' => $link['production_entry_id'],
+                'product_id' => $link['product_id'],
+                'qc_type' => $data['qc_type'],
+                'checked_qty' => (float)$checkedText,
+                'pass_qty' => (float)$passText,
+                'fail_qty' => (float)$failText,
+                'status' => $data['status'],
+                'remarks' => $data['remarks'],
+            ];
+
+            $context = EntityContext::fromUser(Auth::user());
+            $entryId = QCEntryService::create($insertData, $context);
+            $ledgerPosted = self::syncLedgerForEntry($entryId, (int)$link['product_id'], (float)$failText, (string)$data['remarks']);
+
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the QC recording transaction.');
+            }
+            $transactionOpen = false;
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                $db->rollback();
+            }
+
+            throw $e;
+        }
+
+        $coverageError = null;
+        try {
+            CoverageService::recalculateForProducts([(int)$data['product_id']]);
+        } catch (\Throwable $e) {
+            $coverageError = $e->getMessage();
+        }
+
+        $postCommitError = null;
+        try {
+            HandoffTrackingService::syncQcEntry((int)$entryId);
+
+            $created = DB::fetchOne('SELECT * FROM qc_entries WHERE id=? LIMIT 1', [$entryId]) ?: [];
+            AuditLogService::logEvent(
+                WorkflowPolicy::MODULE_QC_ENTRY,
+                $entryId,
+                AuditLogService::EVENT_LIFECYCLE,
+                AuditLogService::ACTION_CREATED,
+                Auth::user(),
+                [
+                    'app' => 'manufacturing',
+                    'module' => 'qc',
+                    'new_state' => (string)($created['status'] ?? ''),
+                    'note' => 'QC entry created.',
+                    'diff' => AuditLogService::diffImportantFields([], $created, self::auditDiffFields()),
+                ]
+            );
+        } catch (\Throwable $e) {
+            $postCommitError = $e->getMessage();
+        }
+
+        return [
+            'state' => 'created',
+            'qc_entry_id' => (int)$entryId,
+            'ledger_posted' => $ledgerPosted,
+            'coverage_error' => $coverageError,
+            'post_commit_error' => $postCommitError,
+        ];
+    }
+
+    /**
+     * Resolve only an explicit exact execution link. Logic moved verbatim
+     * from the administrative controller: immutability is asserted for
+     * existing records only; admission is authoritative for new links.
+     *
+     * @param array<string,mixed> $data
+     * @param array<string,mixed>|null $existing
+     * @return array<string,mixed>|null
+     */
+    public static function resolveTraceabilityLink(array $data, ?array $existing): ?array
+    {
+        $submittedEntryId = (int)($data['production_entry_id'] ?? 0);
+        $existingEntryId = (int)($existing['production_entry_id'] ?? 0);
+        if ($existingEntryId > 0 && $submittedEntryId <= 0) {
+            $submittedEntryId = $existingEntryId;
+        }
+        if ($existing !== null) {
+            QcTraceabilityService::assertImmutableLink(
+                $existing,
+                $submittedEntryId,
+                (int)($data['production_plan_id'] ?? 0)
+            );
+        }
+        if ($submittedEntryId <= 0) {
+            return null;
+        }
+
+        $organizationId = (int)($data['organization_id'] ?? 0);
+        if ($organizationId <= 0 && $existingEntryId > 0) {
+            $persisted = DB::fetchOne(
+                'SELECT organization_id FROM production_entries WHERE id=? LIMIT 1',
+                [$existingEntryId]
+            ) ?: [];
+            $organizationId = (int)($persisted['organization_id'] ?? 0);
+        }
+        $scope = ProductOrganizationScope::resolve($organizationId);
+        $context = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+            throw new \RuntimeException('An authorized organization context is required for IPM-linked QC evidence.');
+        }
+
+        return QcTraceabilityService::admitProductionEntry(
+            $context,
+            $submittedEntryId,
+            (int)$data['product_id'],
+            (int)($data['production_plan_id'] ?? 0)
+        );
+    }
+
+    /**
+     * Post the failed-quantity stock movement exactly as the administrative
+     * path always has during creation. Returns whether a ledger row was
+     * actually inserted.
+     */
+    public static function syncLedgerForEntry(int $entryId, int $productId, float $failQty, string $remarks): bool
+    {
+        if (!self::hasLedgerTable() || $productId <= 0 || $failQty <= 0) {
+            return false;
+        }
+
+        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
+        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
+        $qtyDelta = -abs($failQty);
+        $balanceAfter = $currentBalance + $qtyDelta;
+
+        DB::query(
+            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
+            [$productId, 'PRODUCTION_OUT', $qtyDelta, $balanceAfter, 'QC-' . $entryId, 'QCEntries', $entryId, $remarks]
+        );
+
+        self::recalculateBalancesForProduct($productId);
+
+        return true;
+    }
+
+    public static function hasLedgerTable(): bool
+    {
+        return DB::fetchOne("SHOW TABLES LIKE 'stock_ledger_entries'") !== null;
+    }
+
+    private static function recalculateBalancesForProduct(int $productId): void
+    {
+        if (!self::hasLedgerTable() || $productId <= 0) {
+            return;
+        }
+
+        $rows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC', [$productId]);
+
+        $balance = 0.0;
+        foreach ($rows as $ledgerRow) {
+            $balance += (float)($ledgerRow['qty_delta'] ?? 0);
+            DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
+        }
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    private static function auditDiffFields(): array
+    {
+        return [
+            'qc_plan_id',
+            'daily_order_id',
+            'production_plan_id',
+            'production_entry_id',
+            'product_id',
+            'qc_type',
+            'checked_qty',
+            'pass_qty',
+            'fail_qty',
+            'status',
+            'remarks',
+            'approval_status',
+            'workflow_state',
+        ];
+    }
+}

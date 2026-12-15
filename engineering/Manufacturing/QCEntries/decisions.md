@@ -2,6 +2,20 @@
 
 ## Decision Log
 
+### 2026-12-15 — Shared exact-inspection recording operation (OH-MFG-OPERATOR-QC-RECORDING-01, extraction)
+
+**Status:** Accepted and implemented (behavior-preserving extraction).
+
+The exact-linked creation branch (admission, insert, failed-quantity ledger
+sync, commit, coverage/handoff/audit) moved verbatim into
+`QcEntryRecordingService::recordExactInspection()` with structured
+created outcomes distinguishing actual ledger insertion and post-commit
+follow-up failures; workflow/audit initialization precedes the transaction
+for every consumer. The administrative controller delegates traceability
+resolution and ledger sync and keeps session feedback, generic unlinked
+creation, and all destinations unchanged. IPM-040 probe assertions were
+retargeted to the service source without weakening guarantees (**68/68**).
+
 ### 2026-12-15 — Raw-input exact quantity and identity validation (OH-MFG-OPERATOR-QC-RECORDING-01 correction)
 
 **Status:** Accepted and implemented.
