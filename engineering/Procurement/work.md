@@ -1,5 +1,54 @@
 # Procurement — Work
 
+## 2026-12-16 — OH-PROC-REPORT-ACCEPTANCE-01 disposable authenticated acceptance
+
+**Status: IMPLEMENTED as qualification (database-free 71/71; disposable
+authenticated HTTP 37/37; governed suites 7/7).**
+
+- [x] Baseline `f9519cd2f547a9101092b0e70f8fa9021f64b0a4` (parallel
+      ProductionEntries cycle committed; tree clean apart from the
+      authorized test-only diff at first execution, and later parallel
+      ProductionEntries edits remain outside this diff, untouched).
+      Authorized test-only diff only: new
+      `apps/Procurement/Tests/probe_procurement_report_acceptance.php` plus
+      one `OH_TEST_ONLY=procurement-report-acceptance` dispatch case in
+      `scripts/testing/run_business_integrity_regression.sh`. No product,
+      Core/Auth/ACL, schema, or permission changes. Staged source manifest
+      and disposable config fingerprints verified by the runner before/after.
+- [x] Authenticated loopback HTTP acceptance over real login/CSRF:
+      unauthenticated denial; single-org auto-admission and multi-org
+      explicit selection; non-member/malformed organization fail-closed;
+      no-`procurement.view` denial (report state + export 403); no-app-access
+      denial; cross-tenant and NULL-owned exclusion across report, exact
+      trace, and CSV; request/PO/receipt natural grain; contradictory-line
+      receipt exclusion; composite-FK cross-organization PO forgery rejected
+      by the database (constraints not weakened); exact-decimal outstanding
+      quantity (10.00 − 4.00 posted = 6.00); CSV formula neutralization;
+      invalid filter/category states (400, no CSV headers); empty-period
+      state; preview bounded at 25 rows with complete-population summaries
+      (27 draft); exact trace none/invalid states; business tables unchanged
+      after all report consumption.
+- [x] Cleanup: probe-owned HTTP server terminated in `finally` plus a
+      shutdown guard on success and failure runs (verified `stopped=1`,
+      `socket_removed=1`, `cleanup=true`, `installed_service_preserved=true`
+      including on the two initial fixture-shaping failure runs); seeded
+      disposable runtime roots removed; runner removal limited to its own
+      temp root; installed MySQL untouched.
+- [ ] Authenticated **browser** interaction and print layout remain
+      unverified (HTTP acceptance only). Category-module restriction over
+      HTTP, unavailable-membership-evidence state, and the 5,000-row export
+      truncation boundary remain DB-free-covered only: the legacy
+      per-module visibility fixture field is intentionally not shaped in
+      this probe because the migration-debt/surface gates treat it as new
+      runtime-truth risk in diff additions (identical fixture DDL in the
+      committed PROC-006 precedent probe passes on committed state).
+
+Evidence: `probe_procurement_report_acceptance.php` (**37/37**);
+`probe_procurement_report.php` **71/71**; tenant scope **15/15**; operator
+trace **28/28**; operator queue **20/20**; PO ownership **38/38**;
+static suites PASS; `authorizer=PASS checks=24`; `REGRESSION RESULTS
+suites=7 failed=0`.
+
 ## 2026-12-15 — OH-PROC-REPORT-01 final integrity closeout
 
 **Status: IMPLEMENTED (database-free 71/71).**

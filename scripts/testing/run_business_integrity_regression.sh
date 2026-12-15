@@ -241,6 +241,9 @@ case "${OH_TEST_ONLY:-}" in
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;
+    procurement-report-acceptance)
+        run_disposable_probe "procurement-report-acceptance" "OH_PROC" "apps/Procurement/Tests/probe_procurement_report_acceptance.php"
+        ;;
     sbaio-sales-status)
         run_disposable_probe "sbaio-sales-status" "OH_SBAIO" "apps/SBAIO/Tests/probe_behavioral_sales_status.php"
         ;;
