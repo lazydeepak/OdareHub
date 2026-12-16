@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Fast pre-commit checks: PHP syntax and ShellCheck on staged files only.
+set -euo pipefail
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+cd "$ROOT_DIR"
+
+staged_php=()
+staged_sh=()
+while IFS= read -r -d '' file; do
+  case "$file" in
+    *.php) staged_php+=("$file") ;;
+    *.sh) staged_sh+=("$file") ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+status=0
+
+for file in "${staged_php[@]:-}"; do
+  [[ -n "$file" ]] || continue
+  if ! php -l "$file" > /dev/null; then
+    echo "php -l failed: $file" >&2
+    status=1
+  fi
+done
+
+if command -v shellcheck > /dev/null 2>&1; then
+  for file in "${staged_sh[@]:-}"; do
+    [[ -n "$file" ]] || continue
+    if ! shellcheck -S warning "$file"; then
+      echo "shellcheck failed: $file" >&2
+      status=1
+    fi
+  done
+fi
+
+exit "$status"

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache"
+         failOnWarning="false"
+         failOnDeprecation="false"
+         failOnNotice="false"
+         displayDetailsOnTestsThatTriggerWarnings="true"
+         displayDetailsOnTestsThatTriggerDeprecations="false">
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests</directory>
+            <exclude>tests/*IntegrationTest.php</exclude>
+            <exclude>tests/ManufacturingPostPersistHelperTest.php</exclude>
+            <exclude>tests/OperatorLayerSidebarServiceVisibilityTest.php</exclude>
+        </testsuite>
+        <testsuite name="integration">
+            <directory suffix="IntegrationTest.php">tests</directory>
+            <file>tests/ManufacturingPostPersistHelperTest.php</file>
+            <file>tests/OperatorLayerSidebarServiceVisibilityTest.php</file>
+        </testsuite>
+    </testsuites>
+</phpunit>

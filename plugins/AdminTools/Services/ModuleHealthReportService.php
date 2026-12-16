@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\AdminTools\Services;
@@ -70,7 +71,7 @@ final class ModuleHealthReportService
 
         $maxScore = count($declared) * 2;
         $actualScore = array_sum(array_map(
-            static fn(array $row): int => (int)$row['score'],
+            static fn (array $row): int => (int)$row['score'],
             $capabilityScores
         ));
         $scorePercent = $maxScore > 0 ? (int)round(($actualScore / $maxScore) * 100) : 0;
@@ -264,7 +265,7 @@ final class ModuleHealthReportService
 
     private static function hasLocalization(string $moduleDir): bool
     {
-        foreach (['lang', 'Lang', 'Locale', 'locale', 'locales'] as $dir) {
+        foreach (['lang', 'Lang', 'Locale', 'locale', 'locales', 'Resources/lang', 'Resources/Lang'] as $dir) {
             if (is_dir($moduleDir . '/' . $dir)) {
                 return true;
             }

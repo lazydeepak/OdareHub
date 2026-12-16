@@ -97,7 +97,7 @@ final class ModuleContractHealthCheckTest extends TestCase
 
         foreach (['AssemblyPlans', 'AssemblyEntries'] as $module) {
             foreach (['en', 'ja', 'ne'] as $locale) {
-                $path = $root . '/apps/Manufacturing/modules/' . $module . '/lang/' . $locale . '.php';
+                $path = $root . '/apps/Manufacturing/modules/' . $module . '/Resources/lang/' . $locale . '.php';
                 $this->assertFileExists($path);
                 $labels = require $path;
                 $this->assertIsArray($labels);

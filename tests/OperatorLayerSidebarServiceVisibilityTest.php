@@ -68,7 +68,8 @@ final class OperatorLayerSidebarServiceVisibilityTest extends TestCase
 
         $items = (array)($formatted['sections'][0]['items'] ?? []);
         $this->assertSame('/u/lazydeepak/dispatch', (string)($items[0]['route'] ?? ''));
-        $this->assertSame('/u/lazydeepak/orders?tab=open', (string)($items[1]['route'] ?? ''));
+        // Cross-user operator URLs are not retargeted to the current user; they fall back to the dashboard.
+        $this->assertSame('/u/lazydeepak/dashboard', (string)($items[1]['route'] ?? ''));
         $this->assertSame('/u/lazydeepak/dashboard', (string)($items[2]['route'] ?? ''));
     }
 

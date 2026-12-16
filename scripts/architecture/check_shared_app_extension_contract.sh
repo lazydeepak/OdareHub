@@ -8,7 +8,6 @@ echo "[architecture] check_shared_app_extension_contract"
 echo "- read-only contract validation for Shared App and App Extension metadata"
 
 failures=0
-warnings=0
 
 contract_doc="docs/architecture/business-app-module-ownership-contract.md"
 readiness_doc="docs/architecture/shared-app-extension-readiness.md"
@@ -210,7 +209,6 @@ while IFS= read -r pf; do
   owner_mf=$(find apps -maxdepth 2 -name "manifest.json" -exec grep -l "\"id\"[[:space:]]*:[[:space:]]*\"$owner\"" {} \; 2>/dev/null | head -1)
   target_mf=$(find apps -maxdepth 2 -name "manifest.json" -exec grep -l "\"id\"[[:space:]]*:[[:space:]]*\"$target\"" {} \; 2>/dev/null | head -1)
   if [[ -z "$owner_mf" || -z "$target_mf" ]]; then continue; fi
-  owner_deps=$(php -r '$d=json_decode(file_get_contents($argv[1]),true); echo implode(",",array_map("strval",$d["dependencies"]??[]));' "$owner_mf" 2>/dev/null || echo "")
   target_deps=$(php -r '$d=json_decode(file_get_contents($argv[1]),true); echo implode(",",array_map("strval",$d["dependencies"]??[]));' "$target_mf" 2>/dev/null || echo "")
   # If target depends on owner, that's a cycle
   if echo ",$target_deps," | grep -qi ",$owner"; then

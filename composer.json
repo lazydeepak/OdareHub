@@ -25,6 +25,20 @@
     "cboden/ratchet": "^0.4"
   },
   "require-dev": {
-    "phpunit/phpunit": "^13.1"
+    "phpunit/phpunit": "^13.1",
+    "phpstan/phpstan": "^2.4",
+    "friendsofphp/php-cs-fixer": "^3.95"
+  },
+  "scripts": {
+    "lint": "find app apps platform plugins public resources scripts bin -type f -name '*.php' -print0 | xargs -0 -n1 php -l",
+    "analyse": "phpstan analyse --no-progress --memory-limit=2G",
+    "cs-check": "php-cs-fixer fix --dry-run --diff",
+    "cs-check:changed": "bash scripts/dev/check_changed_php_style.sh",
+    "test": "phpunit --testsuite unit --no-progress",
+    "test:integration": "phpunit --testsuite integration --no-progress",
+    "shellcheck": "shellcheck -S warning -f gcc $(find scripts -name '*.sh' -type f ! -name operator_realtime_smoke.sh)",
+    "gates": "bash scripts/architecture/run_architecture_gates.sh",
+    "readiness": "bash scripts/system/check_deployment_readiness.sh",
+    "security-audit": "composer audit"
   }
 }

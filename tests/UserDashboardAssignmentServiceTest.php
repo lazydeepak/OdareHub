@@ -28,7 +28,7 @@ final class UserDashboardAssignmentServiceTest extends TestCase
         );
 
         $this->assertSame([
-            'platform_admin_dashboard',
+            'unified_admin',
             'access_control_board',
             'user_control_board',
             'display_manager',
@@ -50,7 +50,6 @@ final class UserDashboardAssignmentServiceTest extends TestCase
     {
         $catalog = UserDashboardAssignmentService::mePluginCardCatalog();
 
-        $this->assertArrayHasKey('platform_admin_dashboard', $catalog);
         $this->assertArrayHasKey('platform_setup', $catalog);
         $this->assertArrayHasKey('access_control_board', $catalog);
         $this->assertArrayHasKey('user_dashboard', $catalog);
@@ -124,7 +123,6 @@ final class UserDashboardAssignmentServiceTest extends TestCase
         $cards = UserDashboardAssignmentService::resolveMePluginCards('');
         $normalized = $method->invoke(null, $cards, 'app_user', 'production_leader', ['manufacturing']);
 
-        $this->assertNotContains('platform_admin_dashboard', $normalized);
         $this->assertNotContains('platform_setup', $normalized);
         $this->assertNotContains('access_control_board', $normalized);
         $this->assertNotContains('admin_tools', $normalized);
@@ -139,7 +137,7 @@ final class UserDashboardAssignmentServiceTest extends TestCase
         $cards = UserDashboardAssignmentService::resolveMePluginCards('');
         $normalized = $method->invoke(null, $cards, 'platform_admin', 'platform_admin', ['platform', 'manufacturing']);
 
-        $this->assertContains('platform_admin_dashboard', $normalized);
+        $this->assertContains('route_diagnostics', $normalized);
         $this->assertContains('platform_setup', $normalized);
         $this->assertContains('access_control_board', $normalized);
         $this->assertContains('admin_tools', $normalized);
@@ -369,7 +367,7 @@ final class UserDashboardAssignmentServiceTest extends TestCase
             'assigned_apps' => 'manufacturing,platform',
             'module_visibility' => '',
             'me_dashboard_blocks' => 'admin_dashboard_panels,platform_admin_tools',
-            'me_plugin_cards' => 'platform_admin_dashboard,route_diagnostics',
+            'me_plugin_cards' => 'route_diagnostics,admin_tools',
         ]);
 
         $this->assertSame([], $diagnostics['runtime_parity']['missing_in_diagnostics']);
@@ -379,7 +377,7 @@ final class UserDashboardAssignmentServiceTest extends TestCase
         sort($blocks);
         sort($cards);
         $this->assertSame(['admin_dashboard_panels', 'platform_admin_tools'], $blocks);
-        $this->assertSame(['platform_admin_dashboard', 'route_diagnostics'], $cards);
+        $this->assertSame(['admin_tools', 'route_diagnostics'], $cards);
     }
 
     /**

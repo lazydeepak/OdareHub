@@ -7,16 +7,9 @@ cd "$ROOT_DIR"
 RG_BIN="${RG_BIN:-$(command -v rg || true)}"
 GREP_BIN="${GREP_BIN:-$(command -v grep || true)}"
 
-if [[ -n "$RG_BIN" ]]; then
-  SEARCH_TOOL="$RG_BIN"
-  SEARCH_ARGS=(-n --no-heading -S)
-else
-  if [[ -z "$GREP_BIN" ]]; then
-    echo "missing required binary: rg or grep" >&2
-    exit 2
-  fi
-  SEARCH_TOOL="$GREP_BIN"
-  SEARCH_ARGS=(-RInE)
+if [[ -z "$RG_BIN" && -z "$GREP_BIN" ]]; then
+  echo "missing required binary: rg or grep" >&2
+  exit 2
 fi
 
 failures=0

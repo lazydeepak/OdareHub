@@ -7,7 +7,7 @@ set -u
 
 set -o pipefail
 
-REPO=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 PHP_BIN=${PHP_BIN:-php}
 MYSQL_BIN=${MYSQL_BIN:-/opt/homebrew/bin/mysql}
 MYSQLD_BIN=${MYSQLD_BIN:-/opt/homebrew/bin/mysqld}

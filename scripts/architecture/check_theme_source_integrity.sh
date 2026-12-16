@@ -7,13 +7,6 @@ cd "$ROOT_DIR"
 failures=0
 warnings=0
 
-HAS_RG=false
-RG_BIN=""
-if command -v rg &>/dev/null; then
-  HAS_RG=true
-  RG_BIN="rg"
-fi
-
 fail() {
   local label="$1"
   echo "  fail: $label" >&2
@@ -81,12 +74,6 @@ THEME_SOURCE_FILES=(
 )
 
 selector_pattern='^\.[a-z]|^#[a-z]'
-known_allowed_file_patterns=(
-  "resources/themes/light.css"
-  "resources/themes/dark.css"
-  "resources/themes/liquid-glass.css"
-  "resources/themes/paper.css"
-)
 
 for file in "${THEME_SOURCE_FILES[@]}"; do
   if [[ ! -f "$file" ]]; then

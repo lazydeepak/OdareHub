@@ -154,10 +154,10 @@ if "$SEARCH_TOOL" "${SEARCH_ARGS[@]}" "$core_pattern" apps/Shell 2>/dev/null > "
   shell_bridge_allowlist_pattern='AdminLayerWrapperComposer\.php|BrandIdentityService\.php|StyleRegistryService\.php|AGENTS\.md|conditional|enabled|adminSidebarStudioEntries|APP_STUDIO_NAME|Studio-generated|Studio drafts, previews, or runtime truth'
   if [[ -n "$RG_BIN" ]]; then
     "$RG_BIN" -n -v "$shell_bridge_allowlist_pattern" "$shell_tmp" || true
-    filtered_count="$(("$RG_BIN" -n -v "$shell_bridge_allowlist_pattern" "$shell_tmp" || true) | wc -l | tr -d ' ')"
+    filtered_count="$({ "$RG_BIN" -n -v "$shell_bridge_allowlist_pattern" "$shell_tmp" || true; } | wc -l | tr -d ' ')"
   else
     "$GREP_BIN" -n -vE "$shell_bridge_allowlist_pattern" "$shell_tmp" || true
-    filtered_count="$(("$GREP_BIN" -n -vE "$shell_bridge_allowlist_pattern" "$shell_tmp" || true) | wc -l | tr -d ' ')"
+    filtered_count="$({ "$GREP_BIN" -n -vE "$shell_bridge_allowlist_pattern" "$shell_tmp" || true; } | wc -l | tr -d ' ')"
   fi
   if [[ "$filtered_count" != "0" ]]; then
     failures=$((failures + 1))
@@ -169,10 +169,10 @@ platform_bridge_allowlist_pattern='manifest\.json|AGENTS\.md|RouteViewBridgeServ
 if "$SEARCH_TOOL" "${SEARCH_ARGS[@]}" "$core_pattern" apps/Platform 2>/dev/null > "$platform_tmp"; then
   if [[ -n "$RG_BIN" ]]; then
     "$RG_BIN" -n -v "$platform_bridge_allowlist_pattern" "$platform_tmp" || true
-    platform_filtered_count="$(("$RG_BIN" -n -v "$platform_bridge_allowlist_pattern" "$platform_tmp" || true) | wc -l | tr -d ' ')"
+    platform_filtered_count="$({ "$RG_BIN" -n -v "$platform_bridge_allowlist_pattern" "$platform_tmp" || true; } | wc -l | tr -d ' ')"
   else
     "$GREP_BIN" -n -vE "$platform_bridge_allowlist_pattern" "$platform_tmp" || true
-    platform_filtered_count="$(("$GREP_BIN" -n -vE "$platform_bridge_allowlist_pattern" "$platform_tmp" || true) | wc -l | tr -d ' ')"
+    platform_filtered_count="$({ "$GREP_BIN" -n -vE "$platform_bridge_allowlist_pattern" "$platform_tmp" || true; } | wc -l | tr -d ' ')"
   fi
   if [[ "$platform_filtered_count" != "0" ]]; then
     failures=$((failures + 1))

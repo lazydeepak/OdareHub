@@ -22,14 +22,6 @@ record_pass() {
   echo "  ok: $label"
 }
 
-# Legacy locale path patterns — must not appear anywhere in working tree
-LEGACY_PATTERNS=(
-  "apps/*/lang/*.php"
-  "apps/*/modules/*/lang/*.php"
-  "plugins/*/lang/*.php"
-  "apps/Studio/Tools/*/lang/*.php"
-)
-
 # ── Check 1: No tracked files in legacy paths (staged + unstaged) ──
 tracked_legacy=$(git ls-files -- \
   ':(glob)apps/*/lang/*.php' \

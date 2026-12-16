@@ -36,6 +36,12 @@ jobs:
       - name: Lint application PHP
         run: |
           find app apps platform plugins public resources scripts bin -type f -name '*.php' -print0 | xargs -0 -n1 php -l > "$RUNNER_TEMP/php-lint.log"
+      - name: Static analysis (PHPStan)
+        run: composer analyse
+      - name: Unit tests (PHPUnit)
+        run: composer test
+      - name: ShellCheck
+        run: composer shellcheck
       - name: Repository deployment readiness (blocking)
         run: bash scripts/system/check_deployment_readiness.sh
       - name: Build production payload

@@ -43,7 +43,6 @@ declare -a LOCALE_FILES=()
 # every discovered Resources/lang file is owned by a supported app/module/tool/plugin
 # path. Sorting and uniquing here prevents overlapping path patterns from evaluating
 # the same locale file more than once.
-DISCOVERY_FILE=""
 while IFS= read -r f; do
   [[ -n "$f" ]] && LOCALE_FILES+=("./$f")
 done < <(find apps plugins -type f -path '*/Resources/lang/*.php' -print 2>/dev/null | sed 's#^\./##' | sort -u)
@@ -59,9 +58,6 @@ fi
 record_pass "found ${#LOCALE_FILES[@]} locale file(s) to validate"
 
 # ── Validate each file via PHP inline ────────────────────────────
-
-VALID_LOCALES=("en" "ja" "ne")
-OWNER_FILES=()  # associative: owner_dir -> file list (simulated with arrays)
 
 DIAGNOSTIC_SCRIPT=$(cat <<'PHPEOF'
 <?php
@@ -289,7 +285,6 @@ done
 echo ""
 echo "== Cross-locale key parity =="
 
-cross_fail=0
 for owner_file in "$KEY_STORE"/keys_*.txt; do
   [[ -f "$owner_file" ]] || continue
   basename="${owner_file##*/}"

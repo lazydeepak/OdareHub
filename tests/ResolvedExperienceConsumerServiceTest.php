@@ -137,7 +137,7 @@ final class ResolvedExperienceConsumerServiceTest extends TestCase
             'dashboard_type' => 'admin',
             'assigned_apps' => 'manufacturing,platform',
             'me_dashboard_blocks' => 'admin_dashboard_panels,platform_admin_tools',
-            'me_plugin_cards' => 'platform_admin_dashboard,route_diagnostics',
+            'me_plugin_cards' => 'route_diagnostics,admin_tools',
         ];
 
         $blocks = ResolvedExperienceConsumerService::adminDashboardBlocks($row);
@@ -146,7 +146,7 @@ final class ResolvedExperienceConsumerServiceTest extends TestCase
         sort($cards);
 
         $this->assertSame(['admin_dashboard_panels', 'platform_admin_tools'], $blocks);
-        $this->assertSame(['platform_admin_dashboard', 'route_diagnostics'], $cards);
+        $this->assertSame(['admin_tools', 'route_diagnostics'], $cards);
     }
 
     public function testAdminBlocksPrependAdminToolsForPlatformAdminWhenAbsent(): void
