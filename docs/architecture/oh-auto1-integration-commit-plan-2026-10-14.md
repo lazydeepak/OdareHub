@@ -11,6 +11,36 @@ The plan is based on the approved manifest
 Runtime logs and generated test caches remain excluded from every proposed
 commit.
 
+## Reconciliation 2026-12-17 (OH-AUTO1-034)
+
+**Status: RECONCILED.** At baseline `a37759af956c2b8696bbf0905ab73e04cc4d02f3`
+(`HEAD == origin/main`), every path in the C01–C19 lists above is tracked and
+present:
+
+```text
+135 checked, 135 tracked, 135 present, 0 missing, 0 untracked
+```
+
+- The two preserved runtime logs (`storage/logs/app-lifecycle.log`,
+  `storage/logs/app-lifecycle-dedupe.json`) remain untracked by design.
+- `vendor/bin/.phpunit.result.cache` remains generated and untracked.
+- No commit from this plan is pending. The C01–C19 boundaries are historical
+  and were not re-executed.
+- This reconciliation authorizes no staging, commit, push, deployment,
+  activation, migration, or database access.
+
+Verification command pattern (read-only):
+
+```bash
+while read -r p; do
+  git ls-files --error-unmatch -- "$p" >/dev/null 2>&1 || echo "UNTRACKED: $p"
+  [ -e "$p" ] || echo "MISSING: $p"
+done < <(awk '/^\*\*Paths \([0-9]+\)/ { inpaths=1; next }
+              /^### |^## / { inpaths=0 }
+              inpaths && /^- `/ { line=$0; sub(/^- `/, "", line); sub(/`.*/, "", line); print line }' \
+         docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md | sort -u)
+```
+
 ## Baseline and boundary rules
 
 - Base: `main` at `42e0ccd8c0f9b695dad2b4869f856e579183ded`.

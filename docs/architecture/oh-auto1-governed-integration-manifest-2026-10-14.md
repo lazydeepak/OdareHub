@@ -16,6 +16,24 @@ references, and the already-run focused probes. Confidence describes provenance
 classification, not production readiness. Runtime logs are intentionally
 excluded from source integration.
 
+## Reconciliation 2026-12-17 (OH-AUTO1-034)
+
+- **Baseline:** `main` at `a37759af956c2b8696bbf0905ab73e04cc4d02f3`
+  (`HEAD == origin/main`; no commits or pushes made by this reconciliation).
+- **Candidate inventory:** all **135** source paths listed in
+  `oh-auto1-integration-commit-plan-2026-10-14.md` (C01–C19) are tracked by Git
+  and present in the current tree: **135 checked, 135 tracked, 135 present,
+  0 missing, 0 untracked**.
+- **Preserved exclusions:** `storage/logs/app-lifecycle.log` and
+  `storage/logs/app-lifecycle-dedupe.json` remain untracked runtime logs;
+  `vendor/bin/.phpunit.result.cache` remains generated and untracked.
+- **Outcome:** the 2026-10-14 integration sequence is fully represented in the
+  current history. No staging, commit, push, deployment, activation, migration,
+  or installed-database access is authorized or required by this record.
+- **Verification:** per-path `git ls-files --error-unmatch -- <path>` plus a
+  filesystem presence check; the command record is in the commit plan's
+  reconciliation section.
+
 ## Integration groups and dependency order
 
 ### G1 — Localization diagnostics

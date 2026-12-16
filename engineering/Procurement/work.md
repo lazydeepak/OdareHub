@@ -579,7 +579,12 @@ State the current verified objective.
 
 ## Next
 
-- [ ] OH-AUTO1-034 — Reconcile updated integration baseline and source inventory.
+- [x] OH-AUTO1-034 — Reconcile updated integration baseline and source inventory.
+  Reconciled 2026-12-17 at `a37759a`: **135/135** manifest/commit-plan paths
+  tracked and present (0 missing, 0 untracked); the two runtime logs and the
+  generated PHPUnit cache remain excluded. Read-only; no staging, commit,
+  push, deployment, activation, migration, or database access. See
+  `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md`.
 
 ## Blocked
 
