@@ -85,7 +85,7 @@ table{width:100%;border-collapse:collapse;background:var(--color-surface)}
 th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:break-word;word-break:normal;hyphens:none;background:transparent}
 
 .btn[disabled],
-.btn:disabled{opacity:.58;cursor:not-allowed;transform:none !important;box-shadow:var(--glass-highlights)}
+.btn:disabled{opacity:.58;cursor:not-allowed;transform:none;box-shadow:var(--glass-highlights)}
 
 th{color:var(--muted);font-weight:650}
 
@@ -279,8 +279,9 @@ label{font-size:12px;letter-spacing:.03em}
 input:focus,select:focus,textarea:focus{box-shadow:var(--focus-ring), var(--glass-highlights)}
 
 @media (max-width:720px) {
-.table-mobile-cards{
-    min-width:0 !important;
+.table-mobile-cards,
+:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table.table-mobile-cards{
+    min-width:0;
     border-collapse:separate;
     border-spacing:0;
   }
@@ -874,9 +875,9 @@ td,
   }
 
 .timecard-table-wrap > .timecard-report-table {
-    width: 100% !important;
-    min-width: 100% !important;
-    table-layout: fixed !important;
+    width: 100%;
+    min-width: 100%;
+    table-layout: fixed;
   }
 
 .timecard-report-table {
@@ -1450,21 +1451,21 @@ td code{word-break:break-all;font-size:12px}
 }
 
 /* Force module cards (including coverage + parts coupling) to true 50/50. */
-.my-work-dashboard .me-dashboard-module-grid > *,
-.my-work-dashboard .me-dashboard-module-grid .me-fit-card,
-.my-work-dashboard .me-dashboard-module-grid .me-fit-small,
-.my-work-dashboard .me-dashboard-module-grid .me-fit-medium {
-  grid-column: span 1 !important;
+.my-work-dashboard .me-dashboard-module-grid.me-fit-grid > *,
+.my-work-dashboard .me-dashboard-module-grid.me-fit-grid .me-fit-card,
+.my-work-dashboard .me-dashboard-module-grid.me-fit-grid .me-fit-small,
+.my-work-dashboard .me-dashboard-module-grid.me-fit-grid .me-fit-medium {
+  grid-column: span 1;
   width: 100%;
   max-width: 100%;
 }
 
 @media (min-width: 768px) {
-.my-work-dashboard .me-dashboard-module-grid > :only-child,
-  .my-work-dashboard .me-dashboard-module-grid > :last-child:nth-child(odd),
-  .my-work-dashboard .me-dashboard-grid > :only-child,
-  .my-work-dashboard .me-dashboard-grid > :last-child:nth-child(odd) {
-    grid-column: 1 / -1 !important;
+.my-work-dashboard .me-dashboard-module-grid.me-fit-grid > :only-child,
+  .my-work-dashboard .me-dashboard-module-grid.me-fit-grid > :last-child:nth-child(odd),
+  .my-work-dashboard .me-dashboard-grid.me-fit-grid > :only-child,
+  .my-work-dashboard .me-dashboard-grid.me-fit-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 

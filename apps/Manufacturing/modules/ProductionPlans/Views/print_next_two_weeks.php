@@ -1,5 +1,10 @@
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
-<style>
+<style>:root {
+  /* Centralized print palette (values preserved exactly). */
+  --print-ddd: #ddd;
+  --print-f5f6f8: #f5f6f8;
+}
+
 	@page {
 		size: A4 landscape;
 		margin: 10mm;
@@ -17,7 +22,7 @@
 		}
 
 		.card {
-			border-color: #ddd !important;
+			border-color: var(--print-ddd) !important;
 			box-shadow: none !important;
 			break-inside: avoid;
 		}
@@ -58,7 +63,7 @@
 
 	.print-table th {
 		text-align: left;
-		background: #f5f6f8;
+		background: var(--print-f5f6f8);
 	}
 </style>
 

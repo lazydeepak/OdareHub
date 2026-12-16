@@ -1,14 +1,36 @@
+:root {
+  /* Centralized floor display palette (values preserved exactly). */
+  --df-bg: #0c0e14;
+  --df-panel: #161923;
+  --df-surface: #101722;
+  --df-border: #252a3a;
+  --df-text: #eef0f7;
+  --df-muted: #6c7289;
+  --df-accent: #4a9eff;
+  --df-info: #38bdf8;
+  --df-purple: #a78bfa;
+  --df-success-bg: #f0fdf4;
+  --df-success-text: #14532d;
+  --df-success-accent: #86efac;
+  --df-danger-bg: #fef2f2;
+  --df-danger-text: #7f1d1d;
+  --df-danger-accent: #fecaca;
+  --df-warning-bg: #fffbeb;
+  --df-warning-text: #78350f;
+  --df-warning-accent: #fde68a;
+}
+
 /* ── Floor display / kiosk surface ──────────────────────────────────────────
    Self-contained dark theme for /displays routes. Intentionally overrides
    :root variables for the kiosk surface — do NOT merge into app.css.
 ──────────────────────────────────────────────────────────────────────────── */
 :root{
-  --bg:#0c0e14;--surface:#161923;--border:#252a3a;--text:#eef0f7;
-  --muted:#6c7289;--accent:#4a9eff;--ok:var(--color-success-text);--warn:var(--color-warning-text);
-  --danger:var(--color-danger-text);--info:#38bdf8;--purple:#a78bfa;
-  --style-subtle-bg:#101722;--color-success-bg:#f0fdf4;--color-success-text:#14532d;--color-success-border:#86efac;
-  --color-danger-bg:#fef2f2;--color-danger-text:#7f1d1d;--color-danger-border:#fecaca;
-  --color-warning-bg:#fffbeb;--color-warning-text:#78350f;--color-warning-border:#fde68a;
+  --bg:var(--df-bg);--surface:var(--df-panel);--border:var(--df-border);--text:var(--df-text);
+  --muted:var(--df-muted);--accent:var(--df-accent);--ok:var(--color-success-text);--warn:var(--color-warning-text);
+  --danger:var(--color-danger-text);--info:var(--df-info);--purple:var(--df-purple);
+  --style-subtle-bg:var(--df-surface);--color-success-bg:var(--df-success-bg);--color-success-text:var(--df-success-text);--color-success-border:var(--df-success-accent);
+  --color-danger-bg:var(--df-danger-bg);--color-danger-text:var(--df-danger-text);--color-danger-border:var(--df-danger-accent);
+  --color-warning-bg:var(--df-warning-bg);--color-warning-text:var(--df-warning-text);--color-warning-border:var(--df-warning-accent);
   --radius:14px;--gap:18px;--font:'Segoe UI',system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}

@@ -16,7 +16,7 @@ $approvalLabel = static function (string $status): string {
 };
 $isAdmin = function_exists('base_is_admin_user') ? base_is_admin_user() : false;
 ?>
-<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('common.edit')) ?> <?= e(t('module.qc_entries.title')) ?> #<?= (int)$row['id'] ?></h2><div class="row u-style-f0abc1db33"><a class="btn" href="/qc-entries"><?= e(t('common.back_to_list')) ?></a><?php if ($isAdmin): ?><a class="btn" style="background: var(--style-subtle-bg);color: var(--text);border-color: var(--style-border-soft);" href="/admin/system-tools/stage-inspector?inspect_entity=QCEntry&inspect_id=<?= (int)$row['id'] ?>" target="_blank" title="Stage Inspector (Admin)">Stage Inspector</a><?php endif; ?></div></div></div>
+<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('common.edit')) ?> <?= e(t('module.qc_entries.title')) ?> #<?= (int)$row['id'] ?></h2><div class="row u-style-f0abc1db33"><a class="btn" href="/qc-entries"><?= e(t('common.back_to_list')) ?></a><?php if ($isAdmin): ?><a class="btn mfg-subtle-surface"  href="/admin/system-tools/stage-inspector?inspect_entity=QCEntry&inspect_id=<?= (int)$row['id'] ?>" target="_blank" title="Stage Inspector (Admin)">Stage Inspector</a><?php endif; ?></div></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
 <?php $ownership_title = 'Operational Ownership'; require APP_ROOT . '/public/views/partials/ownership_summary.php'; ?>
 <div class="card">
@@ -37,7 +37,7 @@ $isAdmin = function_exists('base_is_admin_user') ? base_is_admin_user() : false;
 <?php if (empty($can_edit_entry)): ?>
 <div class="card"><div class="notice-err"><?= e(t('qc_entries.lifecycle_locked_notice')) ?></div></div>
 <?php else: ?>
-<form method="post" action="/qc-entries/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><fieldset <?= $isLocked ? 'disabled' : '' ?> style="border:0;padding:0;margin:0;display:contents">
+<form method="post" action="/qc-entries/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><fieldset class="mfg-reset-contents" <?= $isLocked ? 'disabled' : '' ?> >
 <input type="hidden" name="production_entry_id" value="<?= (int)($row['production_entry_id'] ?? 0) ?>">
 <div class="u-style-c4bb1f9ef6"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.qc_plan_optional')) ?></label><select name="qc_plan_id"><option value="0"><?= e(t('ops.qc_dispatch_edit.none')) ?></option><?php foreach ($qc_plans as $q): ?><option value="<?= (int)$q['id'] ?>" <?= ((int)($row['qc_plan_id'] ?? 0) === (int)$q['id']) ? 'selected' : '' ?>>#<?= (int)$q['id'] ?> <?= e((string)$q['plan_date']) ?> (<?= e((string)$q['planned_qty']) ?>)</option><?php endforeach; ?></select></div>
 <div class="u-style-c4bb1f9ef6"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.daily_order_optional')) ?></label><select name="daily_order_id"><option value="0"><?= e(t('ops.qc_dispatch_edit.none')) ?></option><?php foreach ($daily_orders as $d): ?><option value="<?= (int)$d['id'] ?>" <?= ((int)($row['daily_order_id'] ?? 0) === (int)$d['id']) ? 'selected' : '' ?>>#<?= (int)$d['id'] ?> <?= e((string)$d['customer_name']) ?> (<?= e((string)$d['order_date']) ?>)</option><?php endforeach; ?></select></div>

@@ -21,3 +21,47 @@
 	height: 100%;
 	background: var(--style-subtle-bg);
 }
+
+/* Analytics status badges: token-backed tones (replaces inline hex colors). */
+.analytics-badge {
+	border: 1px solid var(--status-neutral-border);
+	background: var(--status-neutral-bg);
+	color: var(--status-neutral-text);
+}
+
+.analytics-badge--neutral {
+	border-color: var(--status-neutral-border);
+	background: var(--status-neutral-bg);
+	color: var(--status-neutral-text);
+}
+
+.analytics-badge--info {
+	border-color: var(--status-info-border);
+	background: var(--status-info-bg);
+	color: var(--status-info-text);
+}
+
+.analytics-badge--warning {
+	border-color: var(--status-warning-border);
+	background: var(--status-warning-bg);
+	color: var(--status-warning-text);
+}
+
+.analytics-badge--danger {
+	border-color: var(--status-danger-border);
+	background: var(--status-danger-bg);
+	color: var(--status-danger-text);
+}
+
+.analytics-badge--success {
+	border-color: var(--status-success-border);
+	background: var(--status-success-bg);
+	color: var(--status-success-text);
+}
+
+/* Analytics bar tones (replaces inline hex fills). */
+.analytics-bar--success { background: var(--status-success-text); }
+.analytics-bar--warning { background: var(--status-warning-text); }
+.analytics-bar--danger { background: var(--status-danger-text); }
+.analytics-bar--info { background: var(--status-info-text); }
+.analytics-bar--neutral { background: var(--status-neutral-text); }

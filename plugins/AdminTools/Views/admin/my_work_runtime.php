@@ -28,7 +28,7 @@
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.my_work_runtime.single_replay.record_id') ?></label>
-        <input class="input" type="number" name="replay_id" value="<?= (int)($singleRecordParams['id'] ?? 0) ?>" min="1" placeholder="ID" style="width:80px;">
+        <input class="input mw-input-xs" type="number" name="replay_id" value="<?= (int)($singleRecordParams['id'] ?? 0) ?>" min="1" placeholder="ID" >
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.my_work_runtime.single_replay.primary_area') ?></label>
@@ -42,7 +42,7 @@
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.my_work_runtime.single_replay.cross_areas') ?></label>
-        <input class="input" type="text" name="replay_cross_areas" value="<?= htmlspecialchars($singleRecordParams['cross_areas'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.my_work_runtime.single_replay.cross_areas_placeholder')) ?>" style="width:150px;">
+        <input class="input mw-input-md" type="text" name="replay_cross_areas" value="<?= htmlspecialchars($singleRecordParams['cross_areas'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.my_work_runtime.single_replay.cross_areas_placeholder')) ?>" >
       </div>
       <div class="ui-block">
         <button type="submit" class="btn"><?= t('admin.my_work_runtime.single_replay.btn') ?></button>
@@ -91,7 +91,7 @@
         <?php endif; ?>
         <span class="u-style-4018f4a8b5"><strong><?= htmlspecialchars(MyWorkInspector::getEntityTypeLabel($singleRecordResult['entity_type'])) ?></strong> #<?= (int)$singleRecordResult['entity_id'] ?></span>
         <?php if ($explanation['detail_url'] !== '#'): ?>
-          <a href="<?= htmlspecialchars($explanation['detail_url']) ?>" class="btn" style="margin-left:12px; font-size:12px;">Open Record</a>
+          <a href="<?= htmlspecialchars($explanation['detail_url']) ?>" class="btn mw-hint" >Open Record</a>
         <?php endif; ?>
       </div>
       <table class="u-style-f3b3f2e4d2">
@@ -214,7 +214,7 @@
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.my_work_runtime.inspect.limit') ?></label>
-        <input class="input" type="number" name="limit" value="<?= (int)($inspectParams['limit'] ?? 10) ?>" min="1" max="50" style="width:80px;">
+        <input class="input mw-input-xs" type="number" name="limit" value="<?= (int)($inspectParams['limit'] ?? 10) ?>" min="1" max="50" >
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.my_work_runtime.single_replay.primary_area') ?></label>
@@ -232,7 +232,7 @@
     </div>
     <div class="u-style-b1ecc496e0">
       <label class="u-style-208124c9af"><?= t('admin.my_work_runtime.inspect.cross_areas') ?></label>
-      <input class="input" type="text" name="cross_areas" value="<?= htmlspecialchars($inspectParams['cross_areas'] ?? '') ?>" placeholder="e.g. qc, dispatch" style="width:300px;">
+      <input class="input mw-input-lg" type="text" name="cross_areas" value="<?= htmlspecialchars($inspectParams['cross_areas'] ?? '') ?>" placeholder="e.g. qc, dispatch" >
     </div>
   </form>
 </div>
@@ -324,7 +324,7 @@
       <h4 class="u-style-291b7bbb01">
         <?= htmlspecialchars(MyWorkInspector::getEntityTypeLabel($item['entity_type'])) ?> #<?= (int)$item['entity_id'] ?>
         <?php if ($item['detail_url'] !== '#'): ?>
-          <a href="<?= htmlspecialchars($item['detail_url']) ?>" class="btn" style="font-size:12px; padding:4px 8px;"><?= t('admin.my_work_runtime.item.open') ?></a>
+          <a href="<?= htmlspecialchars($item['detail_url']) ?>" class="btn mw-compact" ><?= t('admin.my_work_runtime.item.open') ?></a>
         <?php endif; ?>
       </h4>
       <table class="u-style-f3b3f2e4d2">

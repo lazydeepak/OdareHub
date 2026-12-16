@@ -7,11 +7,11 @@ $suiteRows = is_array($graph['suites'] ?? null) ? $graph['suites'] : [];
 $moduleRows = is_array($graph['modules'] ?? null) ? $graph['modules'] : [];
 $impactTone = static function (string $status): string {
     return match ($status) {
-        'safe' => 'color:#6df2a6',
-        'warning' => 'color:#ffd27d',
-        'blocked' => 'color:#ff9b9b',
-        'requires_prior_action' => 'color:#8ec1ff',
-        default => 'color:#d7d7d7',
+        'safe' => 'setup-tone-success',
+        'warning' => 'setup-tone-warning',
+        'blocked' => 'setup-tone-danger',
+        'requires_prior_action' => 'setup-tone-info',
+        default => 'setup-tone-neutral',
     };
 };
 ?>
@@ -19,19 +19,19 @@ $impactTone = static function (string $status): string {
 <?php require __DIR__ . '/_flash.php'; ?>
 
 <div class="card">
-  <h2 style="margin:0 0 8px">Dependency Graph</h2>
+  <h2 class="setup-subtitle">Dependency Graph</h2>
   <div class="muted">Use this page before install, update, disable, uninstall, restore, purge, or release work. Core, suites, and modules stay visually separated so impact is easier to understand.</div>
 </div>
 
-<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:12px">
-  <div class="card" style="margin:0"><strong>Core Modules</strong><div class="muted"><?= e((string)($summary['core_modules'] ?? 0)) ?></div></div>
-  <div class="card" style="margin:0"><strong>Suites</strong><div class="muted"><?= e((string)($summary['suites'] ?? 0)) ?></div></div>
-  <div class="card" style="margin:0"><strong>Modules</strong><div class="muted"><?= e((string)($summary['modules'] ?? 0)) ?></div></div>
-  <div class="card" style="margin:0"><strong>Blocked / Warning</strong><div class="muted"><?= e((string)($summary['blocked_modules'] ?? 0)) ?> / <?= e((string)($summary['warning_modules'] ?? 0)) ?></div></div>
+<div class="setup-grid-auto-180 setup-mb-12">
+  <div class="card setup-card-flush"><strong>Core Modules</strong><div class="muted"><?= e((string)($summary['core_modules'] ?? 0)) ?></div></div>
+  <div class="card setup-card-flush"><strong>Suites</strong><div class="muted"><?= e((string)($summary['suites'] ?? 0)) ?></div></div>
+  <div class="card setup-card-flush"><strong>Modules</strong><div class="muted"><?= e((string)($summary['modules'] ?? 0)) ?></div></div>
+  <div class="card setup-card-flush"><strong>Blocked / Warning</strong><div class="muted"><?= e((string)($summary['blocked_modules'] ?? 0)) ?> / <?= e((string)($summary['warning_modules'] ?? 0)) ?></div></div>
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Core / Platform</h3>
+  <h3 class="setup-subtitle">Core / Platform</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -49,7 +49,7 @@ $impactTone = static function (string $status): string {
             <td><?= e((string)($row['display_name'] ?? $row['name'] ?? '')) ?></td>
             <td><?= e(implode(', ', array_map('strval', (array)($row['requires'] ?? []))) ?: 'None') ?></td>
             <td><?= e(implode(', ', array_map('strval', (array)($row['required_by'] ?? []))) ?: 'None') ?></td>
-            <td><span class="pill" style="<?= e($impactTone((string)($health['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($health['status'] ?? 'safe')))) ?></span></td>
+            <td><span class="pill <?= e($impactTone((string)($health['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($health['status'] ?? 'safe')))) ?></span></td>
           </tr>
         <?php endforeach; ?>
       </tbody>
@@ -58,7 +58,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Suites</h3>
+  <h3 class="setup-subtitle">Suites</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -79,8 +79,8 @@ $impactTone = static function (string $status): string {
             <td><?= e(implode(', ', array_map('strval', (array)($row['shared_platform_dependencies'] ?? []))) ?: 'None') ?></td>
             <td><?= e(implode(', ', array_map('strval', (array)($row['reverse_dependencies'] ?? []))) ?: 'None') ?></td>
             <td>
-              <span class="pill" style="<?= e($impactTone((string)($health['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($health['status'] ?? 'safe')))) ?></span>
-              <div class="muted" style="margin-top:6px"><?= e((string)($health['summary'] ?? '')) ?></div>
+              <span class="pill <?= e($impactTone((string)($health['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($health['status'] ?? 'safe')))) ?></span>
+              <div class="muted setup-mt-6"><?= e((string)($health['summary'] ?? '')) ?></div>
             </td>
           </tr>
         <?php endforeach; ?>
@@ -90,7 +90,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Modules</h3>
+  <h3 class="setup-subtitle">Modules</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -113,8 +113,8 @@ $impactTone = static function (string $status): string {
             <td><?= e(implode(', ', array_map('strval', (array)($row['reverse_dependencies'] ?? []))) ?: 'None') ?></td>
             <td><?= e(implode(', ', array_map('strval', (array)($row['shared_dependencies'] ?? []))) ?: 'None') ?></td>
             <td>
-              <span class="pill" style="<?= e($impactTone((string)($health['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($health['status'] ?? 'safe')))) ?></span>
-              <div class="muted" style="margin-top:6px"><?= e((string)($health['summary'] ?? '')) ?></div>
+              <span class="pill <?= e($impactTone((string)($health['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($health['status'] ?? 'safe')))) ?></span>
+              <div class="muted setup-mt-6"><?= e((string)($health['summary'] ?? '')) ?></div>
             </td>
           </tr>
         <?php endforeach; ?>

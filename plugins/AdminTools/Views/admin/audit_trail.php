@@ -27,11 +27,11 @@
     </div>
     <div class="ui-block">
       <label class="u-style-b64766877a"><?= e(t('system_tools.data_control.audit_filter_from')) ?></label>
-      <input class="input" type="date" name="from" value="<?= e($dateFrom) ?>" style="padding: 6px 8px; border: 1px solid var(--style-border-soft); border-radius: 4px;">
+      <input class="input" type="date" name="from" value="<?= e($dateFrom) ?>">
     </div>
     <div class="ui-block">
       <label class="u-style-b64766877a"><?= e(t('system_tools.data_control.audit_filter_to')) ?></label>
-      <input class="input" type="date" name="to" value="<?= e($dateTo) ?>" style="padding: 6px 8px; border: 1px solid var(--style-border-soft); border-radius: 4px;">
+      <input class="input" type="date" name="to" value="<?= e($dateTo) ?>">
     </div>
     <div class="ui-block">
       <button class="u-style-8844e7cfd8" type="submit"><?= e(t('common.filter')) ?></button>

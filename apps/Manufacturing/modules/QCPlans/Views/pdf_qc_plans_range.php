@@ -9,7 +9,15 @@
 <head>
     <meta charset="utf-8">
     <title>QC Plans Print</title>
-    <style>
+    <style>:root {
+  /* Centralized print palette (values preserved exactly). */
+  --print-111: #111;
+  --print-cfd3d8: #cfd3d8;
+  --print-555: #555;
+  --print-d9dee4: #d9dee4;
+  --print-eef1f5: #eef1f5;
+}
+
         * {
             box-sizing: border-box;
         }
@@ -17,14 +25,14 @@
         body {
             margin: 0;
             font-family: DejaVu Sans, sans-serif;
-            color: #111;
+            color: var(--print-111);
             font-size: 11px;
             line-height: 1.35;
         }
 
         .header {
             margin-bottom: 10px;
-            border-bottom: 1px solid #cfd3d8;
+            border-bottom: 1px solid var(--print-cfd3d8);
             padding-bottom: 8px;
         }
 
@@ -35,7 +43,7 @@
         }
 
         .muted {
-            color: #555;
+            color: var(--print-555);
             font-size: 11px;
             margin-top: 3px;
         }
@@ -48,14 +56,14 @@
 
         th,
         td {
-            border: 1px solid #d9dee4;
+            border: 1px solid var(--print-d9dee4);
             padding: 5px 6px;
             vertical-align: top;
             word-wrap: break-word;
         }
 
         thead th {
-            background: #eef1f5;
+            background: var(--print-eef1f5);
             font-weight: 700;
         }
 
@@ -64,7 +72,7 @@
         }
 
         .part-number {
-            color: #555;
+            color: var(--print-555);
             font-size: 10px;
             margin-top: 2px;
         }
@@ -72,8 +80,8 @@
         .empty {
             margin-top: 12px;
             padding: 10px;
-            border: 1px dashed #cfd3d8;
-            color: #555;
+            border: 1px dashed var(--print-cfd3d8);
+            color: var(--print-555);
         }
     </style>
 </head>

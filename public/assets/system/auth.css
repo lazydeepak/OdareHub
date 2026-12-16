@@ -259,9 +259,8 @@
     cursor: not-allowed;
   }
 
-  .auth-submit [hidden],
   .auth-submit .auth-submit-loading {
-    display: none !important;
+    display: none;
   }
 
   .auth-submit.is-loading .auth-submit-label {
@@ -269,7 +268,7 @@
   }
 
   .auth-submit.is-loading .auth-submit-loading {
-    display: block !important;
+    display: block;
   }
 
   .u-style-4d657dbfe1 {

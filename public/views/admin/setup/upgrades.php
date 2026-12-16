@@ -10,18 +10,18 @@ $csrf = (string)($csrf ?? '');
 <?php require __DIR__ . '/_flash.php'; ?>
 
 <div class="card">
-  <h2 style="margin:0 0 8px">Upgrade Assistant</h2>
+  <h2 class="setup-subtitle">Upgrade Assistant</h2>
   <div class="muted">Use this before Core, suite, or module upgrades. It separates pre-upgrade checks, upgrade-plan preview, migration warnings, post-upgrade verification, and failure/recovery notes so upgrades stay guided and auditable.</div>
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Upgrade Plan Preview</h3>
-  <div class="muted" style="margin-bottom:10px">Choose the layer and target first. The assistant previews current and target version context, blockers, warnings, migration/setup notes, and the exact verification pass that will run after the upgrade.</div>
+  <h3 class="setup-subtitle">Upgrade Plan Preview</h3>
+  <div class="muted setup-mb-10">Choose the layer and target first. The assistant previews current and target version context, blockers, warnings, migration/setup notes, and the exact verification pass that will run after the upgrade.</div>
   <form method="post" action="/admin/setup/upgrades/preview">
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:end">
+    <div class="setup-grid-auto setup-grid-auto--end">
       <label>
-        <div class="muted" style="margin-bottom:6px">Upgrade scope</div>
+        <div class="muted setup-mb-6">Upgrade scope</div>
         <select name="upgrade_scope">
           <?php foreach ($scopeOptions as $key => $label): ?>
             <option value="<?= e((string)$key) ?>"<?= ($preview['scope'] ?? '') === $key ? ' selected' : '' ?>><?= e((string)$label) ?></option>
@@ -29,7 +29,7 @@ $csrf = (string)($csrf ?? '');
         </select>
       </label>
       <label>
-        <div class="muted" style="margin-bottom:6px">Suite target</div>
+        <div class="muted setup-mb-6">Suite target</div>
         <select name="target_key">
           <option value="">Select target for suite/module previews</option>
           <?php foreach ((array)($targetOptions['suites'] ?? []) as $suite): ?>
@@ -49,77 +49,77 @@ $csrf = (string)($csrf ?? '');
 
 <?php if ($preview !== []): ?>
   <div class="card">
-    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+    <div class="setup-head-row">
       <div>
-        <h3 style="margin:0 0 8px"><?= e((string)($preview['scope_label'] ?? 'Upgrade')) ?> Preview: <?= e((string)($preview['target_label'] ?? '')) ?></h3>
+        <h3 class="setup-subtitle"><?= e((string)($preview['scope_label'] ?? 'Upgrade')) ?> Preview: <?= e((string)($preview['target_label'] ?? '')) ?></h3>
         <div class="muted">Current version: <?= e((string)($preview['current_version'] ?? '')) ?> · Target version: <?= e((string)($preview['target_version'] ?? '')) ?></div>
-        <div class="muted" style="margin-top:6px"><?= e((string)($preview['changelog_summary'] ?? '')) ?></div>
+        <div class="muted setup-mt-6"><?= e((string)($preview['changelog_summary'] ?? '')) ?></div>
       </div>
-      <span class="pill" style="<?= !empty($preview['ready']) ? 'color:#6df2a6' : 'color:#ff9b9b' ?>"><?= !empty($preview['ready']) ? 'Ready' : 'Blocked' ?></span>
+      <span class="pill <?= e(!empty($preview['ready']) ? 'setup-tone-success' : 'setup-tone-danger') ?>"><?= !empty($preview['ready']) ? 'Ready' : 'Blocked' ?></span>
     </div>
 
-    <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:12px 0">
-      <div class="card" style="margin:0"><strong>Missing Tables</strong><div class="muted"><?= e((string)($preview['verification_summary']['missing_tables'] ?? 0)) ?></div></div>
-      <div class="card" style="margin:0"><strong>Failed Hooks</strong><div class="muted"><?= e((string)($preview['verification_summary']['failed_hooks'] ?? 0)) ?></div></div>
-      <div class="card" style="margin:0"><strong>Schema Gaps</strong><div class="muted"><?= e((string)($preview['verification_summary']['schema_gaps'] ?? 0)) ?></div></div>
-      <div class="card" style="margin:0"><strong>Warnings / Errors</strong><div class="muted"><?= e((string)($preview['verification_summary']['warnings'] ?? 0)) ?> / <?= e((string)($preview['verification_summary']['errors'] ?? 0)) ?></div></div>
+    <div class="setup-grid-auto-180">
+      <div class="card setup-card-flush"><strong>Missing Tables</strong><div class="muted"><?= e((string)($preview['verification_summary']['missing_tables'] ?? 0)) ?></div></div>
+      <div class="card setup-card-flush"><strong>Failed Hooks</strong><div class="muted"><?= e((string)($preview['verification_summary']['failed_hooks'] ?? 0)) ?></div></div>
+      <div class="card setup-card-flush"><strong>Schema Gaps</strong><div class="muted"><?= e((string)($preview['verification_summary']['schema_gaps'] ?? 0)) ?></div></div>
+      <div class="card setup-card-flush"><strong>Warnings / Errors</strong><div class="muted"><?= e((string)($preview['verification_summary']['warnings'] ?? 0)) ?> / <?= e((string)($preview['verification_summary']['errors'] ?? 0)) ?></div></div>
     </div>
 
     <?php if (!empty($preview['dependency_summary'])): ?>
-      <div class="muted" style="margin-bottom:8px">Dependency health: <?= e((string)($preview['dependency_summary']['status'] ?? 'safe')) ?> · <?= e((string)($preview['dependency_summary']['summary'] ?? '')) ?></div>
+      <div class="muted setup-mb-8">Dependency health: <?= e((string)($preview['dependency_summary']['status'] ?? 'safe')) ?> · <?= e((string)($preview['dependency_summary']['summary'] ?? '')) ?></div>
     <?php endif; ?>
 
-    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
-      <div class="card" style="margin:0">
-        <h4 style="margin:0 0 8px">Pre-Upgrade Checks</h4>
+    <div class="setup-grid-auto-260">
+      <div class="card setup-card-flush">
+        <h4 class="setup-subtitle">Pre-Upgrade Checks</h4>
         <?php if (!empty($preview['blocking_issues'])): ?>
           <?php foreach ((array)($preview['blocking_issues'] ?? []) as $issue): ?>
-            <div class="muted" style="margin-bottom:6px">• <?= e((string)$issue) ?></div>
+            <div class="muted setup-mb-6">• <?= e((string)$issue) ?></div>
           <?php endforeach; ?>
         <?php else: ?>
           <div class="muted">No blocking issues found.</div>
         <?php endif; ?>
       </div>
-      <div class="card" style="margin:0">
-        <h4 style="margin:0 0 8px">Upgrade Plan</h4>
+      <div class="card setup-card-flush">
+        <h4 class="setup-subtitle">Upgrade Plan</h4>
         <?php foreach ((array)($preview['plan_steps'] ?? []) as $step): ?>
-          <div class="muted" style="margin-bottom:6px">• <?= e((string)$step) ?></div>
+          <div class="muted setup-mb-6">• <?= e((string)$step) ?></div>
         <?php endforeach; ?>
       </div>
-      <div class="card" style="margin:0">
-        <h4 style="margin:0 0 8px">Migration Warnings</h4>
+      <div class="card setup-card-flush">
+        <h4 class="setup-subtitle">Migration Warnings</h4>
         <?php if (!empty($preview['migration_warnings'])): ?>
           <?php foreach ((array)($preview['migration_warnings'] ?? []) as $warning): ?>
-            <div class="muted" style="margin-bottom:6px">• <?= e((string)$warning) ?></div>
+            <div class="muted setup-mb-6">• <?= e((string)$warning) ?></div>
           <?php endforeach; ?>
         <?php else: ?>
           <div class="muted">No migration-specific warnings recorded.</div>
         <?php endif; ?>
       </div>
-      <div class="card" style="margin:0">
-        <h4 style="margin:0 0 8px">Failure / Recovery Notes</h4>
+      <div class="card setup-card-flush">
+        <h4 class="setup-subtitle">Failure / Recovery Notes</h4>
         <?php foreach ((array)($preview['failure_recovery_notes'] ?? []) as $note): ?>
-          <div class="muted" style="margin-bottom:6px">• <?= e((string)$note) ?></div>
+          <div class="muted setup-mb-6">• <?= e((string)$note) ?></div>
         <?php endforeach; ?>
         <?php if (is_array($preview['latest_run'] ?? null)): ?>
-          <div class="muted" style="margin-top:10px">Latest run: <?= e((string)($preview['latest_run']['action_key'] ?? '')) ?> · <?= e((string)($preview['latest_run']['status'] ?? '')) ?></div>
+          <div class="muted setup-mt-10">Latest run: <?= e((string)($preview['latest_run']['action_key'] ?? '')) ?> · <?= e((string)($preview['latest_run']['status'] ?? '')) ?></div>
           <?php if (!empty($preview['latest_run']['failed_step']['step_label'])): ?>
-            <div class="muted" style="margin-top:6px">Last failed step: <?= e((string)($preview['latest_run']['failed_step']['step_label'] ?? '')) ?></div>
+            <div class="muted setup-mt-6">Last failed step: <?= e((string)($preview['latest_run']['failed_step']['step_label'] ?? '')) ?></div>
           <?php endif; ?>
         <?php endif; ?>
       </div>
     </div>
 
     <?php if (!empty($preview['warnings'])): ?>
-      <div class="card" style="margin-top:12px">
-        <h4 style="margin:0 0 8px">Upgrade Warnings</h4>
+      <div class="card setup-mt-12">
+        <h4 class="setup-subtitle">Upgrade Warnings</h4>
         <?php foreach ((array)($preview['warnings'] ?? []) as $warning): ?>
-          <div class="muted" style="margin-bottom:6px">• <?= e((string)$warning) ?></div>
+          <div class="muted setup-mb-6">• <?= e((string)$warning) ?></div>
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <div class="setup-actions-row setup-actions-row--wide">
       <?php if (!empty($preview['ready'])): ?>
         <form method="post" action="/admin/setup/upgrades/apply">
           <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -137,8 +137,8 @@ $csrf = (string)($csrf ?? '');
 <?php endif; ?>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Upgrade Runs</h3>
-  <div class="muted" style="margin-bottom:8px">Recent upgrade assistant runs across Core, suites, and modules. This includes post-upgrade verification status and recovery guidance when a step fails.</div>
+  <h3 class="setup-subtitle">Upgrade Runs</h3>
+  <div class="muted setup-mb-8">Recent upgrade assistant runs across Core, suites, and modules. This includes post-upgrade verification status and recovery guidance when a step fails.</div>
   <div class="table-wrap">
     <table>
       <thead>

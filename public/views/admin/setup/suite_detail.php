@@ -17,11 +17,22 @@ $repairAction = is_array($issueActions['repair'] ?? null) ? $issueActions['repai
 $rawDiagnostics = is_array($issueModel['raw_diagnostics'] ?? null) ? $issueModel['raw_diagnostics'] : ['verification' => (array)($suite['verification']['detail'] ?? [])];
 $impactTone = static function (string $status): string {
     return match ($status) {
-        'safe' => 'color:#6df2a6',
-        'warning' => 'color:#ffd27d',
-        'blocked' => 'color:#ff9b9b',
-        'requires_prior_action' => 'color:#8ec1ff',
-        default => 'color:#d7d7d7',
+        'safe' => 'setup-tone-success',
+        'warning' => 'setup-tone-warning',
+        'blocked' => 'setup-tone-danger',
+        'requires_prior_action' => 'setup-tone-info',
+        default => 'setup-tone-neutral',
+    };
+};
+$toneClass = static function (string $tone): string {
+    $normalized = strtolower(str_replace(' ', '', $tone));
+    return match ($normalized) {
+        'color:#6df2a6' => 'setup-tone-success',
+        'color:#ffd27d' => 'setup-tone-warning',
+        'color:#8ec1ff' => 'setup-tone-info',
+        'color:#ff9b9b' => 'setup-tone-danger',
+        'color:#d7d7d7' => 'setup-tone-neutral',
+        default => '',
     };
 };
 $severityClass = static function (string $severity): string {
@@ -48,41 +59,41 @@ $classificationLabel = static function (array $issue): string {
 <?php require __DIR__ . '/_flash.php'; ?>
 
 <div class="card">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+  <div class="setup-head-row">
     <div>
-      <h2 style="margin:0 0 6px"><?= e((string)($suite['label'] ?? 'Suite')) ?></h2>
+      <h2 class="setup-title"><?= e((string)($suite['label'] ?? 'Suite')) ?></h2>
       <div class="muted">Install, configure/defaults, optional setup profile, and verify are separated below.</div>
     </div>
-    <span class="pill" style="<?= e((string)($suite['status_tone'] ?? '')) ?>"><?= e((string)($suite['status_label'] ?? '')) ?></span>
+    <span class="pill <?= e($toneClass((string)($suite['status_tone'] ?? ''))) ?>"><?= e((string)($suite['status_label'] ?? '')) ?></span>
   </div>
-  <div style="margin-top:10px">Next recommended action: <?= e((string)($suite['next_action'] ?? '')) ?></div>
+  <div class="setup-mt-10">Next recommended action: <?= e((string)($suite['next_action'] ?? '')) ?></div>
 </div>
 
-<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-  <div class="card" style="margin:0"><strong>Current Version</strong><div class="muted"><?= e((string)($versioning['current_version'] ?? '')) ?></div></div>
-  <div class="card" style="margin:0"><strong>Target Version</strong><div class="muted"><?= e((string)($versioning['target_version'] ?? '')) ?></div></div>
-  <div class="card" style="margin:0"><strong>Upgrade Status</strong><div class="muted"><?= !empty($versioning['upgrade_available']) ? 'Upgrade available' : 'Aligned with target version' ?></div></div>
-  <div class="card" style="margin:0"><strong>Latest Changelog</strong><div class="muted"><?= e((string)($latestVersionEntry['summary'] ?? 'No changelog summary recorded yet.')) ?></div></div>
+<div class="setup-grid-auto">
+  <div class="card setup-card-flush"><strong>Current Version</strong><div class="muted"><?= e((string)($versioning['current_version'] ?? '')) ?></div></div>
+  <div class="card setup-card-flush"><strong>Target Version</strong><div class="muted"><?= e((string)($versioning['target_version'] ?? '')) ?></div></div>
+  <div class="card setup-card-flush"><strong>Upgrade Status</strong><div class="muted"><?= !empty($versioning['upgrade_available']) ? 'Upgrade available' : 'Aligned with target version' ?></div></div>
+  <div class="card setup-card-flush"><strong>Latest Changelog</strong><div class="muted"><?= e((string)($latestVersionEntry['summary'] ?? 'No changelog summary recorded yet.')) ?></div></div>
 </div>
 
 <?php if (is_array($setupRun)): ?>
 <div class="card">
-  <h3 style="margin:0 0 8px">Latest Setup State</h3>
-  <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+  <h3 class="setup-subtitle">Latest Setup State</h3>
+  <div class="setup-head-row setup-head-row--tight">
     <div>
       <div>Action: <?= e((string)($setupRun['action_key'] ?? '')) ?></div>
       <div class="muted">Started: <?= e((string)($setupRun['started_at'] ?? '')) ?> · Finished: <?= e((string)($setupRun['finished_at'] ?? '')) ?></div>
       <?php if (!empty($setupRun['failed_step']['step_label'])): ?>
-        <div style="margin-top:6px">Failed step: <?= e((string)($setupRun['failed_step']['step_label'] ?? '')) ?></div>
+        <div class="setup-mt-6">Failed step: <?= e((string)($setupRun['failed_step']['step_label'] ?? '')) ?></div>
       <?php endif; ?>
-      <div class="muted" style="margin-top:6px">Rollback performed: <?= !empty($setupRun['rollback_performed']) ? 'Yes' : 'No' ?></div>
+      <div class="muted setup-mt-6">Rollback performed: <?= !empty($setupRun['rollback_performed']) ? 'Yes' : 'No' ?></div>
       <?php if (trim((string)($setupRun['manual_attention_text'] ?? '')) !== ''): ?>
-        <div class="muted" style="margin-top:6px">Manual attention: <?= e((string)($setupRun['manual_attention_text'] ?? '')) ?></div>
+        <div class="muted setup-mt-6">Manual attention: <?= e((string)($setupRun['manual_attention_text'] ?? '')) ?></div>
       <?php endif; ?>
     </div>
-    <span class="pill" style="<?= e((string)($setupRun['status_tone'] ?? '')) ?>"><?= e((string)($setupRun['status_label'] ?? '')) ?></span>
+    <span class="pill <?= e($toneClass((string)($setupRun['status_tone'] ?? ''))) ?>"><?= e((string)($setupRun['status_label'] ?? '')) ?></span>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+  <div class="setup-actions-row">
     <form method="post" action="/admin/setup/recover">
       <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
       <input type="hidden" name="target_type" value="suite">
@@ -112,7 +123,7 @@ $classificationLabel = static function (array $issue): string {
       <button class="btn" type="submit"><?= e((string)($repairAction['label'] ?? 'Run Targeted Repair')) ?></button>
     </form>
   </div>
-  <div class="setup-issue-action-note" style="margin-top:10px">
+  <div class="setup-issue-action-note setup-mt-10">
     <?= e((string)($verifyAction['context'] ?? '')) ?>
     <?php if (trim((string)($repairAction['context'] ?? '')) !== ''): ?>
       <br><?= e((string)($repairAction['context'] ?? '')) ?>
@@ -121,23 +132,23 @@ $classificationLabel = static function (array $issue): string {
 </div>
 <?php endif; ?>
 
-<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-  <div class="card" style="margin:0"><strong>Install Status</strong><div class="muted"><?= e((string)($suite['registry_status'] ?? 'uploaded')) ?></div></div>
-  <div class="card" style="margin:0"><strong>Child Modules</strong><div class="muted"><?= e((string)($suite['module_summary']['installed'] ?? 0)) ?>/<?= e((string)($suite['module_summary']['total'] ?? 0)) ?> installed</div></div>
-  <div class="card" style="margin:0"><strong>Configured Profile</strong><div class="muted"><?= e((string)($suite['configured_profile'] ?: 'not set')) ?></div></div>
-  <div class="card" style="margin:0">
+<div class="setup-grid-auto">
+  <div class="card setup-card-flush"><strong>Install Status</strong><div class="muted"><?= e((string)($suite['registry_status'] ?? 'uploaded')) ?></div></div>
+  <div class="card setup-card-flush"><strong>Child Modules</strong><div class="muted"><?= e((string)($suite['module_summary']['installed'] ?? 0)) ?>/<?= e((string)($suite['module_summary']['total'] ?? 0)) ?> installed</div></div>
+  <div class="card setup-card-flush"><strong>Configured Profile</strong><div class="muted"><?= e((string)($suite['configured_profile'] ?: 'not set')) ?></div></div>
+  <div class="card setup-card-flush">
     <strong>Verification Status</strong>
-    <div class="muted" style="margin-top:6px">Errors: <?= e((string)($issueCounts['errors'] ?? 0)) ?> · Warnings: <?= e((string)($issueCounts['warnings'] ?? 0)) ?></div>
+    <div class="muted setup-mt-6">Errors: <?= e((string)($issueCounts['errors'] ?? 0)) ?> · Warnings: <?= e((string)($issueCounts['warnings'] ?? 0)) ?></div>
   </div>
 </div>
 
 <div class="card">
   <div class="section-head">
     <div>
-      <h3 style="margin:0 0 6px">Verification Status</h3>
+      <h3 class="setup-title">Verification Status</h3>
       <div class="muted">Structured setup warnings and errors for this suite, grouped by schema, runtime, and UI diagnostics.</div>
     </div>
-    <span class="pill" style="<?= e(((int)($issueCounts['errors'] ?? 0)) > 0 ? 'color:#ff9b9b' : (((int)($issueCounts['warnings'] ?? 0)) > 0 ? 'color:#ffd27d' : 'color:#6df2a6')) ?>">
+    <span class="pill <?= e($toneClass(((int)($issueCounts['errors'] ?? 0)) > 0 ? 'color:#ff9b9b' : (((int)($issueCounts['warnings'] ?? 0)) > 0 ? 'color:#ffd27d' : 'color:#6df2a6'))) ?>">
       <?= ((int)($issueCounts['errors'] ?? 0)) > 0 ? 'Blocking Issues Present' : ((((int)($issueCounts['warnings'] ?? 0)) > 0) ? 'Warnings to Review' : 'Healthy') ?>
     </span>
   </div>
@@ -171,7 +182,7 @@ $classificationLabel = static function (array $issue): string {
   </div>
 
   <?php if (is_array($primaryIssue)): ?>
-    <div class="setup-issue-card setup-issue-card-primary" style="margin-top:14px">
+    <div class="setup-issue-card setup-issue-card-primary setup-mt-14">
       <div class="setup-issue-card-head">
         <div>
           <div class="setup-issue-stat-label">Primary Issue</div>
@@ -242,29 +253,29 @@ $classificationLabel = static function (array $issue): string {
       <div class="setup-issue-action-note"><?= e((string)($repairAction['context'] ?? '')) ?></div>
     </div>
   <?php else: ?>
-    <div class="setup-issue-empty" style="margin-top:14px">No schema, runtime, or UI verification issues are currently detected for this suite.</div>
+    <div class="setup-issue-empty setup-mt-14">No schema, runtime, or UI verification issues are currently detected for this suite.</div>
   <?php endif; ?>
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Dependency Detail</h3>
-  <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px">
-    <div class="card" style="margin:0">
+  <h3 class="setup-subtitle">Dependency Detail</h3>
+  <div class="setup-grid-auto setup-mb-12">
+    <div class="card setup-card-flush">
       <strong>Direct Dependencies</strong>
-      <div class="muted" style="margin-top:6px"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['direct_dependencies'] ?? []))) ?: 'None') ?></div>
+      <div class="muted setup-mt-6"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['direct_dependencies'] ?? []))) ?: 'None') ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Reverse Dependencies</strong>
-      <div class="muted" style="margin-top:6px"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['reverse_dependencies'] ?? []))) ?: 'None') ?></div>
+      <div class="muted setup-mt-6"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['reverse_dependencies'] ?? []))) ?: 'None') ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Shared Platform Dependencies</strong>
-      <div class="muted" style="margin-top:6px"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['shared_platform_dependencies'] ?? []))) ?: 'None') ?></div>
+      <div class="muted setup-mt-6"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['shared_platform_dependencies'] ?? []))) ?: 'None') ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Dependency Health</strong>
-      <div style="margin-top:6px"><span class="pill" style="<?= e($impactTone((string)($dependencyHealth['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($dependencyHealth['status'] ?? 'safe')))) ?></span></div>
-      <div class="muted" style="margin-top:6px"><?= e((string)($dependencyHealth['summary'] ?? '')) ?></div>
+      <div class="setup-mt-6"><span class="pill <?= e($impactTone((string)($dependencyHealth['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($dependencyHealth['status'] ?? 'safe')))) ?></span></div>
+      <div class="muted setup-mt-6"><?= e((string)($dependencyHealth['summary'] ?? '')) ?></div>
     </div>
   </div>
   <?php if (!empty($dependencyHealth['blocking_dependencies'])): ?>
@@ -274,23 +285,23 @@ $classificationLabel = static function (array $issue): string {
 
 <?php if (!empty($dependencyDetail['action_impacts'])): ?>
 <div class="card">
-  <h3 style="margin:0 0 8px">Action Impact</h3>
-  <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+  <h3 class="setup-subtitle">Action Impact</h3>
+  <div class="setup-grid-auto">
     <?php foreach ((array)($dependencyDetail['action_impacts'] ?? []) as $impact): ?>
-      <div class="card" style="margin:0">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+      <div class="card setup-card-flush">
+        <div class="setup-head-row setup-head-row--compact">
           <strong><?= e(ucfirst((string)($impact['action'] ?? 'action'))) ?></strong>
-          <span class="pill" style="<?= e($impactTone((string)($impact['status'] ?? 'safe'))) ?>"><?= e((string)($impact['label'] ?? 'Safe')) ?></span>
+          <span class="pill <?= e($impactTone((string)($impact['status'] ?? 'safe'))) ?>"><?= e((string)($impact['label'] ?? 'Safe')) ?></span>
         </div>
-        <div class="muted" style="margin-top:6px"><?= e((string)($impact['summary'] ?? '')) ?></div>
+        <div class="muted setup-mt-6"><?= e((string)($impact['summary'] ?? '')) ?></div>
         <?php if (!empty($impact['required_by'])): ?>
-          <div class="muted" style="margin-top:6px">Required by: <?= e(implode(', ', array_map('strval', (array)($impact['required_by'] ?? [])))) ?></div>
+          <div class="muted setup-mt-6">Required by: <?= e(implode(', ', array_map('strval', (array)($impact['required_by'] ?? [])))) ?></div>
         <?php endif; ?>
         <?php if (!empty($impact['blocking_dependencies'])): ?>
-          <div class="muted" style="margin-top:6px">Blocking: <?= e(implode(' | ', array_map('strval', (array)($impact['blocking_dependencies'] ?? [])))) ?></div>
+          <div class="muted setup-mt-6">Blocking: <?= e(implode(' | ', array_map('strval', (array)($impact['blocking_dependencies'] ?? [])))) ?></div>
         <?php endif; ?>
         <?php if (!empty($impact['schema_runtime_risks'])): ?>
-          <div class="muted" style="margin-top:6px">Risks: <?= e(implode(' | ', array_map('strval', (array)($impact['schema_runtime_risks'] ?? [])))) ?></div>
+          <div class="muted setup-mt-6">Risks: <?= e(implode(' | ', array_map('strval', (array)($impact['schema_runtime_risks'] ?? [])))) ?></div>
         <?php endif; ?>
       </div>
     <?php endforeach; ?>
@@ -299,8 +310,8 @@ $classificationLabel = static function (array $issue): string {
 <?php endif; ?>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Version & Changelog</h3>
-  <div class="muted" style="margin-bottom:10px">Current and target suite versions are shown here before install, configure, verify, or restore-related work. Use the notes below to understand migration/setup expectations for this layer.</div>
+  <h3 class="setup-subtitle">Version & Changelog</h3>
+  <div class="muted setup-mb-10">Current and target suite versions are shown here before install, configure, verify, or restore-related work. Use the notes below to understand migration/setup expectations for this layer.</div>
   <?php if (!empty($versioning['entries'])): ?>
     <div class="table-wrap">
       <table>
@@ -334,18 +345,18 @@ $classificationLabel = static function (array $issue): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Suite Actions</h3>
-  <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:end">
-    <form method="post" action="/admin/setup/suite" class="card" style="margin:0">
+  <h3 class="setup-subtitle">Suite Actions</h3>
+  <div class="setup-grid-auto setup-grid-auto--end">
+    <form method="post" action="/admin/setup/suite" class="card setup-card-flush">
       <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
       <input type="hidden" name="suite_key" value="<?= e((string)($suite['app_key'] ?? '')) ?>">
       <input type="hidden" name="phase" value="install">
       <strong>Install</strong>
-      <div class="muted" style="margin:6px 0 10px">Register bundle, install child modules in safe order, and stage runtime artifacts.</div>
+      <div class="muted setup-profile-desc">Register bundle, install child modules in safe order, and stage runtime artifacts.</div>
       <button class="btn ok" type="submit">Run Install</button>
     </form>
 
-    <form method="post" action="/admin/setup/suite" class="card" style="margin:0">
+    <form method="post" action="/admin/setup/suite" class="card setup-card-flush">
       <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
       <input type="hidden" name="suite_key" value="<?= e((string)($suite['app_key'] ?? '')) ?>">
       <input type="hidden" name="phase" value="configure">
@@ -357,11 +368,11 @@ $classificationLabel = static function (array $issue): string {
           <?php endforeach; ?>
         </select>
       </label>
-      <div class="muted" style="margin:6px 0 10px">Enable runtime, apply suite defaults, and activate the selected module subset.</div>
+      <div class="muted setup-profile-desc">Enable runtime, apply suite defaults, and activate the selected module subset.</div>
       <button class="btn ok" type="submit">Run Configure</button>
     </form>
 
-    <form method="post" action="/admin/setup/suite" class="card" style="margin:0">
+    <form method="post" action="/admin/setup/suite" class="card setup-card-flush">
       <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
       <input type="hidden" name="suite_key" value="<?= e((string)($suite['app_key'] ?? '')) ?>">
       <input type="hidden" name="phase" value="profile">
@@ -372,23 +383,23 @@ $classificationLabel = static function (array $issue): string {
           <?php endforeach; ?>
         </select>
       </label>
-      <div class="muted" style="margin:6px 0 10px">Apply a suite-specific profile without re-running the whole platform profile.</div>
+      <div class="muted setup-profile-desc">Apply a suite-specific profile without re-running the whole platform profile.</div>
       <button class="btn ok" type="submit">Apply Profile</button>
     </form>
 
-    <form method="post" action="/admin/setup/suite" class="card" style="margin:0">
+    <form method="post" action="/admin/setup/suite" class="card setup-card-flush">
       <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
       <input type="hidden" name="suite_key" value="<?= e((string)($suite['app_key'] ?? '')) ?>">
       <input type="hidden" name="phase" value="verify">
       <strong>Verify</strong>
-      <div class="muted" style="margin:6px 0 10px"><?= e((string)($verifyAction['context'] ?? 'Re-check schema, hooks, and runtime health for this suite.')) ?></div>
+      <div class="muted setup-profile-desc"><?= e((string)($verifyAction['context'] ?? 'Re-check schema, hooks, and runtime health for this suite.')) ?></div>
       <button class="btn ok" type="submit"><?= e((string)($verifyAction['label'] ?? 'Run Verify')) ?></button>
     </form>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Child Module Status</h3>
+  <h3 class="setup-subtitle">Child Module Status</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -419,8 +430,8 @@ $classificationLabel = static function (array $issue): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Verification</h3>
-  <div class="muted" style="margin-bottom:12px">Issues are grouped below so it is clear what broke, where it came from, why it happened, and what to do next. Raw diagnostics are still available when you need them.</div>
+  <h3 class="setup-subtitle">Verification</h3>
+  <div class="muted setup-mb-12">Issues are grouped below so it is clear what broke, where it came from, why it happened, and what to do next. Raw diagnostics are still available when you need them.</div>
 
   <div class="setup-issue-sections">
     <?php foreach ($issueSections as $section): ?>

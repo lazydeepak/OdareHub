@@ -187,7 +187,7 @@
     width: 100%;
     min-width: 0;
     padding: var(--render-space-2) var(--render-space-3);
-    border: var(--render-border-width) solid var(--surface-border);
+    border: var(--render-border-width) solid var(--surface-border-control);
     border-radius: var(--radius-control);
     background: var(--surface-control);
     color: var(--text-primary);

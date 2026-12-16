@@ -134,21 +134,21 @@ $hasDelayed = !empty($dashboardData['has_delayed']);
         </div>
 
         <!-- Overdue KPI -->
-        <div class="ui-block" style="background: var(--color-danger-bg); border: 1px solid var(--color-danger-border); border-radius: 8px; padding: 1.5rem; box-shadow: var(--style-surface-shadow);">
+        <div class="ui-block ops-metric-panel ops-metric-panel--danger">
             <div class="u-style-2b42d8e243">
                 <?php echo e($tr('dashboard.kpi.overdue')); ?>
             </div>
-            <div class="ui-block" style="font-size: 2rem; font-weight: 700; color: var(--color-danger-text);">
+            <div class="ui-block ops-metric-value ops-metric-value--danger">
                 <?php echo (int)($kpis['overdue_count'] ?? 0); ?>
             </div>
         </div>
 
         <!-- Near SLA KPI -->
-        <div class="ui-block" style="background: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: 8px; padding: 1.5rem; box-shadow: var(--style-surface-shadow);">
+        <div class="ui-block ops-metric-panel ops-metric-panel--warning">
             <div class="u-style-2b42d8e243">
                 <?php echo e($tr('dashboard.kpi.near_sla')); ?>
             </div>
-            <div class="ui-block" style="font-size: 2rem; font-weight: 700; color: var(--color-warning-text);">
+            <div class="ui-block ops-metric-value ops-metric-value--warning">
                 <?php echo (int)($kpis['near_sla_count'] ?? 0); ?>
             </div>
         </div>
@@ -197,20 +197,11 @@ $hasDelayed = !empty($dashboardData['has_delayed']);
                         $isDelayed = !empty($task['is_delayed']) && !$isOverdue;
                         $delayIndicator = $task['delay_indicator'] ?? 'on_track';
                         $priorityLabel = $task['is_high_priority'] ? 'high' : ($task['is_attention_needed'] ? 'medium' : 'low');
-                        $rowBg = $isOverdue ? 'var(--color-danger-bg)' : ($isDelayed ? 'var(--color-warning-bg)' : 'var(--style-bg)');
-                        $borderLeft = $isOverdue ? '4px solid var(--color-danger-border)' : ($isDelayed ? '4px solid var(--color-warning-border)' : '4px solid var(--style-border-soft)');
+                        $rowClass = $isOverdue ? 'ops-table-row--overdue' : ($isDelayed ? 'ops-table-row--delayed' : '');
                         ?>
-                        <tr style="border-bottom: 1px solid var(--style-border-soft); background: <?php echo $rowBg; ?>; border-left: <?php echo $borderLeft; ?>;">
+                        <tr class="ops-table-row <?php echo $rowClass; ?>">
                             <td class="u-style-e595f8134e">
-                                <span style="display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 600; 
-                                    <?php if ($isOverdue): ?>
-                                        background: var(--style-subtle-bg); color: var(--text);
-                                    <?php elseif ($isDelayed): ?>
-                                        background: var(--style-subtle-bg); color: var(--text);
-                                    <?php else: ?>
-                                        background: var(--style-subtle-bg); color: var(--text);
-                                    <?php endif; ?>
-                                ">
+                                <span class="ops-priority-badge">
                                     <?php echo e($tr('task.priority.' . $priorityLabel)); ?>
                                 </span>
                             </td>
@@ -240,7 +231,7 @@ $hasDelayed = !empty($dashboardData['has_delayed']);
                                     <?php if (!empty($task['visible_actions']) && is_array($task['visible_actions'])): ?>
                                         <?php foreach (array_slice($task['visible_actions'], 0, 2) as $action): ?>
                                             <a href="javascript:void(0);" onclick="dashboardAction('<?php echo e($task['id']); ?>', '<?php echo e($action); ?>')" 
-                                               style="display: inline-block; padding: 0.4rem 0.8rem; border: 1px solid var(--style-border-soft); background: var(--style-subtle-bg); color: var(--text); border-radius: 4px; font-size: 0.8rem; text-decoration: none; cursor: pointer; transition: all 0.2s;">
+                                               class="ops-inline-link">
                                                 <?php echo e($tr('action.' . str_replace('mark_', '', $action))); ?>
                                             </a>
                                         <?php endforeach; ?>

@@ -517,3 +517,18 @@
   .prodop-actions .btn{flex:1 1 160px;text-align:center}
   .prodop-mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Queue views: shared inline-style replacements. */
+.mfg-inline-text { color: var(--text); }
+.mfg-inline-strong { font-weight: 700; color: var(--text); }
+.mfg-compact-pill { font-size: .8em; padding: 4px 10px; }
+
+/* Assembly plans status chip */
+.ap-status-chip { font-size: .78em; padding: 2px 8px; border-radius: 20px; border: 1px solid; }
+.mfg-subtle-surface { background: var(--style-subtle-bg); color: var(--text); border-color: var(--style-border-soft); }
+.mfg-reset-contents { border: 0; padding: 0; margin: 0; display: contents; }
+.mfg-minw-140 { min-width: 140px; }
+.mfg-minw-150 { min-width: 150px; }
+/* Queue progress track and now-marker (static styling; width/left stay data-driven). */
+.mfg-bar-track { background: var(--style-subtle-bg); }
+.mfg-bar-marker { position: absolute; top: -2px; width: 2px; height: 10px; background: var(--style-subtle-bg); border-radius: 1px; }

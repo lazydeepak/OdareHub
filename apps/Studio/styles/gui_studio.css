@@ -685,7 +685,7 @@ a.gs-home-card:hover .gs-home-card-action b {
 }
 
 .gs-tool-placeholder-notice {
-  margin-top: 0.8rem !important;
+  margin-top: 0.8rem;
   padding: 0.65rem 0.75rem;
   border-left: 3px solid var(--accent);
   background: var(--style-active-bg);
@@ -820,8 +820,8 @@ a.gs-home-card:hover .gs-home-card-action b {
 .component { border: 1px solid var(--style-border-soft); padding: 10px; border-radius: 8px; background: var(--style-content-bg); min-height: 92px; }
 .component[draggable="true"] { cursor: grab; }
 .component.is-dragging { opacity: 0.55; cursor: grabbing; }
-.component.is-selected { border-color: var(--accent) !important; box-shadow: var(--focus-ring), var(--style-surface-shadow); background: var(--style-active-bg); }
-.note.is-selected { border-color: var(--accent-color) !important; box-shadow: var(--style-surface-shadow); }
+.component.is-selected { border-color: var(--accent); box-shadow: var(--focus-ring), var(--style-surface-shadow); background: var(--style-active-bg); }
+.note.is-selected { border-color: var(--accent-color); box-shadow: var(--style-surface-shadow); }
 .component-width-controls { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .component-width-value { min-width: 4rem; text-align: center; font-weight: 600; }
 .view-manager { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
@@ -1706,7 +1706,7 @@ a.gs-home-card:hover .gs-home-card-action b {
 }
 
 .gs-simple-mode .gs-card-advanced {
-  display: none !important;
+  display: none;
 }
 
 @media (max-width: 768px) {

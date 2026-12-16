@@ -101,15 +101,14 @@ $tt = static function (string $key): string {
           <td><?= e((string)($r['adjusted_qty'] ?? '')) ?></td>
           <td><?= e((string)($r['approved_qty'] ?? '')) ?></td>
           <td><?= e((string)($r['completed_qty'] ?? '0')) ?></td>
-          <td style="font-weight:700;color:<?= (float)($r['remaining_qty'] ?? 0) > 0 ? 'var(--color-warning-text)' : 'var(--color-success-text)' ?>">
+          <td class="tone-strong <?= (float)($r['remaining_qty'] ?? 0) > 0 ? 'tone-warning' : 'tone-success' ?>">
             <?= e((string)($r['remaining_qty'] ?? '0')) ?>
           </td>
           <td>
-            <span style="font-size:.78em;padding:2px 8px;border-radius:20px;
-              <?= match((string)($r['status'] ?? 'calculated')) {
-                'approved' => 'background: var(--color-success-bg);color: var(--color-success-text);border: 1px solid var(--color-success-border)',
-                'adjusted' => 'background: var(--color-warning-bg);color: var(--color-warning-text);border: 1px solid var(--color-warning-border)',
-                default => 'background: var(--style-subtle-bg);color: var(--text);border: 1px solid var(--style-border-soft)',
+            <span class="ap-status-chip <?= match((string)($r['status'] ?? 'calculated')) {
+                'approved' => 'tone-pill--success',
+                'adjusted' => 'tone-pill--warning',
+                default => 'tone-pill--neutral',
               } ?>">
               <?= e(ucfirst((string)($r['status'] ?? 'calculated'))) ?>
             </span>
@@ -125,7 +124,7 @@ $tt = static function (string $key): string {
             <?php endif; ?>
           </td>
           <td>
-            <span style="font-size:.78em;color:<?= (string)($r['dispatch_stage_status'] ?? '') === 'eligible' ? '#a5c5ff' : 'var(--muted)' ?>">
+            <span class="tone-sm <?= (string)($r['dispatch_stage_status'] ?? '') === 'eligible' ? 'tone-info' : 'muted' ?>">
               <?= e(ucfirst((string)($r['dispatch_stage_status'] ?? 'pending'))) ?>
             </span>
           </td>

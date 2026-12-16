@@ -214,7 +214,7 @@ if ($flashMessageKey !== '') {
       <div class="ui-block"><strong><?= e($tr('module')) ?>:</strong> <?= e((string)($runtimeModule['module_key'] ?? '')) ?></div>
     </div>
     <?php if ($flashMessageKey !== ''): ?>
-        <div class="note <?= $flashStatus === 'failed' ? 'warning' : '' ?>" style="margin-top: 10px;"><?= e($flashMessageKey) ?></div>
+        <div class="note <?= $flashStatus === 'failed' ? 'warning' : '' ?> u-mt-10" ><?= e($flashMessageKey) ?></div>
     <?php endif; ?>
     <?php if (!$runtimeCanEdit): ?>
         <div class="note u-style-54d32d80db"><?= e($tr('readonly.note')) ?></div>
@@ -225,7 +225,7 @@ if ($flashMessageKey !== '') {
     <div id="runtime-layout" class="table-wrap u-style-345742ed85"></div>
 </div>
 
-<form id="runtime-submit-form" method="post" action="<?= e((string)($runtimeModule['runtime_path'] ?? '')) ?>" style="display:none;">
+<form class="None" id="runtime-submit-form" method="post" action="<?= e((string)($runtimeModule['runtime_path'] ?? '')) ?>" >
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
   <input type="hidden" name="runtime_action" value="">
   <input type="hidden" name="row_id" value="">

@@ -809,7 +809,16 @@ $listText = static function (array $values) use ($se): string {
 };
 ?>
 <link rel="stylesheet" href="/assets/apps/studio/styles/gui_studio.css">
-<style>
+<style>:root {
+  /* Centralized palette (values preserved exactly). */
+  --fxp-green: #116149;
+  --fxp-green-a26: rgba(17,97,73,0.26);
+  --fxp-amber: #7a4b00;
+  --fxp-amber-a28: rgba(122,75,0,0.28);
+  --fxp-rose: #9f1239;
+  --fxp-rose-a30: rgba(159,18,57,0.3);
+}
+
 .se-page { display: grid; gap: 0.85rem; }
 .se-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0.85rem; }
 .se-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem; }
@@ -820,9 +829,9 @@ $listText = static function (array $values) use ($se): string {
 .se-card { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem; background: var(--surface); }
 .se-card h4 { margin: 0 0 0.35rem; }
 .se-badge { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 0.15rem 0.45rem; font-size: 0.72rem; font-weight: 700; background: var(--surface-muted); }
-.se-badge--available { color: #116149; border-color: rgba(17, 97, 73, 0.26); }
-.se-badge--degraded, .se-badge--not_configured { color: #7a4b00; border-color: rgba(122, 75, 0, 0.28); }
-.se-badge--blocked { color: #9f1239; border-color: rgba(159, 18, 57, 0.3); }
+.se-badge--available { color: var(--fxp-green); border-color: var(--fxp-green-a26); }
+.se-badge--degraded, .se-badge--not_configured { color: var(--fxp-amber); border-color: var(--fxp-amber-a28); }
+.se-badge--blocked { color: var(--fxp-rose); border-color: var(--fxp-rose-a30); }
 .se-table-wrap { overflow-x: auto; }
 .se-table { width: 100%; border-collapse: collapse; min-width: 760px; }
 .se-table th, .se-table td { border-bottom: 1px solid var(--line); padding: 0.45rem; text-align: left; vertical-align: top; }

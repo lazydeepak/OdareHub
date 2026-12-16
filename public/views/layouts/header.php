@@ -2640,10 +2640,10 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
             <?php foreach ($manufacturingActionLinks as $action): ?>
               <a class="topbar-overflow-item" href="<?= e((string)($action['url'] ?? '#')) ?>">
                 <span class="topbar-overflow-icon"><?= e((string)($action['icon'] ?? '⚡')) ?></span>
-                <span style="display:grid;gap:2px;min-width:0">
+                <span class="topbar-overflow-copy">
                   <span><?= e((string)($action['label'] ?? 'Action')) ?></span>
                   <?php if (trim((string)($action['hint'] ?? '')) !== ''): ?>
-                    <span class="muted" style="font-size:.74rem"><?= e((string)$action['hint']) ?></span>
+                    <span class="muted topbar-overflow-hint"><?= e((string)$action['hint']) ?></span>
                   <?php endif; ?>
                 </span>
               </a>

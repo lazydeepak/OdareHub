@@ -15,7 +15,12 @@ $totalText = strtr((string)t('module.production_plans.print_total'), [
 ]);
 ?>
 <!-- print styles: @media print exception approved per AGENTS.md -->
-<style>
+<style>:root {
+  /* Centralized print palette (values preserved exactly). */
+  --print-ddd: #ddd;
+  --print-f5f6f8: #f5f6f8;
+}
+
 	@page {
 		size: A4 landscape;
 		margin: 10mm;
@@ -33,7 +38,7 @@ $totalText = strtr((string)t('module.production_plans.print_total'), [
 		}
 
 		.card {
-			border-color: #ddd !important;
+			border-color: var(--print-ddd) !important;
 			box-shadow: none !important;
 			break-inside: avoid;
 		}
@@ -74,7 +79,7 @@ $totalText = strtr((string)t('module.production_plans.print_total'), [
 
 	.print-table th {
 		text-align: left;
-		background: #f5f6f8;
+		background: var(--print-f5f6f8);
 	}
 </style>
 

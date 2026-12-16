@@ -27,15 +27,15 @@
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.entity_runtime.dry_run.current_state') ?></label>
-        <input class="input" type="text" name="dry_current" value="<?= htmlspecialchars($dryRunParams['current'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.dry_run.placeholder_current')) ?>" style="width:100%;">
+        <input class="input" type="text" name="dry_current" value="<?= htmlspecialchars($dryRunParams['current'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.dry_run.placeholder_current')) ?>">
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.entity_runtime.dry_run.target_state') ?></label>
-        <input class="input" type="text" name="dry_target" value="<?= htmlspecialchars($dryRunParams['target'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.dry_run.placeholder_target')) ?>" style="width:100%;">
+        <input class="input" type="text" name="dry_target" value="<?= htmlspecialchars($dryRunParams['target'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.dry_run.placeholder_target')) ?>">
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.entity_runtime.dry_run.action_optional') ?></label>
-        <input class="input" type="text" name="dry_action" value="<?= htmlspecialchars($dryRunParams['action'] ?? '') ?>" placeholder="e.g. submit" style="width:100%;">
+        <input class="input" type="text" name="dry_action" value="<?= htmlspecialchars($dryRunParams['action'] ?? '') ?>" placeholder="e.g. submit">
       </div>
       <div class="ui-block">
         <button type="submit" class="btn"><?= t('admin.entity_runtime.dry_run.btn') ?></button>
@@ -130,11 +130,11 @@
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.entity_runtime.action_inspect.action') ?></label>
-        <input class="input" type="text" name="inspect_action" value="<?= htmlspecialchars($actionInspectParams['action'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.action_inspect.placeholder_action')) ?>" style="width:100%;">
+        <input class="input" type="text" name="inspect_action" value="<?= htmlspecialchars($actionInspectParams['action'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.action_inspect.placeholder_action')) ?>">
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.entity_runtime.action_inspect.current_optional') ?></label>
-        <input class="input" type="text" name="inspect_current" value="<?= htmlspecialchars($actionInspectParams['current'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.dry_run.placeholder_current')) ?>" style="width:100%;">
+        <input class="input" type="text" name="inspect_current" value="<?= htmlspecialchars($actionInspectParams['current'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.entity_runtime.dry_run.placeholder_current')) ?>">
       </div>
       <div class="ui-block">
         <button type="submit" class="btn"><?= t('admin.entity_runtime.action_inspect.btn') ?></button>

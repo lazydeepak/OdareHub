@@ -786,7 +786,7 @@ $allPermissionApps = array_unique(array_merge(
                   ><?= e((string)($profileDef['label'] ?? $profileKey)) ?></button>
                 <?php endforeach; ?>
               </div>
-              <div class="a2-profile-unavailable-row" data-profile-unavailable-row="<?= e((string)$pApp) ?>" style="display:none">
+              <div class="a2-profile-unavailable-row is-hidden" data-profile-unavailable-row="<?= e((string)$pApp) ?>">
                 <button type="button" class="a2-show-unavailable-btn" data-profile-app="<?= e((string)$pApp) ?>"
                   data-show-label="<?= e(t('admin.access.detail.profiles_show_unavailable')) ?>"
                   data-hide-label="<?= e(t('admin.access.detail.profiles_hide_unavailable')) ?>"
@@ -2036,7 +2036,7 @@ $appRoleRolesByApp = is_array($assignmentUiConfig['appRolesByKey'] ?? null)
       });
       var toggleRow = form.querySelector('.a2-profile-unavailable-row[data-profile-unavailable-row="' + app + '"]');
       var countEl   = form.querySelector('.a2-unavailable-count[data-unavailable-count="' + app + '"]');
-      if (toggleRow) { toggleRow.style.display = hiddenCount > 0 ? '' : 'none'; }
+      if (toggleRow) { toggleRow.classList.toggle('is-hidden', hiddenCount <= 0); }
       if (countEl)   { countEl.textContent = hiddenCount > 0 ? i18n.profilesUnavailableCount.replace('{n}', String(hiddenCount)) : ''; }
     });
   }

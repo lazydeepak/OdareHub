@@ -158,13 +158,13 @@ $editRedirectTo = '/ops/design-studio/edit?id=' . $id . '&redirect_to=' . urlenc
                 $inputId = 'slot_' . $zoneKey . '_' . $bpId;
                 ?>
                 <label class="slot-item" for="<?= htmlspecialchars($inputId) ?>"
-                       style="display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;padding:.5rem .6rem;border-radius:4px;transition:background .1s;"
+                       class="ds-field-option"
                        onmouseover="this.style.background='var(--color-hover-bg)'"
                        onmouseout="this.style.background='transparent'">
                   <input type="checkbox" id="<?= htmlspecialchars($inputId) ?>"
                          name="slots[<?= htmlspecialchars($zoneKey) ?>][]"
                          value="<?= $bpId ?>"<?= $checked ?>
-                         style="margin-top:.15rem;flex-shrink:0;">
+                         class="ds-field-check">
                   <span class="slot-item__body">
                     <span class="slot-item__title u-style-4e0b2f482a"><?= htmlspecialchars($bpTitle) ?></span>
                     <span class="slot-item__meta u-style-42ad7ab3ef">

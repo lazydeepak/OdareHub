@@ -46,7 +46,7 @@ $csrfToken = \App\Core\Auth::csrfToken();
                 <td class="muted"><?= e((string)($pk['created_at']  ?? '')) ?></td>
                 <td class="muted"><?= e((string)($pk['last_used_at'] ?? (string)__('account.passkey.never_used'))) ?></td>
                 <td>
-                  <form method="post" action="/account/passkey/delete" style="display:inline" onsubmit="return confirm(<?= e(json_encode((string)__('account.passkey.delete_confirm'))) ?>)">
+                  <form method="post" action="/account/passkey/delete" class="passkey-delete-form" onsubmit="return confirm(<?= e(json_encode((string)__('account.passkey.delete_confirm'))) ?>)">
                     <input type="hidden" name="csrf"       value="<?= e($csrfToken) ?>">
                     <input type="hidden" name="passkey_id" value="<?= e((string)(int)($pk['id'] ?? 0)) ?>">
                     <button type="submit" class="btn btn-danger"><?= e((string)__('common.delete')) ?></button>

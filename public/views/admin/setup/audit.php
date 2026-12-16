@@ -1,39 +1,50 @@
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
 <?php
 $runs = is_array($runs ?? null) ? $runs : [];
+$toneClass = static function (string $tone): string {
+    $normalized = strtolower(str_replace(' ', '', $tone));
+    return match ($normalized) {
+        'color:#6df2a6' => 'setup-tone-success',
+        'color:#ffd27d' => 'setup-tone-warning',
+        'color:#8ec1ff' => 'setup-tone-info',
+        'color:#ff9b9b' => 'setup-tone-danger',
+        'color:#d7d7d7' => 'setup-tone-neutral',
+        default => '',
+    };
+};
 $csrf = (string)($csrf ?? '');
 ?>
 <?php $setupNavCurrent = 'audit'; require __DIR__ . '/_nav.php'; ?>
 <?php require __DIR__ . '/_flash.php'; ?>
 
 <div class="card">
-  <h2 style="margin:0 0 8px">Setup Audit</h2>
+  <h2 class="setup-subtitle">Setup Audit</h2>
   <div class="muted">Recent setup history across Core, Suites, and Modules. This view is for status, rollback visibility, and recovery only. Destructive uninstall/purge actions stay elsewhere.</div>
 </div>
 
-<div style="display:grid;gap:12px">
+<div class="setup-stack-12">
   <?php foreach ($runs as $run): ?>
-    <div class="card" style="margin:0">
-      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+    <div class="card setup-card-flush">
+      <div class="setup-head-row">
         <div>
-          <h3 style="margin:0 0 6px"><?= e((string)($run['target_type'] ?? 'target')) ?> / <?= e((string)($run['target_key'] ?? '')) ?></h3>
+          <h3 class="setup-title"><?= e((string)($run['target_type'] ?? 'target')) ?> / <?= e((string)($run['target_key'] ?? '')) ?></h3>
           <div class="muted">Action: <?= e((string)($run['action_key'] ?? '')) ?> · Started: <?= e((string)($run['started_at'] ?? '')) ?> · Finished: <?= e((string)($run['finished_at'] ?? '')) ?></div>
         </div>
-        <span class="pill" style="<?= e((string)($run['status_tone'] ?? '')) ?>"><?= e((string)($run['status_label'] ?? '')) ?></span>
+        <span class="pill <?= e($toneClass((string)($run['status_tone'] ?? ''))) ?>"><?= e((string)($run['status_label'] ?? '')) ?></span>
       </div>
 
       <?php if (trim((string)($run['error_text'] ?? '')) !== ''): ?>
-        <div style="margin-top:10px">Error: <?= e((string)($run['error_text'] ?? '')) ?></div>
+        <div class="setup-mt-10">Error: <?= e((string)($run['error_text'] ?? '')) ?></div>
       <?php endif; ?>
       <?php if (!empty($run['failed_step']['step_label'])): ?>
-        <div class="muted" style="margin-top:6px">Failed step: <?= e((string)($run['failed_step']['step_label'] ?? '')) ?></div>
+        <div class="muted setup-mt-6">Failed step: <?= e((string)($run['failed_step']['step_label'] ?? '')) ?></div>
       <?php endif; ?>
-      <div class="muted" style="margin-top:6px">Rollback performed: <?= !empty($run['rollback_performed']) ? 'Yes' : 'No' ?></div>
+      <div class="muted setup-mt-6">Rollback performed: <?= !empty($run['rollback_performed']) ? 'Yes' : 'No' ?></div>
       <?php if (trim((string)($run['manual_attention_text'] ?? '')) !== ''): ?>
-        <div class="muted" style="margin-top:6px">Manual attention: <?= e((string)($run['manual_attention_text'] ?? '')) ?></div>
+        <div class="muted setup-mt-6">Manual attention: <?= e((string)($run['manual_attention_text'] ?? '')) ?></div>
       <?php endif; ?>
 
-      <div class="table-wrap" style="margin-top:12px">
+      <div class="table-wrap setup-mt-12">
         <table>
           <thead>
             <tr>
@@ -64,7 +75,7 @@ $csrf = (string)($csrf ?? '');
         </table>
       </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <div class="setup-actions-row setup-actions-row--wide">
         <form method="post" action="/admin/setup/recover">
           <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
           <input type="hidden" name="target_type" value="<?= e((string)($run['target_type'] ?? '')) ?>">

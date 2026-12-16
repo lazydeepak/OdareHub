@@ -4,7 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Production Plan</title>
-    <style>
+    <style>:root {
+  /* Centralized print palette (values preserved exactly). */
+  --print-333: #333;
+  --print-f0f0f0: #f0f0f0;
+  --print-555: #555;
+  --print-888: #888;
+}
+
         * {
             margin: 0;
             padding: 0;
@@ -14,7 +21,7 @@
             font-family: 'DejaVu Sans', sans-serif;
             font-size: 11px;
             line-height: 1.4;
-            color: #333;
+            color: var(--print-333);
         }
         @page {
             margin: 24px;
@@ -34,12 +41,12 @@
             margin-top: 12px;
         }
         table th, table td {
-            border: 1px solid #333;
+            border: 1px solid var(--print-333);
             padding: 6px 4px;
             text-align: left;
         }
         table th {
-            background-color: #f0f0f0;
+            background-color: var(--print-f0f0f0);
             font-weight: bold;
         }
         .header-row {
@@ -68,17 +75,17 @@
         }
         .label {
             font-weight: bold;
-            color: #555;
+            color: var(--print-555);
             font-size: 10px;
         }
         .value {
-            color: #333;
+            color: var(--print-333);
             font-size: 11px;
         }
         .footer {
             margin-top: 12px;
             text-align: center;
-            color: #888;
+            color: var(--print-888);
             font-size: 9px;
         }
     </style>

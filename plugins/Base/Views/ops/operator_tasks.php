@@ -197,7 +197,7 @@ $priorityBadgeClass = static function (string $p): string {
                         $isActive = in_array($tstatus, ['open', 'in_progress'], true);
                         $isOverdue = !empty($task['is_overdue']);
                         ?>
-                        <tr<?= $isOverdue ? ' style="background:rgba(var(--color-error-rgb),.06)"' : '' ?>>
+                        <tr<?= $isOverdue ? ' class="operator-task-row--overdue"' : '' ?>>
                             <td><?= $tid ?></td>
                             <td>
                                 <div class="ui-block"><?= e((string)($task['title'] ?? '')) ?></div>

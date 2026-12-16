@@ -110,7 +110,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
               <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
               <input type="hidden" name="target_status" value="Hold">
               <input type="hidden" name="redirect" value="/apps/manufacturing/dispatch-ops">
-              <input class="input" name="reason" value="<?= e(t('ops.dispatch_leader.reason_capacity_hold')) ?>" placeholder="<?= e(t('ops.dispatch_leader.hold_reason')) ?>" style="min-width:150px">
+              <input class="input mfg-minw-150" name="reason" value="<?= e(t('ops.dispatch_leader.reason_capacity_hold')) ?>" placeholder="<?= e(t('ops.dispatch_leader.hold_reason')) ?>" >
               <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.hold')) ?></button>
             </form>
             <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.dispatch_leader.escalate_upstream')) ?></a>
@@ -154,7 +154,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                   <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                   <input type="hidden" name="target_status" value="Ready">
                   <input type="hidden" name="redirect" value="/apps/manufacturing/dispatch-ops">
-                  <input class="input" name="note" placeholder="<?= e(t('ops.dispatch_leader.release_note')) ?>" style="min-width:140px">
+                  <input class="input mfg-minw-140" name="note" placeholder="<?= e(t('ops.dispatch_leader.release_note')) ?>" >
                   <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.unblock')) ?></button>
                 </form>
                 <a class="btn" href="/qc-entries?status=Open"><?= e(t('ops.dispatch_leader.follow_up_qc')) ?></a>

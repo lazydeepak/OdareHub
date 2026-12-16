@@ -84,7 +84,23 @@ $lse = static function (string $key) use ($lseLang): string {
     return (string)($lseLang[$key] ?? $key);
 };
 ?>
-<style><?php require APP_ROOT . '/apps/Studio/Tools/LocalizationScanExtraction/assets/lse-tool.css'; ?></style>
+<style>:root {
+  /* Centralized palette (values preserved exactly). */
+  --lprev-gray-50: #f8f9fa;
+  --lprev-gray-300: #dee2e6;
+  --lprev-gray-600: #6c757d;
+  --lprev-red: #dc3545;
+  --lprev-surface-alt: #f0f0f0;
+  --lprev-border-soft: #eee;
+  --lprev-success-bg: #d4edda;
+  --lprev-success-text: #155724;
+  --lprev-danger-bg: #f8d7da;
+  --lprev-danger-text: #721c24;
+  --lprev-warning-bg: #fffbe6;
+  --lprev-warning-border: #e6d8a8;
+  --lprev-warning-text: #856404;
+}
+<?php require APP_ROOT . '/apps/Studio/Tools/LocalizationScanExtraction/assets/lse-tool.css'; ?></style>
 
 <section class="gui-studio lse-tool" id="lse-tool-root">
 
@@ -1347,7 +1363,23 @@ $lse = static function (string $key) use ($lseLang): string {
 
 </section>
 
-<style>
+<style>:root {
+  /* Centralized palette (values preserved exactly). */
+  --lprev-gray-50: #f8f9fa;
+  --lprev-gray-300: #dee2e6;
+  --lprev-gray-600: #6c757d;
+  --lprev-red: #dc3545;
+  --lprev-surface-alt: #f0f0f0;
+  --lprev-border-soft: #eee;
+  --lprev-success-bg: #d4edda;
+  --lprev-success-text: #155724;
+  --lprev-danger-bg: #f8d7da;
+  --lprev-danger-text: #721c24;
+  --lprev-warning-bg: #fffbe6;
+  --lprev-warning-border: #e6d8a8;
+  --lprev-warning-text: #856404;
+}
+
 .lse-safety-bar {
   position: sticky;
   bottom: 0;
@@ -1357,8 +1389,8 @@ $lse = static function (string $key) use ($lseLang): string {
   gap: 8px 16px;
   padding: 6px 16px;
   margin-top: 24px;
-  background: var(--surface-raised, #f8f9fa);
-  border-top: 1px solid var(--border-subtle, #dee2e6);
+  background: var(--surface-raised, var(--lprev-gray-50));
+  border-top: 1px solid var(--border-subtle, var(--lprev-gray-300));
   font-size: 0.8125rem;
   z-index: 10;
 }
@@ -1368,12 +1400,12 @@ $lse = static function (string $key) use ($lseLang): string {
   gap: 4px;
 }
 .lse-safety-bar-label {
-  color: var(--text-muted, #6c757d);
+  color: var(--text-muted, var(--lprev-gray-600));
   font-weight: 500;
 }
 .lse-safety-bar-note {
   margin-left: auto;
-  color: var(--text-muted, #6c757d);
+  color: var(--text-muted, var(--lprev-gray-600));
   font-style: italic;
   font-size: 0.75rem;
 }
@@ -1385,9 +1417,9 @@ $lse = static function (string $key) use ($lseLang): string {
 .lse-report {
   margin-top: 16px;
   padding: 12px 16px;
-  border: 1px solid var(--border-subtle, #dee2e6);
+  border: 1px solid var(--border-subtle, var(--lprev-gray-300));
   border-radius: 6px;
-  background: var(--surface-raised, #f8f9fa);
+  background: var(--surface-raised, var(--lprev-gray-50));
 }
 .lse-report-title {
   margin: 0 0 8px;
@@ -1406,7 +1438,7 @@ $lse = static function (string $key) use ($lseLang): string {
   font-size: 0.8125rem;
 }
 .lse-report-error {
-  color: var(--text-danger, #dc3545);
+  color: var(--text-danger, var(--lprev-red));
 }
 .lse-report-details {
   margin-top: 8px;
@@ -1426,11 +1458,11 @@ $lse = static function (string $key) use ($lseLang): string {
 .lse-report-table td {
   text-align: left;
   padding: 4px 8px;
-  border-bottom: 1px solid var(--border-subtle, #dee2e6);
+  border-bottom: 1px solid var(--border-subtle, var(--lprev-gray-300));
 }
 .lse-report-table th {
   font-weight: 600;
-  background: var(--surface-raised-alt, #f0f0f0);
+  background: var(--surface-raised-alt, var(--lprev-surface-alt));
 }
 .lse-report-diags {
   margin-top: 6px;
@@ -1458,9 +1490,9 @@ $lse = static function (string $key) use ($lseLang): string {
 }
 .lse-gov-card {
   padding: 12px;
-  border: 1px solid var(--border-subtle, #dee2e6);
+  border: 1px solid var(--border-subtle, var(--lprev-gray-300));
   border-radius: 6px;
-  background: var(--surface-raised, #f8f9fa);
+  background: var(--surface-raised, var(--lprev-gray-50));
 }
 .lse-gov-card-title {
   display: flex;
@@ -1472,7 +1504,7 @@ $lse = static function (string $key) use ($lseLang): string {
 }
 .lse-gov-card-desc {
   font-size: 0.75rem;
-  color: var(--text-muted, #6c757d);
+  color: var(--text-muted, var(--lprev-gray-600));
   line-height: 1.4;
 }
 .lse-panel {
@@ -1480,7 +1512,7 @@ $lse = static function (string $key) use ($lseLang): string {
 }
 .lse-panel-desc {
   font-size: 0.8125rem;
-  color: var(--text-muted, #6c757d);
+  color: var(--text-muted, var(--lprev-gray-600));
   margin: 4px 0 0;
 }
 .lse-history {
@@ -1496,7 +1528,7 @@ $lse = static function (string $key) use ($lseLang): string {
   gap: 10px;
   padding: 8px 0;
   font-size: 0.8125rem;
-  border-bottom: 1px solid var(--border-subtle, #eee);
+  border-bottom: 1px solid var(--border-subtle, var(--lprev-border-soft));
   align-items: flex-start;
 }
 .lse-history-icon {
@@ -1511,12 +1543,12 @@ $lse = static function (string $key) use ($lseLang): string {
   margin-top: 1px;
 }
 .lse-history-icon.is-success {
-  background: #d4edda;
-  color: #155724;
+  background: var(--lprev-success-bg);
+  color: var(--lprev-success-text);
 }
 .lse-history-icon.is-failed {
-  background: #f8d7da;
-  color: #721c24;
+  background: var(--lprev-danger-bg);
+  color: var(--lprev-danger-text);
 }
 .lse-history-body {
   flex: 1;
@@ -1531,7 +1563,7 @@ $lse = static function (string $key) use ($lseLang): string {
   gap: 4px 12px;
   margin-top: 2px;
   font-size: 0.75rem;
-  color: var(--text-muted, #6c757d);
+  color: var(--text-muted, var(--lprev-gray-600));
 }
 .lse-collapsible-summary {
   cursor: pointer;
@@ -1545,11 +1577,11 @@ $lse = static function (string $key) use ($lseLang): string {
 .lse-summary-empty-state {
   margin-bottom: 12px;
   padding: 12px;
-  background: var(--surface-raised, #fffbe6);
-  border: 1px solid var(--border-warn, #e6d8a8);
+  background: var(--surface-raised, var(--lprev-warning-bg));
+  border: 1px solid var(--border-warn, var(--lprev-warning-border));
   border-radius: 6px;
   font-size: 0.875rem;
-  color: var(--text-warn, #856404);
+  color: var(--text-warn, var(--lprev-warning-text));
 }
 </style>
 

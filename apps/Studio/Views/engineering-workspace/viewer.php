@@ -51,49 +51,76 @@ $hasCheckboxes = $isWorkDocument && $isViewMode && $workTasks !== [];
 $csrfToken = (string)($ewData['csrf'] ?? '');
 ?>
 
-<style>
+<style>:root {
+  /* Centralized engineering workspace viewer palette (values preserved exactly). */
+  --ewsv-white: #fff;
+  --ewsv-blue: #007aff;
+  --ewsv-blue-700: #0066d6;
+  --ewsv-blue-a15: rgba(0,122,255,.15);
+  --ewsv-gray-6: #1c1c1e;
+  --ewsv-gray-5: #e5e5ea;
+  --ewsv-gray-4: #d1d1d6;
+  --ewsv-gray-4b: #e8e8ed;
+  --ewsv-gray-3: #636366;
+  --ewsv-gray-2: #8e8e93;
+  --ewsv-gray-1: #f5f5f7;
+  --ewsv-gray-05: #f9f9fb;
+  --ewsv-gray-0: #fafafa;
+  --ewsv-gray-bg: #f2f2f7;
+  --ewsv-green: #34c759;
+  --ewsv-green-600: #28a745;
+  --ewsv-green-800: #065f46;
+  --ewsv-green-300: #b7eb8f;
+  --ewsv-green-100: #d1fae5;
+  --ewsv-green-25: #f0fff4;
+  --ewsv-red-900: #991b1b;
+  --ewsv-red-200: #ffccc7;
+  --ewsv-red-100: #fee2e2;
+  --ewsv-red-25: #fff2f0;
+}
+
 .ew-viewer * { box-sizing: border-box; margin: 0; padding: 0; }
-.ew-viewer { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f7; color: #1c1c1e; line-height: 1.6; }
-.ew-viewer .ew-header { background: #fff; border-bottom: 1px solid #d1d1d6; padding: 16px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.ew-viewer .ew-header h1 { font-size: 18px; font-weight: 600; color: #1c1c1e; }
-.ew-viewer .ew-header .ew-badge { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; padding: 2px 8px; border-radius: 4px; background: #e8e8ed; color: #636366; }
-.ew-viewer .ew-header .ew-badge.ew-exists { background: #d1fae5; color: #065f46; }
-.ew-viewer .ew-header .ew-badge.ew-missing { background: #fee2e2; color: #991b1b; }
-.ew-viewer .ew-nav { background: #fff; display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid #d1d1d6; flex-wrap: wrap; }
-.ew-viewer .ew-nav a { display: inline-block; padding: 10px 16px; font-size: 13px; font-weight: 500; color: #636366; text-decoration: none; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
-.ew-viewer .ew-nav a:hover { color: #1c1c1e; }
-.ew-viewer .ew-nav a.ew-active { color: #007aff; border-bottom-color: #007aff; }
+.ew-viewer { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--ewsv-gray-1); color: var(--ewsv-gray-6); line-height: 1.6; }
+.ew-viewer .ew-header { background: var(--ewsv-white); border-bottom: 1px solid var(--ewsv-gray-4); padding: 16px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ew-viewer .ew-header h1 { font-size: 18px; font-weight: 600; color: var(--ewsv-gray-6); }
+.ew-viewer .ew-header .ew-badge { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; padding: 2px 8px; border-radius: 4px; background: var(--ewsv-gray-4b); color: var(--ewsv-gray-3); }
+.ew-viewer .ew-header .ew-badge.ew-exists { background: var(--ewsv-green-100); color: var(--ewsv-green-800); }
+.ew-viewer .ew-header .ew-badge.ew-missing { background: var(--ewsv-red-100); color: var(--ewsv-red-900); }
+.ew-viewer .ew-nav { background: var(--ewsv-white); display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--ewsv-gray-4); flex-wrap: wrap; }
+.ew-viewer .ew-nav a { display: inline-block; padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--ewsv-gray-3); text-decoration: none; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+.ew-viewer .ew-nav a:hover { color: var(--ewsv-gray-6); }
+.ew-viewer .ew-nav a.ew-active { color: var(--ewsv-blue); border-bottom-color: var(--ewsv-blue); }
 .ew-viewer .ew-content { max-width: 960px; margin: 24px auto; padding: 0 24px; }
-.ew-viewer .ew-card { background: #fff; border-radius: 10px; border: 1px solid #e5e5ea; padding: 32px; overflow-x: auto; }
-.ew-viewer .ew-back { display: inline-block; margin-bottom: 16px; font-size: 13px; color: #007aff; text-decoration: none; cursor: pointer; }
+.ew-viewer .ew-card { background: var(--ewsv-white); border-radius: 10px; border: 1px solid var(--ewsv-gray-5); padding: 32px; overflow-x: auto; }
+.ew-viewer .ew-back { display: inline-block; margin-bottom: 16px; font-size: 13px; color: var(--ewsv-blue); text-decoration: none; cursor: pointer; }
 .ew-viewer .ew-back:hover { text-decoration: underline; }
-.ew-viewer .ew-source { font-size: 11px; color: #8e8e93; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e5ea; }
-.ew-viewer .ew-section-contract { font-size: 12px; color: #636366; margin-bottom: 16px; padding: 10px 12px; border: 1px solid #e5e5ea; border-radius: 6px; background: #fafafa; }
-.ew-viewer .ew-section-contract strong { color: #1c1c1e; }
-.ew-viewer .ew-missing-state { text-align: center; padding: 48px 24px; color: #8e8e93; }
-.ew-viewer .ew-missing-state h2 { font-size: 18px; font-weight: 600; color: #1c1c1e; margin-bottom: 8px; }
+.ew-viewer .ew-source { font-size: 11px; color: var(--ewsv-gray-2); margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ewsv-gray-5); }
+.ew-viewer .ew-section-contract { font-size: 12px; color: var(--ewsv-gray-3); margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--ewsv-gray-5); border-radius: 6px; background: var(--ewsv-gray-0); }
+.ew-viewer .ew-section-contract strong { color: var(--ewsv-gray-6); }
+.ew-viewer .ew-missing-state { text-align: center; padding: 48px 24px; color: var(--ewsv-gray-2); }
+.ew-viewer .ew-missing-state h2 { font-size: 18px; font-weight: 600; color: var(--ewsv-gray-6); margin-bottom: 8px; }
 .ew-viewer .ew-missing-state p { font-size: 14px; }
-.ew-viewer .ew-error { background: #fff2f0; border: 1px solid #ffccc7; border-radius: 6px; padding: 16px 24px; margin-bottom: 16px; color: #991b1b; font-size: 14px; }
-.ew-viewer .ew-success { background: #f0fff4; border: 1px solid #b7eb8f; border-radius: 6px; padding: 16px 24px; margin-bottom: 16px; color: #065f46; font-size: 14px; }
+.ew-viewer .ew-error { background: var(--ewsv-red-25); border: 1px solid var(--ewsv-red-200); border-radius: 6px; padding: 16px 24px; margin-bottom: 16px; color: var(--ewsv-red-900); font-size: 14px; }
+.ew-viewer .ew-success { background: var(--ewsv-green-25); border: 1px solid var(--ewsv-green-300); border-radius: 6px; padding: 16px 24px; margin-bottom: 16px; color: var(--ewsv-green-800); font-size: 14px; }
 .ew-viewer .ew-actions { display: flex; gap: 8px; margin-bottom: 16px; }
 .ew-viewer .ew-edit-switch { display: flex; gap: 8px; margin-bottom: 16px; }
-.ew-viewer .ew-edit-switch span { display: inline-block; padding: 6px 12px; border-radius: 999px; border: 1px solid #d1d1d6; font-size: 12px; font-weight: 700; color: #636366; background: #fff; }
-.ew-viewer .ew-edit-switch span.is-active { color: #fff; border-color: #007aff; background: #007aff; }
+.ew-viewer .ew-edit-switch span { display: inline-block; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--ewsv-gray-4); font-size: 12px; font-weight: 700; color: var(--ewsv-gray-3); background: var(--ewsv-white); }
+.ew-viewer .ew-edit-switch span.is-active { color: var(--ewsv-white); border-color: var(--ewsv-blue); background: var(--ewsv-blue); }
 .ew-viewer .ew-preview-panel { margin-bottom: 16px; }
 .ew-viewer .ew-form-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.ew-viewer .ew-toggle-fallback { margin-top: 16px; padding: 12px 16px; border: 1px solid #e5e5ea; border-radius: 8px; background: #fafafa; font-size: 13px; }
+.ew-viewer .ew-toggle-fallback { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--ewsv-gray-5); border-radius: 8px; background: var(--ewsv-gray-0); font-size: 13px; }
 .ew-viewer .ew-toggle-fallback label { display: inline-flex; align-items: center; gap: 8px; }
-.ew-viewer .ew-toggle-fallback select { padding: 4px 8px; border: 1px solid #d1d1d6; border-radius: 4px; font-size: 13px; }
-.ew-viewer .btn { display: inline-block; padding: 8px 20px; font-size: 13px; font-weight: 500; border: 1px solid #d1d1d6; border-radius: 6px; background: #fff; color: #1c1c1e; cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s; }
-.ew-viewer .btn:hover { background: #f5f5f7; }
-.ew-viewer .btn-primary { background: #007aff; color: #fff; border-color: #007aff; }
-.ew-viewer .btn-primary:hover { background: #0066d6; }
-.ew-viewer .btn-success { background: #34c759; color: #fff; border-color: #34c759; }
-.ew-viewer .btn-success:hover { background: #28a745; }
-.ew-viewer .ew-textarea { width: 100%; min-height: 400px; padding: 16px; font-family: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace; font-size: 13px; line-height: 1.5; border: 1px solid #d1d1d6; border-radius: 8px; resize: vertical; }
-.ew-viewer .ew-textarea:focus { outline: none; border-color: #007aff; box-shadow: 0 0 0 3px rgba(0,122,255,.15); }
+.ew-viewer .ew-toggle-fallback select { padding: 4px 8px; border: 1px solid var(--ewsv-gray-4); border-radius: 4px; font-size: 13px; }
+.ew-viewer .btn { display: inline-block; padding: 8px 20px; font-size: 13px; font-weight: 500; border: 1px solid var(--ewsv-gray-4); border-radius: 6px; background: var(--ewsv-white); color: var(--ewsv-gray-6); cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s; }
+.ew-viewer .btn:hover { background: var(--ewsv-gray-1); }
+.ew-viewer .btn-primary { background: var(--ewsv-blue); color: var(--ewsv-white); border-color: var(--ewsv-blue); }
+.ew-viewer .btn-primary:hover { background: var(--ewsv-blue-700); }
+.ew-viewer .btn-success { background: var(--ewsv-green); color: var(--ewsv-white); border-color: var(--ewsv-green); }
+.ew-viewer .btn-success:hover { background: var(--ewsv-green-600); }
+.ew-viewer .ew-textarea { width: 100%; min-height: 400px; padding: 16px; font-family: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace; font-size: 13px; line-height: 1.5; border: 1px solid var(--ewsv-gray-4); border-radius: 8px; resize: vertical; }
+.ew-viewer .ew-textarea:focus { outline: none; border-color: var(--ewsv-blue); box-shadow: 0 0 0 3px var(--ewsv-blue-a15); }
 .ew-viewer .markdown-body { font-size: 15px; }
-.ew-viewer .markdown-body h1 { font-size: 24px; font-weight: 700; margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 1px solid #e5e5ea; }
+.ew-viewer .markdown-body h1 { font-size: 24px; font-weight: 700; margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--ewsv-gray-5); }
 .ew-viewer .markdown-body h2 { font-size: 20px; font-weight: 600; margin: 20px 0 12px; }
 .ew-viewer .markdown-body h3 { font-size: 17px; font-weight: 600; margin: 16px 0 8px; }
 .ew-viewer .markdown-body h4 { font-size: 15px; font-weight: 600; margin: 12px 0 6px; }
@@ -101,19 +128,19 @@ $csrfToken = (string)($ewData['csrf'] ?? '');
 .ew-viewer .markdown-body ul, .ew-viewer .markdown-body ol { margin: 8px 0; padding-left: 24px; }
 .ew-viewer .markdown-body li { margin: 4px 0; }
 .ew-viewer .markdown-body li input[type="checkbox"] { margin-right: 6px; }
-.ew-viewer .markdown-body code { font-family: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace; font-size: 13px; background: #f2f2f7; padding: 2px 6px; border-radius: 4px; }
-.ew-viewer .markdown-body pre { background: #f2f2f7; border-radius: 6px; padding: 16px; overflow-x: auto; margin: 12px 0; }
+.ew-viewer .markdown-body code { font-family: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace; font-size: 13px; background: var(--ewsv-gray-bg); padding: 2px 6px; border-radius: 4px; }
+.ew-viewer .markdown-body pre { background: var(--ewsv-gray-bg); border-radius: 6px; padding: 16px; overflow-x: auto; margin: 12px 0; }
 .ew-viewer .markdown-body pre code { background: none; padding: 0; }
-.ew-viewer .markdown-body blockquote { border-left: 3px solid #d1d1d6; padding-left: 16px; margin: 12px 0; color: #636366; }
-.ew-viewer .markdown-body a { color: #007aff; }
-.ew-viewer .markdown-body hr { border: none; border-top: 1px solid #e5e5ea; margin: 24px 0; }
+.ew-viewer .markdown-body blockquote { border-left: 3px solid var(--ewsv-gray-4); padding-left: 16px; margin: 12px 0; color: var(--ewsv-gray-3); }
+.ew-viewer .markdown-body a { color: var(--ewsv-blue); }
+.ew-viewer .markdown-body hr { border: none; border-top: 1px solid var(--ewsv-gray-5); margin: 24px 0; }
 .ew-viewer .markdown-body table { border-collapse: collapse; width: 100%; margin: 12px 0; }
-.ew-viewer .markdown-body th, .ew-viewer .markdown-body td { border: 1px solid #e5e5ea; padding: 8px 12px; text-align: left; }
-.ew-viewer .markdown-body th { background: #f9f9fb; font-weight: 600; }
-.ew-viewer .ew-notice { font-size: 12px; color: #8e8e93; margin-top: 8px; }
+.ew-viewer .markdown-body th, .ew-viewer .markdown-body td { border: 1px solid var(--ewsv-gray-5); padding: 8px 12px; text-align: left; }
+.ew-viewer .markdown-body th { background: var(--ewsv-gray-05); font-weight: 600; }
+.ew-viewer .ew-notice { font-size: 12px; color: var(--ewsv-gray-2); margin-top: 8px; }
 .ew-viewer .ew-error-page { text-align: center; max-width: 480px; margin: 80px auto; padding: 48px 24px; }
 .ew-viewer .ew-error-page h1 { font-size: 24px; font-weight: 600; margin-bottom: 12px; }
-.ew-viewer .ew-error-page p { font-size: 14px; color: #636366; margin-bottom: 24px; line-height: 1.5; }
+.ew-viewer .ew-error-page p { font-size: 14px; color: var(--ewsv-gray-3); margin-bottom: 24px; line-height: 1.5; }
 .ew-viewer .ew-error-page .ew-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 </style>
 
@@ -252,7 +279,7 @@ $csrfToken = (string)($ewData['csrf'] ?? '');
 
             <details class="ew-toggle-fallback">
                 <summary>Toggle task (no-JavaScript)</summary>
-                <form method="post" action="/apps/studio/engineering-workspaces/toggle-work-item" style="margin-top:8px;">
+                <form method="post" action="/apps/studio/engineering-workspaces/toggle-work-item" class="u-mt-8">
                     <input type="hidden" name="csrf" value="<?= e($csrfToken) ?>">
                     <input type="hidden" name="workspace_key" value="<?= e($workspaceKey) ?>">
                     <input type="hidden" name="document" value="work">
@@ -267,11 +294,11 @@ $csrfToken = (string)($ewData['csrf'] ?? '');
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label style="margin-left:8px;">
+                    <label class="u-ml-8">
                         <input type="checkbox" name="target_state" value="1">
                         Mark as checked
                     </label>
-                    <button type="submit" class="btn" style="margin-left:8px;">Toggle</button>
+                    <button type="submit" class="btn u-ml-8">Toggle</button>
                 </form>
             </details>
         <?php endif; ?>

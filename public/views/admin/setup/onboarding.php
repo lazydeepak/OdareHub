@@ -34,40 +34,61 @@ $presetMeta = [
 <?php $setupNavCurrent = 'onboarding'; require __DIR__ . '/_nav.php'; ?>
 <?php require __DIR__ . '/_flash.php'; ?>
 
-<style>
+<style>:root {
+  /* Centralized onboarding palette (values preserved exactly). */
+  --onb-accent: #8ec1ff;
+  --onb-muted: #9fb0c7;
+  --onb-muted-2: #93a4ba;
+  --onb-text: #cfd7e6;
+  --onb-text-bright: #d7e8ff;
+  --onb-white-a02: rgba(255,255,255,.02);
+  --onb-white-a08: rgba(255,255,255,.08);
+  --onb-white-a12: rgba(255,255,255,.12);
+  --onb-accent-a08: rgba(142,193,255,.08);
+  --onb-accent-a09: rgba(142,193,255,.09);
+  --onb-accent-a22: rgba(142,193,255,.22);
+  --onb-accent-a28: rgba(142,193,255,.28);
+  --onb-accent-a40: rgba(142,193,255,.4);
+  --onb-accent-a50: rgba(142,193,255,.5);
+  --onb-success-a06: rgba(109,242,166,.06);
+  --onb-success-a22: rgba(109,242,166,.22);
+  --onb-success-a28: rgba(109,242,166,.28);
+  --onb-warning-a22: rgba(255,210,125,.22);
+}
+
   .onboarding-shell { display: grid; gap: 16px; }
   .onboarding-hero { padding: 24px; }
-  .onboarding-eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #8ec1ff; margin-bottom: 8px; }
+  .onboarding-eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--onb-accent); margin-bottom: 8px; }
   .onboarding-title { margin: 0; font-size: clamp(28px, 4vw, 36px); line-height: 1.1; }
-  .onboarding-subtitle { margin: 10px 0 0; max-width: 820px; color: #9fb0c7; line-height: 1.65; }
+  .onboarding-subtitle { margin: 10px 0 0; max-width: 820px; color: var(--onb-muted); line-height: 1.65; }
   .onboarding-progress { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .onboarding-step { border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 12px; background: rgba(255,255,255,.02); min-height: 74px; }
-  .onboarding-step-num { font-size: 12px; color: #93a4ba; margin-bottom: 8px; }
+  .onboarding-step { border: 1px solid var(--onb-white-a08); border-radius: 14px; padding: 12px; background: var(--onb-white-a02); min-height: 74px; }
+  .onboarding-step-num { font-size: 12px; color: var(--onb-muted-2); margin-bottom: 8px; }
   .onboarding-step-label { font-weight: 700; }
-  .onboarding-step[data-state="done"] { border-color: rgba(109,242,166,.28); background: rgba(109,242,166,.06); }
-  .onboarding-step[data-state="active"] { border-color: rgba(142,193,255,.4); background: rgba(142,193,255,.09); }
+  .onboarding-step[data-state="done"] { border-color: var(--onb-success-a28); background: var(--onb-success-a06); }
+  .onboarding-step[data-state="active"] { border-color: var(--onb-accent-a40); background: var(--onb-accent-a09); }
   .onboarding-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .onboarding-presets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
-  .onboarding-preset { display: grid; gap: 12px; padding: 18px; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: rgba(255,255,255,.02); cursor: pointer; transition: border-color .12s ease, background .12s ease, transform .12s ease; }
-  .onboarding-preset[data-tone="minimal"] { border-color: rgba(255,255,255,.12); }
-  .onboarding-preset[data-tone="ops"] { border-color: rgba(142,193,255,.22); }
-  .onboarding-preset[data-tone="manufacturing"] { border-color: rgba(255,210,125,.22); }
-  .onboarding-preset[data-tone="combined"] { border-color: rgba(109,242,166,.22); }
-  .onboarding-preset.is-selected { border-color: rgba(142,193,255,.5); background: rgba(142,193,255,.08); transform: translateY(-1px); }
+  .onboarding-preset { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--onb-white-a08); border-radius: 16px; background: var(--onb-white-a02); cursor: pointer; transition: border-color .12s ease, background .12s ease, transform .12s ease; }
+  .onboarding-preset[data-tone="minimal"] { border-color: var(--onb-white-a12); }
+  .onboarding-preset[data-tone="ops"] { border-color: var(--onb-accent-a22); }
+  .onboarding-preset[data-tone="manufacturing"] { border-color: var(--onb-warning-a22); }
+  .onboarding-preset[data-tone="combined"] { border-color: var(--onb-success-a22); }
+  .onboarding-preset.is-selected { border-color: var(--onb-accent-a50); background: var(--onb-accent-a08); transform: translateY(-1px); }
   .onboarding-preset h4 { margin: 0; font-size: 18px; }
-  .onboarding-preset p { margin: 0; color: #9fb0c7; line-height: 1.55; }
-  .onboarding-badge { display: inline-flex; align-items: center; width: fit-content; border: 1px solid rgba(142,193,255,.28); border-radius: 999px; padding: 5px 10px; color: #d7e8ff; background: rgba(142,193,255,.08); font-size: 12px; font-weight: 700; }
-  .onboarding-list { display: grid; gap: 6px; color: #cfd7e6; font-size: 14px; }
+  .onboarding-preset p { margin: 0; color: var(--onb-muted); line-height: 1.55; }
+  .onboarding-badge { display: inline-flex; align-items: center; width: fit-content; border: 1px solid var(--onb-accent-a28); border-radius: 999px; padding: 5px 10px; color: var(--onb-text-bright); background: var(--onb-accent-a08); font-size: 12px; font-weight: 700; }
+  .onboarding-list { display: grid; gap: 6px; color: var(--onb-text); font-size: 14px; }
   .onboarding-card { padding: 18px; }
   .onboarding-card h3 { margin: 0 0 8px; }
-  .onboarding-card p { margin: 0; color: #9fb0c7; line-height: 1.6; }
+  .onboarding-card p { margin: 0; color: var(--onb-muted); line-height: 1.6; }
   .onboarding-status { display: grid; gap: 10px; }
-  .onboarding-status-item { border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 14px 16px; background: rgba(255,255,255,.02); }
+  .onboarding-status-item { border: 1px solid var(--onb-white-a08); border-radius: 14px; padding: 14px 16px; background: var(--onb-white-a02); }
   .onboarding-status-item strong { display: block; margin-bottom: 6px; }
-  .onboarding-muted { color: #9fb0c7; line-height: 1.6; }
+  .onboarding-muted { color: var(--onb-muted); line-height: 1.6; }
   .onboarding-selection { display:grid; gap: 14px; }
   .onboarding-selection-input { position:absolute; opacity:0; pointer-events:none; }
-  .onboarding-selection-summary { display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:14px 16px; background:rgba(255,255,255,.02); }
+  .onboarding-selection-summary { display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; border:1px solid var(--onb-white-a08); border-radius:14px; padding:14px 16px; background:var(--onb-white-a02); }
   .onboarding-selection-summary strong { display:block; margin-bottom:4px; }
   .btn[disabled] { opacity:.68; cursor:not-allowed; }
   @media (max-width: 900px) {
@@ -87,7 +108,7 @@ $presetMeta = [
     <p class="onboarding-subtitle">The core platform is already installed and your administrator account is secured. This onboarding flow adds optional business setup on top of that core foundation. Presets help you start faster, but you can also keep the system Core only and expand later.</p>
   </section>
 
-  <section class="card onboarding-card" style="padding:16px 18px;">
+  <section class="card onboarding-card setup-padded">
     <div class="onboarding-progress">
       <div class="onboarding-step" data-state="done">
         <div class="onboarding-step-num">Phase 1</div>
@@ -110,8 +131,8 @@ $presetMeta = [
   </section>
 
   <section class="card onboarding-card">
-    <h3 style="margin:0 0 8px;">Choose a starting preset</h3>
-    <p class="onboarding-muted" style="margin-bottom:16px;">Pick the option that best matches your immediate business needs. The selection below is only your starting point.</p>
+    <h3 class="setup-subtitle">Choose a starting preset</h3>
+    <p class="onboarding-muted setup-mb-16">Pick the option that best matches your immediate business needs. The selection below is only your starting point.</p>
 
     <form method="post" action="/admin/setup/profile" class="onboarding-selection" id="presetSelectionForm">
       <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
@@ -130,7 +151,7 @@ $presetMeta = [
           ?>
           <label class="onboarding-preset<?= $checked ? ' is-selected' : '' ?>" data-preset-card data-preset-key="<?= e($profileKey) ?>" data-tone="<?= e($tone) ?>">
             <input class="onboarding-selection-input" type="radio" name="profile_key" value="<?= e($profileKey) ?>"<?= $checked ? ' checked' : '' ?>>
-            <div style="display:grid;gap:8px;">
+            <div class="setup-stack-8">
               <span class="onboarding-badge"><?= e((string)$meta['shape']) ?></span>
               <h4><?= e((string)($profile['label'] ?? '')) ?></h4>
               <p><?= e((string)($meta['for'] ?? '')) ?></p>
@@ -162,18 +183,18 @@ $presetMeta = [
           <div class="onboarding-status-item">
             <strong>Step <?= e((string)($step['number'] ?? '')) ?>: <?= e((string)($step['title'] ?? '')) ?></strong>
             <div class="onboarding-muted"><?= e((string)($step['description'] ?? '')) ?></div>
-            <div style="margin-top:6px;">Status: <?= e((string)($step['state'] ?? 'to do')) ?></div>
+            <div class="setup-mt-6">Status: <?= e((string)($step['state'] ?? 'to do')) ?></div>
           </div>
         <?php endforeach; ?>
       </div>
     </div>
 
-    <div style="display:grid;gap:16px;">
+    <div class="setup-stack-16">
       <div class="card onboarding-card">
         <h3>Core foundation</h3>
         <p><?= e((string)($coreStatus['next_action'] ?? 'Core platform is installed and ready for business setup.')) ?></p>
-        <div class="onboarding-muted" style="margin-top:8px;">Company identity and shared defaults are managed in Organization, not inside the setup wizard.</div>
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <div class="onboarding-muted setup-mt-8">Company identity and shared defaults are managed in Organization, not inside the setup wizard.</div>
+        <div class="setup-actions-row setup-actions-row--wide">
           <a class="btn" href="/admin/setup/core">Open Core Setup</a>
           <a class="btn ok" href="/ops/organization">Open Organization</a>
           <a class="btn" href="/ops/organization/company">Open Company Profile</a>
@@ -183,14 +204,14 @@ $presetMeta = [
       <div class="card onboarding-card">
         <h3>Suite setup options</h3>
         <p><?= e((string)count($suiteCards)) ?> suite area<?= count($suiteCards) === 1 ? '' : 's' ?> are available. Use a preset for the fastest start, or open suite setup for manual control.</p>
-        <div style="margin-top:12px;"><a class="btn" href="/admin/setup/suites">Open Suite Setup</a></div>
+        <div class="setup-mt-12"><a class="btn" href="/admin/setup/suites">Open Suite Setup</a></div>
       </div>
 
       <div class="card onboarding-card">
         <h3>Final setup check</h3>
         <p>Warnings: <?= e((string)count((array)($verification['warnings'] ?? []))) ?> · Errors: <?= e((string)count((array)($verification['errors'] ?? []))) ?></p>
-        <div class="onboarding-muted" style="margin-top:8px;">Run the setup check before inviting daily users into the system.</div>
-        <div style="margin-top:12px;">
+        <div class="onboarding-muted setup-mt-8">Run the setup check before inviting daily users into the system.</div>
+        <div class="setup-mt-12">
           <form method="post" action="/admin/setup/verify">
             <button class="btn" type="submit">Run Setup Check</button>
           </form>

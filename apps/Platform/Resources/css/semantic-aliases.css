@@ -9,6 +9,7 @@
     --surface-border: var(--color-border);
     --surface-border-soft: var(--color-border);
     --surface-border-strong: var(--color-border-strong);
+    --surface-border-control: var(--color-control-border);
     --text-primary: var(--color-text);
     --text-muted: var(--color-text-muted);
     --text-font-family: var(--theme-font-sans);
@@ -67,7 +68,7 @@
     --glass-blur-card: var(--fx-glass-blur-card);
     --glass-blur-popover: var(--fx-glass-blur-popover);
     --glass-blur-control: var(--fx-glass-blur-control);
-    --focus-ring: 0 0 0 3px rgba(77, 137, 235, .22);
+    --focus-ring: 0 0 0 3px var(--accent-focus);
     --control-height: var(--render-control-height);
     --control-font-size: var(--render-control-font-size);
     --control-line-height: var(--render-control-line-height);

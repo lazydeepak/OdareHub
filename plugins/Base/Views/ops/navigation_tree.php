@@ -14,10 +14,10 @@ $summaryCards = [
   ['label' => 'POST Routes', 'key' => 'total_post_routes', 'tone' => '', 'action' => '#post-actions', 'action_label' => 'View'],
   ['label' => 'Sidebar Links', 'key' => 'sidebar_links', 'tone' => '', 'action' => '#sidebar-links', 'action_label' => 'View'],
   ['label' => 'Dashboard Routes', 'key' => 'dashboard_routes', 'tone' => '', 'action' => '#dashboard-routes', 'action_label' => 'View'],
-  ['label' => 'Sidebar Missing Route', 'key' => 'sidebar_missing_routes', 'tone' => 'color: var(--color-danger-text)', 'action' => '#sidebar-links', 'action_label' => 'Fix'],
-  ['label' => 'Sidebar POST-only Link', 'key' => 'sidebar_post_only_links', 'tone' => 'color: var(--color-warning-text)', 'action' => '#sidebar-links', 'action_label' => 'Review'],
-  ['label' => 'Missing Dashboard Route', 'key' => 'missing_dashboard_routes', 'tone' => 'color: var(--color-danger-text)', 'action' => '#dashboard-routes', 'action_label' => 'Fix'],
-  ['label' => 'Orphan Ops/Admin GET', 'key' => 'orphans_ops_admin', 'tone' => 'color: var(--color-warning-text)', 'action' => '#orphans', 'action_label' => 'Review'],
+  ['label' => 'Sidebar Missing Route', 'key' => 'sidebar_missing_routes', 'tone' => 'tone-danger', 'action' => '#sidebar-links', 'action_label' => 'Fix'],
+  ['label' => 'Sidebar POST-only Link', 'key' => 'sidebar_post_only_links', 'tone' => 'tone-warning', 'action' => '#sidebar-links', 'action_label' => 'Review'],
+  ['label' => 'Missing Dashboard Route', 'key' => 'missing_dashboard_routes', 'tone' => 'tone-danger', 'action' => '#dashboard-routes', 'action_label' => 'Fix'],
+  ['label' => 'Orphan Ops/Admin GET', 'key' => 'orphans_ops_admin', 'tone' => 'tone-warning', 'action' => '#orphans', 'action_label' => 'Review'],
   ['label' => 'View Tokens', 'key' => 'view_tokens', 'tone' => '', 'action' => '#usage-tokens', 'action_label' => 'Inspect'],
   ['label' => 'Table Tokens', 'key' => 'table_tokens', 'tone' => '', 'action' => '#usage-tokens', 'action_label' => 'Inspect'],
   ['label' => 'Chart Tokens', 'key' => 'chart_tokens', 'tone' => '', 'action' => '#usage-tokens', 'action_label' => 'Inspect'],
@@ -25,9 +25,9 @@ $summaryCards = [
 
 $statusTone = static function (string $status): string {
     return match ($status) {
-        'ok' => 'color: var(--color-success-text)',
-        'misused_post_only' => 'color: var(--color-warning-text)',
-        default => 'color: var(--color-danger-text)',
+        'ok' => 'tone-success',
+        'misused_post_only' => 'tone-warning',
+        default => 'tone-danger',
     };
 };
 ?>
@@ -51,9 +51,9 @@ $statusTone = static function (string $status): string {
     <?php foreach ($summaryCards as $card): ?>
       <div class="coverage-kpi u-style-18eb12f877">
         <div class="muted"><?= e((string)($card['label'] ?? 'Metric')) ?></div>
-        <div class="coverage-kpi-value" style="<?= e((string)($card['tone'] ?? '')) ?>"><?= (int)($summary[(string)($card['key'] ?? '')] ?? 0) ?></div>
+        <div class="coverage-kpi-value <?= e((string)($card['tone'] ?? '')) ?>"><?= (int)($summary[(string)($card['key'] ?? '')] ?? 0) ?></div>
         <div class="u-style-1c53f0a55e">
-          <a class="btn" href="<?= e((string)($card['action'] ?? '#')) ?>" style="font-size:.72em;padding:2px 8px"><?= e((string)($card['action_label'] ?? 'Open')) ?></a>
+          <a class="btn nav-tree-badge" href="<?= e((string)($card['action'] ?? '#')) ?>"><?= e((string)($card['action_label'] ?? 'Open')) ?></a>
         </div>
       </div>
     <?php endforeach; ?>
@@ -71,7 +71,7 @@ $statusTone = static function (string $status): string {
         <tr>
           <td><?= e((string)($row['type'] ?? '')) ?></td>
           <td><a href="<?= e((string)($row['url'] ?? '/')) ?>"><?= e((string)($row['url'] ?? '/')) ?></a></td>
-          <td style="<?= $ok ? 'color: var(--color-success-text)' : 'color: var(--color-danger-text)' ?>"><?= $ok ? 'ok' : 'missing route' ?></td>
+          <td class="<?= $ok ? 'tone-success' : 'tone-danger' ?>"><?= $ok ? 'ok' : 'missing route' ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -93,7 +93,7 @@ $statusTone = static function (string $status): string {
           <td><?= e((string)($row['key'] ?? '')) ?></td>
           <td><code><?= e((string)($row['visible_if'] ?? 'always')) ?></code></td>
           <td><a href="<?= e((string)($row['url'] ?? '/')) ?>"><?= e((string)($row['url'] ?? '/')) ?></a></td>
-          <td style="<?= $statusTone($status) ?>"><?= e($status) ?></td>
+          <td class="<?= $statusTone($status) ?>"><?= e($status) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

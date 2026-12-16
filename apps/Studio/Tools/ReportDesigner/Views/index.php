@@ -473,10 +473,79 @@ $rd = static function (string $key): string {
     return $dict[$lang][$key] ?? $dict['en'][$key] ?? $key;
 };
 ?>
-<style>
+<style>:root {
+  /* Centralized Report Designer palette (values preserved exactly). */
+  --rd-white: #fff;
+  --rd-ink: #333;
+  --rd-muted: #666;
+  --rd-muted-soft: #999;
+  --rd-gray-600: #757575;
+  --rd-gray-300: #e0e0e0;
+  --rd-slate-900: #263238;
+  --rd-slate-800: #37474f;
+  --rd-slate-700: #455a64;
+  --rd-slate-600: #546e7a;
+  --rd-slate-500: #607d8b;
+  --rd-slate-400: #78909c;
+  --rd-slate-300: #90a4ae;
+  --rd-slate-200: #b0bec5;
+  --rd-slate-100: #cfd8dc;
+  --rd-slate-50: #eceff1;
+  --rd-slate-muted: #60717c;
+  --rd-blue-900: #0d47a1;
+  --rd-blue-800: #1565c0;
+  --rd-blue-700: #1976d2;
+  --rd-blue-200: #bbdefb;
+  --rd-blue-100: #c8e6fc;
+  --rd-blue-50: #e3f2fd;
+  --rd-blue-25: #e3f0fd;
+  --rd-blue-10: #f3f8fd;
+  --rd-green-800: #2e7d32;
+  --rd-green-600: #43a047;
+  --rd-green-300: #81c784;
+  --rd-green-100: #c8e6c9;
+  --rd-green-50: #e8f5e9;
+  --rd-green-10: #f6faf7;
+  --rd-light-green-800: #558b2f;
+  --rd-light-green-50: #f1f8e9;
+  --rd-lime-100: #f0f4c3;
+  --rd-orange-700: #f57c00;
+  --rd-orange-300: #ffb74d;
+  --rd-orange-50: #fff3e0;
+  --rd-amber-900: #8d5b00;
+  --rd-amber-50: #fff8e1;
+  --rd-red-900: #b71c1c;
+  --rd-red-800: #c62828;
+  --rd-red-200: #ef9a9a;
+  --rd-red-10: #fff3f3;
+  --rd-brown-500: #795548;
+  --rd-surface-5: #fafafa;
+  --rd-surface-10: #fbfcfc;
+  --rd-surface-25: #fafbfc;
+  --rd-surface-50: #f8fafb;
+  --rd-surface-60: #f7f9fa;
+  --rd-surface-70: #f5f7f8;
+  --rd-surface-75: #f9f9f9;
+  --rd-surface-100: #f5f5f5;
+  --rd-surface-alt: #eee;
+  --rd-border-50: #e7ecef;
+  --rd-border-60: #e4e9ec;
+  --rd-border-70: #edf0f2;
+  --rd-border-75: #f0f3f5;
+  --rd-border-80: #e1e7ea;
+  --rd-border-85: #d8e0e5;
+  --rd-border-90: #d7dde0;
+  --rd-border-95: #d9dfe2;
+  --rd-border-100: #dfe5e8;
+  --rd-border-200: #ddd;
+  --rd-border-muted: #d7e0e5;
+  --rd-shadow-10: rgba(0,0,0,0.1);
+  --rd-shadow-12: rgb(38 50 56 / 12%);
+}
+
     .rd-wizard-workspace[hidden],
     .rd-wizard-workspace:not(.is-active) {
-        display: none !important;
+        display: none;
     }
 </style>
 <div class="gs-studio-tool-page">
@@ -2660,18 +2729,18 @@ $rd = static function (string $key): string {
 .gs-studio-tool-header h1 {
     margin: 0 0 8px 0;
     font-size: 2em;
-    color: #333;
+    color: var(--rd-ink);
 }
 
 .gs-studio-tool-subtitle {
     margin: 0 0 8px 0;
-    color: #666;
+    color: var(--rd-muted);
     font-size: 1.1em;
 }
 
 .gs-studio-tool-readonly {
     margin: 0;
-    color: #f57c00;
+    color: var(--rd-orange-700);
     font-size: 0.9em;
     font-weight: 500;
 }
@@ -2688,7 +2757,7 @@ $rd = static function (string $key): string {
     gap: 8px;
     width: 100%;
     padding-bottom: 10px;
-    border-bottom: 1px solid #dfe5e8;
+    border-bottom: 1px solid var(--rd-border-100);
 }
 
 .gs-studio-tool-workspace-link {
@@ -2699,19 +2768,19 @@ $rd = static function (string $key): string {
     padding: 10px 16px;
     border-radius: 4px;
     text-decoration: none;
-    color: #333;
-    border: 1px solid #ddd;
+    color: var(--rd-ink);
+    border: 1px solid var(--rd-border-200);
     transition: all 0.2s;
 }
 
 .gs-studio-tool-workspace-link:hover {
-    background: #f5f5f5;
+    background: var(--rd-surface-100);
 }
 
 .gs-studio-tool-workspace-link.active {
-    background: #2e7d32;
+    background: var(--rd-green-800);
     color: white;
-    border-color: #2e7d32;
+    border-color: var(--rd-green-800);
 }
 
 .gs-studio-tool-workspace-content {
@@ -2721,7 +2790,7 @@ $rd = static function (string $key): string {
 
 .gs-studio-tool-card {
     background: white;
-    border: 1px solid #ddd;
+    border: 1px solid var(--rd-border-200);
     border-radius: 8px;
     padding: 20px;
     margin-bottom: 20px;
@@ -2734,12 +2803,12 @@ $rd = static function (string $key): string {
 .gs-studio-tool-card-title {
     font-size: 1.3em;
     font-weight: 600;
-    color: #333;
+    color: var(--rd-ink);
 }
 
 .gs-studio-tool-card-purpose {
     margin: 8px 0;
-    color: #666;
+    color: var(--rd-muted);
     line-height: 1.5;
 }
 
@@ -2754,13 +2823,13 @@ $rd = static function (string $key): string {
 .rd-readiness-card {
     padding: 16px;
     border-radius: 6px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--rd-border-200);
 }
 
 .rd-readiness-card h3 {
     margin: 0 0 8px 0;
     font-size: 1.1em;
-    color: #333;
+    color: var(--rd-ink);
 }
 
 .rd-status {
@@ -2770,24 +2839,24 @@ $rd = static function (string $key): string {
 }
 
 .rd-status-planned .rd-status {
-    color: #1976d2;
+    color: var(--rd-blue-700);
 }
 
 .rd-status-not-started .rd-status {
-    color: #757575;
+    color: var(--rd-gray-600);
 }
 
 .rd-desc {
     margin: 0;
     font-size: 0.85em;
-    color: #666;
+    color: var(--rd-muted);
     line-height: 1.4;
 }
 
 /* Collapsible Sections */
 .rd-collapsible-section {
     background: white;
-    border: 1px solid #ddd;
+    border: 1px solid var(--rd-border-200);
     border-radius: 8px;
     margin-bottom: 16px;
 }
@@ -2796,21 +2865,21 @@ $rd = static function (string $key): string {
     padding: 16px;
     cursor: pointer;
     font-weight: 600;
-    color: #333;
+    color: var(--rd-ink);
     user-select: none;
 }
 
 .rd-collapsible-section summary:hover {
-    background: #f5f5f5;
+    background: var(--rd-surface-100);
 }
 
 .rd-section-content {
     padding: 16px;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--rd-surface-alt);
 }
 
 .rd-governance-section {
-    background: #f9f9f9;
+    background: var(--rd-surface-75);
 }
 
 /* Form Elements */
@@ -2822,17 +2891,17 @@ $rd = static function (string $key): string {
     display: block;
     margin-bottom: 6px;
     font-weight: 500;
-    color: #333;
+    color: var(--rd-ink);
     font-size: 0.9em;
 }
 
 .rd-input-readonly {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--rd-border-200);
     border-radius: 4px;
-    background: #f5f5f5;
-    color: #666;
+    background: var(--rd-surface-100);
+    color: var(--rd-muted);
     font-size: 0.9em;
 }
 
@@ -2843,13 +2912,13 @@ $rd = static function (string $key): string {
 .rd-source-model-note {
     padding: 14px 16px;
     margin-bottom: 20px;
-    border-left: 4px solid #1976d2;
-    background: #f3f8fd;
-    color: #455a64;
+    border-left: 4px solid var(--rd-blue-700);
+    background: var(--rd-blue-10);
+    color: var(--rd-slate-700);
 }
 
 .rd-source-model-note strong {
-    color: #263238;
+    color: var(--rd-slate-900);
 }
 
 .rd-source-model-note p {
@@ -2870,9 +2939,9 @@ $rd = static function (string $key): string {
 }
 
 .rd-source-pane {
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 6px;
-    background: #fafafa;
+    background: var(--rd-surface-5);
     overflow: hidden;
 }
 
@@ -2881,13 +2950,13 @@ $rd = static function (string $key): string {
     padding: 10px 14px;
     font-size: 0.88em;
     font-weight: 600;
-    color: #37474f;
-    background: #f0f3f5;
-    border-bottom: 1px solid #cfd8dc;
+    color: var(--rd-slate-800);
+    background: var(--rd-border-75);
+    border-bottom: 1px solid var(--rd-slate-100);
 }
 
 .rd-selected-count {
-    color: #78909c;
+    color: var(--rd-slate-400);
     font-weight: 400;
 }
 
@@ -2917,17 +2986,17 @@ $rd = static function (string $key): string {
     cursor: pointer;
     text-align: left;
     font-size: 0.88em;
-    color: #263238;
+    color: var(--rd-slate-900);
     transition: background 0.1s;
 }
 
 .rd-source-item:hover {
-    background: #e3f0fd;
-    border-color: #bbdefb;
+    background: var(--rd-blue-25);
+    border-color: var(--rd-blue-200);
 }
 
 .rd-source-item:active {
-    background: #c8e6fc;
+    background: var(--rd-blue-100);
 }
 
 .rd-source-item-name {
@@ -2935,7 +3004,7 @@ $rd = static function (string $key): string {
 }
 
 .rd-source-item-meta {
-    color: #90a4ae;
+    color: var(--rd-slate-300);
     font-size: 0.82em;
     margin-left: 8px;
     white-space: nowrap;
@@ -2949,30 +3018,30 @@ $rd = static function (string $key): string {
 .rd-source-select {
     width: 100%;
     padding: 9px 12px;
-    border: 1px solid #b0bec5;
+    border: 1px solid var(--rd-slate-200);
     border-radius: 4px;
-    background: #fff;
-    color: #263238;
+    background: var(--rd-white);
+    color: var(--rd-slate-900);
 }
 
 .rd-create-button {
     display: inline-block;
     padding: 9px 20px;
-    border: 1px solid #1976d2;
+    border: 1px solid var(--rd-blue-700);
     border-radius: 4px;
-    background: #1976d2;
-    color: #fff;
+    background: var(--rd-blue-700);
+    color: var(--rd-white);
     font-size: 0.95em;
     font-weight: 500;
     cursor: pointer;
 }
 
 .rd-create-button:hover {
-    background: #1565c0;
+    background: var(--rd-blue-800);
 }
 
 .rd-create-button:active {
-    background: #0d47a1;
+    background: var(--rd-blue-900);
 }
 
 .rd-report-actions {
@@ -2986,7 +3055,7 @@ $rd = static function (string $key): string {
 #rd-preview-has-state[hidden],
 #rd-preview-no-state[hidden],
 .rd-save-guidance[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .rd-definition-status {
@@ -2994,22 +3063,22 @@ $rd = static function (string $key): string {
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 999px;
-    background: #f8fafb;
-    color: #455a64;
+    background: var(--rd-surface-50);
+    color: var(--rd-slate-700);
 }
 
 .rd-definition-status[data-status="modified"] {
-    border-color: #ffb74d;
-    background: #fff8e1;
-    color: #8d5b00;
+    border-color: var(--rd-orange-300);
+    background: var(--rd-amber-50);
+    color: var(--rd-amber-900);
 }
 
 .rd-definition-status[data-status="saved"] {
-    border-color: #81c784;
-    background: #f1f8e9;
-    color: #2e7d32;
+    border-color: var(--rd-green-300);
+    background: var(--rd-light-green-50);
+    color: var(--rd-green-800);
 }
 
 .rd-wizard-progress {
@@ -3018,9 +3087,9 @@ $rd = static function (string $key): string {
     gap: 8px;
     margin-bottom: 16px;
     padding: 10px;
-    border: 1px solid #d7e0e5;
+    border: 1px solid var(--rd-border-muted);
     border-radius: 8px;
-    background: #f8fafb;
+    background: var(--rd-surface-50);
 }
 
 .rd-wizard-step {
@@ -3031,9 +3100,9 @@ $rd = static function (string $key): string {
     gap: 8px;
     min-width: 0;
     padding: 9px 12px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 6px;
-    color: #455a64;
+    color: var(--rd-slate-700);
     text-decoration: none;
     font-weight: 700;
 }
@@ -3045,30 +3114,30 @@ $rd = static function (string $key): string {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: #eceff1;
+    background: var(--rd-slate-50);
     font-size: 0.8rem;
 }
 
 .rd-wizard-step.is-current {
-    border-color: #1565c0;
-    background: #e3f2fd;
-    color: #0d47a1;
+    border-color: var(--rd-blue-800);
+    background: var(--rd-blue-50);
+    color: var(--rd-blue-900);
 }
 
 .rd-wizard-step.is-current .rd-wizard-step-number {
-    background: #1565c0;
-    color: #fff;
+    background: var(--rd-blue-800);
+    color: var(--rd-white);
 }
 
 .rd-wizard-step.is-complete {
-    border-color: #81c784;
-    background: #f1f8e9;
-    color: #2e7d32;
+    border-color: var(--rd-green-300);
+    background: var(--rd-light-green-50);
+    color: var(--rd-green-800);
 }
 
 .rd-wizard-step.is-complete .rd-wizard-step-number {
-    background: #43a047;
-    color: #fff;
+    background: var(--rd-green-600);
+    color: var(--rd-white);
 }
 
 .rd-wizard-actions {
@@ -3078,7 +3147,7 @@ $rd = static function (string $key): string {
     gap: 12px;
     margin-top: 20px;
     padding-top: 16px;
-    border-top: 1px solid #d7e0e5;
+    border-top: 1px solid var(--rd-border-muted);
 }
 
 .rd-wizard-back,
@@ -3093,24 +3162,24 @@ $rd = static function (string $key): string {
 }
 
 .rd-wizard-back {
-    color: #455a64;
+    color: var(--rd-slate-700);
 }
 
 .rd-wizard-next {
-    background: #1565c0;
-    color: #fff;
+    background: var(--rd-blue-800);
+    color: var(--rd-white);
 }
 
 .rd-save-report-panel {
     min-width: min(100%, 360px);
     padding: 8px 12px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 6px;
-    background: #fff;
+    background: var(--rd-white);
 }
 
 .rd-save-report-panel > summary {
-    color: #1565c0;
+    color: var(--rd-blue-800);
     cursor: pointer;
     font-weight: 700;
 }
@@ -3132,9 +3201,9 @@ $rd = static function (string $key): string {
 .rd-save-payload-review {
     margin: 16px 0;
     padding: 12px;
-    border: 1px solid #d7e0e5;
+    border: 1px solid var(--rd-border-muted);
     border-radius: 6px;
-    background: #f8fafb;
+    background: var(--rd-surface-50);
 }
 
 .rd-save-payload-review h3 {
@@ -3159,7 +3228,7 @@ $rd = static function (string $key): string {
 
 .rd-save-guidance {
     margin: 12px 0;
-    color: #8d5b00;
+    color: var(--rd-amber-900);
     font-weight: 600;
 }
 
@@ -3175,13 +3244,13 @@ $rd = static function (string $key): string {
 }
 
 .rd-save-flash.is-success {
-    border: 1px solid #81c784;
-    background: #f1f8e9;
+    border: 1px solid var(--rd-green-300);
+    background: var(--rd-light-green-50);
 }
 
 .rd-save-flash.is-error {
-    border: 1px solid #ef9a9a;
-    background: #fff3f3;
+    border: 1px solid var(--rd-red-200);
+    background: var(--rd-red-10);
 }
 
 .rd-definition-diagnostics {
@@ -3199,15 +3268,15 @@ $rd = static function (string $key): string {
 }
 
 .rd-diagnostic-failure {
-    color: #b71c1c;
+    color: var(--rd-red-900);
 }
 
 .rd-source-search {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 4px;
-    background: #fff;
+    background: var(--rd-white);
     font-size: 0.9em;
     box-sizing: border-box;
 }
@@ -3226,8 +3295,8 @@ $rd = static function (string $key): string {
     gap: 4px;
     padding: 3px 8px;
     border-radius: 999px;
-    background: #e3f0fd;
-    color: #1565c0;
+    background: var(--rd-blue-25);
+    color: var(--rd-blue-800);
     font-size: 0.82em;
     font-weight: 500;
 }
@@ -3242,7 +3311,7 @@ $rd = static function (string $key): string {
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #1565c0;
+    color: var(--rd-blue-800);
     font-size: 1em;
     line-height: 1;
     cursor: pointer;
@@ -3251,7 +3320,7 @@ $rd = static function (string $key): string {
 
 .rd-chip-remove:hover {
     opacity: 1;
-    background: rgba(0,0,0,0.1);
+    background: var(--rd-shadow-10);
 }
 
 .rd-chips-container {
@@ -3266,20 +3335,20 @@ $rd = static function (string $key): string {
     gap: 4px;
     padding: 3px 8px;
     border-radius: 999px;
-    background: #f0f4c3;
-    color: #558b2f;
+    background: var(--rd-lime-100);
+    color: var(--rd-light-green-800);
     font-size: 0.82em;
     font-weight: 500;
     font-family: monospace;
 }
 
 .rd-column-chip .rd-chip-remove {
-    color: #558b2f;
+    color: var(--rd-light-green-800);
 }
 
 .rd-discovery-diagnostics {
     margin-top: 16px;
-    color: #795548;
+    color: var(--rd-brown-500);
 }
 
 .rd-discovery-diagnostics ul {
@@ -3293,9 +3362,9 @@ $rd = static function (string $key): string {
 }
 
 .rd-column-group {
-    border: 1px solid #dfe5e8;
+    border: 1px solid var(--rd-border-100);
     border-radius: 6px;
-    background: #fbfcfc;
+    background: var(--rd-surface-10);
     overflow: hidden;
 }
 
@@ -3315,7 +3384,7 @@ $rd = static function (string $key): string {
 
 .rd-column-group-heading::after {
     content: '▾';
-    color: #607d8b;
+    color: var(--rd-slate-500);
     transition: transform 0.15s ease;
 }
 
@@ -3325,7 +3394,7 @@ $rd = static function (string $key): string {
 
 .rd-column-selected-count {
     margin-left: auto;
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-size: 0.8em;
     font-weight: 500;
 }
@@ -3334,7 +3403,7 @@ $rd = static function (string $key): string {
     max-height: 480px;
     padding: 0 14px 14px;
     overflow: auto;
-    border-top: 1px solid #e7ecef;
+    border-top: 1px solid var(--rd-border-50);
 }
 
 .rd-column-group-utilities {
@@ -3345,22 +3414,22 @@ $rd = static function (string $key): string {
     gap: 8px;
     justify-content: flex-end;
     padding: 10px 0;
-    background: #fbfcfc;
+    background: var(--rd-surface-10);
 }
 
 .rd-column-group-utilities button {
     padding: 5px 9px;
-    border: 1px solid #b0bec5;
+    border: 1px solid var(--rd-slate-200);
     border-radius: 4px;
-    background: #fff;
-    color: #455a64;
+    background: var(--rd-white);
+    color: var(--rd-slate-700);
     cursor: pointer;
 }
 
 .rd-column-table-group + .rd-column-table-group {
     margin-top: 14px;
     padding-top: 14px;
-    border-top: 1px solid #e7ecef;
+    border-top: 1px solid var(--rd-border-50);
 }
 
 .rd-column-table-heading {
@@ -3369,7 +3438,7 @@ $rd = static function (string $key): string {
 
 .rd-column-table-heading code,
 .rd-field-list code {
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-size: 0.78em;
 }
 
@@ -3384,7 +3453,7 @@ $rd = static function (string $key): string {
 
 .rd-field-list li {
     padding: 6px 4px;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--rd-surface-alt);
 }
 
 .rd-field-list li input {
@@ -3403,16 +3472,16 @@ $rd = static function (string $key): string {
 
 .rd-field-classification-title {
     margin: 10px 0 6px;
-    color: #455a64;
+    color: var(--rd-slate-700);
     font-size: 0.86em;
     font-weight: 700;
 }
 
 .rd-advanced-fields {
     margin-top: 10px;
-    border: 1px solid #e1e7ea;
+    border: 1px solid var(--rd-border-80);
     border-radius: 5px;
-    background: #fafbfc;
+    background: var(--rd-surface-25);
 }
 
 .rd-advanced-fields > summary {
@@ -3429,8 +3498,8 @@ $rd = static function (string $key): string {
     display: inline-block;
     padding: 1px 5px;
     border-radius: 3px;
-    background: #eceff1;
-    color: #607d8b;
+    background: var(--rd-slate-50);
+    color: var(--rd-slate-500);
     font-size: 0.72em;
     font-family: monospace;
     white-space: nowrap;
@@ -3440,15 +3509,15 @@ $rd = static function (string $key): string {
 .rd-section-divider {
     margin: 16px 0;
     border: none;
-    border-top: 1px solid #e0e0e0;
+    border-top: 1px solid var(--rd-gray-300);
 }
 
 .rd-selected-columns {
     margin-top: 18px;
     padding: 14px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 6px;
-    background: #f7f9fa;
+    background: var(--rd-surface-60);
 }
 
 .rd-selected-columns h4 {
@@ -3462,23 +3531,23 @@ $rd = static function (string $key): string {
 }
 
 .rd-empty .rd-empty-text {
-    color: #999;
+    color: var(--rd-muted-soft);
     font-style: italic;
 }
 
 .rd-empty-text {
-    color: #78909c;
+    color: var(--rd-slate-400);
     font-style: italic;
 }
 
 .rd-empty-text[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .rd-source-subsection-title {
     margin: 16px 0 8px;
     font-size: 0.92em;
-    color: #455a64;
+    color: var(--rd-slate-700);
     font-weight: 700;
 }
 
@@ -3492,21 +3561,21 @@ $rd = static function (string $key): string {
     padding: 6px 0;
     font-weight: 600;
     font-size: 0.85em;
-    color: #607d8b;
+    color: var(--rd-slate-500);
     cursor: pointer;
     user-select: none;
 }
 
 .rd-ctx-group-advanced {
     margin-top: 4px;
-    border: 1px solid #eceff1;
+    border: 1px solid var(--rd-slate-50);
     border-radius: 4px;
     padding: 4px 8px;
 }
 
 .rd-ctx-group-advanced .rd-ctx-group-heading {
     font-size: 0.83em;
-    color: #78909c;
+    color: var(--rd-slate-400);
 }
 
 .rd-ctx-group-content {
@@ -3543,9 +3612,9 @@ $rd = static function (string $key): string {
     gap: 12px;
     align-items: center;
     padding: 10px 12px;
-    border: 1px solid #d7e0e5;
+    border: 1px solid var(--rd-border-muted);
     border-radius: 6px;
-    background: #fff;
+    background: var(--rd-white);
 }
 
 .rd-layout-item-identity {
@@ -3557,14 +3626,14 @@ $rd = static function (string $key): string {
 
 .rd-layout-item-label {
     min-width: 0;
-    color: #263238;
+    color: var(--rd-slate-900);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .rd-layout-item-meta {
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-size: 0.8em;
     white-space: nowrap;
 }
@@ -3583,7 +3652,7 @@ $rd = static function (string $key): string {
 .rd-layout-control {
     display: grid;
     gap: 3px;
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-size: 0.76em;
     font-weight: 700;
 }
@@ -3597,7 +3666,7 @@ $rd = static function (string $key): string {
 }
 
 .rd-layout-toggle {
-    color: #455a64;
+    color: var(--rd-slate-700);
     font-size: 0.82em;
     font-weight: 700;
 }
@@ -3613,10 +3682,10 @@ $rd = static function (string $key): string {
     min-width: 28px;
     min-height: 28px;
     padding: 2px 7px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 4px;
-    background: #fff;
-    color: #455a64;
+    background: var(--rd-white);
+    color: var(--rd-slate-700);
     cursor: pointer;
     line-height: 1.2;
 }
@@ -3627,8 +3696,8 @@ $rd = static function (string $key): string {
 }
 
 .rd-layout-remove {
-    border-color: #ef9a9a;
-    color: #b71c1c;
+    border-color: var(--rd-red-200);
+    color: var(--rd-red-900);
     font-weight: 700;
 }
 
@@ -3641,7 +3710,7 @@ $rd = static function (string $key): string {
 .rd-layout-control-grid label {
     display: grid;
     gap: 5px;
-    color: #455a64;
+    color: var(--rd-slate-700);
     font-size: 0.82em;
 }
 
@@ -3649,9 +3718,9 @@ $rd = static function (string $key): string {
 .rd-layout-select {
     width: 100%;
     padding: 7px 8px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 4px;
-    background: #fff;
+    background: var(--rd-white);
 }
 
 .rd-layout-control-grid .rd-layout-visible {
@@ -3677,15 +3746,15 @@ $rd = static function (string $key): string {
 /* Preview */
 #rd-printable-preview-workspace[hidden],
 #rd-build-workspace[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .rd-live-preview-summary {
     margin-top: 18px;
     padding: 18px 20px;
-    border: 1px solid #dfe5e8;
+    border: 1px solid var(--rd-border-100);
     border-radius: 8px;
-    background: #fff;
+    background: var(--rd-white);
 }
 
 .rd-live-preview-summary-heading h3 {
@@ -3695,15 +3764,15 @@ $rd = static function (string $key): string {
 
 .rd-live-preview-summary-heading p {
     margin: 0;
-    color: #607d8b;
+    color: var(--rd-slate-500);
     line-height: 1.45;
 }
 
 .rd-live-preview-summary-content {
     margin-top: 14px;
     padding: 12px 14px;
-    border-left: 3px solid #2e7d32;
-    background: #f6faf7;
+    border-left: 3px solid var(--rd-green-800);
+    background: var(--rd-green-10);
 }
 
 .rd-live-preview-summary-content dl {
@@ -3715,7 +3784,7 @@ $rd = static function (string $key): string {
 }
 
 .rd-live-preview-summary-content dt {
-    color: #546e7a;
+    color: var(--rd-slate-600);
     font-weight: 700;
 }
 
@@ -3730,24 +3799,24 @@ $rd = static function (string $key): string {
     gap: 16px;
     margin-bottom: 14px;
     padding: 12px 14px;
-    border: 1px solid #dfe5e8;
+    border: 1px solid var(--rd-border-100);
     border-radius: 6px;
-    background: #f8fafb;
+    background: var(--rd-surface-50);
 }
 
 .rd-preview-actions button {
     padding: 8px 14px;
-    border: 1px solid #2e7d32;
+    border: 1px solid var(--rd-green-800);
     border-radius: 4px;
-    background: #2e7d32;
-    color: #fff;
+    background: var(--rd-green-800);
+    color: var(--rd-white);
     font-weight: 600;
     cursor: pointer;
 }
 
 .rd-preview-container {
-    background: #edf0f2;
-    border: 1px solid #d7dde0;
+    background: var(--rd-border-70);
+    border: 1px solid var(--rd-border-90);
     border-radius: 8px;
     padding: 28px;
     min-height: 300px;
@@ -3760,15 +3829,15 @@ $rd = static function (string $key): string {
     min-height: 1120px;
     margin: 0 auto;
     padding: 48px 52px 36px;
-    border: 1px solid #d9dfe2;
-    background: #fff;
-    box-shadow: 0 12px 32px rgb(38 50 56 / 12%);
-    color: #263238;
+    border: 1px solid var(--rd-border-95);
+    background: var(--rd-white);
+    box-shadow: 0 12px 32px var(--rd-shadow-12);
+    color: var(--rd-slate-900);
 }
 
 .rd-report-header {
     padding-bottom: 22px;
-    border-bottom: 2px solid #263238;
+    border-bottom: 2px solid var(--rd-slate-900);
 }
 
 .rd-report-logo-mark {
@@ -3777,22 +3846,22 @@ $rd = static function (string $key): string {
     width: 34px;
     height: 34px;
     margin-bottom: 8px;
-    border: 1px solid #90a4ae;
+    border: 1px solid var(--rd-slate-300);
     border-radius: 4px;
-    color: #263238;
+    color: var(--rd-slate-900);
     font-weight: 700;
 }
 
 .rd-report-company-name {
     margin: 0 0 6px;
-    color: #37474f;
+    color: var(--rd-slate-800);
     font-size: 0.9em;
     font-weight: 700;
 }
 
 .rd-report-kicker {
     margin: 0 0 8px;
-    color: #2e7d32;
+    color: var(--rd-green-800);
     font-size: 0.78em;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -3808,7 +3877,7 @@ $rd = static function (string $key): string {
 .rd-report-description {
     max-width: 680px;
     margin: 10px 0 0;
-    color: #546e7a;
+    color: var(--rd-slate-600);
     line-height: 1.5;
 }
 
@@ -3822,7 +3891,7 @@ $rd = static function (string $key): string {
 
 .rd-report-meta dt,
 .rd-report-filters dt {
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-weight: 700;
 }
 
@@ -3834,8 +3903,8 @@ $rd = static function (string $key): string {
 .rd-report-filters {
     margin: 22px 0;
     padding: 14px 16px;
-    border: 1px solid #dfe5e8;
-    background: #f8fafb;
+    border: 1px solid var(--rd-border-100);
+    background: var(--rd-surface-50);
 }
 
 .rd-report-filters h2 {
@@ -3855,7 +3924,7 @@ $rd = static function (string $key): string {
 
 .rd-report-filter-empty {
     margin: 0;
-    color: #78909c;
+    color: var(--rd-slate-400);
     font-size: 0.86em;
 }
 
@@ -3871,8 +3940,8 @@ $rd = static function (string $key): string {
 .rd-preview-group {
     margin: 0 0 8px;
     padding: 8px 0 6px;
-    border-bottom: 2px solid #90a4ae;
-    color: #37474f;
+    border-bottom: 2px solid var(--rd-slate-300);
+    color: var(--rd-slate-800);
     font-size: 1em;
 }
 
@@ -3885,21 +3954,21 @@ $rd = static function (string $key): string {
 .rd-preview-table th,
 .rd-preview-table td {
     padding: 9px 10px;
-    border: 1px solid #dfe5e8;
+    border: 1px solid var(--rd-border-100);
     vertical-align: top;
 }
 
 .rd-preview-table th {
-    background: #f5f7f8;
+    background: var(--rd-surface-70);
 }
 
 .rd-preview-table tfoot td {
-    background: #f3f8fd;
+    background: var(--rd-blue-10);
     font-weight: 600;
 }
 
 .rd-preview-table small {
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-size: 0.72em;
 }
 
@@ -3910,9 +3979,9 @@ $rd = static function (string $key): string {
 }
 
 .rd-preview-card {
-    border: 1px solid #dfe5e8;
+    border: 1px solid var(--rd-border-100);
     border-radius: 6px;
-    background: #fafbfc;
+    background: var(--rd-surface-25);
     padding: 14px;
 }
 
@@ -3924,7 +3993,7 @@ $rd = static function (string $key): string {
 }
 
 .rd-preview-card dt {
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-weight: 700;
 }
 
@@ -3940,13 +4009,13 @@ $rd = static function (string $key): string {
     justify-content: space-between;
     margin-top: 28px;
     padding-top: 14px;
-    border-top: 1px solid #90a4ae;
-    color: #607d8b;
+    border-top: 1px solid var(--rd-slate-300);
+    color: var(--rd-slate-500);
     font-size: 0.78em;
 }
 
 .rd-report-footer strong {
-    color: #c62828;
+    color: var(--rd-red-800);
     text-transform: uppercase;
 }
 
@@ -3955,14 +4024,14 @@ $rd = static function (string $key): string {
 }
 
 .rd-report-confidential {
-    color: #b71c1c;
+    color: var(--rd-red-900);
     font-weight: 700;
 }
 
 .rd-report-signature-line {
     min-width: 150px;
     padding-top: 6px;
-    border-top: 1px solid #90a4ae;
+    border-top: 1px solid var(--rd-slate-300);
     text-align: center;
 }
 
@@ -3997,7 +4066,7 @@ $rd = static function (string $key): string {
 .rd-preview-empty-state,
 .rd-preview-state-notice {
     text-align: center;
-    color: #999;
+    color: var(--rd-muted-soft);
 }
 
 .rd-preview-empty-state h3,
@@ -4014,15 +4083,15 @@ $rd = static function (string $key): string {
 
 .rd-preview-state-notice {
     padding: 32px;
-    border: 1px solid #dfe5e8;
+    border: 1px solid var(--rd-border-100);
     border-radius: 8px;
-    background: #fff;
+    background: var(--rd-white);
 }
 
 .rd-preview-state-link {
     display: inline-block;
     margin-top: 16px;
-    color: #2e7d32;
+    color: var(--rd-green-800);
     font-weight: 700;
 }
 
@@ -4051,12 +4120,12 @@ $rd = static function (string $key): string {
 .rd-arch-box p {
     margin: 0 0 8px 0;
     font-size: 0.85em;
-    color: #666;
+    color: var(--rd-muted);
 }
 
 .rd-arch-box code {
     display: block;
-    background: #f5f5f5;
+    background: var(--rd-surface-100);
     padding: 4px 8px;
     border-radius: 4px;
     font-size: 0.8em;
@@ -4064,42 +4133,42 @@ $rd = static function (string $key): string {
 }
 
 .rd-studio {
-    border-color: #2e7d32;
-    background: #e8f5e9;
+    border-color: var(--rd-green-800);
+    background: var(--rd-green-50);
 }
 
 .rd-platform {
-    border-color: #1976d2;
-    background: #e3f2fd;
+    border-color: var(--rd-blue-700);
+    background: var(--rd-blue-50);
 }
 
 .rd-business {
-    border-color: #f57c00;
-    background: #fff3e0;
+    border-color: var(--rd-orange-700);
+    background: var(--rd-orange-50);
 }
 
 .rd-arch-arrow {
     font-size: 1.5em;
-    color: #999;
+    color: var(--rd-muted-soft);
 }
 
 .rd-flow-section {
     margin-top: 20px;
     padding: 16px;
-    background: #f5f5f5;
+    background: var(--rd-surface-100);
     border-radius: 6px;
 }
 
 .rd-flow-section h4 {
     margin: 0 0 8px 0;
     font-size: 1em;
-    color: #333;
+    color: var(--rd-ink);
 }
 
 .rd-flow-section p {
     margin: 0;
     font-size: 0.9em;
-    color: #666;
+    color: var(--rd-muted);
 }
 
 /* Status Badge */
@@ -4112,9 +4181,9 @@ $rd = static function (string $key): string {
 }
 
 .rd-phase-badge {
-    background: #e3f2fd;
-    color: #1976d2;
-    border: 1px solid #1976d2;
+    background: var(--rd-blue-50);
+    color: var(--rd-blue-700);
+    border: 1px solid var(--rd-blue-700);
 }
 
 @media (max-width: 760px) {
@@ -4180,8 +4249,8 @@ $rd = static function (string $key): string {
 
 /* Presentation Designer Workspace */
 .rd-presentation-section {
-    background: #fff;
-    border: 1px solid #dfe5e8;
+    background: var(--rd-white);
+    border: 1px solid var(--rd-border-100);
     border-radius: 6px;
     padding: 18px 20px;
     margin-bottom: 14px;
@@ -4191,7 +4260,7 @@ $rd = static function (string $key): string {
     margin: 0 0 14px 0;
     font-size: 0.85em;
     font-weight: 600;
-    color: #455a64;
+    color: var(--rd-slate-700);
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
@@ -4209,10 +4278,10 @@ $rd = static function (string $key): string {
     align-items: center;
     gap: 6px;
     padding: 14px 22px;
-    border: 2px solid #dfe5e8;
+    border: 2px solid var(--rd-border-100);
     border-radius: 8px;
     cursor: pointer;
-    background: #fafbfc;
+    background: var(--rd-surface-25);
     transition: border-color 0.15s, background 0.15s;
     min-width: 88px;
 }
@@ -4224,18 +4293,18 @@ $rd = static function (string $key): string {
 }
 
 .rd-format-option.rd-format-active {
-    border-color: #1976d2;
-    background: #e3f0fd;
+    border-color: var(--rd-blue-700);
+    background: var(--rd-blue-25);
 }
 
 .rd-format-icon {
     font-size: 1.4em;
     line-height: 1;
-    color: #78909c;
+    color: var(--rd-slate-400);
 }
 
 .rd-format-option.rd-format-active .rd-format-icon {
-    color: #1565c0;
+    color: var(--rd-blue-800);
 }
 
 .rd-presentation-page-settings {
@@ -4261,16 +4330,16 @@ $rd = static function (string $key): string {
     gap: 6px;
     cursor: pointer;
     padding: 6px 12px;
-    border: 1px solid #dfe5e8;
+    border: 1px solid var(--rd-border-100);
     border-radius: 4px;
-    background: #fafbfc;
+    background: var(--rd-surface-25);
     font-size: 0.9em;
 }
 
 .rd-orientation-option:has(input:checked) {
-    border-color: #1976d2;
-    background: #e3f0fd;
-    color: #1565c0;
+    border-color: var(--rd-blue-700);
+    background: var(--rd-blue-25);
+    color: var(--rd-blue-800);
 }
 
 /* Format-specific preview styles */
@@ -4281,7 +4350,7 @@ $rd = static function (string $key): string {
 .rd-printable-report[data-format="list"] .rd-preview-table tbody tr {
     display: block;
     padding: 8px 0;
-    border-bottom: 1px solid #e7ecef;
+    border-bottom: 1px solid var(--rd-border-50);
 }
 
 .rd-printable-report[data-format="list"] .rd-preview-table tbody td {
@@ -4293,24 +4362,24 @@ $rd = static function (string $key): string {
 .rd-printable-report[data-format="list"] .rd-preview-table tbody td::before {
     content: attr(data-label) ' ';
     font-weight: 600;
-    color: #607d8b;
+    color: var(--rd-slate-500);
 }
 
 /* Presentation header/footer in preview */
 .rd-report-custom-header {
     padding: 6px 0 12px;
-    color: #607d8b;
+    color: var(--rd-slate-500);
     font-size: 0.88em;
-    border-bottom: 1px solid #e7ecef;
+    border-bottom: 1px solid var(--rd-border-50);
     margin-bottom: 12px;
 }
 
 .rd-report-custom-footer-text {
     font-size: 0.85em;
-    color: #607d8b;
+    color: var(--rd-slate-500);
     margin-bottom: 6px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #e7ecef;
+    border-bottom: 1px solid var(--rd-border-50);
 }
 
 /* Presentation checkbox grid */
@@ -4343,17 +4412,17 @@ $rd = static function (string $key): string {
 .rd-dimension-input {
     width: 100%;
     padding: 6px 10px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 4px;
     font-size: 0.88em;
     font-family: inherit;
-    background: #fafbfc;
+    background: var(--rd-surface-25);
 }
 
 .rd-dimension-input:focus {
-    border-color: #1976d2;
+    border-color: var(--rd-blue-700);
     outline: none;
-    background: #fff;
+    background: var(--rd-white);
 }
 
 /* Organization metadata grid */
@@ -4372,14 +4441,14 @@ $rd = static function (string $key): string {
 .rd-org-metadata-label {
     font-size: 0.8em;
     font-weight: 600;
-    color: #78909c;
+    color: var(--rd-slate-400);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
 .rd-org-metadata-value {
     font-size: 0.95em;
-    color: #37474f;
+    color: var(--rd-slate-800);
 }
 
 .rd-filter-candidate {
@@ -4392,8 +4461,8 @@ $rd = static function (string $key): string {
 }
 
 .rd-filter-candidate:has(input[type="checkbox"]:checked) {
-    border-color: #c8e6c9;
-    background: #f1f8e9;
+    border-color: var(--rd-green-100);
+    background: var(--rd-light-green-50);
 }
 
 .rd-filter-candidate-heading {
@@ -4417,7 +4486,7 @@ $rd = static function (string $key): string {
     flex: 1;
     min-width: 0;
     padding: 4px 6px;
-    border: 1px solid #cfd8dc;
+    border: 1px solid var(--rd-slate-100);
     border-radius: 3px;
     font-size: 0.9em;
 }
@@ -4425,9 +4494,9 @@ $rd = static function (string $key): string {
 .rd-report-context-panel {
     margin-bottom: 16px;
     padding: 18px;
-    border: 1px solid #d8e0e5;
+    border: 1px solid var(--rd-border-85);
     border-radius: 8px;
-    background: #fff;
+    background: var(--rd-white);
 }
 
 .rd-report-context-heading {
@@ -4444,7 +4513,7 @@ $rd = static function (string $key): string {
 
 .rd-report-context-heading p {
     margin-top: 4px;
-    color: #60717c;
+    color: var(--rd-slate-muted);
 }
 
 .rd-report-context-summary,
@@ -4467,7 +4536,7 @@ $rd = static function (string $key): string {
 
 .rd-context-editor {
     margin-top: 16px;
-    border-top: 1px solid #e4e9ec;
+    border-top: 1px solid var(--rd-border-60);
     padding-top: 12px;
 }
 
@@ -4494,7 +4563,7 @@ $rd = static function (string $key): string {
 
 .rd-filter-preview-value-note {
     margin: 4px 0 0 24px;
-    color: #60717c;
+    color: var(--rd-slate-muted);
     font-size: 0.84em;
 }
 
@@ -4526,7 +4595,7 @@ $rd = static function (string $key): string {
         padding: 0;
         border: 0;
         overflow: visible;
-        background: #fff;
+        background: var(--rd-white);
     }
 
     .rd-preview-actions,

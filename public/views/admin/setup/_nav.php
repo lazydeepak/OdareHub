@@ -19,7 +19,7 @@ $setupNavItems = [
 ];
 ?>
 <div class="card">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  <div class="setup-form-row">
     <?php foreach ($setupNavItems as $key => $item): ?>
       <a class="btn<?= $setupNavCurrent === $key ? ' ok' : '' ?>" href="<?= e((string)$item['url']) ?>"><?= e((string)$item['label']) ?></a>
     <?php endforeach; ?>

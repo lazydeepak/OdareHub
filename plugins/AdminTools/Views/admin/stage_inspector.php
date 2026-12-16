@@ -29,7 +29,7 @@
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.stage_inspector.inspect.record_id') ?></label>
-        <input class="input" type="number" name="inspect_id" value="<?= (int)($inspectParams['id'] ?? 0) ?>" min="1" placeholder="ID" style="width:100px;">
+        <input class="input inspector-input-sm" type="number" name="inspect_id" value="<?= (int)($inspectParams['id'] ?? 0) ?>" min="1" placeholder="ID">
       </div>
       <div class="ui-block">
         <label class="u-style-208124c9af"><?= t('admin.stage_inspector.inspect.primary_area') ?></label>
@@ -47,7 +47,7 @@
     </div>
     <div class="u-style-b1ecc496e0">
       <label class="u-style-208124c9af"><?= t('admin.stage_inspector.inspect.cross_areas') ?></label>
-      <input class="input" type="text" name="cross_areas" value="<?= htmlspecialchars($inspectParams['cross_areas'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.stage_inspector.inspect.cross_areas_placeholder')) ?>" style="width:300px;">
+      <input class="input inspector-input-lg" type="text" name="cross_areas" value="<?= htmlspecialchars($inspectParams['cross_areas'] ?? '') ?>" placeholder="<?= htmlspecialchars(t('admin.stage_inspector.inspect.cross_areas_placeholder')) ?>">
     </div>
   </form>
 </div>
@@ -85,7 +85,7 @@
       <h3 class="u-style-291b7bbb01">
         Inspection Result
         <?php if ($result['detail_url'] !== '#'): ?>
-          <a href="<?= htmlspecialchars($result['detail_url']) ?>" class="btn" style="font-size:12px; padding:4px 8px;"><?= t('admin.stage_inspector.inspect.open_record') ?></a>
+          <a href="<?= htmlspecialchars($result['detail_url']) ?>" class="btn inspector-compact"><?= t('admin.stage_inspector.inspect.open_record') ?></a>
         <?php endif; ?>
       </h3>
       <div class="u-style-f0342db9cd">

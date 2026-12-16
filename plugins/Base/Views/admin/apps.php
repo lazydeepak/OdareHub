@@ -530,7 +530,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     <strong>Purge</strong> deletes DB tables/data and is blocked if depended by active modules.
     ZIP packages can be applied only when the target module is inactive (a ZIP backup is created before replace).
   </div>
-  <form method="post" action="<?= e($appsBoardBase) ?>/action" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <form class="flex-row-center u-mt-10" method="post" action="<?= e($appsBoardBase) ?>/action" >
     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
     <input type="hidden" name="name" value="*">
     <button class="btn ok" name="action" value="update_all" type="submit"
@@ -596,7 +596,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
               <td><?= e((string)($studioApp['version'] ?? '')) ?></td>
               <td><?= e((string)($studioApp['installed_at'] ?? '')) ?></td>
               <td>
-                <form method="post" action="<?= e($appsBoardBase) ?>/action" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <form class="flex-row-center flex-row-center--inline flex-row-center--tight" method="post" action="<?= e($appsBoardBase) ?>/action" >
                   <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                   <input type="hidden" name="app_source" value="studio">
                   <input type="hidden" name="app_key" value="<?= e($studioAppKey) ?>">
@@ -795,7 +795,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
             </details>
           </div>
 
-          <form method="post" action="<?= e($appsBoardBase) ?>/action" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">
+          <form class="flex-row-center u-mt-14" method="post" action="<?= e($appsBoardBase) ?>/action" >
             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
             <input type="hidden" name="app_key" value="<?= e($appKey) ?>">
 
@@ -858,8 +858,8 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   <div class="card">
     <h2 class="u-style-759e41d83d">Package Uploads</h2>
 
-    <form method="post" action="<?= e($appsBoardBase) ?>/upload" enctype="multipart/form-data"
-          style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <form class="flex-row-center flex-row-center--wide" method="post" action="<?= e($appsBoardBase) ?>/upload" enctype="multipart/form-data"
+          >
       <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
       <label class="muted u-style-14b4b58a73">
         <span>Package Type</span>
@@ -950,8 +950,8 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
                 <?php if (!$ok): ?>
                   <span class="muted">Cannot use</span>
                 <?php else: ?>
-                  <form method="post" action="<?= e($appsBoardBase) ?>/package/apply"
-                        style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center">
+                  <form class="flex-row-center flex-row-center--inline" method="post" action="<?= e($appsBoardBase) ?>/package/apply"
+                        >
                     <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                     <input type="hidden" name="file" value="<?= e($file) ?>">
                     <input type="hidden" name="mode" value="<?= e($mode) ?>">

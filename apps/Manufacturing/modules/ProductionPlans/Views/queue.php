@@ -101,11 +101,11 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
   </div>
   <div class="stat-box">
     <div class="stat-box-label"><?= e(t('module.production_queue.produced_good')) ?></div>
-    <div class="stat-box-value" style="color: var(--text)"><?= $totalProduced === null ? e(t('module.production_queue.incomplete_value')) : number_format($totalProduced, 0) ?></div>
+    <div class="stat-box-value mfg-inline-text"><?= $totalProduced === null ? e(t('module.production_queue.incomplete_value')) : number_format($totalProduced, 0) ?></div>
   </div>
   <div class="stat-box">
     <div class="stat-box-label"><?= e(t('module.production_queue.overall_progress')) ?></div>
-    <div class="stat-box-value" style="color: var(--text)"><?= $overallPct === null ? e(t('module.production_queue.incomplete_value')) : $overallPct . '%' ?></div>
+    <div class="stat-box-value mfg-inline-text"><?= $overallPct === null ? e(t('module.production_queue.incomplete_value')) : $overallPct . '%' ?></div>
     <?php if ($overallPct !== null): ?><div class="u-style-fe7b4979fe"><div class="progress-bar-wrap"><div class="progress-bar-fill <?= queueFillClass($overallPct) ?>" style="width:<?= $overallPct ?>%"></div></div></div><?php endif; ?>
   </div>
   <?php if ($isToday): ?>
@@ -115,7 +115,7 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
     <div class="u-style-fe7b4979fe">
       <div class="progress-bar-wrap">
         <?php $dayPct = min(100, round($nowHour / 24 * 100, 1)); ?>
-        <div class="progress-bar-fill" style="width:<?= $dayPct ?>%;background: var(--style-subtle-bg)"></div>
+        <div class="progress-bar-fill" class="mfg-bar-track" style="width:<?= $dayPct ?>%"></div>
     </div>
     <div class="u-style-a4abb89f4d"><?= sprintf(e(t('module.production_queue.remaining_hours')), round(24 - $nowHour, 1)) ?></div>
   </div>
@@ -202,7 +202,7 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
   <div class="ui-block">
     <div class="u-style-edeed852ef">
       <span class="u-style-57f9e31d78"><?= e(t('module.production_queue.production_progress')) ?></span>
-       <span style="font-weight:700;color: var(--text)"><?= $pct === null ? e(t('module.production_queue.incomplete_value')) : $pct . '%' ?></span>
+       <span class="mfg-inline-strong"><?= $pct === null ? e(t('module.production_queue.incomplete_value')) : $pct . '%' ?></span>
     </div>
     <div class="progress-bar-wrap">
       <?php if ($pct !== null): ?><div class="progress-bar-fill <?= queueFillClass($pct) ?>" style="width:<?= $pct ?>%"></div><?php endif; ?>
@@ -227,7 +227,7 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
     <?php endif; ?>
     <div class="queue-num">
       <div class="queue-num-label"><?= e(t('module.production_queue.remaining')) ?></div>
-       <div class="queue-num-value" style="color: var(--text)"><?= $remaining === null ? e(t('module.production_queue.incomplete_value')) : number_format($remaining, 0) ?></div>
+       <div class="queue-num-value mfg-inline-text"><?= $remaining === null ? e(t('module.production_queue.incomplete_value')) : number_format($remaining, 0) ?></div>
     </div>
     <?php if ($cyclePerUnit !== null): ?>
     <div class="queue-num">
@@ -247,9 +247,9 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
     <?php if ($isToday && $timePct !== null): ?>
     <div class="u-style-d461c96de5">
       <div class="progress-bar-wrap u-style-cc3d9d14f2">
-        <div class="progress-bar-fill" style="width:<?= $timePct ?>%;background: var(--style-subtle-bg)"></div>
+        <div class="progress-bar-fill" class="mfg-bar-track" style="width:<?= $timePct ?>%"></div>
       <?php if ($nowPct <= 100): ?>
-      <div class="ui-block" style="position:absolute;top:-2px;left:<?= min(96, $nowPct) ?>%;width:2px;height:10px;background: var(--style-subtle-bg);border-radius:1px"></div>
+      <div class="ui-block" class="mfg-bar-marker" style="left:<?= min(96, $nowPct) ?>%"></div>
       <?php endif; ?>
     </div>
     <div class="u-style-3d4a6623cc">
@@ -273,7 +273,7 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
         $diffDays = (int)((strtotime($date) - strtotime($today)) / 86400);
         $diffLabel = $diffDays > 0 ? sprintf((string)t('module.production_queue.days_from_today'), $diffDays) : sprintf((string)t('module.production_queue.days_ago'), abs($diffDays));
       ?>
-      <span style="color: var(--text)"><?= e($diffLabel) ?></span>
+      <span class="mfg-inline-text"><?= e($diffLabel) ?></span>
     <?php endif; ?>
     <?php if (!empty($r['plan_type']) && $r['plan_type'] !== 'Manual'): ?>
       <span class="seq-badge"><?= e((string)$r['plan_type']) ?></span>
@@ -291,9 +291,9 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
     <?php $ipmPlanReference = (int)($r['organization_id'] ?? 0) > 0
         && (int)($r['mold_revision_id'] ?? 0) > 0
         && strtolower((string)($r['status'] ?? '')) === 'inprogress'; ?>
-    <a class="btn" href="/apps/manufacturing/production-entries/add?product_id=<?= (int)$r['product_id'] ?>&machine_id=<?= (int)$r['machine_id'] ?><?= $ipmPlanReference ? '&production_plan_id=' . (int)$r['id'] . '&organization_id=' . (int)$r['organization_id'] : '' ?>" style="font-size:.8em;padding:4px 10px"><?= e(t('module.production_queue.add_entry')) ?></a>
-    <a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$r['id'] ?>" style="font-size:.8em;padding:4px 10px"><?= e(t('module.production_queue.edit_plan')) ?></a>
-    <a class="btn" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$r['machine_id'] ?>&production_date=<?= urlencode($r['plan_date']) ?>" style="font-size:.8em;padding:4px 10px"><?= e(t('module.production_queue.entries')) ?></a>
+    <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-entries/add?product_id=<?= (int)$r['product_id'] ?>&machine_id=<?= (int)$r['machine_id'] ?><?= $ipmPlanReference ? '&production_plan_id=' . (int)$r['id'] . '&organization_id=' . (int)$r['organization_id'] : '' ?>"><?= e(t('module.production_queue.add_entry')) ?></a>
+    <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('module.production_queue.edit_plan')) ?></a>
+    <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$r['machine_id'] ?>&production_date=<?= urlencode($r['plan_date']) ?>"><?= e(t('module.production_queue.entries')) ?></a>
   </div>
 </div>
 <?php endforeach; ?>

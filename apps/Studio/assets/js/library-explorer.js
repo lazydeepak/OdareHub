@@ -338,16 +338,16 @@
         showItem = false;
       }
       item.setAttribute('data-visible', showItem ? '1' : '0');
-      item.style.display = showItem ? '' : 'none';
+      item.classList.toggle('is-hidden', !showItem);
     });
 
     var appsIndexEl = document.getElementById('gs-library-apps-index');
     if (appsIndexEl) {
       var showAppsIndex = getActiveLibraryFilter() === 'apps' && searchTerm === '';
-      appsIndexEl.style.display = showAppsIndex ? '' : 'none';
+      appsIndexEl.classList.toggle('is-hidden', !showAppsIndex);
       if (showAppsIndex) {
         Array.prototype.forEach.call(appsIndexEl.querySelectorAll('[data-library-item]'), function (item) {
-          item.style.display = '';
+          item.classList.remove('is-hidden');
         });
       }
     }

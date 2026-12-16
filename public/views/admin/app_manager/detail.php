@@ -21,51 +21,51 @@ $canExport = (bool)($manifest['can_export'] ?? false);
 $isInstalledState = in_array($status, ['installed','enabled','disabled','upgrade_pending','broken'], true);
 $impactTone = static function (string $status): string {
     return match ($status) {
-        'safe' => 'color:#6df2a6',
-        'warning' => 'color:#ffd27d',
-        'blocked' => 'color:#ff9b9b',
-        'requires_prior_action' => 'color:#8ec1ff',
-        default => 'color:#d7d7d7',
+        'safe' => 'setup-tone-success',
+        'warning' => 'setup-tone-warning',
+        'blocked' => 'setup-tone-danger',
+        'requires_prior_action' => 'setup-tone-info',
+        default => 'setup-tone-neutral',
     };
 };
 ?>
 
 <div class="card">
-  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-    <h2 style="margin:0">App Detail: <?= e((string)($app['app_name'] ?? $app['app_key'] ?? '')) ?></h2>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+  <div class="setup-head-row setup-head-row--wrap setup-head-row--center">
+    <h2 class="setup-card-flush">App Detail: <?= e((string)($app['app_name'] ?? $app['app_key'] ?? '')) ?></h2>
+    <div class="setup-chip-row">
       <?php if ($canExport && $isInstalledState): ?>
         <a class="btn ok" href="/admin/app-manager/export?app_key=<?= urlencode((string)($app['app_key'] ?? '')) ?>">Export ZIP</a>
       <?php endif; ?>
       <a class="btn" href="/admin/app-manager">Back</a>
     </div>
   </div>
-  <div class="muted" style="margin-top:6px">
+  <div class="muted setup-mt-6">
     Key: <?= e((string)($app['app_key'] ?? '')) ?>
     | Current: <?= e((string)($versionInfo['current_version'] ?? ($app['version'] ?? ''))) ?>
     | Target: <?= e((string)($versionInfo['target_version'] ?? ($app['version'] ?? ''))) ?>
     | Status: <span class="pill"><?= e((string)($app['status'] ?? '')) ?></span>
   </div>
   <?php if (!empty($versionInfo['latest_entry']['summary'])): ?>
-    <div class="muted" style="margin-top:8px">Latest changelog: <?= e((string)($versionInfo['latest_entry']['summary'] ?? '')) ?></div>
+    <div class="muted setup-mt-8">Latest changelog: <?= e((string)($versionInfo['latest_entry']['summary'] ?? '')) ?></div>
   <?php endif; ?>
   <?php if (!empty($app['error_text'])): ?>
-    <div style="margin-top:8px;color:#ff9b9b">Last error: <?= e((string)$app['error_text']) ?></div>
+    <div class="setup-mt-8 setup-tone-danger">Last error: <?= e((string)$app['error_text']) ?></div>
   <?php endif; ?>
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Version & Changelog</h3>
-  <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px">
-    <div class="card" style="margin:0">
+  <h3 class="setup-subtitle">Version & Changelog</h3>
+  <div class="setup-grid-auto setup-mb-12">
+    <div class="card setup-card-flush">
       <strong>Current Version</strong>
       <div class="muted"><?= e((string)($versionInfo['current_version'] ?? '')) ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Target Version</strong>
       <div class="muted"><?= e((string)($versionInfo['target_version'] ?? '')) ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Upgrade Awareness</strong>
       <div class="muted"><?= !empty($versionInfo['upgrade_available']) ? 'Upgrade available' : 'Current version is aligned with target' ?></div>
     </div>
@@ -94,38 +94,38 @@ $impactTone = static function (string $status): string {
 
 <?php if ($dependencyDetail !== []): ?>
 <div class="card">
-  <h3 style="margin:0 0 8px">Dependency Detail</h3>
-  <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px">
-    <div class="card" style="margin:0">
+  <h3 class="setup-subtitle">Dependency Detail</h3>
+  <div class="setup-grid-auto setup-mb-12">
+    <div class="card setup-card-flush">
       <strong>Direct Dependencies</strong>
-      <div class="muted" style="margin-top:6px"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['direct_dependencies'] ?? []))) ?: 'None') ?></div>
+      <div class="muted setup-mt-6"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['direct_dependencies'] ?? []))) ?: 'None') ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Reverse Dependencies</strong>
-      <div class="muted" style="margin-top:6px"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['reverse_dependencies'] ?? []))) ?: 'None') ?></div>
+      <div class="muted setup-mt-6"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['reverse_dependencies'] ?? []))) ?: 'None') ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Shared Platform Dependencies</strong>
-      <div class="muted" style="margin-top:6px"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['shared_platform_dependencies'] ?? []))) ?: 'None') ?></div>
+      <div class="muted setup-mt-6"><?= e(implode(', ', array_map('strval', (array)($dependencyDetail['shared_platform_dependencies'] ?? []))) ?: 'None') ?></div>
     </div>
-    <div class="card" style="margin:0">
+    <div class="card setup-card-flush">
       <strong>Dependency Health</strong>
       <?php $dependencyHealth = is_array($dependencyDetail['dependency_health'] ?? null) ? $dependencyDetail['dependency_health'] : []; ?>
-      <div style="margin-top:6px"><span class="pill" style="<?= e($impactTone((string)($dependencyHealth['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($dependencyHealth['status'] ?? 'safe')))) ?></span></div>
-      <div class="muted" style="margin-top:6px"><?= e((string)($dependencyHealth['summary'] ?? '')) ?></div>
+      <div class="setup-mt-6"><span class="pill <?= e($impactTone((string)($dependencyHealth['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($dependencyHealth['status'] ?? 'safe')))) ?></span></div>
+      <div class="muted setup-mt-6"><?= e((string)($dependencyHealth['summary'] ?? '')) ?></div>
     </div>
   </div>
   <?php if (!empty($dependencyDetail['action_impacts'])): ?>
-    <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+    <div class="setup-grid-auto">
       <?php foreach ((array)($dependencyDetail['action_impacts'] ?? []) as $impact): ?>
-        <div class="card" style="margin:0">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div class="card setup-card-flush">
+          <div class="setup-head-row setup-head-row--compact">
             <strong><?= e(ucfirst((string)($impact['action'] ?? 'action'))) ?></strong>
-            <span class="pill" style="<?= e($impactTone((string)($impact['status'] ?? 'safe'))) ?>"><?= e((string)($impact['label'] ?? 'Safe')) ?></span>
+            <span class="pill <?= e($impactTone((string)($impact['status'] ?? 'safe'))) ?>"><?= e((string)($impact['label'] ?? 'Safe')) ?></span>
           </div>
-          <div class="muted" style="margin-top:6px"><?= e((string)($impact['summary'] ?? '')) ?></div>
+          <div class="muted setup-mt-6"><?= e((string)($impact['summary'] ?? '')) ?></div>
           <?php if (!empty($impact['blocking_dependencies'])): ?>
-            <div class="muted" style="margin-top:6px">Blocking: <?= e(implode(' | ', array_map('strval', (array)($impact['blocking_dependencies'] ?? [])))) ?></div>
+            <div class="muted setup-mt-6">Blocking: <?= e(implode(' | ', array_map('strval', (array)($impact['blocking_dependencies'] ?? [])))) ?></div>
           <?php endif; ?>
         </div>
       <?php endforeach; ?>
@@ -135,7 +135,7 @@ $impactTone = static function (string $status): string {
 <?php endif; ?>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">UI Surface Diagnostics</h3>
+  <h3 class="setup-subtitle">UI Surface Diagnostics</h3>
   <?php if (!$uiSummary): ?>
     <div class="muted">No UI diagnostics available.</div>
   <?php else: ?>
@@ -157,7 +157,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">UI Localization Gaps (EN/JA)</h3>
+  <h3 class="setup-subtitle">UI Localization Gaps (EN/JA)</h3>
   <?php if (!$uiMissingLocale): ?>
     <div class="muted">No missing localization keys detected for declared UI surfaces.</div>
   <?php else: ?>
@@ -182,7 +182,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Deprecated UI Aliases</h3>
+  <h3 class="setup-subtitle">Deprecated UI Aliases</h3>
   <?php if (!$uiDeprecatedAliases): ?>
     <div class="muted">No deprecated UI aliases declared.</div>
   <?php else: ?>
@@ -205,7 +205,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Duplicate UI Declarations</h3>
+  <h3 class="setup-subtitle">Duplicate UI Declarations</h3>
   <?php if (!$uiDuplicates): ?>
     <div class="muted">No duplicate nav/surface declarations detected.</div>
   <?php else: ?>
@@ -217,7 +217,7 @@ $impactTone = static function (string $status): string {
           <tr>
             <td><?= e((string)($dup['composite_key'] ?? '')) ?></td>
             <td><?= (int)($dup['count'] ?? 0) ?></td>
-            <td><pre style="margin:0;white-space:pre-wrap;word-break:break-word"><?= e(json_encode((array)($dup['entries'] ?? []), JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '[]') ?></pre></td>
+            <td><pre class="setup-code-block"><?= e(json_encode((array)($dup['entries'] ?? []), JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '[]') ?></pre></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -227,8 +227,8 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Navigation Ownership (Contract vs navigation.php)</h3>
-  <div class="muted" style="margin-bottom:8px">Manifest contract items are normalized runtime metadata. navigation.php items power sidebar runtime contract mapping.</div>
+  <h3 class="setup-subtitle">Navigation Ownership (Contract vs navigation.php)</h3>
+  <div class="muted setup-mb-8">Manifest contract items are normalized runtime metadata. navigation.php items power sidebar runtime contract mapping.</div>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Source</th><th>Key</th><th>Feature</th><th>Label Key</th><th>URL</th><th>Role Visibility</th></tr></thead>
@@ -259,7 +259,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Runtime UI Surfaces</h3>
+  <h3 class="setup-subtitle">Runtime UI Surfaces</h3>
   <?php if (!$uiSurfaces): ?>
     <div class="muted">No runtime surfaces registered.</div>
   <?php else: ?>
@@ -284,12 +284,12 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Manifest</h3>
-  <pre style="white-space:pre-wrap;word-break:break-word;margin:0"><?= e(json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}') ?></pre>
+  <h3 class="setup-subtitle">Manifest</h3>
+  <pre class="setup-code-block"><?= e(json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}') ?></pre>
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Migrations</h3>
+  <h3 class="setup-subtitle">Migrations</h3>
   <?php if (!$migrations): ?>
     <div class="muted">No migration history recorded.</div>
   <?php else: ?>
@@ -313,7 +313,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Schema Snapshots</h3>
+  <h3 class="setup-subtitle">Schema Snapshots</h3>
   <?php if (!$snapshots): ?>
     <div class="muted">No snapshots recorded.</div>
   <?php else: ?>
@@ -336,7 +336,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Runtime Hooks</h3>
+  <h3 class="setup-subtitle">Runtime Hooks</h3>
   <?php if (!$hooks): ?>
     <div class="muted">No hooks registered.</div>
   <?php else: ?>
@@ -359,7 +359,7 @@ $impactTone = static function (string $status): string {
 </div>
 
 <div class="card">
-  <h3 style="margin:0 0 8px">Lifecycle Log</h3>
+  <h3 class="setup-subtitle">Lifecycle Log</h3>
   <?php if (!$lifecycleLog): ?>
     <div class="muted">No lifecycle log entries found for this app.</div>
   <?php else: ?>
@@ -371,7 +371,7 @@ $impactTone = static function (string $status): string {
         <tr>
           <td><?= e((string)($entry['ts'] ?? '')) ?></td>
           <td><?= e((string)($entry['action'] ?? '')) ?></td>
-          <td><pre style="margin:0;white-space:pre-wrap;word-break:break-word"><?= e(json_encode((array)($entry['context'] ?? []), JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '{}') ?></pre></td>
+          <td><pre class="setup-code-block"><?= e(json_encode((array)($entry['context'] ?? []), JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '{}') ?></pre></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

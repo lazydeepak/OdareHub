@@ -35,20 +35,33 @@ $statusClass = function ($value, $good = 50, $warn = 30) {
 };
 
 // Color helper for priority/state
-$priorityColor = function ($priority) {
+$priorityTone = function ($priority) {
     $p = strtolower(trim((string)$priority));
-    if ($p === 'high') return '#ff4d4d';
-    if ($p === 'medium') return '#ffa940';
-    return '#5b8fd3';
+    if ($p === 'high') return 'analytics-bar--danger';
+    if ($p === 'medium') return 'analytics-bar--warning';
+    return 'analytics-bar--info';
 };
 
-$stateColor = function ($state) {
+$stateTone = function ($state) {
     $s = strtolower(trim((string)$state));
-    if ($s === 'draft') return '#8c92a0';
-    if ($s === 'approved') return '#5b8fd3';
-    if ($s === 'processing') return '#ffa940';
-    if ($s === 'completed') return '#52c41a';
-    return '#8c92a0';
+    if ($s === 'draft') return 'analytics-bar--neutral';
+    if ($s === 'approved') return 'analytics-bar--info';
+    if ($s === 'processing') return 'analytics-bar--warning';
+    if ($s === 'completed') return 'analytics-bar--success';
+    return 'analytics-bar--neutral';
+};
+
+$priorityTone = static fn($priority): string => match (strtolower(trim((string)$priority))) {
+    'high' => 'analytics-badge--danger',
+    'medium' => 'analytics-badge--warning',
+    default => 'analytics-badge--info',
+};
+
+$stateTone = static fn($state): string => match (strtolower(trim((string)$state))) {
+    'approved' => 'analytics-badge--info',
+    'processing' => 'analytics-badge--warning',
+    'completed' => 'analytics-badge--success',
+    default => 'analytics-badge--neutral',
 };
 ?>
 
@@ -629,7 +642,7 @@ $stateColor = function ($state) {
                     <div class="bar-row">
                         <div class="bar-label"><?php echo $priorityLabels[$p]; ?></div>
                         <div class="bar-wrapper">
-                            <div class="bar-fill" style="width: <?php echo max(5, $pct); ?>%; background: <?php echo $priorityColor($p); ?>;">
+                            <div class="bar-fill <?php echo $priorityTone($p); ?>" style="width: <?php echo max(5, $pct); ?>%;">
                                 <?php echo $count; ?>
                             </div>
                         </div>
@@ -656,7 +669,7 @@ $stateColor = function ($state) {
                     <div class="bar-row">
                         <div class="bar-label"><?php echo $stateLabels[$s]; ?></div>
                         <div class="bar-wrapper">
-                            <div class="bar-fill" style="width: <?php echo max(5, $pct); ?>%; background: <?php echo $stateColor($s); ?>;">
+                            <div class="bar-fill <?php echo $stateTone($s); ?>" style="width: <?php echo max(5, $pct); ?>%;">
                                 <?php echo $count; ?>
                             </div>
                         </div>
@@ -908,12 +921,12 @@ $stateColor = function ($state) {
                         <td><strong><?php echo (string)($order['order_no'] ?? ''); ?></strong></td>
                         <td><?php echo (string)($order['customer'] ?? ''); ?></td>
                         <td>
-                            <span class="badge" style="background: <?php echo $priorityColor($order['priority']); ?>20; color: <?php echo $priorityColor($order['priority']); ?>; border: 1px solid <?php echo $priorityColor($order['priority']); ?>40;">
+                            <span class="badge analytics-badge <?php echo $priorityTone($order['priority']); ?>">
                                 <?php echo ucfirst((string)($order['priority'] ?? 'medium')); ?>
                             </span>
                         </td>
                         <td>
-                            <span class="badge" style="background: <?php echo $stateColor($order['state']); ?>20; color: <?php echo $stateColor($order['state']); ?>; border: 1px solid <?php echo $stateColor($order['state']); ?>40;">
+                            <span class="badge analytics-badge <?php echo $stateTone($order['state']); ?>">
                                 <?php echo ucfirst((string)($order['state'] ?? 'draft')); ?>
                             </span>
                         </td>

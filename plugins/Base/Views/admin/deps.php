@@ -25,10 +25,10 @@ $installed = (bool)($installed ?? false);
 $status = (string)($status ?? 'not-installed');
 $statusTone = static function (string $value): string {
     return match ($value) {
-        'active', 'configured', 'safe' => 'border-color: var(--color-success-border);background: var(--color-success-bg);color: var(--color-success-text)',
-        'inactive', 'installed', 'warning', 'requires_prior_action' => 'border-color: var(--color-warning-border);background: var(--color-warning-bg);color: var(--color-warning-text)',
-        'blocked', 'broken', 'error', 'failed', 'not-installed' => 'border-color: var(--color-danger-border);background: var(--color-danger-bg);color: var(--color-danger-text)',
-        default => 'border-color: var(--style-border-soft);background: var(--style-subtle-bg);color: var(--text)',
+        'active', 'configured', 'safe' => 'tone-pill--success',
+        'inactive', 'installed', 'warning', 'requires_prior_action' => 'tone-pill--warning',
+        'blocked', 'broken', 'error', 'failed', 'not-installed' => 'tone-pill--danger',
+        default => 'tone-pill--neutral',
     };
 };
 $moduleLabel = trim((string)($manifest['display_name'] ?? $name)) ?: (string)$name;
@@ -88,9 +88,9 @@ $purgeState = is_array($actionState['purge'] ?? null) ? $actionState['purge'] : 
         <div class="muted"><?= e(t('base.module_detail.subtitle')) ?> for <strong><?= e((string)$name) ?></strong>.</div>
       </div>
       <div class="row u-style-4725bb7117">
-        <span class="pill" style="<?= e($statusTone($installed ? $status : 'not-installed')) ?>"><?= e($installed ? ucfirst(str_replace('-', ' ', $status)) : t('setup.core.no_label')) ?></span>
-        <span class="pill" style="<?= e($statusTone((string)($dependencyHealth['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($dependencyHealth['status'] ?? 'safe')))) ?></span>
-        <span class="pill" style="<?= e($statusTone($archErrors ? 'error' : ($archWarnings ? 'warning' : 'safe'))) ?>"><?= e(t('base.module_detail.architecture')) ?> <?= $archErrors ? e(t('base.db_control.error')) : ($archWarnings ? e(t('setup.core.status_warning')) : e(t('setup.core.status_ok'))) ?></span>
+        <span class="pill <?= e($statusTone($installed ? $status : 'not-installed')) ?>"><?= e($installed ? ucfirst(str_replace('-', ' ', $status)) : t('setup.core.no_label')) ?></span>
+        <span class="pill <?= e($statusTone((string)($dependencyHealth['status'] ?? 'safe'))) ?>"><?= e(ucfirst(str_replace('_', ' ', (string)($dependencyHealth['status'] ?? 'safe')))) ?></span>
+        <span class="pill <?= e($statusTone($archErrors ? 'error' : ($archWarnings ? 'warning' : 'safe'))) ?>"><?= e(t('base.module_detail.architecture')) ?> <?= $archErrors ? e(t('base.db_control.error')) : ($archWarnings ? e(t('setup.core.status_warning')) : e(t('setup.core.status_ok'))) ?></span>
       </div>
     </div>
     <?php if ($description !== ''): ?>
@@ -338,7 +338,7 @@ $purgeState = is_array($actionState['purge'] ?? null) ? $actionState['purge'] : 
         <?php endif; ?>
       </div>
     </div>
-    <form method="post" action="<?= e($appsBoardBase) ?>/action" style="margin-top:14px">
+    <form method="post" action="<?= e($appsBoardBase) ?>/action" class="u-mt-14">
       <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
       <input type="hidden" name="name" value="<?= e((string)$name) ?>">
       <input type="hidden" name="return_to" value="detail">

@@ -15,7 +15,12 @@ $shiftLabel = static function (string $shift) use ($tt): string {
   return $translated === $key ? $shift : $translated;
 };
 ?>
-<style>
+<style>:root {
+  /* Centralized print palette (values preserved exactly). */
+  --print-ddd: #ddd;
+  --print-ccc: #ccc;
+}
+
 	@page {
 		size: A4 landscape;
 		margin: 10mm;
@@ -27,7 +32,7 @@ $shiftLabel = static function (string $shift) use ($tt): string {
 		}
 
 		.card {
-			border-color: #ddd !important;
+			border-color: var(--print-ddd) !important;
 			box-shadow: none !important;
 			break-inside: avoid;
 		}
@@ -52,7 +57,7 @@ $shiftLabel = static function (string $shift) use ($tt): string {
 
 	.print-table th,
 	.print-table td {
-		border: 1px solid #ccc;
+		border: 1px solid var(--print-ccc);
 		padding: 4px 6px;
 		text-align: left;
 	}

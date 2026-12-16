@@ -12,6 +12,7 @@
     --color-text-muted: #516887;
     --color-border: rgba(74, 118, 182, .28);
     --color-border-strong: rgba(31, 94, 207, .42);
+    --color-control-border: #7186a3;
     --color-accent: #1f5ecf;
     --color-accent-focus: #2c72f0;
     --color-success-bg: #edf9f1;
@@ -39,6 +40,7 @@
       --color-text-muted: #a4badb;
       --color-border: rgba(176, 214, 255, .2);
       --color-border-strong: rgba(143, 193, 255, .38);
+      --color-control-border: #5d7396;
       --color-accent: #8fc1ff;
       --color-accent-focus: #9ac8ff;
       --color-success-bg: #102d20;

@@ -48,7 +48,7 @@
     // Build a flat list of all app-level nodes for search/filter (one entry per real app/plugin).
     // These are rendered hidden and discovered by JS via [data-library-item][data-library-kind=apps].
   ?>
-  <ul id="gs-library-apps-index" aria-hidden="true" style="display:none">
+  <ul id="gs-library-apps-index" aria-hidden="true" class="is-hidden">
     <?php foreach ($globalLibraryTree as $sourceNode): ?>
       <?php
         $sourceId = strtolower(trim((string)($sourceNode['id'] ?? '')));
@@ -65,14 +65,13 @@
           $appMeta = is_array($appNode['meta'] ?? null) ? $appNode['meta'] : [];
           $appStatus = strtolower((string)($appMeta['status'] ?? 'installed'));
         ?>
-        <li class="gs-library-item"
+        <li class="gs-library-item is-hidden"
             data-library-item
             data-library-kind="apps"
             data-artifact-kind="app"
             data-node-id="<?= e($appNodeId) ?>"
             data-library-search="<?= e($appSearchText) ?>"
-            data-library-app-status="<?= e($appStatus) ?>"
-            style="display:none">
+            data-library-app-status="<?= e($appStatus) ?>">
           <div class="library-item-row">
             <span><?= e($appNodeLabel) ?></span>
             <button type="button" class="btn gs-load-btn" data-load-library-node data-node-id="<?= e($appNodeId) ?>">

@@ -55,10 +55,15 @@ if ($selectedOwner !== '') {
     }
 }
 ?>
-<style>
+<style>:root {
+  /* Centralized palette (values preserved exactly). */
+  --cf-white: #fff;
+  --cf-border: #eee;
+}
+
 <?php require APP_ROOT . '/apps/Studio/Tools/LocalizationStudio/assets/localization-studio.css'; ?>
 .lse-preview-keys { max-height: 400px; overflow-y: auto; font-size: 12px; margin-top: 12px; }
-.lse-preview-keys code { display: inline-block; margin: 2px; padding: 2px 6px; background: var(--panel-bg, var(--panel, #fff)); border: 1px solid var(--style-border-soft, #eee); border-radius: 3px; font-size: 11px; }
+.lse-preview-keys code { display: inline-block; margin: 2px; padding: 2px 6px; background: var(--panel-bg, var(--panel, var(--cf-white))); border: 1px solid var(--style-border-soft, var(--cf-border)); border-radius: 3px; font-size: 11px; }
 .lse-preview-info { font-size: 13px; margin: 8px 0; }
 </style>
 

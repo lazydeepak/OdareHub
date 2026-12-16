@@ -1435,18 +1435,35 @@ $renderSectionNotice = static function (array $section, string $title) use ($oss
   <p class="oss-readonly"><?= e($oss('read_only')) ?></p>
 </section>
 
-<style>
+<style>:root {
+  /* Centralized Owner Structure Scan palette (values preserved exactly). */
+  --oss-amber-700: #92400e;
+  --oss-red-700: #b91c1c;
+  --oss-amber-900: #78350f;
+  --oss-green-700: #047857;
+  --oss-blue-700: #1d4ed8;
+  --oss-gray-700: #374151;
+  --oss-red-a14: rgba(239,68,68,0.14);
+  --oss-amber-a35: rgba(245,158,11,0.35);
+  --oss-amber-a12: rgba(245,158,11,0.12);
+  --oss-green-a14: rgba(16,185,129,0.14);
+  --oss-amber-a16: rgba(245,158,11,0.16);
+  --oss-blue-a14: rgba(59,130,246,0.14);
+  --oss-gray-a16: rgba(107,114,128,0.16);
+  --oss-gray-a14: rgba(107,114,128,0.14);
+}
+
 .oss-card { padding: 1rem; }
 .oss-toolbar, .oss-scan-form, .oss-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .oss-toolbar { margin-bottom: 1rem; }
 .oss-scan-form label, .oss-controls label { display: grid; gap: 0.25rem; font-size: 0.78rem; color: var(--muted); }
 .oss-scan-form select, .oss-controls input, .oss-controls select { min-height: 2.25rem; border: 1px solid var(--style-border-soft); border-radius: 6px; padding: 0.35rem 0.5rem; background: var(--style-content-bg); color: var(--text); }
 .oss-note, .oss-empty, .oss-readonly, .oss-empty-group, .oss-muted { color: var(--muted); }
-.oss-owner-error { border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 0.55rem 0.7rem; color: #92400e; background: rgba(245, 158, 11, 0.12); }
-.oss-section-notice { border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 0.75rem; color: #92400e; background: rgba(245, 158, 11, 0.12); margin: 1rem 0; }
-.oss-section-notice strong { display: block; color: #78350f; }
+.oss-owner-error { border: 1px solid var(--oss-amber-a35); border-radius: 8px; padding: 0.55rem 0.7rem; color: var(--oss-amber-700); background: var(--oss-amber-a12); }
+.oss-section-notice { border: 1px solid var(--oss-amber-a35); border-radius: 8px; padding: 0.75rem; color: var(--oss-amber-700); background: var(--oss-amber-a12); margin: 1rem 0; }
+.oss-section-notice strong { display: block; color: var(--oss-amber-900); }
 .oss-section-notice p { margin: 0.35rem 0 0; }
-.oss-section-notice code { color: #78350f; }
+.oss-section-notice code { color: var(--oss-amber-900); }
 .oss-section-notice a { display: inline-block; margin-top: 0.55rem; color: var(--primary); font-weight: 700; text-decoration: none; }
 .oss-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
 .oss-summary-card { border: 1px solid var(--style-border-soft); border-radius: 8px; padding: 0.65rem 0.75rem; background: var(--style-subtle-bg); }
@@ -1486,17 +1503,17 @@ $renderSectionNotice = static function (array $section, string $title) use ($oss
 .oss-dependency-list span { color: var(--text); font-weight: 700; }
 .oss-dependency-list em { color: var(--muted); font-style: normal; word-break: break-all; }
 .oss-status, .oss-severity { display: inline-block; border-radius: 999px; padding: 0.14rem 0.45rem; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
-.oss-status-native-v2 { background: rgba(16, 185, 129, 0.14); color: #047857; }
-.oss-status-migration-required { background: rgba(245, 158, 11, 0.16); color: #92400e; }
-.oss-status-current-legacy { background: rgba(59, 130, 246, 0.14); color: #1d4ed8; }
-.oss-status-cleanup-required { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
-.oss-status-invalid-unknown { background: rgba(107, 114, 128, 0.16); color: #374151; }
-.oss-status-present { background: rgba(16, 185, 129, 0.14); color: #047857; }
-.oss-status-missing { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
-.oss-severity-high { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
-.oss-severity-medium { background: rgba(245, 158, 11, 0.16); color: #92400e; }
-.oss-severity-low { background: rgba(59, 130, 246, 0.14); color: #1d4ed8; }
-.oss-severity-info { background: rgba(107, 114, 128, 0.14); color: #374151; }
+.oss-status-native-v2 { background: var(--oss-green-a14); color: var(--oss-green-700); }
+.oss-status-migration-required { background: var(--oss-amber-a16); color: var(--oss-amber-700); }
+.oss-status-current-legacy { background: var(--oss-blue-a14); color: var(--oss-blue-700); }
+.oss-status-cleanup-required { background: var(--oss-red-a14); color: var(--oss-red-700); }
+.oss-status-invalid-unknown { background: var(--oss-gray-a16); color: var(--oss-gray-700); }
+.oss-status-present { background: var(--oss-green-a14); color: var(--oss-green-700); }
+.oss-status-missing { background: var(--oss-red-a14); color: var(--oss-red-700); }
+.oss-severity-high { background: var(--oss-red-a14); color: var(--oss-red-700); }
+.oss-severity-medium { background: var(--oss-amber-a16); color: var(--oss-amber-700); }
+.oss-severity-low { background: var(--oss-blue-a14); color: var(--oss-blue-700); }
+.oss-severity-info { background: var(--oss-gray-a14); color: var(--oss-gray-700); }
 .oss-domain-list { margin: 0; padding-left: 1rem; display: grid; gap: 0.45rem; }
 .oss-domain-list li { display: grid; gap: 0.2rem; }
 .oss-domain-list em { color: var(--muted); font-style: normal; }

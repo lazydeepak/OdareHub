@@ -8,19 +8,19 @@ $ownershipBoardTitle = trim((string)($ownership_board_title ?? t('ops.ownership.
 $ownershipBoardEmptyHint = trim((string)($ownership_board_empty_hint ?? ''));
 ?>
 <section class="card">
-  <h3 style="margin-top:0"><?= e($ownershipBoardTitle) ?></h3>
-  <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
-    <div class="card" style="min-width:150px"><div class="muted" style="font-size:.75em"><?= e(t('ops.ownership.waiting_for_me')) ?></div><div style="font-size:1.15rem;font-weight:800"><?= (int)($ownershipKpi['waiting_for_me'] ?? 0) ?></div></div>
-    <div class="card" style="min-width:150px"><div class="muted" style="font-size:.75em"><?= e(t('ops.ownership.explicitly_owned')) ?></div><div style="font-size:1.15rem;font-weight:800"><?= (int)($ownershipKpi['owned_by_me'] ?? 0) ?></div></div>
-    <div class="card" style="min-width:150px"><div class="muted" style="font-size:.75em"><?= e(t('common.overdue')) ?></div><div style="font-size:1.15rem;font-weight:800;color:#ffd483"><?= (int)($ownershipKpi['overdue'] ?? 0) ?></div></div>
-    <div class="card" style="min-width:150px"><div class="muted" style="font-size:.75em"><?= e(t('common.blocked')) ?></div><div style="font-size:1.15rem;font-weight:800;color:#ff9d9d"><?= (int)($ownershipKpi['blocked'] ?? 0) ?></div></div>
+  <h3 class="ownership-title" ><?= e($ownershipBoardTitle) ?></h3>
+  <div class="row ownership-toolbar" >
+    <div class="card ownership-cell-sm" ><div class="muted ownership-text-sm" ><?= e(t('ops.ownership.waiting_for_me')) ?></div><div class="ownership-metric" ><?= (int)($ownershipKpi['waiting_for_me'] ?? 0) ?></div></div>
+    <div class="card ownership-cell-sm" ><div class="muted ownership-text-sm" ><?= e(t('ops.ownership.explicitly_owned')) ?></div><div class="ownership-metric" ><?= (int)($ownershipKpi['owned_by_me'] ?? 0) ?></div></div>
+    <div class="card ownership-cell-sm" ><div class="muted ownership-text-sm" ><?= e(t('common.overdue')) ?></div><div class="ownership-metric ownership-tone-warning" ><?= (int)($ownershipKpi['overdue'] ?? 0) ?></div></div>
+    <div class="card ownership-cell-sm" ><div class="muted ownership-text-sm" ><?= e(t('common.blocked')) ?></div><div class="ownership-metric ownership-tone-danger" ><?= (int)($ownershipKpi['blocked'] ?? 0) ?></div></div>
   </div>
 
   <?php $ownershipRows = $ownershipWaiting !== [] ? $ownershipWaiting : ($ownershipOverdue !== [] ? $ownershipOverdue : $ownershipBlocked); ?>
   <?php if ($ownershipRows === []): ?>
     <div class="muted"><?= e(t('ops.ownership.no_active_lane_items')) ?></div>
     <?php if ($ownershipBoardEmptyHint !== ''): ?>
-      <div class="muted" style="font-size:.82rem;margin-top:4px"><?= e($ownershipBoardEmptyHint) ?></div>
+      <div class="muted ownership-note" ><?= e($ownershipBoardEmptyHint) ?></div>
     <?php endif; ?>
   <?php else: ?>
     <div class="table-wrap">
@@ -41,7 +41,7 @@ $ownershipBoardEmptyHint = trim((string)($ownership_board_empty_hint ?? ''));
             <td>
               <?= e((string)($row['item_ref'] ?? '')) ?>
               <?php if (!empty($row['parts_name'])): ?>
-                <span class="muted" style="display:block;font-size:.78em"><?= e((string)$row['parts_name']) ?><?php if (!empty($row['parts_number'])): ?> · <?= e((string)$row['parts_number']) ?><?php endif; ?></span>
+                <span class="muted ownership-block-sm" ><?= e((string)$row['parts_name']) ?><?php if (!empty($row['parts_number'])): ?> · <?= e((string)$row['parts_number']) ?><?php endif; ?></span>
               <?php endif; ?>
             </td>
             <td><?= e((string)($row['stage_label'] ?? '')) ?></td>

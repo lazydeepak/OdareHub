@@ -20,12 +20,12 @@
     <input type="hidden" name="limit" value="<?= (int)$pageSize ?>">
     <div class="u-style-4a7c913411">
       <label class="u-style-b64766877a"><?= e(t('system_tools.data_control.where_filter_label')) ?></label>
-      <input class="input" type="text" name="where" value="<?= e($whereFilter) ?>" placeholder="<?= e(t('system_tools.data_control.where_filter_placeholder')) ?>" style="width: 100%; padding: 6px 8px; border: 1px solid var(--style-border-soft); border-radius: 4px; box-sizing: border-box;">
+      <input class="input" type="text" name="where" value="<?= e($whereFilter) ?>" placeholder="<?= e(t('system_tools.data_control.where_filter_placeholder')) ?>">
     </div>
     <div class="ui-block">
       <button class="u-style-8844e7cfd8" type="submit"><?= e(t('common.filter')) ?></button>
       <?php if (!empty($whereFilter)): ?>
-        <a href="?table=<?= urlencode($tableName) ?>&limit=<?= (int)$pageSize ?>" style="padding: 7px 10px; color: var(--text); text-decoration: none; display: inline-block;"><?= e(t('common.clear')) ?></a>
+        <a href="?table=<?= urlencode($tableName) ?>&limit=<?= (int)$pageSize ?>" class="rb-clear-link"><?= e(t('common.clear')) ?></a>
       <?php endif; ?>
     </div>
   </form>
@@ -138,8 +138,8 @@
               }
               for ($p = $startPage; $p <= $endPage; $p++) {
                 $isCurrentPage = ($p === $page);
-                $style = $isCurrentPage ? 'font-weight: bold; background: var(--style-subtle-bg); padding: 4px 8px; border-radius: 2px;' : 'padding: 4px 8px;';
-                echo '<a href="?table=' . urlencode($tableName) . '&page=' . $p . '&limit=' . $pageSize . $whereQS . '" style="' . $style . '">';
+                $style = $isCurrentPage ? 'rb-page-link rb-page-link--current' : 'rb-page-link';
+                echo '<a href="?table=' . urlencode($tableName) . '&page=' . $p . '&limit=' . $pageSize . $whereQS . '" class="' . $style . '">';
                 echo $p;
                 echo '</a>';
               }

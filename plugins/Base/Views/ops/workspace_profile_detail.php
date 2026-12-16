@@ -89,10 +89,10 @@ $widgetDiscOptions = [
     <div class="preview-grid">
       <div class="field-group">
         <label for="wp_key"><?= e(t('ops.workspace_profiles.field_key')) ?> <span class="required">*</span></label>
-        <input class="input" type="text" name="profile_key" id="wp_key" value="<?= e($fKey) ?>"
+        <input class="input code-input" type="text" name="profile_key" id="wp_key" value="<?= e($fKey) ?>"
                pattern="[a-z0-9_]+" placeholder="e.g. manufacturing_leader"
                <?= $isSystem ? 'disabled' : 'required' ?>
-               style="font-family:monospace">
+               >
         <div class="muted u-style-837fb33f88"><?= e(t('ops.workspace_profiles.field_key_hint')) ?></div>
       </div>
 
@@ -244,10 +244,10 @@ $visLevelLabels = [
     <div class="muted u-style-46653d95a4"><?= e(t('ops.workspace_profiles.section_module_vis_note')) ?></div>
 
     <!-- Hidden textarea that holds the JSON sent to the server. JS keeps it in sync. -->
-    <textarea name="module_visibility_json" id="wp_modvis_json" style="display:none" <?= $isSystem ? 'disabled' : '' ?>><?= e($fModVis) ?></textarea>
+    <textarea name="module_visibility_json" id="wp_modvis_json" hidden <?= $isSystem ? 'disabled' : '' ?>><?= e($fModVis) ?></textarea>
 
     <?php if ($matrixApps !== []): ?>
-    <div class="ui-block" id="wp_modvis_matrix" style="overflow-x:auto">
+    <div class="ui-block wp-matrix-scroll" id="wp_modvis_matrix">
       <table class="data-table u-style-512bf91e30">
         <thead>
           <tr>
@@ -260,7 +260,7 @@ $visLevelLabels = [
         <tbody>
           <?php foreach ($matrixApps as $appKey => $modules): ?>
             <tr>
-              <td colspan="<?= count($visLevels) + 1 ?>" style="background:var(--panel-bg);font-weight:600;font-size:0.82em;padding:6px 12px;color:var(--muted-text)"><?= e(strtoupper($appKey)) ?></td>
+              <td class="wp-matrix-app-row" colspan="<?= count($visLevels) + 1 ?>"><?= e(strtoupper($appKey)) ?></td>
             </tr>
             <?php foreach ($modules as $mod): ?>
               <?php
@@ -305,15 +305,15 @@ $visLevelLabels = [
     <details class="advanced-subsection u-style-d2c171b18b">
       <summary><strong><?= e(t('ops.workspace_profiles.field_module_vis')) ?></strong> <span class="muted">(<?= e(t('ops.workspace_profiles.vis.fallback_label')) ?>)</span></summary>
       <div class="muted u-style-115b199cd5"><?= e(t('ops.workspace_profiles.field_module_vis_hint')) ?></div>
-      <textarea name="module_visibility_json" rows="6"
-                style="font-family:monospace;font-size:0.85em;width:100%;box-sizing:border-box"
+      <textarea class="wp-code-input" name="module_visibility_json" rows="6"
+                
                 placeholder="null"
                 <?= $isSystem ? 'disabled' : '' ?>><?= e($fModVis) ?></textarea>
     </details>
     <?php endif; ?>
   </div>
 
-  <div class="card" style="margin-bottom:16px">
+  <div class="card u-mb-16" >
     <h4 class="u-style-eecb702cd2"><?= e(t('ops.workspace_profiles.section_json')) ?></h4>
     <div class="muted u-style-46653d95a4"><?= e(t('ops.workspace_profiles.section_json_note')) ?></div>
 
@@ -329,8 +329,8 @@ $visLevelLabels = [
     <details class="advanced-subsection">
       <summary><strong><?= e($fieldLabel) ?></strong></summary>
       <div class="muted u-style-115b199cd5"><?= e($fieldHint) ?></div>
-      <textarea name="<?= e($fieldName) ?>" rows="6"
-                style="font-family:monospace;font-size:0.85em;width:100%;box-sizing:border-box"
+      <textarea class="wp-code-input" name="<?= e($fieldName) ?>" rows="6"
+                
                 placeholder="null"
                 <?= $isSystem ? 'disabled' : '' ?>><?= e($fieldVal) ?></textarea>
     </details>
