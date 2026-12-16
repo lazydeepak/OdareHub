@@ -285,7 +285,7 @@ The IPM-028 roadmap defines the canonical dependency sequence. The following map
 
 ## E. DEV/MISC/REV classification
 
-### DEV — Missing business functionality or operational integration (independently eligible)
+### DEV — Missing business functionality or operational integration
 
 | ID | Description | Status | Dependencies |
 |---|---|---|---|
@@ -492,7 +492,7 @@ Based on the IPM-028 dependency order, current implementation state, and the 202
 The confined production workflow can record output (Draft/Open) but cannot reach "Posted" (official achievement). Without posting authority, recorded production is not officially counted, which blocks downstream reporting, dispatch, and reconciliation. The readiness packet (IPM-043) already separates planning, historical engineering, Posted execution, and release authority — but the release action itself is unavailable.
 
 **Why it should precede competing candidates:**
-1. It is the single highest-value independently eligible functional increment that unblocks the most downstream workflow: once production can be Posted, dispatch, QC traceability, and reporting all have authoritative achievement data.
+1. It is a high-priority functional increment that unblocks the most downstream workflow: once production can be Posted, dispatch, QC traceability, and reporting all have authoritative achievement data. However, it is **decision-gated** (Owner posting-authority contract), not independently eligible.
 2. The confined workflow is already navigable and recordable end-to-end (2026-12-15 cycle). The only missing authority gate is posting. Dispatch mutation (OH-MFG-DISPATCH-MUTATION-01) depends on posting being resolved first (dispatch releases against Posted quantities).
 3. Procurement mutation authority and SBAIO personnel authorization are cross-domain and require their own Owner decisions; they do not unblock Manufacturing's core production workflow.
 4. Machine availability, maintenance, and staffing are unavailable authorities with no source of truth — implementing them requires new modules, not just authority decisions.
@@ -571,11 +571,9 @@ The OdareHub Manufacturing/IPM workflow is **substantially implemented at source
 4. **Disposable qualification** is blocked on `OH_IPM_*` attestation.
 5. **Authenticated browser acceptance** is environment-bound.
 
-The single highest-value independently eligible next implementation is **OH-MFG-POSTING-AUTHORITY-01**, pending Owner approval of the posting-authority contract. It unblocks official achievement, downstream reporting, and dispatch release — the last authority gate before the confined workflow becomes fully executable.
+The single highest-value next implementation is **OH-MFG-POSTING-AUTHORITY-01**, pending Owner approval of the posting-authority contract. It unblocks official achievement, downstream reporting, and dispatch release — but posting alone does not establish QC approval, dispatch eligibility, or quantity-release authority. Those remain separate dependencies.
 
 No code, schema, migration, configuration, or runtime changes were made during this investigation.
 No database access, sensitive-data operations, activation, or deployment occurred.
 No commits, pushes, branch changes, stash operations, or destructive Git commands were executed.
 Core, Auth, and ACL were not modified.
-EOF
-echo "Report written."
