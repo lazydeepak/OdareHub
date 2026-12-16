@@ -50,4 +50,5 @@ return [
     'daily_orders.widget_scope_label' => '組織',
     'daily_orders.widget_organization_required' => '需要の数値を表示するには、日次注文レポートで組織を選択してください。',
     'daily_orders.widget_organization_unavailable' => '需要データは現在利用できません。',
+    'module.daily_orders.create_plan' => '計画を作成',
 ];

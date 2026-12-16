@@ -8,6 +8,22 @@ $tt = static function (string $key): string {
 <?php $statusOptions = ['Draft', 'Planned', 'In Progress', 'Completed', 'On Hold', 'Cancelled']; ?>
 <div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('add_production_plan')) ?></h2><a class="btn" href="/production-plans"><?= e(t('back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
+<?php if (!empty($source_order_mismatch ?? false)): ?><div class="card u-style-64e7e2c551"><?= e(t('module.production_plans.source_order_unavailable')) ?></div><?php endif; ?>
+<?php if (is_array($source_order ?? null)): ?>
+<div class="card">
+  <h3><?= e(t('module.production_plans.source_order_title')) ?></h3>
+  <div class="muted"><?= e(t('module.production_plans.source_order_note')) ?></div>
+  <div class="control-row">
+    <div class="ui-block"><strong><?= e(t('module.production_plans.source_order_id')) ?></strong> #<?= (int)($source_order['id'] ?? 0) ?></div>
+    <div class="ui-block"><strong><?= e(t('common.part')) ?></strong> <?= e((string)($source_order['parts_name'] ?? '')) ?> (<?= e((string)($source_order['parts_number'] ?? '')) ?>)</div>
+    <div class="ui-block"><strong><?= e(t('module.daily_orders.order_date')) ?></strong> <?= e((string)($source_order['order_date'] ?? '')) ?></div>
+    <div class="ui-block"><strong><?= e(t('common.customer')) ?></strong> <?= e((string)($source_order['customer_name'] ?? '')) ?></div>
+    <div class="ui-block"><strong><?= e(t('mfg.dsp.col.qty')) ?></strong> <?= e((string)($source_order['qty'] ?? 0)) ?></div>
+    <div class="ui-block"><strong><?= e(t('common.status')) ?></strong> <?= e((string)($source_order['status'] ?? '')) ?></div>
+  </div>
+  <div class="muted"><?= e(t('module.production_plans.source_order_planning_note')) ?></div>
+</div>
+<?php endif; ?>
 <div class="card"><form method="post" action="/production-plans/add" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
 <div class="u-style-a17b2f9a1e"><label class="muted u-style-98847c28df">Plan Date *</label><input class="input" type="date" name="plan_date" required value="<?= e((string)($old['plan_date'] ?? '')) ?>"></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('machine')) ?> *</label><select class="u-style-81a7ab4e7d" name="machine_id" required><option value=""><?= e(t('select_machine')) ?></option><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ((int)($old['machine_id'] ?? 0) === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>

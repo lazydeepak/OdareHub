@@ -114,4 +114,5 @@ return [
     'daily_orders.widget_scope_label' => 'Organization',
     'daily_orders.widget_organization_required' => 'Select an organization in the Daily Orders report to view demand figures.',
     'daily_orders.widget_organization_unavailable' => 'Demand evidence is currently unavailable.',
+    'module.daily_orders.create_plan' => 'Create Plan',
 ];
