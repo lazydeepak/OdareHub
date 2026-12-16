@@ -168,6 +168,7 @@ final class ProductionOperationService
             $queueRows = [];
             if (!$planFilterInvalid) {
                 $planIdSql = $productionPlanId > 0 ? ' AND pp.id = ?' : '';
+                $dateFilter = $productionPlanId > 0 ? '' : ' AND pp.plan_date >= ?';
                 $queueRows = DB::fetchAll(
                     "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.organization_id, pp.product_id,
                         pp.machine_id, pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
@@ -181,9 +182,9 @@ final class ProductionOperationService
                      FROM production_plans pp
                      LEFT JOIN products p ON p.id = pp.product_id
                      LEFT JOIN machines m ON m.id = pp.machine_id
-                     WHERE pp.plan_date >= ? {$planFilter} {$machineFilter}{$planIdSql}
+                     WHERE 1=1 {$planFilter} {$machineFilter}{$planIdSql}{$dateFilter}
                      ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
-                    array_merge([$today], $planParams, $machineParams, $productionPlanId > 0 ? [$productionPlanId] : [])
+                    array_merge($planParams, $machineParams, $productionPlanId > 0 ? [$productionPlanId] : [], $productionPlanId > 0 ? [] : [$today])
                 );
             }
 
@@ -721,13 +722,17 @@ final class ProductionOperationService
     public static function operatorHandoffProductionContext(?array $user): array
     {
         $scope = self::operatorScope($user);
-        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])) {
-            return ['authorized' => false, 'plans' => []];
+        if (!is_array($scope) || !empty($scope['denied'])) {
+            return ['authorized' => false, 'plans' => [], 'truncated' => false, 'retrieval_failed' => false];
         }
+        // Read-only context: does not require can_mutate (recording capability).
+        // Only app access and assignment scope are required.
 
+        $retrievalFailed = false;
+        $scanTruncated = false;
         try {
             $today = date('Y-m-d');
-            $yesterday = date('Y-m-d', strtotime('-1 day'));
+            $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
             $planRows = DB::fetchAll(
                 "SELECT pp.id, pp.plan_date, pp.status, pp.product_id, pp.machine_id, pp.organization_id,
                         pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
@@ -740,11 +745,14 @@ final class ProductionOperationService
                  LEFT JOIN machines m ON m.id = pp.machine_id
                  WHERE pp.plan_date >= ? AND pp.plan_date <= ?
                    AND LOWER(TRIM(COALESCE(pp.status, ''))) NOT IN ('completed', 'cancelled', 'posted', 'closed')
-                 ORDER BY pp.plan_date DESC, pp.id DESC LIMIT 20",
-                [$yesterday, $today]
+                 ORDER BY pp.plan_date DESC, pp.id DESC LIMIT 50",
+                [$sevenDaysAgo, $today]
             );
+            $scanTruncated = count($planRows) >= 50;
         } catch (\Throwable) {
-            return ['authorized' => true, 'plans' => []];
+            $retrievalFailed = true;
+            $planRows = [];
+            $scanTruncated = false;
         }
 
         require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntrySetupEvidenceProjection.php';
@@ -795,7 +803,13 @@ final class ProductionOperationService
             $plans[] = $planRow;
         }
 
-        return ['authorized' => true, 'plans' => $plans];
+        $truncated = $scanTruncated || count($plans) > 20;
+        if (count($plans) > 20) {
+            $plans = array_slice($plans, 0, 20);
+            $truncated = true;
+        }
+
+        return ['authorized' => true, 'plans' => $plans, 'truncated' => $truncated, 'retrieval_failed' => $retrievalFailed];
     }
 
     /**

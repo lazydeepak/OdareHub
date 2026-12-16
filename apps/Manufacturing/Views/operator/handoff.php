@@ -103,6 +103,12 @@
             </table>
         </div>
         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.note', 'Active production context only. Detailed engineering, recording, QC and dispatch evidence remain in the production workspace.')); ?></p>
+        <?php if (!empty($hfoProduction['truncated'])): ?>
+        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.truncated', 'Additional active plans may exist beyond this bounded view.')); ?></p>
+        <?php endif; ?>
+        <?php if (!empty($hfoProduction['retrieval_failed'])): ?>
+        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.retrieval_failed', 'Active production context could not be retrieved.')); ?></p>
+        <?php endif; ?>
     </div>
     <?php endif; ?>
     <div class="coverage-orders-section">
