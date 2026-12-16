@@ -25,6 +25,9 @@ final class ProductionOperationService
      */
     private static function nullableOperatorDecimal(mixed $value): ?string
     {
+        if ($value === null) {
+            return null;
+        }
         if (is_array($value) || is_object($value) || is_bool($value)) {
             throw new \RuntimeException('operator_recording_invalid_duration');
         }
