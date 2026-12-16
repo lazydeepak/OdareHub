@@ -211,4 +211,5 @@ return [
     'module.injection_molding.material_discrepancy_bom_mapping_quantity_difference' => '単一行BOM数量がマッピング数量と異なります。識別は未検証です。',
     'module.injection_molding.inventory_unavailable' => '材料マスタの組織所有権が未検証のため在庫数量は利用できません。在庫、予約、注文、払出、調整、調達、元帳操作は行いません。',
     'module.injection_molding.material_operational_boundary' => 'この計算は理論値のみであり、計画、割当、実行、調達、材料移動を許可しません。',
+    'module.injection_molding.create_production_plan' => '生産計画を作成',
 ];

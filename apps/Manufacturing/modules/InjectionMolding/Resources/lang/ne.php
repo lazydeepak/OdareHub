@@ -211,4 +211,5 @@ return [
     'module.injection_molding.material_discrepancy_bom_mapping_quantity_difference' => 'एक-लाइन BOM परिमाण म्याप परिमाणभन्दा फरक छ; पहिचान अप्रमाणित रहन्छ।',
     'module.injection_molding.inventory_unavailable' => 'सामग्री मास्टर संस्था स्वामित्व अप्रमाणित भएकाले स्टक परिमाण उपलब्ध छैन। स्टक, आरक्षण, अर्डर, निकासी, समायोजन, खरीद वा लेजर कार्य हुँदैन।',
     'module.injection_molding.material_operational_boundary' => 'यो गणना सैद्धान्तिक मात्र हो र योजना, बाँडफाँड, कार्यान्वयन, खरीद वा सामग्री चाल अधिकार दिँदैन।',
+    'module.injection_molding.create_production_plan' => 'उत्पादन योजना सिर्जना गर्नुहोस्',
 ];

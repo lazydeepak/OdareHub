@@ -27,10 +27,16 @@ final class InjectionMoldingPlanAdmissionService
 
     /**
      * @param array<string,mixed> $data
+     * @param null|callable(int):array<string,mixed> $organizationScopeResolver
+     * @param null|callable(int, int, OrganizationMembershipContext):?array<string,mixed> $revisionReader
      * @return array<string,mixed>
      */
-    public static function admit(array $data, EntityContext $entityContext): array
-    {
+    public static function admit(
+        array $data,
+        EntityContext $entityContext,
+        ?callable $organizationScopeResolver = null,
+        ?callable $revisionReader = null
+    ): array {
         $organizationId = self::positiveId($data['organization_id'] ?? null);
         $moldId = self::positiveId($data['mold_id'] ?? null);
         $revisionId = self::positiveId($data['mold_revision_id'] ?? null);
@@ -42,10 +48,12 @@ final class InjectionMoldingPlanAdmissionService
             throw new \RuntimeException('Authenticated identity is required for revision admission.');
         }
 
-        $scope = ProductOrganizationScope::resolve(
-            $organizationId,
-            static fn (): ?array => Auth::user()
-        );
+        $scope = $organizationScopeResolver !== null
+            ? $organizationScopeResolver($organizationId)
+            : ProductOrganizationScope::resolve(
+                $organizationId,
+                static fn (): ?array => Auth::user()
+            );
         $context = $scope['context'] ?? null;
         if (($scope['allowed'] ?? false) !== true || !$context instanceof OrganizationMembershipContext) {
             throw new \RuntimeException('Organization membership does not authorize this revision admission.');
@@ -55,7 +63,9 @@ final class InjectionMoldingPlanAdmissionService
             throw new \RuntimeException('Organization context does not match the authenticated identity.');
         }
 
-        $revision = MoldRevisionReadService::findByRevisionId($revisionId, $moldId, $context);
+        $revision = $revisionReader !== null
+            ? $revisionReader($revisionId, $moldId, $context)
+            : MoldRevisionReadService::findByRevisionId($revisionId, $moldId, $context);
         if (!is_array($revision)
             || strtolower(trim((string)($revision['status'] ?? ''))) !== 'released'
             || trim((string)($revision['released_at'] ?? '')) === ''

@@ -67,4 +67,12 @@ return [
     'production_plans.execution_review_entries' => '記録済み実績を確認',
     'production_plans.plan_filter_active' => 'プラン #%d を表示中',
     'production_plans.plan_filter_invalid' => '選択した生産計画は利用できません。',
+    'module.production_plans.source_revision_title' => '参照元の金型リビジョン（参照のみ）',
+    'module.production_plans.source_revision_note' => 'この生産計画はリリース済みの金型リビジョンから作成されます。リビジョン・金型・製品の識別情報は受付処理に引き継がれ、計画値は任意に選択できます。',
+    'module.production_plans.source_revision_no' => 'リビジョン',
+    'module.production_plans.source_mold' => '金型',
+    'module.production_plans.source_revision_status' => 'ステータス',
+    'module.production_plans.source_revision_released_at' => 'リリース日時',
+    'module.production_plans.source_revision_unavailable' => '指定された金型リビジョンを解決できないか、リリースされていないか、要求された識別情報と一致しません。',
+    'module.production_plans.revision_admission_failed' => '選択した金型リビジョンから生産計画を作成できませんでした。リビジョンを確認して再試行してください。',
 ];

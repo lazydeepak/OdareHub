@@ -591,6 +591,8 @@ $materialReasonLabel = static function (mixed $reason): string {
                     <input type="hidden" name="revision_id" value="<?= (int)$row['revision_id'] ?>">
                     <button class="btn" type="submit"><?= e(t('module.injection_molding.archive')) ?></button>
                   </form>
+                <?php elseif ($rowStatus === 'released'): ?>
+                  <a class="btn ok" href="/apps/manufacturing/production-plans/add?organization_id=<?= $orgId ?>&amp;mold_id=<?= (int)$row['mold_id'] ?>&amp;mold_revision_id=<?= (int)$row['revision_id'] ?>&amp;product_id=<?= (int)($row['product_id'] ?? 0) ?>"><?= e(t('module.injection_molding.create_production_plan')) ?></a>
                 <?php else: ?>
                   <span class="muted"><?= e($rowStatus === 'archived' ? t('module.injection_molding.terminal_state') : t('module.injection_molding.read_only_state')) ?></span>
                 <?php endif; ?>

@@ -211,4 +211,5 @@ return [
     'module.injection_molding.material_discrepancy_bom_mapping_quantity_difference' => 'Single-line BOM quantity differs from mapping quantity; identity remains unverified.',
     'module.injection_molding.inventory_unavailable' => 'Inventory quantities are unavailable because material-master organization ownership is unverified. No stock, reservation, order, issue, adjustment, procurement, or ledger operation is performed.',
     'module.injection_molding.material_operational_boundary' => 'This calculation is theory-only and does not authorize planning, allocation, execution, procurement, or material movement.',
+    'module.injection_molding.create_production_plan' => 'Create Production Plan',
 ];

@@ -113,4 +113,12 @@ return [
     'production_plans.execution_review_entries' => 'Review recorded entries',
     'production_plans.plan_filter_active' => 'Showing plan #%d',
     'production_plans.plan_filter_invalid' => 'The selected production plan is not available.',
+    'module.production_plans.source_revision_title' => 'Source mold revision (reference only)',
+    'module.production_plans.source_revision_note' => 'This plan is created from a released mold revision. Revision, mold and Product identities are carried into admission; planning values remain yours to choose.',
+    'module.production_plans.source_revision_no' => 'Revision',
+    'module.production_plans.source_mold' => 'Mold',
+    'module.production_plans.source_revision_status' => 'Status',
+    'module.production_plans.source_revision_released_at' => 'Released at',
+    'module.production_plans.source_revision_unavailable' => 'The referenced mold revision could not be resolved, is not released, or does not match the requested identities.',
+    'module.production_plans.revision_admission_failed' => 'The production plan could not be created from the selected mold revision. Review the revision and try again.',
 ];

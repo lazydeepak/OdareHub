@@ -11,6 +11,7 @@ require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput
 require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 
 use App\Core\Auth;
 use App\Core\AuditLogService;
@@ -30,6 +31,8 @@ use Plugins\Organization\Services\OrganizationService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
 use Plugins\Products\Services\ProductOrganizationScope;
+use Plugins\InjectionMolding\Services\MoldRevisionReadService;
+use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\Workflow\Services\WorkflowGovernance;
 use Plugins\Workflow\Services\WorkflowPolicy;
 use Plugins\Workflow\Services\WorkflowTransitionEngine;
@@ -128,6 +131,9 @@ final class ProductionPlansController
             $old['added_by'] = self::defaultAddedBy(Auth::user());
         }
 
+        $revisionContext = self::resolveRevisionContext($_GET);
+        $old = self::reconcileRevisionOldValues($old, $revisionContext);
+
         $currentUser = Auth::user();
         $canEditAddedBy = self::canEditAddedBy($currentUser);
 
@@ -138,6 +144,8 @@ final class ProductionPlansController
             'old' => $old,
             'can_edit_added_by' => $canEditAddedBy,
             'error' => self::pullFlash('err'),
+            'source_revision' => $revisionContext['revision'],
+            'source_revision_mismatch' => $revisionContext['mismatch'],
         ]);
         unset($_SESSION['production_plans_old']);
     }
@@ -159,7 +167,16 @@ final class ProductionPlansController
         }
 
         $context = EntityContext::fromUser(Auth::user());
-        $recordId = ProductionPlanService::create($data, $context);
+        try {
+            $recordId = ProductionPlanService::create($data, $context);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            if (!self::hasRevisionIdentityInput($data)) {
+                throw $e;
+            }
+            self::flash('err', (string)t('module.production_plans.revision_admission_failed'));
+            header('Location: ' . self::revisionAddUrl($data));
+            exit;
+        }
 
         $created = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$recordId]) ?: [];
         AuditLogService::logEvent(
@@ -802,6 +819,141 @@ final class ProductionPlansController
     private static function machines(): array
     {
         return DB::fetchAll('SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 ORDER BY machine_no ASC LIMIT 1000');
+    }
+
+    /**
+     * Resolve an explicit mold-revision context from request input.
+     *
+     * Absent identity parameters mean an ordinary unpinned form. Any partial,
+     * denied, unreleased, or contradictory context is reported as a mismatch
+     * rather than silently degrading to an unpinned plan.
+     *
+     * @param array<string,mixed> $query
+     * @param null|callable(int):array<string,mixed> $organizationScopeResolver
+     * @param null|callable(int, int, OrganizationMembershipContext):?array<string,mixed> $revisionReader
+     * @return array{revision:?array<string,mixed>,mismatch:bool}
+     */
+    private static function resolveRevisionContext(
+        array $query,
+        ?callable $organizationScopeResolver = null,
+        ?callable $revisionReader = null
+    ): array {
+        $requested = [];
+        foreach (['organization_id', 'mold_id', 'mold_revision_id'] as $field) {
+            $value = trim((string)($query[$field] ?? ''));
+            if ($value !== '') {
+                $requested[$field] = $value;
+            }
+        }
+        if ($requested === []) {
+            return ['revision' => null, 'mismatch' => false];
+        }
+
+        $organizationId = self::positiveInt($requested['organization_id'] ?? null);
+        $moldId = self::positiveInt($requested['mold_id'] ?? null);
+        $revisionId = self::positiveInt($requested['mold_revision_id'] ?? null);
+        if ($organizationId === null || $moldId === null || $revisionId === null) {
+            return ['revision' => null, 'mismatch' => true];
+        }
+
+        $scopeResolver = $organizationScopeResolver
+            ?? static fn(int $requestedOrganizationId): array => ProductOrganizationScope::resolve(
+                $requestedOrganizationId,
+                static fn (): ?array => Auth::user()
+            );
+        $scope = $scopeResolver($organizationId);
+        $context = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$context instanceof OrganizationMembershipContext
+            || $context->organizationId() !== $organizationId) {
+            return ['revision' => null, 'mismatch' => true];
+        }
+
+        $readRevision = $revisionReader
+            ?? static fn(int $requestedRevisionId, int $requestedMoldId, OrganizationMembershipContext $membership): ?array => MoldRevisionReadService::findByRevisionId($requestedRevisionId, $requestedMoldId, $membership);
+        $revision = $readRevision($revisionId, $moldId, $context);
+
+        if (!is_array($revision)
+            || strtolower(trim((string)($revision['status'] ?? ''))) !== 'released'
+            || trim((string)($revision['released_at'] ?? '')) === ''
+            || (int)($revision['released_by_user_id'] ?? 0) <= 0
+            || (int)($revision['revision_id'] ?? 0) !== $revisionId
+            || (int)($revision['mold_id'] ?? 0) !== $moldId
+            || (int)($revision['organization_id'] ?? 0) !== $organizationId
+            || (int)($revision['product_id'] ?? 0) <= 0) {
+            return ['revision' => null, 'mismatch' => true];
+        }
+
+        $requestedProductId = self::positiveInt($query['product_id'] ?? null);
+        if ($requestedProductId !== null && (int)$revision['product_id'] !== $requestedProductId) {
+            return ['revision' => null, 'mismatch' => true];
+        }
+
+        return ['revision' => $revision, 'mismatch' => false];
+    }
+
+    /**
+     * Keep stale revision identities out of the rendered form. A resolved
+     * context is authoritative; otherwise identity keys from an earlier
+     * submission are discarded.
+     *
+     * @param array<string,mixed> $old
+     * @param array{revision:?array<string,mixed>,mismatch:bool} $revisionContext
+     * @return array<string,mixed>
+     */
+    private static function reconcileRevisionOldValues(array $old, array $revisionContext): array
+    {
+        $revision = $revisionContext['revision'] ?? null;
+        if (is_array($revision)) {
+            $old['organization_id'] = (int)($revision['organization_id'] ?? 0);
+            $old['mold_id'] = (int)($revision['mold_id'] ?? 0);
+            $old['mold_revision_id'] = (int)($revision['revision_id'] ?? 0);
+            $old['product_id'] = (int)($revision['product_id'] ?? 0);
+            return $old;
+        }
+        unset($old['organization_id'], $old['mold_id'], $old['mold_revision_id']);
+        return $old;
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private static function hasRevisionIdentityInput(array $data): bool
+    {
+        foreach (['organization_id', 'mold_id', 'mold_revision_id', 'ipm_assumptions'] as $field) {
+            if (array_key_exists($field, $data)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private static function revisionAddUrl(array $data): string
+    {
+        $query = [];
+        foreach (['organization_id', 'mold_id', 'mold_revision_id', 'product_id'] as $field) {
+            $id = (int)($data[$field] ?? 0);
+            if ($id > 0) {
+                $query[$field] = $id;
+            }
+        }
+        $base = '/apps/manufacturing/production-plans/add';
+        return $query === [] ? $base : $base . '?' . http_build_query($query);
+    }
+
+    private static function positiveInt(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/', $value) !== 1) {
+            return null;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $id === false ? null : (int)$id;
     }
 
     private static function sanitize(array $input): array

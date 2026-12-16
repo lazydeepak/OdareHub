@@ -67,4 +67,12 @@ return [
     'production_plans.execution_review_entries' => 'रेकर्ड गरिएका प्रविष्टिहरू हेर्नुहोस्',
     'production_plans.plan_filter_active' => 'योजना #%d देखाइँदैछ',
     'production_plans.plan_filter_invalid' => 'छानिएको उत्पादन योजना उपलब्ध छैन।',
+    'module.production_plans.source_revision_title' => 'स्रोत मोल्ड रिभिजन (सन्दर्भ मात्र)',
+    'module.production_plans.source_revision_note' => 'यो उत्पादन योजना रिलिज भएको मोल्ड रिभिजनबाट सिर्जना गरिन्छ। रिभिजन, मोल्ड र उत्पादन पहिचानहरू भर्नाको क्रममा साथै राखिन्छन्; योजना मानहरू तपाईं आफैं छान्न सक्नुहुन्छ।',
+    'module.production_plans.source_revision_no' => 'रिभिजन',
+    'module.production_plans.source_mold' => 'मोल्ड',
+    'module.production_plans.source_revision_status' => 'स्थिति',
+    'module.production_plans.source_revision_released_at' => 'रिलिज मिति',
+    'module.production_plans.source_revision_unavailable' => 'सन्दर्भित मोल्ड रिभिजन समाधान गर्न सकिएन, रिलिज भएको छैन, वा अनुरोध गरिएको पहिचानसँग मेल खाँदैन।',
+    'module.production_plans.revision_admission_failed' => 'चयन गरिएको मोल्ड रिभिजनबाट उत्पादन योजना सिर्जना गर्न सकिएन। रिभिजन जाँच गरेर फेरि प्रयास गर्नुहोस्।',
 ];
