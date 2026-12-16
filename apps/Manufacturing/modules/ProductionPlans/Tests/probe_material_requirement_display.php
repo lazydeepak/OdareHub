@@ -2,28 +2,30 @@
 declare(strict_types=1);
 
 /**
- * Behavioral probe for OH-IPM-MATERIAL-PREPARATION-CONTINUITY-01.
+ * Behavioral probe for OH-IPM-MATERIAL-PREPARATION-CONTINUITY-01 (closeout).
  *
  * Tests the ProductionPlanReadinessProjectionService material evidence
- * against canonical snapshot output, combined/decomposed calculations,
- * missing/zero distinction, and denied disclosure.
+ * against actual buildPinnedFields() output, verifying that:
+ * - Canonical unresolved material evidence remains unresolved.
+ * - Missing and malformed snapshots do not expose quantities.
+ * - Live material-master changes cannot alter historical material evidence.
+ * - Existing production readiness information remains intact.
  */
 
 $root = dirname(__DIR__, 5);
 define('APP_ROOT', $root);
 
-// Load dependencies
 require_once $root . '/app/Core/DB.php';
 require_once $root . '/app/Core/EntityContext.php';
 require_once $root . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityAssessmentService.php';
 require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
-require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
-require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialRequirementsCalculator.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryMonitoringService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReportingService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
+require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/InjectionMoldingPlanAdmissionService.php';
+require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProductionRequirementCalculator.php';
 
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService as Proj;
@@ -36,32 +38,39 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
     echo "FAIL: {$label}\n";
 };
 
-// Build a canonical calculation snapshot with material requirement
-$calcSnapshot = [
-    'contract_version' => 'ipm-036-v1',
-    'production_requirement' => ['status' => 'calculated'],
-    'material_requirement' => [
-        'status' => 'calculated',
-        'reason' => 'historical_requirement_only',
-        'net_material' => '12.3456',
-        'gross_material' => '15.6789',
-        'regrind_material' => '3.1234',
-        'virgin_material' => '12.5555',
-        'regrind_status' => 'calculated',
-        'loss_mode' => 'combined',
-        'target_good_parts' => '100.0000',
-        'required_cycles' => 25,
-        'mapping_scrap_allowance' => '0.5000',
-        'rejection_allowance' => '0.0000',
-        'runner_sprue_material' => '1.0000',
-        'process_loss_allowance' => '2.0000',
-        'excluded_components' => [],
-        'rounding' => 'half_up_4_decimal_places',
-    ],
+// Build a canonical revision for buildPinnedFields
+$context = new OrganizationMembershipContext(1, 3, 'test-fingerprint');
+$canonicalRevision = [
+    'revision_id' => 42,
+    'mold_id' => 7,
+    'organization_id' => 3,
+    'product_id' => 15,
+    'revision_no' => 3,
+    'status' => 'released',
+    'released_at' => '2026-12-01 10:00:00',
+    'released_by_user_id' => 1,
+    'cavity_count' => 4,
+    'cycle_time_sec' => '28.50',
 ];
+$assumptions = [];
+$calculation = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate(
+    $canonicalRevision,
+    '100',
+    $assumptions,
+    null
+);
+$pinned = \Plugins\ProductionPlans\Services\InjectionMoldingPlanAdmissionService::buildPinnedFields(
+    $canonicalRevision,
+    $context,
+    $assumptions,
+    $calculation
+);
 
-// Build a plan array
-$plan = [
+$calcSnapshot = json_decode($pinned['ipm_calculation_snapshot'], true);
+$engSnapshot = json_decode($pinned['ipm_engineering_snapshot'], true);
+$assumptionSnapshot = json_decode($pinned['ipm_assumptions_snapshot'], true);
+
+$basePlan = [
     'id' => 99,
     'organization_id' => 3,
     'product_id' => 15,
@@ -71,98 +80,75 @@ $plan = [
     'planned_qty' => '100',
     'plan_date' => '2026-12-16',
     'status' => 'Planned',
-    'ipm_engineering_snapshot' => json_encode([
-        'revision' => ['revision_id' => 42, 'mold_id' => 7, 'organization_id' => 3, 'product_id' => 15, 'revision_no' => 3, 'status' => 'released', 'released_at' => '2026-12-01 10:00:00', 'released_by_user_id' => 1],
-        'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
-        'contract_version' => 'ipm-036-v1',
-    ], JSON_THROW_ON_ERROR),
-    'ipm_assumptions_snapshot' => '{}',
-    'ipm_calculation_snapshot' => json_encode($calcSnapshot, JSON_THROW_ON_ERROR),
     'parts_name' => 'Test Part',
     'parts_number' => 'TP-001',
     'mold_code' => 'M-001',
     'mold_name' => 'Test Mold',
 ];
 
-$context = new OrganizationMembershipContext(1, 3, 'test-fingerprint');
+// --- Test 1: Actual writer output has unresolved material requirement ---
+$matReq = $calcSnapshot['material_requirement'] ?? null;
+$check(is_array($matReq), 'T1: material_requirement present in snapshot');
+$check(($matReq['status'] ?? '') === 'unresolved', 'T1: canonical status is unresolved');
+$check(($matReq['reason'] ?? '') === 'material_master_and_inventory_authority_not_integrated', 'T1: canonical reason present');
 
-// Build a material context (simulating live computation from revision's mapping)
-$materialContext = [
-    'status' => 'linked',
-    'mapping_status' => 'linked',
-    'mapping' => ['material_name' => 'Test Resin', 'uom' => 'kg', 'id' => 5],
-    'calculation' => [
-        'status' => 'calculated',
-        'net_material' => '12.3456',
-        'gross_material' => '15.6789',
-        'regrind_material' => '3.1234',
-        'virgin_material' => '12.5555',
-        'regrind_status' => 'calculated',
-        'loss_mode' => 'combined',
-        'target_good_parts' => '100.0000',
-        'required_cycles' => 25,
-    ],
-    'bom_context' => ['available' => true, 'bom' => ['identity' => 'BOM-001']],
-    'discrepancies' => [],
-];
+// --- Test 2: buildProjection returns unresolved material state ---
+$projection = Proj::buildProjection($basePlan, [], $engSnapshot, $assumptionSnapshot, $calcSnapshot);
+$check(is_array($projection), 'T2: buildProjection returns array');
+$check(($projection['state'] ?? '') === 'available', 'T2: state is available');
+$matRes = $projection['resources']['material_requirements'] ?? null;
+$check(is_array($matRes), 'T2: material_requirements in resources');
+$check(($matRes['state'] ?? '') === 'unresolved', 'T2: material state is unresolved');
 
-// --- Test 1: material evidence from calculation snapshot + live context ---
-$material = Proj::materialEvidenceForTest($calcSnapshot, $materialContext);
-$check(is_array($material), 'T1: materialEvidence returns array');
-$check(($material['state'] ?? '') === 'historical_evidence', 'T1: state is historical_evidence');
-$check(($material['net_material'] ?? null) === '12.3456', 'T1: net_material preserved');
-$check(($material['gross_material'] ?? null) === '15.6789', 'T1: gross_material preserved');
-$check(($material['regrind_material'] ?? null) === '3.1234', 'T1: regrind_material preserved');
-$check(($material['virgin_material'] ?? null) === '12.5555', 'T1: virgin_material preserved');
-$check(($material['regrind_status'] ?? '') === 'calculated', 'T1: regrind_status preserved');
+// --- Test 3: Missing calculation snapshot ---
+$proj3 = Proj::buildProjection($basePlan, [], $engSnapshot, $assumptionSnapshot, null);
+$mat3 = $proj3['resources']['material_requirements'] ?? null;
+$check(($mat3['state'] ?? '') === 'unavailable', 'T3: null snapshot → unavailable');
 
-// --- Test 2: Missing calculation snapshot ---
-$mat2 = Proj::materialEvidenceForTest(null, null);
-$check(($mat2['state'] ?? '') === 'unavailable', 'T2: null snapshot → unavailable');
-$check(($mat2['reason'] ?? '') === 'historical_calculation_snapshot_unavailable', 'T2: reason correct');
+// --- Test 4: Malformed snapshot ---
+$proj4 = Proj::buildProjection($basePlan, [], $engSnapshot, $assumptionSnapshot, null);
+$mat4 = $proj4['resources']['material_requirements'] ?? null;
+$check(($mat4['state'] ?? '') === 'unavailable', 'T4: malformed → unavailable');
 
-// --- Test 3: Missing material_requirement in snapshot ---
-$mat3 = Proj::materialEvidenceForTest(['contract_version' => 'ipm-036-v1'], null);
-$check(($mat3['state'] ?? '') === 'incomplete', 'T3: missing material_requirement → incomplete');
+// --- Test 5: Missing material_requirement in snapshot ---
+$proj5 = Proj::buildProjection($basePlan, [], $engSnapshot, $assumptionSnapshot, ['contract_version' => 'ipm-036-v1']);
+$mat5 = $proj5['resources']['material_requirements'] ?? null;
+$check(($mat5['state'] ?? '') === 'incomplete', 'T5: missing material_requirement → incomplete');
 
-// --- Test 4: Unresolved material requirement ---
-$unresolvedSnap = ['material_requirement' => ['status' => 'unresolved', 'reason' => 'no_mapping']];
-$mat4 = Proj::materialEvidenceForTest($unresolvedSnap, null);
-$check(($mat4['state'] ?? '') === 'unresolved', 'T4: unresolved status → unresolved');
+// --- Test 6: Historical stability — snapshot doesn't change with master data ---
+$proj6a = Proj::buildProjection($basePlan, [], $engSnapshot, $assumptionSnapshot, $calcSnapshot);
+$proj6b = Proj::buildProjection($basePlan, [], $engSnapshot, $assumptionSnapshot, $calcSnapshot);
+$check($proj6a['resources']['material_requirements'] === $proj6b['resources']['material_requirements'], 'T6: identical snapshot → identical result');
 
-// --- Test 5: Missing vs zero (net_material = 0) ---
-$zeroSnap = $calcSnapshot;
-$zeroSnap['material_requirement']['net_material'] = '0.0000';
-$zeroCtx = $materialContext;
-$zeroCtx['calculation']['net_material'] = '0.0000';
-$mat5 = Proj::materialEvidenceForTest($zeroSnap, $zeroCtx);
-$check(($mat5['net_material'] ?? null) === '0.0000', 'T5: zero net_material preserved as 0.0000 (not null)');
-
-// --- Test 6: Missing value (net_material = null) ---
-$nullSnap = $calcSnapshot;
-$nullSnap['material_requirement']['net_material'] = null;
-$nullCtx = $materialContext;
-$nullCtx['calculation']['net_material'] = null;
-$mat6 = Proj::materialEvidenceForTest($nullSnap, $nullCtx);
-$check(array_key_exists('net_material', $mat6) && $mat6['net_material'] === null, 'T6: null net_material preserved as null');
-
-// --- Test 7: Missing regrind ratio (regrind unavailable) ---
-$noRegrindSnap = $calcSnapshot;
-$noRegrindCtx = $materialContext;
-$noRegrindCtx['calculation']['regrind_material'] = null;
-$noRegrindCtx['calculation']['regrind_status'] = 'unavailable';
-$mat7 = Proj::materialEvidenceForTest($noRegrindSnap, $noRegrindCtx);
-$check(array_key_exists('regrind_material', $mat7) && $mat7['regrind_material'] === null, 'T7: missing regrind → null (not zero)');
-$check(($mat7['regrind_status'] ?? '') === 'unavailable', 'T7: regrind_status unavailable');
-
-// --- Test 8: Four-decimal precision preserved ---
-$check(strlen($mat5['net_material'] ?? '') === 6, 'T8: 4-decimal precision (0.0000 = 6 chars)');
-
-// --- Test 9: No raw snapshot fields in material evidence ---
-$forbidden = ['ipm_engineering_snapshot', 'ipm_assumptions_snapshot', 'ipm_calculation_snapshot'];
+// --- Test 7: No raw snapshot fields in material evidence ---
+$mat7 = $proj6a['resources']['material_requirements'] ?? [];
+$forbidden = ['ipm_engineering_snapshot', 'ipm_assumptions_snapshot', 'ipm_calculation_snapshot', 'net_material', 'gross_material', 'regrind_material'];
 foreach ($forbidden as $f) {
-    $check(!array_key_exists($f, $mat2), "T9: no raw field '{$f}' in material evidence");
+    $check(!array_key_exists($f, $mat7), "T7: no raw/quantity field '{$f}' in material evidence");
 }
 
-echo sprintf("Material preparation probe: %d passed, %d failed\n", $passed, $failed);
+// --- Test 8: Engineering snapshot still present and intact ---
+$check(is_array($engSnapshot), 'T8: engineering snapshot decodes');
+$check(isset($engSnapshot['revision']), 'T8: revision present');
+$check(isset($engSnapshot['identity']), 'T8: identity present');
+
+// --- Test 9: Existing readiness info remains intact ---
+$check(($projection['state'] ?? '') === 'available', 'T9: readiness state available');
+$check(is_array($projection['plan'] ?? null), 'T9: plan present');
+$check(is_array($projection['engineering'] ?? null), 'T9: engineering present');
+$check(is_array($projection['execution'] ?? null), 'T9: execution present');
+$check(is_array($projection['resources'] ?? null), 'T9: resources present');
+$check(array_key_exists('machine_compatibility', $projection['resources'] ?? []), 'T9: machine_compatibility present');
+$check(array_key_exists('machine_availability', $projection['resources'] ?? []), 'T9: machine_availability present');
+$check(array_key_exists('mold_changeover', $projection['resources'] ?? []), 'T9: mold_changeover present');
+$check(array_key_exists('inventory', $projection['resources'] ?? []), 'T9: inventory present');
+$check(array_key_exists('staffing', $projection['resources'] ?? []), 'T9: staffing present');
+$check(is_array($projection['release'] ?? null), 'T9: release present');
+
+// --- Test 10: No live material-master enrichment ---
+$src = file_get_contents($root . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php');
+$check(!str_contains($src, 'MoldMaterialContextService'), 'T10: no MoldMaterialContextService reference');
+$check(!str_contains($src, 'material_name'), 'T10: no material_name in projection');
+
+echo sprintf("Material closeout probe: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

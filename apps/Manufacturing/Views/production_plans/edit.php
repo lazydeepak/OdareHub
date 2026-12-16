@@ -107,27 +107,6 @@ $readinessValue = static function (mixed $value): string {
 				</div>
 			<?php endforeach; ?>
 		</div>
-		<?php $matReq = is_array($readinessResources['material_requirements'] ?? null) ? $readinessResources['material_requirements'] : []; ?>
-		<?php if (($matReq['state'] ?? '') === 'historical_evidence' && ($matReq['material_status'] ?? '') !== 'unavailable'): ?>
-		<div class="pp-readiness-block" style="margin-top:0.75rem;">
-			<h4><?= e(t('module.production_plans.readiness.material_detail_title')) ?></h4>
-			<div class="muted"><?= e(t('module.production_plans.readiness.material_detail_note')) ?></div>
-			<dl class="pp-readiness-list">
-				<dt><?= e(t('module.production_plans.readiness.material_name')) ?></dt><dd><?= $readinessValue($matReq['material_name'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.material_uom')) ?></dt><dd><?= $readinessValue($matReq['material_uom'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.net_material')) ?></dt><dd><?= $readinessValue($matReq['net_material'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.gross_material')) ?></dt><dd><?= $readinessValue($matReq['gross_material'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.regrind_material')) ?></dt><dd><?= $readinessValue($matReq['regrind_material'] ?? null) ?> (<?= e((string)($matReq['regrind_status'] ?? 'unavailable')) ?>)</dd>
-				<dt><?= e(t('module.production_plans.readiness.virgin_material')) ?></dt><dd><?= $readinessValue($matReq['virgin_material'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.loss_mode')) ?></dt><dd><?= $readinessValue($matReq['loss_mode'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.target_good_parts')) ?></dt><dd><?= $readinessValue($matReq['target_good_parts'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.required_cycles')) ?></dt><dd><?= $readinessValue($matReq['required_cycles'] ?? null) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.bom_available')) ?></dt><dd><?= ($matReq['bom_available'] ?? false) ? e(t('module.production_plans.readiness.yes')) : e(t('module.production_plans.readiness.no')) ?></dd>
-				<dt><?= e(t('module.production_plans.readiness.discrepancy_count')) ?></dt><dd><?= $readinessValue($matReq['discrepancy_count'] ?? null) ?></dd>
-			</dl>
-			<div class="muted"><?= e(t('module.production_plans.readiness.material_boundary_note')) ?></div>
-		</div>
-		<?php endif; ?>
 		<div class="pp-readiness-release">
 			<strong><?= e(t('module.production_plans.readiness.release_authority')) ?></strong>
 			<span><?= $readinessState($readinessRelease['state'] ?? 'not_authorized') ?></span>

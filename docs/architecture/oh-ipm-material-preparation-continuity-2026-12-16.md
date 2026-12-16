@@ -145,7 +145,7 @@ Final quantities rounded half-up to 4 decimal places. Missing inputs produce inc
 
 ### Genuine implementation gaps (independently eligible)
 
-1. **Material requirement quantities not displayed on ProductionPlans detail.** The readiness packet shows `material_requirements` state (`historical_evidence`/`unresolved`/`unavailable`) but not the actual gross/net material, regrind split, BOM reference, or discrepancies. The data exists in the pinned `ipm_calculation_snapshot`. This is the material equivalent of the setup evidence display gap (already resolved for setup/changeover).
+1. **Material requirement state displayed but quantities not persisted.** The readiness packet shows `material_requirements` state (`historical_evidence`/`unresolved`/`unavailable`). The pinned `ipm_calculation_snapshot` contains `material_requirement.status = unresolved` (reason: `material_master_and_inventory_authority_not_integrated`). Actual material quantities are computed live from the revision's material mapping via `MoldMaterialContextService`, which requires live material-master access. Displaying quantities from the snapshot is not supported by the persisted contract. Recorded as a HOLD pending reconciliation of material-master ownership and historical calculation provenance.
 
 2. **No direct link from production plan to material context.** A planner viewing a production plan cannot navigate to the material requirements for that plan's pinned revision without manually selecting the mold in the InjectionMolding workspace.
 
@@ -226,7 +226,11 @@ All 7 previously recorded HOLDs remain in effect (OH-MFG-POSTING-AUTHORITY-01, O
 - MoldMaterialContextService computes material context from revision + mapping
 - Procurement demand generation and linkage (OH-OPS-BUSINESS-CONTINUITY-01)
 
-**Demonstrated missing step:** The production plan detail surface does not display the pinned material requirement quantities. The data exists in the immutable calculation snapshot but is only surfaced as a state label.
+**Recommended disposition: Record as decision-gated HOLD (no implementation).**
+
+The canonical snapshot writer (`InjectionMoldingPlanAdmissionService::buildPinnedFields()`) persists `material_requirement.status = unresolved` with reason `material_master_and_inventory_authority_not_integrated`. It does not persist material quantities. Material quantities are computed live from the revision's material mapping via `MoldMaterialContextService`, which requires live material-master access (an authority dependency, not an independently eligible implementation).
+
+No independently eligible implementation exists for material quantity display under current contracts. The existing readiness packet correctly shows `unresolved` state.
 
 **Recommended technical method:**
 1. Extend the existing IPM-043 readiness packet (or ProductionPlans detail/edit view) to display the pinned material requirement from `ipm_calculation_snapshot`:
