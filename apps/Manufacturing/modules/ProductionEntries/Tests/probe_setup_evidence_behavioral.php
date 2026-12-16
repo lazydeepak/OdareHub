@@ -2,17 +2,27 @@
 declare(strict_types=1);
 
 /**
- * Behavioral probe for OH-IPM-SETUP-EVIDENCE-01.
+ * Behavioral probe for OH-IPM-SETUP-EVIDENCE-01 (closeout).
  *
  * Tests the ProductionEntrySetupEvidenceProjection service against
- * representative canonical writer output, malformed values, identity
- * mismatches, and missing/zero distinction.
+ * canonical writer output, malformed values, identity mismatches,
+ * missing/zero distinction, and operator admission parity.
  */
 
 $root = dirname(__DIR__, 5);
 define('APP_ROOT', $root);
+require_once $root . '/app/Core/EntityRegistry.php';
+require_once $root . '/app/Core/EntityContext.php';
+require_once $root . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
+require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionMutationException.php';
+require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProductionRequirementCalculator.php';
+require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/InjectionMoldingPlanAdmissionService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntrySetupEvidenceProjection.php';
 
+use Apps\Platform\Services\OrganizationMembershipContext;
+use Plugins\ProductionPlans\Services\InjectionMoldingPlanAdmissionService as Admission;
 use Plugins\ProductionEntries\Services\ProductionEntrySetupEvidenceProjection as Proj;
 
 $passed = 0;
@@ -23,7 +33,8 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
     echo "FAIL: {$label}\n";
 };
 
-// Build a canonical writer-style snapshot
+// Build canonical writer output via buildPinnedFields
+$context = new OrganizationMembershipContext(1, 3, 'test-fingerprint');
 $canonicalRevision = [
     'revision_id' => 42,
     'mold_id' => 7,
@@ -31,6 +42,8 @@ $canonicalRevision = [
     'product_id' => 15,
     'revision_no' => 3,
     'status' => 'released',
+    'released_at' => '2026-12-01 10:00:00',
+    'released_by_user_id' => 1,
     'cavity_count' => 4,
     'effective_cavity_count' => 3,
     'cycle_time_sec' => '28.50',
@@ -45,26 +58,21 @@ $canonicalRevision = [
     'mold_changeover_duration_sec' => '1800.00',
     'setup_duration_sec' => '600.00',
     'expected_process_loss_pct' => '2.5000',
-    'released_at' => '2026-12-01 10:00:00',
-    'released_by_user_id' => 1,
 ];
-$canonicalSnapshot = json_encode([
-    'revision' => $canonicalRevision,
-    'identity' => [
-        'organization_id' => 3,
-        'mold_id' => 7,
-        'mold_revision_id' => 42,
-        'product_id' => 15,
-        'revision_no' => 3,
-    ],
-    'release' => [
-        'released_at' => '2026-12-01 10:00:00',
-        'released_by_user_id' => 1,
-    ],
-    'contract_version' => 'ipm-036-v1',
-], JSON_THROW_ON_ERROR);
+$assumptions = ['yield_pct' => 95];
+$calculation = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate(
+    $canonicalRevision,
+    '100',
+    $assumptions,
+    null
+);
 
-// --- Test 1: Valid entry snapshot ---
+// Use buildPinnedFields directly
+$pinned = Admission::buildPinnedFields($canonicalRevision, $context, $assumptions, $calculation);
+$canonicalSnapshot = $pinned['ipm_engineering_snapshot'];
+$canonicalContractVersion = $pinned['ipm_contract_version'];
+
+// --- Test 1: Valid entry using canonical writer output ---
 $entry = [
     'ipm_mold_revision_id' => 42,
     'ipm_mold_id' => 7,
@@ -72,10 +80,10 @@ $entry = [
     'product_id' => 15,
     'organization_id' => 3,
     'ipm_engineering_snapshot' => $canonicalSnapshot,
-    'ipm_contract_version' => 'ipm-036-v1',
+    'ipm_contract_version' => $canonicalContractVersion,
 ];
 $r = Proj::fromEntry($entry);
-$check($r['available'] === true, 'T1: valid entry snapshot is available');
+$check($r['available'] === true, 'T1: canonical entry snapshot is available');
 $check($r['reason'] === 'ok', 'T1: reason is ok');
 $check($r['revision_id'] === 42, 'T1: revision_id matches');
 $check($r['mold_id'] === 7, 'T1: mold_id matches');
@@ -91,8 +99,9 @@ $check($r['fields']['mold_height_mm'] === '200.0000', 'T1: mold_height_mm correc
 $check($r['fields']['mold_thickness_mm'] === '50.0000', 'T1: mold_thickness_mm correct');
 $check($r['fields']['mold_changeover_duration_sec'] === '1800.0000', 'T1: changeover correct');
 $check($r['fields']['setup_duration_sec'] === '600.0000', 'T1: setup duration correct');
+$check($r['revision_no'] === 3, 'T1: revision_no (3) distinct from revision_id (42)');
 
-// --- Test 2: Valid plan snapshot ---
+// --- Test 2: Valid plan using canonical writer output ---
 $plan = [
     'id' => 99,
     'mold_revision_id' => 42,
@@ -100,53 +109,146 @@ $plan = [
     'product_id' => 15,
     'organization_id' => 3,
     'ipm_engineering_snapshot' => $canonicalSnapshot,
-    'ipm_contract_version' => 'ipm-036-v1',
+    'ipm_contract_version' => $canonicalContractVersion,
 ];
 $rp = Proj::fromPlan($plan);
-$check($rp['available'] === true, 'T2: valid plan snapshot is available');
+$check($rp['available'] === true, 'T2: canonical plan snapshot is available');
 $check($rp['reason'] === 'ok', 'T2: reason is ok');
 $check($rp['fields']['cavity_count'] === 4, 'T2: cavity_count from plan');
 
-// --- Test 3: Identity mismatch (revision ID) ---
-$mismatchEntry = array_merge($entry, ['ipm_mold_revision_id' => 99]);
-$rm = Proj::fromEntry($mismatchEntry);
-$check($rm['available'] === false, 'T3: mismatched revision ID → unavailable');
-$check($rm['reason'] === 'identity_mismatch', 'T3: reason is identity_mismatch');
-$check($rm['fields'] === [], 'T3: no fields disclosed on mismatch');
-
-// --- Test 4: Missing persisted revision ID ---
+// --- Test 3: Missing persisted revision ID ---
 $noRevEntry = array_merge($entry, ['ipm_mold_revision_id' => 0]);
 $rn = Proj::fromEntry($noRevEntry);
-$check($rn['available'] === false, 'T4: missing revision ID → unavailable');
-$check($rn['reason'] === 'unlinked', 'T4: reason is unlinked');
+$check($rn['available'] === false, 'T3: missing revision ID → unavailable');
+$check($rn['reason'] === 'unlinked', 'T3: reason is unlinked');
 
-// --- Test 5: Missing snapshot ---
+// --- Test 4: Missing persisted mold ID ---
+$noMoldEntry = array_merge($entry, ['ipm_mold_id' => 0]);
+$rnm = Proj::fromEntry($noMoldEntry);
+$check($rnm['available'] === false, 'T4: missing persisted mold_id → unavailable');
+$check($rnm['reason'] === 'unlinked', 'T4: reason is unlinked');
+
+// --- Test 5: Missing persisted plan ID ---
+$noPlanEntry = array_merge($entry, ['production_plan_id' => 0]);
+$rnp = Proj::fromEntry($noPlanEntry);
+$check($rnp['available'] === false, 'T5: missing plan_id → unavailable');
+
+// --- Test 6: Missing persisted product ID ---
+$noProdEntry = array_merge($entry, ['product_id' => 0]);
+$rnp2 = Proj::fromEntry($noProdEntry);
+$check($rnp2['available'] === false, 'T6: missing product_id → unavailable');
+
+// --- Test 7: Missing persisted org ID ---
+$noOrgEntry = array_merge($entry, ['organization_id' => 0]);
+$rno = Proj::fromEntry($noOrgEntry);
+$check($rno['available'] === false, 'T7: missing org_id → unavailable');
+
+// --- Test 8: Missing snapshot ---
 $noSnapEntry = array_merge($entry, ['ipm_engineering_snapshot' => '']);
 $rn2 = Proj::fromEntry($noSnapEntry);
-$check($rn2['available'] === false, 'T5: missing snapshot → unavailable');
-$check($rn2['reason'] === 'missing_snapshot', 'T5: reason is missing_snapshot');
+$check($rn2['available'] === false, 'T8: missing snapshot → unavailable');
+$check($rn2['reason'] === 'missing_snapshot', 'T8: reason is missing_snapshot');
 
-// --- Test 6: Malformed JSON ---
+// --- Test 9: Malformed JSON ---
 $badJsonEntry = array_merge($entry, ['ipm_engineering_snapshot' => '{invalid json']);
 $rb = Proj::fromEntry($badJsonEntry);
-$check($rb['available'] === false, 'T6: malformed JSON → unavailable');
-$check($rb['reason'] === 'malformed_snapshot', 'T6: reason is malformed_snapshot');
+$check($rb['available'] === false, 'T9: malformed JSON → unavailable');
+$check($rb['reason'] === 'malformed_snapshot', 'T9: reason is malformed_snapshot');
 
-// --- Test 7: Incomplete snapshot (no revision key) ---
+// --- Test 10: Incomplete snapshot (no revision key) ---
 $incompleteSnap = json_encode(['identity' => ['mold_revision_id' => 42]], JSON_THROW_ON_ERROR);
 $incEntry = array_merge($entry, ['ipm_engineering_snapshot' => $incompleteSnap]);
 $ri = Proj::fromEntry($incEntry);
-$check($ri['available'] === false, 'T7: incomplete snapshot → unavailable');
-$check($ri['reason'] === 'incomplete_snapshot', 'T7: reason is incomplete_snapshot');
+$check($ri['available'] === false, 'T10: incomplete snapshot → unavailable');
+$check($ri['reason'] === 'incomplete_snapshot', 'T10: reason is incomplete_snapshot');
 
-// --- Test 8: Unsupported contract version ---
-$badContractSnap = json_encode(array_merge(json_decode($canonicalSnapshot, true), ['contract_version' => 'ipm-999-v9']), JSON_THROW_ON_ERROR);
+// --- Test 11: Missing embedded identity ---
+$missingIdentSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['mold_revision_id' => 42], // missing mold_id, product_id, org_id
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$miEntry = array_merge($entry, ['ipm_engineering_snapshot' => $missingIdentSnap]);
+$rmi = Proj::fromEntry($miEntry);
+$check($rmi['available'] === false, 'T11: missing embedded identity → unavailable');
+$check($rmi['reason'] === 'incomplete_snapshot', 'T11: reason is incomplete_snapshot');
+
+// --- Test 12: Embedded identity mismatch (revision ID) ---
+$mismatchSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 999, 'product_id' => 15, 'revision_no' => 3],
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$mmEntry = array_merge($entry, ['ipm_engineering_snapshot' => $mismatchSnap]);
+$rmm = Proj::fromEntry($mmEntry);
+$check($rmm['available'] === false, 'T12: embedded revision mismatch → unavailable');
+$check($rmm['reason'] === 'identity_mismatch', 'T12: reason is identity_mismatch');
+
+// --- Test 13: Embedded identity mismatch (mold ID) ---
+$mismatchMoldSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 999, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$mmEntry2 = array_merge($entry, ['ipm_engineering_snapshot' => $mismatchMoldSnap]);
+$rmm2 = Proj::fromEntry($mmEntry2);
+$check($rmm2['available'] === false, 'T13: embedded mold mismatch → unavailable');
+$check($rmm2['reason'] === 'identity_mismatch', 'T13: reason is identity_mismatch');
+
+// --- Test 14: Embedded identity mismatch (product ID) ---
+$mismatchProdSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 999, 'revision_no' => 3],
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$mpEntry = array_merge($entry, ['ipm_engineering_snapshot' => $mismatchProdSnap]);
+$rmp = Proj::fromEntry($mpEntry);
+$check($rmp['available'] === false, 'T14: embedded product mismatch → unavailable');
+
+// --- Test 15: Embedded identity mismatch (org ID) ---
+$mismatchOrgSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['organization_id' => 999, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$moEntry = array_merge($entry, ['ipm_engineering_snapshot' => $mismatchOrgSnap]);
+$rmo = Proj::fromEntry($moEntry);
+$check($rmo['available'] === false, 'T15: embedded org mismatch → unavailable');
+
+// --- Test 16: Empty contract version ---
+$emptyContractSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
+], JSON_THROW_ON_ERROR);
+$ecEntry = array_merge($entry, ['ipm_engineering_snapshot' => $emptyContractSnap, 'ipm_contract_version' => '']);
+$rec = Proj::fromEntry($ecEntry);
+$check($rec['available'] === false, 'T16: empty contract version → unavailable');
+$check($rec['reason'] === 'unsupported_contract', 'T16: reason is unsupported_contract');
+
+// --- Test 17: Unsupported persisted contract version conceals supported snapshot ---
+$hiddenUnsupportedSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$huEntry = array_merge($entry, [
+    'ipm_engineering_snapshot' => $hiddenUnsupportedSnap,
+    'ipm_contract_version' => 'ipm-999-v9',
+]);
+$rhu = Proj::fromEntry($huEntry);
+$check($rhu['available'] === false, 'T17: unsupported persisted contract → unavailable');
+
+// --- Test 18: Unsupported snapshot contract version ---
+$badContractSnap = json_encode([
+    'revision' => $canonicalRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
+    'contract_version' => 'ipm-999-v9',
+], JSON_THROW_ON_ERROR);
 $bcEntry = array_merge($entry, ['ipm_engineering_snapshot' => $badContractSnap]);
 $rbc = Proj::fromEntry($bcEntry);
-$check($rbc['available'] === false, 'T8: unsupported contract → unavailable');
-$check($rbc['reason'] === 'unsupported_contract', 'T8: reason is unsupported_contract');
+$check($rbc['available'] === false, 'T18: unsupported snapshot contract → unavailable');
 
-// --- Test 9: Missing vs zero (cavity_count = 0) ---
+// --- Test 19: Missing vs zero (cavity_count = 0) ---
 $zeroCavityRevision = $canonicalRevision;
 $zeroCavityRevision['cavity_count'] = 0;
 $zeroSnap = json_encode([
@@ -156,10 +258,10 @@ $zeroSnap = json_encode([
 ], JSON_THROW_ON_ERROR);
 $zeroEntry = array_merge($entry, ['ipm_engineering_snapshot' => $zeroSnap]);
 $rz = Proj::fromEntry($zeroEntry);
-$check($rz['available'] === true, 'T9: zero cavity is still available');
-$check($rz['fields']['cavity_count'] === 0, 'T9: zero cavity preserved as 0 (not null)');
+$check($rz['available'] === true, 'T19: zero cavity is still available');
+$check($rz['fields']['cavity_count'] === 0, 'T19: zero cavity preserved as 0 (not null)');
 
-// --- Test 10: Missing value (cavity_count = null) ---
+// --- Test 20: Missing value (cavity_count = null) ---
 $nullCavityRevision = $canonicalRevision;
 $nullCavityRevision['cavity_count'] = null;
 $nullSnap = json_encode([
@@ -169,15 +271,39 @@ $nullSnap = json_encode([
 ], JSON_THROW_ON_ERROR);
 $nullEntry = array_merge($entry, ['ipm_engineering_snapshot' => $nullSnap]);
 $rn = Proj::fromEntry($nullEntry);
-$check($rn['available'] === true, 'T10: null cavity still available');
-$check($rn['fields']['cavity_count'] === null, 'T10: null cavity preserved as null (not 0)');
+$check($rn['available'] === true, 'T20: null cavity still available');
+$check($rn['fields']['cavity_count'] === null, 'T20: null cavity preserved as null (not 0)');
 
-// --- Test 11: Malformed field values ---
+// --- Test 21: Negative decimal string rejected ---
+$negRevision = $canonicalRevision;
+$negRevision['cycle_time_sec'] = '-5.00';
+$negSnap = json_encode([
+    'revision' => $negRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$negEntry = array_merge($entry, ['ipm_engineering_snapshot' => $negSnap]);
+$rneg = Proj::fromEntry($negEntry);
+$check($rneg['available'] === true, 'T21: negative decimal snapshot still available');
+$check($rneg['fields']['cycle_time_sec'] === null, 'T21: negative cycle_time → null');
+
+// --- Test 22: Negative numeric value rejected ---
+$negNumRevision = $canonicalRevision;
+$negNumRevision['min_clamp_ton_required'] = -10.5;
+$negNumSnap = json_encode([
+    'revision' => $negNumRevision,
+    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
+    'contract_version' => 'ipm-036-v1',
+], JSON_THROW_ON_ERROR);
+$negNumEntry = array_merge($entry, ['ipm_engineering_snapshot' => $negNumSnap]);
+$rnegn = Proj::fromEntry($negNumEntry);
+$check($rnegn['fields']['min_clamp_ton_required'] === null, 'T22: negative numeric clamp → null');
+
+// --- Test 23: Malformed field values ---
 $malformedRevision = $canonicalRevision;
 $malformedRevision['cavity_count'] = 'abc';
 $malformedRevision['cycle_time_sec'] = true;
 $malformedRevision['runner_type'] = ['array'];
-$malformedRevision['min_clamp_ton_required'] = -5;
 $malformedSnap = json_encode([
     'revision' => $malformedRevision,
     'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
@@ -185,82 +311,39 @@ $malformedSnap = json_encode([
 ], JSON_THROW_ON_ERROR);
 $mmEntry = array_merge($entry, ['ipm_engineering_snapshot' => $malformedSnap]);
 $rmm = Proj::fromEntry($mmEntry);
-$check($rmm['available'] === true, 'T11: malformed fields still available (snapshot valid)');
-$check($rmm['fields']['cavity_count'] === null, 'T11: string cavity → null');
-$check($rmm['fields']['cycle_time_sec'] === null, 'T11: bool cycle_time → null');
-$check($rmm['fields']['runner_type'] === null, 'T11: array runner_type → null');
-$check($rmm['fields']['min_clamp_ton_required'] === null, 'T11: negative clamp → null');
+$check($rmm['available'] === true, 'T23: malformed fields still available (snapshot valid)');
+$check($rmm['fields']['cavity_count'] === null, 'T23: string cavity → null');
+$check($rmm['fields']['cycle_time_sec'] === null, 'T23: bool cycle_time → null');
+$check($rmm['fields']['runner_type'] === null, 'T23: array runner_type → null');
 
-// --- Test 12: Unlinked entry (no revision) ---
+// --- Test 24: Unlinked entry ---
 $unlinkedEntry = [
     'ipm_mold_revision_id' => 0,
     'ipm_engineering_snapshot' => '',
     'production_plan_id' => 0,
 ];
 $ru = Proj::fromEntry($unlinkedEntry);
-$check($ru['available'] === false, 'T12: unlinked entry → unavailable');
-$check($ru['reason'] === 'unlinked', 'T12: reason is unlinked');
-$check($ru['fields'] === [], 'T12: no fields disclosed');
+$check($ru['available'] === false, 'T24: unlinked entry → unavailable');
+$check($ru['reason'] === 'unlinked', 'T24: reason is unlinked');
+$check($ru['fields'] === [], 'T24: no fields disclosed');
 
-// --- Test 13: Embedded identity mismatch (mold_id) ---
-$mismatchMoldSnap = json_encode([
-    'revision' => $canonicalRevision,
-    'identity' => ['organization_id' => 3, 'mold_id' => 999, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
-    'contract_version' => 'ipm-036-v1',
-], JSON_THROW_ON_ERROR);
-$mmEntry2 = array_merge($entry, ['ipm_engineering_snapshot' => $mismatchMoldSnap]);
-$rmm2 = Proj::fromEntry($mmEntry2);
-$check($rmm2['available'] === false, 'T13: embedded mold_id mismatch → unavailable');
-$check($rmm2['reason'] === 'identity_mismatch', 'T13: reason is identity_mismatch');
-
-// --- Test 14: Embedded identity mismatch (product_id) ---
-$mismatchProdSnap = json_encode([
-    'revision' => $canonicalRevision,
-    'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 999, 'revision_no' => 3],
-    'contract_version' => 'ipm-036-v1',
-], JSON_THROW_ON_ERROR);
-$mpEntry = array_merge($entry, ['ipm_engineering_snapshot' => $mismatchProdSnap]);
-$rmp = Proj::fromEntry($mpEntry);
-$check($rmp['available'] === false, 'T14: embedded product_id mismatch → unavailable');
-
-// --- Test 15: Missing persisted mold_id not inferred from snapshot ---
-$noMoldEntry = array_merge($entry, ['ipm_mold_id' => 0]);
-$rnm = Proj::fromEntry($noMoldEntry);
-$check($rnm['available'] === true, 'T15: missing persisted mold_id still available (revision present)');
-$check($rnm['mold_id'] === null, 'T15: mold_id is null (not inferred from snapshot)');
-
-// --- Test 16: No master data fallback ---
-// Verify that the projection never reads from products or part_molds tables
+// --- Test 25: No master data fallback (no DB calls) ---
 $reflection = new \ReflectionClass(Proj::class);
-$methods = $reflection->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_PRIVATE | \ReflectionMethod::IS_STATIC);
-$dbMethods = ['fetchOne', 'fetchAll', 'query', 'conn'];
-$hasDbCall = false;
-foreach ($methods as $m) {
-    $src = file_get_contents($reflection->getFileName());
-    foreach ($dbMethods as $dbMethod) {
-        if (str_contains($src, "DB::{$dbMethod}") || str_contains($src, "App\\Core\\DB::{$dbMethod}")) {
-            $hasDbCall = true;
-        }
-    }
-}
-$check(!$hasDbCall, 'T16: projection performs no database queries (no master-data fallback)');
+$src = file_get_contents($reflection->getFileName());
+$check(!str_contains($src, 'DB::') && !str_contains($src, 'App\\Core\\DB'), 'T25: projection performs no database queries');
 
-// --- Test 17: Revision number vs revision ID distinction ---
-$check($r['revision_no'] === 3, 'T17: revision_no (3) distinct from revision_id (42)');
-$check($r['revision_id'] === 42, 'T17: revision_id (42) distinct from revision_no (3)');
-
-// --- Test 18: Plan-based projection ---
+// --- Test 26: Plan projection parity ---
 $rp2 = Proj::fromPlan($plan);
-$check($rp2['available'] === true, 'T18: plan projection available');
-$check($rp2['persisted_plan_id'] === 99, 'T18: plan_id preserved');
-$check($rp2['fields']['cavity_count'] === 4, 'T18: plan cavity_count correct');
+$check($rp2['available'] === true, 'T26: plan projection available');
+$check($rp2['persisted_plan_id'] === 99, 'T26: plan_id preserved');
+$check($rp2['fields']['cavity_count'] === 4, 'T26: plan cavity_count correct');
 
-// --- Test 19: Plan identity mismatch ---
+// --- Test 27: Plan identity mismatch ---
 $mismatchPlan = array_merge($plan, ['mold_revision_id' => 999]);
 $rmp = Proj::fromPlan($mismatchPlan);
-$check($rmp['available'] === false, 'T19: plan revision mismatch → unavailable');
+$check($rmp['available'] === false, 'T27: plan revision mismatch → unavailable');
 
-// --- Test 20: Malformed nested values (array in decimal field) ---
+// --- Test 28: Malformed nested values ---
 $malformedSnap2 = json_encode([
     'revision' => array_merge($canonicalRevision, ['cycle_time_sec' => ['nested' => 'array']]),
     'identity' => ['organization_id' => 3, 'mold_id' => 7, 'mold_revision_id' => 42, 'product_id' => 15, 'revision_no' => 3],
@@ -268,8 +351,12 @@ $malformedSnap2 = json_encode([
 ], JSON_THROW_ON_ERROR);
 $mmEntry2 = array_merge($entry, ['ipm_engineering_snapshot' => $malformedSnap2]);
 $rmm2 = Proj::fromEntry($mmEntry2);
-$check($rmm2['available'] === true, 'T20: malformed field still available (snapshot valid)');
-$check($rmm2['fields']['cycle_time_sec'] === null, 'T20: array in decimal → null');
+$check($rmm2['available'] === true, 'T28: malformed field still available (snapshot valid)');
+$check($rmm2['fields']['cycle_time_sec'] === null, 'T28: array in decimal → null');
+
+// --- Test 29: Revision number vs revision ID distinction ---
+$check($r['revision_no'] === 3, 'T29: revision_no (3) distinct from revision_id (42)');
+$check($r['revision_id'] === 42, 'T29: revision_id (42) distinct from revision_no (3)');
 
 echo sprintf("Behavioral probe: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

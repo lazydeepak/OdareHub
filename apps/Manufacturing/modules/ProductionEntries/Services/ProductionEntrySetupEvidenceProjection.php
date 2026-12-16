@@ -5,7 +5,7 @@ namespace Plugins\ProductionEntries\Services;
 
 /**
  * Manufacturing-owned read-only projection for pinned IPM engineering evidence
- * on ProductionEntry surfaces (OH-IPM-SETUP-EVIDENCE-01 closeout).
+ * on ProductionEntry surfaces (OH-IPM-SETUP-EVIDENCE-01).
  *
  * Consolidates snapshot decoding, identity validation, field extraction and
  * type/range checking into one authoritative interpretation. Controllers and
@@ -38,6 +38,10 @@ final class ProductionEntrySetupEvidenceProjection
         'mold_thickness_mm',
         'mold_changeover_duration_sec',
         'setup_duration_sec',
+    ];
+
+    /** Fields that may be any non-negative decimal (including 0) when present. */
+    private const DECIMAL_FIELDS_ALLOW_ZERO = [
         'expected_process_loss_pct',
     ];
 
@@ -52,75 +56,17 @@ final class ProductionEntrySetupEvidenceProjection
      */
     public static function fromEntry(array $entry): array
     {
-        $persistedRevisionId = self::positiveInt($entry['ipm_mold_revision_id'] ?? null);
-        $persistedMoldId = self::positiveInt($entry['ipm_mold_id'] ?? null);
-        $persistedPlanId = self::positiveInt($entry['production_plan_id'] ?? null);
-        $persistedProductId = self::positiveInt($entry['product_id'] ?? null);
-        $persistedOrgId = self::positiveInt($entry['organization_id'] ?? null);
-
-        if ($persistedRevisionId === null) {
-            return self::unavailable('unlinked', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-
-        $snapshotRaw = (string)($entry['ipm_engineering_snapshot'] ?? '');
-        if ($snapshotRaw === '') {
-            return self::unavailable('missing_snapshot', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-
-        $snapshot = self::decodeSnapshot($snapshotRaw);
-        if ($snapshot === null) {
-            return self::unavailable('malformed_snapshot', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-
-        $identity = is_array($snapshot['identity'] ?? null) ? $snapshot['identity'] : [];
-        $revision = is_array($snapshot['revision'] ?? null) ? $snapshot['revision'] : null;
-
-        if ($revision === null) {
-            return self::unavailable('incomplete_snapshot', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-
-        // Validate contract version
-        $contractVersion = (string)($snapshot['contract_version'] ?? $entry['ipm_contract_version'] ?? '');
-        if ($contractVersion !== '' && !in_array($contractVersion, self::SUPPORTED_CONTRACT_VERSIONS, true)) {
-            return self::unavailable('unsupported_contract', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-
-        // Validate embedded identities against persisted reference
-        $embeddedRevisionId = self::positiveInt($identity['mold_revision_id'] ?? null);
-        $embeddedMoldId = self::positiveInt($identity['mold_id'] ?? null);
-        $embeddedProductId = self::positiveInt($identity['product_id'] ?? null);
-        $embeddedOrgId = self::positiveInt($identity['organization_id'] ?? null);
-
-        if ($embeddedRevisionId !== null && $embeddedRevisionId !== $persistedRevisionId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-        if ($embeddedMoldId !== null && $persistedMoldId !== null && $embeddedMoldId !== $persistedMoldId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-        if ($embeddedProductId !== null && $persistedProductId !== null && $embeddedProductId !== $persistedProductId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-        if ($embeddedOrgId !== null && $persistedOrgId !== null && $embeddedOrgId !== $persistedOrgId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
-        }
-
-        // Extract and validate engineering fields
-        $fields = self::extractFields($revision);
-
-        return [
-            'available' => true,
-            'reason' => 'ok',
-            'persisted_revision_id' => $persistedRevisionId,
-            'persisted_mold_id' => $persistedMoldId,
-            'persisted_plan_id' => $persistedPlanId,
-            'revision_id' => $persistedRevisionId,
-            'mold_id' => $persistedMoldId,
-            'revision_no' => self::positiveInt($identity['revision_no'] ?? $revision['revision_no'] ?? null),
-            'organization_id' => $persistedOrgId,
-            'product_id' => $persistedProductId,
-            'contract_version' => $contractVersion !== '' ? $contractVersion : null,
-            'fields' => $fields,
+        $persisted = [
+            'revision_id' => self::positiveInt($entry['ipm_mold_revision_id'] ?? null),
+            'mold_id' => self::positiveInt($entry['ipm_mold_id'] ?? null),
+            'plan_id' => self::positiveInt($entry['production_plan_id'] ?? null),
+            'product_id' => self::positiveInt($entry['product_id'] ?? null),
+            'organization_id' => self::positiveInt($entry['organization_id'] ?? null),
         ];
+        $snapshotRaw = (string)($entry['ipm_engineering_snapshot'] ?? '');
+        $persistedContractVersion = trim((string)($entry['ipm_contract_version'] ?? ''));
+
+        return self::resolve($persisted, $snapshotRaw, $persistedContractVersion);
     }
 
     /**
@@ -131,54 +77,92 @@ final class ProductionEntrySetupEvidenceProjection
      */
     public static function fromPlan(array $plan): array
     {
-        $persistedRevisionId = self::positiveInt($plan['mold_revision_id'] ?? null);
-        $persistedMoldId = self::positiveInt($plan['mold_id'] ?? null);
-        $persistedPlanId = self::positiveInt($plan['id'] ?? null);
-        $persistedProductId = self::positiveInt($plan['product_id'] ?? null);
-        $persistedOrgId = self::positiveInt($plan['organization_id'] ?? null);
+        $persisted = [
+            'revision_id' => self::positiveInt($plan['mold_revision_id'] ?? null),
+            'mold_id' => self::positiveInt($plan['mold_id'] ?? null),
+            'plan_id' => self::positiveInt($plan['id'] ?? null),
+            'product_id' => self::positiveInt($plan['product_id'] ?? null),
+            'organization_id' => self::positiveInt($plan['organization_id'] ?? null),
+        ];
+        $snapshotRaw = (string)($plan['ipm_engineering_snapshot'] ?? '');
+        $persistedContractVersion = trim((string)($plan['ipm_contract_version'] ?? ''));
 
-        if ($persistedRevisionId === null) {
-            return self::unavailable('unlinked', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+        return self::resolve($persisted, $snapshotRaw, $persistedContractVersion);
+    }
+
+    /**
+     * Shared validation path for both entry and plan references.
+     *
+     * @param array{revision_id:?int,mold_id:?int,plan_id:?int,product_id:?int,organization_id:?int} $persisted
+     * @return array<string,mixed>
+     */
+    private static function resolve(array $persisted, string $snapshotRaw, string $persistedContractVersion): array
+    {
+        $revisionId = $persisted['revision_id'];
+        $moldId = $persisted['mold_id'];
+        $planId = $persisted['plan_id'];
+        $productId = $persisted['product_id'];
+        $orgId = $persisted['organization_id'];
+
+        // Require all applicable persisted reference identities
+        if ($revisionId === null || $moldId === null || $planId === null
+            || $productId === null || $orgId === null) {
+            return self::unavailable('unlinked', $revisionId, $moldId, $planId);
         }
 
-        $snapshotRaw = (string)($plan['ipm_engineering_snapshot'] ?? '');
         if ($snapshotRaw === '') {
-            return self::unavailable('missing_snapshot', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+            return self::unavailable('missing_snapshot', $revisionId, $moldId, $planId);
         }
 
         $snapshot = self::decodeSnapshot($snapshotRaw);
         if ($snapshot === null) {
-            return self::unavailable('malformed_snapshot', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+            return self::unavailable('malformed_snapshot', $revisionId, $moldId, $planId);
         }
 
-        $identity = is_array($snapshot['identity'] ?? null) ? $snapshot['identity'] : [];
+        $identity = is_array($snapshot['identity'] ?? null) ? $snapshot['identity'] : null;
         $revision = is_array($snapshot['revision'] ?? null) ? $snapshot['revision'] : null;
 
-        if ($revision === null) {
-            return self::unavailable('incomplete_snapshot', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+        if ($identity === null || $revision === null) {
+            return self::unavailable('incomplete_snapshot', $revisionId, $moldId, $planId);
         }
 
-        $contractVersion = (string)($snapshot['contract_version'] ?? $plan['ipm_contract_version'] ?? '');
-        if ($contractVersion !== '' && !in_array($contractVersion, self::SUPPORTED_CONTRACT_VERSIONS, true)) {
-            return self::unavailable('unsupported_contract', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+        // Contract version: require at least one, validate both if present
+        $snapshotContractVersion = trim((string)($snapshot['contract_version'] ?? ''));
+        $effectiveContractVersion = $snapshotContractVersion !== '' ? $snapshotContractVersion : $persistedContractVersion;
+
+        if ($effectiveContractVersion === '') {
+            return self::unavailable('unsupported_contract', $revisionId, $moldId, $planId);
+        }
+        if (!in_array($effectiveContractVersion, self::SUPPORTED_CONTRACT_VERSIONS, true)) {
+            return self::unavailable('unsupported_contract', $revisionId, $moldId, $planId);
+        }
+        // If both present, they must agree
+        if ($snapshotContractVersion !== '' && $persistedContractVersion !== ''
+            && $snapshotContractVersion !== $persistedContractVersion) {
+            return self::unavailable('unsupported_contract', $revisionId, $moldId, $planId);
         }
 
+        // Validate embedded identities — all must be present and match
         $embeddedRevisionId = self::positiveInt($identity['mold_revision_id'] ?? null);
         $embeddedMoldId = self::positiveInt($identity['mold_id'] ?? null);
         $embeddedProductId = self::positiveInt($identity['product_id'] ?? null);
         $embeddedOrgId = self::positiveInt($identity['organization_id'] ?? null);
 
-        if ($embeddedRevisionId !== null && $embeddedRevisionId !== $persistedRevisionId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+        if ($embeddedRevisionId === null || $embeddedMoldId === null
+            || $embeddedProductId === null || $embeddedOrgId === null) {
+            return self::unavailable('incomplete_snapshot', $revisionId, $moldId, $planId);
         }
-        if ($embeddedMoldId !== null && $persistedMoldId !== null && $embeddedMoldId !== $persistedMoldId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+        if ($embeddedRevisionId !== $revisionId) {
+            return self::unavailable('identity_mismatch', $revisionId, $moldId, $planId);
         }
-        if ($embeddedProductId !== null && $persistedProductId !== null && $embeddedProductId !== $persistedProductId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+        if ($embeddedMoldId !== $moldId) {
+            return self::unavailable('identity_mismatch', $revisionId, $moldId, $planId);
         }
-        if ($embeddedOrgId !== null && $persistedOrgId !== null && $embeddedOrgId !== $persistedOrgId) {
-            return self::unavailable('identity_mismatch', $persistedRevisionId, $persistedMoldId, $persistedPlanId);
+        if ($embeddedProductId !== $productId) {
+            return self::unavailable('identity_mismatch', $revisionId, $moldId, $planId);
+        }
+        if ($embeddedOrgId !== $orgId) {
+            return self::unavailable('identity_mismatch', $revisionId, $moldId, $planId);
         }
 
         $fields = self::extractFields($revision);
@@ -186,15 +170,15 @@ final class ProductionEntrySetupEvidenceProjection
         return [
             'available' => true,
             'reason' => 'ok',
-            'persisted_revision_id' => $persistedRevisionId,
-            'persisted_mold_id' => $persistedMoldId,
-            'persisted_plan_id' => $persistedPlanId,
-            'revision_id' => $persistedRevisionId,
-            'mold_id' => $persistedMoldId,
+            'persisted_revision_id' => $revisionId,
+            'persisted_mold_id' => $moldId,
+            'persisted_plan_id' => $planId,
+            'revision_id' => $revisionId,
+            'mold_id' => $moldId,
             'revision_no' => self::positiveInt($identity['revision_no'] ?? $revision['revision_no'] ?? null),
-            'organization_id' => $persistedOrgId,
-            'product_id' => $persistedProductId,
-            'contract_version' => $contractVersion !== '' ? $contractVersion : null,
+            'organization_id' => $orgId,
+            'product_id' => $productId,
+            'contract_version' => $effectiveContractVersion,
             'fields' => $fields,
         ];
     }
@@ -215,50 +199,55 @@ final class ProductionEntrySetupEvidenceProjection
                 continue;
             }
             if (is_bool($raw) || is_array($raw) || is_object($raw)) {
-                $fields[$field] = null; // malformed
+                $fields[$field] = null;
                 continue;
             }
             if (is_int($raw)) {
-                $fields[$field] = $raw > 0 ? $raw : ($raw === 0 ? 0 : null);
+                $fields[$field] = $raw >= 0 ? $raw : null;
                 continue;
             }
             if (is_string($raw) && preg_match('/^[0-9]+$/', trim($raw)) === 1) {
-                $val = (int)trim($raw);
-                $fields[$field] = $val;
+                $fields[$field] = (int)trim($raw);
                 continue;
             }
-            $fields[$field] = null; // malformed
+            $fields[$field] = null;
         }
 
-        // Decimal fields
-        foreach (self::DECIMAL_FIELDS as $field) {
+        // Decimal fields (non-negative)
+        $allDecimalFields = array_merge(self::DECIMAL_FIELDS, self::DECIMAL_FIELDS_ALLOW_ZERO);
+        foreach ($allDecimalFields as $field) {
             $raw = $revision[$field] ?? null;
             if ($raw === null || $raw === '') {
                 $fields[$field] = null;
                 continue;
             }
             if (is_bool($raw) || is_array($raw) || is_object($raw)) {
-                $fields[$field] = null; // malformed
+                $fields[$field] = null;
                 continue;
             }
+            $allowNegative = in_array($field, self::DECIMAL_FIELDS_ALLOW_ZERO, true);
             if (is_int($raw) || is_float($raw)) {
                 $val = (float)$raw;
-                if ($val < 0 && !in_array($field, ['expected_process_loss_pct'], true)) {
-                    $fields[$field] = null; // negative not allowed (except loss pct which is validated by DB)
-                } else {
-                    $fields[$field] = number_format($val, 4, '.', '');
+                if (!$allowNegative && $val < 0) {
+                    $fields[$field] = null;
+                    continue;
                 }
+                $fields[$field] = number_format($val, 4, '.', '');
                 continue;
             }
             if (is_string($raw)) {
                 $trimmed = trim($raw);
                 if (preg_match('/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/', $trimmed) === 1) {
                     $val = (float)$trimmed;
+                    if (!$allowNegative && $val < 0) {
+                        $fields[$field] = null;
+                        continue;
+                    }
                     $fields[$field] = number_format($val, 4, '.', '');
                     continue;
                 }
             }
-            $fields[$field] = null; // malformed
+            $fields[$field] = null;
         }
 
         // String fields
