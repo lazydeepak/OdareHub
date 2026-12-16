@@ -61,7 +61,50 @@
         </div>
     </div>
 
-    <!-- Write a note form -->
+    <!-- Active production context (OH-IPM-SHIFT-HANDOVER-EVIDENCE-01) -->
+    <?php $hfoProduction = (array)($data['handoff_production_context'] ?? []); ?>
+    <?php if (!empty($hfoProduction['authorized']) && !empty($hfoProduction['plans'])): ?>
+    <div class="coverage-orders-section">
+        <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.title', 'Active production context')); ?></h3>
+        <div class="coverage-orders-table-wrap">
+            <table class="coverage-orders-table">
+                <thead>
+                    <tr>
+                        <th><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.plan', 'Plan')); ?></th>
+                        <th><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.part', 'Part')); ?></th>
+                        <th><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.machine', 'Machine')); ?></th>
+                        <th><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.status', 'Status')); ?></th>
+                        <th><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.revision', 'Revision')); ?></th>
+                        <th><?php echo htmlspecialchars($this->tr('common.actions', 'Actions')); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ((array)$hfoProduction['plans'] as $hfoPlan): ?>
+                    <tr>
+                        <td>#<?php echo (int)($hfoPlan['id'] ?? 0); ?> (<?php echo htmlspecialchars((string)($hfoPlan['plan_date'] ?? '')); ?>)</td>
+                        <td><?php echo htmlspecialchars(trim((string)($hfoPlan['part_name'] ?? '-')) . ' (' . trim((string)($hfoPlan['part_number'] ?? '-')) . ')'); ?></td>
+                        <td><?php echo htmlspecialchars((string)($hfoPlan['machine_label'] ?? '-')); ?></td>
+                        <td><?php echo htmlspecialchars((string)($hfoPlan['status'] ?? '-')); ?></td>
+                        <td>
+                            <?php $hfoSe = is_array($hfoPlan['setup_evidence'] ?? null) ? $hfoPlan['setup_evidence'] : null; ?>
+                            <?php if ($hfoSe !== null): ?>
+                                #<?php echo (int)($hfoSe['revision_id'] ?? 0); ?>
+                                <?php if (($hfoSe['mold_id'] ?? 0) > 0): ?> (mold #<?php echo (int)$hfoSe['mold_id']; ?>)<?php endif; ?>
+                            <?php else: ?>
+                                <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.no_revision', 'No pinned revision')); ?></span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <a class="btn-sm" href="/u/<?php echo $hfoUser; ?>/production?production_plan_id=<?php echo (int)($hfoPlan['id'] ?? 0); ?>"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.open', 'Open in production')); ?></a>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.note', 'Active production context only. Detailed engineering, recording, QC and dispatch evidence remain in the production workspace.')); ?></p>
+    </div>
+    <?php endif; ?>
     <div class="coverage-orders-section">
         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.handoff.form.title', 'Leave a note for next shift')); ?></h3>
         <form method="post"

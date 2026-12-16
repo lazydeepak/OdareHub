@@ -708,8 +708,98 @@ final class ProductionOperationService
     }
 
     /**
+     * Bounded active-production context for the confined handover workspace
+     * (OH-IPM-SHIFT-HANDOVER-EVIDENCE-01).
+     *
+     * Returns only the minimum useful production context for an operator
+     * taking over a shift: plan identity, Product, machine, lifecycle state,
+     * pinned revision and validated engineering reference. No coverage, QC,
+     * disposition, recording or tracking data is retrieved.
+     *
+     * @return array{authorized:bool,plans:array<int,array<string,mixed>>}
+     */
+    public static function operatorHandoffProductionContext(?array $user): array
+    {
+        $scope = self::operatorScope($user);
+        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])) {
+            return ['authorized' => false, 'plans' => []];
+        }
+
+        try {
+            $today = date('Y-m-d');
+            $yesterday = date('Y-m-d', strtotime('-1 day'));
+            $planRows = DB::fetchAll(
+                "SELECT pp.id, pp.plan_date, pp.status, pp.product_id, pp.machine_id, pp.organization_id,
+                        pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
+                        pp.ipm_contract_version, pp.ipm_engineering_snapshot,
+                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pp.product_id)) AS part_name,
+                        COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') AS part_number,
+                        COALESCE(NULLIF(TRIM(m.machine_name), ''), COALESCE(NULLIF(TRIM(m.machine_no), ''), '-')) AS machine_label
+                 FROM production_plans pp
+                 LEFT JOIN products p ON p.id = pp.product_id
+                 LEFT JOIN machines m ON m.id = pp.machine_id
+                 WHERE pp.plan_date >= ? AND pp.plan_date <= ?
+                   AND LOWER(TRIM(COALESCE(pp.status, ''))) NOT IN ('completed', 'cancelled', 'posted', 'closed')
+                 ORDER BY pp.plan_date DESC, pp.id DESC LIMIT 20",
+                [$yesterday, $today]
+            );
+        } catch (\Throwable) {
+            return ['authorized' => true, 'plans' => []];
+        }
+
+        require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntrySetupEvidenceProjection.php';
+
+        $plans = [];
+        foreach ($planRows as $planRow) {
+            $rowOrganizationId = (int)($planRow['organization_id'] ?? 0);
+            $membershipProven = false;
+            $memberContext = null;
+            if ($rowOrganizationId > 0) {
+                try {
+                    $membershipScope = ProductOrganizationScope::resolve(
+                        $rowOrganizationId,
+                        static fn (): ?array => $user
+                    );
+                    $membershipContext = $membershipScope['context'] ?? null;
+                    $membershipProven = ($membershipScope['allowed'] ?? false) === true
+                        && $membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                        && $membershipContext->organizationId() === $rowOrganizationId;
+                } catch (\Throwable) {
+                    $membershipProven = false;
+                }
+            }
+
+            // Assignment scope check
+            $machineInScope = $scope['machine_ids'] === [] || in_array((int)($planRow['machine_id'] ?? 0), $scope['machine_ids'], true);
+            $productInScope = $scope['part_ids'] === [] || in_array((int)($planRow['product_id'] ?? 0), $scope['part_ids'], true);
+
+            if (!$machineInScope || !$productInScope || !$membershipProven) {
+                continue;
+            }
+
+            $planRow['setup_evidence'] = null;
+            $planRow['setup_evidence_reason'] = 'unauthorized';
+            $evidence = \Plugins\ProductionEntries\Services\ProductionEntrySetupEvidenceProjection::fromPlan($planRow);
+            if ($evidence['available']) {
+                $planRow['setup_evidence'] = $evidence;
+                $planRow['setup_evidence_reason'] = 'ok';
+            } elseif ($evidence['reason'] !== 'unlinked') {
+                $planRow['setup_evidence_reason'] = $evidence['reason'];
+            }
+
+            // Strip raw snapshot fields
+            foreach (['ipm_engineering_snapshot', 'ipm_assumptions_snapshot', 'ipm_calculation_snapshot'] as $rawField) {
+                unset($planRow[$rawField]);
+            }
+
+            $plans[] = $planRow;
+        }
+
+        return ['authorized' => true, 'plans' => $plans];
+    }
+
+    /**
      * Pure confined-disposition guard decision, evaluated against the locked
-     * ProductionEntry row inside the disposition transaction: dedicated
      * recording capability plus production assignment scope (Product and
      * both planned and actual machines; empty scope keeps its established
      * unrestricted meaning).

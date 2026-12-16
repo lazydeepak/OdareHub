@@ -740,6 +740,7 @@ final class OperatorSurfaceComposer
             'notifications_focus' => $notificationsFocus,
             'messages_focus' => $messagesFocus,
             'handoff_focus' => $hasManufacturing ? $this->buildHandoffFocusData() : [],
+            'handoff_production_context' => $hasManufacturing ? $this->buildHandoffProductionContext() : [],
             'preferences_focus' => $this->buildPreferencesFocusData(),
             'tasks_focus'     => $tasksFocus,
             'worker_work' => $workerWork,
@@ -1297,6 +1298,17 @@ final class OperatorSurfaceComposer
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildHandoffFocusData: ' . $e->getMessage());
             return ['notes' => [], 'unacked_count' => 0, 'error' => 'operator.common.data_unavailable'];
+        }
+    }
+
+    private function buildHandoffProductionContext(): array
+    {
+        try {
+            $user = Auth::user();
+            return \Apps\Manufacturing\Services\ProductionOperationService::operatorHandoffProductionContext($user);
+        } catch (\Throwable $e) {
+            error_log('OperatorSurfaceComposer::buildHandoffProductionContext: ' . $e->getMessage());
+            return ['authorized' => false, 'plans' => []];
         }
     }
 
