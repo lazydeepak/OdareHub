@@ -621,7 +621,7 @@ final class ProductionEntriesController
                     'rejected_qty' => (float)($existing['rejected_qty'] ?? 0),
                     'good_qty' => (float)($existing['good_qty'] ?? 0),
                     'status' => $targetStatus,
-                    'notes' => (string)($existing['notes'] ?? ''),
+                    'notes' => $existing['notes'] ?? null,
                     'start_at' => $existing['start_at'] ?? null,
                     'finish_at' => $existing['finish_at'] ?? null,
                     'duration_minutes' => $nullableFloat($existing['duration_minutes'] ?? null),
@@ -629,11 +629,9 @@ final class ProductionEntriesController
                     'changeover_minutes' => $nullableFloat($existing['changeover_minutes'] ?? null),
                     'downtime_minutes' => $nullableFloat($existing['downtime_minutes'] ?? null),
                     'recorded_cycles' => $nullableFloat($existing['recorded_cycles'] ?? null),
-                    'rejection_reason' => (string)($existing['rejection_reason'] ?? ''),
-                    'exception_notes' => (string)($existing['exception_notes'] ?? ''),
+                    'rejection_reason' => $existing['rejection_reason'] ?? null,
+                    'exception_notes' => $existing['exception_notes'] ?? null,
                 ];
-            } else {
-                $submittedReference = [];
                 foreach ([
                     'production_plan_id',
                     'organization_id',
