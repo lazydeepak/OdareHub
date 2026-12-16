@@ -87,6 +87,87 @@ $canSave = !$isReadOnlyView && !($workflowHints !== null && !(bool)($workflowHin
   <div class="stat-box"><div class="stat-box-label"><?= e((string)t('mfg.dsp.col.stage_eligibility')) ?></div><div class="stat-box-value <?= ($workflowHints !== null && !(bool)($workflowHints['allowed'] ?? false)) ? 'u-tone-danger' : 'u-tone-success' ?>"><?= ($workflowHints !== null && !(bool)($workflowHints['allowed'] ?? false)) ? e((string)t('mfg.dsp.eligibility.blocked')) : e((string)t('mfg.dsp.eligibility.ready')) ?></div></div>
 </div>
 
+<?php
+$packaging = isset($packaging) && is_array($packaging) ? $packaging : null;
+$hasPackaging = $packaging !== null && ($packaging['qty_per_case'] ?? null) !== null && (int)$packaging['qty_per_case'] > 0;
+?>
+<?php if ($hasPackaging): ?>
+<div class="card">
+  <div class="section-head"><h2><?= e((string)t('mfg.dsp.packaging.title')) ?></h2></div>
+  <div class="control-row">
+    <div class="ui-block"><strong><?= e((string)t('mfg.dsp.packaging.qty_per_case')) ?></strong> <?= (int)$packaging['qty_per_case'] ?></div>
+    <?php if (trim((string)($packaging['case_spec'] ?? '')) !== ''): ?>
+    <div class="ui-block"><strong><?= e((string)t('mfg.dsp.packaging.case_spec')) ?></strong> <?= e((string)$packaging['case_spec']) ?></div>
+    <?php endif; ?>
+    <?php if (trim((string)($packaging['case_type'] ?? '')) !== ''): ?>
+    <div class="ui-block"><strong><?= e((string)t('mfg.dsp.packaging.case_type')) ?></strong> <?= e((string)$packaging['case_type']) ?></div>
+    <?php endif; ?>
+    <?php if (($packaging['cases_per_pallet'] ?? null) !== null && (int)$packaging['cases_per_pallet'] > 0): ?>
+    <div class="ui-block"><strong><?= e((string)t('mfg.dsp.packaging.cases_per_pallet')) ?></strong> <?= (int)$packaging['cases_per_pallet'] ?></div>
+    <?php endif; ?>
+  </div>
+  <div class="muted"><?= e((string)t('mfg.dsp.packaging.suggestion_note')) ?></div>
+  <div class="control-row" id="packingSuggestion" style="display:none;">
+    <div class="ui-block"><strong><?= e((string)t('mfg.dsp.packaging.suggested_cases')) ?></strong> <span id="suggestedCases">0</span> (<?= e((string)t('mfg.dsp.packaging.remaining_pieces')) ?>: <span id="remainingPieces">0</span>)</div>
+    <?php if (($packaging['cases_per_pallet'] ?? null) !== null && (int)$packaging['cases_per_pallet'] > 0): ?>
+    <div class="ui-block"><strong><?= e((string)t('mfg.dsp.packaging.suggested_pallets')) ?></strong> <span id="suggestedPallets">0</span> (<?= e((string)t('mfg.dsp.packaging.remaining_cases')) ?>: <span id="remainingCases">0</span>)</div>
+    <?php endif; ?>
+    <div class="row">
+      <button type="button" class="btn" id="applyPackingSuggestion"><?= e((string)t('mfg.dsp.packaging.apply_suggestion')) ?></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var qtyPerCase = <?= (int)$packaging['qty_per_case'] ?>;
+  var casesPerPallet = <?= (int)($packaging['cases_per_pallet'] ?? 0) ?>;
+  var qtyInput = document.querySelector('input[name="dispatchable_qty"]');
+  var casesInput = document.querySelector('input[name="cases_count"]');
+  var palletsInput = document.querySelector('input[name="pallets_count"]');
+  var suggestionDiv = document.getElementById('packingSuggestion');
+  var suggestedCasesSpan = document.getElementById('suggestedCases');
+  var remainingPiecesSpan = document.getElementById('remainingPieces');
+  var suggestedPalletsSpan = document.getElementById('suggestedPallets');
+  var remainingCasesSpan = document.getElementById('remainingCases');
+  var applyBtn = document.getElementById('applyPackingSuggestion');
+
+  function recalc() {
+    var qty = parseFloat(qtyInput.value);
+    if (isNaN(qty) || qty <= 0 || qtyPerCase <= 0) {
+      suggestionDiv.style.display = 'none';
+      return;
+    }
+    var fullCases = Math.floor(qty / qtyPerCase);
+    var remainingPieces = qty - (fullCases * qtyPerCase);
+    suggestedCasesSpan.textContent = fullCases;
+    remainingPiecesSpan.textContent = remainingPieces.toFixed(2);
+    if (casesPerPallet > 0) {
+      var fullPallets = Math.floor(fullCases / casesPerPallet);
+      var remainingCases = fullCases - (fullPallets * casesPerPallet);
+      suggestedPalletsSpan.textContent = fullPallets;
+      remainingCasesSpan.textContent = remainingCases;
+    }
+    suggestionDiv.style.display = '';
+  }
+
+  if (qtyInput) {
+    qtyInput.addEventListener('input', recalc);
+    recalc();
+  }
+
+  if (applyBtn) {
+    applyBtn.addEventListener('click', function() {
+      var cases = parseInt(suggestedCasesSpan.textContent, 10) || 0;
+      var pallets = suggestedPalletsSpan ? (parseInt(suggestedPalletsSpan.textContent, 10) || 0) : 0;
+      if (casesInput) casesInput.value = cases;
+      if (palletsInput) palletsInput.value = pallets;
+    });
+  }
+})();
+</script>
+<?php endif; ?>
+
 <div class="card">
   <div class="section-head"><h2><?= e((string)t('mfg.dsp.action.prep_form')) ?></h2></div>
   <form method="post" action="/apps/manufacturing/dispatch-ops/preparation" class="mfg-filter-row">
