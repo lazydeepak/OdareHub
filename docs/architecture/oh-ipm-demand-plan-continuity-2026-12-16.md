@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-16
 **Mode:** Read-only technical investigation and technical proposal
-**Status:** Investigation complete; no implementation authorized.
-**Assignment:** OH-IPM-DEMAND-PLAN-CONTINUITY-01
+**Status:** Investigation complete; implementation NOT accepted. Forward-reverted.
+**Disposition:** The implementation was rejected due to authorization, reference integrity, session isolation, route/view ownership, and verification failures. Runtime, localization, and probe additions were forward-reverted. The investigation findings are preserved.
 
 ---
 

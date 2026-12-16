@@ -53,7 +53,7 @@
 <td><?= e((string)$r['coverage_pct']) ?> (<?= e((string)$r['coverage_status']) ?>)</td>
 <td><?= e((string)$r['shortage_qty']) ?></td>
 <td><?= e((string)$r['status']) ?></td>
-<td><div class="control-actions"><a class="btn" href="/daily-orders/360?id=<?= (int)$r['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><a class="btn" href="/apps/manufacturing/production-plans/add?product_id=<?= (int)$r['product_id'] ?>&reference_doctype=DailyOrder&reference_name=<?= (int)$r['id'] ?>"><?= e(t('module.daily_orders.create_plan')) ?></a><form method="post" action="/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
+<td><div class="control-actions"><a class="btn" href="/daily-orders/360?id=<?= (int)$r['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
 </tr>
 <?php endforeach; ?>
 <?php if (empty($rows)): ?><tr><td colspan="9" class="muted"><?= e(t('module.daily_orders.none')) ?></td></tr><?php endif; ?>

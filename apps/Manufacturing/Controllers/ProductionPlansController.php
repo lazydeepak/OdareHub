@@ -100,38 +100,6 @@ final class ProductionPlansController
         self::ensureAddedByColumn();
 
         $old = $_SESSION['production_plans_old'] ?? [];
-        // OH-IPM-DEMAND-PLAN-CONTINUITY-01: resolve source context server-side.
-        // When a DailyOrder reference is provided via query params, validate it
-        // and clear stale session data that belongs to a different order context.
-        $sourceRefDoctype = trim((string)($_GET['reference_doctype'] ?? ''));
-        $sourceRefName = trim((string)($_GET['reference_name'] ?? ''));
-        $sourceOrder = null;
-        $sourceOrderMismatch = false;
-        if ($sourceRefDoctype === 'DailyOrder' && $sourceRefName !== '' && preg_match('/^[1-9][0-9]*$/', $sourceRefName) === 1) {
-            $sourceOrderId = (int)$sourceRefName;
-            $sourceOrder = DB::fetchOne(
-                'SELECT d.id, d.product_id, d.qty, d.order_date, d.customer_name, d.status
-                 FROM daily_orders d
-                 WHERE d.id = ? LIMIT 1',
-                [$sourceOrderId]
-            );
-            if (!is_array($sourceOrder)) {
-                $sourceOrderMismatch = true;
-                $sourceRefDoctype = '';
-                $sourceRefName = '';
-            } else {
-                // Clear stale session data if it belongs to a different order
-                $sessionRefName = trim((string)($old['reference_name'] ?? ''));
-                if ($sessionRefName !== '' && $sessionRefName !== $sourceRefName) {
-                    $old = [];
-                }
-                // Preselect product from source order
-                if ((int)($old['product_id'] ?? 0) <= 0) {
-                    $old['product_id'] = (int)($sourceOrder['product_id'] ?? 0);
-                }
-            }
-        }
-
         if (($old['plan_date'] ?? '') === '' && trim((string)($_GET['plan_date'] ?? '')) !== '') {
             $old['plan_date'] = trim((string)$_GET['plan_date']);
         }
@@ -150,11 +118,11 @@ final class ProductionPlansController
         if ((string)($old['plan_type'] ?? '') === '' && trim((string)($_GET['plan_type'] ?? '')) !== '') {
             $old['plan_type'] = trim((string)$_GET['plan_type']);
         }
-        if ((string)($old['reference_doctype'] ?? '') === '' && $sourceRefDoctype !== '') {
-            $old['reference_doctype'] = $sourceRefDoctype;
+        if ((string)($old['reference_doctype'] ?? '') === '' && trim((string)($_GET['reference_doctype'] ?? '')) !== '') {
+            $old['reference_doctype'] = trim((string)$_GET['reference_doctype']);
         }
-        if ((string)($old['reference_name'] ?? '') === '' && $sourceRefName !== '') {
-            $old['reference_name'] = $sourceRefName;
+        if ((string)($old['reference_name'] ?? '') === '' && trim((string)($_GET['reference_name'] ?? '')) !== '') {
+            $old['reference_name'] = trim((string)$_GET['reference_name']);
         }
         if ((string)($old['added_by'] ?? '') === '') {
             $old['added_by'] = self::defaultAddedBy(Auth::user());
@@ -170,8 +138,6 @@ final class ProductionPlansController
             'old' => $old,
             'can_edit_added_by' => $canEditAddedBy,
             'error' => self::pullFlash('err'),
-            'source_order' => $sourceOrder,
-            'source_order_mismatch' => $sourceOrderMismatch,
         ]);
         unset($_SESSION['production_plans_old']);
     }
