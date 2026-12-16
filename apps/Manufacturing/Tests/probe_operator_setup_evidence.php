@@ -72,6 +72,14 @@ foreach ($locales as $locale) {
 $check(str_contains($viewSrc, 'setup_evidence.note'),
     'operator view includes descriptive-semantics note');
 
+// --- 7. Authorization: membership check before setup evidence ---
+$check(str_contains($serviceSrc, 'membershipProven'),
+    'service checks membership before preparing setup evidence');
+
+// --- 8. Raw snapshot fields stripped from outward payload ---
+$check(str_contains($serviceSrc, "unset(\$row[\$rawField])"),
+    'service strips raw IPM snapshot fields from queue payload');
+
 // --- 6. No new routes or mutations ---
 $routesSrc = (string)file_get_contents($root . '/apps/Shell/routes.php');
 $check(!str_contains($routesSrc, 'setup-evidence') && !str_contains($routesSrc, 'setup_evidence'),

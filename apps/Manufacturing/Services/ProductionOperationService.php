@@ -199,6 +199,27 @@ final class ProductionOperationService
             // Manufacturing-owned projection; Shell consumes prepared values only.
             require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntrySetupEvidenceProjection.php';
             foreach ($queueRows as &$qRow) {
+                $rowOrganizationId = (int)($qRow['organization_id'] ?? 0);
+                $membershipProven = false;
+                if ($rowOrganizationId > 0) {
+                    if (!array_key_exists($rowOrganizationId, $membershipByOrganization)) {
+                        try {
+                            $membershipScope = ProductOrganizationScope::resolve(
+                                $rowOrganizationId,
+                                static fn (): ?array => $user
+                            );
+                            $membershipContext = $membershipScope['context'] ?? null;
+                            $membershipByOrganization[$rowOrganizationId] = ($membershipScope['allowed'] ?? false) === true
+                                && $membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                                && $membershipContext->organizationId() === $rowOrganizationId;
+                            $membershipContexts[$rowOrganizationId] = $membershipByOrganization[$rowOrganizationId] ? $membershipContext : null;
+                        } catch (\Throwable) {
+                            $membershipByOrganization[$rowOrganizationId] = false;
+                        }
+                    }
+                    $membershipProven = $membershipByOrganization[$rowOrganizationId] ?? false;
+                }
+
                 $planRow = [
                     'id' => $qRow['id'] ?? 0,
                     'mold_revision_id' => $qRow['mold_revision_id'] ?? 0,
@@ -208,9 +229,14 @@ final class ProductionOperationService
                     'ipm_engineering_snapshot' => $qRow['ipm_engineering_snapshot'] ?? '',
                     'ipm_contract_version' => $qRow['ipm_contract_version'] ?? '',
                 ];
-                $evidence = \Plugins\ProductionEntries\Services\ProductionEntrySetupEvidenceProjection::fromPlan($planRow);
-                $qRow['setup_evidence'] = $evidence['available'] ? $evidence : null;
-                $qRow['setup_evidence_reason'] = $evidence['available'] ? 'ok' : ($evidence['reason'] ?? 'unavailable');
+                if (!$membershipProven) {
+                    $qRow['setup_evidence'] = null;
+                    $qRow['setup_evidence_reason'] = 'unauthorized';
+                } else {
+                    $evidence = \Plugins\ProductionEntries\Services\ProductionEntrySetupEvidenceProjection::fromPlan($planRow);
+                    $qRow['setup_evidence'] = $evidence['available'] ? $evidence : null;
+                    $qRow['setup_evidence_reason'] = $evidence['available'] ? 'ok' : ($evidence['reason'] ?? 'unavailable');
+                }
             }
             unset($qRow);
 
@@ -512,7 +538,16 @@ final class ProductionOperationService
                     'overstock_parts' => (int)($overstockRow['c'] ?? 0),
                 ],
                 'coverage_rows' => $coverageRows,
-                'queue_rows' => $queueRows,
+                'queue_rows' => array_map(static function (array $row): array {
+                    foreach ([
+                        'ipm_engineering_snapshot',
+                        'ipm_assumptions_snapshot',
+                        'ipm_calculation_snapshot',
+                    ] as $rawField) {
+                        unset($row[$rawField]);
+                    }
+                    return $row;
+                }, $queueRows),
                 'products' => $products,
                 'machines' => $machines,
                 'production_plan_id' => $planFilterInvalid ? 0 : max(0, $productionPlanId),
