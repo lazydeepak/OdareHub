@@ -75,69 +75,38 @@ $planLinked = $rawPlanId !== '';
       <div class="ui-block"><strong><?= e(t('production_entries.revision_label')) ?></strong> #<?= (int)($productionPlan['mold_revision_id'] ?? 0) ?></div>
     </div>
     <?php
-    // OH-IPM-SETUP-EVIDENCE-01: pinned engineering reference from the admitted plan.
-    // Source is the plan's ipm_engineering_snapshot (immutable). Never fall back to master data.
-    $addSnapshotRaw = (string)($productionPlan['ipm_engineering_snapshot'] ?? '');
-    $addRevision = null;
-    $addRevisionId = (int)($productionPlan['mold_revision_id'] ?? 0);
-    $addMoldId = (int)($productionPlan['mold_id'] ?? 0);
-    if ($addSnapshotRaw !== '') {
-        try {
-            $addSnapshot = json_decode($addSnapshotRaw, true, 512, JSON_THROW_ON_ERROR);
-            if (is_array($addSnapshot) && isset($addSnapshot['revision']) && is_array($addSnapshot['revision'])) {
-                $addRevision = $addSnapshot['revision'];
-            }
-            if (is_array($addSnapshot) && isset($addSnapshot['identity']) && is_array($addSnapshot['identity'])) {
-                if ($addMoldId <= 0) $addMoldId = (int)($addSnapshot['identity']['mold_id'] ?? 0);
-                if ($addRevisionId <= 0) $addRevisionId = (int)($addSnapshot['identity']['mold_revision_id'] ?? 0);
-            }
-        } catch (\Throwable $e) {
-            $addRevision = null;
-        }
-    }
-    $addHasEvidence = $addRevisionId > 0 && is_array($addRevision);
-    $addEvidenceUnavailable = $addRevisionId > 0 && !is_array($addRevision);
+    require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntrySetupEvidenceProjection.php';
+    $addEvidence = \Plugins\ProductionEntries\Services\ProductionEntrySetupEvidenceProjection::fromPlan($productionPlan);
     ?>
-    <?php if ($addHasEvidence): ?>
+    <?php if ($addEvidence['available']): ?>
+    <?php $aeFields = $addEvidence['fields']; ?>
     <div style="width:100%;margin-top:0.5rem;">
       <strong><?= e(t('production_entries.setup_evidence_title')) ?></strong>
       <div class="muted"><?= e(t('production_entries.setup_evidence_note')) ?></div>
     </div>
     <div class="control-row">
+      <div class="ui-block"><strong><?= e(t('production_entries.revision_label')) ?></strong> #<?= (int)$addEvidence['revision_id'] ?><?php if ($addEvidence['mold_id']): ?> (mold #<?= (int)$addEvidence['mold_id'] ?>)<?php endif; ?></div>
       <?php
-      $aCavity = $addRevision['cavity_count'] ?? null;
-      $aEffCavity = $addRevision['effective_cavity_count'] ?? null;
-      $aCycle = $addRevision['cycle_time_sec'] ?? null;
-      $aShot = $addRevision['min_shot_g_required'] ?? null;
-      $aPartWt = $addRevision['part_weight_g'] ?? null;
-      $aRunnerWt = $addRevision['runner_sprue_weight_g'] ?? null;
-      $aClamp = $addRevision['min_clamp_ton_required'] ?? null;
-      $aRunner = $addRevision['runner_type'] ?? null;
-      $aMoldW = $addRevision['mold_width_mm'] ?? null;
-      $aMoldH = $addRevision['mold_height_mm'] ?? null;
-      $aMoldT = $addRevision['mold_thickness_mm'] ?? null;
-      $aChangeover = $addRevision['mold_changeover_duration_sec'] ?? null;
-      $aSetup = $addRevision['setup_duration_sec'] ?? null;
-      $aFmt = static function (mixed $v): string {
+      $afmt = static function (mixed $v): string {
           if ($v === null || $v === '') return t('production_entries.setup_evidence_missing');
-          if (is_numeric($v)) return rtrim(rtrim(number_format((float)$v, 4, '.', ''), '0'), '.');
           return (string)$v;
       };
       ?>
-      <div class="ui-block"><strong><?= e(t('production_entries.revision_label')) ?></strong> #<?= $addRevisionId ?><?php if ($addMoldId > 0): ?> (mold #<?= $addMoldId ?>)<?php endif; ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.cavity_count_label')) ?></strong> <?= e($aFmt($aCavity)) ?><?php if ($aEffCavity !== null && $aEffCavity !== ''): ?> (<?= e(t('production_entries.effective_cavity_label')) ?>: <?= e($aFmt($aEffCavity)) ?>)<?php endif; ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.cycle_time_label')) ?></strong> <?= e($aFmt($aCycle)) ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.shot_weight_label')) ?></strong> <?= e($aFmt($aShot)) ?><?php if ($aPartWt !== null && $aPartWt !== ''): ?> (part: <?= e($aFmt($aPartWt)) ?>g, runner: <?= e($aFmt($aRunnerWt)) ?>g)<?php endif; ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.clamp_force_label')) ?></strong> <?= e($aFmt($aClamp)) ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.runner_type_label')) ?></strong> <?= e($aRunner !== null && $aRunner !== '' ? (string)$aRunner : t('production_entries.setup_evidence_missing')) ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.mold_dimensions_label')) ?></strong> <?= e($aFmt($aMoldW)) ?> × <?= e($aFmt($aMoldH)) ?> × <?= e($aFmt($aMoldT)) ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.changeover_estimate_label')) ?></strong> <?= e($aFmt($aChangeover)) ?></div>
-      <div class="ui-block"><strong><?= e(t('production_entries.setup_duration_label')) ?></strong> <?= e($aFmt($aSetup)) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.cavity_count_label')) ?></strong> <?= e($afmt($aeFields['cavity_count'] ?? null)) ?><?php if (isset($aeFields['effective_cavity_count']) && $aeFields['effective_cavity_count'] !== null): ?> (<?= e(t('production_entries.effective_cavity_label')) ?>: <?= e($afmt($aeFields['effective_cavity_count'])) ?>)<?php endif; ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.cycle_time_label')) ?></strong> <?= e($afmt($aeFields['cycle_time_sec'] ?? null)) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.shot_weight_label')) ?></strong> <?= e($afmt($aeFields['min_shot_g_required'] ?? null)) ?><?php if (isset($aeFields['part_weight_g']) && $aeFields['part_weight_g'] !== null): ?> (part: <?= e($afmt($aeFields['part_weight_g'])) ?>g, runner: <?= e($afmt($aeFields['runner_sprue_weight_g'] ?? null)) ?>g)<?php endif; ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.clamp_force_label')) ?></strong> <?= e($afmt($aeFields['min_clamp_ton_required'] ?? null)) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.runner_type_label')) ?></strong> <?= e(isset($aeFields['runner_type']) && $aeFields['runner_type'] !== null ? $aeFields['runner_type'] : t('production_entries.setup_evidence_missing')) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.mold_dimensions_label')) ?></strong> <?= e($afmt($aeFields['mold_width_mm'] ?? null)) ?> × <?= e($afmt($aeFields['mold_height_mm'] ?? null)) ?> × <?= e($afmt($aeFields['mold_thickness_mm'] ?? null)) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.changeover_estimate_label')) ?></strong> <?= e($afmt($aeFields['mold_changeover_duration_sec'] ?? null)) ?></div>
+      <div class="ui-block"><strong><?= e(t('production_entries.setup_duration_label')) ?></strong> <?= e($afmt($aeFields['setup_duration_sec'] ?? null)) ?></div>
     </div>
-    <?php elseif ($addEvidenceUnavailable): ?>
-    <div class="muted"><?= e(t('production_entries.setup_evidence_inconsistent')) ?></div>
-    <?php elseif ($addRevisionId <= 0): ?>
+    <?php elseif ($addEvidence['reason'] === 'unlinked'): ?>
     <div class="muted"><?= e(t('production_entries.setup_evidence_unlinked')) ?></div>
+    <?php elseif (in_array($addEvidence['reason'], ['identity_mismatch', 'unsupported_contract', 'incomplete_snapshot', 'malformed_snapshot'], true)): ?>
+    <div class="muted"><?= e(t('production_entries.setup_evidence_inconsistent')) ?></div>
+    <?php else: ?>
+    <div class="muted"><?= e(t('production_entries.setup_evidence_unavailable')) ?></div>
     <?php endif; ?>
   </div>
 <?php endif; ?>

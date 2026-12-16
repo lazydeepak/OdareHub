@@ -47,10 +47,8 @@ $check(str_contains($editView, "production_entries.setup_evidence_note"),
     'edit view contains setup evidence descriptive note');
 
 // --- 3. Edit view: uses persisted snapshot, not current master data ---
-$check(str_contains($editView, "ipm_engineering_snapshot"),
-    'edit view reads ipm_engineering_snapshot from persisted row');
-$check(str_contains($editView, "json_decode"),
-    'edit view decodes snapshot JSON defensively');
+$check(str_contains($editView, "ProductionEntrySetupEvidenceProjection::fromEntry"),
+    'edit view uses projection service (no independent decoding)');
 $check(!str_contains($editView, "MoldRevisionReadService"),
     'edit view does not query MoldRevisionReadService (no live master fallback)');
 $check(!str_contains($editView, "DB::fetchOne"),
@@ -61,8 +59,6 @@ $check(str_contains($editView, "setup_evidence_inconsistent"),
     'edit view handles inconsistent/unavailable snapshot');
 $check(str_contains($editView, "setup_evidence_unlinked"),
     'edit view handles unlinked (no revision) entries');
-$check(str_contains($editView, "catch (\\Throwable"),
-    'edit view catches malformed JSON gracefully');
 
 // --- 5. Edit view: displays all required engineering fields ---
 foreach ([
@@ -91,10 +87,8 @@ $check(!str_contains($editView, "value=\"<?= \$ipmRevision"),
     'edit view does not auto-populate form inputs from snapshot');
 
 // --- 8. Add view: uses admitted plan snapshot ---
-$check(str_contains($addView, "ipm_engineering_snapshot"),
-    'add view reads ipm_engineering_snapshot from admitted plan');
-$check(str_contains($addView, "json_decode"),
-    'add view decodes snapshot JSON defensively');
+$check(str_contains($addView, "ProductionEntrySetupEvidenceProjection::fromPlan"),
+    'add view uses projection service (no independent decoding)');
 $check(str_contains($addView, "setup_evidence_title"),
     'add view contains setup evidence title');
 $check(str_contains($addView, "setup_evidence_note"),
@@ -169,8 +163,8 @@ foreach ($forbidden as $term) {
 }
 
 // --- 16. Historical integrity: edit uses persisted snapshot, not plan ---
-$check(str_contains($editView, "row['ipm_engineering_snapshot']"),
-    'edit view sources snapshot from persisted row (not current plan)');
+$check(str_contains($editView, "ProductionEntrySetupEvidenceProjection::fromEntry"),
+    'edit view uses projection service (no independent snapshot decoding)');
 
 echo sprintf("OH-IPM-SETUP-EVIDENCE-01 probe: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
