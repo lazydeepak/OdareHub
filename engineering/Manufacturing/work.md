@@ -1,5 +1,38 @@
 # Manufacturing — Work
 
+## 2026-12-17 — OH-IPM-PLAN-REVISION-ADMISSION-01 creation-time revision admission (local)
+
+**Status: IMPLEMENTED locally, uncommitted; publication pending Planner review.**
+
+- [x] Revalidated the rendered chain:
+      `apps/Manufacturing/Routes/production_plans.php` →
+      `ProductionPlansController::addForm()/create()` →
+      `apps/Manufacturing/Views/production_plans/add.php` →
+      `ProductionPlanService::create()` →
+      `InjectionMoldingPlanAdmissionService::admit()`.
+- [x] Added explicit entry from the released-revision workspace and
+      server-side revision resolution on the add form. Denied, unreleased,
+      partial, or contradictory contexts render an explicit error with
+      submission disabled; they do not degrade silently to an unpinned plan.
+- [x] Pinned form submits exactly one authoritative Product field plus exact
+      organization/mold/revision identities. Planners still choose production
+      date, machine, target quantity, status, and other planning values.
+- [x] Admission failures are handled with a localized message and a
+      revision-aware redirect; stale session identities are replaced or
+      discarded rather than reused.
+- [x] Database-free behavioral probe
+      `apps/Manufacturing/Tests/probe_plan_revision_admission_behavior.php`:
+      **73/73** (admitted/denied organization, identity mismatch, unreleased,
+      incomplete/invalid input, immutable snapshot contract, controller
+      resolver, session reconciliation, rendered form identity, ordinary
+      unpinned creation, en/ja/ne parity).
+- [x] Regressions: IPM-036 **25/25**, IPM-036A **39/39**, IPM-043 **50/50**,
+      entry lifecycle **32/32**; PHPStan clean; unit suite **461 tests /
+      2,601 assertions / 2 skipped**; applicable architecture gates PASS.
+- [ ] Database-backed qualification and authenticated browser acceptance
+      remain deferred (no authorized database or HTTP executor). The existing
+      `OH_IPM_*` attestation dependency is unchanged.
+
 ## 2026-12-15 — OH-MFG-SHIFT-REPORT-01 ProductionEntries shift report
 
 **Status: IMPLEMENTED at source level (database-free 70/70).**
@@ -1982,7 +2015,12 @@ brief's pressure-test workstreams and synthesis complete.
    state visible through Shell. Notifications and role links remain suppressed
    because their current providers perform schema/escalation work or can expose
    operational entity details. Focused visibility proof: **14/14**.
-- [ ] OH-AUTO1-034 — Reconcile updated integration baseline and source inventory.
+- [x] OH-AUTO1-034 — Reconcile updated integration baseline and source inventory.
+  Reconciled 2026-12-17 at `a37759a`: **135/135** manifest/commit-plan paths
+  tracked and present (0 missing, 0 untracked); the two runtime logs and the
+  generated PHPUnit cache remain excluded. Read-only; no staging, commit,
+  push, deployment, activation, migration, or database access. See
+  `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md`.
 
 ## Blocked
 
