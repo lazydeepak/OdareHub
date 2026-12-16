@@ -155,26 +155,7 @@ final class DispatchOpsService
 
         $products = DB::fetchAll('SELECT id, parts_name, parts_number FROM products ORDER BY parts_name ASC LIMIT 1200');
 
-        // Packaging profile for the selected product (read-only).
         $packaging = null;
-        if ($productId > 0) {
-            $packagingRow = DB::fetchOne(
-                'SELECT qty_per_case, case_spec, case_type, default_case_number, cases_per_pallet
-                 FROM products WHERE id = ? LIMIT 1',
-                [$productId]
-            );
-            if (is_array($packagingRow)) {
-                $packaging = [
-                    'qty_per_case' => isset($packagingRow['qty_per_case']) && is_numeric($packagingRow['qty_per_case']) && (int)$packagingRow['qty_per_case'] > 0
-                        ? (int)$packagingRow['qty_per_case'] : null,
-                    'case_spec' => trim((string)($packagingRow['case_spec'] ?? '')),
-                    'case_type' => trim((string)($packagingRow['case_type'] ?? '')),
-                    'default_case_number' => trim((string)($packagingRow['default_case_number'] ?? '')),
-                    'cases_per_pallet' => isset($packagingRow['cases_per_pallet']) && is_numeric($packagingRow['cases_per_pallet']) && (int)$packagingRow['cases_per_pallet'] > 0
-                        ? (int)$packagingRow['cases_per_pallet'] : null,
-                ];
-            }
-        }
         $orders = self::ordersForPreparation($dispatchDate, $productId);
 
         if ($dailyOrderId <= 0 && !empty($orders)) {
@@ -225,6 +206,33 @@ final class DispatchOpsService
             'destination' => (string)($existingEntry['destination'] ?? ($selectedOrder['customer_name'] ?? '')),
             'note' => (string)($latestLog['note'] ?? ''),
         ];
+
+        // Packaging profile for the selected product (read-only).
+        // Resolved AFTER order selection to ensure correct Product identity.
+        $resolvedProductId = 0;
+        if ($selectedOrder && (int)($selectedOrder['product_id'] ?? 0) > 0) {
+            $resolvedProductId = (int)$selectedOrder['product_id'];
+        } elseif ($productId > 0) {
+            $resolvedProductId = $productId;
+        }
+        if ($resolvedProductId > 0) {
+            $packagingRow = DB::fetchOne(
+                'SELECT qty_per_case, case_spec, case_type, default_case_number, cases_per_pallet
+                 FROM products WHERE id = ? LIMIT 1',
+                [$resolvedProductId]
+            );
+            if (is_array($packagingRow)) {
+                $packaging = [
+                    'qty_per_case' => isset($packagingRow['qty_per_case']) && is_numeric($packagingRow['qty_per_case']) && (int)$packagingRow['qty_per_case'] > 0
+                        ? (int)$packagingRow['qty_per_case'] : null,
+                    'case_spec' => trim((string)($packagingRow['case_spec'] ?? '')),
+                    'case_type' => trim((string)($packagingRow['case_type'] ?? '')),
+                    'default_case_number' => trim((string)($packagingRow['default_case_number'] ?? '')),
+                    'cases_per_pallet' => isset($packagingRow['cases_per_pallet']) && is_numeric($packagingRow['cases_per_pallet']) && (int)$packagingRow['cases_per_pallet'] > 0
+                        ? (int)$packagingRow['cases_per_pallet'] : null,
+                ];
+            }
+        }
 
         $history = $selectedOrder
             ? DB::fetchAll(

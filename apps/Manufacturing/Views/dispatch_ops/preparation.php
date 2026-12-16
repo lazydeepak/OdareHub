@@ -118,54 +118,7 @@ $hasPackaging = $packaging !== null && ($packaging['qty_per_case'] ?? null) !== 
   </div>
 </div>
 
-<script>
-(function() {
-  var qtyPerCase = <?= (int)$packaging['qty_per_case'] ?>;
-  var casesPerPallet = <?= (int)($packaging['cases_per_pallet'] ?? 0) ?>;
-  var qtyInput = document.querySelector('input[name="dispatchable_qty"]');
-  var casesInput = document.querySelector('input[name="cases_count"]');
-  var palletsInput = document.querySelector('input[name="pallets_count"]');
-  var suggestionDiv = document.getElementById('packingSuggestion');
-  var suggestedCasesSpan = document.getElementById('suggestedCases');
-  var remainingPiecesSpan = document.getElementById('remainingPieces');
-  var suggestedPalletsSpan = document.getElementById('suggestedPallets');
-  var remainingCasesSpan = document.getElementById('remainingCases');
-  var applyBtn = document.getElementById('applyPackingSuggestion');
 
-  function recalc() {
-    var qty = parseFloat(qtyInput.value);
-    if (isNaN(qty) || qty <= 0 || qtyPerCase <= 0) {
-      suggestionDiv.style.display = 'none';
-      return;
-    }
-    var fullCases = Math.floor(qty / qtyPerCase);
-    var remainingPieces = qty - (fullCases * qtyPerCase);
-    suggestedCasesSpan.textContent = fullCases;
-    remainingPiecesSpan.textContent = remainingPieces.toFixed(2);
-    if (casesPerPallet > 0) {
-      var fullPallets = Math.floor(fullCases / casesPerPallet);
-      var remainingCases = fullCases - (fullPallets * casesPerPallet);
-      suggestedPalletsSpan.textContent = fullPallets;
-      remainingCasesSpan.textContent = remainingCases;
-    }
-    suggestionDiv.style.display = '';
-  }
-
-  if (qtyInput) {
-    qtyInput.addEventListener('input', recalc);
-    recalc();
-  }
-
-  if (applyBtn) {
-    applyBtn.addEventListener('click', function() {
-      var cases = parseInt(suggestedCasesSpan.textContent, 10) || 0;
-      var pallets = suggestedPalletsSpan ? (parseInt(suggestedPalletsSpan.textContent, 10) || 0) : 0;
-      if (casesInput) casesInput.value = cases;
-      if (palletsInput) palletsInput.value = pallets;
-    });
-  }
-})();
-</script>
 <?php endif; ?>
 
 <div class="card">
@@ -239,6 +192,66 @@ $hasPackaging = $packaging !== null && ($packaging['qty_per_case'] ?? null) !== 
     </table>
   </div>
 </div>
+
+<?php endif; ?>
+
+<?php if ($hasPackaging ?? false): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var qtyPerCase = <?= (int)($packaging['qty_per_case'] ?? 0) ?>;
+  var casesPerPallet = <?= (int)($packaging['cases_per_pallet'] ?? 0) ?>;
+  var qtyInput = document.querySelector('input[name="dispatchable_qty"]');
+  var casesInput = document.querySelector('input[name="cases_count"]');
+  var palletsInput = document.querySelector('input[name="pallets_count"]');
+  var suggestionDiv = document.getElementById('packingSuggestion');
+  var suggestedCasesSpan = document.getElementById('suggestedCases');
+  var remainingPiecesSpan = document.getElementById('remainingPieces');
+  var suggestedPalletsSpan = document.getElementById('suggestedPallets');
+  var remainingCasesSpan = document.getElementById('remainingCases');
+  var applyBtn = document.getElementById('applyPackingSuggestion');
+  var hasValidSuggestion = false;
+
+  function recalc() {
+    hasValidSuggestion = false;
+    if (!qtyInput || !suggestionDiv) return;
+    var qty = parseFloat(qtyInput.value);
+    if (isNaN(qty) || qty <= 0 || qtyPerCase <= 0) {
+      suggestionDiv.style.display = 'none';
+      return;
+    }
+    var fullCases = Math.floor(qty / qtyPerCase);
+    var remainingPieces = qty - (fullCases * qtyPerCase);
+    if (suggestedCasesSpan) suggestedCasesSpan.textContent = fullCases;
+    if (remainingPiecesSpan) remainingPiecesSpan.textContent = remainingPieces.toFixed(2);
+    if (casesPerPallet > 0 && suggestedPalletsSpan && remainingCasesSpan) {
+      var fullPallets = Math.floor(fullCases / casesPerPallet);
+      var remainingCases = fullCases - (fullPallets * casesPerPallet);
+      suggestedPalletsSpan.textContent = fullPallets;
+      remainingCasesSpan.textContent = remainingCases;
+    }
+    hasValidSuggestion = true;
+    suggestionDiv.style.display = '';
+  }
+
+  if (qtyInput) {
+    qtyInput.addEventListener('input', recalc);
+  }
+
+  if (applyBtn) {
+    applyBtn.addEventListener('click', function() {
+      if (!hasValidSuggestion) return;
+      var cases = suggestedCasesSpan ? (parseInt(suggestedCasesSpan.textContent, 10) || 0) : 0;
+      if (casesInput) casesInput.value = cases;
+      if (casesPerPallet > 0 && suggestedPalletsSpan && palletsInput) {
+        var pallets = parseInt(suggestedPalletsSpan.textContent, 10) || 0;
+        palletsInput.value = pallets;
+      }
+    });
+  }
+
+  recalc();
+});
+</script>
 <?php endif; ?>
 
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
