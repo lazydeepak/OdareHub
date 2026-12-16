@@ -180,6 +180,8 @@
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.produced', 'Produced qty')); ?><input type="number" step="0.01" min="0" name="produced_qty" required value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['produced_qty'] ?? '') : ''); ?>"></label>
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.rejected', 'Rejected qty')); ?><input type="number" step="0.01" min="0" name="rejected_qty" required value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['rejected_qty'] ?? '0') : '0'); ?>"></label>
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.notes', 'Notes')); ?><input type="text" name="notes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['notes'] ?? '') : ''); ?>"></label>
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.setup', 'Setup (min)')); ?><input type="number" step="0.01" min="0" name="setup_minutes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['setup_minutes'] ?? '') : ''); ?>"></label>
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.changeover', 'Changeover (min)')); ?><input type="number" step="0.01" min="0" name="changeover_minutes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['changeover_minutes'] ?? '') : ''); ?>"></label>
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.record.submit', 'Record output')); ?></button>
                                                         </form>
                                                     <?php endif; ?>
@@ -218,6 +220,8 @@
                                                 <th><?php echo htmlspecialchars($this->tr('operator.production.record.produced', 'Produced qty')); ?></th>
                                                 <th><?php echo htmlspecialchars($this->tr('operator.production.record.rejected', 'Rejected qty')); ?></th>
                                                 <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.good', 'Good qty')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.setup', 'Setup (min)')); ?></th>
+                                                <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.changeover', 'Changeover (min)')); ?></th>
                                                 <th><?php echo htmlspecialchars($this->tr('common.status', 'Status')); ?></th>
                                                 <th><?php echo htmlspecialchars($this->tr('operator.production.plan.machine', 'Machine')); ?></th>
                                                 <th><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc', 'QC evidence')); ?></th>
@@ -232,6 +236,8 @@
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['produced_qty'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['rejected_qty'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['good_qty'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['setup_minutes'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['changeover_minutes'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['status'] ?? '-')); ?></td>
                                                     <td><?php echo htmlspecialchars(trim((string)($recordedEntry['machine_no'] ?? '')) . ' ' . trim((string)($recordedEntry['machine_name'] ?? ''))); ?></td>
                                                     <td>

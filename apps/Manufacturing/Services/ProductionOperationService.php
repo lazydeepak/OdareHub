@@ -19,6 +19,29 @@ use Plugins\Products\Services\ProductOrganizationScope;
 final class ProductionOperationService
 {
     /**
+     * Normalize an operator-supplied optional decimal duration without
+     * coercing malformed input. Blank/absent means unrecorded (null).
+     * Negative, non-numeric and array values are rejected.
+     */
+    private static function nullableOperatorDecimal(mixed $value): ?string
+    {
+        if (is_array($value) || is_object($value) || is_bool($value)) {
+            throw new \RuntimeException('operator_recording_invalid_duration');
+        }
+        if (!is_scalar($value)) {
+            throw new \RuntimeException('operator_recording_invalid_duration');
+        }
+        $trimmed = trim((string)$value);
+        if ($trimmed === '') {
+            return null;
+        }
+        if (preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $trimmed) !== 1) {
+            throw new \RuntimeException('operator_recording_invalid_duration');
+        }
+        return $trimmed;
+    }
+
+    /**
      * Normalize an operator-supplied positive identifier without coercing
      * malformed input into another record ID.
      */
@@ -319,7 +342,8 @@ final class ProductionOperationService
                         }
                         $recordedEntries = DB::fetchAll(
                             "SELECT pe.id, pe.production_date, pe.shift, pe.produced_qty, pe.rejected_qty,
-                                    pe.good_qty, pe.status, pe.machine_id, pe.planned_machine_id, pe.production_plan_id, pe.product_id, m.machine_no, m.machine_name
+                                    pe.good_qty, pe.status, pe.machine_id, pe.planned_machine_id, pe.production_plan_id, pe.product_id,
+                                    pe.setup_minutes, pe.changeover_minutes, m.machine_no, m.machine_name
                              FROM production_entries pe
                              LEFT JOIN machines m ON m.id = pe.machine_id
                              WHERE pe.production_plan_id = ? AND pe.organization_id = ?{$entryScopeSql}
@@ -655,8 +679,8 @@ final class ProductionOperationService
             'start_at' => null,
             'finish_at' => null,
             'duration_minutes' => null,
-            'setup_minutes' => null,
-            'changeover_minutes' => null,
+            'setup_minutes' => self::nullableOperatorDecimal($input['setup_minutes'] ?? null),
+            'changeover_minutes' => self::nullableOperatorDecimal($input['changeover_minutes'] ?? null),
             'downtime_minutes' => null,
             'recorded_cycles' => null,
             'rejection_reason' => null,

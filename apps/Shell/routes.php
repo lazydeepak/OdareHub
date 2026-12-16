@@ -964,6 +964,8 @@ $router->post('/u/production/plan/record', function () use ($resolveOperatorPost
         'produced_qty' => is_scalar($_POST['produced_qty'] ?? null) ? (string)$_POST['produced_qty'] : '',
         'rejected_qty' => is_scalar($_POST['rejected_qty'] ?? null) ? (string)$_POST['rejected_qty'] : '',
         'notes' => is_scalar($_POST['notes'] ?? null) ? (string)$_POST['notes'] : '',
+        'setup_minutes' => is_scalar($_POST['setup_minutes'] ?? null) ? (string)$_POST['setup_minutes'] : '',
+        'changeover_minutes' => is_scalar($_POST['changeover_minutes'] ?? null) ? (string)$_POST['changeover_minutes'] : '',
     ];
 
     try {
