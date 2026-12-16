@@ -184,6 +184,83 @@ OH-AUTO1-094 Processing authority closure is complete. Shell remains the
 generic operator composition and rendering boundary; Manufacturing owns lane
 authority and data projection.
 
+## 2026-12-17 — OperatorSurfaceComposer daily-order chart extraction (decomposition continuation)
+
+- [x] Extracted the next non-rendering business-data block,
+  `buildDailyOrderChartData()`, into `OperatorDailyOrderChartComposer` with the
+  established injectable query/translation seams. SQL, ordering, date handling,
+  product/model shaping, rounding, filtering, fallback payload, and the
+  ProductionEntry-facing payload keys are unchanged.
+- [x] Isolated fixture parity probe
+  (`apps/Shell/Tests/probe_operator_daily_order_chart_composer.php`) passes
+  **20/20** without database, browser, or runtime activation.
+- [x] PHP lint, Shell rendering contract, operator confinement, and diff
+  hygiene pass. No route, schema, ACL, database, or Core change.
+
+## 2026-12-17 — OperatorSurfaceComposer overview-cards extraction (decomposition continuation)
+
+- [x] Extracted `buildOverviewCards()` into `OperatorOverviewCardsComposer`
+  with an injectable translation seam. Tile-value collection, first-match
+  semantics, trend/bar casting and defaults, capped primary signals, fallback
+  signal rows, and both card payloads are unchanged.
+- [x] Isolated fixture parity probe
+  (`apps/Shell/Tests/probe_operator_overview_cards_composer.php`) passes
+  **14/14** without database, browser, or runtime activation.
+- [x] PHPStan (configured level), PHP lint, Shell rendering contract, operator
+  confinement, and diff hygiene pass. No route, schema, ACL, database, or Core
+  change.
+
+## 2026-12-17 — OperatorSurfaceComposer preparation-focus extraction (decomposition continuation)
+
+- [x] Extracted the effective `buildPreparationFocusData()` projection into
+  `OperatorPreparationFocusComposer` with injectable projection/user/translation
+  seams. Date selection and normalization, adapter arguments, payload key
+  allowlist, boolean casts, and one-shot session flash consumption are unchanged.
+- [x] Removed the legacy inline projection that followed the method's
+  unconditional `return` (12,681 bytes). PHPStan had already baselined it as
+  unreachable; no `goto` target exists in the file. Git history retains it.
+- [x] Isolated fixture parity probe
+  (`apps/Shell/Tests/probe_operator_preparation_focus_composer.php`) passes
+  **22/22** without database, browser, or runtime activation, including
+  projection-failure propagation and non-consumption of flash on failure.
+- [x] PHPStan (configured level), PHP lint, Shell rendering contract, operator
+  confinement, unit suite, and diff hygiene pass. No route, schema, ACL,
+  database, or Core change.
+
+## 2026-12-17 — OperatorSurfaceComposer notifications-focus extraction (decomposition continuation)
+
+- [x] Extracted `buildNotificationsFocusData()` and its single-caller
+  `resolveNotificationLevel()` into `OperatorNotificationsFocusComposer` with
+  injectable user/preference/notification/event-label seams. Severity mapping,
+  admin-event exclusion, preference gating, alert payload, history window/cap,
+  suppression shape, and failure payload are unchanged.
+- [x] The request-scoped static level cache became an instance cache so one
+  process can exercise multiple preference fixtures; preference reads remain
+  once per composer instance, preserving runtime output.
+- [x] Isolated fixture parity probe
+  (`apps/Shell/Tests/probe_operator_notifications_focus_composer.php`) passes
+  **27/27** without database, browser, or runtime activation, including
+  suppression, critical-only gating, history filtering/capping, preference and
+  service failures, and URL normalization.
+- [x] PHPStan (configured level), PHP lint, Shell rendering contract, operator
+  confinement, unit suite, and diff hygiene pass. No route, schema, ACL,
+  database, or Core change.
+
+## 2026-12-17 — OperatorSurfaceComposer messages-focus extraction (decomposition continuation)
+
+- [x] Extracted `buildMessagesFocusData()` into `OperatorMessagesFocusComposer`
+  with injectable user/notification/event-label seams. Admin-event inclusion,
+  dismissed exclusion, severity classification, unread counting, title
+  fallback, link normalization, item payload, totals, empty state, and failure
+  payload are unchanged.
+- [x] Isolated fixture parity probe
+  (`apps/Shell/Tests/probe_operator_messages_focus_composer.php`) passes
+  **17/17** without database, browser, or runtime activation, including
+  defaulted status, missing identity, and service failure.
+- [x] PHPStan (configured level), PHP lint, Shell rendering contract, operator
+  confinement, unit suite, and diff hygiene pass. No route, schema, ACL,
+  database, or Core change.
+
 ## 2026-10-20 — OH-AUTO2-116 worker task-to-action integrity
 
 - [x] Inspected and hardened exact provider task-ID binding from worker dashboard
@@ -492,10 +569,16 @@ authority and data projection.
 
 ## Next
 
-- [ ] Proposed OH-AUTO2-114 — extract the existing `buildAccountPanelData()`
-  non-rendering block into a focused Shell composer/service with exact payload,
-  flash, URL, and rendering parity. No new route, schema, database, ACL, or
+- [ ] `OH-SHELL-COMPOSER-EXTRACTION-01` (reserved 2026-12-17) — MISC handoff for
+  five verified composer extractions; publication pending integration review.
+  See `docs/active/shell-composer-extraction-handoff-2026-12-17.md`.
+- [ ] Continue the Shell composer decomposition program: select the next
+  bounded non-rendering `OperatorSurfaceComposer` business-data block and
+  extract it with exact payload parity. No new route, schema, database, ACL, or
   app-specific capability authority.
+- [x] OH-AUTO2-114 — `buildAccountPanelData()` extracted into
+  `OperatorAccountPanelComposer` with parity probe **12/12** (completed
+  2026-10-16; see the dated entry above).
 
 ## Blocked
 
