@@ -18,6 +18,7 @@ require_once $readinessRoot . '/apps/Manufacturing/modules/ProductionEntries/Ser
 require_once $readinessRoot . '/apps/Manufacturing/modules/Machines/Services/MachineEvidenceReadService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
+require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
 
 /**
  * ProductionPlans-owned, read-only readiness projection.
@@ -100,6 +101,7 @@ final class ProductionPlanReadinessProjectionService
         ];
         $revisionId = self::positiveId($plan['mold_revision_id'] ?? null);
         $moldId = self::positiveId($plan['mold_id'] ?? null);
+        $materialContext = null;
         if ($revisionId !== null && $moldId !== null) {
             try {
                 $liveIdentity['revision'] = MoldRevisionReadService::findByRevisionId(
@@ -108,6 +110,15 @@ final class ProductionPlanReadinessProjectionService
                     $context
                 );
                 $liveIdentity['mold'] = MoldRevisionReadService::findMold($moldId, $context);
+                if (is_array($liveIdentity['revision']) && is_array($liveIdentity['mold'])) {
+                    $targetGoodParts = $plan['planned_qty'] ?? null;
+                    $materialContext = MoldMaterialContextService::forRevision(
+                        $liveIdentity['mold'],
+                        $liveIdentity['revision'],
+                        $context,
+                        $targetGoodParts
+                    );
+                }
             } catch (\Throwable) {
                 // Historical snapshot evidence remains reportable; live
                 // verification is explicitly marked unavailable below.
@@ -121,7 +132,8 @@ final class ProductionPlanReadinessProjectionService
             $assumptionSnapshot,
             $calculationSnapshot,
             $liveIdentity,
-            $machineEvidence
+            $machineEvidence,
+            $materialContext
         );
     }
 
@@ -144,7 +156,8 @@ final class ProductionPlanReadinessProjectionService
         ?array $assumptionSnapshot,
         ?array $calculationSnapshot,
         array $liveIdentity = [],
-        array $machineEvidence = []
+        array $machineEvidence = [],
+        ?array $materialContext = null
     ): array {
         $organizationId = self::positiveId($plan['organization_id'] ?? null);
         $productId = self::positiveId($plan['product_id'] ?? null);
@@ -165,7 +178,7 @@ final class ProductionPlanReadinessProjectionService
         $posted = ProductionEntryPlanReportingService::summarizePosted($plan, $entries);
         $execution = self::executionEvidence($plan, $posted, $target);
 
-        $material = self::materialEvidence($calculationSnapshot);
+        $material = self::materialEvidence($calculationSnapshot, $materialContext);
         $identityComplete = $planId !== null && $organizationId !== null
             && $productId !== null && $moldId !== null
             && $revisionId !== null && $revisionNo !== null;
@@ -306,27 +319,85 @@ final class ProductionPlanReadinessProjectionService
     }
 
     /** @return array<string,mixed> */
-    private static function materialEvidence(?array $calculation): array
+    /**
+     * Test-only public accessor for materialEvidence.
+     * @param array<string,mixed>|null $calculation
+     * @param array<string,mixed>|null $materialContext
+     * @return array<string,mixed>
+     */
+    public static function materialEvidenceForTest(?array $calculation, ?array $materialContext = null): array
     {
+        return self::materialEvidence($calculation, $materialContext);
+    }
+
+    private static function materialEvidence(?array $calculation, ?array $materialContext = null): array
+    {
+        // Base state from historical snapshot
         if ($calculation === null) {
-            return [
+            $base = [
                 'state' => 'unavailable',
                 'reason' => 'historical_calculation_snapshot_unavailable',
             ];
+        } else {
+            $material = $calculation['material_requirement'] ?? null;
+            if (!is_array($material)) {
+                $base = [
+                    'state' => 'incomplete',
+                    'reason' => 'historical_material_requirement_not_recorded',
+                ];
+            } else {
+                $base = [
+                    'state' => (string)($material['status'] ?? '') === 'unresolved'
+                        ? 'unresolved'
+                        : 'historical_evidence',
+                    'reason' => (string)($material['reason'] ?? 'historical_requirement_only'),
+                ];
+            }
         }
-        $material = $calculation['material_requirement'] ?? null;
-        if (!is_array($material)) {
-            return [
-                'state' => 'incomplete',
-                'reason' => 'historical_material_requirement_not_recorded',
-            ];
+
+        // Enrich with live material context if available
+        if (is_array($materialContext) && ($materialContext['status'] ?? '') !== 'unavailable') {
+            $calc = is_array($materialContext['calculation'] ?? null) ? $materialContext['calculation'] : [];
+            $mapping = is_array($materialContext['mapping'] ?? null) ? $materialContext['mapping'] : null;
+            $bom = is_array($materialContext['bom_context'] ?? null) ? $materialContext['bom_context'] : null;
+            $discrepancies = is_array($materialContext['discrepancies'] ?? null) ? $materialContext['discrepancies'] : [];
+
+            $base['material_status'] = (string)($materialContext['mapping_status'] ?? 'unavailable');
+            $base['material_name'] = is_array($mapping) ? (string)($mapping['material_name'] ?? '') : '';
+            $base['material_uom'] = is_array($mapping) ? (string)($mapping['uom'] ?? '') : '';
+            $base['gross_material'] = $calc['gross_material'] ?? null;
+            $base['net_material'] = $calc['net_material'] ?? null;
+            $base['regrind_material'] = $calc['regrind_material'] ?? null;
+            $base['virgin_material'] = $calc['virgin_material'] ?? null;
+            $base['regrind_status'] = (string)($calc['regrind_status'] ?? 'unavailable');
+            $base['target_good_parts'] = $calc['target_good_parts'] ?? null;
+            $base['required_cycles'] = $calc['required_cycles'] ?? null;
+            $base['loss_mode'] = (string)($calc['loss_mode'] ?? '');
+            $base['bom_available'] = is_array($bom) && ($bom['available'] ?? false) === true;
+            $base['bom_identity'] = is_array($bom) ? (string)($bom['bom']['identity'] ?? '') : '';
+            $base['discrepancy_count'] = count($discrepancies);
+            $base['discrepancies'] = $discrepancies;
+            $base['reference_boundary'] = 'historical_engineering_reference_live_material_master';
+        } else {
+            $base['material_status'] = 'unavailable';
+            $base['material_name'] = '';
+            $base['material_uom'] = '';
+            $base['gross_material'] = null;
+            $base['net_material'] = null;
+            $base['regrind_material'] = null;
+            $base['virgin_material'] = null;
+            $base['regrind_status'] = 'unavailable';
+            $base['target_good_parts'] = null;
+            $base['required_cycles'] = null;
+            $base['loss_mode'] = '';
+            $base['bom_available'] = false;
+            $base['bom_identity'] = '';
+            $base['discrepancy_count'] = 0;
+            $base['discrepancies'] = [];
+            $base['reference_boundary'] = 'historical_engineering_reference_live_material_master';
         }
-        return [
-            'state' => (string)($material['status'] ?? '') === 'unresolved'
-                ? 'unresolved'
-                : 'historical_evidence',
-            'reason' => (string)($material['reason'] ?? 'historical_requirement_only'),
-        ];
+
+        return $base;
     }
 
     /** @return array{state:string,value:?string,reason:string} */
