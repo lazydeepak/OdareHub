@@ -195,6 +195,25 @@ final class ProductionOperationService
             }
             unset($row);
 
+            // OH-IPM-SETUP-EVIDENCE-01: prepare confined setup evidence display.
+            // Manufacturing-owned projection; Shell consumes prepared values only.
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntrySetupEvidenceProjection.php';
+            foreach ($queueRows as &$qRow) {
+                $planRow = [
+                    'id' => $qRow['id'] ?? 0,
+                    'mold_revision_id' => $qRow['mold_revision_id'] ?? 0,
+                    'mold_id' => $qRow['mold_id'] ?? 0,
+                    'product_id' => $qRow['product_id'] ?? 0,
+                    'organization_id' => $qRow['organization_id'] ?? 0,
+                    'ipm_engineering_snapshot' => $qRow['ipm_engineering_snapshot'] ?? '',
+                    'ipm_contract_version' => $qRow['ipm_contract_version'] ?? '',
+                ];
+                $evidence = \Plugins\ProductionEntries\Services\ProductionEntrySetupEvidenceProjection::fromPlan($planRow);
+                $qRow['setup_evidence'] = $evidence['available'] ? $evidence : null;
+                $qRow['setup_evidence_reason'] = $evidence['available'] ? 'ok' : ($evidence['reason'] ?? 'unavailable');
+            }
+            unset($qRow);
+
             [$productWhere, $productListParams] = self::scopeFilter('', 'id', $scope['part_ids']);
             [$machineWhere, $machineListParams] = self::scopeFilter('', 'id', $scope['machine_ids']);
             $products = DB::fetchAll(

@@ -161,7 +161,44 @@
                             </table>
                         </div>
 
-                        <div class="recent-focus-table-wrap">
+                        <?php
+                        // OH-IPM-SETUP-EVIDENCE-01: confined operator setup evidence display.
+                        // Manufacturing-owned projection; Shell renders prepared values only.
+                        $operatorSetupRows = [];
+                        foreach ($productionQueueRows as $oqr) {
+                            if (!empty($oqr['setup_evidence']) && is_array($oqr['setup_evidence'])) {
+                                $operatorSetupRows[] = $oqr;
+                            }
+                        }
+                        ?>
+                        <?php if ($operatorSetupRows !== []): ?>
+                        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.title', 'Pinned engineering reference')); ?>">
+                            <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.title', 'Pinned engineering reference')); ?></h3>
+                            <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.note', 'Historical engineering reference only; not a certified production instruction.')); ?></p>
+                            <?php foreach ($operatorSetupRows as $oseRow): ?>
+                            <?php $ose = (array)$oseRow['setup_evidence']; $oseFields = (array)($ose['fields'] ?? []); ?>
+                            <div class="ui-block ose-block u-mb-10">
+                                <strong><?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.plan', 'Plan')); ?> #<?php echo (int)($oseRow['id'] ?? 0); ?></strong>
+                                — <?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.revision', 'Revision')); ?> #<?php echo (int)($ose['revision_id'] ?? 0); ?>
+                                <?php if (($ose['mold_id'] ?? 0) > 0): ?> (mold #<?php echo (int)$ose['mold_id']; ?>)<?php endif; ?>
+                                <div class="muted ose-detail">
+                                    <?php
+                                    $oseFmt = static function (mixed $v): string {
+                                        if ($v === null || $v === '') return '-';
+                                        return (string)$v;
+                                    };
+                                    ?>
+                                    <?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.cavity', 'Cavity')); ?>: <?php echo htmlspecialchars($oseFmt($oseFields['cavity_count'] ?? null)); ?>
+                                    | <?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.cycle', 'Cycle (s)')); ?>: <?php echo htmlspecialchars($oseFmt($oseFields['cycle_time_sec'] ?? null)); ?>
+                                    | <?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.shot', 'Shot (g)')); ?>: <?php echo htmlspecialchars($oseFmt($oseFields['min_shot_g_required'] ?? null)); ?>
+                                    | <?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.clamp', 'Clamp (ton)')); ?>: <?php echo htmlspecialchars($oseFmt($oseFields['min_clamp_ton_required'] ?? null)); ?>
+                                    | <?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.runner', 'Runner')); ?>: <?php echo htmlspecialchars($oseFmt($oseFields['runner_type'] ?? null)); ?>
+                                    | <?php echo htmlspecialchars($this->tr('operator.production.setup_evidence.changeover', 'Changeover (s)')); ?>: <?php echo htmlspecialchars($oseFmt($oseFields['mold_changeover_duration_sec'] ?? null)); ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </section>
+                        <?php endif; ?>
                             <table class="recent-focus-table">
                                 <thead>
                                     <tr>
