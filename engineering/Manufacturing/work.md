@@ -1,5 +1,29 @@
 # Manufacturing — Work
 
+## 2026-12-17 — OH-IPM-PACKING-ASSIST-02 packing assistance stage A (PARKED, unpublished)
+
+**Status: PARKED / assignment released. No runtime publication.**
+
+- Candidate implemented and verified locally (behavioral/composition probe
+  **83/83**; PHPStan clean; unit suite 461/2601; isolated architecture gates,
+  deletion gates 28/28 and deployment readiness PASS) but **publication was
+  rejected**.
+- Blocking dependency: no established order or dispatch-preparation record
+  admission exists. `daily_orders` and `dispatch_entries` carry no organization
+  identity; Product organization membership is not record authority;
+  `ProductReadService::findById()` requires an admitted organization context.
+  Removing the Product scope check would have removed a protection rather than
+  resolved the dependency.
+- Release condition: an established, approved order and dispatch-preparation
+  read-authority contract, together with exact record linkage and
+  organization-scoped Product access.
+- Candidate preserved outside the checkout at
+  `/private/var/folders/_w/4wgfpvdd1_55pjmgt2yt99740000gn/T/opencode/OH-IPM-PACKING-ASSIST-02-preserved-2026-12-17/`
+  (patch sha256 `d69488bae7c8b86985665c226118a18380b95a171ab4de19e3f4adece6022ccb`).
+  Recovered in a throwaway clone of `e47ef2e6`: probe 83/83.
+- No packing-assistance runtime file remains in the checkout; unrelated work
+  and both historical stashes are preserved.
+
 ## 2026-12-17 — OH-IPM-PLAN-REVISION-ADMISSION-01 creation-time revision admission (local)
 
 **Status: IMPLEMENTED locally, uncommitted; publication pending Planner review.**
