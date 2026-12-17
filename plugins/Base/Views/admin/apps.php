@@ -349,6 +349,28 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
       margin-top:4px;
     }
   }
+  @media (max-width: 1100px) {
+    .apps-module-table { display:block; width:100%; min-width:0; }
+    .apps-module-table.table-mobile-cards tbody { display:grid; gap:12px; }
+    .apps-module-table.table-mobile-cards tbody tr {
+      display:grid; gap:10px; padding:12px;
+      border:1px solid var(--style-border-soft); border-radius:12px;
+      background:var(--style-content-bg); box-shadow:var(--glass-highlights);
+    }
+    .apps-module-table.table-mobile-cards tbody td {
+      display:block; min-width:0; padding:0; border-bottom:none;
+    }
+    .apps-module-table.table-mobile-cards tbody td::before {
+      content:attr(data-label); display:block; margin-bottom:2px;
+      color:var(--muted); font-size:11px;
+      font-weight:700; letter-spacing:.05em; line-height:1.35; text-transform:uppercase;
+    }
+    .apps-module-table .apps-status-cell { width:auto; }
+    .apps-module-table .status-chip { margin-left:0; }
+    .apps-module-table.table-mobile-cards tbody td[data-label="Actions"] { grid-template-columns:1fr; }
+    .apps-module-table.table-mobile-cards tbody td[data-label="Actions"] .table-actions-wrap { width:100%; }
+    .apps-module-table.table-mobile-cards thead { display:none; }
+  }
   @media (max-width: 900px) {
     .apps-admin-hero {
       grid-template-columns:1fr;
@@ -403,6 +425,18 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
 <?php if (!empty($_GET['plugin_err'])): ?>
   <div class="card">
     <div class="muted u-style-002a0ee665"><?= e(t('admin.apps.module_action_failed')) ?>: <strong><?= e((string)$_GET['plugin_err']) ?></strong></div>
+  </div>
+<?php endif; ?>
+
+<?php if (!empty($_GET['module_ok'])): ?>
+  <div class="card notice-ok" role="status">
+    <strong><?= e((string)$_GET['module_ok']) ?></strong>
+  </div>
+<?php endif; ?>
+
+<?php if (!empty($_GET['module_err'])): ?>
+  <div class="card notice-err" role="alert">
+    <div class="muted u-style-002a0ee665"><?= e(t('admin.apps.module_action_failed')) ?>: <strong><?= e((string)$_GET['module_err']) ?></strong></div>
   </div>
 <?php endif; ?>
 
@@ -1469,6 +1503,45 @@ unset($bucket);
 
   window.addEventListener('hashchange', syncSectionStates);
   applyPluginFilters();
+
+  // After a module action redirect (module_ok/module_err/plugin_err),
+  // open the affected module's section, scroll its row into view, and
+  // outline it so the result lands where the admin is looking.
+  (function () {
+    var params = new URLSearchParams(window.location.search);
+    var message = params.get('module_ok') || params.get('module_err') || params.get('plugin_err') || '';
+    if (!message) {
+      return;
+    }
+    var tail = message.split(':').pop().trim().toLowerCase();
+    if (!tail) {
+      return;
+    }
+    var token = tail.split(/\s+/)[0];
+    var row = Array.prototype.find.call(document.querySelectorAll('.apps-plugin-row'), function (candidate) {
+      return String(candidate.getAttribute('data-plugin-search') || '').indexOf(token) !== -1;
+    });
+    if (!row) {
+      return;
+    }
+    var section = row.closest('details.apps-manager-collapsible');
+    if (section) {
+      section.open = true;
+      var record = sections.filter(function (candidate) { return candidate.section === section; })[0];
+      if (record) {
+        setStoredSectionState(record, 'open');
+      }
+    }
+    row.scrollIntoView({ block: 'center' });
+    var previousOutline = row.style.outline;
+    var previousOutlineOffset = row.style.outlineOffset;
+    row.style.outline = '2px solid var(--accent)';
+    row.style.outlineOffset = '-2px';
+    window.setTimeout(function () {
+      row.style.outline = previousOutline;
+      row.style.outlineOffset = previousOutlineOffset;
+    }, 4000);
+  })();
 })();
 </script>
 
