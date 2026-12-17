@@ -2096,74 +2096,41 @@ $router->post('/u/preparation/bundle/create', function () use ($resolveOperatorP
 $router->post('/u/dispatch/create', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('dispatch', false, 'manufacturing');
     $normalized = $operatorRoute['username'];
+    $redirect = '/u/' . rawurlencode($normalized) . '/dispatch?focus=dispatch';
 
     $dispatchDate = trim((string)($_POST['dispatch_date'] ?? date('Y-m-d')));
-    $productId = (int)($_POST['product_id'] ?? 0);
+    $productionEntryId = (int)($_POST['production_entry_id'] ?? 0);
 
     try {
-        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), '/u/' . $normalized . '/dispatch');
-        DemandEngineService::ensureSchema();
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
 
         $destination = trim((string)($_POST['destination'] ?? ''));
         $dispatchQty = round((float)($_POST['dispatchable_qty'] ?? 0), 2);
-        $etaLoadAt = trim((string)($_POST['eta_load_at'] ?? ''));
-        $driverName = trim((string)($_POST['driver_name'] ?? ''));
-        $truckNo = trim((string)($_POST['truck_no'] ?? ''));
-        $loadReference = trim((string)($_POST['load_reference'] ?? ''));
         $remarks = trim((string)($_POST['remarks'] ?? ''));
 
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dispatchDate) || $productId <= 0 || $dispatchQty <= 0) {
-            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.required', 'Dispatch date, part, and quantity are required.'));
+        if ($productionEntryId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dispatchDate) || $dispatchQty <= 0) {
+            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.governed_preparation_required', 'Select an exact production entry, date and quantity.'));
         }
-        // Established confined mutation restrictions (OH-MFG-DISPATCH-
-        // CONTINUITY-01 closeout): mutating assignment profile, dispatch
-        // module eligibility, and Product assignment scope. This legacy
-        // contextual create path is otherwise unchanged and is not
-        // extended toward exact-linked dispatch authority.
         $dispatchScope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($operatorRoute['user']);
         if (!is_array($dispatchScope) || !empty($dispatchScope['denied']) || empty($dispatchScope['can_mutate'])
             || !\Apps\Manufacturing\Services\ProductionOperationService::dispatchModuleAccessible($operatorRoute['user'])) {
             throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.denied', 'You are not authorized to create dispatch entries.'));
         }
-        $dispatchScopePartIds = array_map('intval', (array)($dispatchScope['part_ids'] ?? []));
-        if ($dispatchScopePartIds !== [] && !in_array($productId, $dispatchScopePartIds, true)) {
-            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.denied', 'You are not authorized to create dispatch entries.'));
-        }
-        if ($destination === '') {
-            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.destination_required', 'Destination is required.'));
-        }
 
-        $etaValue = null;
-        if ($etaLoadAt !== '' && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $etaLoadAt)) {
-            $etaValue = str_replace('T', ' ', $etaLoadAt) . ':00';
-        }
-
-        DB::query(
-            'INSERT INTO dispatch_entries (dispatch_date, product_id, dispatchable_qty, destination, dispatch_type, dispatch_status, approval_status, completion_status, eta_load_at, driver_name, truck_no, load_reference, remarks, prepared_by, prepared_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())',
-            [
-                $dispatchDate,
-                $productId,
-                $dispatchQty,
-                $destination,
-                'Regular',
-                'Ready',
-                'Draft',
-                'draft',
-                $etaValue,
-                $driverName !== '' ? $driverName : null,
-                $truckNo !== '' ? $truckNo : null,
-                $loadReference !== '' ? $loadReference : null,
-                $remarks !== '' ? $remarks : null,
-                (string)(($operatorRoute['user']['email'] ?? $operatorRoute['user']['username'] ?? 'operator')),
-            ]
-        );
-
-        $_SESSION['operator_dispatch_flash_ok'] = $operatorRouteTr('operator.dispatch.flash.saved', 'Dispatch entry saved.');
+        require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
+        $result = \Plugins\DispatchEntries\Services\DispatchPreparationService::prepareDraft([
+            'production_entry_id' => $productionEntryId,
+            'dispatch_date' => $dispatchDate,
+            'dispatchable_qty' => $dispatchQty,
+            'destination' => $destination,
+            'remarks' => $remarks,
+        ], \App\Core\EntityContext::fromUser($operatorRoute['user']), $dispatchScope);
+        $_SESSION['operator_dispatch_flash_ok'] = $operatorRouteTr('operator.dispatch.flash.draft_saved', 'Draft dispatch preparation saved.') . ' #' . (int)$result['dispatch_entry_id'];
     } catch (\Throwable $e) {
         $_SESSION['operator_dispatch_flash_err'] = $e->getMessage();
     }
 
-    header('Location: /u/' . rawurlencode($normalized) . '/dispatch?focus=dispatch&dispatch_date=' . rawurlencode($dispatchDate) . '&product_id=' . rawurlencode((string)$productId), true, 302);
+    header('Location: ' . $redirect, true, 302);
     exit;
 });
 

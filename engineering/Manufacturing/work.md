@@ -1,5 +1,61 @@
 # Manufacturing — Work
 
+## 2026-12-17 — OH-MFG-DISPATCH-PREP-DRAFT-01 Draft dispatch preparation (child of OH-MFG-DISPATCH-MUTATION-01)
+
+**Status: IMPLEMENTED locally, uncommitted; publication pending review.**
+
+- [x] Owner-approved Draft policy recorded: explicitly authorized dispatch
+      personnel may prepare Draft records; preparation may begin after
+      production recording, before posting; organization and applicable
+      assignment scope are mandatory; Draft does not authorize stock release or
+      actual dispatch; one person may hold multiple independently assigned
+      capabilities.
+- [x] Declared `manufacturing.dispatch.preparation.draft`; admission requires
+      existing ACL approval AND an explicit grant.
+- [x] New owner service `DispatchPreparationService` anchors Draft preparation
+      to an exact non-cancelled ProductionEntry with proven organization
+      ownership, equal linked-plan organization, entry-derived Product, optional
+      exact-entry QC reference, denied DailyOrder references (no record-level
+      order authority), and assignment scope containment.
+- [x] `DispatchOpsService::savePreparation()` delegates to the owner service and
+      retains no parallel dispatch INSERT/UPDATE; the confined `/u/dispatch/create`
+      path no longer writes dispatch records directly.
+- [x] Draft persistence, transition history and audit share one transaction; no
+      release, allocation, ledger, inventory, physical dispatch or completion.
+- [x] Behavioral probe `probe_dispatch_preparation_draft.php`: **56/56**;
+      dispatch continuity 48/48; preparation focus composer 22/22; PHPStan
+      clean; unit suite 461/2601; lint and diff hygiene pass.
+- [x] Corrective integration: coverage Draft creation (`createDraft`) now
+      delegates to the same owner service (QC-derived exact production entry, no
+      direct `DispatchEntryService::create`); QC references require independent
+      QC read authority in addition to exact linkage; the entry row is re-read
+      `FOR UPDATE`; preparation-log failure is reported as a warning without
+      denying the committed Draft; preparation-form admission no longer
+      auto-selects the latest order or derives quantity/destination from
+      outstanding demand, and exposes only organization-admitted entries and
+      their Products with Draft-only history.
+- [x] Final integration: confined `/u/dispatch/create` is entry-anchored and
+      reuses the owner service with assignment scope; the operator production
+      surface renders the exact-entry Prepare Draft action under authority.
+      Ordinary administrative Draft create/update paths in
+      `DispatchEntriesController` delegate to the owner service with governance
+      locking preserved; coverage Draft creation is also delegated.
+- [x] Prepublication review corrections: preparation preselection applies
+      organization admission plus assignment machine/part scope; the confined
+      Prepare Draft action is gated per admitted record (not capability alone);
+      the locked update revalidates governance locking, Draft state and source
+      identity; lifecycle transitions preserve every preparation identity
+      reference and descriptive field; history is restricted to admitted
+      entries; audit failure rolls back and preparation-log failure is reported
+      after commit without denying it.
+- [x] Atomicity evidence: `AuditLogService::ensureSchema()` and
+      `DispatchWorkflow::ensureSchema()` short-circuit on a static flag, and
+      every Draft caller establishes readiness before opening its transaction,
+      so no implicit-commit DDL runs inside it.
+- [ ] Database-backed transaction/concurrency qualification and authenticated
+      browser acceptance deferred. DailyOrder record authority and dispatch
+      organization ownership remain HOLDs.
+
 ## 2026-12-17 — OH-MFG-POSTING-AUTHORITY-01 ProductionEntry review and posting authority
 
 **Status: IMPLEMENTED locally, uncommitted; publication pending review.**

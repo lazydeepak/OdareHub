@@ -69,6 +69,7 @@ final class DispatchOpsController
             'selected_order' => $payload['selected_order'],
             'form' => $payload['form'],
             'history' => $payload['history'],
+            'entries' => $payload['entries'] ?? [],
             'workflow_hints' => $workflowHints,
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
@@ -101,7 +102,9 @@ final class DispatchOpsController
             $result = DispatchOpsService::savePreparation($input);
             $entryId = (int)($result['dispatch_entry_id'] ?? 0);
             $action = (string)($result['action'] ?? 'saved');
-            self::flash('ok', 'Order preparation ' . $action . ($entryId > 0 ? ' for dispatch #' . $entryId : '') . '.');
+            $warning = (string)($result['log_warning'] ?? '');
+            self::flash('ok', 'Order preparation ' . $action . ($entryId > 0 ? ' for dispatch #' . $entryId : '') . '.'
+                . ($warning !== '' ? ' Warning: ' . $warning . '.' : ''));
         } catch (\Throwable $e) {
             self::flash('err', 'Preparation save failed: ' . $e->getMessage());
         }

@@ -14,6 +14,7 @@ use App\Core\View;
 use App\Services\ExportHistoryService;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\DispatchEntries\DispatchEntryService;
+use Plugins\DispatchEntries\Services\DispatchPreparationService;
 use Plugins\DispatchEntries\Services\DispatchLeaderDashboardService;
 use Plugins\DispatchEntries\Services\DispatchWorkflow;
 use Plugins\Coverage\Services\CoverageService;
@@ -24,6 +25,7 @@ use Plugins\Workflow\Services\WorkflowTransitionEngine;
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/DispatchLeaderDashboardService.php';
 require_once __DIR__ . '/../Services/DispatchWorkflow.php';
+require_once __DIR__ . '/../Services/DispatchPreparationService.php';
 require_once __DIR__ . '/../DispatchEntryService.php';
 
 final class DispatchEntriesController
@@ -156,6 +158,27 @@ final class DispatchEntriesController
             exit;
         }
 
+        if ((string)($workflow['dispatch_status'] ?? '') === DispatchWorkflow::STATUS_DRAFT) {
+            try {
+                $draft = DispatchPreparationService::prepareDraft([
+                    'production_entry_id' => (int)($input['production_entry_id'] ?? 0),
+                    'qc_entry_id' => (int)($input['qc_entry_id'] ?? 0),
+                    'product_id' => (int)($data['product_id'] ?? 0),
+                    'dispatch_date' => (string)($data['dispatch_date'] ?? ''),
+                    'dispatchable_qty' => (float)($data['dispatchable_qty'] ?? 0),
+                    'destination' => (string)($data['destination'] ?? ''),
+                    'remarks' => (string)($data['remarks'] ?? ''),
+                ], EntityContext::fromUser(Auth::user()));
+            } catch (\Throwable $e) {
+                self::flash('err', 'Draft preparation failed: ' . $e->getMessage());
+                header('Location: /dispatch-entries/add');
+                exit;
+            }
+            unset($_SESSION['dispatch_entries_old']);
+            self::flash('ok', 'Draft dispatch entry ' . (string)$draft['action'] . '.');
+            header('Location: /dispatch-entries/edit?id=' . (int)$draft['dispatch_entry_id']);
+            exit;
+        }
         $db = DB::conn();
         $db->begin_transaction();
         try {
@@ -250,55 +273,33 @@ final class DispatchEntriesController
             $qcEntryId > 0 ? 'QC Entry #' . $qcEntryId : '',
             'Covered qty ' . number_format($dispatchableQty, 2, '.', ''),
         ]);
-        $currentUser = Auth::user();
-        $performedBy = (int)($currentUser['id'] ?? 0) > 0 ? (int)$currentUser['id'] : null;
-        $now = date('Y-m-d H:i:s');
 
-        $context = EntityContext::fromUser($currentUser);
-        $draftId = DispatchEntryService::create([
-            'dispatch_date' => $dispatchDate,
-            'daily_order_id' => $dailyOrderId > 0 ? $dailyOrderId : null,
-            'production_plan_id' => null,
-            'production_entry_id' => null,
-            'qc_entry_id' => $qcEntryId > 0 ? $qcEntryId : null,
-            'product_id' => $productId,
-            'dispatchable_qty' => $dispatchableQty,
-            'destination' => $destination,
-            'dispatch_type' => 'Draft',
-            'dispatch_status' => 'Draft',
-            'remarks' => $remarks,
-            'status_reason' => 'Draft start',
-            'status_note' => 'Created from dispatch workflow action.',
-            'last_transition_at' => $now,
-            'status_updated_by' => $performedBy,
-        ], $context);
-        DispatchWorkflow::recordTransition($draftId, [
-            'from_status' => null,
-            'to_status' => DispatchWorkflow::STATUS_DRAFT,
-            'transition_reason' => 'Draft start',
-            'transition_note' => 'Created from dispatch workflow action.',
-            'performed_by' => $performedBy,
-            'performed_at' => $now,
-        ]);
-        $created = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1', [$draftId]) ?: [];
-        AuditLogService::logEvent(
-            WorkflowPolicy::MODULE_DISPATCH_ENTRY,
-            $draftId,
-            AuditLogService::EVENT_LIFECYCLE,
-            AuditLogService::ACTION_CREATED,
-            $currentUser,
-            [
-                'app' => 'manufacturing',
-                'module' => 'dispatch',
-                'new_state' => (string)($created['dispatch_status'] ?? ''),
-                'reason' => 'Draft start',
-                'note' => 'Draft dispatch entry created from coverage flow.',
-                'metadata' => ['source' => 'coverage_draft_flow'],
-                'diff' => AuditLogService::diffImportantFields([], $created, self::auditDiffFields()),
-            ]
-        );
-        self::flash('ok', 'Draft dispatch entry created.');
-        header('Location: /dispatch-entries/edit?id=' . $draftId);
+        // Exact upstream identity only: a coverage draft is anchored to the
+        // production entry behind its QC reference. No entry, no Draft.
+        $productionEntryId = 0;
+        if ($qcEntryId > 0) {
+            $qcRow = DB::fetchOne('SELECT production_entry_id FROM qc_entries WHERE id=? LIMIT 1', [$qcEntryId]);
+            $productionEntryId = (int)($qcRow['production_entry_id'] ?? 0);
+        }
+
+        try {
+            $result = DispatchPreparationService::prepareDraft([
+                'production_entry_id' => $productionEntryId,
+                'qc_entry_id' => $qcEntryId > 0 ? $qcEntryId : 0,
+                'product_id' => $productId,
+                'dispatch_date' => $dispatchDate,
+                'dispatchable_qty' => $dispatchableQty,
+                'destination' => $destination,
+                'remarks' => $remarks,
+            ], EntityContext::fromUser(Auth::user()));
+        } catch (\Throwable $e) {
+            self::flash('err', 'Draft dispatch preparation failed: ' . $e->getMessage());
+            header('Location: ' . $fallback);
+            exit;
+        }
+
+        self::flash('ok', 'Draft dispatch entry ' . (string)$result['action'] . '.');
+        header('Location: /dispatch-entries/edit?id=' . (int)$result['dispatch_entry_id']);
         exit;
     }
 
@@ -457,6 +458,32 @@ final class DispatchEntriesController
         }
 
         $requestedStatus = DispatchWorkflow::normalizeStatus((string)($data['dispatch_status'] ?? ''), (string)($existing['dispatch_status'] ?? DispatchWorkflow::STATUS_READY));
+        $preparationOwnedFields = [
+            'dispatch_date',
+            'daily_order_id',
+            'production_plan_id',
+            'production_entry_id',
+            'qc_entry_id',
+            'product_id',
+            'dispatchable_qty',
+            'destination',
+            'dispatch_type',
+            'cases_count',
+            'pallets_count',
+            'remarks',
+        ];
+        $preservePreparationFields = (string)($existing['dispatch_status'] ?? '') === DispatchWorkflow::STATUS_DRAFT
+            && $requestedStatus !== DispatchWorkflow::STATUS_DRAFT;
+        if ($preservePreparationFields) {
+            // A lifecycle transition must not rewrite preparation-owned
+            // identity or descriptive fields. Pure lifecycle actions use the
+            // separately governed transition route.
+            foreach ($preparationOwnedFields as $preparationField) {
+                if (array_key_exists($preparationField, $existing)) {
+                    $data[$preparationField] = $existing[$preparationField];
+                }
+            }
+        }
         $workflowAction = self::workflowActionForDispatchStatus((string)($existing['dispatch_status'] ?? ''), $requestedStatus);
         if ($workflowAction !== null) {
             $validation = WorkflowTransitionEngine::validateTransition(
@@ -482,6 +509,28 @@ final class DispatchEntriesController
             exit;
         }
 
+        if ((string)($workflow['dispatch_status'] ?? '') === DispatchWorkflow::STATUS_DRAFT
+            && (string)($existing['dispatch_status'] ?? '') === DispatchWorkflow::STATUS_DRAFT) {
+            try {
+                DispatchPreparationService::prepareDraft([
+                    'dispatch_entry_id' => $id,
+                    'production_entry_id' => (int)($data['production_entry_id'] ?? 0),
+                    'qc_entry_id' => (int)($data['qc_entry_id'] ?? 0),
+                    'product_id' => (int)($data['product_id'] ?? 0),
+                    'dispatch_date' => (string)($data['dispatch_date'] ?? ''),
+                    'dispatchable_qty' => (float)($data['dispatchable_qty'] ?? 0),
+                    'destination' => (string)($data['destination'] ?? ''),
+                    'remarks' => (string)($data['remarks'] ?? ''),
+                ], EntityContext::fromUser(Auth::user()));
+            } catch (\Throwable $e) {
+                self::flash('err', 'Draft preparation update failed: ' . $e->getMessage());
+                header('Location: /dispatch-entries/edit?id=' . $id);
+                exit;
+            }
+            self::flash('ok', 'Draft dispatch preparation updated.');
+            header('Location: /dispatch-entries/edit?id=' . $id);
+            exit;
+        }
         $lockAt = $existing['locked_at'] ?? null;
         $lockBy = $existing['locked_by'] ?? null;
         if (strtolower(trim((string)($workflow['dispatch_status'] ?? ''))) === 'dispatched') {
@@ -514,6 +563,14 @@ final class DispatchEntriesController
             'locked_by' => $lockBy,
             'locked_at' => $lockAt,
         ];
+
+        if ($preservePreparationFields) {
+            // Never write preparation-owned fields from the unlocked snapshot:
+            // a newer value written by another actor must not be overwritten.
+            foreach ($preparationOwnedFields as $preparationField) {
+                unset($updateData[$preparationField]);
+            }
+        }
 
         $context = EntityContext::fromUser(Auth::user());
         DispatchEntryService::update($id, $updateData, $context, $existing);

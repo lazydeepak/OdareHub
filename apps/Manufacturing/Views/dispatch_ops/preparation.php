@@ -5,6 +5,7 @@ $orders = isset($orders) && is_array($orders) ? $orders : [];
 $selectedOrder = isset($selected_order) && is_array($selected_order) ? $selected_order : null;
 $form = isset($form) && is_array($form) ? $form : [];
 $history = isset($history) && is_array($history) ? $history : [];
+$entries = isset($entries) && is_array($entries) ? $entries : [];
 $workflowHints = isset($workflow_hints) && is_array($workflow_hints) ? $workflow_hints : null;
 $dispatchDate = (string)($dispatch_date ?? date('Y-m-d'));
 $productId = (int)($product_id ?? 0);
@@ -92,8 +93,18 @@ $canSave = !$isReadOnlyView && !($workflowHints !== null && !(bool)($workflowHin
   <form method="post" action="/apps/manufacturing/dispatch-ops/preparation" class="mfg-filter-row">
     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
     <input type="hidden" name="dispatch_entry_id" value="<?= (int)($form['dispatch_entry_id'] ?? 0) ?>">
-    <input type="hidden" name="daily_order_id" value="<?= (int)($form['daily_order_id'] ?? 0) ?>">
     <input type="hidden" name="product_id" value="<?= (int)($form['product_id'] ?? 0) ?>">
+    <div class="ui-block">
+      <label class="muted mfg-filter-label"><?= e((string)t('mfg.dsp.col.production_entry')) ?> *</label>
+      <select name="production_entry_id" required>
+        <option value=""><?= e((string)t('common.select')) ?></option>
+        <?php foreach ($entries as $entryRow): ?>
+          <option value="<?= (int)($entryRow['id'] ?? 0) ?>" <?= ((int)($form['production_entry_id'] ?? 0) === (int)($entryRow['id'] ?? 0)) ? 'selected' : '' ?>>
+            #<?= (int)($entryRow['id'] ?? 0) ?> · <?= e((string)($entryRow['production_date'] ?? '')) ?> · <?= e((string)($entryRow['status'] ?? '')) ?> · org #<?= (int)($entryRow['organization_id'] ?? 0) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
     <div class="ui-block">
       <label class="muted mfg-filter-label"><?= e((string)t('common.date')) ?></label>
       <input class="input" type="date" name="dispatch_date" value="<?= e((string)($form['dispatch_date'] ?? $dispatchDate)) ?>" required>

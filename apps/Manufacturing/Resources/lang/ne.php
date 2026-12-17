@@ -54,4 +54,5 @@ return [
     'mfg.demand.procurement_state_not_intaken' => 'अझै लिइएको छैन',
     'mfg.demand.procurement_state_not_authorized' => 'खरीद प्रमाणको अधिकार छैन',
     'mfg.demand.procurement_state_mixed' => 'मिश्रित स्वीकृत सम्बन्धहरू',
+    'mfg.dsp.col.production_entry' => 'उत्पादन प्रविष्टि',
 ];

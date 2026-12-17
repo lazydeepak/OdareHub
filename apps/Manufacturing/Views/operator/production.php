@@ -230,6 +230,22 @@
                                         <?php endforeach; ?>
                                     </div>
                                 <?php endif; ?>
+                                <?php if (!empty($production['can_prepare_dispatch_draft'])): ?>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.dispatch.draft_action.title', 'Prepare Draft dispatch')); ?></strong>
+                                        <?php foreach ((array)$production['recorded_entries'] as $prepEntry): ?>
+                                            <?php if (empty($prepEntry['can_prepare_dispatch_draft'])) { continue; } ?>
+                                            <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/dispatch/create" class="u-inline-form">
+                                                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                <input type="hidden" name="production_entry_id" value="<?php echo (int)($prepEntry['id'] ?? 0); ?>">
+                                                <input type="hidden" name="dispatch_date" value="<?php echo date('Y-m-d'); ?>">
+                                                <input type="hidden" name="dispatchable_qty" value="<?php echo htmlspecialchars((string)($prepEntry['good_qty'] ?? 0)); ?>">
+                                                <input type="hidden" name="remarks" value="Draft preparation from recorded entry">
+                                                <button class="btn" type="submit">#<?php echo (int)($prepEntry['id'] ?? 0); ?> <?php echo htmlspecialchars($this->tr('operator.dispatch.draft_action.submit', 'Prepare Draft')); ?></button>
+                                            </form>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
                                 <?php if ((array)($production['recorded_entries'] ?? []) === []): ?>
                                     <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.empty', 'No production recorded for this plan yet.')); ?></p>
                                 <?php else: ?>

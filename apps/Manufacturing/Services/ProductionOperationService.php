@@ -13,6 +13,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTracea
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionDispositionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 use Plugins\Products\Services\ProductOrganizationScope;
@@ -348,6 +349,7 @@ final class ProductionOperationService
                         $recordedEntries = DB::fetchAll(
                             "SELECT pe.id, pe.production_date, pe.shift, pe.produced_qty, pe.rejected_qty,
                                     pe.good_qty, pe.status, pe.machine_id, pe.planned_machine_id, pe.production_plan_id, pe.product_id,
+                                    pe.organization_id,
                                     pe.setup_minutes, pe.changeover_minutes, m.machine_no, m.machine_name
                              FROM production_entries pe
                              LEFT JOIN machines m ON m.id = pe.machine_id
@@ -355,6 +357,13 @@ final class ProductionOperationService
                              ORDER BY pe.production_date DESC, pe.id DESC LIMIT 20",
                             array_merge([$productionPlanId, $selectedOrganizationId], $entryScopeParams)
                         ) ?: [];
+                        $canPrepareDraft = self::canPrepareDispatchDraft($user);
+                        $recordedEntries = array_map(static function (array $entryRow) use ($canPrepareDraft, $selectedOrganizationId): array {
+                            $entryRow['can_prepare_dispatch_draft'] = $canPrepareDraft
+                                && (int)($entryRow['organization_id'] ?? 0) === $selectedOrganizationId
+                                && strtolower(trim((string)($entryRow['status'] ?? ''))) !== 'cancelled';
+                            return $entryRow;
+                        }, $recordedEntries);
                         $recordedStatusSummary = DB::fetchAll(
                             "SELECT pe.status AS status, COUNT(*) AS n,
                                     COALESCE(SUM(CASE WHEN pe.status = 'Posted' THEN pe.good_qty END), 0) AS posted_good_qty,
@@ -558,9 +567,12 @@ final class ProductionOperationService
                 }
             }
 
+            $canPrepareDispatchDraft = self::canPrepareDispatchDraft($user);
+
             return [
                 'authorized' => true,
                 'can_mutate' => $scope['can_mutate'],
+                'can_prepare_dispatch_draft' => $canPrepareDispatchDraft,
                 'summary' => [
                     'low_coverage' => (int)($summaryRow['low_coverage'] ?? 0),
                     'shortage_parts' => (int)($summaryRow['shortage_parts'] ?? 0),
@@ -1649,9 +1661,22 @@ final class ProductionOperationService
         }
     }
 
-    private static function canMutateFromAssignmentContext(array $context): bool
+    /**
+     * Capability grant plus explicit assignment, independent of record scope.
+     * Record admission is applied by the caller against the admitted entry.
+     */
+    private static function canPrepareDispatchDraft(?array $user): bool
     {
-        $profiles = array_values(array_filter(array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []))));
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            return false;
+        }
+        $context = platform_user_context_contract()->resolveUserContext($user);
+        return \App\Core\AclPolicy::can(\Plugins\DispatchEntries\Services\DispatchPreparationService::CAP_DRAFT, $user)
+            && \Plugins\ProductionEntries\Services\ProductionEntryAuthority::explicitlyGranted($context, \Plugins\DispatchEntries\Services\DispatchPreparationService::CAP_DRAFT);
+    }
+
+    private static function canMutateFromAssignmentContext(array $context): bool
+    {        $profiles = array_values(array_filter(array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []))));
         $roles = array_values(array_filter(array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['app_roles'] ?? []))));
         $duties = $context['duty_codes'] ?? [];
         $duties = is_string($duties) ? (preg_split('/\s*,\s*/', strtolower(trim($duties))) ?: []) : array_map(static fn($v): string => strtolower(trim((string)$v)), (array)$duties);
