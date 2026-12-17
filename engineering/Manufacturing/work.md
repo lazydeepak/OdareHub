@@ -4,6 +4,8 @@
 
 **Status: IMPLEMENTED locally, uncommitted; publication pending review.**
 
+**2026-12-17 corrective closeout (reacquired):** acceptance withheld on four source-confirmed findings (organization-scoped Product retrieval authorization, linked creation status, ordinary-edit identity scope, legacy work-entry mutation protections). Corrected under the same assignment identity: probe **81/81** (58/58 before), all affected regressions pass, PHPStan clean, unit suite 461/2601, isolated architecture gates + deletion 28/28 + deployment readiness PASS. The legacy notes mutation is guarded inside a locked transaction by organization membership, assignment scope and terminal-state revalidation.
+
 - [x] Separate capabilities declared in the Manufacturing manifest:
       `manufacturing.production_entry.review` (Draft → Open/Cancelled) and
       `manufacturing.production_entry.post` (Open → Posted/Cancelled).

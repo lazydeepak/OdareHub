@@ -154,5 +154,40 @@ foreach (['creation_organization_required', 'creation_organization_denied', 'cre
         && $entryEn[$fullKey] !== '' && $entryJa[$fullKey] !== '' && $entryNe[$fullKey] !== '', 'locale parity for ' . $fullKey);
 }
 
+// ── P. Corrective closeout: edit scope, creation status, retrieval ordering, legacy mutation ──
+$editEntry = ['id' => 1, 'status' => 'Draft', 'machine_id' => 5, 'product_id' => 7, 'organization_id' => 10];
+$sameIdentity = ['product_id' => 7, 'machine_id' => 5];
+$check(ProductionEntryAuthority::authorizeEditScope($editEntry, $sameIdentity, $user, null, $orgAllow, $productFor(7, 10))['allowed'] === true, 'same-identity edit admitted with organization membership');
+$check(ProductionEntryAuthority::authorizeEditScope($editEntry, $sameIdentity, $user, null, $orgDeny, $productFor(7, 10))['reason'] === 'organization_scope_denied', 'same-status edit denied without organization admission');
+$check(ProductionEntryAuthority::authorizeEditScope($editEntry, ['product_id' => 8, 'machine_id' => 5], $user, null, $orgAllow, $productFor(8, 11))['reason'] === 'product_organization_mismatch', 'cross-organization Product substitution denied');
+$check(ProductionEntryAuthority::authorizeEditScope($editEntry, ['product_id' => 8, 'machine_id' => 5], $user, null, $orgAllow, $productFor(8, 10))['allowed'] === true, 'same-organization Product substitution admitted');
+$check(ProductionEntryAuthority::authorizeEditScope($editEntry, ['product_id' => 7, 'machine_id' => 6], $user, ['machine_ids' => [5], 'part_ids' => [], 'denied' => false, 'can_mutate' => true], $orgAllow, $productFor(7, 10))['reason'] === 'assignment_scope_denied', 'machine substitution outside assignment scope denied');
+$check(ProductionEntryAuthority::authorizeEditScope(['organization_id' => 0, 'product_id' => 7, 'machine_id' => 5], ['product_id' => 8, 'machine_id' => 5], $user, null, $orgAllow, $productFor(8, 10))['reason'] === 'record_ownership_unproven', 'unowned entry identity substitution denied');
+$check(ProductionEntryAuthority::authorizeEditScope(['organization_id' => 0, 'product_id' => 7, 'machine_id' => 5], $sameIdentity, $user, null, $orgAllow, $productFor(7, 10))['allowed'] === true, 'unowned entry non-identity edit keeps existing behavior');
+
+$check(ProductionEntryAuthority::creationStatus() === 'Draft', 'creation status remains Draft');
+$controllerSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php');
+$check(strpos($controllerSource, 'resolveMonitoringContext($organizationRequestedId)') !== false
+    && strpos($controllerSource, 'resolveMonitoringContext($organizationRequestedId)') < strpos($controllerSource, 'productsByOrganization('), 'organization admission precedes Product retrieval');
+$recordingSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php');
+$check(str_contains($recordingSource, "\$data['status'] = 'Draft';"), 'linked recording forces Draft independently of submitted status');
+$workEntrySource = (string)file_get_contents($root . '/apps/Shell/Composers/WorkEntryComposer.php');
+$check(str_contains($workEntrySource, "if (\$field !== 'notes')"), 'legacy work-entry mutation rejects unsupported status requests');
+$check(str_contains($workEntrySource, "FROM production_entries WHERE id=? LIMIT 1 FOR UPDATE"), 'legacy notes mutation locks the exact entry row');
+$check(strpos($workEntrySource, 'authorizeLegacyNotesMutation') < strpos($workEntrySource, "UPDATE production_entries SET notes="), 'legacy notes mutation authorizes before writing');
+
+// ── Q. Legacy notes mutation authority ──
+$notesEntry = ['id' => 1, 'status' => 'Draft', 'machine_id' => 5, 'product_id' => 7, 'organization_id' => 10];
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation($notesEntry, $user, null, $orgAllow)['allowed'] === true, 'authorized Draft notes mutation is allowed');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation(array_merge($notesEntry, ['status' => 'Open']), $user, null, $orgAllow)['allowed'] === true, 'authorized Open notes mutation is allowed');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation(array_merge($notesEntry, ['status' => 'Posted']), $user, null, $orgAllow)['reason'] === 'entry_terminal', 'Posted entry notes mutation is denied');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation(array_merge($notesEntry, ['status' => 'Cancelled']), $user, null, $orgAllow)['reason'] === 'entry_terminal', 'Cancelled entry notes mutation is denied');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation($notesEntry, $user, null, $orgDeny)['reason'] === 'organization_scope_denied', 'notes mutation denied without organization membership');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation(array_merge($notesEntry, ['organization_id' => 0]), $user, null, $orgAllow)['reason'] === 'record_ownership_unproven', 'unowned entry notes mutation is denied');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation($notesEntry, $user, ['machine_ids' => [6], 'part_ids' => [], 'denied' => false, 'can_mutate' => true], $orgAllow)['reason'] === 'assignment_scope_denied', 'machine outside assignment scope is denied');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation($notesEntry, $user, ['machine_ids' => [], 'part_ids' => [8], 'denied' => false, 'can_mutate' => true], $orgAllow)['reason'] === 'assignment_scope_denied', 'Product outside assignment scope is denied');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation($notesEntry, $user, ['machine_ids' => [], 'part_ids' => [], 'denied' => true, 'can_mutate' => true], $orgAllow)['reason'] === 'assignment_scope_denied', 'denied assignment scope is rejected');
+$check(ProductionEntryAuthority::authorizeLegacyNotesMutation($notesEntry, $user, ['machine_ids' => [5], 'part_ids' => [7], 'denied' => false, 'can_mutate' => true], $orgAllow)['allowed'] === true, 'matching assignment scope is allowed');
+
 echo "\nPosting authority probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

@@ -6,8 +6,12 @@ namespace Apps\Shell\Composers;
 use App\Core\Auth;
 use App\Core\DB;
 use Apps\Manufacturing\Services\WorkEntryOwnershipContributionService;
+use Apps\Manufacturing\Services\ProductionOperationService;
 use Apps\Shell\Services\OperatorLayerSidebarService;
 use Apps\Shell\Services\ThemePreferenceService;
+use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
 
 /**
  * WorkEntryComposer
@@ -1721,25 +1725,68 @@ final class WorkEntryComposer
     private function updateProductionEntry(array $p, int $userId): void
     {
         $entryId = (int)($p['entry_id'] ?? 0);
-        $field   = $this->safeEnum((string)($p['update_field'] ?? ''), ['notes'], 'notes');
+        $field   = trim((string)($p['update_field'] ?? ''));
         $value   = $this->safeText((string)($p['update_value'] ?? ''), 190);
 
         if ($entryId <= 0) {
             throw new \InvalidArgumentException('Entry is required.');
         }
 
-        $this->assertRecordExists(
-            'production_entries',
-            $entryId,
-            $this->tr('work_entry.error.production_entry_unavailable', 'Production entry is not available.')
-        );
-
         // Lifecycle status is owned by the ProductionEntries review/posting
-        // authority; this legacy surface may only update notes.
+        // authority. Only notes are supported here, and an unsupported field
+        // request must be rejected rather than silently become a notes update.
+        if ($field !== 'notes') {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.unsupported_field', 'Unsupported field for this entry.'));
+        }
         if ($value === '') {
             throw new \InvalidArgumentException($this->tr('work_entry.error.new_value_required', 'New value is required.'));
         }
-        DB::query('UPDATE production_entries SET notes=?, updated_at=NOW() WHERE id=?', [$value, $entryId]);
+
+        $scope = class_exists(ProductionOperationService::class)
+            ? ProductionOperationService::operatorAssignmentScope(Auth::user())
+            : null;
+
+        $db = DB::conn();
+        $transactionOpen = false;
+        try {
+            if (!$db->begin_transaction()) {
+                throw new \RuntimeException('Could not begin the production entry notes transaction.');
+            }
+            $transactionOpen = true;
+
+            // Locked row: terminal state, record ownership and assignment scope
+            // are decided on the same row that is written (no check/write race).
+            $entry = DB::fetchOne(
+                'SELECT id, status, organization_id, machine_id, product_id FROM production_entries WHERE id=? LIMIT 1 FOR UPDATE',
+                [$entryId]
+            );
+            if (!is_array($entry)) {
+                throw new \InvalidArgumentException($this->tr('work_entry.error.production_entry_unavailable', 'Production entry is not available.'));
+            }
+            $decision = ProductionEntryAuthority::authorizeLegacyNotesMutation(
+                $entry,
+                Auth::user(),
+                is_array($scope) ? $scope : ['denied' => true, 'can_mutate' => false, 'machine_ids' => [], 'part_ids' => []]
+            );
+            if (!$decision['allowed']) {
+                throw new \InvalidArgumentException($this->tr('work_entry.error.production_entry_locked', 'Production entry is not open for update.'));
+            }
+
+            DB::query('UPDATE production_entries SET notes=?, updated_at=NOW() WHERE id=?', [$value, $entryId]);
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the production entry notes transaction.');
+            }
+            $transactionOpen = false;
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $db->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original failure.
+                }
+            }
+            throw $e;
+        }
     }
 
     private function updatePlanStatus(array $p, int $userId): void

@@ -48,6 +48,10 @@ final class ProductionEntryRecordingService
         ?callable $planGuard = null,
         bool $fixedPlannedMachine = false
     ): array {
+        // Creation is Draft-only for every recording entry point; review and
+        // posting belong to the ProductionEntry lifecycle authority.
+        $data['status'] = 'Draft';
+
         // Audit schema initialization must happen before the transaction:
         // logEvent() lazily runs CREATE TABLE IF NOT EXISTS on first use,
         // and MySQL DDL implicitly commits. This mirrors the administrative

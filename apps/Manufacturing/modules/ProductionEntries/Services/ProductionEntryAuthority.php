@@ -147,6 +147,129 @@ final class ProductionEntryAuthority
     }
 
     /**
+     * Scope an ordinary edit of an existing entry.
+     *
+     * Organization-owned entries require membership admission even when the
+     * status does not change. Product/machine substitution is additionally
+     * checked against the entry organization and the confined assignment
+     * scope. Unowned legacy entries cannot have their identity substituted.
+     *
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function authorizeEditScope(
+        array $existing,
+        array $submitted,
+        ?array $user = null,
+        ?array $operatorScope = null,
+        ?callable $organizationScopeResolver = null,
+        ?callable $productAdmissionResolver = null
+    ): array {
+        $user = $user ?? Auth::user();
+        $userArr = is_array($user) ? $user : [];
+        $organizationId = (int)($existing['organization_id'] ?? 0);
+        $existingProductId = (int)($existing['product_id'] ?? 0);
+        $submittedProductId = (int)($submitted['product_id'] ?? 0);
+        $submittedMachineId = (int)($submitted['machine_id'] ?? 0);
+        $productChanged = $submittedProductId !== $existingProductId;
+        $machineChanged = $submittedMachineId !== (int)($existing['machine_id'] ?? 0);
+
+        if ($organizationId <= 0) {
+            if ($productChanged || $machineChanged) {
+                return ['allowed' => false, 'reason' => 'record_ownership_unproven'];
+            }
+            return self::authorizeAssignment($operatorScope);
+        }
+
+        $resolveOrganization = $organizationScopeResolver
+            ?? static fn(int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
+                $requestedOrganizationId,
+                static fn (): array => $actor
+            );
+        $scope = $resolveOrganization($organizationId, $userArr);
+        $membership = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$membership instanceof OrganizationMembershipContext
+            || $membership->organizationId() !== $organizationId) {
+            return ['allowed' => false, 'reason' => 'organization_scope_denied'];
+        }
+
+        if ($productChanged) {
+            $admitProduct = $productAdmissionResolver
+                ?? static fn(int $requestedProductId, OrganizationMembershipContext $context): ?array => \Plugins\Products\Services\ProductReadService::findById($requestedProductId, $context);
+            $product = $admitProduct($submittedProductId, $membership);
+            if (!is_array($product)
+                || (int)($product['id'] ?? 0) !== $submittedProductId
+                || (int)($product['organization_id'] ?? 0) !== $organizationId) {
+                return ['allowed' => false, 'reason' => 'product_organization_mismatch'];
+            }
+        }
+
+        $assignment = self::authorizeAssignment($operatorScope, $submittedMachineId, $submittedProductId);
+        if (!$assignment['allowed']) {
+            return $assignment;
+        }
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Scope the legacy notes mutation on the confined work-entry surface.
+     *
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function authorizeLegacyNotesMutation(
+        array $entry,
+        ?array $user = null,
+        ?array $operatorScope = null,
+        ?callable $organizationScopeResolver = null
+    ): array {
+        $status = strtolower(trim((string)($entry['status'] ?? '')));
+        if (in_array($status, ['posted', 'cancelled'], true)) {
+            return ['allowed' => false, 'reason' => 'entry_terminal'];
+        }
+        $user = $user ?? Auth::user();
+        $userArr = is_array($user) ? $user : [];
+        $organizationId = (int)($entry['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            return ['allowed' => false, 'reason' => 'record_ownership_unproven'];
+        }
+        $resolveOrganization = $organizationScopeResolver
+            ?? static fn(int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
+                $requestedOrganizationId,
+                static fn (): array => $actor
+            );
+        $scope = $resolveOrganization($organizationId, $userArr);
+        $membership = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$membership instanceof OrganizationMembershipContext
+            || $membership->organizationId() !== $organizationId) {
+            return ['allowed' => false, 'reason' => 'organization_scope_denied'];
+        }
+        return self::authorizeAssignment($operatorScope, (int)($entry['machine_id'] ?? 0), (int)($entry['product_id'] ?? 0));
+    }
+
+    /**
+     * @return array{allowed:bool,reason:string}
+     */
+    private static function authorizeAssignment(?array $operatorScope, int $machineId = 0, int $productId = 0): array
+    {
+        if ($operatorScope === null) {
+            return ['allowed' => true, 'reason' => ''];
+        }
+        if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
+            return ['allowed' => false, 'reason' => 'assignment_scope_denied'];
+        }
+        $machineIds = array_map('intval', (array)($operatorScope['machine_ids'] ?? []));
+        $partIds = array_map('intval', (array)($operatorScope['part_ids'] ?? []));
+        if ($machineId > 0 && $machineIds !== [] && !in_array($machineId, $machineIds, true)) {
+            return ['allowed' => false, 'reason' => 'assignment_scope_denied'];
+        }
+        if ($productId > 0 && $partIds !== [] && !in_array($productId, $partIds, true)) {
+            return ['allowed' => false, 'reason' => 'assignment_scope_denied'];
+        }
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
      * Linked records must both carry a positive, identical organization.
      */
     public static function linkedOrganizationValid(int $entryOrganizationId, int $planOrganizationId): bool

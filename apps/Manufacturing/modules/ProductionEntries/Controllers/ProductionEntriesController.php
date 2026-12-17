@@ -234,9 +234,15 @@ final class ProductionEntriesController
         $eligibleOrganizationIds = array_map('intval', (array)($eligibleOrganizations['ids'] ?? []));
         if ((int)($old['production_plan_id'] ?? 0) <= 0) {
             // Unlinked creation exposes only Products of the selected
-            // organization; no cross-organization Product list is rendered.
-            $scopeOptions['products'] = $organizationRequestedId > 0
-                ? self::productsByOrganization($organizationRequestedId)
+            // organization, and only after organization admission. The
+            // assignment's part restrictions still apply.
+            $organizationAdmitted = $organizationRequestedId > 0
+                && self::resolveMonitoringContext($organizationRequestedId) !== null;
+            $scopeOptions['products'] = $organizationAdmitted
+                ? self::productsByOrganization(
+                    $organizationRequestedId,
+                    array_map('intval', (array)($scopeOptions['part_ids'] ?? []))
+                )
                 : [];
         }
         $view->render('ProductionEntries::add.php', [
@@ -275,6 +281,10 @@ final class ProductionEntriesController
             header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
             exit;
         }
+
+        // Every recording entry point is Draft-only; review and posting are
+        // the lifecycle authority.
+        $data['status'] = ProductionEntryAuthority::creationStatus();
 
         if ($data['production_plan_id'] > 0) {
             // OH-MFG-OPERATOR-RECORDING-01: the linked recording operation is
@@ -315,7 +325,6 @@ final class ProductionEntriesController
 
         try {
             $context = EntityContext::fromUser(Auth::user());
-            $data['status'] = ProductionEntryAuthority::creationStatus();
             $organizationRaw = $input['organization_id'] ?? null;
             $ownership = ProductionEntryAuthority::unlinkedCreationOwnership(
                 $organizationRaw,
@@ -713,6 +722,12 @@ final class ProductionEntriesController
                 }
                 if ((int)($existing['production_plan_id'] ?? 0) > 0) {
                     ProductionEntryPlanReferenceService::validateExecutionDetails($input);
+                }
+            }
+            if (!$lifecycleOnly) {
+                $editAuthority = ProductionEntryAuthority::authorizeEditScope($existing, $data, Auth::user(), $operatorScope);
+                if (!$editAuthority['allowed']) {
+                    throw new \RuntimeException('Edit authority denied: ' . $editAuthority['reason']);
                 }
             }
             if (!$lifecycleOnly && trim((string)($data['status'] ?? '')) !== trim((string)($existing['status'] ?? ''))) {
@@ -1190,15 +1205,23 @@ final class ProductionEntriesController
         };
     }
 
-    private static function productsByOrganization(int $organizationId): array
+    private static function productsByOrganization(int $organizationId, array $allowedProductIds = []): array
     {
         if ($organizationId <= 0) {
             return [];
         }
-        return DB::fetchAll(
+        $rows = DB::fetchAll(
             'SELECT id, parts_name, parts_number FROM products WHERE organization_id=? ORDER BY parts_name ASC LIMIT 500',
             [$organizationId]
         );
+        if ($allowedProductIds === []) {
+            return $rows;
+        }
+        $allowed = array_fill_keys(array_map('intval', $allowedProductIds), true);
+        return array_values(array_filter(
+            $rows,
+            static fn(array $row): bool => isset($allowed[(int)($row['id'] ?? 0)])
+        ));
     }
 
     private static function resolveMonitoringContext(int $organizationId): ?\Apps\Platform\Services\OrganizationMembershipContext
@@ -1591,6 +1614,7 @@ final class ProductionEntriesController
         return [
             'machines' => $machines,
             'products' => $products,
+            'part_ids' => $partIds,
         ];
     }
 
