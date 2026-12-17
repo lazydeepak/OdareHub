@@ -83,6 +83,7 @@
 .sidebar-link.is-active .sidebar-link-icon{color:var(--accent);background: var(--color-success-bg)}
 
 .sidebar-link-overflow-hidden{display:none}
+.sidebar-link-rail-only{display:none}
 
 .sidebar-group-overflow-expanded .sidebar-link-overflow-hidden{display:block}
 
@@ -839,8 +840,23 @@ select {
     min-height: 40px;
     padding: 0;
   }
+.layout-shell:not(.operator-shell-page).sidebar-collapsed:not(.sidebar-peek) .sidebar-link:not(.sidebar-link-rail) {
+    display: none;
+  }
+.layout-shell:not(.operator-shell-page).sidebar-collapsed:not(.sidebar-peek) .sidebar-group-toggle {
+    display: none;
+  }
+.layout-shell:not(.operator-shell-page).sidebar-collapsed:not(.sidebar-peek) .sidebar-group-links {
+    display: grid;
+  }
 .layout-shell:not(.operator-shell-page).sidebar-collapsed:not(.sidebar-peek) .sidebar-link-icon {
     display: inline-flex;
+  }
+.layout-shell:not(.operator-shell-page).sidebar-collapsed:not(.sidebar-peek) .sidebar-link-rail .sidebar-link-icon {
+    font-size: 17px;
+  }
+.layout-shell:not(.operator-shell-page).sidebar-collapsed:not(.sidebar-peek) .sidebar-link-rail-only {
+    display: flex;
   }
 .layout-shell:not(.operator-shell-page).sidebar-collapsed:not(.sidebar-peek) .sidebar-link::before {
     display: none;
