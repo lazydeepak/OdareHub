@@ -41,7 +41,28 @@ final class Router
 
         if (!$handler) {
             http_response_code(404);
-            echo "404 Not Found: " . htmlspecialchars($path);
+            $safePath = htmlspecialchars($path, ENT_QUOTES, 'UTF-8');
+            $notFoundLabel = function_exists('t') ? (string)t('common.not_found') : 'Not found.';
+            $homeUrl = '/login';
+            try {
+                if (class_exists(Auth::class) && Auth::isLoggedIn()) {
+                    $homeUrl = '/';
+                }
+            } catch (\Throwable) {
+                $homeUrl = '/login';
+            }
+            echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                . '<title>404 · ' . $safePath . '</title>'
+                . '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg,#0b1220);color:var(--text,#e8eefc);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}'
+                . '.nf{max-width:520px;padding:24px;text-align:center}'
+                . '.nf h1{font-size:20px;margin:0 0 8px}'
+                . '.nf p{margin:0 0 18px;color:var(--muted,#9fb1d8);word-break:break-all}'
+                . '.nf a{display:inline-block;padding:9px 16px;border:1px solid var(--line,#1d2e55);border-radius:999px;color:var(--text,#e8eefc);text-decoration:none}'
+                . '.nf a:hover{border-color:var(--accent,#77a7ff)}</style></head><body>'
+                . '<main class="nf"><h1>404 · ' . htmlspecialchars($notFoundLabel, ENT_QUOTES, 'UTF-8') . '</h1>'
+                . '<p>' . $safePath . '</p>'
+                . '<a href="' . $homeUrl . '">OdareHub</a></main></body></html>';
             return null;
         }
 

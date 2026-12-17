@@ -94,13 +94,13 @@ $assemblyWaiting = (int)($assembly['pending_rows'] ?? 0);
       <thead>
         <tr>
           <th><?= e((string)t('common.part')) ?></th>
-          <th><?= e((string)t('mfg.qc.col.open_workload')) ?></th>
+          <th><?= e((string)t('mfg.asm.col.open_workload')) ?></th>
           <th><?= e((string)t('common.actions')) ?></th>
         </tr>
       </thead>
       <tbody>
         <?php if ($assemblyTopRows === []): ?>
-          <tr><td colspan="3" class="muted"><?= e((string)t('mfg.qc.empty')) ?></td></tr>
+          <tr><td colspan="3" class="muted"><?= e((string)t('mfg.asm.empty')) ?></td></tr>
         <?php else: ?>
           <?php foreach (array_slice($assemblyTopRows, 0, 5) as $row): ?>
             <tr>

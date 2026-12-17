@@ -238,7 +238,7 @@ final class DemoDataSeedService
     private static function seedProducts(string $token): array
     {
         $ids = [];
-        // [supply_mode, fulfillment_mode, production_source, delivery_flow, dispatch_mode]
+        // [supply_mode, fulfillment_mode, dispatch_mode]
         $variants = [
             ['in_house',    'via_ipm',                 'in_house',    'company_to_destination',                  'internal'],
             ['in_house',    'company_to_destination',  'in_house',    'company_to_destination',                  'internal'],
@@ -258,8 +258,7 @@ final class DemoDataSeedService
                      requires_assembly, dispatch_as_is, activity_type,
                      essential_stock_qty, planning_window_days, max_buffer_qty,
                      qty_per_case, cases_per_pallet, case_type, case_spec,
-                     requires_processing, dispatch_mode,
-                     production_source, requires_qc, delivery_flow)
+                     requires_processing, dispatch_mode)
                  VALUES (?, ?, ?, ?, ?,
                          ?, ?, ?, 1,
                          ?, ?, 1, ?,
@@ -267,8 +266,7 @@ final class DemoDataSeedService
                          0, 0, ?,
                          ?, ?, ?,
                          ?, ?, ?, ?,
-                         1, ?,
-                         ?, 1, ?)',
+                         1, ?)',
                 [
                     sprintf('[DEMO] Product %02d', $i),
                     sprintf('DEMO-%s-P%02d', $token, $i),
@@ -283,7 +281,6 @@ final class DemoDataSeedService
                     (float)(50 + $i * 10), 7, (float)(200 + $i * 20),
                     20 + $i * 2, 5, 'Cardboard', sprintf('DEMO-CASE-%02d', $i),
                     $v[4],
-                    $v[2], $v[3],
                 ]
             );
             $ids[] = self::lastInsertId();
@@ -500,7 +497,7 @@ final class DemoDataSeedService
         if ($planIds === []) { return []; }
         $ids = []; $mc = count($machineIds);
         $shifts   = ['Day', 'Day', 'Night', 'Day', 'Night'];
-        $statuses = ['Confirmed', 'Confirmed', 'Confirmed', 'Draft', 'Confirmed'];
+        $statuses = ['Posted', 'Posted', 'Open', 'Draft', 'Posted'];
         $plans = DB::fetchAll(
             'SELECT id, product_id, plan_date, planned_qty, machine_id FROM production_plans
              WHERE id IN (' . implode(',', array_map('intval', $planIds)) . ')
@@ -517,12 +514,12 @@ final class DemoDataSeedService
             $rj       = round($pq * 0.02, 2);
             DB::query(
                 'INSERT INTO production_entries
-                    (production_date, shift, machine_id, product_id,
+                    (production_date, shift, machine_id, product_id, production_plan_id,
                      produced_qty, rejected_qty, good_qty, status, notes)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [
                     $prodDate->format('Y-m-d'), $shifts[$idx % count($shifts)],
-                    $mid, $pid,
+                    $mid, $pid, (int)($plan['id'] ?? 0),
                     $pq, $rj, round($pq - $rj, 2),
                     $statuses[$idx % count($statuses)],
                     self::DEMO_MARKER . ' token=' . $token,
@@ -556,12 +553,14 @@ final class DemoDataSeedService
             $wf  = $app === 'Approved' ? 'approved' : 'draft';
             DB::query(
                 'INSERT INTO qc_entries
-                    (qc_plan_id, daily_order_id, production_plan_id, product_id,
+                    (qc_plan_id, daily_order_id, production_plan_id, production_entry_id, product_id,
                      qc_type, checked_qty, pass_qty, fail_qty,
                      status, remarks, workflow_state, approval_status)
-                 VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                 VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [
-                    $orderIds[$idx % $oc], (int)($plan['id'] ?? 0), $pid,
+                    $orderIds[$idx % $oc], (int)($plan['id'] ?? 0),
+                    $productionIds !== [] ? (int)$productionIds[$idx % count($productionIds)] : null,
+                    $pid,
                     'Final', $cq, $pq, $fq,
                     'Closed', self::DEMO_MARKER . ' token=' . $token, $wf, $app,
                 ]
