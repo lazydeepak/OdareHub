@@ -130,8 +130,7 @@
             <label class="u-style-d1b9789ffc">
               <?= e(t('system_tools.data_control.set_clause_label')) ?>
             </label>
-            <input class="input" type="text" name="set" placeholder="<?= e(t('system_tools.data_control.set_clause_placeholder')) ?>"
-              class="mp-code-input">
+            <input class="input mp-code-input" type="text" name="set" placeholder="<?= e(t('system_tools.data_control.set_clause_placeholder')) ?>">
           </div>
           <button class="u-style-ecfb17622f" type="submit">
             <?= e(t('system_tools.data_control.action_preview_update')) ?>
