@@ -13,8 +13,9 @@ declare(strict_types=1);
  * Exit codes: 0 = pass, 1 = assertion failure, 2 = environment unavailable.
  */
 
-require_once dirname(__DIR__, 3) . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
-$ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_SBAIO', dirname(__DIR__, 3));
+$repositoryRoot = trim((string)(getenv('OH_SBAIO_REPO') ?: dirname(__DIR__, 3)));
+require_once $repositoryRoot . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
+$ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_SBAIO', $repositoryRoot);
 define('APP_ROOT', $ohTestContext['app_root']);
 
 require_once APP_ROOT . '/vendor/autoload.php';
@@ -39,6 +40,12 @@ $check = static function (bool $condition, string $label) use (&$pass, &$fail): 
     $fail++;
     echo "FAIL: {$label}\n";
 };
+
+// Minimal registry fixtures for the route-boundary proof (disposable database only).
+DB::query("CREATE TABLE IF NOT EXISTS core_apps (id INT AUTO_INCREMENT PRIMARY KEY, app_key VARCHAR(80) NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'disabled', UNIQUE KEY uniq_core_apps_app_key (app_key)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query("INSERT INTO core_apps (app_key,status) VALUES ('sbaio','enabled') ON DUPLICATE KEY UPDATE status=VALUES(status)");
+DB::query("CREATE TABLE IF NOT EXISTS installed_plugins (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(190) NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'inactive', UNIQUE KEY uniq_installed_plugins_name (name)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query("INSERT INTO installed_plugins (name,status) VALUES ('Staff','inactive') ON DUPLICATE KEY UPDATE status=VALUES(status)");
 
 try {
     $c = new Container();
