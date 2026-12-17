@@ -48,7 +48,8 @@ final class DispatchPreparationService
         ?callable $organizationScopeResolver = null,
         ?callable $aclChecker = null,
         ?callable $assignmentContextResolver = null,
-        ?callable $qcAuthorizationChecker = null
+        ?callable $qcAuthorizationChecker = null,
+        ?callable $assignmentScopeResolver = null
     ): array {
         $actor = $actor ?? Auth::user();
         $actorArr = is_array($actor) ? $actor : [];
@@ -93,12 +94,30 @@ final class DispatchPreparationService
             return array_merge($denied, ['reason' => 'product_identity_unproven']);
         }
 
-        $submittedProductId = array_key_exists('product_id', $input) ? self::positiveId($input['product_id']) : null;
-        if (array_key_exists('product_id', $input) && $submittedProductId === null) {
+        $requestedProductId = array_key_exists('product_id', $input) ? self::positiveId($input['product_id']) : null;
+        if (array_key_exists('product_id', $input) && $requestedProductId === null) {
             return array_merge($denied, ['reason' => 'product_identity_invalid']);
         }
-        if ($submittedProductId !== null && $submittedProductId !== $productId) {
+        if ($requestedProductId !== null && $requestedProductId !== $productId) {
             return array_merge($denied, ['reason' => 'product_identity_mismatch']);
+        }
+
+        $dispatchEntryId = 0;
+        $dispatchEntryRaw = $input['dispatch_entry_id'] ?? null;
+        if ($dispatchEntryRaw !== null && $dispatchEntryRaw !== '') {
+            $dispatchEntryId = self::positiveId($dispatchEntryRaw) ?? 0;
+            if ($dispatchEntryId <= 0) {
+                return array_merge($denied, ['reason' => 'dispatch_entry_identity_invalid']);
+            }
+        }
+
+        $submittedQcId = null;
+        $qcEntryRaw = $input['qc_entry_id'] ?? null;
+        if ($qcEntryRaw !== null && $qcEntryRaw !== '') {
+            $submittedQcId = self::positiveId($qcEntryRaw);
+            if ($submittedQcId === null) {
+                return array_merge($denied, ['reason' => 'qc_identity_invalid']);
+            }
         }
 
         $organizationId = (int)($entry['organization_id'] ?? 0);
@@ -122,18 +141,33 @@ final class DispatchPreparationService
             return array_merge($denied, ['reason' => 'linked_plan_organization_mismatch']);
         }
 
-        if ($operatorScope !== null) {
-            if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
-                return array_merge($denied, ['reason' => 'assignment_scope_denied']);
-            }
-            $machineIds = array_map('intval', (array)($operatorScope['machine_ids'] ?? []));
-            $partIds = array_map('intval', (array)($operatorScope['part_ids'] ?? []));
-            if ($machineIds !== [] && !in_array((int)($entry['machine_id'] ?? 0), $machineIds, true)) {
-                return array_merge($denied, ['reason' => 'assignment_scope_denied']);
-            }
-            if ($partIds !== [] && !in_array($productId, $partIds, true)) {
-                return array_merge($denied, ['reason' => 'assignment_scope_denied']);
-            }
+        // Applicable assignment restrictions are resolved at the owner
+        // boundary for administrative and confined callers alike. The raw
+        // scope contract is used directly: dispatch preparation must not
+        // require unrelated production-module authority, and invalid scope
+        // evidence fails closed while an absent scope imposes no restriction.
+        if ($operatorScope === null) {
+            $resolveAssignment = $assignmentScopeResolver ?? static function (array $user): array {
+                if (!function_exists('platform_user_context_contract')) {
+                    return ['denied' => true, 'can_mutate' => false, 'machine_ids' => [], 'part_ids' => []];
+                }
+                return self::normalizeAssignmentScope(platform_user_context_contract()->resolveUserContext($user));
+            };
+            $operatorScope = $resolveAssignment($actorArr);
+        }
+        if (!is_array($operatorScope)) {
+            return array_merge($denied, ['reason' => 'assignment_context_unavailable']);
+        }
+        if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
+        }
+        $machineIds = array_map('intval', (array)($operatorScope['machine_ids'] ?? []));
+        $partIds = array_map('intval', (array)($operatorScope['part_ids'] ?? []));
+        if ($machineIds !== [] && !in_array((int)($entry['machine_id'] ?? 0), $machineIds, true)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
+        }
+        if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
         }
 
         // A DailyOrder carries no organization identity and has no approved
@@ -143,7 +177,6 @@ final class DispatchPreparationService
         }
 
         $qcEntryId = 0;
-        $submittedQcId = self::positiveId($input['qc_entry_id'] ?? null);
         if ($submittedQcId !== null) {
             // Exact linkage is not authorization: the QC read authority is
             // required independently.
@@ -171,7 +204,7 @@ final class DispatchPreparationService
             'entry' => $entry,
             'product_id' => $productId,
             'qc_entry_id' => $qcEntryId,
-            'dispatch_entry_id' => self::positiveId($input['dispatch_entry_id'] ?? null) ?? 0,
+            'dispatch_entry_id' => $dispatchEntryId,
         ];
     }
 
@@ -264,6 +297,7 @@ final class DispatchPreparationService
                     'transition_reason' => 'Draft preparation',
                     'transition_note' => 'Created through the governed preparation workflow.',
                     'performed_by' => (int)((Auth::user()['id'] ?? 0) ?: 0) ?: null,
+                    'performed_at' => date('Y-m-d H:i:s'),
                 ]);
             }
 
@@ -308,6 +342,67 @@ final class DispatchPreparationService
             'cases_count' => max(0, (int)($input['cases_count'] ?? 0)),
             'pallets_count' => max(0, (int)($input['pallets_count'] ?? 0)),
             'note' => trim((string)($input['note'] ?? $input['remarks'] ?? '')),
+        ];
+    }
+
+    /**
+     * Normalize the existing assignment scope contract for dispatch
+     * preparation. Missing, partial, unavailable or malformed context is an
+     * explicit denial; only a resolved scope with both machine and Product
+     * arrays (possibly empty) is admissible.
+     *
+     * @param array<string,mixed>|null $context
+     * @return array{denied:bool,can_mutate:bool,machine_ids:array<int,int>,part_ids:array<int,int>}
+     */
+    public static function normalizeAssignmentScope(?array $context): array
+    {
+        $denied = ['denied' => true, 'can_mutate' => false, 'machine_ids' => [], 'part_ids' => []];
+        if (!is_array($context) || !array_key_exists('scope', $context) || !is_array($context['scope'])) {
+            return $denied;
+        }
+        $raw = $context['scope'];
+        // The established contract requires both scope arrays; a partial
+        // scope is treated as unresolved, not as unrestricted.
+        if (!array_key_exists('machine_ids', $raw) || !array_key_exists('part_ids', $raw)) {
+            return $denied;
+        }
+        $normalized = [];
+        foreach (['machine_ids', 'part_ids'] as $key) {
+            $values = $raw[$key];
+            if (!is_array($values)) {
+                return $denied;
+            }
+            $out = [];
+            foreach ($values as $value) {
+                if ((is_int($value) || is_string($value)) && (string)$value === '-1') {
+                    return $denied;
+                }
+                if (is_int($value) && $value > 0) {
+                    $out[] = $value;
+                    continue;
+                }
+                if (is_string($value) && preg_match('/^[1-9][0-9]*$/', $value) === 1) {
+                    $out[] = (int)$value;
+                    continue;
+                }
+                return $denied;
+            }
+            $normalized[$key] = array_values(array_unique($out));
+        }
+
+        $profiles = array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []));
+        $roles = array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['app_roles'] ?? []));
+        $duties = $context['duty_codes'] ?? [];
+        $duties = is_string($duties)
+            ? (preg_split('/\s*,\s*/', strtolower(trim($duties))) ?: [])
+            : array_map(static fn($v): string => strtolower(trim((string)$v)), (array)$duties);
+        $nonMutating = array_intersect(['readonly_observer', 'read_only', 'display', 'materials_readonly'], array_merge($profiles, $roles, $duties)) !== [];
+
+        return [
+            'machine_ids' => $normalized['machine_ids'],
+            'part_ids' => $normalized['part_ids'],
+            'denied' => false,
+            'can_mutate' => !$nonMutating,
         ];
     }
 

@@ -45,31 +45,29 @@ final class DispatchOpsController
         }
 
         $productId = (int)($_GET['product_id'] ?? 0);
-        $dailyOrderId = (int)($_GET['daily_order_id'] ?? 0);
+        $dispatchEntryId = (int)($_GET['dispatch_entry_id'] ?? 0);
 
-        $payload = DispatchOpsService::preparationFormData($dispatchDate, $productId, $dailyOrderId);
-        $workflowHints = null;
-        if (is_array($payload['selected_order'] ?? null)) {
-            $selected = (array)$payload['selected_order'];
-            $form = (array)($payload['form'] ?? []);
-            $workflowHints = DispatchOpsService::dispatchWorkflowHints(
-                (int)($selected['product_id'] ?? 0),
+        $payload = DispatchOpsService::preparationFormData($dispatchDate, $productId, $dispatchEntryId);
+        $selectedDraft = is_array($payload['selected_draft'] ?? null) ? (array)$payload['selected_draft'] : null;
+        $workflowHints = $selectedDraft !== null
+            ? DispatchOpsService::dispatchWorkflowHints(
+                (int)($selectedDraft['product_id'] ?? 0),
                 $dispatchDate,
-                (int)($form['dispatch_entry_id'] ?? 0)
-            );
-        }
+                (int)($selectedDraft['id'] ?? 0)
+            )
+            : null;
 
         $view->render('manufacturing::dispatch_ops/preparation.php', [
             'pageTitle' => 'Order Preparation Form',
             'dispatch_date' => $dispatchDate,
             'product_id' => $productId,
-            'daily_order_id' => $dailyOrderId,
+            'dispatch_entry_id' => $dispatchEntryId,
             'products' => $payload['products'],
-            'orders' => $payload['orders'],
-            'selected_order' => $payload['selected_order'],
+            'entries' => $payload['entries'] ?? [],
+            'draft_entries' => $payload['draft_entries'] ?? [],
+            'selected_draft' => $selectedDraft,
             'form' => $payload['form'],
             'history' => $payload['history'],
-            'entries' => $payload['entries'] ?? [],
             'workflow_hints' => $workflowHints,
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),

@@ -55,4 +55,8 @@ return [
     'mfg.demand.procurement_state_not_authorized' => '購買エビデンスの権限がありません',
     'mfg.demand.procurement_state_mixed' => '承認済み関係が混在しています',
     'mfg.dsp.col.production_entry' => '生産実績',
+    'mfg.dsp.preparation.no_entries' => '準備できる生産実績がありません。',
+    'mfg.dsp.preparation.select_entry' => '生産実績を選択',
+    'mfg.dsp.preparation.draft_filter' => '下書き出荷記録',
+    'mfg.dsp.preparation.new_draft' => '新規下書き',
 ];

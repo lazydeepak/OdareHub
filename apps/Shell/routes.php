@@ -2099,7 +2099,8 @@ $router->post('/u/dispatch/create', function () use ($resolveOperatorPostRoute, 
     $redirect = '/u/' . rawurlencode($normalized) . '/dispatch?focus=dispatch';
 
     $dispatchDate = trim((string)($_POST['dispatch_date'] ?? date('Y-m-d')));
-    $productionEntryId = (int)($_POST['production_entry_id'] ?? 0);
+    $productionEntryRaw = $_POST['production_entry_id'] ?? null;
+    $productionEntryId = is_scalar($productionEntryRaw) ? trim((string)$productionEntryRaw) : '';
 
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
@@ -2108,7 +2109,7 @@ $router->post('/u/dispatch/create', function () use ($resolveOperatorPostRoute, 
         $dispatchQty = round((float)($_POST['dispatchable_qty'] ?? 0), 2);
         $remarks = trim((string)($_POST['remarks'] ?? ''));
 
-        if ($productionEntryId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dispatchDate) || $dispatchQty <= 0) {
+        if (preg_match('/^[1-9][0-9]*$/', $productionEntryId) !== 1 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dispatchDate) || $dispatchQty <= 0) {
             throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.governed_preparation_required', 'Select an exact production entry, date and quantity.'));
         }
         $dispatchScope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($operatorRoute['user']);

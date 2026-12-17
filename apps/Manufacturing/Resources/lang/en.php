@@ -55,4 +55,8 @@ return [
     'mfg.demand.procurement_state_not_authorized' => 'Purchasing evidence not authorized',
     'mfg.demand.procurement_state_mixed' => 'Mixed admitted relationships',
     'mfg.dsp.col.production_entry' => 'Production entry',
+    'mfg.dsp.preparation.no_entries' => 'No admitted production records are available for preparation.',
+    'mfg.dsp.preparation.select_entry' => 'Select production entry',
+    'mfg.dsp.preparation.draft_filter' => 'Draft dispatch entry',
+    'mfg.dsp.preparation.new_draft' => 'New Draft',
 ];

@@ -42,7 +42,7 @@ $scope = ['denied' => false, 'can_mutate' => true, 'machine_ids' => [5], 'part_i
 
 $qcAllow = static fn(array $user): bool => true;
 $qcDeny = static fn(array $user): bool => false;
-$run = static fn(array $input, ?array $operatorScope = null, ?callable $acl = null, ?callable $ctx = null, ?callable $org = null, ?callable $entryR = null, ?callable $qcR = null, ?callable $qcAuth = null): array => DispatchPreparationService::admitDraft(
+$run = static fn(array $input, ?array $operatorScope = null, ?callable $acl = null, ?callable $ctx = null, ?callable $org = null, ?callable $entryR = null, ?callable $qcR = null, ?callable $qcAuth = null, ?callable $scopeResolver = null): array => DispatchPreparationService::admitDraft(
     $input,
     $actor,
     $operatorScope,
@@ -51,7 +51,8 @@ $run = static fn(array $input, ?array $operatorScope = null, ?callable $acl = nu
     $org ?? $orgAllow,
     $acl ?? $aclAllow,
     $ctx ?? $ctxWith([DispatchPreparationService::CAP_DRAFT]),
-    $qcAuth ?? $qcAllow
+    $qcAuth ?? $qcAllow,
+    $scopeResolver ?? static fn(array $u): ?array => ['denied' => false, 'can_mutate' => true, 'machine_ids' => [], 'part_ids' => []]
 );
 
 $validInput = ['production_entry_id' => '55', 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => 120];
@@ -102,7 +103,7 @@ $check($run(array_merge($validInput, ['daily_order_id' => '44']))['reason'] === 
 
 // Update identity is preserved explicitly.
 $check($run(array_merge($validInput, ['dispatch_entry_id' => '88']))['dispatch_entry_id'] === 88, 'explicit dispatch record identity is preserved for editing');
-$check($run(array_merge($validInput, ['dispatch_entry_id' => 'abc']))['dispatch_entry_id'] === 0, 'malformed dispatch record identity is not normalized into a record');
+$check($run(array_merge($validInput, ['dispatch_entry_id' => 'abc']))['reason'] === 'dispatch_entry_identity_invalid', 'malformed dispatch record identity is rejected rather than treated as creation');
 
 // Wiring and bypass closure (source evidence).
 $view = (string)file_get_contents($root . '/apps/Manufacturing/Views/dispatch_ops/preparation.php');
@@ -158,6 +159,43 @@ $check(str_contains($adminControllerSource, '$preservePreparationFields')
 $moduleRoutes = (string)file_get_contents($root . '/apps/Manufacturing/modules/DispatchEntries/routes.php');
 $transitionRoute = strpos($moduleRoutes, "/dispatch-entries/transition");
 $check($transitionRoute !== false, 'pure lifecycle actions remain on the separately governed transition route');
+
+// ── R. Postpublication correction evidence ──
+$check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => array_merge($scope, ['machine_ids' => [6]]))['reason'] === 'assignment_scope_denied', 'administrative caller resolves assignment machine restrictions');
+$check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => $scope)['allowed'] === true, 'administrative caller with matching assignment is admitted');
+$check($run(array_merge($validInput, ['dispatch_entry_id' => '007']))['reason'] === 'dispatch_entry_identity_invalid', 'non-canonical dispatch identity is rejected');
+$check($run(array_merge($validInput, ['qc_entry_id' => 'abc']))['reason'] === 'qc_identity_invalid', 'malformed QC identity is rejected');
+$check($run(array_merge($validInput, ['product_id' => '7abc']))['reason'] === 'product_identity_invalid', 'malformed Product identity is rejected in admission');
+$preparationServiceSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php');
+$performedAtNeedle = "'performed_at' => date('Y-m-d H:i:s')";
+$check(str_contains($preparationServiceSource, $performedAtNeedle), 'transition payload includes the required performed_at');
+$opsSource = (string)file_get_contents($root . '/apps/Manufacturing/Services/DispatchOpsService.php');
+$check(!str_contains($opsSource, 'selectedOrder'), 'administrative preparation no longer depends on a DailyOrder selection');
+$check(!str_contains($opsSource, 'ordersForPreparation'), 'order retrieval is removed from preparation');
+$preparationView = (string)file_get_contents($root . '/apps/Manufacturing/Views/dispatch_ops/preparation.php');
+$check(!str_contains($preparationView, 'selectedOrder') && !str_contains($preparationView, 'customer_name'), 'preparation view exposes no order or customer dependency');
+$check(str_contains($opsSource, 'pe.machine_id'), 'entry selector projection includes machine identity');
+$check(str_contains($opsSource, "\$products = \$authorizedProductIds === []"), 'empty admitted entry set yields no Products');
+
+// ── S. Assignment scope boundary ──
+$check((DispatchPreparationService::normalizeAssignmentScope(null)['denied'] ?? false) === true, 'missing assignment context is denied');
+$check((DispatchPreparationService::normalizeAssignmentScope(['scope' => []])['denied'] ?? false) === true, 'partial scope without machine/Product arrays is denied');
+$check((DispatchPreparationService::normalizeAssignmentScope(['scope' => ['machine_ids' => []]])['denied'] ?? false) === true, 'partial scope with one array is denied');
+$check((DispatchPreparationService::normalizeAssignmentScope(['scope' => 'broken'])['denied'] ?? false) === true, 'non-array scope fails closed');
+$unrestrictedScope = DispatchPreparationService::normalizeAssignmentScope(['scope' => ['machine_ids' => [], 'part_ids' => []]]);
+$check($unrestrictedScope['denied'] === false && $unrestrictedScope['can_mutate'] === true && $unrestrictedScope['machine_ids'] === [] && $unrestrictedScope['part_ids'] === [], 'explicitly resolved unrestricted scope is admitted');
+$normalizedScope = DispatchPreparationService::normalizeAssignmentScope(['scope' => ['machine_ids' => ['5'], 'part_ids' => [7]]]);
+$check($normalizedScope['machine_ids'] === [5] && $normalizedScope['part_ids'] === [7] && $normalizedScope['denied'] === false, 'restricted scope is normalized');
+$check((DispatchPreparationService::normalizeAssignmentScope(['scope' => ['machine_ids' => [-1], 'part_ids' => []]])['denied'] ?? false) === true, 'denied scope marker fails closed');
+$check((DispatchPreparationService::normalizeAssignmentScope(['scope' => ['machine_ids' => ['abc'], 'part_ids' => []]])['denied'] ?? false) === true, 'malformed scope evidence fails closed');
+$check((DispatchPreparationService::normalizeAssignmentScope(['scope' => ['machine_ids' => [], 'part_ids' => [0]]])['denied'] ?? false) === true, 'non-positive scope identity fails closed');
+$check(DispatchPreparationService::normalizeAssignmentScope(['scope' => ['machine_ids' => [], 'part_ids' => []], 'access_profiles' => ['read_only']])['can_mutate'] === false, 'non-mutating actor keeps its restriction');
+$check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => null)['reason'] === 'assignment_context_unavailable', 'unavailable assignment context is rejected');
+$check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => false, 'can_mutate' => true, 'machine_ids' => [], 'part_ids' => []])['allowed'] === true, 'explicit unrestricted scope admits an organization-owned actor');
+$check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => false, 'can_mutate' => false, 'machine_ids' => [], 'part_ids' => []])['reason'] === 'assignment_scope_denied', 'non-mutating actor is denied');
+$check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => false, 'can_mutate' => true, 'machine_ids' => [5], 'part_ids' => [7]])['allowed'] === true, 'matching restricted assignment is admitted');
+$check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => false, 'can_mutate' => true, 'machine_ids' => [6], 'part_ids' => [7]])['reason'] === 'assignment_scope_denied', 'restricted scope containment is enforced');
+$check(!str_contains($preparationServiceSource, 'operatorAssignmentScope'), 'owner boundary does not require production-module authority');
 
 echo "\nDispatch preparation Draft probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

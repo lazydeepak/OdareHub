@@ -154,101 +154,10 @@ final class DispatchOpsService
         return $rows;
     }
 
-    public static function preparationFormData(string $dispatchDate, int $productId = 0, int $dailyOrderId = 0): array
+    public static function preparationFormData(string $dispatchDate, int $productId = 0, int $dispatchEntryId = 0): array
     {
         self::ensureSchema();
 
-        $products = DB::fetchAll('SELECT id, parts_name, parts_number FROM products ORDER BY parts_name ASC LIMIT 1200');
-        $orders = self::ordersForPreparation($dispatchDate, $productId);
-
-        $selectedOrder = null;
-        foreach ($orders as $order) {
-            if ((int)($order['id'] ?? 0) === $dailyOrderId) {
-                $selectedOrder = $order;
-                break;
-            }
-        }
-
-        if ($selectedOrder === null && $dailyOrderId > 0) {
-            $selectedOrder = self::singlePreparationOrder($dailyOrderId, $dispatchDate);
-            if ($selectedOrder && $productId <= 0) {
-                $productId = (int)($selectedOrder['product_id'] ?? 0);
-            }
-        }
-
-        $existingEntry = null;
-        if ($selectedOrder) {
-            $existingEntry = self::existingDispatchEntry((int)$selectedOrder['id'], $dispatchDate);
-        }
-
-        $latestLog = null;
-        if ($selectedOrder) {
-            $latestLog = DB::fetchOne(
-                'SELECT * FROM dispatch_preparation_logs WHERE daily_order_id=? AND dispatch_date=? ORDER BY prepared_at DESC, id DESC LIMIT 1',
-                [(int)$selectedOrder['id'], $dispatchDate]
-            );
-        }
-
-        $form = [
-            'dispatch_entry_id' => (int)($existingEntry['id'] ?? 0),
-            'dispatch_date' => $dispatchDate,
-            'product_id' => (int)($existingEntry['product_id'] ?? 0),
-            'daily_order_id' => (int)($selectedOrder['id'] ?? 0),
-            'production_entry_id' => (int)($existingEntry['production_entry_id'] ?? 0),
-            // No unproven order-derived defaults: only persisted preparation
-            // quantities populate the form.
-            'dispatchable_qty' => $existingEntry !== null
-                ? round((float)($existingEntry['dispatchable_qty'] ?? 0), 2)
-                : 0.0,
-            'cases_count' => (int)($existingEntry['cases_count'] ?? 0),
-            'pallets_count' => (int)($existingEntry['pallets_count'] ?? 0),
-            'destination' => (string)($existingEntry['destination'] ?? ''),
-            'note' => (string)($latestLog['note'] ?? ''),
-        ];
-
-        $historyProductId = (int)($existingEntry['product_id'] ?? $productId);
-        $history = $historyProductId > 0
-            ? DB::fetchAll(
-                "SELECT l.*, d.production_entry_id AS dispatch_production_entry_id
-                 FROM dispatch_preparation_logs l
-                 INNER JOIN dispatch_entries d ON d.id = l.dispatch_entry_id
-                 WHERE d.dispatch_status = 'Draft'
-                   AND l.product_id = ?
-                   AND l.dispatch_date = ?
-                 ORDER BY l.prepared_at DESC, l.id DESC LIMIT 50",
-                [$historyProductId, $dispatchDate]
-            )
-            : [];
-
-        // Admitted record selection for Draft preparation: only non-cancelled,
-        // organization-owned production entries of the selected Product.
-        $entryProductId = (int)($selectedOrder['product_id'] ?? $productId);
-        $entries = DB::fetchAll(
-            "SELECT pe.id, pe.production_date, pe.status, pe.product_id, pe.organization_id, pe.production_plan_id
-             FROM production_entries pe
-             WHERE LOWER(COALESCE(pe.status, '')) <> 'cancelled'
-               AND pe.organization_id > 0"
-            . ($entryProductId > 0 ? ' AND pe.product_id = ?' : '')
-            . ' ORDER BY pe.production_date DESC, pe.id DESC LIMIT 200',
-            $entryProductId > 0 ? [$entryProductId] : []
-        );
-
-        // Expose only records whose organization is actually admitted.
-        $organizationAdmitted = [];
-        $entries = array_values(array_filter($entries, static function (array $entryRow) use (&$organizationAdmitted): bool {
-            $organizationId = (int)($entryRow['organization_id'] ?? 0);
-            if ($organizationId <= 0) {
-                return false;
-            }
-            if (!array_key_exists($organizationId, $organizationAdmitted)) {
-                $scope = ProductOrganizationScope::resolve($organizationId, static fn (): ?array => Auth::user());
-                $organizationAdmitted[$organizationId] = ($scope['allowed'] ?? false) === true
-                    && ($scope['context'] ?? null) instanceof \Apps\Platform\Services\OrganizationMembershipContext;
-            }
-            return (bool)$organizationAdmitted[$organizationId];
-        }));
-
-        // Applicable assignment scope also constrains the offered records.
         $assignmentScope = function_exists('platform_user_context_contract')
             ? (array)(platform_user_context_contract()->resolveUserContext(Auth::user())['scope'] ?? [])
             : [];
@@ -256,44 +165,104 @@ final class DispatchOpsService
         $assignmentPartIds = array_values(array_filter(array_map('intval', (array)($assignmentScope['part_ids'] ?? [])), static fn(int $id): bool => $id > 0));
         $assignmentDenied = in_array(-1, array_map('intval', (array)($assignmentScope['machine_ids'] ?? [])), true)
             || in_array(-1, array_map('intval', (array)($assignmentScope['part_ids'] ?? [])), true);
-        $entries = $assignmentDenied ? [] : array_values(array_filter($entries, static function (array $entryRow) use ($assignmentMachineIds, $assignmentPartIds): bool {
-            if ($assignmentMachineIds !== [] && !in_array((int)($entryRow['machine_id'] ?? 0), $assignmentMachineIds, true)) {
-                return false;
-            }
-            if ($assignmentPartIds !== [] && !in_array((int)($entryRow['product_id'] ?? 0), $assignmentPartIds, true)) {
-                return false;
-            }
-            return true;
-        }));
 
+        // Admitted production records: organization ownership + assignment scope.
+        $entries = [];
+        if (!$assignmentDenied) {
+            $entryRows = DB::fetchAll(
+                "SELECT pe.id, pe.production_date, pe.status, pe.product_id, pe.machine_id, pe.organization_id, pe.production_plan_id
+                 FROM production_entries pe
+                 WHERE LOWER(COALESCE(pe.status, '')) <> 'cancelled'
+                   AND pe.organization_id > 0"
+                . ($productId > 0 ? ' AND pe.product_id = ?' : '')
+                . ' ORDER BY pe.production_date DESC, pe.id DESC LIMIT 200',
+                $productId > 0 ? [$productId] : []
+            );
+            $organizationAdmitted = [];
+            foreach ($entryRows as $entryRow) {
+                $organizationId = (int)($entryRow['organization_id'] ?? 0);
+                if ($organizationId <= 0) {
+                    continue;
+                }
+                if (!array_key_exists($organizationId, $organizationAdmitted)) {
+                    $scope = ProductOrganizationScope::resolve($organizationId, static fn (): ?array => Auth::user());
+                    $organizationAdmitted[$organizationId] = ($scope['allowed'] ?? false) === true
+                        && ($scope['context'] ?? null) instanceof \Apps\Platform\Services\OrganizationMembershipContext;
+                }
+                if (!$organizationAdmitted[$organizationId]) {
+                    continue;
+                }
+                if ($assignmentMachineIds !== [] && !in_array((int)($entryRow['machine_id'] ?? 0), $assignmentMachineIds, true)) {
+                    continue;
+                }
+                if ($assignmentPartIds !== [] && !in_array((int)($entryRow['product_id'] ?? 0), $assignmentPartIds, true)) {
+                    continue;
+                }
+                $entries[] = $entryRow;
+            }
+        }
+
+        // Products come only from admitted records; an empty set yields none.
         $authorizedProductIds = array_values(array_unique(array_filter(
             array_map(static fn(array $row): int => (int)($row['product_id'] ?? 0), $entries),
             static fn(int $id): bool => $id > 0
         )));
-        // History is restricted to records of independently admitted entries.
-        $authorizedEntryLookup = array_fill_keys(array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $entries), true);
-        $history = array_values(array_filter(
-            $history,
-            static fn(array $logRow): bool => isset($authorizedEntryLookup[(int)($logRow['dispatch_production_entry_id'] ?? 0)])
-        ));
-        if ($authorizedProductIds !== []) {
-            $allowedProducts = array_fill_keys($authorizedProductIds, true);
-            $products = array_values(array_filter(
-                $products,
-                static fn(array $row): bool => isset($allowedProducts[(int)($row['id'] ?? 0)])
-            ));
+        $products = $authorizedProductIds === []
+            ? []
+            : DB::fetchAll(
+                'SELECT id, parts_name, parts_number FROM products WHERE id IN (' . implode(',', array_fill(0, count($authorizedProductIds), '?')) . ') ORDER BY parts_name ASC',
+                $authorizedProductIds
+            );
+
+        // Explicit Draft selection for editing; no implicit latest selection.
+        $authorizedEntryIds = array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $entries);
+        $draftEntries = $authorizedEntryIds === []
+            ? []
+            : DB::fetchAll(
+                "SELECT d.id, d.dispatch_date, d.product_id, d.production_entry_id, d.dispatchable_qty, d.destination, d.remarks, d.cases_count, d.pallets_count, d.dispatch_status
+                 FROM dispatch_entries d
+                 WHERE d.dispatch_status = 'Draft'
+                   AND d.production_entry_id IN (" . implode(',', array_fill(0, count($authorizedEntryIds), '?')) . ')
+                 ORDER BY d.id DESC LIMIT 100',
+                $authorizedEntryIds
+            );
+
+        $selectedDraft = null;
+        foreach ($draftEntries as $draftRow) {
+            if ((int)($draftRow['id'] ?? 0) === $dispatchEntryId) {
+                $selectedDraft = $draftRow;
+                break;
+            }
         }
+
+        $form = [
+            'dispatch_entry_id' => (int)($selectedDraft['id'] ?? 0),
+            'dispatch_date' => (string)($selectedDraft['dispatch_date'] ?? $dispatchDate),
+            'product_id' => (int)($selectedDraft['product_id'] ?? 0),
+            'production_entry_id' => (int)($selectedDraft['production_entry_id'] ?? 0),
+            'dispatchable_qty' => $selectedDraft !== null ? round((float)($selectedDraft['dispatchable_qty'] ?? 0), 2) : 0.0,
+            'cases_count' => (int)($selectedDraft['cases_count'] ?? 0),
+            'pallets_count' => (int)($selectedDraft['pallets_count'] ?? 0),
+            'destination' => (string)($selectedDraft['destination'] ?? ''),
+            'note' => (string)($selectedDraft['remarks'] ?? ''),
+        ];
+
+        $history = $selectedDraft !== null
+            ? DB::fetchAll(
+                'SELECT * FROM dispatch_preparation_logs WHERE dispatch_entry_id=? ORDER BY prepared_at DESC, id DESC LIMIT 50',
+                [(int)$selectedDraft['id']]
+            )
+            : [];
 
         return [
             'products' => $products,
-            'orders' => $orders,
-            'selected_order' => $selectedOrder,
+            'entries' => $entries,
+            'draft_entries' => $draftEntries,
+            'selected_draft' => $selectedDraft,
             'form' => $form,
             'history' => $history,
-            'entries' => $entries,
         ];
     }
-
     public static function markReady(int $id): void
     {
         self::ensureSchema();
@@ -528,79 +497,6 @@ final class DispatchOpsService
             throw new \RuntimeException('Dispatch entry not found.');
         }
         return $row;
-    }
-
-    private static function ordersForPreparation(string $dispatchDate, int $productId = 0): array
-    {
-        $sql = "SELECT d.id,
-                       d.order_date,
-                       d.required_date,
-                       d.customer_name,
-                       d.product_id,
-                       d.qty,
-                       d.dispatch_deadline,
-                       p.parts_name,
-                       p.parts_number,
-                       ROUND(GREATEST(COALESCE(d.qty,0) - COALESCE(x.prepared_qty,0), 0), 2) AS outstanding_qty
-                FROM daily_orders d
-                INNER JOIN products p ON p.id = d.product_id
-                LEFT JOIN (
-                    SELECT daily_order_id,
-                           SUM(CASE WHEN LOWER(COALESCE(dispatch_status,'')) NOT IN ('cancelled','canceled') THEN dispatchable_qty ELSE 0 END) AS prepared_qty
-                    FROM dispatch_entries
-                    GROUP BY daily_order_id
-                ) x ON x.daily_order_id = d.id
-                WHERE LOWER(COALESCE(d.status, 'open')) NOT IN ('closed','completed','cancelled','canceled')
-                  AND COALESCE(d.required_date, DATE(d.dispatch_deadline), d.order_date) = ?";
-        $params = [$dispatchDate];
-
-        if ($productId > 0) {
-            $sql .= ' AND d.product_id = ?';
-            $params[] = $productId;
-        }
-
-        $sql .= ' ORDER BY p.parts_name ASC, d.id DESC LIMIT 300';
-        $rows = DB::fetchAll($sql, $params);
-
-        return array_values(array_filter($rows, static fn(array $row): bool => (float)($row['outstanding_qty'] ?? 0) > 0));
-    }
-
-    private static function singlePreparationOrder(int $dailyOrderId, string $dispatchDate): ?array
-    {
-        $rows = DB::fetchAll(
-            "SELECT d.id,
-                    d.order_date,
-                    d.required_date,
-                    d.customer_name,
-                    d.product_id,
-                    d.qty,
-                    d.dispatch_deadline,
-                    p.parts_name,
-                    p.parts_number,
-                    ROUND(GREATEST(COALESCE(d.qty,0) - COALESCE(x.prepared_qty,0), 0), 2) AS outstanding_qty
-             FROM daily_orders d
-             INNER JOIN products p ON p.id = d.product_id
-             LEFT JOIN (
-                 SELECT daily_order_id,
-                        SUM(CASE WHEN LOWER(COALESCE(dispatch_status,'')) NOT IN ('cancelled','canceled') THEN dispatchable_qty ELSE 0 END) AS prepared_qty
-                 FROM dispatch_entries
-                 GROUP BY daily_order_id
-             ) x ON x.daily_order_id = d.id
-             WHERE d.id = ?
-               AND COALESCE(d.required_date, DATE(d.dispatch_deadline), d.order_date) = ?
-             LIMIT 1",
-            [$dailyOrderId, $dispatchDate]
-        );
-
-        return $rows[0] ?? null;
-    }
-
-    private static function existingDispatchEntry(int $dailyOrderId, string $dispatchDate): ?array
-    {
-        return DB::fetchOne(
-            'SELECT * FROM dispatch_entries WHERE daily_order_id=? AND dispatch_date=? ORDER BY id DESC LIMIT 1',
-            [$dailyOrderId, $dispatchDate]
-        );
     }
 
     private static function inferDispatchMode(string $sourceType, string $deliveryFlow): string

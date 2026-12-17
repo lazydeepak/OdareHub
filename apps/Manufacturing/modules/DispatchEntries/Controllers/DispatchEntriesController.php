@@ -161,9 +161,9 @@ final class DispatchEntriesController
         if ((string)($workflow['dispatch_status'] ?? '') === DispatchWorkflow::STATUS_DRAFT) {
             try {
                 $draft = DispatchPreparationService::prepareDraft([
-                    'production_entry_id' => (int)($input['production_entry_id'] ?? 0),
-                    'qc_entry_id' => (int)($input['qc_entry_id'] ?? 0),
-                    'product_id' => (int)($data['product_id'] ?? 0),
+                    'production_entry_id' => $input['production_entry_id'] ?? null,
+                    'qc_entry_id' => $input['qc_entry_id'] ?? null,
+                    'product_id' => $input['product_id'] ?? null,
                     'dispatch_date' => (string)($data['dispatch_date'] ?? ''),
                     'dispatchable_qty' => (float)($data['dispatchable_qty'] ?? 0),
                     'destination' => (string)($data['destination'] ?? ''),
@@ -514,9 +514,9 @@ final class DispatchEntriesController
             try {
                 DispatchPreparationService::prepareDraft([
                     'dispatch_entry_id' => $id,
-                    'production_entry_id' => (int)($data['production_entry_id'] ?? 0),
-                    'qc_entry_id' => (int)($data['qc_entry_id'] ?? 0),
-                    'product_id' => (int)($data['product_id'] ?? 0),
+                    'production_entry_id' => $input['production_entry_id'] ?? null,
+                    'qc_entry_id' => $input['qc_entry_id'] ?? null,
+                    'product_id' => $input['product_id'] ?? null,
                     'dispatch_date' => (string)($data['dispatch_date'] ?? ''),
                     'dispatchable_qty' => (float)($data['dispatchable_qty'] ?? 0),
                     'destination' => (string)($data['destination'] ?? ''),

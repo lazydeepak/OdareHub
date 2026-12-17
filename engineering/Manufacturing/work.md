@@ -22,9 +22,9 @@
       path no longer writes dispatch records directly.
 - [x] Draft persistence, transition history and audit share one transaction; no
       release, allocation, ledger, inventory, physical dispatch or completion.
-- [x] Behavioral probe `probe_dispatch_preparation_draft.php`: **56/56**;
+- [x] Behavioral probe `probe_dispatch_preparation_draft.php`: **68/68**;
       dispatch continuity 48/48; preparation focus composer 22/22; PHPStan
-      clean; unit suite 461/2601; lint and diff hygiene pass.
+      clean; unit suite 461 tests; lint and diff hygiene pass.
 - [x] Corrective integration: coverage Draft creation (`createDraft`) now
       delegates to the same owner service (QC-derived exact production entry, no
       direct `DispatchEntryService::create`); QC references require independent
@@ -52,6 +52,18 @@
       `DispatchWorkflow::ensureSchema()` short-circuit on a static flag, and
       every Draft caller establishes readiness before opening its transaction,
       so no implicit-commit DDL runs inside it.
+- [x] Postpublication correction (`691cc751` review): the transition payload
+      includes `performed_at`; administrative preparation is order-independent
+      with explicit Draft selection, Products drawn only from admitted entries,
+      and `machine_id` in the selector projection; assignment restrictions
+      resolve at the owner boundary for administrative and confined callers;
+      malformed dispatch/QC/Product identities are rejected instead of
+      defaulting to creation or coercion.
+- [x] Assignment-scope boundary: missing, partial, malformed or non-mutating
+      context is denied; only an explicitly resolved scope carrying both machine
+      and Product arrays (possibly empty) is admitted. Dispatch capability
+      authorization remains independent of production-module grants, and the
+      confined route eligibility contract is unchanged.
 - [ ] Database-backed transaction/concurrency qualification and authenticated
       browser acceptance deferred. DailyOrder record authority and dispatch
       organization ownership remain HOLDs.

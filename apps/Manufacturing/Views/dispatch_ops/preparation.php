@@ -1,15 +1,15 @@
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
 <?php
 $products = isset($products) && is_array($products) ? $products : [];
-$orders = isset($orders) && is_array($orders) ? $orders : [];
-$selectedOrder = isset($selected_order) && is_array($selected_order) ? $selected_order : null;
+$entries = isset($entries) && is_array($entries) ? $entries : [];
+$draftEntries = isset($draft_entries) && is_array($draft_entries) ? $draft_entries : [];
+$selectedDraft = isset($selected_draft) && is_array($selected_draft) ? $selected_draft : null;
 $form = isset($form) && is_array($form) ? $form : [];
 $history = isset($history) && is_array($history) ? $history : [];
-$entries = isset($entries) && is_array($entries) ? $entries : [];
 $workflowHints = isset($workflow_hints) && is_array($workflow_hints) ? $workflow_hints : null;
 $dispatchDate = (string)($dispatch_date ?? date('Y-m-d'));
 $productId = (int)($product_id ?? 0);
-$dailyOrderId = (int)($daily_order_id ?? 0);
+$dispatchEntryId = (int)($dispatch_entry_id ?? 0);
 $flash = isset($flash) ? (string)$flash : '';
 $error = isset($error) ? (string)$error : '';
 
@@ -62,12 +62,12 @@ $canSave = !$isReadOnlyView && !($workflowHints !== null && !(bool)($workflowHin
       </select>
     </div>
     <div class="ui-block">
-      <label class="muted mfg-filter-label"><?= e((string)t('ops.supervisor_cockpit.order')) ?></label>
-      <select name="daily_order_id">
-        <option value="0"><?= e((string)t('common.select')) ?></option>
-        <?php foreach ($orders as $order): ?>
-          <option value="<?= (int)($order['id'] ?? 0) ?>" <?= $dailyOrderId === (int)($order['id'] ?? 0) ? 'selected' : '' ?>>
-            #<?= (int)($order['id'] ?? 0) ?> · <?= e((string)($order['customer_name'] ?? '')) ?> · <?= e((string)t('mfg.dsp.col.qty')) ?> <?= e((string)($order['qty'] ?? 0)) ?>
+      <label class="muted mfg-filter-label"><?= e((string)t('mfg.dsp.preparation.draft_filter')) ?></label>
+      <select name="dispatch_entry_id">
+        <option value="0"><?= e((string)t('mfg.dsp.preparation.new_draft')) ?></option>
+        <?php foreach ($draftEntries as $draftEntry): ?>
+          <option value="<?= (int)($draftEntry['id'] ?? 0) ?>" <?= $dispatchEntryId === (int)($draftEntry['id'] ?? 0) ? 'selected' : '' ?>>
+            #<?= (int)($draftEntry['id'] ?? 0) ?> · <?= e((string)($draftEntry['dispatch_date'] ?? '')) ?> · <?= e((string)($draftEntry['dispatchable_qty'] ?? '0')) ?>
           </option>
         <?php endforeach; ?>
       </select>
@@ -79,25 +79,18 @@ $canSave = !$isReadOnlyView && !($workflowHints !== null && !(bool)($workflowHin
   </form>
 </div>
 
-<?php if ($selectedOrder): ?>
-<div class="stat-row">
-  <div class="stat-box"><div class="stat-box-label"><?= e((string)t('ops.supervisor_cockpit.order')) ?></div><div class="stat-box-value">#<?= (int)($selectedOrder['id'] ?? 0) ?></div></div>
-  <div class="stat-box"><div class="stat-box-label"><?= e((string)t('common.customer')) ?></div><div class="stat-box-value"><?= e((string)($selectedOrder['customer_name'] ?? '-')) ?></div></div>
-  <div class="stat-box"><div class="stat-box-label"><?= e((string)t('mfg.dsp.col.qty')) ?></div><div class="stat-box-value"><?= e((string)($selectedOrder['qty'] ?? 0)) ?></div></div>
-  <div class="stat-box"><div class="stat-box-label"><?= e((string)t('common.outstanding')) ?></div><div class="stat-box-value"><?= e((string)($selectedOrder['outstanding_qty'] ?? 0)) ?></div></div>
-  <div class="stat-box"><div class="stat-box-label"><?= e((string)t('mfg.dsp.col.stage_eligibility')) ?></div><div class="stat-box-value <?= ($workflowHints !== null && !(bool)($workflowHints['allowed'] ?? false)) ? 'u-tone-danger' : 'u-tone-success' ?>"><?= ($workflowHints !== null && !(bool)($workflowHints['allowed'] ?? false)) ? e((string)t('mfg.dsp.eligibility.blocked')) : e((string)t('mfg.dsp.eligibility.ready')) ?></div></div>
-</div>
-
+<?php if ($entries === []): ?>
+  <div class="card"><div class="muted"><?= e((string)t('mfg.dsp.preparation.no_entries')) ?></div></div>
+<?php else: ?>
 <div class="card">
   <div class="section-head"><h2><?= e((string)t('mfg.dsp.action.prep_form')) ?></h2></div>
   <form method="post" action="/apps/manufacturing/dispatch-ops/preparation" class="mfg-filter-row">
     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
     <input type="hidden" name="dispatch_entry_id" value="<?= (int)($form['dispatch_entry_id'] ?? 0) ?>">
-    <input type="hidden" name="product_id" value="<?= (int)($form['product_id'] ?? 0) ?>">
     <div class="ui-block">
       <label class="muted mfg-filter-label"><?= e((string)t('mfg.dsp.col.production_entry')) ?> *</label>
       <select name="production_entry_id" required>
-        <option value=""><?= e((string)t('common.select')) ?></option>
+        <option value=""><?= e((string)t('mfg.dsp.preparation.select_entry')) ?></option>
         <?php foreach ($entries as $entryRow): ?>
           <option value="<?= (int)($entryRow['id'] ?? 0) ?>" <?= ((int)($form['production_entry_id'] ?? 0) === (int)($entryRow['id'] ?? 0)) ? 'selected' : '' ?>>
             #<?= (int)($entryRow['id'] ?? 0) ?> · <?= e((string)($entryRow['production_date'] ?? '')) ?> · <?= e((string)($entryRow['status'] ?? '')) ?> · org #<?= (int)($entryRow['organization_id'] ?? 0) ?>
@@ -139,6 +132,7 @@ $canSave = !$isReadOnlyView && !($workflowHints !== null && !(bool)($workflowHin
   <?php endif; ?>
 </div>
 
+<?php if ($selectedDraft !== null): ?>
 <div class="card">
   <div class="section-head"><h2><?= e((string)t('common.history')) ?></h2></div>
   <div class="table-wrap">
@@ -169,6 +163,7 @@ $canSave = !$isReadOnlyView && !($workflowHints !== null && !(bool)($workflowHin
     </table>
   </div>
 </div>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
