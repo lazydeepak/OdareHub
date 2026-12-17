@@ -59,8 +59,8 @@ $controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/Pro
 $start = strpos($controller, 'public static function update(array $input): void');
 $end = $start === false ? false : strpos($controller, 'public static function delete(int $id): void', $start);
 $segment = ($start === false || $end === false) ? '' : substr($controller, $start, $end - $start);
-$actionStart = strpos($segment, 'public static function lifecycleAction(array $input): void');
-$executeStart = strpos($segment, 'private static function executeEntryUpdate(array $input, bool $lifecycleOnly): void');
+$actionStart = strpos($segment, 'public static function lifecycleAction(array $input, ?array $operatorScope = null, ?string $confinedRedirect = null): void');
+$executeStart = strpos($segment, 'private static function executeEntryUpdate(array $input, bool $lifecycleOnly, ?array $operatorScope = null, ?string $confinedRedirect = null): void');
 $actionSegment = ($actionStart === false || $executeStart === false || $executeStart < $actionStart)
     ? '' : substr($segment, $actionStart, $executeStart - $actionStart);
 

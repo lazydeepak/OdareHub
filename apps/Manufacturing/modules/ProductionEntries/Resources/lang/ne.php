@@ -148,4 +148,7 @@ return [
     'production_entries.lifecycle_confirm' => 'स्थिति {from} बाट {to} मा परिवर्तन गर्ने?',
     'production_entries.lifecycle_separation_note' => 'पोस्टिङले उत्पादन स्थिति मात्र रेकर्ड गर्छ। यसले QC स्वीकृति, सामग्री रिलिज वा डिस्प्याच तयारी स्थापित गर्दैन।',
     'production_entries.quality_evidence_record_link' => 'निरीक्षण रेकर्ड गर्नुहोस्',
+    'production_entries.creation_organization_required' => 'यो उत्पादन प्रविष्टिका लागि अधिकृत संस्था छान्नुहोस्।',
+    'production_entries.creation_organization_denied' => 'छानिएको संस्था यो उत्पादन प्रविष्टिका लागि अधिकृत छैन।',
+    'production_entries.creation_product_mismatch' => 'छानिएको उत्पादन छानिएको संस्थाका लागि स्वीकृत छैन।',
 ];

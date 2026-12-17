@@ -46,6 +46,8 @@
     "manufacturing.manage",
     "manufacturing.machine.manage",
     "manufacturing.disposition.record",
+    "manufacturing.production_entry.review",
+    "manufacturing.production_entry.post",
     "materials.admin",
     "materials.master.manage",
     "materials.planning.manage",

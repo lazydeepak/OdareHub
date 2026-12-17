@@ -1235,7 +1235,6 @@ final class WorkEntryComposer
           ?>
           <?php $this->field('Field to Update',
             '<select name="update_field">
-              <option value="status">Status</option>
               <option value="notes">Notes</option>
             </select>'
           ); ?>
@@ -1722,7 +1721,7 @@ final class WorkEntryComposer
     private function updateProductionEntry(array $p, int $userId): void
     {
         $entryId = (int)($p['entry_id'] ?? 0);
-        $field   = $this->safeEnum((string)($p['update_field'] ?? ''), ['status','notes'], 'notes');
+        $field   = $this->safeEnum((string)($p['update_field'] ?? ''), ['notes'], 'notes');
         $value   = $this->safeText((string)($p['update_value'] ?? ''), 190);
 
         if ($entryId <= 0) {
@@ -1735,19 +1734,12 @@ final class WorkEntryComposer
             $this->tr('work_entry.error.production_entry_unavailable', 'Production entry is not available.')
         );
 
-        if ($field === 'status') {
-            $value = $this->requireEnum(
-                $value,
-                ['Draft', 'In Progress', 'Completed', 'On Hold', 'Cancelled'],
-                $this->tr('work_entry.error.invalid_status', 'Invalid status value.')
-            );
-            DB::query('UPDATE production_entries SET status=?, updated_at=NOW() WHERE id=?', [$value, $entryId]);
-        } else {
-            if ($value === '') {
-                throw new \InvalidArgumentException($this->tr('work_entry.error.new_value_required', 'New value is required.'));
-            }
-            DB::query('UPDATE production_entries SET notes=?, updated_at=NOW() WHERE id=?', [$value, $entryId]);
+        // Lifecycle status is owned by the ProductionEntries review/posting
+        // authority; this legacy surface may only update notes.
+        if ($value === '') {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.new_value_required', 'New value is required.'));
         }
+        DB::query('UPDATE production_entries SET notes=?, updated_at=NOW() WHERE id=?', [$value, $entryId]);
     }
 
     private function updatePlanStatus(array $p, int $userId): void

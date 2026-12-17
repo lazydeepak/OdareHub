@@ -87,7 +87,7 @@ $check(str_contains($segment, 'if (!$db->begin_transaction())'), 'transaction be
 $check(str_contains($segment, 'if (!$db->commit())'), 'transaction commit failure is checked and not reported as success');
 $check(str_contains($segment, "if (\$transactionOpen) {\n                try {\n                    \$db->rollback();"), 'rollback is attempted only while a transaction is open');
 
-$planLock = strpos($segment, "'SELECT id FROM production_plans WHERE id=? LIMIT 1 FOR UPDATE'");
+$planLock = strpos($segment, "'SELECT id, organization_id FROM production_plans WHERE id=? LIMIT 1 FOR UPDATE'");
 $entryLock = strpos($segment, "'SELECT * FROM production_entries WHERE id=? LIMIT 1 FOR UPDATE'");
 $check($planLock !== false && $entryLock !== false && $planLock < $entryLock, 'plan row locks before the entry row (established order)');
 $check(str_contains($segment, 'Production entry plan relationship changed during update.'), 'locked plan relationship must match the preliminary lock target');

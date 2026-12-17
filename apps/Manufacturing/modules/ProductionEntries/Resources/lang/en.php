@@ -186,4 +186,7 @@ return [
     'production_entries.lifecycle_confirm' => 'Change status from {from} to {to}?',
     'production_entries.lifecycle_separation_note' => 'Posting records production status only. It does not establish QC approval, material release, or dispatch readiness.',
     'production_entries.quality_evidence_record_link' => 'Record inspection',
+    'production_entries.creation_organization_required' => 'Select an authorized organization for this production entry.',
+    'production_entries.creation_organization_denied' => 'The selected organization is not authorized for this production entry.',
+    'production_entries.creation_product_mismatch' => 'The selected Product is not admitted for the selected organization.',
 ];

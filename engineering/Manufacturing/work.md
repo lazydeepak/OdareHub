@@ -1,5 +1,47 @@
 # Manufacturing — Work
 
+## 2026-12-17 — OH-MFG-POSTING-AUTHORITY-01 ProductionEntry review and posting authority
+
+**Status: IMPLEMENTED locally, uncommitted; publication pending review.**
+
+- [x] Separate capabilities declared in the Manufacturing manifest:
+      `manufacturing.production_entry.review` (Draft → Open/Cancelled) and
+      `manufacturing.production_entry.post` (Open → Posted/Cancelled).
+      Cancellation follows the current state's responsible capability.
+- [x] `ProductionEntryAuthority` requires existing ACL approval **and** an
+      explicit grant (per-user permissions or explicitly assigned access
+      profile) — automatic role/administrator inheritance alone is
+      insufficient — plus proven organization ownership and confined
+      assignment scope. Entries without proven organization ownership are
+      denied; no legacy ownership policy is inferred from Product, creator or
+      assignment. Terminal/unknown transitions fail closed.
+- [x] The executor verifies a linked plan's organization does not contradict
+      the entry's organization inside the same locked transaction.
+- [x] Final integration correction: unlinked administrative creation now requires
+      an admitted organization selection, validates the Product through
+      `ProductReadService::findById()` organization-scoped admission, persists the
+      admitted `organization_id`, and stays Draft; the add form integrates the
+      established organization selector and exposes only that organization's
+      Products. Linked transitions require positive, identical entry and plan
+      organizations. Missing/denied/mismatched ownership is rejected before
+      mutation; historical ownership is never inferred or backfilled.
+- [x] The locked transactional executor enforces the authority for
+      administrative and confined lifecycle actions. Ordinary edit status
+      changes require the same authority; creation is always Draft; the legacy
+      Shell status write is removed (notes remain). Recording authority is
+      preserved.
+- [x] Confined action `/u/production/entry/lifecycle` renders only
+      authority-filtered actions on recorded entries and reuses the same
+      executor with an operator-safe redirect.
+- [x] Behavioral probe `probe_posting_authority.php`: **58/58**. Regressions:
+      lifecycle action 32/32, lifecycle 22/22, update integrity 33/33,
+      disposition/handover 64/64, organization selection 39/39, IPM-036 25/25,
+      IPM-036A 39/39, IPM-043 50/50. PHPStan clean; unit suite 461/2601.
+- [x] Isolated aggregate gates and deployment readiness **PASS** (28/28
+      deletion gates) against the exact candidate in a disposable clone.
+      Database-backed concurrency/rollback behavior and browser acceptance
+      remain deferred.
+
 ## 2026-12-17 — OH-IPM-PACKING-ASSIST-02 packing assistance stage A (PARKED, unpublished)
 
 **Status: PARKED / assignment released. No runtime publication.**

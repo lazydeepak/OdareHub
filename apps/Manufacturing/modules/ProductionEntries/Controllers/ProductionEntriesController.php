@@ -18,6 +18,7 @@ use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
 use Plugins\ProductionEntries\Services\ProductionEntryShiftReportService;
 use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\ProductionEntries\Services\ProductionDispositionService;
+use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\QCEntries\Services\QcTraceabilityService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
@@ -29,7 +30,9 @@ require_once __DIR__ . '/../Services/ProductionEntryMonitoringService.php';
 require_once __DIR__ . '/../Services/ProductionEntryShiftReportService.php';
 require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
 require_once __DIR__ . '/../Services/ProductionDispositionService.php';
+require_once __DIR__ . '/../Services/ProductionEntryAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 
@@ -223,10 +226,25 @@ final class ProductionEntriesController
         if ((int)($old['machine_id'] ?? 0) <= 0 && count($scopeOptions['machines']) === 1) {
             $old['machine_id'] = (int)($scopeOptions['machines'][0]['id'] ?? 0);
         }
+        $organizationInput = OrganizationSelectionInput::parse(
+            array_key_exists('organization_id', $old) ? $old['organization_id'] : ($_GET['organization_id'] ?? null)
+        );
+        $organizationRequestedId = OrganizationSelectionInput::selectedId($organizationInput) ?? 0;
+        $eligibleOrganizations = ProductionEntryShiftReportService::eligibleOrganizationIds(Auth::user());
+        $eligibleOrganizationIds = array_map('intval', (array)($eligibleOrganizations['ids'] ?? []));
+        if ((int)($old['production_plan_id'] ?? 0) <= 0) {
+            // Unlinked creation exposes only Products of the selected
+            // organization; no cross-organization Product list is rendered.
+            $scopeOptions['products'] = $organizationRequestedId > 0
+                ? self::productsByOrganization($organizationRequestedId)
+                : [];
+        }
         $view->render('ProductionEntries::add.php', [
             'pageTitle' => 'Add Production Entry',
             'machines' => $scopeOptions['machines'],
             'products' => $scopeOptions['products'],
+            'organization_eligible_ids' => $eligibleOrganizationIds,
+            'organization_requested_id' => $organizationRequestedId,
             'old' => $old,
             'error' => self::pullFlash('err'),
             'quick_update' => $quickUpdate,
@@ -297,6 +315,24 @@ final class ProductionEntriesController
 
         try {
             $context = EntityContext::fromUser(Auth::user());
+            $data['status'] = ProductionEntryAuthority::creationStatus();
+            $organizationRaw = $input['organization_id'] ?? null;
+            $ownership = ProductionEntryAuthority::unlinkedCreationOwnership(
+                $organizationRaw,
+                (int)$data['product_id']
+            );
+            if (!$ownership['allowed']) {
+                self::flash('err', self::unlinkedOwnershipMessage((string)$ownership['reason']));
+                $addQuery = [];
+                if ($redirect !== '') {
+                    $addQuery['redirect'] = $redirect;
+                }
+                if (is_scalar($organizationRaw) && trim((string)$organizationRaw) !== '') {
+                    $addQuery['organization_id'] = trim((string)$organizationRaw);
+                }
+                header('Location: /production-entries/add' . ($addQuery !== [] ? '?' . http_build_query($addQuery) : ''));
+                exit;
+            }
             $insertData = [
                 'production_date' => $data['production_date'],
                 'shift' => $data['shift'],
@@ -316,6 +352,7 @@ final class ProductionEntriesController
                 'recorded_cycles' => $data['recorded_cycles'],
                 'rejection_reason' => $data['rejection_reason'],
                 'exception_notes' => $data['exception_notes'],
+                'organization_id' => $ownership['organization_id'],
             ];
             $insertData['submission_identity'] = $submissionIdentity;
             $insertData['submission_fingerprint'] = $submissionFingerprint;
@@ -495,7 +532,7 @@ final class ProductionEntriesController
      * states; all other values are taken from the locked row inside
      * the existing update transaction, never replayed from a snapshot.
      */
-    public static function lifecycleAction(array $input): void
+    public static function lifecycleAction(array $input, ?array $operatorScope = null, ?string $confinedRedirect = null): void
     {
         $rawId = $input['id'] ?? null;
         $id = null;
@@ -511,8 +548,12 @@ final class ProductionEntriesController
         if ($id === null
             || !in_array($expectedStatus, $recognizedStates, true)
             || !in_array($targetStatus, $recognizedStates, true)) {
-            self::flash('err', 'Invalid lifecycle action.');
-            header('Location: ' . ($id !== null ? '/production-entries/edit?id=' . $id : '/production-entries'));
+            if ($confinedRedirect !== null) {
+                $_SESSION['operator_production_flash_err'] = 'Invalid lifecycle action.';
+            } else {
+                self::flash('err', 'Invalid lifecycle action.');
+            }
+            header('Location: ' . ($confinedRedirect ?? ($id !== null ? '/production-entries/edit?id=' . $id : '/production-entries')));
             exit;
         }
 
@@ -522,11 +563,13 @@ final class ProductionEntriesController
                 'lifecycle_expected_status' => $expectedStatus,
                 'lifecycle_target_status' => $targetStatus,
             ],
-            true
+            true,
+            $operatorScope,
+            $confinedRedirect
         );
     }
 
-    private static function executeEntryUpdate(array $input, bool $lifecycleOnly): void
+    private static function executeEntryUpdate(array $input, bool $lifecycleOnly, ?array $operatorScope = null, ?string $confinedRedirect = null): void
     {
         AuditLogService::ensureSchema();
         $id = (int)($input['id'] ?? 0);
@@ -535,29 +578,21 @@ final class ProductionEntriesController
             try {
                 $data = self::sanitize($input);
             } catch (\Throwable $e) {
-                self::flash('err', 'Update failed: ' . $e->getMessage());
-                header('Location: /production-entries');
-                exit;
+                self::entryFailureRedirect('Update failed: ' . $e->getMessage(), $confinedRedirect);
             }
 
             if ($id <= 0 || $data['production_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['produced_qty'] < 0 || $data['rejected_qty'] < 0) {
-                self::flash('err', 'Invalid payload.');
-                header('Location: /production-entries');
-                exit;
+                self::entryFailureRedirect('Invalid payload.', $confinedRedirect);
             }
         } elseif ($id <= 0) {
-            self::flash('err', 'Invalid lifecycle action.');
-            header('Location: /production-entries');
-            exit;
+            self::entryFailureRedirect('Invalid lifecycle action.', $confinedRedirect);
         }
 
         // Preliminary unlocked read identifies only the lock target; no
         // authorization or validation evidence is taken from it.
         $preliminary = DB::fetchOne('SELECT production_plan_id FROM production_entries WHERE id=? LIMIT 1', [$id]);
         if (!$preliminary) {
-            self::flash('err', 'Production entry not found.');
-            header('Location: /production-entries');
-            exit;
+            self::entryFailureRedirect('Production entry not found.', $confinedRedirect, $id);
         }
         $preliminaryPlanId = (int)($preliminary['production_plan_id'] ?? 0);
         $hasLedgerTable = self::hasLedgerTable();
@@ -574,7 +609,7 @@ final class ProductionEntriesController
             // (when linked), then the entry row.
             if ($preliminaryPlanId > 0) {
                 $lockedPlan = DB::fetchOne(
-                    'SELECT id FROM production_plans WHERE id=? LIMIT 1 FOR UPDATE',
+                    'SELECT id, organization_id FROM production_plans WHERE id=? LIMIT 1 FOR UPDATE',
                     [$preliminaryPlanId]
                 );
                 if (!is_array($lockedPlan)) {
@@ -588,6 +623,13 @@ final class ProductionEntriesController
             }
             if ((int)($existing['production_plan_id'] ?? 0) !== $preliminaryPlanId) {
                 throw new \RuntimeException('Production entry plan relationship changed during update.');
+            }
+            if (isset($lockedPlan)
+                && !ProductionEntryAuthority::linkedOrganizationValid(
+                    (int)($existing['organization_id'] ?? 0),
+                    (int)($lockedPlan['organization_id'] ?? 0)
+                )) {
+                throw new \RuntimeException('Linked production plan organization is missing or does not match the production entry.');
             }
 
             self::authorizeLinkedEntry($existing);
@@ -610,6 +652,10 @@ final class ProductionEntriesController
                 }
                 if (!\Plugins\ProductionEntries\ProductionEntryPolicies::canEdit($existing, EntityContext::fromUser(Auth::user()))) {
                     throw new \RuntimeException('Production entry lifecycle is locked.');
+                }
+                $authority = ProductionEntryAuthority::authorizeTransition($existing, $targetStatus, Auth::user(), $operatorScope);
+                if (!$authority['allowed']) {
+                    throw new \RuntimeException('Lifecycle authority denied: ' . $authority['reason']);
                 }
                 $nullableFloat = static fn(mixed $value): ?float => $value === null || $value === '' ? null : (float)$value;
                 $data = [
@@ -667,6 +713,12 @@ final class ProductionEntriesController
                 }
                 if ((int)($existing['production_plan_id'] ?? 0) > 0) {
                     ProductionEntryPlanReferenceService::validateExecutionDetails($input);
+                }
+            }
+            if (!$lifecycleOnly && trim((string)($data['status'] ?? '')) !== trim((string)($existing['status'] ?? ''))) {
+                $authority = ProductionEntryAuthority::authorizeTransition($existing, (string)$data['status'], Auth::user(), $operatorScope);
+                if (!$authority['allowed']) {
+                    throw new \RuntimeException('Lifecycle authority denied: ' . $authority['reason']);
                 }
             }
             $goodQty = $data['good_qty'];
@@ -756,9 +808,7 @@ final class ProductionEntriesController
                     // not claimed when it cannot be established.
                 }
             }
-            self::flash('err', ($lifecycleOnly ? 'Lifecycle action failed: ' : 'Update failed: ') . $e->getMessage());
-            header('Location: /production-entries/edit?id=' . $id);
-            exit;
+            self::entryFailureRedirect(($lifecycleOnly ? 'Lifecycle action failed: ' : 'Update failed: ') . $e->getMessage(), $confinedRedirect, $id);
         }
 
         // Post-commit effects are independent: each failure is reported
@@ -784,7 +834,27 @@ final class ProductionEntriesController
         if ($postCommitWarnings !== []) {
             $successMessage .= ' Post-commit sync pending: ' . implode(', ', $postCommitWarnings) . '.';
         }
+        if ($confinedRedirect !== null) {
+            $_SESSION['operator_production_flash_ok'] = $successMessage;
+            header('Location: ' . $confinedRedirect);
+            exit;
+        }
         self::flash('ok', $successMessage);
+    }
+
+    /**
+     * Keep administrative and confined failures on their own surfaces.
+     */
+    private static function entryFailureRedirect(string $message, ?string $confinedRedirect, int $id = 0): never
+    {
+        if ($confinedRedirect !== null) {
+            $_SESSION['operator_production_flash_err'] = $message;
+            header('Location: ' . $confinedRedirect);
+        } else {
+            self::flash('err', $message);
+            header('Location: ' . ($id > 0 ? '/production-entries/edit?id=' . $id : '/production-entries'));
+        }
+        exit;
     }
 
     /**
@@ -1109,6 +1179,26 @@ final class ProductionEntriesController
     ): array
     {
         return ProductionEntryRecordingService::resolvePlanReference($planId, $organizationId, $productId, $lockPlan);
+    }
+
+    private static function unlinkedOwnershipMessage(string $reason): string
+    {
+        return match ($reason) {
+            'organization_selection_required' => (string)t('production_entries.creation_organization_required'),
+            'organization_scope_denied' => (string)t('production_entries.creation_organization_denied'),
+            default => (string)t('production_entries.creation_product_mismatch'),
+        };
+    }
+
+    private static function productsByOrganization(int $organizationId): array
+    {
+        if ($organizationId <= 0) {
+            return [];
+        }
+        return DB::fetchAll(
+            'SELECT id, parts_name, parts_number FROM products WHERE organization_id=? ORDER BY parts_name ASC LIMIT 500',
+            [$organizationId]
+        );
     }
 
     private static function resolveMonitoringContext(int $organizationId): ?\Apps\Platform\Services\OrganizationMembershipContext

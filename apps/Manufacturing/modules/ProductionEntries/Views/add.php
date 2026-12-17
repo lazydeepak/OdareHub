@@ -17,7 +17,13 @@ $selectedMachineId = (int)($old['machine_id'] ?? 0);
 $linkedContextFailed = !empty($linked_context_failed);
 $rawPlanId = (string)($old['production_plan_id'] ?? '');
 $planLinked = $rawPlanId !== '';
+$organizationEligibleIds = array_map('intval', (array)($organization_eligible_ids ?? []));
+$organizationRequestedId = (int)($organization_requested_id ?? 0);
 ?>
+
+<?php if (!$planLinked && !$linkedContextFailed): ?>
+<?php require __DIR__ . '/_organization_filter.php'; ?>
+<?php endif; ?>
 
 <?php if ($linkedContextFailed): ?>
 <div class="card">
@@ -119,6 +125,8 @@ $planLinked = $rawPlanId !== '';
        <input type="hidden" name="production_plan_id" value="<?= e($rawPlanId) ?>">
         <input type="hidden" name="organization_id" value="<?= e((string)($old['organization_id'] ?? '')) ?>">
         <input type="hidden" name="submission_identity" value="<?= e((string)($old['submission_identity'] ?? '')) ?>">
+     <?php else: ?>
+        <input type="hidden" name="organization_id" value="<?= e((string)$organizationRequestedId) ?>">
      <?php endif; ?>
     <?php if ($redirect !== ''): ?>
       <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
@@ -126,7 +134,7 @@ $planLinked = $rawPlanId !== '';
     <input type="hidden" name="production_date" value="<?= e((string)($old['production_date'] ?? date('Y-m-d'))) ?>">
     <input type="hidden" name="shift" value="<?= e((string)($old['shift'] ?? 'Day')) ?>">
     <input type="hidden" name="rejected_qty" value="<?= e((string)($old['rejected_qty'] ?? '0')) ?>">
-    <input type="hidden" name="status" value="<?= e((string)($old['status'] ?? 'Draft')) ?>">
+    <input type="hidden" name="status" value="Draft">
     <input type="hidden" name="notes" value="<?= e((string)($old['notes'] ?? '')) ?>">
 
     <?php if (count($machines) === 1): ?>
@@ -184,6 +192,8 @@ $planLinked = $rawPlanId !== '';
        <input type="hidden" name="production_plan_id" value="<?= e($rawPlanId) ?>">
         <input type="hidden" name="organization_id" value="<?= e((string)($old['organization_id'] ?? '')) ?>">
         <input type="hidden" name="submission_identity" value="<?= e((string)($old['submission_identity'] ?? '')) ?>">
+     <?php else: ?>
+        <input type="hidden" name="organization_id" value="<?= e((string)$organizationRequestedId) ?>">
      <?php endif; ?>
     <?php if ($redirect !== ''): ?>
       <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
@@ -203,7 +213,7 @@ $planLinked = $rawPlanId !== '';
      <div class="u-style-aae0403196"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.recorded_cycles_label')) ?></label><input class="input" type="number" min="0" step="0.01" name="recorded_cycles" value="<?= e((string)($old['recorded_cycles'] ?? '')) ?>"></div>
      <div class="u-style-4ca11fcb42"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.rejection_reason_label')) ?></label><input class="input" name="rejection_reason" value="<?= e((string)($old['rejection_reason'] ?? '')) ?>"></div>
      <div class="u-style-4ca11fcb42"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.exception_notes_label')) ?></label><input class="input" name="exception_notes" value="<?= e((string)($old['exception_notes'] ?? '')) ?>"></div>
-    <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"> <?= e($tt('common.status_label')) ?> </label><input class="input" name="status" value="<?= e((string)($old['status'] ?? 'Draft')) ?>"></div>
+    <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"> <?= e($tt('common.status_label')) ?> </label><input class="input" name="status" value="Draft" readonly></div>
     <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($old['notes'] ?? '')) ?></textarea></div>
     <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_entry')) ?></button><a class="btn" href="/production-entries"><?= e(t('cancel')) ?></a></div>
   </form>

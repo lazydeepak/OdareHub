@@ -12,6 +12,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionDispositionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 use Plugins\Products\Services\ProductOrganizationScope;
@@ -540,6 +541,7 @@ final class ProductionOperationService
                                 && $memberContext !== null
                                 && ($recordedEntry['disposition_summary']['complete'] ?? false) === true
                                 && (float)($recordedEntry['disposition_summary']['remaining_quantity'] ?? 0) > 0;
+                            $recordedEntry['lifecycle_actions'] = self::entryLifecycleActions($recordedEntry, $user, $scope);
                         }
                         unset($recordedEntry);
                         $recordedState = 'ready';
@@ -1659,6 +1661,26 @@ final class ProductionOperationService
         if ($profiles === []) return false;
         return array_intersect(['production_operations', 'production_coordination', 'manufacturing_planning', 'manufacturing_admin'], $profiles) !== []
             || array_intersect(['production_leader'], $roles) !== [];
+    }
+
+    /**
+     * Authority-filtered lifecycle actions for one recorded entry.
+     *
+     * @param array<string,mixed> $entry
+     * @param array<string,mixed>|null $user
+     * @param array<string,mixed> $scope
+     * @return array<int,array{target:string,capability:string}>
+     */
+    private static function entryLifecycleActions(array $entry, ?array $user, array $scope): array
+    {
+        $actions = [];
+        foreach ((new \App\Core\EntityWorkflowGuard())->getAllowedTransitions('ProductionEntry', (string)($entry['status'] ?? '')) as $target) {
+            $decision = \Plugins\ProductionEntries\Services\ProductionEntryAuthority::authorizeTransition($entry, (string)$target, $user, $scope);
+            if (($decision['allowed'] ?? false) === true) {
+                $actions[] = ['target' => (string)$target, 'capability' => (string)($decision['capability'] ?? '')];
+            }
+        }
+        return $actions;
     }
 
     /** @return array{0:string,1:array<int,int>} */

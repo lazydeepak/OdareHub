@@ -209,6 +209,27 @@
                                         <?php endforeach; ?>
                                     </div>
                                 <?php endif; ?>
+                                <?php $lifecycleEntries = array_values(array_filter((array)$production['recorded_entries'], static fn($row): bool => is_array($row) && (array)($row['lifecycle_actions'] ?? []) !== [])); ?>
+                                <?php if ($lifecycleEntries !== []): ?>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.entry_actions.title', 'Entry status actions')); ?></strong>
+                                        <?php foreach ($lifecycleEntries as $lifecycleEntry): ?>
+                                            <div>
+                                                #<?php echo (int)($lifecycleEntry['id'] ?? 0); ?> (<?php echo htmlspecialchars((string)($lifecycleEntry['status'] ?? '')); ?>):
+                                                <?php foreach ((array)$lifecycleEntry['lifecycle_actions'] as $lifecycleAction): ?>
+                                                    <?php $lifecycleTarget = (string)($lifecycleAction['target'] ?? ''); ?>
+                                                    <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/entry/lifecycle" class="u-inline-form">
+                                                        <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                        <input type="hidden" name="id" value="<?php echo (int)($lifecycleEntry['id'] ?? 0); ?>">
+                                                        <input type="hidden" name="expected_status" value="<?php echo htmlspecialchars((string)($lifecycleEntry['status'] ?? '')); ?>">
+                                                        <input type="hidden" name="target_status" value="<?php echo htmlspecialchars($lifecycleTarget); ?>">
+                                                        <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.entry_action.' . strtolower($lifecycleTarget), $lifecycleTarget)); ?></button>
+                                                    </form>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
                                 <?php if ((array)($production['recorded_entries'] ?? []) === []): ?>
                                     <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.empty', 'No production recorded for this plan yet.')); ?></p>
                                 <?php else: ?>

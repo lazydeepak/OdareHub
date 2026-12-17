@@ -995,6 +995,27 @@ $router->post('/u/production/plan/record', function () use ($resolveOperatorPost
     exit;
 });
 
+$router->post('/u/production/entry/lifecycle', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $redirect = '/u/' . rawurlencode($operatorRoute['username']) . '/production?focus=production';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php';
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
+        $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($operatorRoute['user']);
+        \Plugins\ProductionEntries\Controllers\ProductionEntriesController::lifecycleAction(
+            $_POST,
+            is_array($scope) ? $scope : ['denied' => true],
+            $redirect
+        );
+    } catch (\Throwable) {
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.entry_lifecycle', 'Unable to update production entry status.');
+        header('Location: ' . $redirect, true, 302);
+        exit;
+    }
+    header('Location: ' . $redirect, true, 302);
+    exit;
+});
+
 $router->post('/u/production/qc/record', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
     $normalized = $operatorRoute['username'];

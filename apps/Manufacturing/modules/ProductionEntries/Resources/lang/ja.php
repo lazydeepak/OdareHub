@@ -148,4 +148,7 @@ return [
     'production_entries.lifecycle_confirm' => 'ステータスを {from} から {to} に変更しますか？',
     'production_entries.lifecycle_separation_note' => '確定操作は生産ステータスの記録のみです。QC承認、資材リリース、発送準備を意味しません。',
     'production_entries.quality_evidence_record_link' => '検査を記録',
+    'production_entries.creation_organization_required' => 'この生産実績には権限のある組織を選択してください。',
+    'production_entries.creation_organization_denied' => '選択した組織はこの生産実績に権限がありません。',
+    'production_entries.creation_product_mismatch' => '選択した製品は選択した組織で承認されていません。',
 ];
