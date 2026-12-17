@@ -333,7 +333,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   .apps-quicknav a { text-decoration:none; }
   .apps-status-hint { white-space:normal; margin-top:4px; font-size:11px; line-height:1.35; }
   .apps-bundle-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-top:14px; }
-  .apps-bundle-card { margin:0; border-color:var(--style-border-soft); background:var(--style-subtle-bg); }
+  .apps-bundle-card { margin:0; border-color:var(--style-border-soft); background:var(--style-subtle-bg); scroll-margin-top:calc(var(--topbar-height, 58px) + 64px); }
   .apps-bundle-card[data-tone="warning"] { border-color:var(--color-warning-border); background:var(--color-warning-bg); color:var(--color-warning-text); }
   .apps-bundle-card[data-tone="danger"] { border-color:var(--color-danger-border); background:var(--color-danger-bg); color:var(--color-danger-text); }
   .apps-bundle-card[data-tone="success"] { border-color:var(--color-success-border); background:var(--color-success-bg); color:var(--color-success-text); }
@@ -840,6 +840,16 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
           } elseif ($status === 'enabled') {
             $bundleTone = 'success';
           }
+          // Match the header aggregation: a degraded or upgrade-pending
+          // bundle counts as one warning; a broken bundle counts as one
+          // error (only when not already counted as a warning).
+          $displayWarningCount = $archWarningCount;
+          $displayErrorCount = $archErrorCount;
+          if ($bundleDegraded || $status === 'upgrade_pending') {
+            $displayWarningCount++;
+          } elseif ($status === 'broken') {
+            $displayErrorCount++;
+          }
         ?>
         <div id="apps-bundle-<?= e($appSectionId($appKey)) ?>" class="card ui-block apps-bundle-card" data-tone="<?= e($bundleTone) ?>">
           <div class="row u-style-d65402dd9c">
@@ -850,7 +860,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
             </div>
             <div class="ui-block">
               <span class="<?= e($appStatusChipClass($status)) ?>"><?= e($appStatusLabel($status)) ?></span>
-              <?php $bundleNextActionKey = $appNextActionKey((string)$status); ?>
+              <?php $bundleNextActionKey = $bundleDegraded ? 'base.apps.next_action_repair' : $appNextActionKey((string)$status); ?>
               <?php if ($bundleNextActionKey !== null): ?>
                 <div class="muted apps-status-hint"><?= e(t($bundleNextActionKey)) ?></div>
               <?php endif; ?>
@@ -862,8 +872,8 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
             <span class="pill">Active: <?= $childActive ?></span>
             <span class="pill"> <?= e($tt('base.inactive_label')) ?> <?= $childInactive ?></span>
             <span class="pill">Missing: <?= $childMissing ?></span>
-            <span class="pill"> <?= e($tt('base.warnings_label')) ?> <?= $archWarningCount ?></span>
-            <span class="pill"> <?= e($tt('base.errors_label')) ?> <?= $archErrorCount ?></span>
+            <span class="pill"> <?= e($tt('base.warnings_label')) ?> <?= $displayWarningCount ?></span>
+            <span class="pill"> <?= e($tt('base.errors_label')) ?> <?= $displayErrorCount ?></span>
           </div>
 
           <div class="muted u-style-56f4356299">
@@ -876,7 +886,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
               <?php if ($childPlugins): ?>
                 <div class="u-style-f196a449d8"><?= e(implode(', ', $childPlugins)) ?></div>
               <?php else: ?>
-                <div class="u-style-f196a449d8">No child modules declared for this suite.</div>
+                <div class="u-style-f196a449d8"><?= e(t('base.apps.no_child_modules')) ?></div>
               <?php endif; ?>
             </details>
           </div>

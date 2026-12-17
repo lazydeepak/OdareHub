@@ -82,6 +82,8 @@ return [
     'base.apps.next_action_install' => 'Not installed — install to add this item.',
     'base.apps.next_action_activate' => 'Installed — activate to enable its routes.',
     'base.apps.next_action_active' => 'Active — routes are live.',
+    'base.apps.next_action_repair' => 'Needs repair — missing or inactive child modules.',
+    'base.apps.no_child_modules' => 'No child modules in this bundle.',
     'base.apps.quick_nav_modules' => 'Modules',
     'base.apps.quick_nav_bundles' => 'Bundles',
     'base.apps.quick_nav_manager' => 'Apps Manager',
