@@ -6,16 +6,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <style>
+  <style>:root {
+  /* Centralized print palette (values preserved exactly). */
+  --print-111: #111;
+  --print-444: #444;
+  --print-666: #666;
+  --print-bbb: #bbb;
+  --print-f1f1f1: #f1f1f1;
+}
+
     @page { margin: 24px; }
-    body { font-family: 'DejaVu Sans', sans-serif; color: #111; font-size: 12px; }
+    body { font-family: 'DejaVu Sans', sans-serif; color: var(--print-111); font-size: 12px; }
     h1 { margin: 0 0 12px 0; font-size: 20px; }
-    .meta { margin-bottom: 14px; color: #444; }
+    .meta { margin-bottom: 14px; color: var(--print-444); }
     table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #bbb; padding: 8px; text-align: left; vertical-align: top; }
-    th { background: #f1f1f1; width: 28%; }
+    th, td { border: 1px solid var(--print-bbb); padding: 8px; text-align: left; vertical-align: top; }
+    th { background: var(--print-f1f1f1); width: 28%; }
     .remarks { min-height: 60px; white-space: pre-wrap; }
-    .footer { margin-top: 16px; font-size: 11px; color: #666; }
+    .footer { margin-top: 16px; font-size: 11px; color: var(--print-666); }
   </style>
 </head>
 <body>

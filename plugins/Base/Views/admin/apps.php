@@ -123,6 +123,8 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     --admin-apps-border: color-mix(in srgb, var(--style-border-soft) 82%, var(--text) 18%);
     --admin-apps-accent: color-mix(in srgb, var(--color-primary, #4f7cff) 78%, var(--text) 22%);
     --admin-apps-accent-soft: color-mix(in srgb, var(--color-primary, #4f7cff) 13%, transparent);
+    --admin-apps-shadow-08: rgba(15, 23, 42, .08);
+    --admin-apps-shadow-10: rgba(15, 23, 42, .1);
     display:grid;
     gap:16px;
     max-width:1180px;
@@ -137,13 +139,13 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     border-bottom-width:1px;
     border-radius:14px;
     background:var(--admin-apps-surface);
-    box-shadow:0 14px 34px rgba(15, 23, 42, .08);
+    box-shadow:0 14px 34px var(--admin-apps-shadow-08);
     transform:none;
   }
   .admin-apps-page > .card:hover,
   .admin-apps-page > details.card:hover {
     border-color:var(--admin-apps-border);
-    box-shadow:0 16px 38px rgba(15, 23, 42, .1);
+    box-shadow:0 16px 38px var(--admin-apps-shadow-10);
     transform:none;
   }
   .admin-apps-page .card::before,
@@ -217,7 +219,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   }
   .apps-admin-hero .hero-meta-card:hover {
     border-color:var(--admin-apps-accent);
-    box-shadow:0 10px 22px rgba(15, 23, 42, .08);
+    box-shadow:0 10px 22px var(--admin-apps-shadow-08);
   }
   .apps-admin-hero .hero-meta-value {
     margin-top:8px;
@@ -257,7 +259,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   }
   .apps-primary-actions .dashboard-link-card:hover {
     border-color:var(--admin-apps-accent);
-    box-shadow:0 12px 28px rgba(15, 23, 42, .1);
+    box-shadow:0 12px 28px var(--admin-apps-shadow-10);
   }
   .apps-primary-actions .dashboard-link-top strong {
     color:var(--text);
@@ -268,8 +270,8 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     font-size:12px;
     font-weight:750;
   }
-  .apps-architecture-card {
-    border-left:4px solid var(--admin-apps-accent) !important;
+  .admin-apps-page > details.apps-architecture-card {
+    border-left:4px solid var(--admin-apps-accent);
   }
   .apps-architecture-card > summary {
     padding:18px 20px;

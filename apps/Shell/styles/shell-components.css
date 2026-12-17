@@ -2841,6 +2841,7 @@
 .ds-field-option{display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;padding:.5rem .6rem;border-radius:4px;transition:background .1s}
 .ds-field-check{margin-top:.15rem;flex-shrink:0}
 .passkey-delete-form{display:inline}
+.mp-code-input{width:100%;padding:8px;border:1px solid var(--style-border-soft);border-radius:4px;box-sizing:border-box;font-family:monospace}
 .inspector-input-sm{width:100px}
 .inspector-input-lg{width:300px}
 .inspector-compact{font-size:12px;padding:4px 8px}

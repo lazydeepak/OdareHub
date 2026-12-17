@@ -131,7 +131,7 @@
               <?= e(t('system_tools.data_control.set_clause_label')) ?>
             </label>
             <input class="input" type="text" name="set" placeholder="<?= e(t('system_tools.data_control.set_clause_placeholder')) ?>"
-              style="width: 100%; padding: 8px; border: 1px solid var(--style-border-soft); border-radius: 4px; box-sizing: border-box; font-family: monospace;">
+              class="mp-code-input">
           </div>
           <button class="u-style-ecfb17622f" type="submit">
             <?= e(t('system_tools.data_control.action_preview_update')) ?>

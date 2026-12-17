@@ -98,8 +98,8 @@
 .gs-mode-strip { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .gs-mode-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.55rem; border-radius: 999px; border: 1px solid var(--style-border-soft); background: var(--style-content-bg); font-size: 0.76rem; color: var(--muted); }
 .gs-mode-chip strong { color: var(--text); }
-.gs-mode-chip[data-mode-active="1"] { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.14); color: var(--text); }
-.gs-mode-chip[data-mode-active="1"] .gs-mode-state { color: var(--text); }
+.gs-mode-chip[data-mode-active="1"] { border-color: var(--status-success-border); background: var(--status-success-bg); color: var(--status-success-text); }
+.gs-mode-chip[data-mode-active="1"] .gs-mode-state { color: var(--status-success-text); }
 .gs-mode-state { font-size: 0.7rem; color: var(--muted); }
 .gs-mode-panel-helper { margin: 0.45rem 0 0 0; font-size: 0.76rem; color: var(--muted); }
 .gs-studio-tools-panel { margin-top: 0.55rem; padding: 0.7rem; border: 1px solid var(--style-border-soft); border-radius: 8px; background: var(--style-content-bg); }
