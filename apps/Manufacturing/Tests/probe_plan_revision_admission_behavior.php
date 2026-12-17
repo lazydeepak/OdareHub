@@ -345,5 +345,25 @@ $partialOld = ['organization_id' => 10, 'planned_qty' => 9];
 $partialReconciled = $reconcile->invoke(null, $partialOld, ['revision' => $releasedRevision, 'mismatch' => false]);
 $assert(!isset($partialReconciled['planned_qty']), 'partial old identity is not treated as ordinary or equivalent');
 
+// ── P. Assumptions-only retry intent through the real submission path ──
+$assumptionsOnlyInput = [
+    'plan_date' => '2026-12-01',
+    'machine_id' => 2,
+    'product_id' => '7',
+    'planned_qty' => 11,
+    'runtime' => '',
+    'ipm_assumptions' => ['yield_pct' => 90],
+];
+$assumptionsOnlySanitized = $sanitize->invoke(null, $assumptionsOnlyInput);
+$assumptionsOnlyUrl = (string)$url->invoke(null, $assumptionsOnlySanitized);
+parse_str((string)parse_url($assumptionsOnlyUrl, PHP_URL_QUERY), $assumptionsOnlyQuery);
+$assert(($assumptionsOnlyQuery['revision_admission'] ?? '') === '1', 'assumptions-only sanitized submission keeps revision intent in the retry URL');
+$assumptionsOnlyResolved = $resolve->invoke(null, $assumptionsOnlyQuery, $never, $never);
+$assert(($assumptionsOnlyResolved['mismatch'] ?? false) === true && ($assumptionsOnlyResolved['revision'] ?? null) === null, 'assumptions-only retry resolves as explicitly invalid, not ordinary');
+$assumptionsOnlyReconciled = $reconcile->invoke(null, $assumptionsOnlySanitized, $assumptionsOnlyResolved);
+$assert(!isset($assumptionsOnlyReconciled['planned_qty'], $assumptionsOnlyReconciled['product_id'], $assumptionsOnlyReconciled['ipm_assumptions']), 'assumptions-only prefill cannot carry into ordinary creation');
+$ordinaryUnaffected = $reconcile->invoke(null, ['plan_date' => '2026-12-07', 'product_id' => 8, 'planned_qty' => 3], ['revision' => null, 'mismatch' => false]);
+$assert(($ordinaryUnaffected['planned_qty'] ?? null) === 3 && ($ordinaryUnaffected['product_id'] ?? null) === 8, 'ordinary prefill remains compatible');
+
 echo "\nPlan-revision admission behavioral probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

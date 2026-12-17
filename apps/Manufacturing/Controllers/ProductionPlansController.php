@@ -945,6 +945,9 @@ final class ProductionPlansController
             }
         }
         if (!$hasIdentity) {
+            if (self::hasRevisionIdentityInput($old)) {
+                return false;
+            }
             return !is_array($revision);
         }
         if (!is_array($revision)) {
@@ -990,11 +993,13 @@ final class ProductionPlansController
             if (!array_key_exists($field, $data)) {
                 continue;
             }
-            $identityPresent = true;
+            if ($field !== 'product_id') {
+                $identityPresent = true;
+            }
             $raw = $data[$field];
             $query[$field] = is_scalar($raw) ? (string)$raw : '0';
         }
-        if (!$identityPresent && array_key_exists('ipm_assumptions', $data)) {
+        if (!$identityPresent && self::hasRevisionIdentityInput($data)) {
             $query[self::REVISION_INTENT_PARAM] = '1';
         }
         $base = '/apps/manufacturing/production-plans/add';
