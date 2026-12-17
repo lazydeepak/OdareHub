@@ -38,7 +38,20 @@ $appStatusChipClass = static function (string $status): string {
 };
 $appStatusLabel = static function (string $status): string {
   $normalized = trim(str_replace(['_', '-'], ' ', $status));
-  return $normalized !== '' ? $normalized : 'unknown';
+  // Unified vocabulary: bundles and modules share one status language.
+  return match ($normalized) {
+    'enabled' => 'active',
+    'disabled' => 'inactive',
+    default => $normalized !== '' ? $normalized : 'unknown',
+  };
+};
+$appNextActionKey = static function (string $status): ?string {
+  return match (trim($status)) {
+    'not-installed', 'not installed', 'uploaded', 'uninstalled' => 'base.apps.next_action_install',
+    'inactive', 'installed', 'disabled' => 'base.apps.next_action_activate',
+    'active', 'enabled' => 'base.apps.next_action_active',
+    default => null,
+  };
 };
 $appSectionId = static function (string $value): string {
   $normalized = strtolower((string)preg_replace('/[^a-z0-9]+/i', '-', $value));
@@ -316,6 +329,9 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   .apps-module-table .table-summary-cell { min-width:24rem; }
   .apps-module-table .table-actions-cell { min-width:20rem; }
   .apps-status-cell { width:1%; white-space:nowrap; }
+  .apps-quicknav { position:sticky; top:calc(var(--topbar-height, 58px) + 8px); z-index:40; display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 12px; margin:0 0 14px; border:1px solid var(--style-border-soft); border-radius:12px; background:var(--bg); box-shadow:0 8px 24px rgba(0,0,0,.18); }
+  .apps-quicknav a { text-decoration:none; }
+  .apps-status-hint { white-space:normal; margin-top:4px; font-size:11px; line-height:1.35; }
   .apps-bundle-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-top:14px; }
   .apps-bundle-card { margin:0; border-color:var(--style-border-soft); background:var(--style-subtle-bg); }
   .apps-bundle-card[data-tone="warning"] { border-color:var(--color-warning-border); background:var(--color-warning-bg); color:var(--color-warning-text); }
@@ -474,6 +490,12 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     </div>
   </div>
 <?php endif; ?>
+
+<nav class="apps-quicknav" aria-label="Apps Manager sections">
+  <a class="pill" href="#apps-module-control"><?= e(t('base.apps.quick_nav_modules')) ?></a>
+  <a class="pill" href="#apps-business-suites"><?= e(t('base.apps.quick_nav_bundles')) ?></a>
+  <a class="pill" href="#apps-manager"><?= e(t('base.apps.quick_nav_manager')) ?></a>
+</nav>
 
 <?php if ($architecture): ?>
   <details class="card apps-section apps-architecture-card" <?= ((int)($archSummary['warnings'] ?? 0) > 0 || (int)($archSummary['errors'] ?? 0) > 0) ? 'open' : '' ?>>
@@ -820,7 +842,13 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
               <h3 class="u-style-c532548333"><?= e($appName) ?></h3>
               <div class="muted u-style-1c36546128">Key: <?= e($appKey) ?><?php if (!empty($suite['version'])): ?> · v<?= e((string)$suite['version']) ?><?php endif; ?></div>
             </div>
-            <span class="<?= e($appStatusChipClass($status)) ?>"><?= e($appStatusLabel($status)) ?></span>
+            <div class="ui-block">
+              <span class="<?= e($appStatusChipClass($status)) ?>"><?= e($appStatusLabel($status)) ?></span>
+              <?php $bundleNextActionKey = $appNextActionKey((string)$status); ?>
+              <?php if ($bundleNextActionKey !== null): ?>
+                <div class="muted apps-status-hint"><?= e(t($bundleNextActionKey)) ?></div>
+              <?php endif; ?>
+            </div>
           </div>
 
           <div class="row u-style-1246ed03dd">
@@ -1059,7 +1087,7 @@ foreach ($groupedPlugins as $suiteKey => &$bucket) {
 unset($bucket);
 ?>
 
-<div class="card">
+<div class="card" id="apps-module-control">
   <div class="row u-style-d65402dd9c">
     <div class="ui-block">
       <h3 class="u-style-ad7f18b19e">Module Control Surface</h3>
@@ -1256,6 +1284,10 @@ unset($bucket);
           <td class="apps-status-cell" data-label="Status">
             <?php $statusLabel = $status === 'not-installed' ? 'not installed' : (string)$status; ?>
             <span class="<?= e($appStatusChipClass((string)$statusLabel)) ?>"><?= e($appStatusLabel((string)$statusLabel)) ?></span>
+            <?php $moduleNextActionKey = $appNextActionKey((string)$status); ?>
+            <?php if ($moduleNextActionKey !== null): ?>
+              <div class="muted apps-status-hint"><?= e(t($moduleNextActionKey)) ?></div>
+            <?php endif; ?>
           </td>
           <td class="table-summary-cell" data-label="Summary">
             <div class="table-summary-card">
