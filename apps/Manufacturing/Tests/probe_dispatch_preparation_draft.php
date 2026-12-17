@@ -107,7 +107,7 @@ $check($run(array_merge($validInput, ['dispatch_entry_id' => 'abc']))['reason'] 
 
 // Wiring and bypass closure (source evidence).
 $view = (string)file_get_contents($root . '/apps/Manufacturing/Views/dispatch_ops/preparation.php');
-$check(str_contains($view, 'production_entry_id'), 'preparation view submits an explicit production entry');
+$check(str_contains((string)file_get_contents($root . '/apps/Manufacturing/Views/dispatch_ops/_preparation_form.php'), 'production_entry_id'), 'preparation form submits an explicit production entry');
 $ops = (string)file_get_contents($root . '/apps/Manufacturing/Services/DispatchOpsService.php');
 $save = strpos($ops, 'public static function savePreparation');
 $saveEnd = $save === false ? false : strpos($ops, 'public static function dispatchWorkflowHints', $save);
@@ -196,6 +196,51 @@ $check($run($validInput, null, null, null, null, null, null, null, static fn(arr
 $check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => false, 'can_mutate' => true, 'machine_ids' => [5], 'part_ids' => [7]])['allowed'] === true, 'matching restricted assignment is admitted');
 $check($run($validInput, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => false, 'can_mutate' => true, 'machine_ids' => [6], 'part_ids' => [7]])['reason'] === 'assignment_scope_denied', 'restricted scope containment is enforced');
 $check(!str_contains($preparationServiceSource, 'operatorAssignmentScope'), 'owner boundary does not require production-module authority');
+
+// ── T. Rendered preparation form payloads ──
+require_once APP_ROOT . '/apps/Manufacturing/Services/DispatchOpsService.php';
+$renderPreparationForm = static function (array $vars): string {
+    extract($vars, EXTR_SKIP);
+    ob_start();
+    include APP_ROOT . '/apps/Manufacturing/Views/dispatch_ops/_preparation_form.php';
+    return (string)ob_get_clean();
+};
+$hiddenValues = static function (string $html, string $name): array {
+    preg_match_all('/name="' . preg_quote($name, '/') . '"[^>]*value="([^"]*)"/', $html, $matches);
+    return $matches[1] ?? [];
+};
+$preparationEntries = [['id' => 55, 'production_date' => '2026-12-17', 'status' => 'Open', 'product_id' => 7, 'organization_id' => 10, 'machine_id' => 5]];
+
+$creationHtml = $renderPreparationForm([
+    'csrf' => 'probe-token',
+    'form' => ['dispatch_entry_id' => 0, 'production_entry_id' => 0, 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => 0],
+    'entries' => $preparationEntries,
+    'canSave' => true,
+]);
+$check($hiddenValues($creationHtml, 'dispatch_entry_id') === [], 'new-Draft form submits no dispatch entry identity');
+$check(!preg_match('/<option value="[1-9][0-9]*" selected/', $creationHtml), 'new-Draft form preselects no production entry');
+$creationPayload = ['production_entry_id' => '55', 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => '120'];
+$check($run($creationPayload)['allowed'] === true, 'extracted creation payload is admitted');
+$check($run(array_merge($creationPayload, ['dispatch_entry_id' => '0']))['reason'] === 'dispatch_entry_identity_invalid', 'the former hidden zero identity is rejected');
+
+$editHtml = $renderPreparationForm([
+    'csrf' => 'probe-token',
+    'form' => ['dispatch_entry_id' => 88, 'production_entry_id' => 55, 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => 120],
+    'entries' => $preparationEntries,
+    'canSave' => true,
+]);
+$check($hiddenValues($editHtml, 'dispatch_entry_id') === ['88'], 'editing form submits a canonical dispatch entry identity');
+$check(str_contains($editHtml, 'value="55" selected'), 'editing form preselects the persisted production entry');
+$editPayload = ['production_entry_id' => '55', 'dispatch_entry_id' => ($hiddenValues($editHtml, 'dispatch_entry_id')[0] ?? ''), 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => '120'];
+$editAdmission = $run($editPayload);
+$check($editAdmission['allowed'] === true && $editAdmission['dispatch_entry_id'] === 88, 'extracted edit payload preserves exact Draft identity');
+
+$check($run($creationPayload, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => true, 'can_mutate' => false, 'machine_ids' => [], 'part_ids' => []])['reason'] === 'assignment_scope_denied', 'denied scope rejects the extracted creation payload');
+$check(\Apps\Manufacturing\Services\DispatchOpsService::draftSelectionInvalid(88, null) === true, 'unresolved explicit Draft selection is invalid');
+$check(\Apps\Manufacturing\Services\DispatchOpsService::draftSelectionInvalid(88, ['id' => 88]) === false, 'resolved explicit Draft selection is valid');
+$check(\Apps\Manufacturing\Services\DispatchOpsService::draftSelectionInvalid(0, null) === false, 'absent selection remains a creation form');
+$preparationViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/dispatch_ops/preparation.php');
+$check(str_contains($preparationViewSource, 'draftSelectionInvalid') && str_contains($preparationViewSource, 'selection_invalid'), 'view renders the invalid-selection error instead of a creation form');
 
 echo "\nDispatch preparation Draft probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

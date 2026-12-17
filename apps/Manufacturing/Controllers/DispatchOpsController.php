@@ -66,6 +66,7 @@ final class DispatchOpsController
             'entries' => $payload['entries'] ?? [],
             'draft_entries' => $payload['draft_entries'] ?? [],
             'selected_draft' => $selectedDraft,
+            'draft_selection_invalid' => (bool)($payload['draft_selection_invalid'] ?? false),
             'form' => $payload['form'],
             'history' => $payload['history'],
             'workflow_hints' => $workflowHints,

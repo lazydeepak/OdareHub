@@ -154,17 +154,27 @@ final class DispatchOpsService
         return $rows;
     }
 
+    /** An explicit Draft selection that did not resolve must never become a creation form. */
+    public static function draftSelectionInvalid(int $requestedDispatchEntryId, ?array $selectedDraft): bool
+    {
+        return $requestedDispatchEntryId > 0 && $selectedDraft === null;
+    }
+
     public static function preparationFormData(string $dispatchDate, int $productId = 0, int $dispatchEntryId = 0): array
     {
         self::ensureSchema();
 
-        $assignmentScope = function_exists('platform_user_context_contract')
-            ? (array)(platform_user_context_contract()->resolveUserContext(Auth::user())['scope'] ?? [])
-            : [];
-        $assignmentMachineIds = array_values(array_filter(array_map('intval', (array)($assignmentScope['machine_ids'] ?? [])), static fn(int $id): bool => $id > 0));
-        $assignmentPartIds = array_values(array_filter(array_map('intval', (array)($assignmentScope['part_ids'] ?? [])), static fn(int $id): bool => $id > 0));
-        $assignmentDenied = in_array(-1, array_map('intval', (array)($assignmentScope['machine_ids'] ?? [])), true)
-            || in_array(-1, array_map('intval', (array)($assignmentScope['part_ids'] ?? [])), true);
+        $assignmentContext = function_exists('platform_user_context_contract')
+            ? platform_user_context_contract()->resolveUserContext(Auth::user())
+            : null;
+        // Reuse the owner boundary's fail-closed normalizer: missing, partial,
+        // malformed or non-mutating scope must not become an unrestricted list.
+        $assignment = \Plugins\DispatchEntries\Services\DispatchPreparationService::normalizeAssignmentScope(
+            is_array($assignmentContext) ? $assignmentContext : null
+        );
+        $assignmentDenied = ($assignment['denied'] ?? true) || !($assignment['can_mutate'] ?? false);
+        $assignmentMachineIds = $assignment['machine_ids'] ?? [];
+        $assignmentPartIds = $assignment['part_ids'] ?? [];
 
         // Admitted production records: organization ownership + assignment scope.
         $entries = [];
@@ -259,6 +269,7 @@ final class DispatchOpsService
             'entries' => $entries,
             'draft_entries' => $draftEntries,
             'selected_draft' => $selectedDraft,
+            'draft_selection_invalid' => self::draftSelectionInvalid($dispatchEntryId, $selectedDraft),
             'form' => $form,
             'history' => $history,
         ];

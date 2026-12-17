@@ -59,4 +59,5 @@ return [
     'mfg.dsp.preparation.select_entry' => 'Select production entry',
     'mfg.dsp.preparation.draft_filter' => 'Draft dispatch entry',
     'mfg.dsp.preparation.new_draft' => 'New Draft',
+    'mfg.dsp.preparation.selection_invalid' => 'The selected Draft dispatch entry is not available for your assignment.',
 ];

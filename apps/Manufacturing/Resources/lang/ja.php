@@ -59,4 +59,5 @@ return [
     'mfg.dsp.preparation.select_entry' => '生産実績を選択',
     'mfg.dsp.preparation.draft_filter' => '下書き出荷記録',
     'mfg.dsp.preparation.new_draft' => '新規下書き',
+    'mfg.dsp.preparation.selection_invalid' => '選択した下書き出荷記録はこの割当では利用できません。',
 ];
