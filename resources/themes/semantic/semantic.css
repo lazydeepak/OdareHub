@@ -17,6 +17,9 @@
   --color-warning-bg: #fffbeb;
   --color-warning-text: #78350f;
   --color-warning-border: #fde68a;
+  --color-info-bg: #edf5ff;
+  --color-info-text: #1f56b0;
+  --color-info-border: rgba(31, 86, 176, 0.32);
   --glass: rgba(255, 255, 255, 0.08);
   --glass-strong: rgba(255, 255, 255, 0.15);
   --glass-border: rgba(197, 220, 255, 0.25);

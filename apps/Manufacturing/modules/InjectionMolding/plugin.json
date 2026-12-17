@@ -30,7 +30,6 @@
         "migrations",
         "controllers",
         "services",
-        "permissions",
         "localization",
         "lifecycle_hooks"
     ],

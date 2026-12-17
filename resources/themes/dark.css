@@ -56,4 +56,16 @@
   --tone-success: #9fe8bf;
   --tone-warning: #ffd483;
   --tone-danger: #ff9d9d;
+  --color-success-bg: #102d20;
+  --color-success-text: #b9f4d0;
+  --color-success-border: rgba(109, 242, 166, 0.35);
+  --color-danger-bg: #35191c;
+  --color-danger-text: #ffcbc7;
+  --color-danger-border: rgba(255, 155, 155, 0.35);
+  --color-warning-bg: #302710;
+  --color-warning-text: #ffe5ab;
+  --color-warning-border: rgba(255, 210, 125, 0.35);
+  --color-info-bg: #112642;
+  --color-info-text: #d7e8ff;
+  --color-info-border: rgba(142, 193, 255, 0.35);
 }

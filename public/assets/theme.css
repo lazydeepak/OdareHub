@@ -1,6 +1,6 @@
 /* GENERATED FILE: public/assets/theme.css */
 /* Source manifest: resources/themes/theme-manifest.json */
-/* Source fingerprint: 6e40c8c8ac9bafe032ef36a98c120f437044a58b8016341fc308e510f4e0db37 */
+/* Source fingerprint: aa3ecbe35c18a8f9cbd69c36a55f86a8f0cb9b8c71bddb933eeb306c0176c68d */
 
 /* source: foundation (foundation.css) */
 /* Shared theme foundation primitives — context-neutral design values */
@@ -65,6 +65,9 @@
   --color-warning-bg: #fffbeb;
   --color-warning-text: #78350f;
   --color-warning-border: #fde68a;
+  --color-info-bg: #edf5ff;
+  --color-info-text: #1f56b0;
+  --color-info-border: rgba(31, 86, 176, 0.32);
   --glass: rgba(255, 255, 255, 0.08);
   --glass-strong: rgba(255, 255, 255, 0.15);
   --glass-border: rgba(197, 220, 255, 0.25);
@@ -268,6 +271,18 @@
   --tone-success: #166534;
   --tone-warning: #8f5d00;
   --tone-danger: #b42318;
+  --color-success-bg: #f0fdf4;
+  --color-success-text: #14532d;
+  --color-success-border: #86efac;
+  --color-danger-bg: #fef2f2;
+  --color-danger-text: #7f1d1d;
+  --color-danger-border: #fecaca;
+  --color-warning-bg: #fffbeb;
+  --color-warning-text: #78350f;
+  --color-warning-border: #fde68a;
+  --color-info-bg: #edf5ff;
+  --color-info-text: #1f56b0;
+  --color-info-border: rgba(31, 86, 176, 0.32);
 }
 
 /* source: dark (dark.css) */
@@ -329,6 +344,18 @@
   --tone-success: #9fe8bf;
   --tone-warning: #ffd483;
   --tone-danger: #ff9d9d;
+  --color-success-bg: #102d20;
+  --color-success-text: #b9f4d0;
+  --color-success-border: rgba(109, 242, 166, 0.35);
+  --color-danger-bg: #35191c;
+  --color-danger-text: #ffcbc7;
+  --color-danger-border: rgba(255, 155, 155, 0.35);
+  --color-warning-bg: #302710;
+  --color-warning-text: #ffe5ab;
+  --color-warning-border: rgba(255, 210, 125, 0.35);
+  --color-info-bg: #112642;
+  --color-info-text: #d7e8ff;
+  --color-info-border: rgba(142, 193, 255, 0.35);
 }
 
 /* source: liquid-glass (liquid-glass.css) */

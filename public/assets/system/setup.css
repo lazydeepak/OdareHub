@@ -168,7 +168,7 @@
 
 .setup-summary-card strong { display: block; font-size: 14px; margin-bottom: 4px; }
 
-.setup-summary-card span { color: var(--text-primary); }
+.setup-summary-card span:not(.setup-pill) { color: var(--text-primary); }
 
 .setup-actions { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 20px; }
 

@@ -318,9 +318,25 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   .apps-status-cell { width:1%; white-space:nowrap; }
   .apps-bundle-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-top:14px; }
   .apps-bundle-card { margin:0; border-color:var(--style-border-soft); background:var(--style-subtle-bg); }
-  .apps-bundle-card[data-tone="warning"] { border-color:var(--color-warning-border); background:var(--color-warning-bg); }
-  .apps-bundle-card[data-tone="danger"] { border-color:var(--color-danger-border); background:var(--color-danger-bg); }
-  .apps-bundle-card[data-tone="success"] { border-color:var(--color-success-border); background:var(--color-success-bg); }
+  .apps-bundle-card[data-tone="warning"] { border-color:var(--color-warning-border); background:var(--color-warning-bg); color:var(--color-warning-text); }
+  .apps-bundle-card[data-tone="danger"] { border-color:var(--color-danger-border); background:var(--color-danger-bg); color:var(--color-danger-text); }
+  .apps-bundle-card[data-tone="success"] { border-color:var(--color-success-border); background:var(--color-success-bg); color:var(--color-success-text); }
+  .apps-bundle-card[data-tone="warning"] .muted,
+  .apps-bundle-card[data-tone="warning"] .pill,
+  .apps-bundle-card[data-tone="warning"] h3,
+  .apps-bundle-card[data-tone="warning"] strong,
+  .apps-bundle-card[data-tone="warning"] summary { color:var(--color-warning-text); }
+  .apps-bundle-card[data-tone="danger"] .muted,
+  .apps-bundle-card[data-tone="danger"] .pill,
+  .apps-bundle-card[data-tone="danger"] h3,
+  .apps-bundle-card[data-tone="danger"] strong,
+  .apps-bundle-card[data-tone="danger"] summary { color:var(--color-danger-text); }
+  .apps-bundle-card[data-tone="success"] .muted,
+  .apps-bundle-card[data-tone="success"] .pill,
+  .apps-bundle-card[data-tone="success"] h3,
+  .apps-bundle-card[data-tone="success"] strong,
+  .apps-bundle-card[data-tone="success"] summary { color:var(--color-success-text); }
+  .apps-bundle-card[data-tone] .status-chip { color:inherit; }
   .apps-module-table td:nth-child(2),
   .apps-module-table td:nth-child(3) { white-space:nowrap; }
   @media (max-width: 720px) {
