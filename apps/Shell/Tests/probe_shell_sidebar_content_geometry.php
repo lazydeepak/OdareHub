@@ -96,8 +96,7 @@ foreach ($var_refs as $needle => $label) {
 /* ─── 5. Responsive breakpoints present ────────────────────── */
 $responsive_patterns = [
     '(min-width: 901px)'  => '901px breakpoint for desktop layout',
-    '(max-width: 860px)'  => '860px breakpoint for container/content',
-    '(max-width: 820px)'  => '820px breakpoint for main-content mobile',
+    '(max-width: 860px)'  => '860px breakpoint for container/content and main-content mobile',
     '(max-width: 720px)'  => '720px breakpoint for mobile content',
     '(max-width: 900px)'  => '900px breakpoint for u-main mobile',
     '(min-width: 1440px)' => '1440px breakpoint for wide container',

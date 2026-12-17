@@ -81,7 +81,6 @@ done
 breakpoint_checks=(
   "(min-width: 901px)"
   "(max-width: 860px)"
-  "(max-width: 820px)"
   "(max-width: 720px)"
   "(max-width: 900px)"
   "(min-width: 1440px)"
