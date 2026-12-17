@@ -7,7 +7,9 @@
     "type": "business",
     "version": "0.1.0",
     "description": "Current housekeeping status per room for the Hospitality app.",
-    "requires": [],
+    "requires": [
+        "Rooms>=0.1.0"
+    ],
     "optional": [],
     "package_type": "module",
     "owner_app": "hospitality",

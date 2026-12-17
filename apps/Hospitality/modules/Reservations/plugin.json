@@ -7,7 +7,10 @@
     "type": "business",
     "version": "0.1.0",
     "description": "Booking lifecycle and reservation status transitions for the Hospitality app.",
-    "requires": [],
+    "requires": [
+        "Rooms>=0.1.0",
+        "Guests>=0.1.0"
+    ],
     "optional": [],
     "package_type": "module",
     "owner_app": "hospitality",

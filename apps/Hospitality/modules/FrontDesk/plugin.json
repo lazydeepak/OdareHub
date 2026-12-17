@@ -7,7 +7,9 @@
     "type": "business",
     "version": "0.1.0",
     "description": "Check-in/check-out stay operations and the v1 local folio/charges records (inside FrontDesk by foundation brief decision).",
-    "requires": [],
+    "requires": [
+        "Reservations>=0.1.0"
+    ],
     "optional": [],
     "package_type": "module",
     "owner_app": "hospitality",
