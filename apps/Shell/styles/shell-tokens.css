@@ -15,6 +15,12 @@
   --card-radius: var(--render-card-radius);
   --icon-chip-size: var(--render-icon-chip-size);
   --icon-chip-radius: var(--render-icon-chip-radius);
+  /* Sidebar/content geometry (canonical; mirrors first-boot shell-essential values). */
+  --sys-sidebar-width: 280px;
+  --sys-sidebar-collapsed-width: 72px;
+  --sys-content-max-width: 1220px;
+  --sys-content-padding-block: 20px;
+  --sys-content-padding-inline: 24px;
   --safe-area-top: var(--sys-safe-area-top, 0px);
   --safe-area-right: var(--sys-safe-area-right, 0px);
   --safe-area-bottom: var(--sys-safe-area-bottom, 0px);
