@@ -187,9 +187,9 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   .apps-admin-hero {
     display:grid;
     grid-template-columns:minmax(0, 1fr) minmax(280px, 520px);
-    gap:22px;
+    gap:16px;
     align-items:end;
-    padding:26px;
+    padding:18px 22px;
   }
   .apps-hero-copy {
     display:grid;
@@ -209,7 +209,7 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     font-weight:750;
   }
   .apps-admin-hero h2 {
-    font-size:clamp(26px, 4vw, 42px);
+    font-size:clamp(24px, 3vw, 34px);
     line-height:1;
     font-weight:820;
   }
@@ -223,8 +223,8 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     grid-template-columns:repeat(2, minmax(0, 1fr));
   }
   .apps-admin-hero .hero-meta-card {
-    min-height:104px;
-    padding:14px;
+    min-height:76px;
+    padding:12px;
     border-color:var(--admin-apps-border);
     border-radius:12px;
     background:var(--admin-apps-surface-soft);
@@ -235,14 +235,14 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     box-shadow:0 10px 22px var(--admin-apps-shadow-08);
   }
   .apps-admin-hero .hero-meta-value {
-    margin-top:8px;
+    margin-top:6px;
     color:var(--text);
-    font-size:32px;
+    font-size:28px;
     line-height:1;
     font-weight:850;
   }
   .apps-workspace-card {
-    padding:20px;
+    padding:16px 20px;
   }
   .apps-workspace-head {
     display:flex;
@@ -389,12 +389,15 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
   }
   @media (max-width: 900px) {
     .apps-admin-hero {
-      grid-template-columns:1fr;
+      grid-template-columns:minmax(0, 1fr) minmax(240px, 320px);
     }
     .apps-primary-actions {
-      grid-template-columns:1fr;
+      grid-template-columns:repeat(3, minmax(0, 1fr));
+      gap:10px;
     }
-    .apps-workspace-head,
+    .apps-primary-actions .dashboard-link-card {
+      min-height:112px;
+    }
     .apps-comms-card {
       flex-direction:column;
       align-items:stretch;
@@ -411,6 +414,9 @@ $pluginSummaryCounts = ['all' => 0, 'active' => 0, 'inactive' => 0, 'not_install
     .apps-comms-card {
       padding:16px;
     }
+    .apps-admin-hero { grid-template-columns:1fr; }
+    .apps-primary-actions { grid-template-columns:1fr; }
+    .apps-workspace-head { flex-direction:column; align-items:stretch; }
     .apps-admin-hero .hero-meta {
       grid-template-columns:1fr;
     }

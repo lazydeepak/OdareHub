@@ -7,6 +7,13 @@
   "type": "business",
   "min_core_version": "3.0.0",
   "dependencies": [],
+  "legacy_bridge_plugins": [
+    "Rooms",
+    "Guests",
+    "Reservations",
+    "FrontDesk",
+    "Housekeeping"
+  ],
   "entry": "routes.php",
   "migrations_path": "migrations",
   "permissions": [
