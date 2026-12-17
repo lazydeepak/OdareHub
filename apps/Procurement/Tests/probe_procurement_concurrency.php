@@ -151,6 +151,9 @@ if (($argv[1] ?? '') === '--receipt') {
     }
 }
 
+// Parent fixture required by ensureSchema()'s organization foreign keys.
+DB::query("CREATE TABLE IF NOT EXISTS org_companies (id INT AUTO_INCREMENT PRIMARY KEY, company_code VARCHAR(40) NOT NULL, company_name VARCHAR(190) NOT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query("INSERT INTO org_companies (id,company_code,company_name,is_active) VALUES (11,'PROC005-A','Procurement Concurrency Tenant',1)");
 ProcurementOverviewService::ensureSchema();
 $suffix = strtoupper(bin2hex(random_bytes(4)));
 DB::query(
@@ -159,12 +162,14 @@ DB::query(
 );
 $supplierId = (int)DB::conn()->insert_id;
 DB::query(
-    'INSERT INTO procurement_requests (request_ref, product_id, requested_qty, needed_date, request_status, created_by) VALUES (?,?,?,?,?,?)',
-    ['OH031-REQ-' . $suffix, 1, 10, '2030-02-01', 'approved', 'fixture@example.test']
+    'INSERT INTO procurement_requests (request_ref, product_id, requested_qty, needed_date, request_status, created_by, organization_id) VALUES (?,?,?,?,?,?,?)',
+    ['OH031-REQ-' . $suffix, 1, 10, '2030-02-01', 'approved', 'fixture@example.test', 11]
 );
 $requestId = (int)DB::conn()->insert_id;
 $trigger = 'oh031_po_pause_' . strtolower($suffix);
 DB::query("CREATE TRIGGER {$trigger} BEFORE INSERT ON procurement_purchase_orders FOR EACH ROW BEGIN DO SLEEP(2); END");
+$conversionTrigger = $row("SELECT COUNT(*) AS c FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = ? AND EVENT_MANIPULATION = 'INSERT' AND ACTION_TIMING = 'BEFORE' AND EVENT_OBJECT_TABLE = 'procurement_purchase_orders'", [$trigger]);
+$conversionTriggerCreated = (int)($conversionTrigger['c'] ?? 0) === 1;
 
 $conversion = $runPair(
     ['--convert', (string)$requestId, 'worker-a@example.test'],
@@ -174,11 +179,19 @@ DB::query("DROP TRIGGER {$trigger}");
 $poCount = $count('procurement_purchase_orders', 'request_id=?', [$requestId]);
 $lineCount = $count('procurement_purchase_order_lines', 'po_id IN (SELECT id FROM procurement_purchase_orders WHERE request_id=?)', [$requestId]);
 $requestStatus = (string)($row('SELECT request_status FROM procurement_requests WHERE id=?', [$requestId])['request_status'] ?? '');
-$conversionSuccesses = count(array_filter($conversion, static fn(array $item): bool => $item['code'] === 0));
+$conversionPayloads = array_map(static function (array $item): array {
+    $payload = json_decode($item['output'], true);
+    return is_array($payload) ? $payload : [];
+}, $conversion);
+$conversionPoIds = array_map(static fn(array $payload): int => (int)($payload['result']['po_id'] ?? 0), $conversionPayloads);
+$createdConversions = count(array_filter($conversionPayloads, static fn(array $payload): bool => ($payload['ok'] ?? false) === true && (($payload['result']['already_exists'] ?? null) === false)));
+$reusedConversions = count(array_filter($conversionPayloads, static fn(array $payload): bool => ($payload['ok'] ?? false) === true && (($payload['result']['already_exists'] ?? null) === true)));
+$check($conversionTriggerCreated, 'purchase-order concurrency delay trigger was created');
 $check($poCount === 1, 'concurrent approved-request conversion creates one PO');
 $check($lineCount === 1, 'concurrent conversion creates one PO line');
 $check($requestStatus === 'closed', 'concurrent conversion closes the request once');
-$check($conversionSuccesses === 2, 'one conversion creates and the other returns existing PO');
+$check(count($conversionPoIds) === 2 && $conversionPoIds[0] > 0 && $conversionPoIds[0] === $conversionPoIds[1], 'concurrent conversions return the same positive PO identifier');
+$check($createdConversions === 1 && $reusedConversions === 1, 'one conversion creates the PO and the other returns the existing PO');
 
 DB::query(
     'INSERT INTO procurement_purchase_orders (po_ref, supplier_id, po_status, order_date) VALUES (?,?,?,?)',
@@ -192,6 +205,8 @@ DB::query(
 $receiptLineId = (int)DB::conn()->insert_id;
 $receiptTrigger = 'oh031_receipt_pause_' . strtolower($suffix);
 DB::query("CREATE TRIGGER {$receiptTrigger} BEFORE INSERT ON procurement_receipts FOR EACH ROW BEGIN DO SLEEP(2); END");
+$receiptTriggerRow = $row("SELECT COUNT(*) AS c FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = ? AND EVENT_MANIPULATION = 'INSERT' AND ACTION_TIMING = 'BEFORE' AND EVENT_OBJECT_TABLE = 'procurement_receipts'", [$receiptTrigger]);
+$receiptTriggerCreated = (int)($receiptTriggerRow['c'] ?? 0) === 1;
 $receipts = $runPair(
     ['--receipt', (string)$receiptPoId, (string)$receiptLineId, 'OH031-RCV-A-' . $suffix, '5'],
     ['--receipt', (string)$receiptPoId, (string)$receiptLineId, 'OH031-RCV-B-' . $suffix, '5']
@@ -201,6 +216,7 @@ $receiptCount = $count('procurement_receipts', 'po_id=?', [$receiptPoId]);
 $receivedTotal = (float)($row("SELECT COALESCE(SUM(received_qty),0) AS q FROM procurement_receipts WHERE po_id=? AND receipt_status='posted'", [$receiptPoId])['q'] ?? 0);
 $poStatus = (string)($row('SELECT po_status FROM procurement_purchase_orders WHERE id=?', [$receiptPoId])['po_status'] ?? '');
 $receiptSuccesses = count(array_filter($receipts, static fn(array $item): bool => $item['code'] === 0));
+$check($receiptTriggerCreated, 'receipt concurrency delay trigger was created');
 $check($receiptSuccesses === 2, 'concurrent posted receipts both commit');
 $check($receiptCount === 2, 'concurrent posted receipts create two distinct receipts');
 $check(abs($receivedTotal - 10.0) < 0.001, 'concurrent posted receipt quantity equals ordered quantity');
