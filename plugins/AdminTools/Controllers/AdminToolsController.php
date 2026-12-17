@@ -1490,12 +1490,31 @@ final class AdminToolsController
             }
 
             if ($action === 'bundle_uninstall') {
+                if (self::isProtectedCoreApp($appKey)) {
+                    self::redirectToAppsBoard(['bundle_err' => 'Uninstall is blocked for protected core apps: ' . $appKey]);
+                    exit;
+                }
                 $lifecycle->uninstallSoft($appKey);
                 self::redirectToAppsBoard(['bundle_ok' => 'Uninstalled: ' . $appKey]);
                 exit;
             }
 
             if ($action === 'bundle_purge') {
+                if (self::isProtectedCoreApp($appKey)) {
+                    self::redirectToAppsBoard(['bundle_err' => 'Purge is blocked for protected core apps: ' . $appKey]);
+                    exit;
+                }
+                $purgeRow = (new AppRegistryService())->find($appKey);
+                $purgeStatus = is_array($purgeRow) ? (string)($purgeRow['status'] ?? '') : '';
+                if (!in_array($purgeStatus, [
+                    AppRegistryService::STATUS_DISABLED,
+                    AppRegistryService::STATUS_BROKEN,
+                    AppRegistryService::STATUS_UPGRADE_PENDING,
+                    AppRegistryService::STATUS_UNINSTALLED,
+                ], true)) {
+                    self::redirectToAppsBoard(['bundle_err' => 'Purge requires the bundle to be deactivated first: ' . $appKey]);
+                    exit;
+                }
                 $lifecycle->purge($appKey);
                 self::redirectToAppsBoard(['bundle_ok' => 'Purged: ' . $appKey]);
                 exit;
