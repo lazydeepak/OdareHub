@@ -121,4 +121,5 @@ return [
     'module.production_plans.source_revision_released_at' => 'Released at',
     'module.production_plans.source_revision_unavailable' => 'The referenced mold revision could not be resolved, is not released, or does not match the requested identities.',
     'module.production_plans.revision_admission_failed' => 'The production plan could not be created from the selected mold revision. Review the revision and try again.',
+    'module.production_plans.revision_validation_failed' => 'Plan date, machine, Product, and planned qty are required. The selected mold revision is preserved for retry.',
 ];

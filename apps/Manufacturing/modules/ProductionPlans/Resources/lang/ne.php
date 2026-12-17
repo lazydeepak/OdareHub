@@ -75,4 +75,5 @@ return [
     'module.production_plans.source_revision_released_at' => 'रिलिज मिति',
     'module.production_plans.source_revision_unavailable' => 'सन्दर्भित मोल्ड रिभिजन समाधान गर्न सकिएन, रिलिज भएको छैन, वा अनुरोध गरिएको पहिचानसँग मेल खाँदैन।',
     'module.production_plans.revision_admission_failed' => 'चयन गरिएको मोल्ड रिभिजनबाट उत्पादन योजना सिर्जना गर्न सकिएन। रिभिजन जाँच गरेर फेरि प्रयास गर्नुहोस्।',
+    'module.production_plans.revision_validation_failed' => 'योजना मिति, मेसिन, उत्पादन र योजना परिमाण आवश्यक छ। चयन गरिएको मोल्ड रिभिजन पुनः प्रयासका लागि सुरक्षित राखिन्छ।',
 ];

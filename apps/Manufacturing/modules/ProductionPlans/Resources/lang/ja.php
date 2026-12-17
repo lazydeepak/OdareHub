@@ -75,4 +75,5 @@ return [
     'module.production_plans.source_revision_released_at' => 'リリース日時',
     'module.production_plans.source_revision_unavailable' => '指定された金型リビジョンを解決できないか、リリースされていないか、要求された識別情報と一致しません。',
     'module.production_plans.revision_admission_failed' => '選択した金型リビジョンから生産計画を作成できませんでした。リビジョンを確認して再試行してください。',
+    'module.production_plans.revision_validation_failed' => '生産日、機械、製品、計画数量は必須です。選択した金型リビジョンは再試行のため保持されます。',
 ];

@@ -4,6 +4,8 @@
 
 **Status: IMPLEMENTED locally, uncommitted; publication pending Planner review.**
 
+**2026-12-17 correction:** six Planner findings plus three follow-up raw-identity findings corrected under the same assignment identity (`OH-IPM-PLAN-REVISION-ADMISSION-01`). Extended behavioral probe **112/112** (12 assertions failed before the first correction and 8 before the second); IPM-036 25/25, IPM-036A 39/39, IPM-043 50/50, entry lifecycle 32/32; PHPStan clean; unit suite 461/2601; isolated aggregate gates and deployment readiness **PASS** (deletion gates 28/28).
+
 - [x] Revalidated the rendered chain:
       `apps/Manufacturing/Routes/production_plans.php` →
       `ProductionPlansController::addForm()/create()` →

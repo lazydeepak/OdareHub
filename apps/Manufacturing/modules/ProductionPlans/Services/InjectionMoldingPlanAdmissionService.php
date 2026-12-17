@@ -13,6 +13,7 @@ use Plugins\Products\Services\ProductOrganizationScope;
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProductionRequirementCalculator.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once __DIR__ . '/RevisionAdmissionException.php';
 
 /**
  * ProductionPlans admission seam for an explicitly requested IPM revision.
@@ -42,10 +43,10 @@ final class InjectionMoldingPlanAdmissionService
         $revisionId = self::positiveId($data['mold_revision_id'] ?? null);
         $productId = self::positiveId($data['product_id'] ?? null);
         if ($organizationId === null || $moldId === null || $revisionId === null || $productId === null) {
-            throw new \InvalidArgumentException('Complete organization, Product, mold, and revision identities are required.');
+            throw new RevisionAdmissionException('Complete organization, Product, mold, and revision identities are required.');
         }
         if ($entityContext->userId <= 0) {
-            throw new \RuntimeException('Authenticated identity is required for revision admission.');
+            throw new RevisionAdmissionException('Authenticated identity is required for revision admission.');
         }
 
         $scope = $organizationScopeResolver !== null
@@ -56,11 +57,11 @@ final class InjectionMoldingPlanAdmissionService
             );
         $context = $scope['context'] ?? null;
         if (($scope['allowed'] ?? false) !== true || !$context instanceof OrganizationMembershipContext) {
-            throw new \RuntimeException('Organization membership does not authorize this revision admission.');
+            throw new RevisionAdmissionException('Organization membership does not authorize this revision admission.');
         }
         if ($context->userId() !== $entityContext->userId
             || $context->organizationId() !== $organizationId) {
-            throw new \RuntimeException('Organization context does not match the authenticated identity.');
+            throw new RevisionAdmissionException('Organization context does not match the authenticated identity.');
         }
 
         $revision = $revisionReader !== null
@@ -70,12 +71,13 @@ final class InjectionMoldingPlanAdmissionService
             || strtolower(trim((string)($revision['status'] ?? ''))) !== 'released'
             || trim((string)($revision['released_at'] ?? '')) === ''
             || self::positiveId($revision['released_by_user_id'] ?? null) === null) {
-            throw new \RuntimeException('Only a genuinely released mold revision can be pinned.');
+            throw new RevisionAdmissionException('Only a genuinely released mold revision can be pinned.');
         }
         if ((int)($revision['product_id'] ?? 0) !== $productId
             || (int)($revision['mold_id'] ?? 0) !== $moldId
-            || (int)($revision['organization_id'] ?? 0) !== $organizationId) {
-            throw new \RuntimeException('Mold revision and Product identities do not agree.');
+            || (int)($revision['organization_id'] ?? 0) !== $organizationId
+            || (int)($revision['revision_id'] ?? 0) !== $revisionId) {
+            throw new RevisionAdmissionException('Mold revision and Product identities do not agree.');
         }
 
         $assumptions = self::assumptions($data['ipm_assumptions'] ?? []);
@@ -86,10 +88,14 @@ final class InjectionMoldingPlanAdmissionService
             null
         );
         if (($calculation['status'] ?? '') === 'invalid') {
-            throw new \InvalidArgumentException('IPM-035 calculation inputs are invalid.');
+            throw new RevisionAdmissionException('IPM-035 calculation inputs are invalid.');
         }
 
-        return self::buildPinnedFields($revision, $context, $assumptions, $calculation);
+        try {
+            return self::buildPinnedFields($revision, $context, $assumptions, $calculation);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            throw new RevisionAdmissionException($e->getMessage(), 0, $e);
+        }
     }
 
     /**
@@ -171,7 +177,7 @@ final class InjectionMoldingPlanAdmissionService
             return [];
         }
         if (!is_array($value)) {
-            throw new \InvalidArgumentException('IPM assumptions must be an object.');
+            throw new RevisionAdmissionException('IPM assumptions must be an object.');
         }
         $allowed = [
             'yield_pct' => true,
@@ -182,7 +188,7 @@ final class InjectionMoldingPlanAdmissionService
         ];
         foreach ($value as $key => $assumption) {
             if (!isset($allowed[$key]) || is_array($assumption) || is_object($assumption) || is_bool($assumption)) {
-                throw new \InvalidArgumentException('IPM assumptions contain an unsupported value.');
+                throw new RevisionAdmissionException('IPM assumptions contain an unsupported value.');
             }
         }
         return $value;

@@ -24,6 +24,7 @@ use App\Core\PdfService;
 use App\Core\View;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionPlans\ProductionPlanService;
+use Plugins\ProductionPlans\Services\RevisionAdmissionException;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
 use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use Plugins\ProductionPlans\Services\ProductionPlanScheduleReportService;
@@ -39,6 +40,8 @@ use Plugins\Workflow\Services\WorkflowTransitionEngine;
 
 final class ProductionPlansController
 {
+    private const REVISION_INTENT_PARAM = 'revision_admission';
+
     public static function index(View $view): void
     {
         WorkflowGovernance::ensureSchema();
@@ -103,14 +106,19 @@ final class ProductionPlansController
         self::ensureAddedByColumn();
 
         $old = $_SESSION['production_plans_old'] ?? [];
+
+        $revisionContext = self::resolveRevisionContext($_GET);
+        $old = self::reconcileRevisionOldValues($old, $revisionContext);
+
         if (($old['plan_date'] ?? '') === '' && trim((string)($_GET['plan_date'] ?? '')) !== '') {
             $old['plan_date'] = trim((string)$_GET['plan_date']);
         }
         if ((int)($old['machine_id'] ?? 0) <= 0 && (int)($_GET['machine_id'] ?? 0) > 0) {
             $old['machine_id'] = (int)$_GET['machine_id'];
         }
-        if ((int)($old['product_id'] ?? 0) <= 0 && (int)($_GET['product_id'] ?? 0) > 0) {
-            $old['product_id'] = (int)$_GET['product_id'];
+        $queryProductId = $_GET['product_id'] ?? null;
+        if ((int)($old['product_id'] ?? 0) <= 0 && is_scalar($queryProductId) && (int)$queryProductId > 0) {
+            $old['product_id'] = (int)$queryProductId;
         }
         if ((string)($old['planned_qty'] ?? '') === '' && trim((string)($_GET['planned_qty'] ?? '')) !== '') {
             $old['planned_qty'] = trim((string)$_GET['planned_qty']);
@@ -130,9 +138,6 @@ final class ProductionPlansController
         if ((string)($old['added_by'] ?? '') === '') {
             $old['added_by'] = self::defaultAddedBy(Auth::user());
         }
-
-        $revisionContext = self::resolveRevisionContext($_GET);
-        $old = self::reconcileRevisionOldValues($old, $revisionContext);
 
         $currentUser = Auth::user();
         $canEditAddedBy = self::canEditAddedBy($currentUser);
@@ -160,19 +165,18 @@ final class ProductionPlansController
         $data['added_by'] = self::normalizeAddedBy((string)($data['added_by'] ?? ''), Auth::user());
         $_SESSION['production_plans_old'] = $data;
 
-        if ($data['plan_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['planned_qty'] <= 0) {
-            self::flash('err', 'Plan date, machine, product, and planned qty are required.');
-            header('Location: /production-plans/add');
+        if (!self::requiredPlanFieldsValid($data)) {
+            self::flash('err', self::hasRevisionIdentityInput($data)
+                ? (string)t('module.production_plans.revision_validation_failed')
+                : 'Plan date, machine, product, and planned qty are required.');
+            header('Location: ' . self::validationFailureUrl($data));
             exit;
         }
 
         $context = EntityContext::fromUser(Auth::user());
         try {
             $recordId = ProductionPlanService::create($data, $context);
-        } catch (\InvalidArgumentException | \RuntimeException $e) {
-            if (!self::hasRevisionIdentityInput($data)) {
-                throw $e;
-            }
+        } catch (RevisionAdmissionException $e) {
             self::flash('err', (string)t('module.production_plans.revision_admission_failed'));
             header('Location: ' . self::revisionAddUrl($data));
             exit;
@@ -840,19 +844,25 @@ final class ProductionPlansController
     ): array {
         $requested = [];
         foreach (['organization_id', 'mold_id', 'mold_revision_id'] as $field) {
-            $value = trim((string)($query[$field] ?? ''));
-            if ($value !== '') {
-                $requested[$field] = $value;
+            if (array_key_exists($field, $query)) {
+                $requested[$field] = $query[$field];
             }
         }
         if ($requested === []) {
-            return ['revision' => null, 'mismatch' => false];
+            return array_key_exists(self::REVISION_INTENT_PARAM, $query)
+                ? ['revision' => null, 'mismatch' => true]
+                : ['revision' => null, 'mismatch' => false];
         }
 
         $organizationId = self::positiveInt($requested['organization_id'] ?? null);
         $moldId = self::positiveInt($requested['mold_id'] ?? null);
         $revisionId = self::positiveInt($requested['mold_revision_id'] ?? null);
         if ($organizationId === null || $moldId === null || $revisionId === null) {
+            return ['revision' => null, 'mismatch' => true];
+        }
+
+        $requestedProductId = self::positiveInt($query['product_id'] ?? null);
+        if (array_key_exists('product_id', $query) && $requestedProductId === null) {
             return ['revision' => null, 'mismatch' => true];
         }
 
@@ -884,7 +894,6 @@ final class ProductionPlansController
             return ['revision' => null, 'mismatch' => true];
         }
 
-        $requestedProductId = self::positiveInt($query['product_id'] ?? null);
         if ($requestedProductId !== null && (int)$revision['product_id'] !== $requestedProductId) {
             return ['revision' => null, 'mismatch' => true];
         }
@@ -904,6 +913,9 @@ final class ProductionPlansController
     private static function reconcileRevisionOldValues(array $old, array $revisionContext): array
     {
         $revision = $revisionContext['revision'] ?? null;
+        if ($old !== [] && !self::oldPrefillMatchesContext($old, $revision)) {
+            $old = [];
+        }
         if (is_array($revision)) {
             $old['organization_id'] = (int)($revision['organization_id'] ?? 0);
             $old['mold_id'] = (int)($revision['mold_id'] ?? 0);
@@ -913,6 +925,45 @@ final class ProductionPlansController
         }
         unset($old['organization_id'], $old['mold_id'], $old['mold_revision_id']);
         return $old;
+    }
+
+    /**
+     * Session prefill is reused only for the same revision context. Ordinary
+     * submissions use the all-zero context, so switching between pinned and
+     * ordinary creation (or between revisions) clears incompatible values.
+     *
+     * @param array<string,mixed> $old
+     * @param mixed $revision Resolved revision row, or null.
+     */
+    private static function oldPrefillMatchesContext(array $old, mixed $revision): bool
+    {
+        $hasIdentity = false;
+        foreach (['organization_id', 'mold_id', 'mold_revision_id'] as $field) {
+            if (array_key_exists($field, $old)) {
+                $hasIdentity = true;
+                break;
+            }
+        }
+        if (!$hasIdentity) {
+            return !is_array($revision);
+        }
+        if (!is_array($revision)) {
+            return false;
+        }
+
+        $previous = [
+            self::positiveInt($old['organization_id'] ?? null),
+            self::positiveInt($old['mold_id'] ?? null),
+            self::positiveInt($old['mold_revision_id'] ?? null),
+            self::positiveInt($old['product_id'] ?? null),
+        ];
+        $current = [
+            (int)($revision['organization_id'] ?? 0),
+            (int)($revision['mold_id'] ?? 0),
+            (int)($revision['revision_id'] ?? 0),
+            (int)($revision['product_id'] ?? 0),
+        ];
+        return $previous === $current;
     }
 
     /**
@@ -934,14 +985,41 @@ final class ProductionPlansController
     private static function revisionAddUrl(array $data): string
     {
         $query = [];
+        $identityPresent = false;
         foreach (['organization_id', 'mold_id', 'mold_revision_id', 'product_id'] as $field) {
-            $id = (int)($data[$field] ?? 0);
-            if ($id > 0) {
-                $query[$field] = $id;
+            if (!array_key_exists($field, $data)) {
+                continue;
             }
+            $identityPresent = true;
+            $raw = $data[$field];
+            $query[$field] = is_scalar($raw) ? (string)$raw : '0';
+        }
+        if (!$identityPresent && array_key_exists('ipm_assumptions', $data)) {
+            $query[self::REVISION_INTENT_PARAM] = '1';
         }
         $base = '/apps/manufacturing/production-plans/add';
         return $query === [] ? $base : $base . '?' . http_build_query($query);
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private static function validationFailureUrl(array $data): string
+    {
+        return self::hasRevisionIdentityInput($data)
+            ? self::revisionAddUrl($data)
+            : '/apps/manufacturing/production-plans/add';
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private static function requiredPlanFieldsValid(array $data): bool
+    {
+        return (string)($data['plan_date'] ?? '') !== ''
+            && (int)($data['machine_id'] ?? 0) > 0
+            && self::positiveInt($data['product_id'] ?? null) !== null
+            && (float)($data['planned_qty'] ?? 0) > 0;
     }
 
     private static function positiveInt(mixed $value): ?int
@@ -958,10 +1036,21 @@ final class ProductionPlansController
 
     private static function sanitize(array $input): array
     {
+        // A revision-admitted submission keeps its raw Product identity so the
+        // admission service validates it before any coercion. Ordinary plans
+        // retain the existing integer normalization.
+        $hasRevisionInput = false;
+        foreach (['organization_id', 'mold_revision_id', 'mold_id', 'ipm_assumptions'] as $revisionField) {
+            if (array_key_exists($revisionField, $input)) {
+                $hasRevisionInput = true;
+                break;
+            }
+        }
+
         $data = [
             'plan_date' => trim((string)($input['plan_date'] ?? '')),
             'machine_id' => (int)($input['machine_id'] ?? 0),
-            'product_id' => (int)($input['product_id'] ?? 0),
+            'product_id' => $hasRevisionInput ? ($input['product_id'] ?? 0) : (int)($input['product_id'] ?? 0),
             'planned_qty' => (float)($input['planned_qty'] ?? 0),
             'sequence_no' => (int)($input['sequence_no'] ?? 1),
             'runtime' => $input['runtime'] === '' ? null : (float)$input['runtime'],
