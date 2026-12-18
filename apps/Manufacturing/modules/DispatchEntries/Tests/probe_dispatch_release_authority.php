@@ -51,7 +51,7 @@ $qcDeny = static fn(array $u): bool => false;
 
 $trustedEvidence = static fn(int $id): array => ['action_name' => DispatchReleaseAuthority::RELEASE_AUDIT_ACTION, 'new_state' => 'Ready'];
 $untrustedEvidence = static fn(int $id): array => ['action_name' => 'Release', 'new_state' => 'Ready'];
-$run = static fn(array $record, string $action, ?array $operatorScope = null, ?callable $acl = null, ?callable $context = null, ?callable $org = null, ?callable $entryR = null, ?callable $productR = null, ?callable $qcR = null, ?callable $qcAuth = null, ?callable $transitionR = null): array => DispatchReleaseAuthority::authorize(
+$run = static fn(array $record, string $action, ?array $operatorScope = null, ?callable $acl = null, ?callable $context = null, ?callable $org = null, ?callable $entryR = null, ?callable $productR = null, ?callable $qcR = null, ?callable $qcAuth = null, ?callable $transitionR = null, ?callable $assignmentR = null): array => DispatchReleaseAuthority::authorize(
     $record,
     $action,
     $user,
@@ -63,7 +63,8 @@ $run = static fn(array $record, string $action, ?array $operatorScope = null, ?c
     $acl ?? $aclAllow,
     $context ?? $releaseCtx,
     $qcAuth ?? $qcAllow,
-    $transitionR ?? $trustedEvidence
+    $transitionR ?? $trustedEvidence,
+    $assignmentR ?? static fn(array $u): ?array => ['denied' => false, 'can_mutate' => true, 'machine_ids' => [], 'part_ids' => []]
 );
 
 // Positive release and post-release actions.
@@ -111,7 +112,9 @@ $check($run($entry, 'release', null, null, null, null, null, static fn(int $id):
 $check($run(array_merge($entry, ['dispatch_status' => 'Dispatched']), 'release')['reason'] === 'record_terminal', 'Dispatched is terminal');
 $check(DispatchReleaseAuthority::ordinaryMutationBlocked(['dispatch_status' => 'Draft'], 'Ready') === 'release_state_requires_governed_action', 'ordinary edit cannot promote to Ready');
 $check(DispatchReleaseAuthority::ordinaryMutationBlocked(['dispatch_status' => 'Ready'], 'Hold') === 'release_state_requires_governed_action', 'ordinary edit cannot leave Ready');
-$check(DispatchReleaseAuthority::ordinaryMutationBlocked(['dispatch_status' => 'Ready'], 'Ready') === null, 'ordinary field edit on Ready keeps its status');
+$check(DispatchReleaseAuthority::ordinaryMutationBlocked(['dispatch_status' => 'Ready'], 'Ready') === 'release_state_requires_governed_action', 'ordinary edit of a cleared record is blocked even without a status change');
+$check(DispatchReleaseAuthority::ordinaryMutationBlocked(['dispatch_status' => 'Partial'], 'Partial') === 'release_state_requires_governed_action', 'ordinary edit of an executed record is blocked');
+$check($run($entry, 'release', null, null, null, null, null, null, null, null, null, static fn(array $u): ?array => ['denied' => true, 'can_mutate' => false, 'machine_ids' => [], 'part_ids' => []])['reason'] === 'assignment_scope_denied', 'administrative caller is subject to resolved assignment restrictions');
 $check(DispatchReleaseAuthority::ordinaryMutationBlocked(['dispatch_status' => 'Draft'], 'Cancelled') === null, 'unrelated ordinary transitions are not blocked by the release guard');
 $check(DispatchReleaseAuthority::executionBoundarySatisfied(['id' => 1, 'dispatch_status' => 'Draft'], static fn(int $id): array => ['action_name' => DispatchReleaseAuthority::RELEASE_AUDIT_ACTION, 'new_state' => 'Ready']) === false, 'execution boundary rejects a Draft record');
 $check(DispatchReleaseAuthority::executionBoundarySatisfied(['id' => 1, 'dispatch_status' => 'Ready', 'released_at' => null], static fn(int $id): array => ['action_name' => DispatchReleaseAuthority::RELEASE_AUDIT_ACTION, 'new_state' => 'Ready']) === false, 'execution boundary rejects Ready without release evidence');

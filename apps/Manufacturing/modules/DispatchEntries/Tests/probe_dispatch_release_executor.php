@@ -65,9 +65,11 @@ $run = static function (
     ?callable $validator = null,
     ?callable $audit = null,
     mixed &$capturedUpdate = null,
-    mixed &$capturedTransition = null
+    mixed &$capturedTransition = null,
+    ?callable $updater = null
 ) use ($context, $entry, $authorityAllow, $validatorOk): array {
     $lockedEntry = $lockedEntry === [] ? $entry : $lockedEntry;
+    $input['expected_status'] = $input['expected_status'] ?? (string)($lockedEntry['dispatch_status'] ?? '');
     $capturedUpdate = null;
     $capturedTransition = null;
     return DispatchReleaseExecutor::execute(
@@ -76,7 +78,7 @@ $run = static function (
         null,
         ['id' => 5],
         static fn(int $id): ?array => (int)($lockedEntry['id'] ?? 0) === $id ? $lockedEntry : null,
-        static function (int $id, array $data, EntityContext $ctx, array $original) use (&$capturedUpdate): bool {
+        $updater ?? static function (int $id, array $data, EntityContext $ctx, array $original) use (&$capturedUpdate): bool {
             $capturedUpdate = $data;
             return true;
         },
@@ -114,7 +116,7 @@ $check($connection->rollbacks === 1 && $connection->commits === 0, 'stale state 
 
 // Forged / missing trusted evidence for suspension.
 $connection = $fakeConnection();
-$message = $threw(static fn() => $run(['dispatch_entry_id' => 88, 'action' => 'suspend'], $connection, array_merge($entry, ['dispatch_status' => 'Ready', 'released_at' => null]), $authorityDeny('release_evidence_missing')));
+$message = $threw(static fn() => $run(['dispatch_entry_id' => 88, 'action' => 'suspend', 'reason' => 'quality hold'], $connection, array_merge($entry, ['dispatch_status' => 'Ready', 'released_at' => null]), $authorityDeny('release_evidence_missing')));
 $check($message !== null && str_contains($message, 'release_evidence_missing'), 'suspension without trusted release evidence is rejected');
 $check($connection->rollbacks === 1 && $connection->commits === 0, 'forged evidence rolls back');
 
@@ -123,6 +125,13 @@ $connection = $fakeConnection();
 $message = $threw(static fn() => $run(['dispatch_entry_id' => 88, 'action' => 'release'], $connection, [], null, null, static fn(int $id, string $from, string $to, string $action): array => ['ok' => false]));
 $check($message !== null && str_contains($message, 'audit evidence'), 'audit failure is rejected');
 $check($connection->rollbacks === 1 && $connection->commits === 0, 'audit failure rolls back the mutation');
+
+// Failed entry update.
+$connection = $fakeConnection();
+$message = $threw(static fn() => $run(['dispatch_entry_id' => 88, 'action' => 'release'], $connection, [], null, null, null, $failedWrite, $failedTransition, static fn(int $id, array $data, EntityContext $ctx, array $original): bool => false));
+$check($message !== null && str_contains($message, 'update failed'), 'a failed entry update is rejected');
+$check($connection->rollbacks === 1 && $connection->commits === 0, 'failed entry update rolls back');
+$check($failedTransition === null, 'no transition is recorded after a failed entry update');
 
 // Terminal and executed records.
 $connection = $fakeConnection();

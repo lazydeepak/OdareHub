@@ -16,20 +16,6 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOr
 final class DispatchOpsService
 {
     private const VALID_COMPLETION_STATUSES = ['draft', 'ready', 'prepared', 'completed'];
-    private const VALID_SOURCE_TYPES = ['in_house', 'third_party'];
-    private const VALID_DELIVERY_FLOWS = [
-        'company_to_destination',
-        'third_party_to_destination',
-        'third_party_to_company_to_destination',
-    ];
-    private const VALID_DISPATCH_MODES = [
-        'in_house_dispatch',
-        'third_party_dispatch',
-        'company_origin_dispatch',
-        'third_party_direct_dispatch',
-        'third_party_to_company_then_destination',
-    ];
-
     public static function ensureSchema(): void
     {
         DemandEngineService::ensureSchema();
@@ -285,91 +271,16 @@ final class DispatchOpsService
 
     public static function prepare(int $id, array $input): void
     {
-        self::ensureSchema();
-        $row = self::requireRow($id);
-        // Execution authority is not established: a conditional release
-        // (Ready) must never enable legacy physical dispatch or completion.
-        if (!\App\Core\AclPolicy::can('manufacturing.dispatch.execute', \App\Core\Auth::user())
-            || !\Plugins\DispatchEntries\Services\DispatchReleaseAuthority::executionBoundarySatisfied($row)) {
-            throw new \RuntimeException('Dispatch execution authority is not established; legacy execution is closed.');
-        }
-
-        $current = self::withCompatibilityDefaults($row);
-        if ((string)$current['completion_status'] === 'completed') {
-            throw new \RuntimeException('Completed dispatch cannot be prepared again.');
-        }
-
-        self::assertDispatchWorkflowGate(
-            (int)($current['product_id'] ?? 0),
-            (string)($current['dispatch_date'] ?? ''),
-            (float)($current['dispatchable_qty'] ?? 0.0),
-            (int)($current['id'] ?? 0)
-        );
-
-        $cases = max(0, (int)($input['cases_count'] ?? 0));
-        $pallets = max(0, (int)($input['pallets_count'] ?? 0));
-        $dispatchMode = (string)($input['dispatch_mode'] ?? $current['dispatch_mode']);
-        $deliveryFlow = (string)($input['delivery_flow'] ?? $current['delivery_flow']);
-        $sourceType = (string)($input['source_type'] ?? $current['source_type']);
-        $thirdPartyRef = trim((string)($input['third_party_reference'] ?? ''));
-
-        if (!in_array($dispatchMode, self::VALID_DISPATCH_MODES, true)) {
-            throw new \RuntimeException('Invalid dispatch mode.');
-        }
-        if (!in_array($deliveryFlow, self::VALID_DELIVERY_FLOWS, true)) {
-            throw new \RuntimeException('Invalid delivery flow.');
-        }
-        if (!in_array($sourceType, self::VALID_SOURCE_TYPES, true)) {
-            throw new \RuntimeException('Invalid source type.');
-        }
-
-        DB::query(
-            'UPDATE dispatch_entries
-             SET cases_count=?, pallets_count=?, dispatch_mode=?, delivery_flow=?, source_type=?, third_party_reference=?, prepared_by=?, prepared_at=NOW(), completion_status=?, updated_at=NOW()
-             WHERE id=?',
-            [
-                $cases,
-                $pallets,
-                $dispatchMode,
-                $deliveryFlow,
-                $sourceType,
-                $thirdPartyRef !== '' ? $thirdPartyRef : null,
-                self::currentUserLabel(),
-                'prepared',
-                $id,
-            ]
-        );
+        // Execution authority is on HOLD: a conditional release (Ready) must
+        // never enable legacy physical dispatch or completion.
+        throw new \RuntimeException('Dispatch execution authority is not established; legacy execution is closed.');
     }
 
     public static function complete(int $id): void
     {
-        self::ensureSchema();
-        $row = self::requireRow($id);
-        // Execution authority is not established: a conditional release
-        // (Ready) must never enable legacy physical dispatch or completion.
-        if (!\App\Core\AclPolicy::can('manufacturing.dispatch.execute', \App\Core\Auth::user())
-            || !\Plugins\DispatchEntries\Services\DispatchReleaseAuthority::executionBoundarySatisfied($row)) {
-            throw new \RuntimeException('Dispatch execution authority is not established; legacy execution is closed.');
-        }
-
-        $current = self::withCompatibilityDefaults($row);
-        if ((string)$current['completion_status'] === 'completed') {
-            return;
-        }
-
-        self::assertDispatchWorkflowGate(
-            (int)($current['product_id'] ?? 0),
-            (string)($current['dispatch_date'] ?? ''),
-            (float)($current['dispatchable_qty'] ?? 0.0),
-            (int)($current['id'] ?? 0)
-        );
-
-        DB::query(
-            'UPDATE dispatch_entries
-             SET completion_status=?, dispatch_completed_by=?, dispatch_completed_at=NOW(), dispatch_status=?, updated_at=NOW()
-             WHERE id=?',
-            ['completed', self::currentUserLabel(), 'Dispatched', $id]
-        );
+        // Execution authority is on HOLD: a conditional release (Ready) must
+        // never enable legacy physical dispatch or completion.
+        throw new \RuntimeException('Dispatch execution authority is not established; legacy execution is closed.');
     }
 
     public static function savePreparation(array $input): array
@@ -499,18 +410,6 @@ final class DispatchOpsService
         return $mapped;
     }
 
-    private static function requireRow(int $id): array
-    {
-        if ($id <= 0) {
-            throw new \RuntimeException('Invalid dispatch record id.');
-        }
-        $row = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1', [$id]);
-        if (!$row) {
-            throw new \RuntimeException('Dispatch entry not found.');
-        }
-        return $row;
-    }
-
     private static function inferDispatchMode(string $sourceType, string $deliveryFlow): string
     {
         if ($sourceType === 'third_party' && $deliveryFlow === 'third_party_to_destination') {
@@ -523,19 +422,6 @@ final class DispatchOpsService
             return 'third_party_dispatch';
         }
         return 'company_origin_dispatch';
-    }
-
-    private static function assertDispatchWorkflowGate(int $productId, string $dispatchDate, float $requestedQty, int $dispatchEntryId = 0): void
-    {
-        $hints = self::dispatchWorkflowHints($productId, $dispatchDate, $dispatchEntryId);
-        if (!(bool)($hints['allowed'] ?? false)) {
-            throw new \RuntimeException((string)($hints['message'] ?? 'Dispatch stage is not releasable.'));
-        }
-
-        $available = (float)($hints['releasable_qty'] ?? 0.0);
-        if ($requestedQty - $available > 0.0001) {
-            throw new \RuntimeException('Requested qty exceeds dispatch releasable qty (' . $available . ').');
-        }
     }
 
     private static function dispatchSnapshot(int $productId, string $dispatchDate): ?array

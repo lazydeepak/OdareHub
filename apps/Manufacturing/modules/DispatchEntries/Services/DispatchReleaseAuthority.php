@@ -12,6 +12,7 @@ use Plugins\Supply\Services\SupplyModel;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchWorkflow.php';
 
 /**
@@ -76,10 +77,12 @@ final class DispatchReleaseAuthority
     {
         $current = strtolower(trim((string)($existing['dispatch_status'] ?? '')));
         $requested = strtolower(trim($requestedStatus));
-        if ($current === '' || $requested === '' || $current === $requested) {
+        if ($current === '') {
             return null;
         }
-        if ($current === 'ready' || $requested === 'ready') {
+        if (in_array($current, ['ready', 'partial', 'dispatched'], true) || in_array($requested, ['ready', 'partial', 'dispatched'], true)) {
+            // Cleared or executed records are changed only through the
+            // governed release/execution actions.
             return 'release_state_requires_governed_action';
         }
         return null;
@@ -100,7 +103,8 @@ final class DispatchReleaseAuthority
         ?callable $aclChecker = null,
         ?callable $assignmentContextResolver = null,
         ?callable $qcAuthorizationChecker = null,
-        ?callable $releaseEvidenceReader = null
+        ?callable $releaseEvidenceReader = null,
+        ?callable $assignmentScopeResolver = null
     ): array {
         $action = strtolower(trim($action));
         $target = self::TARGETS[$action] ?? '';
@@ -145,6 +149,32 @@ final class DispatchReleaseAuthority
 
         $user = $user ?? Auth::user();
         $userArr = is_array($user) ? $user : [];
+
+        // Applicable assignment restrictions are resolved at the owner
+        // boundary for administrative and confined callers alike.
+        if ($operatorScope === null) {
+            $resolveAssignment = $assignmentScopeResolver ?? static function (array $actor): array {
+                if (!function_exists('platform_user_context_contract')) {
+                    return ['denied' => true, 'can_mutate' => false, 'machine_ids' => [], 'part_ids' => []];
+                }
+                return DispatchPreparationService::normalizeAssignmentScope(platform_user_context_contract()->resolveUserContext($actor));
+            };
+            $operatorScope = $resolveAssignment($userArr);
+        }
+        if (!is_array($operatorScope)) {
+            return array_merge($denied, ['reason' => 'assignment_context_unavailable']);
+        }
+        if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
+        }
+        $scopeMachineIds = array_map('intval', (array)($operatorScope['machine_ids'] ?? []));
+        $scopePartIds = array_map('intval', (array)($operatorScope['part_ids'] ?? []));
+        if ($scopeMachineIds !== [] && !in_array((int)($entry['machine_id'] ?? 0), $scopeMachineIds, true)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
+        }
+        if ($scopePartIds !== [] && !in_array((int)($entry['product_id'] ?? 0), $scopePartIds, true)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
+        }
 
         $checkAcl = $aclChecker ?? static fn(string $capability, array $actor): bool => AclPolicy::can($capability, $actor);
         if (!$checkAcl(self::CAP_RELEASE, $userArr)) {
@@ -199,18 +229,16 @@ final class DispatchReleaseAuthority
             return array_merge($denied, ['reason' => 'organization_scope_denied']);
         }
 
-        if ($operatorScope !== null) {
-            if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
-                return array_merge($denied, ['reason' => 'assignment_scope_denied']);
-            }
-            $machineIds = array_map('intval', (array)($operatorScope['machine_ids'] ?? []));
-            $partIds = array_map('intval', (array)($operatorScope['part_ids'] ?? []));
-            if ($machineIds !== [] && !in_array((int)($productionEntry['machine_id'] ?? 0), $machineIds, true)) {
-                return array_merge($denied, ['reason' => 'assignment_scope_denied']);
-            }
-            if ($partIds !== [] && !in_array($productId, $partIds, true)) {
-                return array_merge($denied, ['reason' => 'assignment_scope_denied']);
-            }
+        if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
+        }
+        $machineIds = array_map('intval', (array)($operatorScope['machine_ids'] ?? []));
+        $partIds = array_map('intval', (array)($operatorScope['part_ids'] ?? []));
+        if ($machineIds !== [] && !in_array((int)($productionEntry['machine_id'] ?? 0), $machineIds, true)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
+        }
+        if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+            return array_merge($denied, ['reason' => 'assignment_scope_denied']);
         }
 
         if (in_array($action, [self::ACTION_RELEASE, self::ACTION_CLEAR], true)) {

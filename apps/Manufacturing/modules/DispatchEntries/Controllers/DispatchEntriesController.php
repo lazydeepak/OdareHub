@@ -183,65 +183,9 @@ final class DispatchEntriesController
             header('Location: /dispatch-entries/edit?id=' . (int)$draft['dispatch_entry_id']);
             exit;
         }
-        $db = DB::conn();
-        $db->begin_transaction();
-        try {
-            $insertData = [
-                'dispatch_date' => $data['dispatch_date'],
-                'daily_order_id' => $data['daily_order_id'] > 0 ? $data['daily_order_id'] : null,
-                'production_plan_id' => $data['production_plan_id'] > 0 ? $data['production_plan_id'] : null,
-                'production_entry_id' => $data['production_entry_id'] > 0 ? $data['production_entry_id'] : null,
-                'qc_entry_id' => $data['qc_entry_id'] > 0 ? $data['qc_entry_id'] : null,
-                'product_id' => $data['product_id'],
-                'dispatchable_qty' => $data['dispatchable_qty'],
-                'destination' => $data['destination'],
-                'dispatch_type' => $data['dispatch_type'],
-                'dispatch_status' => $workflow['dispatch_status'],
-                'remarks' => $data['remarks'],
-                'status_reason' => $workflow['status_reason'],
-                'status_note' => $workflow['status_note'],
-                'released_at' => $workflow['released_at'],
-                'blocked_at' => $workflow['blocked_at'],
-                'dispatched_at' => $workflow['dispatched_at'],
-                'last_transition_at' => $workflow['last_transition_at'],
-                'status_updated_by' => $workflow['status_updated_by'],
-            ];
-
-            $context = EntityContext::fromUser(Auth::user());
-            $entryId = DispatchEntryService::create($insertData, $context);
-
-            self::syncLedgerState($entryId, $data, $workflow['product'], null, $workflow['dispatch_status']);
-            DispatchWorkflow::recordTransition($entryId, is_array($workflow['transition'] ?? null) ? $workflow['transition'] : null);
-            $db->commit();
-        } catch (\Throwable $e) {
-            $db->rollback();
-            self::flash('err', 'Create failed: ' . $e->getMessage());
-            header('Location: /dispatch-entries/add');
-            exit;
-        }
-
-        self::recalculateCoverage([$data['product_id']]);
-        HandoffTrackingService::syncDispatchEntry((int)$entryId);
-
-        $created = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1', [$entryId]) ?: [];
-        AuditLogService::logEvent(
-            WorkflowPolicy::MODULE_DISPATCH_ENTRY,
-            $entryId,
-            AuditLogService::EVENT_LIFECYCLE,
-            AuditLogService::ACTION_CREATED,
-            Auth::user(),
-            [
-                'app' => 'manufacturing',
-                'module' => 'dispatch',
-                'new_state' => (string)($created['dispatch_status'] ?? ''),
-                'reason' => (string)($workflow['status_reason'] ?? ''),
-                'note' => 'Dispatch entry created.',
-                'diff' => AuditLogService::diffImportantFields([], $created, self::auditDiffFields()),
-            ]
-        );
-
-        unset($_SESSION['dispatch_entries_old']);
-        self::flash('ok', self::createSuccessMessage((string)$workflow['dispatch_status'], null));
+        self::flash('err', 'New dispatch records must be created as Draft through the governed preparation workflow.');
+        header('Location: /dispatch-entries/add');
+        exit;
     }
 
     public static function createDraft(array $input): void
@@ -762,6 +706,14 @@ final class DispatchEntriesController
         $entry = WorkflowGovernance::withDefaults($entry);
         $targetStatus = DispatchWorkflow::normalizeStatus((string)($input['target_status'] ?? $input['status'] ?? ''), (string)($entry['dispatch_status'] ?? DispatchWorkflow::STATUS_READY));
 
+        // Ready and executed states are reached only through their governed
+        // authorities; the generic transition route cannot enter or leave them.
+        if (DispatchReleaseAuthority::ordinaryMutationBlocked($entry, $targetStatus) !== null) {
+            self::flash('err', 'Dispatch release state must be changed through the governed release action.');
+            header('Location: ' . $redirect);
+            exit;
+        }
+
         if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $entry) && $targetStatus !== DispatchWorkflow::STATUS_READY) {
             self::flash('err', 'This dispatch entry is locked. Reopen it before lifecycle changes.');
             header('Location: ' . $redirect);
@@ -893,6 +845,12 @@ final class DispatchEntriesController
         if (!$existing) {
             self::flash('err', 'Dispatch entry not found.');
             header('Location: /dispatch-entries');
+            exit;
+        }
+        $governanceTarget = DispatchEntryService::actionToStatus($action);
+        if (DispatchReleaseAuthority::ordinaryMutationBlocked($existing, (string)($governanceTarget ?? '')) !== null) {
+            self::flash('err', 'Dispatch release state must be changed through the governed release action.');
+            header('Location: ' . $redirect);
             exit;
         }
         if ($rawAction === 'unlock_override') {

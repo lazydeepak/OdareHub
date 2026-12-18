@@ -65,6 +65,13 @@ final class DispatchReleaseExecutor
             throw new DispatchPreparationException('Unknown dispatch release action.');
         }
         $expectedStatus = trim((string)($input['expected_status'] ?? ''));
+        if ($expectedStatus === '') {
+            throw new DispatchPreparationException('An expected dispatch state is required.');
+        }
+        $reason = trim((string)($input['reason'] ?? ''));
+        if (in_array($action, [DispatchReleaseAuthority::ACTION_SUSPEND, DispatchReleaseAuthority::ACTION_CANCEL], true) && $reason === '') {
+            throw new DispatchPreparationException('A reason is required for suspension or cancellation.');
+        }
         $now = date('Y-m-d H:i:s');
 
         $db = $connection ?? DB::conn();
@@ -88,7 +95,7 @@ final class DispatchReleaseExecutor
                 || strtolower(trim((string)($entry['completion_status'] ?? ''))) === 'completed') {
                 throw new DispatchPreparationException('Dispatch record is already executed or terminal.');
             }
-            if ($expectedStatus !== '' && $expectedStatus !== $currentStatus) {
+            if ($expectedStatus !== $currentStatus) {
                 throw new DispatchPreparationException('Dispatch entry state changed; reload before continuing.');
             }
             if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $entry)) {
@@ -123,7 +130,9 @@ final class DispatchReleaseExecutor
 
             $update = $entryUpdater
                 ?? static fn(int $id, array $data, EntityContext $ctx, array $original): bool => DispatchEntryService::update($id, $data, $ctx, $original);
-            $update($dispatchEntryId, $updateData, $context, $entry);
+            if (!$update($dispatchEntryId, $updateData, $context, $entry)) {
+                throw new \RuntimeException('Dispatch entry update failed.');
+            }
 
             $recordTransition = $transitionRecorder
                 ?? static function (int $id, string $from, string $to, string $reason) use ($actorId): void {
