@@ -1,7 +1,7 @@
 # Planner Handoff — Code Quality Tracks (Architecture, Comments/Indexing, Large-File Refactoring)
 
 **Date:** 2026-12-19 JST  
-**Baseline:** `78496542` (`main` synced with `origin/main`)  
+**Baseline:** `a3383db3` (Batch 3A landed; `dbd637db` created this handoff doc)  
 **Protocol:** `docs/active/planner-worker-partnership-flow.md` (`Discuss → Agree → Implement`, Always-Working rule, 4-line Sync Pulse per batch)  
 **Scope:** 3 tracks executed in small, verified, reversible batches.
 
@@ -23,8 +23,9 @@
   - `62e1612f` — `OH-SETUP-BOOTSTRAP-AUDIT-01` Core setup/bootstrap branding & i18n (full ServBay suite: 11 suites, 0 failures)
   - `54dca372` — Track #1 kickoff: `scripts/architecture/check_repo_layout.sh` + starter `deptrac.yaml`
   - `78496542` — Wired `check_repo_layout.sh` into `.github/workflows/cloud.yml` + tracked case-fold duplicate check (`git ls-files`: 0 tracked duplicates)
+  - `a3383db3` — Batch 3A complete: extracted `GuiStudioStructuredDiffService` (1,456 lines) from `GuiStudioService.php` (`-1,246` lines), added `probe_gui_studio_structured_diff_extraction.php` (168 lines), and updated `phpstan-baseline.neon`
 - **Preserved Owner-gated HOLDs (do not idle on these):** Authenticated-runtime UI verification (`docs/active/owner-hold-authenticated-runtime-verification.md`), SBAIO D-01–D-04, owner CSS (leave unchanged).
-- **Uncommitted noise (do not commit):** 5 runtime/cache files (`storage/db_config.php`, `storage/logs/app-lifecycle-dedupe.json`, `storage/logs/app-lifecycle.log`, `storage/logs/php-error.log`, `vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ufm.json`).
+- **Uncommitted noise (do not commit):** `storage/logs/app-lifecycle-dedupe.json`.
 
 ## Track 1 — Code Architecture & File/Folder Structure
 
@@ -78,23 +79,19 @@
 **Note:** `app/Locale/{en,ne,ja}.php` (6,953–7,077 lines) are pure translation data maps; leave intact unless splitting by domain becomes necessary.
 
 **Ordered batches (facade pattern + characterization probe first):**
-1. **Batch 3A (READY NOW — agreed):** Extract `GuiStudioService.php` **Slice A** (14 pure-transform methods, lines 65–1150: `mapStructuredEditorPayload` … `validateMigrationPlanOverride`, plus cohesive helpers `structuredFieldMap/ViewMap/NavigationMap/AdapterName`, `stableJson`, `buildFieldDownstreamMap`, `generatedKey`, `displayName`, `normalizeVisualLayout`) into `Apps\Studio\Services\GuiStudioStructuredDiffService`.
-   - External callers: only `apps/Studio/Routes/gui_studio_routes.php` (+ `decodeStructuredBundlePayload` in `StudioController.php`).
-   - Reverse `self::` calls from rest of `GuiStudioService`: **0**.
-   - Keep thin delegating wrappers in `GuiStudioService`; leave routes/controller untouched in phase 1.
-   - Verification: characterization output-equality probe before/after, `php -l`, `composer analyse` (no new baseline regressions), `check_repo_layout.sh`.
-2. **Batch 3B (after 3A):** Split `apps/Platform/routes.php` (3,635 lines) into domain-scoped route files required from `routes.php` (zero URL changes).
+1. **Batch 3A (DONE — `a3383db3`):** Extracted `GuiStudioStructuredDiffService.php` (1,456 lines) from `GuiStudioService.php` (`-1,246` lines), added `probe_gui_studio_structured_diff_extraction.php` (168 lines), and updated `phpstan-baseline.neon`.
+2. **Batch 3B (READY):** Split `apps/Platform/routes.php` (3,635 lines) into domain-scoped route files required from `routes.php` (zero URL changes).
 3. **Batch 3C:** Extract remaining cohesive slices of `GuiStudioService.php` (project/template/draft metadata next; `generated*` 33-method cluster last because `routes.php`, `DashboardAggregatorService`, and `StudioViewIntrospectionService` call into it and `generatedKey` has 72 internal calls).
 4. **Batch 3D:** Next-tier services/controllers (`StyleComplianceScannerService.php`, `MaterialManagementService.php`, `UserDashboardAssignmentService.php`, `RoleDashboardsController.php`).
 
 ## Recommended Relay Execution Order
 
-1. **Batch 3A** (`GuiStudioStructuredDiffService` extraction — already agreed)
-2. **Batch 2A** (`apps/Manufacturing` 24 docblock headers — independent, zero conflict)
-3. **Batch 1A + 1B** (7 root scratch files audit/move + `apps/Procurement/AGENTS.md`)
+1. **Batch 2A** (`apps/Manufacturing` 24 docblock headers — independent, zero conflict)
+2. **Batch 1A + 1B** (7 root scratch files audit/move + `apps/Procurement/AGENTS.md`)
+3. **Batch 2C** (`apps/Studio` 25 docblock headers + new `GuiStudioStructuredDiffService` — unblocked now that 3A landed)
 4. **Batch 2B** (SBAIO/Hospitality/Shell/Platform 22 docblock headers)
 5. **Batch 1C + 1D** (`apps/Generated` 5 `INVESTIGATE` traces + `ARCHITECTURE.md` boundary note)
-6. **Batch 3B → 2C → 3C → 3D**
+6. **Batch 3B → 3C → 3D**
 
 ## Per-Batch Verification & Report Format
 
