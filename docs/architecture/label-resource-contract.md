@@ -2,7 +2,7 @@
 
 Status: Architecture contract baseline. Guarded owner-owned Label Context create is authorized in Label Designer for this slice. Template/rule create-edit-apply, runtime behavior changes, renderer/export/print behavior, migrations, SQL builders, and Core edits remain unauthorized.
 
-This contract defines the owner-owned resource shapes that future Susankhya OS Label Designer work must target. Label Designer may discover and design these resources, but it must not become their source of truth. Source truth remains under the owning app, module, or plugin.
+This contract defines the owner-owned resource shapes that future OdareHub Label Designer work must target. Label Designer may discover and design these resources, but it must not become their source of truth. Source truth remains under the owning app, module, or plugin.
 
 ## 1. Owner Resource Family
 

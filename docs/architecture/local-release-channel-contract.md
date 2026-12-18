@@ -6,11 +6,11 @@ Date: 2026-08-19
 
 ## 1. Purpose
 
-Define the release-package identity, filesystem-backed local channel, compatibility, checksum, preview, backup, and apply gates required before Susankhya ERP can implement controlled local delivery.
+Define the release-package identity, filesystem-backed local channel, compatibility, checksum, preview, backup, and apply gates required before OdareHub ERP can implement controlled local delivery.
 
 ## 2. Scope
 
-V1 distributes one Susankhya OS modular-monolith runtime package through a local filesystem channel. It does not create separate deployable suites, shared-app packages, plugin-store packages, or Hospitality artifacts.
+V1 distributes one OdareHub modular-monolith runtime package through a local filesystem channel. It does not create separate deployable suites, shared-app packages, plugin-store packages, or Hospitality artifacts.
 
 V1 begins with the conceptual `app` lane only. `runtime` and `support` lanes are reserved for future compatible expansion and must not be implemented by assuming their behavior now.
 
@@ -300,5 +300,5 @@ This contract does not authorize:
 
 - `docs/architecture/archive/audits/deployment-update-foundation-audit.md`
 - `docs/architecture/local-deployment-update-channel-plan.md`
-- `docs/architecture/susankhya-productization-roadmap.md`
+- `docs/architecture/odarehub-productization-roadmap.md`
 - `docs/architecture/current-ownership-inventory.md`

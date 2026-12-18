@@ -27,7 +27,7 @@ Platform governance may assign roles, permissions, profiles, and diagnostic entr
   Platform mechanisms must not become Shared/Foundation code, schema, storage, or runtime
   restructuring before the pressure-test synthesis authorizes it.
 - Keep server-side authorization on all governance surfaces.
-- Do NOT add new Susankhya Studio editor/builder services, views, routes, or composition logic to Platform.
+- Do NOT add new OdareHub Studio editor/builder services, views, routes, or composition logic to Platform.
 - Platform may conditionally link to `/apps/studio/...` or show Studio diagnostics only when the Studio System App is installed/enabled.
 - Existing Platform Studio/GUI Studio code is migration debt during extraction; treat it as legacy/current implementation to move or bridge into `/apps/Studio`, not as the desired ownership model.
 - Follow `../../docs/experience-composition-architecture-plan.md` before changing ACL, Workspace Profile, experience layout, Studio diagnostics links, or `ResolvedExperience` diagnostics.

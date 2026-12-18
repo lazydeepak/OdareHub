@@ -10,7 +10,7 @@ Plan the smallest recovery-point provider that satisfies `backup-restore-recover
 
 ## 2. Scope
 
-V1 supports local Windows/client and comparable local PHP installs running MySQL or MariaDB. It creates a complete database dump and a filesystem archive for one Susankhya OS installation, verifies both, records non-secret metadata, and supports a separate restore rehearsal.
+V1 supports local Windows/client and comparable local PHP installs running MySQL or MariaDB. It creates a complete database dump and a filesystem archive for one OdareHub installation, verifies both, records non-secret metadata, and supports a separate restore rehearsal.
 
 V1 does not require cloud snapshots, Studio, a hosted update service, a Windows installer, or a multi-provider abstraction.
 

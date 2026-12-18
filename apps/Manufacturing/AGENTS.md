@@ -34,7 +34,7 @@ Manufacturing owns:
 - Architecture work that touches identity, Shared/Foundation, extensions, suite ownership,
   or cross-domain authority must follow `../../docs/architecture/odarehub-future-architecture-planning-brief.md`;
   do not perform Shared/Foundation code, schema, storage, or runtime restructuring yet.
-- Do NOT create runtime dependencies on Susankhya Studio; Manufacturing must run normally when `/apps/Studio` is absent or disabled.
+- Do NOT create runtime dependencies on OdareHub Studio; Manufacturing must run normally when `/apps/Studio` is absent or disabled.
 - Follow `../../docs/experience-composition-architecture-plan.md` when Manufacturing capabilities feed ACL, Workspace Profile, operator, display, admin, or Studio composition workflows.
 - Studio may help create or modify Manufacturing artifacts, but ownership remains with Manufacturing.
 
