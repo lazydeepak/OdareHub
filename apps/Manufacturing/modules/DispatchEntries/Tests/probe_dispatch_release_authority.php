@@ -157,5 +157,11 @@ $noActionHtml = $renderReleaseForm([
 $check(!str_contains($noActionHtml, '<form'), 'no form is rendered without an admitted action');
 $check($run(array_merge($entry, ['dispatch_status' => 'Open']), 'release')['reason'] === 'record_not_draft', 'a stale rendered release cannot be replayed against a changed record');
 
+$check(DispatchReleaseAuthority::staleMutationReason(['dispatch_status' => 'Draft'], ['dispatch_status' => 'Draft'], 'Draft') === null, 'matching Draft state permits an ordinary edit');
+$check(DispatchReleaseAuthority::staleMutationReason(['dispatch_status' => 'Ready'], ['dispatch_status' => 'Draft'], 'Draft') === 'record_stale', 'concurrent release invalidates the earlier Draft authorization');
+$check(DispatchReleaseAuthority::staleMutationReason(['dispatch_status' => 'Draft'], ['dispatch_status' => 'Draft'], 'Ready') === 'release_state_requires_governed_action', 'ordinary edit cannot promote to Ready under the lock');
+$check(DispatchReleaseAuthority::staleMutationReason(['dispatch_status' => 'Ready'], ['dispatch_status' => 'Ready'], 'Ready') === 'release_state_requires_governed_action', 'ordinary edit of a cleared record is rejected under the lock');
+$check(DispatchReleaseAuthority::staleMutationReason(null, ['dispatch_status' => 'Draft'], 'Draft') === 'record_unavailable', 'missing locked record is rejected');
+
 echo "\nDispatch release authority probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

@@ -69,6 +69,23 @@ final class DispatchReleaseAuthority
     }
 
     /**
+     * Revalidate a mutation against the row that is about to be written.
+     *
+     * @param array<string,mixed>|null $locked Row read under the persistence lock.
+     * @param array<string,mixed>|null $previouslyRead Row used for the earlier decision.
+     */
+    public static function staleMutationReason(?array $locked, ?array $previouslyRead, string $requestedStatus): ?string
+    {
+        if (!is_array($locked)) {
+            return 'record_unavailable';
+        }
+        if ((string)($locked['dispatch_status'] ?? '') !== (string)($previouslyRead['dispatch_status'] ?? '')) {
+            return 'record_stale';
+        }
+        return self::ordinaryMutationBlocked($locked, $requestedStatus);
+    }
+
+    /**
      * Ordinary create/edit must not change a record into or out of Ready.
      *
      * @param array<string,mixed>|null $existing

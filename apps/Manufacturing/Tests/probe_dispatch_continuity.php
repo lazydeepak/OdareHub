@@ -161,7 +161,7 @@ $check(str_contains($productionSource, 'dispatches_limited'),
 
 $controllerSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/DispatchEntries/Controllers/DispatchEntriesController.php');
 $approvalStart = strpos($controllerSource, 'function approvalAction');
-$approvalSegment = $approvalStart === false ? '' : substr($controllerSource, $approvalStart, 14000);
+$approvalSegment = $approvalStart === false ? '' : substr($controllerSource, $approvalStart, 20000);
 $check(substr_count($approvalSegment, 'WorkflowTransitionEngine::validateTransition') >= 2,
     'reject and lifecycle governance branches enforce engine permission/state/reason validation');
 $check(str_contains($approvalSegment, "['reopen']['permission']"),

@@ -565,12 +565,29 @@ final class DispatchEntriesController
         }
 
         $context = EntityContext::fromUser(Auth::user());
-        DispatchEntryService::update($id, $updateData, $context, $existing);
 
         $db = DB::conn();
         $db->begin_transaction();
         try {
-            self::syncLedgerState($id, $data, $workflow['product'], $existing, $workflow['dispatch_status']);
+            // Persistence is authorized against the row it writes: the earlier
+            // unlocked decision is not trusted if the record changed.
+            $lockedExisting = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
+            $staleReason = DispatchReleaseAuthority::staleMutationReason(
+                is_array($lockedExisting) ? $lockedExisting : null,
+                $existing,
+                (string)$workflow['dispatch_status']
+            );
+            if ($staleReason !== null) {
+                throw new \RuntimeException(
+                    $staleReason === 'record_stale'
+                        ? 'Dispatch entry state changed; reload before continuing.'
+                        : ($staleReason === 'record_unavailable'
+                            ? 'Dispatch entry not found.'
+                            : 'Dispatch release state must be changed through the governed release action.')
+                );
+            }
+            DispatchEntryService::update($id, $updateData, $context, $lockedExisting);
+            self::syncLedgerState($id, $data, $workflow['product'], $lockedExisting, $workflow['dispatch_status']);
             DispatchWorkflow::recordTransition($id, is_array($workflow['transition'] ?? null) ? $workflow['transition'] : null);
             $db->commit();
         } catch (\Throwable $e) {
@@ -714,30 +731,43 @@ final class DispatchEntriesController
             exit;
         }
 
-        if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $entry) && $targetStatus !== DispatchWorkflow::STATUS_READY) {
-            self::flash('err', 'This dispatch entry is locked. Reopen it before lifecycle changes.');
-            header('Location: ' . $redirect);
-            exit;
-        }
-
-        $workflowAction = self::workflowActionForDispatchStatus((string)($entry['dispatch_status'] ?? ''), $targetStatus);
-        if ($workflowAction !== null) {
-            $validation = WorkflowTransitionEngine::validateTransition(
-                WorkflowPolicy::MODULE_DISPATCH_ENTRY,
-                $entry,
-                $workflowAction,
-                $currentUser,
-                trim((string)($input['reason'] ?? '')),
-                trim((string)($input['note'] ?? ''))
-            );
-            if (!(bool)($validation['ok'] ?? false)) {
-                self::flash('err', (string)($validation['message'] ?? 'Dispatch workflow transition is not allowed.'));
-                header('Location: ' . $redirect);
-                exit;
-            }
-        }
-
+        $db = DB::conn();
+        $db->begin_transaction();
         try {
+            // The lock protecting persistence is acquired before final
+            // lifecycle authorization; the earlier read is not trusted.
+            $lockedEntry = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
+            if (!is_array($lockedEntry)) {
+                throw new \RuntimeException('Dispatch entry not found.');
+            }
+            $lockedEntry = WorkflowGovernance::withDefaults($lockedEntry);
+            $staleReason = DispatchReleaseAuthority::staleMutationReason($lockedEntry, $entry, $targetStatus);
+            if ($staleReason !== null) {
+                throw new \RuntimeException($staleReason === 'record_stale'
+                    ? 'Dispatch entry state changed; reload before continuing.'
+                    : ($staleReason === 'record_unavailable'
+                        ? 'Dispatch entry not found.'
+                        : 'Dispatch release state must be changed through the governed release action.'));
+            }
+            if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $lockedEntry) && $targetStatus !== DispatchWorkflow::STATUS_READY) {
+                throw new \RuntimeException('This dispatch entry is locked. Reopen it before lifecycle changes.');
+            }
+
+            $workflowAction = self::workflowActionForDispatchStatus((string)($lockedEntry['dispatch_status'] ?? ''), $targetStatus);
+            if ($workflowAction !== null) {
+                $validation = WorkflowTransitionEngine::validateTransition(
+                    WorkflowPolicy::MODULE_DISPATCH_ENTRY,
+                    $lockedEntry,
+                    $workflowAction,
+                    $currentUser,
+                    trim((string)($input['reason'] ?? '')),
+                    trim((string)($input['note'] ?? ''))
+                );
+                if (!(bool)($validation['ok'] ?? false)) {
+                    throw new \RuntimeException((string)($validation['message'] ?? 'Dispatch workflow transition is not allowed.'));
+                }
+            }
+
             $workflow = DispatchWorkflow::transition(
                 $id,
                 (string)($input['target_status'] ?? $input['status'] ?? ''),
@@ -745,30 +775,21 @@ final class DispatchEntriesController
                 trim((string)($input['note'] ?? '')),
                 $currentUser
             );
-        } catch (\Throwable $e) {
-            self::flash('err', $e->getMessage());
-            header('Location: ' . $redirect);
-            exit;
-        }
 
-        $existing = is_array($workflow['entry'] ?? null) ? $workflow['entry'] : [];
-        $updatedData = $existing;
-        $updatedData['status_reason'] = $workflow['status_reason'];
-        $updatedData['status_note'] = $workflow['status_note'];
-        $updatedData['dispatch_status'] = $workflow['dispatch_status'];
+            $existing = is_array($workflow['entry'] ?? null) ? $workflow['entry'] : $lockedEntry;
+            $updatedData = $existing;
+            $updatedData['status_reason'] = $workflow['status_reason'];
+            $updatedData['status_note'] = $workflow['status_note'];
+            $updatedData['dispatch_status'] = $workflow['dispatch_status'];
 
-        $lockAt = $existing['locked_at'] ?? null;
-        $lockBy = $existing['locked_by'] ?? null;
-        if (strtolower(trim((string)($workflow['dispatch_status'] ?? ''))) === 'dispatched') {
-            $lockAt = $lockAt ?: date('Y-m-d H:i:s');
-            $lockBy = $lockBy ?: WorkflowGovernance::actorId($currentUser);
-        }
+            $lockAt = $existing['locked_at'] ?? null;
+            $lockBy = $existing['locked_by'] ?? null;
+            if (strtolower(trim((string)($workflow['dispatch_status'] ?? ''))) === 'dispatched') {
+                $lockAt = $lockAt ?: date('Y-m-d H:i:s');
+                $lockBy = $lockBy ?: WorkflowGovernance::actorId($currentUser);
+            }
 
-        $context = \App\Core\EntityContext::fromUser($currentUser);
-
-        $db = DB::conn();
-        $db->begin_transaction();
-        try {
+            $context = \App\Core\EntityContext::fromUser($currentUser);
             \Plugins\DispatchEntries\DispatchEntryService::transitionStatus(
                 $id,
                 (string)$workflow['dispatch_status'],
@@ -776,7 +797,6 @@ final class DispatchEntriesController
                 trim((string)($input['reason'] ?? '')),
                 trim((string)($input['note'] ?? ''))
             );
-
             self::syncLedgerState($id, $updatedData, $workflow['product'], $existing, (string)$workflow['dispatch_status']);
             DispatchWorkflow::recordTransition($id, is_array($workflow['transition'] ?? null) ? $workflow['transition'] : null);
             $db->commit();
@@ -786,7 +806,6 @@ final class DispatchEntriesController
             header('Location: ' . $redirect);
             exit;
         }
-
         self::recalculateCoverage([(int)($existing['product_id'] ?? 0)]);
         HandoffTrackingService::syncDispatchEntry($id, (int)($existing['qc_entry_id'] ?? 0));
 
@@ -883,48 +902,106 @@ final class DispatchEntriesController
         }
 
         if (\Plugins\DispatchEntries\DispatchEntryService::isGovernanceOnlyAction($action)) {
-            // The direct reject write enforces nothing by itself: the
-            // registry permission, current-state eligibility, and
-            // mandatory reason are established by the same engine
-            // validation every other governance action uses.
-            $rejectValidation = WorkflowTransitionEngine::validateTransition(
-                WorkflowPolicy::MODULE_DISPATCH_ENTRY,
-                $existing,
-                $action,
-                $currentUser,
-                $reason,
-                $note
-            );
-            if (!(bool)($rejectValidation['ok'] ?? false)) {
-                self::flash('err', (string)($rejectValidation['message'] ?? 'Invalid governance request.'));
-                header('Location: ' . $redirect);
-                exit;
-            }
+            $db = DB::conn();
+            $transactionOpen = false;
             try {
+                if (!$db->begin_transaction()) {
+                    throw new \RuntimeException('Could not begin the dispatch governance transaction.');
+                }
+                $transactionOpen = true;
+
+                // Lock precedes final authorization and persistence.
+                $lockedRejectEntry = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
+                if (!is_array($lockedRejectEntry)) {
+                    throw new \RuntimeException('Dispatch entry not found.');
+                }
+                $rejectStale = DispatchReleaseAuthority::staleMutationReason($lockedRejectEntry, $existing, (string)($governanceTarget ?? ''));
+                if ($rejectStale !== null) {
+                    throw new \RuntimeException($rejectStale === 'record_stale'
+                        ? 'Dispatch entry state changed; reload before continuing.'
+                        : ($rejectStale === 'record_unavailable'
+                            ? 'Dispatch entry not found.'
+                            : 'Dispatch release state must be changed through the governed release action.'));
+                }
+
+                // Repeat the governance validation against the locked record.
+                $rejectValidation = WorkflowTransitionEngine::validateTransition(
+                    WorkflowPolicy::MODULE_DISPATCH_ENTRY,
+                    $lockedRejectEntry,
+                    $action,
+                    $currentUser,
+                    $reason,
+                    $note
+                );
+                if (!(bool)($rejectValidation['ok'] ?? false)) {
+                    throw new \RuntimeException((string)($rejectValidation['message'] ?? 'Invalid governance request.'));
+                }
+
                 $context = \App\Core\EntityContext::fromUser($currentUser);
-                \Plugins\DispatchEntries\DispatchEntryService::rejectDispatch($id, $context, $reason, $note);
-                self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
-                header('Location: ' . $redirect);
-                exit;
+                if (!\Plugins\DispatchEntries\DispatchEntryService::rejectDispatch($id, $context, $reason, $note)) {
+                    throw new \RuntimeException('Dispatch rejection persistence failed.');
+                }
+                if (!$db->commit()) {
+                    throw new \RuntimeException('Could not commit the dispatch governance transaction.');
+                }
+                $transactionOpen = false;
             } catch (\Throwable $e) {
+                if ($transactionOpen) {
+                    $db->rollback();
+                }
                 self::flash('err', $e->getMessage());
                 header('Location: ' . $redirect);
                 exit;
             }
+            self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
+            header('Location: ' . $redirect);
+            exit;
         }
 
         if (\Plugins\DispatchEntries\DispatchEntryService::isOperationalAction($action)) {
-            $result = WorkflowTransitionEngine::transition(
-                WorkflowPolicy::MODULE_DISPATCH_ENTRY,
-                $id,
-                $action,
-                $currentUser,
-                $reason,
-                $note
-            );
+            $db = DB::conn();
+            $transactionOpen = false;
+            try {
+                if (!$db->begin_transaction()) {
+                    throw new \RuntimeException('Could not begin the dispatch governance transaction.');
+                }
+                $transactionOpen = true;
 
-            if (!(bool)($result['ok'] ?? false)) {
-                self::flash('err', (string)($result['message'] ?? 'Operational action failed.'));
+                // Lock precedes final authorization and persistence.
+                $lockedOperationalEntry = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
+                if (!is_array($lockedOperationalEntry)) {
+                    throw new \RuntimeException('Dispatch entry not found.');
+                }
+                $operationalTarget = (string)(\Plugins\DispatchEntries\DispatchEntryService::actionToStatus($action) ?? '');
+                $operationalStale = DispatchReleaseAuthority::staleMutationReason($lockedOperationalEntry, $existing, $operationalTarget);
+                if ($operationalStale !== null) {
+                    throw new \RuntimeException($operationalStale === 'record_stale'
+                        ? 'Dispatch entry state changed; reload before continuing.'
+                        : ($operationalStale === 'record_unavailable'
+                            ? 'Dispatch entry not found.'
+                            : 'Dispatch release state must be changed through the governed release action.'));
+                }
+
+                $result = WorkflowTransitionEngine::transition(
+                    WorkflowPolicy::MODULE_DISPATCH_ENTRY,
+                    $id,
+                    $action,
+                    $currentUser,
+                    $reason,
+                    $note
+                );
+                if (!(bool)($result['ok'] ?? false)) {
+                    throw new \RuntimeException((string)($result['message'] ?? 'Operational action failed.'));
+                }
+                if (!$db->commit()) {
+                    throw new \RuntimeException('Could not commit the dispatch governance transaction.');
+                }
+                $transactionOpen = false;
+            } catch (\Throwable $e) {
+                if ($transactionOpen) {
+                    $db->rollback();
+                }
+                self::flash('err', $e->getMessage());
                 header('Location: ' . $redirect);
                 exit;
             }
@@ -963,19 +1040,52 @@ final class DispatchEntriesController
             $finalTargetStatus = $targetStatus;
             try {
                 $context = \App\Core\EntityContext::fromUser($currentUser);
-                if (DispatchWorkflow::countsAsReleased($targetStatus)) {
-                    // Released outcomes must pass the same DispatchWorkflow
-                    // release validation as the transition path; the direct
-                    // status write below previously bypassed quantity,
-                    // order, QC-link, stage, and ledger checks entirely.
-                    $preparedRelease = DispatchWorkflow::transition($id, $targetStatus, $reason, $note, $currentUser);
-                    $finalTargetStatus = (string)($preparedRelease['dispatch_status'] ?? $targetStatus);
-                }
                 if (!$db->begin_transaction()) {
                     throw new \RuntimeException('Could not begin the dispatch governance transaction.');
                 }
                 $transactionOpen = true;
-                \Plugins\DispatchEntries\DispatchEntryService::transitionStatus($id, $finalTargetStatus, $context, $reason, $note);
+
+                // Lock precedes final authorization and persistence.
+                $lockedGovernanceEntry = DB::fetchOne('SELECT * FROM dispatch_entries WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
+                if (!is_array($lockedGovernanceEntry)) {
+                    throw new \RuntimeException('Dispatch entry not found.');
+                }
+                $staleReason = DispatchReleaseAuthority::staleMutationReason($lockedGovernanceEntry, $existing, (string)$targetStatus);
+                if ($staleReason !== null) {
+                    throw new \RuntimeException($staleReason === 'record_stale'
+                        ? 'Dispatch entry state changed; reload before continuing.'
+                        : ($staleReason === 'record_unavailable'
+                            ? 'Dispatch entry not found.'
+                            : 'Dispatch release state must be changed through the governed release action.'));
+                }
+
+                // Repeat governance validation against the locked record.
+                $lockedValidation = WorkflowTransitionEngine::validateTransition(
+                    WorkflowPolicy::MODULE_DISPATCH_ENTRY,
+                    $lockedGovernanceEntry,
+                    $action,
+                    $currentUser,
+                    $reason,
+                    $note
+                );
+                if (!(bool)($lockedValidation['ok'] ?? false)) {
+                    throw new \RuntimeException((string)($lockedValidation['message'] ?? 'Invalid governance request.'));
+                }
+
+                // Protected targets are rejected before persistence.
+                if (DispatchReleaseAuthority::ordinaryMutationBlocked($lockedGovernanceEntry, (string)$targetStatus) !== null) {
+                    throw new \RuntimeException('Dispatch release state must be changed through the governed release action.');
+                }
+
+                if (DispatchWorkflow::countsAsReleased($targetStatus)) {
+                    // Released outcomes must pass the same DispatchWorkflow
+                    // release validation as the transition path.
+                    $preparedRelease = DispatchWorkflow::transition($id, $targetStatus, $reason, $note, $currentUser);
+                    $finalTargetStatus = (string)($preparedRelease['dispatch_status'] ?? $targetStatus);
+                }
+                if (!\Plugins\DispatchEntries\DispatchEntryService::transitionStatus($id, $finalTargetStatus, $context, $reason, $note)) {
+                    throw new \RuntimeException('Dispatch lifecycle persistence failed.');
+                }
                 if (is_array($preparedRelease)) {
                     DispatchWorkflow::recordTransition($id, is_array($preparedRelease['transition'] ?? null) ? $preparedRelease['transition'] : null);
                     $releaseEntry = is_array($preparedRelease['entry'] ?? null) ? $preparedRelease['entry'] : [];
