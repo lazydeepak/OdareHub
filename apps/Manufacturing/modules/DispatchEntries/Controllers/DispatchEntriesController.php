@@ -567,7 +567,9 @@ final class DispatchEntriesController
         $context = EntityContext::fromUser(Auth::user());
 
         $db = DB::conn();
-        $db->begin_transaction();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the dispatch update transaction.');
+        }
         try {
             // Persistence is authorized against the row it writes: the earlier
             // unlocked decision is not trusted if the record changed.
@@ -586,10 +588,17 @@ final class DispatchEntriesController
                             : 'Dispatch release state must be changed through the governed release action.')
                 );
             }
-            DispatchEntryService::update($id, $updateData, $context, $lockedExisting);
+            if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $lockedExisting)) {
+                throw new \RuntimeException('This dispatch entry is locked. Reopen the record before editing.');
+            }
+            if (!DispatchEntryService::update($id, $updateData, $context, $lockedExisting)) {
+                throw new \RuntimeException('Dispatch entry update failed.');
+            }
             self::syncLedgerState($id, $data, $workflow['product'], $lockedExisting, $workflow['dispatch_status']);
             DispatchWorkflow::recordTransition($id, is_array($workflow['transition'] ?? null) ? $workflow['transition'] : null);
-            $db->commit();
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the dispatch update transaction.');
+            }
         } catch (\Throwable $e) {
             $db->rollback();
             self::flash('err', 'Update failed: ' . $e->getMessage());
@@ -732,7 +741,9 @@ final class DispatchEntriesController
         }
 
         $db = DB::conn();
-        $db->begin_transaction();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the dispatch transition transaction.');
+        }
         try {
             // The lock protecting persistence is acquired before final
             // lifecycle authorization; the earlier read is not trusted.
@@ -790,16 +801,20 @@ final class DispatchEntriesController
             }
 
             $context = \App\Core\EntityContext::fromUser($currentUser);
-            \Plugins\DispatchEntries\DispatchEntryService::transitionStatus(
+            if (!\Plugins\DispatchEntries\DispatchEntryService::transitionStatus(
                 $id,
                 (string)$workflow['dispatch_status'],
                 $context,
                 trim((string)($input['reason'] ?? '')),
                 trim((string)($input['note'] ?? ''))
-            );
+            )) {
+                throw new \RuntimeException('Dispatch lifecycle persistence failed.');
+            }
             self::syncLedgerState($id, $updatedData, $workflow['product'], $existing, (string)$workflow['dispatch_status']);
             DispatchWorkflow::recordTransition($id, is_array($workflow['transition'] ?? null) ? $workflow['transition'] : null);
-            $db->commit();
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the dispatch transition transaction.');
+            }
         } catch (\Throwable $e) {
             $db->rollback();
             self::flash('err', 'Dispatch transition failed: ' . $e->getMessage());
@@ -1129,22 +1144,9 @@ final class DispatchEntriesController
             exit;
         }
 
-        $result = WorkflowTransitionEngine::transition(
-            WorkflowPolicy::MODULE_DISPATCH_ENTRY,
-            $id,
-            $action,
-            $currentUser,
-            $reason,
-            $note
-        );
-
-        if (!(bool)($result['ok'] ?? false)) {
-            self::flash('err', (string)($result['message'] ?? 'Workflow transition failed.'));
-            header('Location: /dispatch-entries');
-            exit;
-        }
-
-        self::flash('ok', 'Governance action applied: ' . ucfirst($action) . '.');
+        // No unguarded fallback: every lifecycle mutation above is governed by
+        // an explicitly authorized branch.
+        self::flash('err', 'Unsupported dispatch governance action.');
         header('Location: ' . $redirect);
         exit;
     }
