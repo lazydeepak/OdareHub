@@ -18,9 +18,9 @@
                 "search_entries entry `material_stock` uses hardcoded label; add label_key for EN/JA readiness"
             ]
         },
-        "count": 215,
+        "count": 641,
         "first_seen": "2026-08-25T22:36:49+09:00",
-        "last_seen": "2026-09-13T23:42:12+09:00"
+        "last_seen": "2026-12-18T21:52:37+09:00"
     },
     "46669a5609562438850207ceca0b963f2cf325f8": {
         "signature": "46669a5609562438850207ceca0b963f2cf325f8",
@@ -42,5 +42,27 @@
         "count": 215,
         "first_seen": "2026-08-25T22:36:49+09:00",
         "last_seen": "2026-09-13T23:42:12+09:00"
+    },
+    "bc7542839fc189a9329d8f45e22b967d7376c6be": {
+        "signature": "bc7542839fc189a9329d8f45e22b967d7376c6be",
+        "action": "manifest_contract_warning",
+        "app_key": "procurement",
+        "context": {
+            "warnings": [
+                "navigation item `app.procurement.orders` uses hardcoded label; add label_key for EN/JA readiness",
+                "navigation item `app.procurement.receipts` uses hardcoded label; add label_key for EN/JA readiness",
+                "navigation item `app.procurement.report` uses hardcoded label; add label_key for EN/JA readiness",
+                "navigation item `app.procurement.requests` uses hardcoded label; add label_key for EN/JA readiness",
+                "navigation item `app.procurement.root` uses hardcoded label; add label_key for EN/JA readiness",
+                "widgets entry `procurement.widget.dashboard` uses hardcoded label; add label_key for EN/JA readiness",
+                "search_entries entry `procurement_dashboard` uses hardcoded label; add label_key for EN/JA readiness",
+                "search_entries entry `procurement_orders` uses hardcoded label; add label_key for EN/JA readiness",
+                "search_entries entry `procurement_receipts` uses hardcoded label; add label_key for EN/JA readiness",
+                "search_entries entry `procurement_requests` uses hardcoded label; add label_key for EN/JA readiness"
+            ]
+        },
+        "count": 426,
+        "first_seen": "2026-12-17T23:15:09+09:00",
+        "last_seen": "2026-12-18T21:52:37+09:00"
     }
 }
