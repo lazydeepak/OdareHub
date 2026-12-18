@@ -90,7 +90,7 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
 ?>
 
 <div class="setup-shell">
-  <?php if ($error !== ''): ?>
+  <?php if ($error !== '' && $currentStep !== 'setup_2fa'): ?>
     <section class="card setup-banner setup-banner-danger">
       <strong><?= e(t('setup.banner.action_needed')) ?></strong>
       <div><?= e($error) ?></div>
@@ -224,13 +224,12 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
           <strong><?= e(t('setup.database.connection_details')) ?></strong>
           <p><?= e(t('setup.database.connection_details_desc', ['app' => $appName])) ?></p>
         </div>
-
         <div class="setup-grid setup-fields">
           <label><?= e(t('setup.database.host')) ?>
             <input type="text" name="db_host" value="<?= e((string)($data['db_host'] ?? 'localhost')) ?>" required>
           </label>
           <label><?= e(t('setup.database.port')) ?>
-            <input type="number" name="db_port" value="<?= e((string)($data['db_port'] ?? '3306')) ?>" required>
+            <input type="number" name="db_port" min="1" max="65535" value="<?= e((string)($data['db_port'] ?? '3306')) ?>" required>
           </label>
           <label><?= e(t('setup.database.name')) ?>
             <input type="text" name="db_name" value="<?= e((string)($data['db_name'] ?? '')) ?>" required>
@@ -279,6 +278,7 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
             type="submit"
             form="databaseContinueForm"
             id="databaseContinueButton"
+            aria-describedby="databaseContinueStatus"
             data-processing-text="<?= e(t('setup.common.processing')) ?>"
             <?= $dbVerified ? '' : 'disabled' ?>
           ><?= e(t('setup.database.continue_button')) ?></button>
@@ -286,7 +286,7 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
       </div>
 
       <div class="setup-actions setup-actions-tight-top">
-        <div class="setup-note" id="databaseContinueStatus">
+        <div class="setup-note" id="databaseContinueStatus" aria-live="polite">
           <?php if ($dbVerified): ?>
             <?= e(t('setup.database.status_verified')) ?>
           <?php elseif ($dbFieldsTouched): ?>
@@ -351,7 +351,12 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
             <small><?= e(t('setup.provision.currency_hint')) ?></small>
           </label>
           <label><?= e(t('setup.provision.timezone')) ?>
-            <input type="text" name="timezone" value="<?= e((string)($data['timezone'] ?? 'Asia/Tokyo')) ?>" required>
+            <input type="text" name="timezone" list="setupTimezoneOptions" value="<?= e((string)($data['timezone'] ?? 'Asia/Tokyo')) ?>" required>
+            <datalist id="setupTimezoneOptions">
+              <?php foreach (\DateTimeZone::listIdentifiers() as $timezoneIdentifier): ?>
+                <option value="<?= e($timezoneIdentifier) ?>"></option>
+              <?php endforeach; ?>
+            </datalist>
             <small><?= e(t('setup.provision.timezone_hint')) ?></small>
           </label>
           <label><?= e(t('setup.provision.theme')) ?>
@@ -412,7 +417,7 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
 
       <div class="setup-callout setup-callout-spaced">
         <strong><?= e(t('setup.admin.provisioning_plan_title')) ?></strong>
-        <p><?= e((string)($selectedPlatformProfile['label'] ?? 'Core only')) ?> will be provisioned during bootstrap, including required core modules and any selected suite install, activation, migration, and verification steps.</p>
+        <p><?= e(t('setup.admin.provisioning_plan_desc', ['profile' => (string)($selectedPlatformProfile['label'] ?? t('setup.provision.core_only'))])) ?></p>
       </div>
 
       <?php if ($installReady): ?>
@@ -435,15 +440,15 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
 
         <div class="setup-grid setup-fields">
           <label><?= e(t('setup.admin.email')) ?>
-            <input type="email" name="admin_email" value="<?= e((string)($data['admin_email'] ?? '')) ?>" required>
+            <input type="email" name="admin_email" autocomplete="email" value="<?= e((string)($data['admin_email'] ?? '')) ?>" required>
             <small><?= e(t('setup.admin.email_hint')) ?></small>
           </label>
           <label><?= e(t('setup.admin.password')) ?>
-            <input type="password" name="admin_password" id="setupAdminPassword" value="" minlength="<?= $passwordMinLength ?>" required>
+            <input type="password" name="admin_password" id="setupAdminPassword" autocomplete="new-password" value="" minlength="<?= $passwordMinLength ?>" required>
             <small><?= e(t('setup.admin.password_hint')) ?></small>
           </label>
           <label><?= e(t('setup.admin.confirm_password')) ?>
-            <input type="password" name="admin_password_confirm" value="" minlength="<?= $passwordMinLength ?>" required>
+            <input type="password" name="admin_password_confirm" autocomplete="new-password" value="" minlength="<?= $passwordMinLength ?>" required>
             <small><?= e(t('setup.admin.confirm_password_hint')) ?></small>
           </label>
         </div>
@@ -544,7 +549,7 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
             <?php if ($setupTwoFaQrImageSrc !== ''): ?>
               <img
                 src="<?= e($setupTwoFaQrImageSrc) ?>"
-                alt="TOTP setup QR code"
+                alt="<?= e(t('setup.two_fa.qr_alt')) ?>"
                 class="setup-2fa-qr"
                 loading="eager"
               >
@@ -608,15 +613,15 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
 
       <div class="setup-phase-progress setup-summary-spaced">
         <div class="setup-phase-step" data-state="done">
-          <div class="setup-phase-num">Phase 1</div>
+          <div class="setup-phase-num"><?= e(t('setup.phase.label', ['number' => 1])) ?></div>
           <div class="setup-phase-label"><?= e(t('setup.verify.phase_one')) ?></div>
         </div>
-        <div class="setup-phase-step" data-state="active">
-          <div class="setup-phase-num">Phase 2</div>
+        <div class="setup-phase-step" data-state="<?= $corePlatformReady ? 'done' : 'active' ?>">
+          <div class="setup-phase-num"><?= e(t('setup.phase.label', ['number' => 2])) ?></div>
           <div class="setup-phase-label"><?= e(t('setup.verify.phase_two')) ?></div>
         </div>
-        <div class="setup-phase-step" data-state="future">
-          <div class="setup-phase-num">Phase 3</div>
+        <div class="setup-phase-step" data-state="<?= $corePlatformReady ? 'done' : 'future' ?>">
+          <div class="setup-phase-num"><?= e(t('setup.phase.label', ['number' => 3])) ?></div>
           <div class="setup-phase-label"><?= e(t('setup.verify.phase_three')) ?></div>
         </div>
       </div>
@@ -640,7 +645,7 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
           <div class="muted">
             <?= e(t('setup.verify.core_ready')) ?>
             <?php if ($corePlatformRows !== []): ?>
-              (<?= (int)($coreStatus['core_platform_apps']['healthy'] ?? 0) ?>/<?= (int)($coreStatus['core_platform_apps']['total'] ?? 0) ?> healthy)
+              (<?= e(t('setup.verify.healthy_summary', ['healthy' => (int)($coreStatus['core_platform_apps']['healthy'] ?? 0), 'total' => (int)($coreStatus['core_platform_apps']['total'] ?? 0)])) ?>)
             <?php endif; ?>
           </div>
           <?php if ($suiteSetupResults === []): ?>
@@ -657,24 +662,25 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
         <div class="setup-item setup-verify-item">
           <div class="setup-status-row setup-status-row-spaced">
             <div class="setup-status-copy">
-              <strong>Core / Platform Apps</strong>
-              <div class="muted">Pulled from the same Core / Platform Apps registry grouping used in Admin Tools.</div>
+              <strong><?= e(t('setup.verify.core_platform_title')) ?></strong>
+              <div class="muted"><?= e(t('setup.verify.core_platform_desc')) ?></div>
             </div>
             <span class="setup-pill <?= e($corePlatformReady ? 'setup-pill-success' : 'setup-pill-warning') ?>">
-              <?= (int)($coreStatus['core_platform_apps']['healthy'] ?? 0) ?>/<?= (int)($coreStatus['core_platform_apps']['total'] ?? 0) ?> healthy
+              <?= e(t('setup.verify.healthy_summary', ['healthy' => (int)($coreStatus['core_platform_apps']['healthy'] ?? 0), 'total' => (int)($coreStatus['core_platform_apps']['total'] ?? 0)])) ?>
             </span>
           </div>
 
           <div class="table-wrap">
             <table>
+              <caption class="muted"><?= e(t('setup.verify.table.caption')) ?></caption>
               <thead>
                 <tr>
-                  <th>Module</th>
-                  <th>Installed</th>
-                  <th>Schema</th>
-                  <th>Active</th>
-                  <th>Healthy</th>
-                  <th>Action</th>
+                  <th><?= e(t('setup.verify.table.module')) ?></th>
+                  <th><?= e(t('setup.verify.table.installed')) ?></th>
+                  <th><?= e(t('setup.verify.table.schema')) ?></th>
+                  <th><?= e(t('setup.verify.table.active')) ?></th>
+                  <th><?= e(t('setup.verify.table.healthy')) ?></th>
+                  <th><?= e(t('setup.verify.table.action')) ?></th>
                 </tr>
               </thead>
               <tbody>
@@ -687,25 +693,25 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
                         <div class="muted setup-muted-top"><?= e((string)$row['name']) ?></div>
                       <?php endif; ?>
                     </td>
-                    <td><?= !empty($row['installed']) ? 'Yes' : 'No' ?></td>
-                    <td><?= !empty($row['schema_synced']) ? 'Synced' : 'Needs Sync' ?></td>
-                    <td><?= !empty($row['active']) ? 'Active' : 'Inactive' ?></td>
+                    <td><?= !empty($row['installed']) ? e(t('setup.common.yes')) : e(t('setup.common.no')) ?></td>
+                    <td><?= !empty($row['schema_synced']) ? e(t('setup.verify.schema_synced')) : e(t('setup.verify.schema_needs_sync')) ?></td>
+                    <td><?= !empty($row['active']) ? e(t('setup.common.active')) : e(t('setup.common.inactive')) ?></td>
                     <td>
                       <?php if ($rowHealthy): ?>
-                        <span class="setup-pill setup-pill-success">&#10003; Healthy</span>
+                        <span class="setup-pill setup-pill-success">&#10003; <?= e(t('setup.verify.status_healthy')) ?></span>
                       <?php else: ?>
-                        <span class="setup-pill setup-pill-warning"><?= e((string)($row['healthy_label'] ?? 'Needs attention')) ?></span>
+                        <span class="setup-pill setup-pill-warning"><?= e((string)($row['healthy_label'] ?? t('setup.verify.status_attention'))) ?></span>
                       <?php endif; ?>
                     </td>
                     <td>
                       <?php if ($rowHealthy): ?>
-                        <span class="setup-pill setup-pill-success">&#10003; Ready</span>
+                        <span class="setup-pill setup-pill-success">&#10003; <?= e(t('setup.verify.status_ready')) ?></span>
                       <?php else: ?>
                         <form method="post" action="/setup" class="setup-form-inline">
                           <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                           <input type="hidden" name="wizard_action" value="retry_install">
                           <input type="hidden" name="install_submit_token" value="<?= e($installToken) ?>">
-                          <button class="btn" type="submit" data-processing-text="<?= e(t('setup.common.processing')) ?>">Repair Core</button>
+                          <button class="btn" type="submit" data-processing-text="<?= e(t('setup.common.processing')) ?>"><?= e(t('setup.verify.repair_core')) ?></button>
                         </form>
                       <?php endif; ?>
                     </td>
@@ -731,10 +737,10 @@ require APP_ROOT . '/public/views/setup/_stage_chrome.php';
               <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
               <input type="hidden" name="wizard_action" value="retry_install">
               <input type="hidden" name="install_submit_token" value="<?= e($installToken) ?>">
-              <button class="btn ok" type="submit" data-processing-text="<?= e(t('setup.common.processing')) ?>">Run Core Repair</button>
+              <button class="btn ok" type="submit" data-processing-text="<?= e(t('setup.common.processing')) ?>"><?= e(t('setup.verify.run_core_repair')) ?></button>
             </form>
           </div>
-          <div class="setup-note">Finish verification after every required Core / Platform App is healthy.</div>
+          <div class="setup-note"><?= e(t('setup.verify.finish_note')) ?></div>
         <?php endif; ?>
       </div>
     </section>

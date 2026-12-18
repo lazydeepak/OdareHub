@@ -141,7 +141,7 @@ final class SetupController
         $_SESSION[self::PUBLIC_WIZARD_SESSION_KEY] = $state;
 
         $view->renderAuth('setup/core.php', [
-            'pageTitle' => 'Setup Wizard',
+            'pageTitle' => (string)t('setup.overview.title'),
             'csrf' => Auth::csrfToken(),
             'wizard' => self::publicWizardSanitizeSessionState($state),
             'setupStatus' => SetupStatusService::publicSnapshot([
@@ -1193,7 +1193,7 @@ final class SetupController
             'db_pass_configured' => trim((string)($dbConfig['pass'] ?? '')) !== '' ? '1' : '0',
             'db_charset' => (string)($dbConfig['charset'] ?? 'utf8mb4'),
             'db_create_if_missing' => '1',
-            'instance_name' => 'Susankhya OS',
+            'instance_name' => APP_NAME,
             'language' => 'en',
             'number_format' => '1,234.56',
             'currency' => 'JPY',
@@ -1593,7 +1593,7 @@ final class SetupController
                     'db_create_if_missing' => !empty($data['db_create_if_missing']) && (string)$data['db_create_if_missing'] === '1',
                     'admin_email' => $email,
                     'admin_password' => $password,
-                    'system_name' => (string)($data['instance_name'] ?? 'Susankhya OS'),
+                    'system_name' => (string)($data['instance_name'] ?? APP_NAME),
                     'timezone' => (string)($data['timezone'] ?? 'Asia/Tokyo'),
                     'currency' => (string)($data['currency'] ?? 'JPY'),
                     'language' => (string)($data['language'] ?? 'en'),
