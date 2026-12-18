@@ -75,6 +75,16 @@ for parent in app apps/Studio; do
   fi
 done
 
+# --- Tracked case-fold duplicates (index-based; works on any filesystem) -----
+if command -v git >/dev/null 2>&1; then
+  trackedDupes="$(git ls-files | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | sort | uniq -d)"
+  if [ -n "$trackedDupes" ]; then
+    fail "tracked paths collide when lowercased (breaks case-sensitive checkouts): $trackedDupes"
+  else
+    echo "  ok: no tracked case-fold duplicate paths"
+  fi
+fi
+
 # --- Missing owner guidance ---------------------------------------------------
 if [ ! -f apps/Procurement/AGENTS.md ]; then
   warn "known gap: apps/Procurement/AGENTS.md is missing (owner guidance not yet authored)"

@@ -42,6 +42,8 @@ jobs:
         run: composer test
       - name: ShellCheck
         run: composer shellcheck
+      - name: Repository layout (case-sensitive)
+        run: bash scripts/architecture/check_repo_layout.sh
       - name: Repository deployment readiness (blocking)
         run: bash scripts/system/check_deployment_readiness.sh
       - name: Build production payload
