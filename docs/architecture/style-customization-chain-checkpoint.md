@@ -166,7 +166,7 @@ Update `apps/Studio/Tools/CustomizationStudio/tool.json` status from `"disabled_
 
 ## Related Documents
 
-- `docs/architecture/visual-customizer-v1-foundation-checkpoint.md` — v1 foundation checkpoint
+- `docs/architecture/archive/audits/visual-customizer-v1-foundation-checkpoint.md` — v1 foundation checkpoint
 - `docs/architecture/css-token-editor-safety-checkpoint.md` — CTE safety invariants
 - `docs/architecture/shell-approved-style-consumption-boundary.md` — Shell consumption boundary
 - `docs/architecture/shell-style-socket-contract.md` — Shell socket categories

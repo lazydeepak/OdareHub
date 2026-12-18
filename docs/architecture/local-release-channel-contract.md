@@ -298,7 +298,7 @@ This contract does not authorize:
 
 ## Related Documents
 
-- `docs/architecture/deployment-update-foundation-audit.md`
+- `docs/architecture/archive/audits/deployment-update-foundation-audit.md`
 - `docs/architecture/local-deployment-update-channel-plan.md`
 - `docs/architecture/susankhya-productization-roadmap.md`
 - `docs/architecture/current-ownership-inventory.md`

@@ -355,13 +355,13 @@ This wording is a proposal for owner convenience, not an approval.
 - [Canonical organization authority contract](oh-auto3-org-contract-001-canonical-organization-authority.md)
 - [First-slice Platform implementation plan](oh-auto3-org-contract-001-first-slice-implementation-plan.md)
 - [Persistent membership authorization package](oh-auto3-org-contract-001-persistent-membership-implementation-authorization-package.md)
-- [SBAIO identity/Leave architecture](oh-auto3-004-sbaio-identity-leave-architecture-2026-10-24.md)
-- [SBAIO architecture decision closure](oh-auto3-005-sbaio-architecture-decision-closure-2026-10-24.md)
-- [SBAIO identity-foundation dependency resolution](oh-auto3-006-sbaio-identity-foundation-dependency-resolution-2026-10-24.md)
-- [Platform decisions](../../engineering/Platform/decisions.md)
-- [Platform work record](../../engineering/Platform/work.md)
-- [SBAIO decisions](../../engineering/SBAIO/decisions.md)
-- [SBAIO work record](../../engineering/SBAIO/work.md)
+- SBAIO identity/Leave architecture (`oh-auto3-004-sbaio-identity-leave-architecture-2026-10-24.md`, not present in repo)
+- SBAIO architecture decision closure (`oh-auto3-005-sbaio-architecture-decision-closure-2026-10-24.md`, not present in repo)
+- SBAIO identity-foundation dependency resolution (`oh-auto3-006-sbaio-identity-foundation-dependency-resolution-2026-10-24.md`, not present in repo)
+- [Platform decisions](../../../../engineering/Platform/decisions.md)
+- [Platform work record](../../../../engineering/Platform/work.md)
+- [SBAIO decisions](../../../../engineering/SBAIO/decisions.md)
+- [SBAIO work record](../../../../engineering/SBAIO/work.md)
 - Verified milestone: `d2bd92fc78b067eccda8b3bfac3b6decbc30543f`
 
 ## 12. Final disposition

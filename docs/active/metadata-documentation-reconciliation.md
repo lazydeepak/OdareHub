@@ -4,7 +4,7 @@ Status: Active brief. Read-only audit. No shared/foundation promotion. No schema
 
 Canonical authority for reconciliation rules:
 - `docs/CURRENT.md` (current-state router)
-- `docs/architecture/markdown-freshness-authority-audit.md` (classification rules, bucket definitions)
+- `docs/architecture/archive/audits/markdown-freshness-authority-audit.md` (classification rules, bucket definitions)
 - `docs/BACKLOG.md` (documentation backlog item #4 — archive/marking pass)
 - `docs/architecture/ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md` (terminology authority)
 - `plugins/AGENTS.md`, `plugins/Base/AGENTS.md` (plugin vocabulary debt source)
@@ -30,7 +30,7 @@ Exclusions:
 
 Deliverable:
 Single documentation commit (`docs(architecture): reconcile metadata and vocabulary`) containing:
-- Reconciliation note in `docs/architecture/metadata-vocabulary-reconciliation.md` (new, bounded).
+- Reconciliation note in `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md` (new, bounded).
 - Status-header updates only on confirmed superseded/stale docs (per audit list: `access-control-view-architecture.md`, `unified-operational-landing-strategy.md`, `API-DEPRECATION-POLICY.md`, `shell-overlay-implementation-roadmap.md` if superseded, `DesignSystem/README.md` factual update only, executed style-chain planning docs only if confirmed superseded — no mass edit).
 - Procurement classification note appended to `engineering/Procurement/work.md` (evidence-insufficient, not promoted).
 - Plugin vocabulary debt note in `docs/discussions/` or `docs/architecture/` (short, durable reference, no promotion).
@@ -40,4 +40,4 @@ Validation before commit:
 - `git diff --cached --check`
 - `git diff --cached --stat` confirms only expected files
 - Confirm no `work/`, `storage/`, `docs/active/hospitality-*.md` changes staged
-- Confirm `docs/architecture/metadata-vocabulary-reconciliation.md` does not claim shared-foundation promotion
+- Confirm `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md` does not claim shared-foundation promotion

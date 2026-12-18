@@ -127,5 +127,5 @@ Do NOT classify camera-driven features as Overlay Surface components. The Overla
 - `apps/Shell/Composers/OperatorSurfaceComposer.php:4342-4508` — operator Camera Scan implementation
 - `public/views/layouts/header.php:1595-1694` — admin QR Scan implementation
 - `apps/Shell/styles/operator.css:69-80` — operator Camera Scan CSS (vestigial `backdrop-filter`)
-- `docs/architecture/workspace-surface-alignment-checkpoint.md` — Overlay Surface Activation Contract
+- `docs/architecture/archive/audits/workspace-surface-alignment-checkpoint.md` — Overlay Surface Activation Contract
 - `AGENTS.md:485-489` — Overlay Surface session summary

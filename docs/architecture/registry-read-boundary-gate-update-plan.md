@@ -11,7 +11,7 @@
 - [ResolvedStyleConsumer Contract](resolved-style-consumer-contract.md) — consumer ownership, inputs/outputs, read-only guarantees, Part M
 - [ResolvedStyleConsumer Registry Read Planning](resolved-style-consumer-registry-read-planning.md) — use-case analysis, Part G gate changes specified, Part H risk assessment
 - [Read-Only Consumption Probe Contract](read-only-consumption-probe-contract.md) — probe diagnostics and readiness validation
-- [Platform Style Consumer Boundary Gate](check_platform_style_consumer_boundary.sh) — current 14-invariant boundary gate (this plan's subject)
+- [Platform Style Consumer Boundary Gate](../../scripts/architecture/check_platform_style_consumer_boundary.sh) — current 14-invariant boundary gate (this plan's subject)
 
 ---
 

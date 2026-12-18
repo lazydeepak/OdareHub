@@ -28,8 +28,8 @@ supplier changes, and receiving remain deferred.
 | `apps/Procurement/Services/ProcurementOverviewService.php:514-1250` | Existing service authority includes supplier, request, PO, and receipt creation/status transitions. No operator projection or assignment-aware request queue exists. |
 | `apps/Procurement/manifest.json:12-15,42-88` | App permissions and admin routes are declared, but no operator capability catalog or operation-to-permission mapping is declared. |
 | `engineering/Procurement/work.md` and `decisions.md` | Supplier eligibility, selection, linkage, authorization, GET safety, CSRF ordering, status, transaction, and supplier-creation integrity work is recorded complete. No operator workflow is recorded as implemented. |
-| `docs/architecture/oh-auto2-106-host-provider-capability-governance-audit-2026-10-16.md:186` | No current Procurement host/operator provider hook was found. |
-| `docs/architecture/business-workflow-data-integrity-audit-2026-10-14.md:27-120` | The request → PO → receipt chain is implemented and tested with documented limits; it does not establish operator exposure policy. |
+| `docs/architecture/archive/oh-auto2/oh-auto2-106-host-provider-capability-governance-audit-2026-10-16.md:186` | No current Procurement host/operator provider hook was found. |
+| `docs/architecture/archive/audits/business-workflow-data-integrity-audit-2026-10-14.md:27-120` | The request → PO → receipt chain is implemented and tested with documented limits; it does not establish operator exposure policy. |
 
 ## Existing workflow trace
 

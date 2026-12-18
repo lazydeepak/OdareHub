@@ -110,15 +110,15 @@ parallel readiness tooling would not close a release gate.
 
 ## 6. Evidence used
 
-- `docs/architecture/consolidated-production-readiness-reconciliation-2026-10-14.md`
-- `docs/architecture/oh-auto1-governed-integration-manifest-2026-10-14.md`
-- `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md`
+- `docs/architecture/archive/audits/consolidated-production-readiness-reconciliation-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-governed-integration-manifest-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md`
 - `docs/architecture/core-security-lifecycle-remediation-decision-2026-10-14.md`
-- `docs/architecture/transactional-business-verification-audit-2026-10-14.md`
-- `docs/architecture/consolidated-release-baseline-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/consolidated-release-baseline-audit-2026-10-14.md`
 - `docs/architecture/backup-restore-recovery-contract.md`
 - `docs/architecture/local-release-channel-contract.md`
-- `docs/architecture/deployment-update-foundation-audit.md`
+- `docs/architecture/archive/audits/deployment-update-foundation-audit.md`
 - OH-AUTO1-033 consolidated runner: all six suites passed
 - Core reproductions: ACL 10/10; plugin route atomicity 16/16
 

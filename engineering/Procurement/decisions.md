@@ -253,7 +253,7 @@ approval, cancellation, PO creation, supplier mutation, and receiving remain
 deferred. No first mutation is independently safe without an owner-approved
 actor/permission mapping, tenant source, record predicate, lifecycle, atomic
 audit, and durable duplicate/concurrency contract. Evidence:
-`docs/architecture/oh-auto4-proc-001-procurement-mutation-dependency-reconciliation.md`.
+`docs/architecture/archive/oh-auto4/oh-auto4-proc-001-procurement-mutation-dependency-reconciliation.md`.
 
 
 ### 2026-10-25 — OH-AUTO3-PROC-WORKFLOW-001 PO-to-receipt handoff
@@ -320,7 +320,7 @@ contributed-focus registry import in `apps/Shell/routes.php` and forwarding of
 resolved `permissions` through `OperatorLayerService`. No new permission,
 schema, mutation, Core, or Procurement business rule was introduced.
 
-Evidence: `docs/architecture/oh-auto2-proc-004-runtime-acceptance-2026-10-21.md`.
+Evidence: `docs/architecture/archive/oh-auto2/oh-auto2-proc-004-runtime-acceptance-2026-10-21.md`.
 Approval, cancellation, PO creation, supplier, receiving, installed-database
 rollback, and production deployment remain excluded.
 
@@ -344,7 +344,7 @@ workflow. Null, blank, legacy, or ambiguous ownership fails closed.
 No new ACL field, schema field, approval/cancellation/PO mutation, supplier
 mutation, or receiving mutation was added.
 
-Evidence: `docs/architecture/oh-auto2-proc-002-procurement-workflow-discovery-2026-10-21.md`;
+Evidence: `docs/architecture/archive/oh-auto2/oh-auto2-proc-002-procurement-workflow-discovery-2026-10-21.md`;
 focused offline queue probe 20/20; existing supplier, linkage, authorization,
 status, transaction, and supplier-creation records remain accepted and were
 not reopened.

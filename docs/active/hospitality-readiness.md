@@ -113,7 +113,7 @@ This readiness task does not authorize:
 
 ## Readiness Checklist
 
-Completed 2026-08-23 via `docs/architecture/hospitality-readiness-audit.md`.
+Completed 2026-08-23 via `docs/architecture/archive/audits/hospitality-readiness-audit.md`.
 
 - [x] Classify current apps by ownership type. (audit 2.2)
 - [x] Classify current modules by ownership type. (audit 2.3)
@@ -200,7 +200,7 @@ Before any future Hospitality runtime implementation:
 
 Readiness audit complete (2026-08-23). Docs-only.
 
-Audit artifact: `docs/architecture/hospitality-readiness-audit.md`
+Audit artifact: `docs/architecture/archive/audits/hospitality-readiness-audit.md`
 
 Evidence summary:
 

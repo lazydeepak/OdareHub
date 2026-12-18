@@ -9,7 +9,7 @@
 > generate, or mutate any locale resource, file, database, cache, or runtime state.
 >
 > **Next**: Localization Studio v2 (edit/apply) architecture contract →
-> [`localization-studio-v2-edit-apply-contract.md`](localization-studio-v2-edit-apply-contract.md)
+> [`localization-studio-v2-edit-apply-contract.md`](../../localization-studio-v2-edit-apply-contract.md)
 
 ---
 
@@ -72,7 +72,7 @@
 | `scripts/architecture/check_localization_studio_boundaries.sh` | Boundary diagnostic (30 invariants) |
 | `scripts/architecture/check_localization_resource_diagnostics.sh` | Locale file content validation diagnostic |
 | `docs/architecture/localization-studio-v1-foundation.md` | Architecture ownership model + inspection phase scope |
-| `docs/architecture/localization-studio-v1-checkpoint.md` | **This file** — v1 completion checkpoint |
+| `docs/architecture/archive/audits/localization-studio-v1-checkpoint.md` | **This file** — v1 completion checkpoint |
 
 ---
 

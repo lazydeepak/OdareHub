@@ -11,7 +11,7 @@
 
 ### 1.1 Artifact location
 
-The report was written to `docs/architecture/oh-ipm-workflow-reconciliation-2026-12-16.md` during the initial investigation. It existed locally as an untracked file (not on published main). It is now committed and pushed.
+The report was written to `docs/architecture/archive/audits/oh-ipm-workflow-reconciliation-2026-12-16.md` during the initial investigation. It existed locally as an untracked file (not on published main). It is now committed and pushed.
 
 ### 1.2 Content verification
 
@@ -299,7 +299,7 @@ Operators recording production against a pinned IPM plan must manually look up m
 
 ## Summary of actions taken
 
-1. **Report artifact:** Verified `docs/architecture/oh-ipm-workflow-reconciliation-2026-12-16.md` exists locally (54,656 bytes, untracked). Committed as documentation-only and pushed to `origin/main` (non-force).
+1. **Report artifact:** Verified `docs/architecture/archive/audits/oh-ipm-workflow-reconciliation-2026-12-16.md` exists locally (54,656 bytes, untracked). Committed as documentation-only and pushed to `origin/main` (non-force).
 2. **Lifecycle closeout:** Identified nullable text field normalization (`notes`, `rejection_reason`, `exception_notes` cast to `(string)` with `?? ''`). Corrected to preserve null. Verified with lifecycle probe (32/32), PHP lint, architecture gates, diff hygiene.
 3. **QC submission identity:** Investigated and recommended against reusing ProductionEntry submission-identity for QC. Requires Owner-approved schema change and policy decision.
 4. **Upstream handoff:** Traced Released mold → machine compatibility → process config → production plan → setup/changeover → production recording. Identified 4 concrete display/handoff gaps, of which 1 is independently implementable.

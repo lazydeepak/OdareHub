@@ -451,4 +451,4 @@ Until accepted, REL-003 remains pending and release apply remains blocked.
 - `platform/Updates/InstalledSystemCompatibilityPreflightService.php`
 - `docs/architecture/local-release-channel-contract.md`
 - `docs/architecture/backup-restore-recovery-contract.md`
-- `docs/architecture/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`

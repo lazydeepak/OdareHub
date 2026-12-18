@@ -174,9 +174,9 @@ or execute database operations.
 
 ## 9. Reconciliation evidence
 
-- `docs/architecture/oh-auto4-platform-001-organization-membership-foundation-reconciliation.md`
-- `docs/architecture/oh-auto3-org-contract-001-canonical-organization-authority.md`
-- `docs/architecture/oh-auto3-org-contract-001-persistent-membership-implementation-authorization-package.md`
-- `docs/architecture/oh-auto3-org-runtime-plan-001-authoritative.md`
+- `docs/architecture/archive/oh-auto4/oh-auto4-platform-001-organization-membership-foundation-reconciliation.md`
+- `docs/architecture/archive/oh-auto3/oh-auto3-org-contract-001-canonical-organization-authority.md`
+- `docs/architecture/archive/oh-auto3/oh-auto3-org-contract-001-persistent-membership-implementation-authorization-package.md`
+- `docs/architecture/archive/oh-auto3/oh-auto3-org-runtime-plan-001-authoritative.md`
 - `engineering/Platform/work.md`
 - `engineering/Platform/decisions.md`

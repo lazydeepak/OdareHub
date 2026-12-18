@@ -4,7 +4,7 @@
 **Status:** **DECISIONS APPROVED 2026-12-12 — implemented at source level with
 database-free probes. Operational qualification remains blocked on
 owner-controlled `OH_IPM_*` attestation.**
-**Context:** `docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`
+**Context:** `docs/architecture/archive/audits/leader-experience-dependency-reconciliation-2026-12-12.md`
 **Owner record:** `engineering/Manufacturing/decisions.md`
 
 Three leader-experience gaps remain blocked on authority that does not exist in

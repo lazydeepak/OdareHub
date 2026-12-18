@@ -1,7 +1,7 @@
 # Metadata / Vocabulary Reconciliation — Milestone Audit
 
 Status: Completed read-only reconciliation audit. No promotion, no restructuring, no code/schema changes.
-Canonical authority: `docs/CURRENT.md`, `docs/architecture/markdown-freshness-authority-audit.md`, `docs/BACKLOG.md`.
+Canonical authority: `docs/CURRENT.md`, `docs/architecture/archive/audits/markdown-freshness-authority-audit.md`, `docs/BACKLOG.md`.
 Date: 2026-09-13 (aligned with `docs/active/metadata-documentation-reconciliation.md`).
 Bounded scope: terminology, manifest vocabulary, legacy Plugin naming debt, superseded/deceptive claims verification, Procurement classification preservation.
 
@@ -39,7 +39,7 @@ Action taken in this milestone: debt noted explicitly in this document; no renam
 
 ## 3. Superseded / misleading claim verification (status headers only)
 
-Per `docs/architecture/markdown-freshness-authority-audit.md` (Bucket 7 — superseded/stale candidates; Bucket 3 — contract authority). No file moved, renamed, or deleted. Only confirmed superseded/stale files receive a single status header line; others left untouched.
+Per `docs/architecture/archive/audits/markdown-freshness-authority-audit.md` (Bucket 7 — superseded/stale candidates; Bucket 3 — contract authority). No file moved, renamed, or deleted. Only confirmed superseded/stale files receive a single status header line; others left untouched.
 
 Verified superseded (status header added in this milestone):
 - `docs/access-control-view-architecture.md` — superseded by `experience-composition-architecture-plan.md` (self-declared in doc; verified by content comparison: ACL view model superseded by resolved-experience pipeline).
@@ -97,17 +97,17 @@ Confirmed untouched in working tree after reconciliation:
 - `storage/logs/app-lifecycle.log` — preserved (excluded by audit constraint).
 - `storage/tmp/` — preserved (excluded).
 - `storage/update-channels/` — preserved (excluded).
-- `docs/architecture/markdown-freshness-authority-audit.md` — preserved; no mass archive performed.
+- `docs/architecture/archive/audits/markdown-freshness-authority-audit.md` — preserved; no mass archive performed.
 
 ---
 
 ## 6. Verification
 
-- `git status --short`: confirms only `docs/architecture/metadata-vocabulary-reconciliation.md`, `engineering/Procurement/work.md` (status header), and confirmed superseded docs modified; no `work/` or `storage/` content staged; `docs/active/` durable files unmodified.
+- `git status --short`: confirms only `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md`, `engineering/Procurement/work.md` (status header), and confirmed superseded docs modified; no `work/` or `storage/` content staged; `docs/active/` durable files unmodified.
 - `git diff --cached --stat` / `git diff --cached --check`: clean.
 - No `work/` content staged; no `storage/logs/` staged; no `docs/active/README.md` or hospital files modified incorrectly.
 - No namespace migration; no schema/runtime redesign; no new controllers/routes/services.
-- `docs/architecture/metadata-vocabulary-reconciliation.md` does not claim shared-foundation promotion; explicitly states preservation.
+- `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md` does not claim shared-foundation promotion; explicitly states preservation.
 
 ---
 
@@ -125,5 +125,5 @@ Confirmed untouched in working tree after reconciliation:
 - Milestone: Metadata / Documentation Reconciliation — bounded audit complete.
 - Shared/Foundation promotion: CLOSED / NOT AUTHORIZED (reaffirmed in this milestone).
 - No code/schema/runtime/migration change made.
-- Only durable documentation artifacts produced: `docs/architecture/metadata-vocabulary-reconciliation.md` (reconciliation audit), `engineering/Procurement/work.md` (evidence-insufficient status header), minimal supersession headers on confirmed superseded/stale docs.
+- Only durable documentation artifacts produced: `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md` (reconciliation audit), `engineering/Procurement/work.md` (evidence-insufficient status header), minimal supersession headers on confirmed superseded/stale docs.
 - Residual work (uncommitted session/work artifacts, other durable docs) preserved per rules.

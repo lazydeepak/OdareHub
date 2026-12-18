@@ -49,8 +49,8 @@ Reviewed:
 - SBAIO, Shell, Manufacturing, Procurement, Hospitality, and Platform
   engineering work registers and owner rules;
 - `docs/architecture/oh-auto3-001-product-readiness-functional-gap-audit-2026-10-22.md`;
-- `docs/architecture/oh-auto2-gov-003-cross-workstream-product-readiness-prioritization-2026-10-21.md`;
-- `docs/architecture/consolidated-production-readiness-reconciliation-2026-10-14.md`;
+- `docs/architecture/archive/oh-auto2/oh-auto2-gov-003-cross-workstream-product-readiness-prioritization-2026-10-21.md`;
+- `docs/architecture/archive/audits/consolidated-production-readiness-reconciliation-2026-10-14.md`;
 - Hospitality readiness/lifecycle records and active operator plans;
 - current SBAIO operator contribution/view, admission services, and routes;
 - recorded focused probes and containment evidence.

@@ -311,7 +311,7 @@ as many of the following checks as applicable to its scope.
 |---|---|
 | `docs/architecture/localization-studio-v2-edit-apply-contract.md` | Source contract that defines allow/forbidden rules |
 | `docs/architecture/localization-studio-v1-foundation.md` | Defines ownership model and v1 boundary |
-| `docs/architecture/localization-studio-v1-checkpoint.md` | Documents v1 completion state |
+| `docs/architecture/archive/audits/localization-studio-v1-checkpoint.md` | Documents v1 completion state |
 | `docs/architecture/studio-change-lifecycle-apply-contract.md` | Defines lifecycle stages for apply |
 | `docs/architecture/studio-approval-risk-validation-policy.md` | Defines approval requirements by risk |
 | `scripts/architecture/check_localization_studio_boundaries.sh` | Primary gate for LocalizationStudio boundaries |

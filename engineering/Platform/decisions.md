@@ -202,11 +202,11 @@ concurrency and Hospitality database suites remain separately unqualified.
 
 **Evidence**
 
-`docs/architecture/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`,
-`docs/architecture/oh-auto1-059-release-migration-compatibility-ordering-contract-2026-10-15.md`,
-`docs/architecture/oh-auto1-064-offline-release-signature-verification-2026-10-15.md`,
-`docs/architecture/oh-auto1-067-read-only-release-authenticity-preview-2026-10-15.md`,
-and `docs/architecture/oh-auto1-068-database-isolation-requalification-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`,
+`docs/architecture/archive/oh-auto1/oh-auto1-059-release-migration-compatibility-ordering-contract-2026-10-15.md`,
+`docs/architecture/archive/oh-auto1/oh-auto1-064-offline-release-signature-verification-2026-10-15.md`,
+`docs/architecture/archive/oh-auto1/oh-auto1-067-read-only-release-authenticity-preview-2026-10-15.md`,
+and `docs/architecture/archive/oh-auto1/oh-auto1-068-database-isolation-requalification-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-070 installed platform identity verification boundary
 **Status:** Implemented and verified; persistence and authority integration remain gated
@@ -230,7 +230,7 @@ contract.
 
 `platform/Updates/InstalledPlatformIdentityVerifier.php`,
 `platform/Updates/tests/probe_installed_platform_identity_verifier.php`, and
-`docs/architecture/oh-auto1-070-installed-platform-identity-verification-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-070-installed-platform-identity-verification-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-071 installation identity persistence boundary
 **Status:** Implemented and verified for disposable filesystem fixtures; trusted coordinator remains gated
@@ -254,7 +254,7 @@ trust behavior.
 
 `platform/Updates/InstallationIdentityStore.php`,
 `platform/Updates/tests/probe_installation_identity_store.php`, and
-`docs/architecture/oh-auto1-071-installation-identity-persistence-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-071-installation-identity-persistence-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-072 identity persistence invariant hardening
 **Status:** Implemented and verified for disposable filesystem fixtures; release authority remains gated
@@ -273,7 +273,7 @@ indeterminate. Rollback failure is never success.
 
 `platform/Updates/InstallationIdentityStore.php`,
 `platform/Updates/tests/probe_installation_identity_store.php`, and
-`docs/architecture/oh-auto1-072-identity-persistence-invariant-hardening-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-072-identity-persistence-invariant-hardening-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-073 installation-owned release trust boundary
 **Status:** Implemented and verified for disposable fixtures; production trust and release authority remain gated
@@ -296,7 +296,7 @@ not grant release, readiness, update, or apply authority.
 `platform/Updates/InstallationOwnedTrustStore.php`,
 `platform/Updates/DisposableTrustProvisioner.php`,
 `platform/Updates/tests/probe_installation_owned_release_trust.php`, and
-`docs/architecture/oh-auto1-073-installation-owned-release-trust-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-073-installation-owned-release-trust-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-060 migration execution feasibility reconciliation
 **Status:** Proposed; approval required
@@ -361,7 +361,7 @@ approval and database requalification remain separate gates.
 
 **Evidence**
 
-`docs/architecture/oh-auto1-059-release-migration-compatibility-ordering-contract-2026-10-15.md`;
+`docs/architecture/archive/oh-auto1/oh-auto1-059-release-migration-compatibility-ordering-contract-2026-10-15.md`;
 pure fixture probe 13/13 and existing migration probes 16/16, 16/16, 22/22.
 
 ### 2026-10-15 — OH-AUTO1-058 vendor development metadata is build-excluded
@@ -390,7 +390,7 @@ runtime-required and separate policy review.
 
 **Evidence**
 
-`docs/architecture/oh-auto1-058-release-package-protected-path-compatibility-2026-10-15.md`;
+`docs/architecture/archive/oh-auto1/oh-auto1-058-release-package-protected-path-compatibility-2026-10-15.md`;
 REL-004 fixture probe 15/15.
 
 ### 2026-10-15 — OH-AUTO1-057 release authority and installed identity proposal
@@ -418,7 +418,7 @@ REL-003 and REL-004 remain separate decisions.
 
 **Evidence**
 
-`docs/architecture/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`.
 
 ### 2026-10-15 — Authorized Core deny and plugin route rollback corrections
 **Status:** Implemented and verified
@@ -466,7 +466,7 @@ Block V1 update apply, repair upgrade, installer upgrade, and private online upd
 Existing `SuiteExportService`, `SuiteRestoreService`, restore routes, history services, and migration snapshots remain useful local/domain mechanisms but cannot authorize product update rollback. The next design work is backup-provider selection/contract and read-only package compatibility preview.
 
 **Evidence**
-`docs/architecture/backup-restore-recovery-contract.md`; `docs/architecture/deployment-update-foundation-audit.md`; `app/Services/SuiteExportService.php`; `app/Services/SuiteRestoreService.php`.
+`docs/architecture/backup-restore-recovery-contract.md`; `docs/architecture/archive/audits/deployment-update-foundation-audit.md`; `app/Services/SuiteExportService.php`; `app/Services/SuiteRestoreService.php`.
 
 ### 2026-08-19 — V1 local release uses one vendor-included app-lane package
 **Status:** Accepted
@@ -481,7 +481,7 @@ Define V1 as one filesystem-backed `app`-lane Susankhya OS release package. Incl
 V1 client delivery does not require Composer at install/update time. A checksum is integrity evidence only, not a signature or authorization mechanism. Backup/restore proof, compatibility preview, and explicit operator approval remain mandatory before any apply slice can be authorized.
 
 **Evidence**
-`docs/architecture/local-release-channel-contract.md`; `docs/architecture/deployment-update-foundation-audit.md`; `README.md`; `composer.json`; `composer.lock`.
+`docs/architecture/local-release-channel-contract.md`; `docs/architecture/archive/audits/deployment-update-foundation-audit.md`; `README.md`; `composer.json`; `composer.lock`.
 
 ### 2026-08-19 — Freeze productization vocabulary and sequence before Hospitality
 **Status:** Accepted
@@ -628,7 +628,7 @@ made consistent before that boundary is closed.
 
 `platform/Updates/LocalReleaseChannelBuilderService.php`,
 `platform/Updates/tests/probe_production_composer_autoload_portability.php`,
-and `docs/architecture/oh-auto1-062-production-composer-autoload-portability-2026-10-15.md`.
+and `docs/architecture/archive/oh-auto1/oh-auto1-062-production-composer-autoload-portability-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-063 immutable release artifact finalization
 **Status:** Accepted and implemented
@@ -660,7 +660,7 @@ identity remains the existing channel behavior.
 
 `platform/Updates/LocalReleaseChannelBuilderService.php`,
 `platform/Updates/tests/probe_release_artifact_immutability.php`, and
-`docs/architecture/oh-auto1-063-immutable-release-artifact-protection-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-063-immutable-release-artifact-protection-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-064 offline release verification foundation
 **Status:** Accepted implementation; production integration remains disabled
@@ -688,7 +688,7 @@ release acceptance behavior is changed.
 `platform/Updates/ReleaseStatementCanonicalizer.php`,
 `platform/Updates/OfflineReleaseSignatureVerifier.php`,
 `platform/Updates/tests/probe_offline_release_signature_verifier.php`, and
-`docs/architecture/oh-auto1-064-offline-release-signature-verification-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-064-offline-release-signature-verification-2026-10-15.md`.
 
 ### 2026-10-15 — OH-AUTO1-065 artifact-bound verification boundary
 **Status:** Accepted implementation; readiness integration remains separately authorized
@@ -746,4 +746,4 @@ cryptographic evidence under a separate approval gate.
 
 `platform/Updates/OfflineReleaseArtifactVerifier.php`,
 `platform/Updates/tests/probe_offline_release_artifact_verifier.php`, and
-`docs/architecture/oh-auto1-065-offline-artifact-bound-release-verification-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-065-offline-artifact-bound-release-verification-2026-10-15.md`.

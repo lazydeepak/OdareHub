@@ -255,5 +255,5 @@ This plan does not authorize:
 
 - `docs/architecture/backup-restore-recovery-contract.md`
 - `docs/architecture/local-release-channel-contract.md`
-- `docs/architecture/deployment-update-foundation-audit.md`
+- `docs/architecture/archive/audits/deployment-update-foundation-audit.md`
 - `docs/architecture/local-deployment-update-channel-plan.md`

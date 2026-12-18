@@ -351,7 +351,7 @@ AssemblyPlanService::requireAvailability();
 - Similar conditional pattern
 - **Status:** Feature complete but conditional
 
-**3. Platform Mode Refinement** (doc: [docs/platform_mode_refinement_plan.md](docs/platform_mode_refinement_plan.md))
+**3. Platform Mode Refinement** (doc: `docs/platform_mode_refinement_plan.md` (not present in repo))
 - Multiple routing strategies exist
 - Ongoing architecture evolution documented
 

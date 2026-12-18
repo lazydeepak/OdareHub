@@ -91,7 +91,7 @@ is blocked is stale and must not be used as the current verdict.
 
 The `SEC-AUTH-001` and `LIFECYCLE-003` rows above are historical blocker
 records. Current correction evidence is maintained in
-`docs/architecture/oh-auto1-055-core-security-lifecycle-remediation-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-055-core-security-lifecycle-remediation-2026-10-15.md`.
 
 Additional non-duplicated risks: no generic tenant isolation contract, incomplete background-job/cache
 lifecycle guards, fragmented server-side logging/redaction/retention, incomplete Parties identity

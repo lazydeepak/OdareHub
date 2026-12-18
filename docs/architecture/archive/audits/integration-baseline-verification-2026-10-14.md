@@ -82,18 +82,18 @@ runtime-generated artifacts.
 | `apps/Procurement/Tests/probe_transaction_contract_audit.php` | OH-AUTO1-020 probe | 30/30; PHP lint |
 | `apps/SBAIO/Tests/probe_lifecycle_execution_boundary.php` | OH-AUTO1-016/017 probe | 13/13; PHP lint |
 | `apps/Shell/Tests/probe_operator_diagnostic_redaction.php` | OH-AUTO1-019 probe | 51/51; PHP lint |
-| `docs/architecture/business-workflow-data-integrity-audit-2026-10-14.md` | OH-AUTO1-018 audit | Reviewed |
-| `docs/architecture/consolidated-production-readiness-reconciliation-2026-10-14.md` | OH-AUTO1-021 decision record | Production status blocked |
-| `docs/architecture/consolidated-release-baseline-audit-2026-10-14.md` | OH-AUTO1-014 audit | Historical scope record |
+| `docs/architecture/archive/audits/business-workflow-data-integrity-audit-2026-10-14.md` | OH-AUTO1-018 audit | Reviewed |
+| `docs/architecture/archive/audits/consolidated-production-readiness-reconciliation-2026-10-14.md` | OH-AUTO1-021 decision record | Production status blocked |
+| `docs/architecture/archive/audits/consolidated-release-baseline-audit-2026-10-14.md` | OH-AUTO1-014 audit | Historical scope record |
 | `docs/architecture/disposable-database-test-infrastructure-2026-10-14.md` | OH-AUTO1-022 report | Mock-only; DB blocked |
-| `docs/architecture/integration-baseline-verification-2026-10-14.md` | OH-AUTO1-025 baseline report | This inventory and verification record |
-| `docs/architecture/lifecycle-enforcement-audit-2026-10-14.md` | OH-AUTO1-016 audit | Updated with route reproduction |
+| `docs/architecture/archive/audits/integration-baseline-verification-2026-10-14.md` | OH-AUTO1-025 baseline report | This inventory and verification record |
+| `docs/architecture/archive/audits/lifecycle-enforcement-audit-2026-10-14.md` | OH-AUTO1-016 audit | Updated with route reproduction |
 | `docs/architecture/lifecycle-execution-boundary-hardening-2026-10-14.md` | OH-AUTO1-017 audit | Reviewed |
-| `docs/architecture/operational-diagnostics-observability-audit-2026-10-14.md` | OH-AUTO1-019 audit | Historical recommendations retained |
-| `docs/architecture/plugin-route-registration-atomicity-audit-2026-10-14.md` | OH-AUTO1-024 specification | Probe 16/16 |
+| `docs/architecture/archive/audits/operational-diagnostics-observability-audit-2026-10-14.md` | OH-AUTO1-019 audit | Historical recommendations retained |
+| `docs/architecture/archive/audits/plugin-route-registration-atomicity-audit-2026-10-14.md` | OH-AUTO1-024 specification | Probe 16/16 |
 | `docs/architecture/security-acl-deny-precedence-remediation-spec-2026-10-14.md` | OH-AUTO1-023 specification | Probe 10/10 |
-| `docs/architecture/security-authorization-tenant-isolation-audit-2026-10-14.md` | OH-AUTO1-015 audit | Core blocker remains |
-| `docs/architecture/transactional-business-verification-audit-2026-10-14.md` | OH-AUTO1-020 audit | DB behavior blocked |
+| `docs/architecture/archive/audits/security-authorization-tenant-isolation-audit-2026-10-14.md` | OH-AUTO1-015 audit | Core blocker remains |
+| `docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md` | OH-AUTO1-020 audit | DB behavior blocked |
 | `platform/Updates/InstalledSystemCompatibilityPreflightService.php` | OH-AUTO1-007 service | Probe 16/16; PHP lint |
 | `platform/Updates/InstalledSystemEvidenceProvider.php` | OH-AUTO1-010 service | Probe 22/22; PHP lint |
 | `platform/Updates/MigrationCompatibilityPreflightService.php` | OH-AUTO1-011 service | Probe 16/16; PHP lint |

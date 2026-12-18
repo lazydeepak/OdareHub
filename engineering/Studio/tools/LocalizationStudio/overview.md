@@ -36,7 +36,7 @@ Studio-owned inspection + governed edit tool that enables platform admins to man
 - `apps/Studio/Tools/LocalizationStudio`
 - `engineering/Studio/tools/LocalizationStudio`
 - `docs/architecture/localization-studio-v1-foundation.md`
-- `docs/architecture/localization-studio-v1-checkpoint.md`
+- `docs/architecture/archive/audits/localization-studio-v1-checkpoint.md`
 - `docs/architecture/localization-file-structure-v1-contract.md`
 - `docs/architecture/localization-studio-resource-validation.md`
 - `scripts/architecture/check_localization_studio_boundaries.sh`

@@ -597,7 +597,7 @@ This audit is **architecture planning only**. The following were **not modified*
 - ❌ No PHP files
 - ❌ No JavaScript files
 
-**Only file created**: `docs/architecture/studio-rendering-convergence-audit.md` (this document).
+**Only file created**: `docs/architecture/archive/audits/studio-rendering-convergence-audit.md` (this document).
 
 ---
 

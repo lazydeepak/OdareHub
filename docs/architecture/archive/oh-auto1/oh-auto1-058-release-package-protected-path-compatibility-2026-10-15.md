@@ -135,7 +135,7 @@ against temporary fixture directories.
 ## Evidence
 
 - `docs/architecture/local-release-channel-contract.md`
-- `docs/architecture/deployment-update-foundation-audit.md`
+- `docs/architecture/archive/audits/deployment-update-foundation-audit.md`
 - `platform/Updates/ReleasePackageInspectionService.php`
 - `platform/Updates/LocalReleaseChannelBuilderService.php`
 - `platform/Updates/tests/probe_local_release_channel_builder.php`

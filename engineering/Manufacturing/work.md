@@ -251,7 +251,7 @@ ProductionEntry posting authority, OH-AUTO4-MFG-002 dispatch mutation
 (and multi-inspection quantity allocation), governance-aware tracking
 semantics, durable QC submission identity, and unavailable
 machine/material/staffing authorities. Full disposition and ranked
-queue: `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`.
+queue: `docs/architecture/archive/audits/oh-ops-domain-reconciliation-2026-12-15.md`.
 
 **Rolling queue:** (1) OH-PROC-REPORT-01 (cross-domain, ready);
 (2) OH-PROC-MUTATION-AUTHORITY-01 (decision-gated);
@@ -1034,7 +1034,7 @@ Shell context probe **38/38**; parts scope **14/14**, parts search filter
 - [ ] Re-add Supply/Workflow reports only with an owner-defined report content.
 - [ ] Platform-owned `platform.company_setup.overview` remains outside this work.
 
-Evidence: `docs/architecture/report-contribution-audit.md` (G-05).
+Evidence: `docs/architecture/archive/audits/report-contribution-audit.md` (G-05).
 
 ## 2026-12-12 — Leader authority implementation (machine state, shift vocabulary, dispositions)
 
@@ -1123,7 +1123,7 @@ Evidence:
 - [ ] Remaining leader slices after owner authority decisions.
 
 Evidence:
-`docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`,
+`docs/architecture/archive/audits/leader-experience-dependency-reconciliation-2026-12-12.md`,
 `apps/Manufacturing/Tests/probe_operator_shift_exceptions.php`.
 
 ## 2026-12-03 — IPM-042 ProductionEntries quality traceability integration
@@ -1719,7 +1719,7 @@ ownership dependency is accepted.
 - [x] Preserved existing behavior; no lifecycle route, mutation, schema,
   migration, or speculative regression probe was added.
 
-Dependency record: `docs/architecture/oh-auto4-mfg-002-dispatch-lifecycle-contract-resolution.md`.
+Dependency record: `docs/architecture/archive/oh-auto4/oh-auto4-mfg-002-dispatch-lifecycle-contract-resolution.md`.
 
 ## 2026-10-30 — OH-AUTO4-MFG-001 dispatch lifecycle dependency reconciliation
 
@@ -1737,7 +1737,7 @@ Dependency record: `docs/architecture/oh-auto4-mfg-002-dispatch-lifecycle-contra
   operator boundaries; no runtime implementation or new lifecycle probe was
   added.
 
-Dependency record: `docs/architecture/oh-auto4-mfg-001-dispatch-lifecycle-dependency-reconciliation.md`.
+Dependency record: `docs/architecture/archive/oh-auto4/oh-auto4-mfg-001-dispatch-lifecycle-dependency-reconciliation.md`.
 
 ## 2026-10-25 — OH-AUTO3-MFG-UX-003 operator workflow continuity
 
@@ -1849,7 +1849,7 @@ Dependency record: `docs/architecture/oh-auto4-mfg-001-dispatch-lifecycle-depend
   `Planned -> InProgress -> Completed`, while `Pending`, `In Progress`, and
   `in_progress` remain compatibility values requiring owner confirmation.
 - [x] Created the design-only contract:
-  `docs/architecture/oh-auto3-mfg-scope-001-production-operator-authorization-contract.md`.
+  `docs/architecture/archive/oh-auto3/oh-auto3-mfg-scope-001-production-operator-authorization-contract.md`.
 - [x] No runtime, route, schema, database, Core, deployment, activation, or
   unrelated-owner change was made. Implementation recommendation is
   **OWNER DECISION REQUIRED**.
@@ -1930,7 +1930,7 @@ areas only as separately bounded milestones.
   higher-dependency work.
 - [x] Recommended dispatch lifecycle continuation for a separately authorized
   implementation/design slice. No implementation was authorized or made.
-- [x] Full report: `docs/architecture/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`.
+- [x] Full report: `docs/architecture/archive/oh-auto2/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`.
 
 ## 2026-10-20 — OH-AUTO2-MFG-002 Fulfillment dispatch operator contract
 
@@ -1949,7 +1949,7 @@ areas only as separately bounded milestones.
 - [x] Recorded the smallest future boundary and offline test strategy. No
   production code, route, database, SQL, schema, activation, deployment,
   Material aggregate, or Core change was made.
-- [x] Full report: `docs/architecture/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`.
+- [x] Full report: `docs/architecture/archive/oh-auto2/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`.
 
 ## 2026-10-20 — OH-AUTO2-MFG-003 Processing operator workflow completeness
 
@@ -1969,7 +1969,7 @@ areas only as separately bounded milestones.
 - [x] Recommended **IMPLEMENT** only through a subsequent bounded assignment;
   no production code, route, database, SQL, schema, activation, deployment,
   Fulfillment, Material, or Core change was made.
-- [x] Full report: `docs/architecture/oh-auto2-mfg-003-processing-operator-workflow-completeness-assessment-2026-10-20.md`.
+- [x] Full report: `docs/architecture/archive/oh-auto2/oh-auto2-mfg-003-processing-operator-workflow-completeness-assessment-2026-10-20.md`.
 
 ## 2026-10-16 — OH-AUTO2-112 record-scope authority investigation
 
@@ -1983,7 +1983,7 @@ areas only as separately bounded milestones.
   in force.
 - [x] Isolated fixture verification: Parts **14/14**, Processing **35/35**,
   restricted My Work **21/21**, preflight **17/17**.
-- [x] Full findings: `docs/architecture/oh-auto2-112-manufacturing-record-scope-authority-query-contract-2026-10-16.md`.
+- [x] Full findings: `docs/architecture/archive/oh-auto2/oh-auto2-112-manufacturing-record-scope-authority-query-contract-2026-10-16.md`.
 
 ## 2026-10-16 — OH-AUTO2-111 Material aggregate authorization containment
 
@@ -2104,13 +2104,13 @@ brief's pressure-test workstreams and synthesis complete.
   inventory. Existing machine/part/task and assignment evidence is authoritative;
   `MyWorkContributionService` area values are presentation-only, and the broad
   My Work queue is not uniformly scope-safe. See
-  `docs/architecture/oh-auto1-095-work-process-area-authority-inventory.md`.
+  `docs/architecture/archive/oh-auto1/oh-auto1-095-work-process-area-authority-inventory.md`.
 
 - [x] OH-AUTO1-096 — implemented the bounded Manufacturing-owned scope-safe
   work/process presentation projection with Assembly/QC only. The broad My
   Work queue, machine/production sources without equivalent pre-limit scope
   proof, and product-stage derivation without product attributes remain
-  excluded. See `docs/architecture/oh-auto1-096-scope-safe-work-process-summary-2026-10-15.md`.
+  excluded. See `docs/architecture/archive/oh-auto1/oh-auto1-096-scope-safe-work-process-summary-2026-10-15.md`.
 
 - [x] OH-AUTO1-088 — normalized the owner-shaped runtime scope at the adapter
   boundary, aligned top-level sections with scoped filters, intersected
@@ -2173,7 +2173,7 @@ brief's pressure-test workstreams and synthesis complete.
   tracked and present (0 missing, 0 untracked); the two runtime logs and the
   generated PHPUnit cache remain excluded. Read-only; no staging, commit,
   push, deployment, activation, migration, or database access. See
-  `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md`.
+  `docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md`.
 
 ## Blocked
 
@@ -2219,8 +2219,8 @@ brief's pressure-test workstreams and synthesis complete.
   installed database, schema change, activation, production operation, or Core
   change.
 
-- OH-AUTO1-019 — Manufacturing operator adapters now return a stable localized diagnostic key instead of raw exception text while retaining existing server-side error logging. See `docs/architecture/operational-diagnostics-observability-audit-2026-10-14.md`.
-- OH-AUTO1-020 — Static audit identified unverified target/link atomicity in upstream supply synchronization; no correction made without disposable failure-path evidence. See `docs/architecture/transactional-business-verification-audit-2026-10-14.md`.
+- OH-AUTO1-019 — Manufacturing operator adapters now return a stable localized diagnostic key instead of raw exception text while retaining existing server-side error logging. See `docs/architecture/archive/audits/operational-diagnostics-observability-audit-2026-10-14.md`.
+- OH-AUTO1-020 — Static audit identified unverified target/link atomicity in upstream supply synchronization; no correction made without disposable failure-path evidence. See `docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md`.
 - OH-AUTO1-030 — Verified `UpstreamSupplyGenerationService::generate()` through both in-house and third-party branches and added transaction boundaries around target/link pairs.
 - OH-AUTO1-032 — Verified concurrent in-house and third-party generation and added duplicate-key recovery using the existing target/link uniqueness contract.
 
@@ -2230,7 +2230,7 @@ brief's pressure-test workstreams and synthesis complete.
 - Verified target/link rollback on controlled link failure; no orphan target or link remained.
 - Repeat generation updated existing target/link pairs without duplicates.
 - Temporary datadir, socket, credentials, and process were removed; installed ServBay remained unchanged.
-- Remaining concurrency and update-path limits are recorded in `docs/architecture/transactional-business-verification-audit-2026-10-14.md`.
+- Remaining concurrency and update-path limits are recorded in `docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md`.
 - Nested transaction composability is not claimed: no existing caller-owned transaction was found, and the generic DB layer has no savepoint/depth abstraction.
 - Manufacturing concurrency probe: 11/11 passed; both branches leave one target and one link and retries remain idempotent.
 - The OH-AUTO1-030 rollback probe was rerun: 21/21 passed.

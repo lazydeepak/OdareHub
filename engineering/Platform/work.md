@@ -169,7 +169,7 @@ filesystem archive, restores the prior identity, and verifies the restored
 state. The execution proof passes 25/25 and the transaction control regression
 passes 21/21. No installed database, production
 SQL, deployment, production signing, or Core change occurred. Evidence:
-`docs/architecture/oh-auto1-078-disposable-signed-install-update-recovery-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-078-disposable-signed-install-update-recovery-2026-10-15.md`.
 
 ## OH-AUTO1-079 — Completed
 
@@ -187,7 +187,7 @@ back installation identity before journaling `completed`; injected identity
 failure remains `recovery_required`. Complete recovery, baseline health,
 candidate reapplication, and final health-bound identity commit pass **34/34**.
 Transaction controls pass **23/23** and restore rehearsal passes **10/10**.
-Evidence: `docs/architecture/oh-auto1-079-disposable-release-cycle-proof-2026-10-15.md`.
+Evidence: `docs/architecture/archive/oh-auto1/oh-auto1-079-disposable-release-cycle-proof-2026-10-15.md`.
 
 ## OH-AUTO1-080 — Completed
 
@@ -206,7 +206,7 @@ Validation: complete disposable cycle **49/49**; transaction controls
 assertions; architecture **49/49**; deletion **28/28**; deployment readiness
 PASS. Fault-injected post-SQL cleanup produced exit 2 with workspace, source
 workspace, and MySQL process absent. Evidence:
-`docs/architecture/oh-auto1-080-disposable-release-cycle-safety-closure-2026-10-15.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-080-disposable-release-cycle-safety-closure-2026-10-15.md`.
 
 Current reconciliation: OH-AUTO1-055 corrected the previously open Core ACL
 deny-precedence and plugin route-rollback defects. OH-AUTO1-068 has now
@@ -233,23 +233,23 @@ remain unauthorized.
 
 ## In Progress
 
-- [x] OH-AUTO1-018 — Critical business workflow and data-integrity audit. Corrected the Procurement order/receipt method-boundary defect and added a read-only regression probe. Broader DB-backed behavioral probes remain not run because they mutate the installed database. See `docs/architecture/business-workflow-data-integrity-audit-2026-10-14.md`.
-- [x] OH-AUTO1-019 — Operational diagnostics and observability audit. Corrected raw exception propagation from operator read surfaces, retained server-side diagnostics, and added a read-only redaction probe. Core/global logging, realtime error handling, and live acceptance remain escalated. See `docs/architecture/operational-diagnostics-observability-audit-2026-10-14.md`.
-- [x] OH-AUTO1-021 — Consolidated production-readiness reconciliation. Current baseline is dirty/uncommitted and production readiness remains blocked by ACL, lifecycle, isolated-DB, release-authority, and human-gated deployment evidence. See `docs/architecture/consolidated-production-readiness-reconciliation-2026-10-14.md`.
+- [x] OH-AUTO1-018 — Critical business workflow and data-integrity audit. Corrected the Procurement order/receipt method-boundary defect and added a read-only regression probe. Broader DB-backed behavioral probes remain not run because they mutate the installed database. See `docs/architecture/archive/audits/business-workflow-data-integrity-audit-2026-10-14.md`.
+- [x] OH-AUTO1-019 — Operational diagnostics and observability audit. Corrected raw exception propagation from operator read surfaces, retained server-side diagnostics, and added a read-only redaction probe. Core/global logging, realtime error handling, and live acceptance remain escalated. See `docs/architecture/archive/audits/operational-diagnostics-observability-audit-2026-10-14.md`.
+- [x] OH-AUTO1-021 — Consolidated production-readiness reconciliation. Current baseline is dirty/uncommitted and production readiness remains blocked by ACL, lifecycle, isolated-DB, release-authority, and human-gated deployment evidence. See `docs/architecture/archive/audits/consolidated-production-readiness-reconciliation-2026-10-14.md`.
 - [x] OH-AUTO1-022 — Added the non-executing disposable DB safety harness and known parent/child fixture contract. Docker CLI exists but the daemon is unavailable; no DB provisioning or SQL execution was attempted.
 - [x] OH-AUTO1-023 — Hardened the disposable DB validator so synthetic proof is always mock-only and blocked; added 14 negative safety assertions and reproduced SEC-AUTH-001 with a Core-free in-memory ACL probe. See `docs/architecture/security-acl-deny-precedence-remediation-spec-2026-10-14.md`.
-- [x] OH-AUTO1-024 — Reproduced plugin partial-route retention with an in-memory Router fixture, inspected `PluginManager::loadActivePlugins()`, and documented the minimal Core-owned rollback contract. Probe passes `16/16`; no plugin activation, DB, lifecycle mutation, or Core change. See `docs/architecture/plugin-route-registration-atomicity-audit-2026-10-14.md`.
-- [x] OH-AUTO1-025 — Established the Git/file baseline: main at `42e0ccd8`, upstream parity `0/0`, 36 tracked modifications, 36 untracked files, no Core diff; focused probes, PHP lint, architecture gates, deletion gates `28/28`, deployment readiness, and diff hygiene pass. Integration remains blocked by ownership reconciliation and missing behavioral verification. See `docs/architecture/integration-baseline-verification-2026-10-14.md`.
-- [x] OH-AUTO1-026 — Classified the live working tree into nine proposed integration groups plus an explicit runtime-artifact exclusion. The machine-checkable manifest covered 73/73 paths at completion; the subsequent OH-AUTO1-027 plan is now separately classified, making the live set 74/74 with 72 candidate records and 2 excluded logs. No unknown provenance, Core changes, staging, or implementation changes. See `docs/architecture/oh-auto1-governed-integration-manifest-2026-10-14.md`.
-- [x] OH-AUTO1-027 — Prepared the dependency-ordered 11-commit proposal covering 72 candidate paths, with paired tests, exact file lists, review owners, focused verification commands, rollback notes, and explicit exclusion of both runtime logs. No staging or commit performed. See `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md`.
+- [x] OH-AUTO1-024 — Reproduced plugin partial-route retention with an in-memory Router fixture, inspected `PluginManager::loadActivePlugins()`, and documented the minimal Core-owned rollback contract. Probe passes `16/16`; no plugin activation, DB, lifecycle mutation, or Core change. See `docs/architecture/archive/audits/plugin-route-registration-atomicity-audit-2026-10-14.md`.
+- [x] OH-AUTO1-025 — Established the Git/file baseline: main at `42e0ccd8`, upstream parity `0/0`, 36 tracked modifications, 36 untracked files, no Core diff; focused probes, PHP lint, architecture gates, deletion gates `28/28`, deployment readiness, and diff hygiene pass. Integration remains blocked by ownership reconciliation and missing behavioral verification. See `docs/architecture/archive/audits/integration-baseline-verification-2026-10-14.md`.
+- [x] OH-AUTO1-026 — Classified the live working tree into nine proposed integration groups plus an explicit runtime-artifact exclusion. The machine-checkable manifest covered 73/73 paths at completion; the subsequent OH-AUTO1-027 plan is now separately classified, making the live set 74/74 with 72 candidate records and 2 excluded logs. No unknown provenance, Core changes, staging, or implementation changes. See `docs/architecture/archive/oh-auto1/oh-auto1-governed-integration-manifest-2026-10-14.md`.
+- [x] OH-AUTO1-027 — Prepared the dependency-ordered 11-commit proposal covering 72 candidate paths, with paired tests, exact file lists, review owners, focused verification commands, rollback notes, and explicit exclusion of both runtime logs. No staging or commit performed. See `docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md`.
 - [x] OH-AUTO1-028 — Discovered and safely verified a disposable Homebrew MySQL 9.6.0 instance using a fresh datadir, unique Unix socket, `--no-defaults`, and `--skip-networking`; exact repository fixture commit/rollback/FK checks passed, harness remained blocked, and cleanup preserved ServBay PID 1181/port 3306. See `docs/architecture/disposable-database-environment-discovery-2026-10-14.md`.
 - [x] OH-AUTO1-017 — Lifecycle execution-boundary hardening. Added the read-only SBAIO negative probe, verified the prior route correction, reproduced plugin partial-route retention for Core escalation, and resolved the aggregate timeout as a slow 28-gate deletion-family scan. See `docs/architecture/lifecycle-execution-boundary-hardening-2026-10-14.md`.
-- [x] OH-AUTO1-053 — Diagnosed and corrected redundant Studio deletion-family gate traversal. The complete architecture suite passed 49/49; deletion-family certification remains 28/28 and dropped from approximately 320 seconds to approximately 43 seconds without removing assertions. See `docs/architecture/oh-auto1-053-aggregate-gate-reliability-2026-10-15.md`.
-- [x] OH-AUTO1-054 — Separated non-mutating deployment-readiness verification from explicit CSS publication. Default readiness now uses strict `--verify`; publication remains explicit via `--apply`. Fixture probe 10/10 and full readiness pass. See `docs/architecture/oh-auto1-054-non-mutating-deployment-readiness-2026-10-15.md`.
-- [x] OH-AUTO1-055 — Applied authorized Core ACL deny-precedence and plugin route-registration rollback corrections. In-memory regressions pass 12/12 and 15/15; architecture gates pass 49/49 with the scoped Core exception. See `docs/architecture/oh-auto1-055-core-security-lifecycle-remediation-2026-10-15.md`.
-- [x] OH-AUTO1-057 — Release authority and installed identity V1 design proposal. Architecture direction accepted by the OH-AUTO1-069 superseding decision; no runtime implementation or trust provisioning. See `docs/architecture/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`.
-- [x] OH-AUTO1-058 — Resolved vendor development metadata conflict at the release-builder boundary without weakening strict package inspection. REL-004 fixture 15/15; existing builder 13/13, preview 30/30, apply preparation 7/7, and readiness evidence 10/10. See `docs/architecture/oh-auto1-058-release-package-protected-path-compatibility-2026-10-15.md`.
-- [x] OH-AUTO1-059 — Release migration compatibility, target-schema identity, ordering, failure, and downgrade V1 contract proposal. Architecture direction accepted by the OH-AUTO1-069 superseding decision; exact-step implementation and execution remain gated. See `docs/architecture/oh-auto1-059-release-migration-compatibility-ordering-contract-2026-10-15.md`.
+- [x] OH-AUTO1-053 — Diagnosed and corrected redundant Studio deletion-family gate traversal. The complete architecture suite passed 49/49; deletion-family certification remains 28/28 and dropped from approximately 320 seconds to approximately 43 seconds without removing assertions. See `docs/architecture/archive/oh-auto1/oh-auto1-053-aggregate-gate-reliability-2026-10-15.md`.
+- [x] OH-AUTO1-054 — Separated non-mutating deployment-readiness verification from explicit CSS publication. Default readiness now uses strict `--verify`; publication remains explicit via `--apply`. Fixture probe 10/10 and full readiness pass. See `docs/architecture/archive/oh-auto1/oh-auto1-054-non-mutating-deployment-readiness-2026-10-15.md`.
+- [x] OH-AUTO1-055 — Applied authorized Core ACL deny-precedence and plugin route-registration rollback corrections. In-memory regressions pass 12/12 and 15/15; architecture gates pass 49/49 with the scoped Core exception. See `docs/architecture/archive/oh-auto1/oh-auto1-055-core-security-lifecycle-remediation-2026-10-15.md`.
+- [x] OH-AUTO1-057 — Release authority and installed identity V1 design proposal. Architecture direction accepted by the OH-AUTO1-069 superseding decision; no runtime implementation or trust provisioning. See `docs/architecture/archive/oh-auto1/oh-auto1-057-release-authority-installed-identity-design-2026-10-15.md`.
+- [x] OH-AUTO1-058 — Resolved vendor development metadata conflict at the release-builder boundary without weakening strict package inspection. REL-004 fixture 15/15; existing builder 13/13, preview 30/30, apply preparation 7/7, and readiness evidence 10/10. See `docs/architecture/archive/oh-auto1/oh-auto1-058-release-package-protected-path-compatibility-2026-10-15.md`.
+- [x] OH-AUTO1-059 — Release migration compatibility, target-schema identity, ordering, failure, and downgrade V1 contract proposal. Architecture direction accepted by the OH-AUTO1-069 superseding decision; exact-step implementation and execution remain gated. See `docs/architecture/archive/oh-auto1/oh-auto1-059-release-migration-compatibility-ordering-contract-2026-10-15.md`.
 - [x] OH-AUTO1-060 — Reconciled REL-003 execution feasibility: owner-batched runner limitation, exact planned-step contract, and failed-row evidence preservation. Pure fixture 18/18; exact-step implementation and migration execution remain gated. See the OH-AUTO1-059 contract and Platform decision log.
 - [x] OH-AUTO1-061 — Produced and inspected an actual-source disposable package; identified the broken Composer autoload boundary caused by filtered development targets.
 - [x] OH-AUTO1-062 — Regenerated production Composer autoload metadata in runner-owned staging with `--no-dev --no-scripts --no-plugins`, verified zero missing production targets, and added a focused portability probe. Full development-package pruning remains policy-gated because Composer install/metadata rewriting is not authorized.
@@ -257,22 +257,22 @@ remain unauthorized.
 - [x] OH-AUTO1-064 — Implemented pure offline Ed25519 release-statement canonicalization and verification with caller-supplied trust fixtures. Deterministic verifier probe 24/24; production release authorization remains disabled.
 - [x] OH-AUTO1-065 — Added read-only exact ZIP/sidecar artifact binding over stable byte snapshots, strict package inspection, and Ed25519 verification. Artifact probe 18/18; readiness spoof reproduced without changing eligibility behavior.
 - [x] OH-AUTO1-066 — Removed caller-controlled readiness authenticity from eligibility; readiness now fails closed with `eligible=false` until independently verified authority is integrated. Focused readiness, signature, artifact, preview, and apply regressions pass.
-- [x] OH-AUTO1-067 — Added read-only release-authenticity diagnostics to local channel preview using exact ZIP/sidecar verification and explicit in-memory signature/trust inputs. Valid, unsigned, invalid, unknown, revoked, mutation, missing-input, readiness, compatibility, and apply-blocking cases pass. See `docs/architecture/oh-auto1-067-read-only-release-authenticity-preview-2026-10-15.md`.
-- [x] OH-AUTO1-068 — Requalified bounded disposable MySQL testing. Corrected the runner to stage and execute a complete isolated source root, reproduced configuration precedence safely, passed isolation negatives 11/11, fixture commit/rollback/foreign-key smoke, and staged Manufacturing transaction 21/21. Installed ServBay remained untouched. See `docs/architecture/oh-auto1-068-database-isolation-requalification-2026-10-15.md`.
-- [x] OH-AUTO1-070 — Implemented the read-only installation-owned platform identity verifier. Deterministic identity, package, signed-release, schema, timestamp, contradiction, and registry-fallback fixtures pass 20/20; no persistence or eligibility path was added. See `docs/architecture/oh-auto1-070-installed-platform-identity-verification-2026-10-15.md`.
-- [x] OH-AUTO1-071 — Implemented disposable installation-identity persistence with explicit create/replace, exclusive locking, predecessor evidence, atomic same-filesystem finalization, read-back verification, fail-closed interruption handling, and path/symlink confinement. Persistence probe 25/25; no installed path, database, readiness, or apply authority was touched. See `docs/architecture/oh-auto1-071-installation-identity-persistence-2026-10-15.md`.
-- [x] OH-AUTO1-072 — Hardened installation identity persistence: replacement cannot change installation ID, malformed existing records block all writes, and post-finalization failures reconcile to committed, previous-retained, or indeterminate states. Regression probe 33/33; no authority integration. See `docs/architecture/oh-auto1-072-identity-persistence-invariant-hardening-2026-10-15.md`.
-- [x] OH-AUTO1-073 — Implemented disposable installation-owned Ed25519 trust reading and explicit independent-fingerprint enrollment, with exact artifact verification proof and fail-closed trust negatives. Trust probe 28/28; release authority remains disabled. See `docs/architecture/oh-auto1-073-installation-owned-release-trust-2026-10-15.md`.
-- [x] OH-AUTO1-074 — Added the existing-executor exact-step migration path with opaque validated plan evidence, owner/path/checksum/ledger guards, failed-row preservation, and no automatic retry. Attested disposable A/B/A proof passed 13/13; see `docs/architecture/oh-auto1-074-controlled-exact-step-migrations-2026-10-15.md`.
-- [x] OH-AUTO1-016 — Read-only application/module lifecycle enforcement audit. Corrected the SBAIO legacy fallback loader outside Core; escalated module-surface filtering, universal module route guards, and plugin partial-route rollback for Core/platform owner review. See `docs/architecture/lifecycle-enforcement-audit-2026-10-14.md`.
+- [x] OH-AUTO1-067 — Added read-only release-authenticity diagnostics to local channel preview using exact ZIP/sidecar verification and explicit in-memory signature/trust inputs. Valid, unsigned, invalid, unknown, revoked, mutation, missing-input, readiness, compatibility, and apply-blocking cases pass. See `docs/architecture/archive/oh-auto1/oh-auto1-067-read-only-release-authenticity-preview-2026-10-15.md`.
+- [x] OH-AUTO1-068 — Requalified bounded disposable MySQL testing. Corrected the runner to stage and execute a complete isolated source root, reproduced configuration precedence safely, passed isolation negatives 11/11, fixture commit/rollback/foreign-key smoke, and staged Manufacturing transaction 21/21. Installed ServBay remained untouched. See `docs/architecture/archive/oh-auto1/oh-auto1-068-database-isolation-requalification-2026-10-15.md`.
+- [x] OH-AUTO1-070 — Implemented the read-only installation-owned platform identity verifier. Deterministic identity, package, signed-release, schema, timestamp, contradiction, and registry-fallback fixtures pass 20/20; no persistence or eligibility path was added. See `docs/architecture/archive/oh-auto1/oh-auto1-070-installed-platform-identity-verification-2026-10-15.md`.
+- [x] OH-AUTO1-071 — Implemented disposable installation-identity persistence with explicit create/replace, exclusive locking, predecessor evidence, atomic same-filesystem finalization, read-back verification, fail-closed interruption handling, and path/symlink confinement. Persistence probe 25/25; no installed path, database, readiness, or apply authority was touched. See `docs/architecture/archive/oh-auto1/oh-auto1-071-installation-identity-persistence-2026-10-15.md`.
+- [x] OH-AUTO1-072 — Hardened installation identity persistence: replacement cannot change installation ID, malformed existing records block all writes, and post-finalization failures reconcile to committed, previous-retained, or indeterminate states. Regression probe 33/33; no authority integration. See `docs/architecture/archive/oh-auto1/oh-auto1-072-identity-persistence-invariant-hardening-2026-10-15.md`.
+- [x] OH-AUTO1-073 — Implemented disposable installation-owned Ed25519 trust reading and explicit independent-fingerprint enrollment, with exact artifact verification proof and fail-closed trust negatives. Trust probe 28/28; release authority remains disabled. See `docs/architecture/archive/oh-auto1/oh-auto1-073-installation-owned-release-trust-2026-10-15.md`.
+- [x] OH-AUTO1-074 — Added the existing-executor exact-step migration path with opaque validated plan evidence, owner/path/checksum/ledger guards, failed-row preservation, and no automatic retry. Attested disposable A/B/A proof passed 13/13; see `docs/architecture/archive/oh-auto1/oh-auto1-074-controlled-exact-step-migrations-2026-10-15.md`.
+- [x] OH-AUTO1-016 — Read-only application/module lifecycle enforcement audit. Corrected the SBAIO legacy fallback loader outside Core; escalated module-surface filtering, universal module route guards, and plugin partial-route rollback for Core/platform owner review. See `docs/architecture/archive/audits/lifecycle-enforcement-audit-2026-10-14.md`.
 - [x] OH-AUTO1-010 — CLI installed-state evidence integration.
 - [x] OH-AUTO1-011 — Migration ordering and schema-target compatibility preflight.
 - [x] OH-AUTO1-012 — Local readiness evidence collection and authority boundary.
 - [x] OH-AUTO1-013 — Authoritative installed build identity investigation.
 - [x] OH-AUTO1-014 — Consolidated release baseline and regression audit.
-- [x] Document current deployment readiness entrypoints and owner boundaries. See `docs/architecture/deployment-update-foundation-audit.md`.
+- [x] Document current deployment readiness entrypoints and owner boundaries. See `docs/architecture/archive/audits/deployment-update-foundation-audit.md`.
 - [ ] Run local deployment readiness on a clean working tree.
-- [x] Inspect existing release package generation and history flow. See `docs/architecture/deployment-update-foundation-audit.md`.
+- [x] Inspect existing release package generation and history flow. See `docs/architecture/archive/audits/deployment-update-foundation-audit.md`.
 - [x] Define local update channel manifest schema. See `docs/architecture/local-release-channel-contract.md`.
 - [x] Generate a local channel manifest from an existing release package.
 - [x] Preview an update from the local channel without applying it.
@@ -288,11 +288,11 @@ remain unauthorized.
 
 ## Next
 
-- [x] Define and implement the disposable installation-owned identity persistence boundary, including atomic replacement, recovery evidence, stable installation-key preservation, and post-write read-back verification. See `docs/architecture/oh-auto1-071-installation-identity-persistence-2026-10-15.md`.
-- [x] Harden the persistence invariants for installation-ID immutability, ambiguous existing state, and post-finalization reconciliation. See `docs/architecture/oh-auto1-072-identity-persistence-invariant-hardening-2026-10-15.md`.
-- [x] Establish the disposable installation-owned release trust reader and independent-fingerprint enrollment boundary. See `docs/architecture/oh-auto1-073-installation-owned-release-trust-2026-10-15.md`.
+- [x] Define and implement the disposable installation-owned identity persistence boundary, including atomic replacement, recovery evidence, stable installation-key preservation, and post-write read-back verification. See `docs/architecture/archive/oh-auto1/oh-auto1-071-installation-identity-persistence-2026-10-15.md`.
+- [x] Harden the persistence invariants for installation-ID immutability, ambiguous existing state, and post-finalization reconciliation. See `docs/architecture/archive/oh-auto1/oh-auto1-072-identity-persistence-invariant-hardening-2026-10-15.md`.
+- [x] Establish the disposable installation-owned release trust reader and independent-fingerprint enrollment boundary. See `docs/architecture/archive/oh-auto1/oh-auto1-073-installation-owned-release-trust-2026-10-15.md`.
 - [ ] Define and approve the trusted release coordinator boundary that may authorize identity persistence only after authenticated release evidence, approved migration completion, verified recovery/health checks, and manual administrator approval.
-- [x] Define and implement the controlled exact-step migration boundary within `AppMigrationService`; release-coordinator authority remains separate. See `docs/architecture/oh-auto1-074-controlled-exact-step-migrations-2026-10-15.md`.
+- [x] Define and implement the controlled exact-step migration boundary within `AppMigrationService`; release-coordinator authority remains separate. See `docs/architecture/archive/oh-auto1/oh-auto1-074-controlled-exact-step-migrations-2026-10-15.md`.
 - [ ] Define a versioned local channel manifest with release SHA-256, compatibility, migration warnings, and explicit apply eligibility.
 - [x] Define a complete database backup/recovery provider contract and configuration-preservation rules before any local apply implementation. See `docs/architecture/backup-provider-implementation-plan.md`.
 - [x] Implement read-only MySQL/MariaDB provider preflight plus recovery-point metadata validation tests. See `platform/Recovery/tests/probe_recovery_provider_preflight.php`.
@@ -325,7 +325,7 @@ remain unauthorized.
 - 2026-08-19 — Defined the V1 local recovery provider implementation plan in `docs/architecture/backup-provider-implementation-plan.md`: MySQL/MariaDB dump, filesystem ZIP archive, non-secret recovery metadata, CLI-first boundary, verification, rehearsal, retention, and phased tests. No runtime code changed.
 - 2026-08-19 — Defined the V1 backup/restore/recovery contract in `docs/architecture/backup-restore-recovery-contract.md`: full database plus filesystem recovery point, preservation rules, restore verification, explicit final states, and update/installer gate. No runtime code changed.
 - 2026-08-19 — Defined V1 local release package and filesystem-backed channel contract in `docs/architecture/local-release-channel-contract.md`: monolith `app` lane, vendor-included payload, immutable SHA-256 metadata, preservation/exclusion rules, read-only preview, backup/restore gates, and future private-update mapping. No runtime code changed.
-- 2026-08-19 — Completed factual deployment/update foundation audit in `docs/architecture/deployment-update-foundation-audit.md`. Readiness, packaging, lifecycle apply, export/restore, version/history, environment, checksum/signature, database backup, installer, and private-update gaps are documented. No runtime code changed.
+- 2026-08-19 — Completed factual deployment/update foundation audit in `docs/architecture/archive/audits/deployment-update-foundation-audit.md`. Readiness, packaging, lifecycle apply, export/restore, version/history, environment, checksum/signature, database backup, installer, and private-update gaps are documented. No runtime code changed.
 - 2026-08-19 — Completed Phase 1 read-only ownership inventory in `docs/architecture/current-ownership-inventory.md`: six top-level apps, 32 app modules, five root plugins, root Platform engines, Studio tools, package/release/upgrade machinery, report ownership, legacy vocabulary, and unresolved decisions. No runtime code changed.
 - 2026-08-19 — Consolidated runtime-discovery, lifecycle, naming, deployment, Studio, report, and Hospitality constraints in `docs/architecture/odarehub-productization-roadmap.md`. The roadmap is documentation-only and does not authorize runtime refactors, installer/update implementation, or Hospitality implementation.
 - 2026-08-19 — Recorded local deployment and update channel planning baseline in `docs/architecture/local-deployment-update-channel-plan.md`.
@@ -350,7 +350,7 @@ remain unauthorized.
 - [x] Reproduced the ACL deny re-addition path with a pure in-memory disposable probe; no database,
   HTTP, browser, schema, or runtime mutation was used.
 - [x] Recorded the finding and remediation direction in
-  `docs/architecture/security-authorization-tenant-isolation-audit-2026-10-14.md`.
+  `docs/architecture/archive/audits/security-authorization-tenant-isolation-audit-2026-10-14.md`.
 - [ ] Core/security owner must decide and implement the deny-precedence correction before ACL
   deny overrides can be treated as reliable for all grant sources.
 - [ ] Define an explicit tenant/organization contract before claiming cross-organization isolation.
@@ -684,7 +684,7 @@ reinterpreted as a build identity.
 - [x] Confirmed failed, unknown, unauthenticated, missing, and contradictory evidence remains blocked.
 - [x] Confirmed no Core/database/schema/migration execution, installation, restore, deployment, apply,
   commit, or push occurred.
-- [x] Consolidated audit recorded in `docs/architecture/consolidated-release-baseline-audit-2026-10-14.md`.
+- [x] Consolidated audit recorded in `docs/architecture/archive/audits/consolidated-release-baseline-audit-2026-10-14.md`.
 - [x] Full focused regression, PHP lint, architecture gates, deletion gates `28/28`, deployment
   readiness, localization fixture, and diff hygiene passed.
 - [x] No additional code correction was required beyond the accepted OH-AUTO1-013 recovery identity
@@ -714,7 +714,7 @@ over database environment variables. A preliminary Hospitality baseline used
 the repository APP_ROOT and therefore selected the installed configuration.
 Temporary fixture cleanup was reported, but no independent before/after state
 exists; restoration is not certified. See
-`docs/architecture/oh-auto1-042-database-isolation-incident-2026-10-14.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-042-database-isolation-incident-2026-10-14.md`.
 
 Added the non-Core, no-connection `DisposableDbTestConfigurationGuard` and
 wired it into the shared business-integrity runner plus Procurement,

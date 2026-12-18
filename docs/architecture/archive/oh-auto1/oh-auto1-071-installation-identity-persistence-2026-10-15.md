@@ -74,4 +74,4 @@ explicit coordinator contract. That coordinator is outside OH-AUTO1-071.
 - `platform/Updates/InstallationIdentityStore.php`
 - `platform/Updates/tests/probe_installation_identity_store.php`
 - `platform/Updates/InstalledPlatformIdentityVerifier.php`
-- `docs/architecture/oh-auto1-070-installed-platform-identity-verification-2026-10-15.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-070-installed-platform-identity-verification-2026-10-15.md`

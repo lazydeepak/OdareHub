@@ -459,7 +459,7 @@ This contract depends on and extends the following existing architecture documen
 | Document | Relationship |
 |---|---|
 | `docs/architecture/localization-studio-v1-foundation.md` | Defines ownership model, locale discovery, naming conventions, validation rules |
-| `docs/architecture/localization-studio-v1-checkpoint.md` | Documents v1 completion state that v2 extends |
+| `docs/architecture/archive/audits/localization-studio-v1-checkpoint.md` | Documents v1 completion state that v2 extends |
 | `docs/architecture/studio-change-lifecycle-apply-contract.md` | Defines the analyze/diff/preview/approve/apply/rollback lifecycle stages |
 | `docs/architecture/studio-change-record-schema-baseline.md` | Defines shared change record schema fields |
 | `docs/architecture/studio-approval-risk-validation-policy.md` | Defines approval requirements by risk level |
@@ -492,7 +492,7 @@ This contract depends on and extends the following existing architecture documen
 ## 16. References
 
 - Localization Studio v1 foundation: `docs/architecture/localization-studio-v1-foundation.md`
-- Localization Studio v1 checkpoint: `docs/architecture/localization-studio-v1-checkpoint.md`
+- Localization Studio v1 checkpoint: `docs/architecture/archive/audits/localization-studio-v1-checkpoint.md`
 - Studio change lifecycle/apply contract: `docs/architecture/studio-change-lifecycle-apply-contract.md`
 - Studio change record schema baseline: `docs/architecture/studio-change-record-schema-baseline.md`
 - Studio approval/risk/validation policy: `docs/architecture/studio-approval-risk-validation-policy.md`

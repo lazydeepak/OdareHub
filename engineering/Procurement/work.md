@@ -166,7 +166,7 @@ still blocked; reporting recommended as next increment.**
   **OH-PROC-REPORT-01** — organization-admitted operational reporting
   and CSV export over requests/Purchase orders/receipts (receipt
   organization via purchase order). No mutation authority is created.
-- Full reconciliation: `docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`.
+- Full reconciliation: `docs/architecture/archive/audits/oh-ops-domain-reconciliation-2026-12-15.md`.
   Historical PROC-001/PROC-002/PROC-004/WORKFLOW-001 records below are
   preserved unchanged.
 
@@ -186,7 +186,7 @@ still blocked; reporting recommended as next increment.**
 - [x] Preserved the existing read-only operator boundary and all unrelated
   working-tree artifacts; no code or speculative mutation probe was added.
 
-Dependency record: `docs/architecture/oh-auto4-proc-001-procurement-mutation-dependency-reconciliation.md`.
+Dependency record: `docs/architecture/archive/oh-auto4/oh-auto4-proc-001-procurement-mutation-dependency-reconciliation.md`.
 
 
 ## 2026-10-25 — OH-AUTO3-PROC-WORKFLOW-001 PO-to-receipt handoff
@@ -238,7 +238,7 @@ and missing `permissions` forwarding in
 and the final staged matrix passed. No Procurement business logic, permission,
 schema, Core, or mutation behavior changed.
 
-Evidence: `docs/architecture/oh-auto2-proc-004-runtime-acceptance-2026-10-21.md`.
+Evidence: `docs/architecture/archive/oh-auto2/oh-auto2-proc-004-runtime-acceptance-2026-10-21.md`.
 Offline queue probe remains **20/20**. Final disposable dump SHA-256 is
 `9198c0494003cf11622b355e3decc6025ac1a37aef11cecb3cf4f423b1ab36d6`; the
 attestation JSON SHA-256 is
@@ -272,7 +272,7 @@ and the generic contributed-focus bridge in Shell. Focused offline probe:
 20/20; PHP lint and diff hygiene pass. No database mutation or production
 operation occurred.
 
-Evidence: `docs/architecture/oh-auto2-proc-002-procurement-workflow-discovery-2026-10-21.md`.
+Evidence: `docs/architecture/archive/oh-auto2/oh-auto2-proc-002-procurement-workflow-discovery-2026-10-21.md`.
 The completed OH-AUTO2-PROC-001 supplier acceptance and OH-AUTO2-119–135
 integrity records were reused; no completed audit was repeated.
 
@@ -584,7 +584,7 @@ State the current verified objective.
   tracked and present (0 missing, 0 untracked); the two runtime logs and the
   generated PHPUnit cache remain excluded. Read-only; no staging, commit,
   push, deployment, activation, migration, or database access. See
-  `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md`.
+  `docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md`.
 
 ## Blocked
 
@@ -610,7 +610,7 @@ State the current verified objective.
 - Consolidated regression runner: all 6 suites passed; Procurement concurrency 10/10 and Manufacturing transaction/concurrency 21/21 + 11/11.
 - Each live suite used a separate authorized disposable instance; no fixture state was shared across suites.
 - Temporary MySQL datadir/socket/credentials were removed; installed ServBay PID 1181 and port 3306 remained unchanged.
-- Remaining evidence and limits are recorded in `docs/architecture/transactional-business-verification-audit-2026-10-14.md`.
+- Remaining evidence and limits are recorded in `docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md`.
 
 ## OH-AUTO1-051 — Procurement write authorization integrity (2026-10-14)
 

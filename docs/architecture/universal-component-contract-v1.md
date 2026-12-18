@@ -6,7 +6,7 @@
 **Contract version:** `universal-component.v1`
 **References:**
 
-- `docs/architecture/universal-component-contract-readiness-audit.md`
+- `docs/architecture/archive/audits/universal-component-contract-readiness-audit.md`
 - `docs/architecture/shell-behavior-rendering-contract-v1.md`
 - `docs/architecture/theme-source-compilation-migration.md`
 - `docs/architecture/SUSANKHYA-OS-ARCHITECTURE-CHARTER-V1.md`

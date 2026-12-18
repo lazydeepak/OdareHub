@@ -98,7 +98,7 @@ Interpretation:
 
 ## Slice 2 Update (2026-05-24)
 
-- Removed Base-owned cross-owner portal shortcut from [plugins/Base/navigation.php](plugins/Base/navigation.php).
+- Removed Base-owned cross-owner portal shortcut from `plugins/Base/navigation.php` (removed).
 - Manufacturing app entry remains owned by [apps/Manufacturing/navigation.php](apps/Manufacturing/navigation.php).
 - Re-ran [scripts/architecture/check_navigation_composition_duplicates.sh](scripts/architecture/check_navigation_composition_duplicates.sh):
   - hard failures: 0
@@ -117,7 +117,7 @@ Interpretation:
 
 ## Slice 4 Update (2026-05-24)
 
-- Removed legacy Base navigation contributor: [plugins/Base/navigation.php](plugins/Base/navigation.php).
+- Removed legacy Base navigation contributor: `plugins/Base/navigation.php` (removed).
 - Migrated hidden `/ops/*` internal compatibility entries into [apps/Platform/navigation.php](apps/Platform/navigation.php) under Platform ownership.
 - Result: plugin navigation ownership now reflects active contributors only (`plugins/AdminTools/navigation.php`).
 

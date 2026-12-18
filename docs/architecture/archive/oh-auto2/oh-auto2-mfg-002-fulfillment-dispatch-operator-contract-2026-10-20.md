@@ -9,7 +9,7 @@
 
 The local OH-AUTO2-MFG-001 report exists at:
 
-`docs/architecture/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`
+`docs/architecture/archive/oh-auto2/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`
 
 It is present in the local working tree but is untracked, so it is not yet
 independently verifiable from GitHub `main`. The local `HEAD` is `5835e25d` and

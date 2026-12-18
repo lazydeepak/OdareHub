@@ -105,9 +105,9 @@ Until all required approvals exist:
   `HEAD == origin/main == c95f0257ac9bf71df8d4b273d78b08d826faabbe`.
 - P003 evidence is recorded in `AGENT-COMPLIANCE-CHECKLIST.md`.
 - The full foundation reconciliation is recorded in
-  `docs/architecture/oh-auto4-platform-001-organization-membership-foundation-reconciliation.md`.
+  `docs/architecture/archive/oh-auto4/oh-auto4-platform-001-organization-membership-foundation-reconciliation.md`.
 - The decision-ready proposal is recorded in
-  `docs/architecture/oh-auto4-platform-002-canonical-organization-authority-decision-record.md`.
+  `docs/architecture/archive/oh-auto4/oh-auto4-platform-002-canonical-organization-authority-decision-record.md`.
 
 No production database, migration, deployment, activation, browser, or live
 HTTP operation occurred.

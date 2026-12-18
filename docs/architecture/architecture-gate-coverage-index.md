@@ -341,7 +341,7 @@ Current aggregate gates:
 - Scope scanned:
   - `apps/Studio/Tools/LocalizationStudio/` placeholder folder, tool.json, README.md.
   - `docs/architecture/localization-studio-v1-foundation.md` architecture document.
-  - `docs/architecture/localization-studio-v1-checkpoint.md` v1 completion checkpoint.
+  - `docs/architecture/archive/audits/localization-studio-v1-checkpoint.md` v1 completion checkpoint.
   - `docs/architecture/localization-studio-v2-edit-apply-contract.md` v2 architecture contract (planning only).
   - `docs/architecture/localization-studio-v2-1-readiness-diagnostic-plan.md` v2.1 readiness diagnostic plan (planning only).
   - Shell/Platform/Core runtime files for references to Studio localization drafts.

@@ -7,7 +7,7 @@ place. No file has been moved or renamed, and nothing was deleted.
 
 Authority: `docs/CURRENT.md` (Documentation Rules), `docs/BACKLOG.md`
 (Documentation Backlog item 1),
-`docs/architecture/markdown-freshness-authority-audit.md` (Bucket 9), and the
+`docs/architecture/archive/audits/markdown-freshness-authority-audit.md` (Bucket 9), and the
 reviewed companion map
 `docs/migration-cleanup/maps/batch-22-markdown-freshness-map.md`.
 

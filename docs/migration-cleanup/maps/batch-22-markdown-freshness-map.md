@@ -5,7 +5,7 @@ headers, the `docs/CURRENT.md` corrections, the root session-log extraction
 (batch 23), and the placeholder/guide refreshes. No file has been moved,
 renamed, deleted, or archived as a result of this map.
 
-Authority: `docs/architecture/markdown-freshness-authority-audit.md`
+Authority: `docs/architecture/archive/audits/markdown-freshness-authority-audit.md`
 (classification rulebook), `docs/CURRENT.md` (Documentation Rules), and
 `docs/BACKLOG.md` (Documentation Backlog item 4).
 
@@ -167,8 +167,8 @@ this batch.
 - Gate-pinned style-chain docs (#11–#13 above): marking only, never moving.
 - `work/shared-parties-foundation/.../canonical-party-contract.md`: the sole
   tracked file under `work/`; referenced by an active brief.
-- `docs/architecture/markdown-freshness-authority-audit.md` and
-  `docs/architecture/metadata-vocabulary-reconciliation.md`: authority records.
+- `docs/architecture/archive/audits/markdown-freshness-authority-audit.md` and
+  `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md`: authority records.
 
 ---
 

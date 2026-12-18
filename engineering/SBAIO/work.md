@@ -6,7 +6,7 @@
 Owner-decision blocked.**
 
 Cross-domain reconciliation
-(`docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`)
+(`docs/architecture/archive/audits/oh-ops-domain-reconciliation-2026-12-15.md`)
 confirms no independently eligible SBAIO increment without the pending
 D-01–D-04 owner decisions. All existing restrictions are preserved:
 staff identity/organization authority, Attendance/Timecard, Leave,
@@ -32,7 +32,7 @@ implementation remains blocked.**
   schema, database, migration, activation, deployment, or runtime behavior was
   changed.
 
-Decision record: `docs/architecture/oh-auto4-sbaio-003-d01-d04-decision-record.md`.
+Decision record: `docs/architecture/archive/oh-auto4/oh-auto4-sbaio-003-d01-d04-decision-record.md`.
 
 ### 2026-10-29 — OH-AUTO4-SBAIO-002 operator navigation confinement
 

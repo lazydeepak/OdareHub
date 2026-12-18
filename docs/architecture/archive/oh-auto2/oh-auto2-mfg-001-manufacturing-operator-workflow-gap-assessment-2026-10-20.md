@@ -139,7 +139,7 @@ schema, migration, activation, or unrelated-owner work is implied.
   `probe_operator_work_process_summary.php`,
   `probe_machine_scope_projection.php`.
 - Blocked Material decision:
-  `docs/architecture/oh-auto2-112-manufacturing-record-scope-authority-query-contract-2026-10-16.md`.
+  `docs/architecture/archive/oh-auto2/oh-auto2-112-manufacturing-record-scope-authority-query-contract-2026-10-16.md`.
 
 ## 7. Assessment outcome
 

@@ -1,6 +1,6 @@
-# Susankhya
+# OdareHub
 
-**Susankhya** is a modular business operations platform designed as a core engine with installable business applications.
+**OdareHub** is a modular business operations platform designed as a core engine with installable business applications.
 
 It follows a **Core -> Apps -> Modules architecture**, with plugins used only as extension/provider mechanisms.
 
@@ -30,7 +30,7 @@ The core engine provides:
 - Routing & Navigation System
 - Dashboard & Widget Framework (in progress)
 
-Terminology is frozen in [ARCHITECTURE.md](ARCHITECTURE.md).
+Terminology is frozen in [ARCHITECTURE.md](ARCHITECTURE.md). Current project state and routing live in [docs/CURRENT.md](docs/CURRENT.md), and the OS charter is [docs/architecture/ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md](docs/architecture/ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md).
 
 ---
 
@@ -148,8 +148,16 @@ Instead of static roles:
 /Core                # Core engine (Auth, ACL, routing, system services)
 
 /apps
-/Manufacturing       # Manufacturing business app
+/Generated           # Generated app workspace output
+/Hospitality         # Hospitality business app
+/Manufacturing       # Manufacturing business app (IPM)
+/Parties             # Shared parties app
+/Platform            # Platform governance app
+/Procurement         # Procurement business app
 /SBAIO               # Small Business All-in-One
+/Shared              # Shared domain foundations
+/Shell               # UI frame and composition surface
+/Studio              # Optional governed Studio app
 
 /plugins
 /Base
@@ -176,7 +184,9 @@ multi-company context, suite extensions, and cross-domain authority work must fo
 
 ## 🔑 Entry Points
 
-- `/me` → Personal Work Dashboard
+- `/u/{username}` → Operator Work Surface
+- `/admin/{username}` → Platform Admin Surface (`/me` is kept only as a legacy alias)
+- `/displays/*` → Read-only Display / Kiosk Layer
 - `/apps/manufacturing` → Manufacturing Portal
 - `/ops/platform-admin-dashboard` → Platform Admin Control
 

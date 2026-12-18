@@ -2,7 +2,7 @@
 
 Status: Planning only. No cleanup execution is authorized by this document.
 Date: 2026-08-23
-Builds on: `docs/architecture/markdown-freshness-authority-audit.md` (Buckets 1 and 9)
+Builds on: `docs/architecture/archive/audits/markdown-freshness-authority-audit.md` (Buckets 1 and 9)
 
 ## 1. Problem Statement
 
@@ -55,7 +55,7 @@ One PHP runtime reference (soft):
 
 - `apps/Studio/Services/StudioReferenceDiscoveryClassificationTrait.php:19` classifies any path containing `AGENT-COMPLIANCE-CHECKLIST.md` as `RELEVANCE_SELF_REFERENCE` during Owner Structure reference discovery. Renaming changes how future references classify; not a gate failure, but it belongs in the same change set as any rename.
 
-Evidence-only references (no action needed): `audit/theme-architecture-v1-completion-2026-06-05.md`, `docs/runtime/STUDIO-VISUAL-FIRST-MILESTONE-CHECKPOINT.md`, `docs/architecture/report-contribution-audit.md`, `report-validation-discovery-audit.md`, `report-runtime-discovery-audit.md`, `migration-inventory-2026-04-18.md`, `read-only-consumption-probe-contract.md`, `docs/migration-cleanup/maps/root-file-inventory.md`, `docs/migration-cleanup/maps/batch-1-docs-cleanup.md`, `docs/migration-cleanup/domain/ORGANIZATION-UPGRADE-PLAN.md`, `docs/migration-cleanup/localization/LOCALIZATION-PHASE-1-SUMMARY.md`.
+Evidence-only references (no action needed): `audit/theme-architecture-v1-completion-2026-06-05.md`, `docs/runtime/STUDIO-VISUAL-FIRST-MILESTONE-CHECKPOINT.md`, `docs/architecture/archive/audits/report-contribution-audit.md`, `report-validation-discovery-audit.md`, `report-runtime-discovery-audit.md`, `migration-inventory-2026-04-18.md`, `read-only-consumption-probe-contract.md`, `docs/migration-cleanup/maps/root-file-inventory.md`, `docs/migration-cleanup/maps/batch-1-docs-cleanup.md`, `docs/migration-cleanup/domain/ORGANIZATION-UPGRADE-PLAN.md`, `docs/migration-cleanup/localization/LOCALIZATION-PHASE-1-SUMMARY.md`.
 
 ### 3.2 Root `AGENTS.md` — dependencies
 
@@ -66,7 +66,7 @@ Evidence-only references (no action needed): `audit/theme-architecture-v1-comple
   - `docs/discussions/context-file-protocol-notes.md` (two mentions).
 - Line-number citations that will drift once summaries move (historical docs citing historical summaries; accept drift, never fix retroactively):
   - `docs/architecture/scan-mode-contract.md:131` — cites `AGENTS.md:485-489`
-  - `docs/architecture/workspace-surface-alignment-checkpoint.md:124` — cites lines 485–489
+  - `docs/architecture/archive/audits/workspace-surface-alignment-checkpoint.md:124` — cites lines 485–489
 - Internal growth drivers: the line-2550 completion convention plus 102 per-session "Files modified" bullets naming the checklist file (historical body text only).
 
 ### 3.3 Phrases / facts that must remain in place until Stage 4 completes

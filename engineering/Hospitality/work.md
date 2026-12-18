@@ -228,7 +228,7 @@ deferred as before.
 **Status: RECORDED — no Hospitality change.**
 
 Cross-domain reconciliation
-(`docs/architecture/oh-ops-domain-reconciliation-2026-12-15.md`)
+(`docs/architecture/archive/audits/oh-ops-domain-reconciliation-2026-12-15.md`)
 records the Foundation as complete and runtime-accepted in a disposable
 database (OH-AUTO2-HOSP-004), with post-foundation operator
 search/lookup/pagination implemented offline and disposable
@@ -323,7 +323,7 @@ and public exposure were not used.
 - [x] Cleaned the disposable database, source root, socket, datadir, and
   server; configured storage remained untouched.
 
-Evidence: `docs/architecture/oh-auto2-hosp-005-http-acceptance-2026-10-21.md`.
+Evidence: `docs/architecture/archive/oh-auto2/oh-auto2-hosp-005-http-acceptance-2026-10-21.md`.
 
 ## OH-AUTO2-HOSP-004 — Hospitality runtime acceptance
 
@@ -347,7 +347,7 @@ independently reproduced and no production code correction was made.
   available; route and server-side guard evidence was still exercised.
 
 Runtime report:
-`docs/architecture/oh-auto2-hosp-004-runtime-acceptance-2026-10-21.md`.
+`docs/architecture/archive/oh-auto2/oh-auto2-hosp-004-runtime-acceptance-2026-10-21.md`.
 
 ## OH-AUTO2-HOSP-003 — Reservation identity and post-creation continuity
 
@@ -392,7 +392,7 @@ recommended; no production code was changed.
   Hospitality runner was not executed because it includes DB-backed probes.
 
 Assessment report:
-`docs/architecture/oh-auto2-hosp-002-reservation-create-to-manage-assessment-2026-10-21.md`.
+`docs/architecture/archive/oh-auto2/oh-auto2-hosp-002-reservation-create-to-manage-assessment-2026-10-21.md`.
 
 ## OH-AUTO2-HOSP-001 — Operator reservation creation
 

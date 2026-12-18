@@ -6,11 +6,11 @@ No Shell changes, no runtime enablement, no rendered production impact.
 **Date:** 2026-06-12
 
 **Builds on:**
-- [Rendered Admin Proof Planning Contract](rendered-admin-proof-planning-contract.md)
-- [Shell Insertion Planning Contract](shell-insertion-planning-contract.md)
-- [Runtime Style Application Contract](runtime-style-application-contract.md)
-- [Platform Style Consumption Surface Contract](platform-style-consumption-surface-contract.md)
-- [Registry Read Contract](registry-read-contract.md)
+- [Rendered Admin Proof Planning Contract](../../rendered-admin-proof-planning-contract.md)
+- [Shell Insertion Planning Contract](../../shell-insertion-planning-contract.md)
+- [Runtime Style Application Contract](../../runtime-style-application-contract.md)
+- [Platform Style Consumption Surface Contract](../../platform-style-consumption-surface-contract.md)
+- [Registry Read Contract](../../registry-read-contract.md)
 
 ---
 
@@ -337,7 +337,7 @@ are satisfied.
 
 | Item | Value |
 |---|---|
-| Contract path | `docs/architecture/rendered-admin-proof-checkpoint-contract.md` |
+| Contract path | `docs/architecture/archive/audits/rendered-admin-proof-checkpoint-contract.md` |
 | Checkpoint status | Phase 1 (Skeleton) complete. All five Platform chain layers Classification A. |
 | Architecture locks | admin/.layout-main/radius.scale/--corner-radius/sharp-soft-round/8px - locked |
 | Phase plan | Phase 1 (complete) → Phase 2 (active rendering) → Phase 3 (variant testing) |

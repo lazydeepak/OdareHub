@@ -137,8 +137,8 @@ added.
 
 ## References
 
-- `docs/architecture/oh-auto4-mfg-001-dispatch-lifecycle-dependency-reconciliation.md`
-- `docs/architecture/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`
+- `docs/architecture/archive/oh-auto4/oh-auto4-mfg-001-dispatch-lifecycle-dependency-reconciliation.md`
+- `docs/architecture/archive/oh-auto2/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`
 - `engineering/Manufacturing/decisions.md`
 - `engineering/Manufacturing/work.md`
 - `apps/Manufacturing/Services/DispatchOpsService.php`

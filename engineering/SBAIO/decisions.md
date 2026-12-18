@@ -5,7 +5,7 @@
 **Decision status: PROPOSED only; owner approval is pending and implementation
 remains blocked.**
 
-`docs/architecture/oh-auto4-sbaio-003-d01-d04-decision-record.md` reconciles
+`docs/architecture/archive/oh-auto4/oh-auto4-sbaio-003-d01-d04-decision-record.md` reconciles
 the SBAIO owner-decision package with Platform membership evidence, Staff
 eligibility fields, and ACL boundaries. It recommends Platform Option B as the
 preferred organization-authority direction, while explicitly distinguishing

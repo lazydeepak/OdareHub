@@ -71,8 +71,8 @@ treated as approved policy.
 
 - `engineering/Manufacturing/decisions.md`
 - `engineering/Manufacturing/work.md`
-- `docs/architecture/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`
-- `docs/architecture/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`
+- `docs/architecture/archive/oh-auto2/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`
+- `docs/architecture/archive/oh-auto2/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`
 - `docs/architecture/oh-auto4-product-readiness-reconciliation.md`
 - `apps/Manufacturing/Services/DispatchOpsService.php`
 - `apps/Manufacturing/modules/DispatchEntries/Services/DispatchWorkflow.php`

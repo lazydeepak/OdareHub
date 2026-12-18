@@ -248,7 +248,7 @@ blocked.
 ## Evidence
 
 - `docs/architecture/local-release-channel-contract.md`
-- `docs/architecture/deployment-update-foundation-audit.md`
+- `docs/architecture/archive/audits/deployment-update-foundation-audit.md`
 - `engineering/Platform/decisions.md` — installed identity decision,
   2026-10-14
 - `app/Services/ReleasePackagingService.php`

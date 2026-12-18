@@ -376,7 +376,7 @@ CTE governance will be added in three phases, preserving the existing save path 
 
 - `docs/architecture/theme-source-compilation-migration.md` — Theme source vs compiled runtime
 - `docs/architecture/style-customization-chain-checkpoint.md` — Chain overview and owner homes
-- `docs/architecture/visual-customizer-v1-foundation-checkpoint.md` — Visual Customizer lifecycle checkpoint
+- `docs/architecture/archive/audits/visual-customizer-v1-foundation-checkpoint.md` — Visual Customizer lifecycle checkpoint
 - `docs/architecture/css-token-editor-safety-checkpoint.md` — CTE safety invariants
 - `docs/architecture/theme-tool-lifecycle-contract.md` — ThemeTool v0/v1/v2 lifecycle
 - `docs/architecture/studio-customization-tools-contract.md` — Customization tool boundary definitions

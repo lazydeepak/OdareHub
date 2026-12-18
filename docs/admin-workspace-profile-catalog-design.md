@@ -392,7 +392,7 @@ private function buildNavSection($sectionConfig, $assignedApps)
 
 ### 5.3 Quick Actions
 
-**File**: [apps/Shell/Views/operator/header.php](apps/Shell/Views/operator/header.php) or similar
+**File**: `apps/Shell/Views/operator/header.php` (not present) or similar
 
 ```php
 <?php

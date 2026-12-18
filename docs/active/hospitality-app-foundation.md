@@ -17,7 +17,7 @@ Created: 2026-08-23
 Builds on:
 
 - `docs/active/hospitality-readiness.md` (completed readiness gate)
-- `docs/architecture/hospitality-readiness-audit.md` (ownership classification, legacy wording, loader evidence)
+- `docs/architecture/archive/audits/hospitality-readiness-audit.md` (ownership classification, legacy wording, loader evidence)
 - `docs/architecture/app-ownership-classification-and-hospitality-readiness.md` (planning baseline)
 - `docs/discussions/hospitality-suite-preimplementation-notes.md` (discussion note)
 - `ARCHITECTURE.md`, `docs/architecture/SUSANKHYA-OS-ARCHITECTURE-CHARTER-V1.md`

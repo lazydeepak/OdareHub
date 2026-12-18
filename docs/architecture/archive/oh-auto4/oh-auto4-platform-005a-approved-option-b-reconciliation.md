@@ -95,5 +95,5 @@ boundary and do not activate downstream organization authority.
 - `engineering/Platform/decisions.md`
 - `engineering/Platform/work.md`
 - `engineering/SBAIO/decisions.md`
-- `docs/architecture/oh-auto4-platform-002-canonical-organization-authority-decision-record.md`
-- `docs/architecture/oh-auto4-platform-004-organization-authority-approval-reconciliation.md`
+- `docs/architecture/archive/oh-auto4/oh-auto4-platform-002-canonical-organization-authority-decision-record.md`
+- `docs/architecture/archive/oh-auto4/oh-auto4-platform-004-organization-authority-approval-reconciliation.md`

@@ -110,9 +110,9 @@ release blocker. **Confidence:** high for provenance.
 | `apps/SBAIO/routes.php` | Non-Core lifecycle fallback correction | Lifecycle probe 13/13; PHP lint |
 | `apps/SBAIO/Tests/probe_lifecycle_execution_boundary.php` | Lifecycle regression probe | 13/13; PHP lint |
 | `scripts/testing/probe_plugin_route_registration_atomicity.php` | Core defect reproduction | 16/16; no activation |
-| `docs/architecture/lifecycle-enforcement-audit-2026-10-14.md` | Lifecycle audit | Historical/current findings recorded |
+| `docs/architecture/archive/audits/lifecycle-enforcement-audit-2026-10-14.md` | Lifecycle audit | Historical/current findings recorded |
 | `docs/architecture/lifecycle-execution-boundary-hardening-2026-10-14.md` | Lifecycle audit | Reviewed; no runtime mutation |
-| `docs/architecture/plugin-route-registration-atomicity-audit-2026-10-14.md` | Route rollback specification | 16/16 reproduction |
+| `docs/architecture/archive/audits/plugin-route-registration-atomicity-audit-2026-10-14.md` | Route rollback specification | 16/16 reproduction |
 
 The SBAIO correction can be separately reviewed. The route-atomicity probe and
 documents are evidence only; `LIFECYCLE-003` still requires Core-owner approval.
@@ -130,7 +130,7 @@ before any transaction claim. **Confidence:** high for provenance.
 | `apps/Procurement/Controllers/ProcurementDashboardController.php` | Direct-controller app-access hardening for selected writes | `Auth::requireAppAccess('procurement')` added to three methods |
 | `apps/Procurement/Tests/probe_write_authorization_integrity.php` | Write authorization and ownership regression probe | 40/40 static |
 | `apps/Procurement/Tests/probe_procurement_concurrency.php` | Disposable concurrency regression | 10/10; independently attested disposable DB |
-| `docs/architecture/business-workflow-data-integrity-audit-2026-10-14.md` | Procurement audit | Correction and remaining gaps recorded |
+| `docs/architecture/archive/audits/business-workflow-data-integrity-audit-2026-10-14.md` | Procurement audit | Correction and remaining gaps recorded |
 
 The method correction and concurrency probe are reviewable as Procurement-owned
 units. Receipt over-quantity policy and broader downstream status-path behavior
@@ -192,7 +192,7 @@ infrastructure before execution. **Confidence:** high for provenance.
 | `docs/architecture/disposable-database-test-infrastructure-2026-10-14.md` | DB infrastructure audit | Real DB unavailable |
 | `docs/architecture/disposable-database-environment-discovery-2026-10-14.md` | Environment discovery report | Disposable fixture verification passed |
 | `docs/architecture/security-acl-deny-precedence-remediation-spec-2026-10-14.md` | Core remediation specification | 10/10 reproduction |
-| `docs/architecture/security-authorization-tenant-isolation-audit-2026-10-14.md` | Security audit | Core blocker remains |
+| `docs/architecture/archive/audits/security-authorization-tenant-isolation-audit-2026-10-14.md` | Security audit | Core blocker remains |
 
 No installed-system SQL was executed. Disposable SQL is permitted only after
 independent instance authorization; `SEC-AUTH-001` still requires Core/security
@@ -212,8 +212,8 @@ authorization for behavioral claims. **Confidence:** high for provenance.
 | `apps/Manufacturing/Tests/probe_upstream_supply_concurrency.php` | Concurrent target/link regression | 11/11 |
 | `apps/Manufacturing/Tests/probe_upstream_supply_runtime_ddl_boundary.php` | OH-AUTO1-047 runtime-DDL boundary | 14/14 static |
 | `apps/Manufacturing/Tests/probe_remaining_runtime_ddl_boundaries.php` | OH-AUTO1-048 inventory/boundary regression | 20/20 static |
-| `docs/architecture/oh-auto1-047-manufacturing-runtime-ddl-safety-2026-10-14.md` | OH-AUTO1-047 evidence | Static/mock correction |
-| `docs/architecture/oh-auto1-048-remaining-manufacturing-runtime-ddl-2026-10-14.md` | OH-AUTO1-048 evidence | Static/mock correction |
+| `docs/architecture/archive/oh-auto1/oh-auto1-047-manufacturing-runtime-ddl-safety-2026-10-14.md` | OH-AUTO1-047 evidence | Static/mock correction |
+| `docs/architecture/archive/oh-auto1/oh-auto1-048-remaining-manufacturing-runtime-ddl-2026-10-14.md` | OH-AUTO1-048 evidence | Static/mock correction |
 | `engineering/Manufacturing/work.md` | Manufacturing evidence record | OH-AUTO1-030/032/033 recorded |
 
 The correction uses existing composite uniqueness only. Nested caller-owned
@@ -238,7 +238,7 @@ Hospitality foundation. **Confidence:** high for provenance.
 | `apps/Hospitality/Tests/probe_reservation_transition_authorization.php` | Reservation transition authorization regression | 62/62 static |
 | `apps/Hospitality/Tests/probe_reservation_create_concurrency.php` | Disposable concurrency regression | 3/3; authorizer required; cleanup verified |
 | `engineering/Hospitality/work.md` | Hospitality evidence record | OH-AUTO1-041 recorded; disposable resource cleanup verified |
-| `docs/architecture/oh-auto1-049-hospitality-reservation-modification-integrity-2026-10-14.md` | OH-AUTO1-049 evidence | Static/mock investigation; no bypass found |
+| `docs/architecture/archive/oh-auto1/oh-auto1-049-hospitality-reservation-modification-integrity-2026-10-14.md` | OH-AUTO1-049 evidence | Static/mock investigation; no bypass found |
 | `scripts/testing/run_business_integrity_regression.sh` | Governed multi-instance regression runner | Existing suites pass; separate disposable instances; cleanup verified |
 
 The Hospitality correction preserves the existing overlap predicate and schema,
@@ -263,15 +263,15 @@ governance. **Confidence:** high for provenance; integration necessity varies.
 | `engineering/Platform/decisions.md` | Platform decisions | Documentation only; review append-only history |
 | `engineering/Platform/work.md` | OH-AUTO assignment record | Documentation only; current status updated |
 | `engineering/Procurement/work.md` | Procurement work record | Documentation only |
-| `docs/architecture/consolidated-production-readiness-reconciliation-2026-10-14.md` | Blocker register | Production status remains blocked |
-| `docs/architecture/consolidated-release-baseline-audit-2026-10-14.md` | Release audit | Historical evidence; no authorization |
-| `docs/architecture/operational-diagnostics-observability-audit-2026-10-14.md` | Diagnostics audit | Historical recommendations retained |
-| `docs/architecture/transactional-business-verification-audit-2026-10-14.md` | Transaction audit | Isolated Procurement/Manufacturing behavior recorded; nested composition remains unsupported |
-| `docs/architecture/integration-baseline-verification-2026-10-14.md` | OH-AUTO1-025 baseline | Snapshot inventory; not a clean baseline claim |
-| `docs/architecture/oh-auto1-governed-integration-manifest-2026-10-14.md` | OH-AUTO1-026 manifest | This proposed manifest; not source authorization |
-| `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md` | OH-AUTO1-027 commit plan | Proposed boundaries; not execution authorization |
+| `docs/architecture/archive/audits/consolidated-production-readiness-reconciliation-2026-10-14.md` | Blocker register | Production status remains blocked |
+| `docs/architecture/archive/audits/consolidated-release-baseline-audit-2026-10-14.md` | Release audit | Historical evidence; no authorization |
+| `docs/architecture/archive/audits/operational-diagnostics-observability-audit-2026-10-14.md` | Diagnostics audit | Historical recommendations retained |
+| `docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md` | Transaction audit | Isolated Procurement/Manufacturing behavior recorded; nested composition remains unsupported |
+| `docs/architecture/archive/audits/integration-baseline-verification-2026-10-14.md` | OH-AUTO1-025 baseline | Snapshot inventory; not a clean baseline claim |
+| `docs/architecture/archive/oh-auto1/oh-auto1-governed-integration-manifest-2026-10-14.md` | OH-AUTO1-026 manifest | This proposed manifest; not source authorization |
+| `docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md` | OH-AUTO1-027 commit plan | Proposed boundaries; not execution authorization |
 | `docs/architecture/core-security-lifecycle-remediation-decision-2026-10-14.md` | OH-AUTO1-035 decision package | Core correction proposal; no Core mutation |
-| `docs/architecture/production-release-gate-reconciliation-2026-10-14.md` | OH-AUTO1-036 gate matrix | Current release verdict; no release authorization |
+| `docs/architecture/archive/audits/production-release-gate-reconciliation-2026-10-14.md` | OH-AUTO1-036 gate matrix | Current release verdict; no release authorization |
 
 These records should not be bundled blindly with runtime implementation. Their
 final commit boundary and retention policy require planner approval.
@@ -378,29 +378,29 @@ apps/Shell/Views/operator/production.php|G7|OH-AUTO1-019|candidate-source
 apps/Shell/Views/operator/tasks.php|G7|OH-AUTO1-019|candidate-source
 apps/Shell/Views/operator/preferences.php|G7|OH-AUTO1-038,039,040|candidate-source
 public/assets/operator-realtime.js|G7|OH-AUTO1-040|candidate-source
-docs/architecture/business-workflow-data-integrity-audit-2026-10-14.md|G6|OH-AUTO1-018|candidate-documentation
-docs/architecture/consolidated-production-readiness-reconciliation-2026-10-14.md|G9|OH-AUTO1-021|candidate-documentation
-docs/architecture/consolidated-release-baseline-audit-2026-10-14.md|G9|OH-AUTO1-014|candidate-documentation
+docs/architecture/archive/audits/business-workflow-data-integrity-audit-2026-10-14.md|G6|OH-AUTO1-018|candidate-documentation
+docs/architecture/archive/audits/consolidated-production-readiness-reconciliation-2026-10-14.md|G9|OH-AUTO1-021|candidate-documentation
+docs/architecture/archive/audits/consolidated-release-baseline-audit-2026-10-14.md|G9|OH-AUTO1-014|candidate-documentation
 docs/architecture/disposable-database-environment-discovery-2026-10-14.md|G8|OH-AUTO1-028|candidate-documentation
 docs/architecture/disposable-database-test-infrastructure-2026-10-14.md|G8|OH-AUTO1-022|candidate-documentation
-docs/architecture/integration-baseline-verification-2026-10-14.md|G9|OH-AUTO1-025|candidate-documentation
-docs/architecture/lifecycle-enforcement-audit-2026-10-14.md|G5|OH-AUTO1-016|candidate-documentation
+docs/architecture/archive/audits/integration-baseline-verification-2026-10-14.md|G9|OH-AUTO1-025|candidate-documentation
+docs/architecture/archive/audits/lifecycle-enforcement-audit-2026-10-14.md|G5|OH-AUTO1-016|candidate-documentation
 docs/architecture/lifecycle-execution-boundary-hardening-2026-10-14.md|G5|OH-AUTO1-017|candidate-documentation
-docs/architecture/oh-auto1-governed-integration-manifest-2026-10-14.md|G9|OH-AUTO1-026|proposed-manifest
-docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md|G9|OH-AUTO1-027|proposed-commit-plan
+docs/architecture/archive/oh-auto1/oh-auto1-governed-integration-manifest-2026-10-14.md|G9|OH-AUTO1-026|proposed-manifest
+docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md|G9|OH-AUTO1-027|proposed-commit-plan
 docs/architecture/core-security-lifecycle-remediation-decision-2026-10-14.md|G9|OH-AUTO1-035|candidate-documentation
-docs/architecture/production-release-gate-reconciliation-2026-10-14.md|G9|OH-AUTO1-036|candidate-documentation
-docs/architecture/oh-auto1-042-database-isolation-incident-2026-10-14.md|G9|OH-AUTO1-042|candidate-documentation
-docs/architecture/oh-auto1-043-database-test-entrypoint-isolation-2026-10-14.md|G9|OH-AUTO1-043|candidate-documentation
-docs/architecture/oh-auto1-045-isolated-test-execution-boundary-reconciliation-2026-10-14.md|G9|OH-AUTO1-045|candidate-documentation
-docs/architecture/oh-auto1-047-manufacturing-runtime-ddl-safety-2026-10-14.md|G10|OH-AUTO1-047|candidate-documentation
-docs/architecture/oh-auto1-048-remaining-manufacturing-runtime-ddl-2026-10-14.md|G10|OH-AUTO1-048|candidate-documentation
-docs/architecture/oh-auto1-049-hospitality-reservation-modification-integrity-2026-10-14.md|G11|OH-AUTO1-049|candidate-documentation
-docs/architecture/operational-diagnostics-observability-audit-2026-10-14.md|G9|OH-AUTO1-019|candidate-documentation
-docs/architecture/plugin-route-registration-atomicity-audit-2026-10-14.md|G5|OH-AUTO1-024|candidate-documentation
+docs/architecture/archive/audits/production-release-gate-reconciliation-2026-10-14.md|G9|OH-AUTO1-036|candidate-documentation
+docs/architecture/archive/oh-auto1/oh-auto1-042-database-isolation-incident-2026-10-14.md|G9|OH-AUTO1-042|candidate-documentation
+docs/architecture/archive/oh-auto1/oh-auto1-043-database-test-entrypoint-isolation-2026-10-14.md|G9|OH-AUTO1-043|candidate-documentation
+docs/architecture/archive/oh-auto1/oh-auto1-045-isolated-test-execution-boundary-reconciliation-2026-10-14.md|G9|OH-AUTO1-045|candidate-documentation
+docs/architecture/archive/oh-auto1/oh-auto1-047-manufacturing-runtime-ddl-safety-2026-10-14.md|G10|OH-AUTO1-047|candidate-documentation
+docs/architecture/archive/oh-auto1/oh-auto1-048-remaining-manufacturing-runtime-ddl-2026-10-14.md|G10|OH-AUTO1-048|candidate-documentation
+docs/architecture/archive/oh-auto1/oh-auto1-049-hospitality-reservation-modification-integrity-2026-10-14.md|G11|OH-AUTO1-049|candidate-documentation
+docs/architecture/archive/audits/operational-diagnostics-observability-audit-2026-10-14.md|G9|OH-AUTO1-019|candidate-documentation
+docs/architecture/archive/audits/plugin-route-registration-atomicity-audit-2026-10-14.md|G5|OH-AUTO1-024|candidate-documentation
 docs/architecture/security-acl-deny-precedence-remediation-spec-2026-10-14.md|G8|OH-AUTO1-023|candidate-documentation
-docs/architecture/security-authorization-tenant-isolation-audit-2026-10-14.md|G8|OH-AUTO1-015|candidate-documentation
-docs/architecture/transactional-business-verification-audit-2026-10-14.md|G9|OH-AUTO1-020,029..033|candidate-documentation
+docs/architecture/archive/audits/security-authorization-tenant-isolation-audit-2026-10-14.md|G8|OH-AUTO1-015|candidate-documentation
+docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md|G9|OH-AUTO1-020,029..033|candidate-documentation
 engineering/Manufacturing/work.md|G10|OH-AUTO1-019,020,030,032,033,047,048|workspace-record
 engineering/Hospitality/work.md|G11|OH-AUTO1-041,049|workspace-record
 engineering/Platform/decisions.md|G9|OH-AUTO1-001..026|workspace-record

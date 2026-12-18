@@ -41,12 +41,12 @@ artifacts. They were preserved and not reverted or overwritten.
 
 ### Governing records
 
-- `docs/architecture/oh-auto3-org-contract-001-canonical-organization-authority.md`
+- `docs/architecture/archive/oh-auto3/oh-auto3-org-contract-001-canonical-organization-authority.md`
   accepts the ownership boundary but separately gates persistence and runtime
   integration.
-- `docs/architecture/oh-auto3-org-contract-001-persistent-membership-implementation-authorization-package.md`
+- `docs/architecture/archive/oh-auto3/oh-auto3-org-contract-001-persistent-membership-implementation-authorization-package.md`
   records the persistent source and its disposable verification boundary.
-- `docs/architecture/oh-auto3-org-runtime-plan-001-authoritative.md` records
+- `docs/architecture/archive/oh-auto3/oh-auto3-org-runtime-plan-001-authoritative.md` records
   the verified implementation and the unresolved runtime decisions.
 - `engineering/Platform/work.md` and `engineering/Platform/decisions.md`
   explicitly preserve the separation between DB-free foundation, disposable

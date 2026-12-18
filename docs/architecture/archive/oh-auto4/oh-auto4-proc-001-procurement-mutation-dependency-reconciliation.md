@@ -128,7 +128,7 @@ boundary must remain unchanged.
 
 - `engineering/Procurement/work.md`
 - `engineering/Procurement/decisions.md`
-- `docs/architecture/oh-auto2-proc-002-procurement-workflow-discovery-2026-10-21.md`
+- `docs/architecture/archive/oh-auto2/oh-auto2-proc-002-procurement-workflow-discovery-2026-10-21.md`
 - `docs/architecture/oh-auto3-001-product-readiness-functional-gap-audit-2026-10-22.md`
 - `apps/Procurement/routes.php`
 - `apps/Procurement/Controllers/ProcurementDashboardController.php`

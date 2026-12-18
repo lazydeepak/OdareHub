@@ -755,7 +755,7 @@ A ReportResource compiled with warnings must:
 | **APP-CONTRACT.md** | Owner-source matching (Section 6.2) preserves app-level ownership. Platform-level reports can only be declared by the Platform app. |
 | **Studio Operating Contract** (`docs/architecture/studio-operating-contract.md`) | Studio validation (Section 12) follows the Studio governance workflow: analyze → edit → validate → propose → approve → hand over. |
 | **Business App/Module Ownership Contract** | Validation reinforces module-level ownership. Compilation errors are always scoped to the declaring module. |
-| **Report Validation Discovery Audit** (`docs/architecture/report-validation-discovery-audit.md`) | This contract formalizes the audit findings. Every rule in this contract is traceable to a finding in the audit. |
+| **Report Validation Discovery Audit** (`docs/architecture/archive/audits/report-validation-discovery-audit.md`) | This contract formalizes the audit findings. Every rule in this contract is traceable to a finding in the audit. |
 
 ---
 

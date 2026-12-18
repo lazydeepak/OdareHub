@@ -6,7 +6,7 @@ no runtime changes, no resource model changes.
 **Date:** 2026-06-12
 
 **Builds on:**
-- [Label Designer UX Architecture Audit](label-designer-ux-architecture-audit.md)
+- Label Designer UX Architecture Audit (`label-designer-ux-architecture-audit.md`, not present in repo)
 - [Label Designer Operating Contract](label-designer-operating-contract.md)
 - [Label Resource Contract](label-resource-contract.md)
 - [Label Designer Template Apply Snapshot Safety Contract](label-designer-template-apply-snapshot-safety-contract.md)

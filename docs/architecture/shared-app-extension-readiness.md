@@ -6,7 +6,7 @@ Date: 2026-08-23
 
 Builds on:
 
-- `docs/architecture/hospitality-readiness-audit.md`
+- `docs/architecture/archive/audits/hospitality-readiness-audit.md`
 - `docs/architecture/app-ownership-classification-and-hospitality-readiness.md`
 - `docs/discussions/hospitality-suite-preimplementation-notes.md`
 - `docs/active/hospitality-app-foundation.md`

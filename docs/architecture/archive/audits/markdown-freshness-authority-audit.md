@@ -58,7 +58,7 @@ Approximately **550 project-owned markdown files**:
 - `docs/active/hospitality-app-foundation.md` — declared active task in `docs/CURRENT.md`
 - `docs/active/hospitality-readiness.md`
 - `engineering/Hospitality/work.md` — slice 1 completed 2026-08-23, sequence ongoing
-- `docs/architecture/hospitality-readiness-audit.md` and `docs/architecture/app-ownership-classification-and-hospitality-readiness.md` — readiness inputs to the active brief
+- `docs/architecture/archive/audits/hospitality-readiness-audit.md` and `docs/architecture/app-ownership-classification-and-hospitality-readiness.md` — readiness inputs to the active brief
 - `docs/architecture/shared-app-extension-readiness.md` — same-day follow-on readiness audit (2026-08-23)
 - Per-owner `engineering/<owner>/work.md` sections marked *Current Focus* / *In Progress* (e.g., Shell composer decomposition)
 

@@ -248,7 +248,7 @@ Expected for this slice:
 
 1. `docs/architecture/localization-studio-resource-validation.md`
 2. `docs/architecture/localization-studio-v1-foundation.md`
-3. `docs/architecture/localization-studio-v1-checkpoint.md`
+3. `docs/architecture/archive/audits/localization-studio-v1-checkpoint.md`
 4. `docs/architecture/localization-studio-v2-edit-apply-contract.md`
 5. `scripts/migration/localization-structure-phase1.ps1`
 6. `scripts/migration/extract_tr_keys.php`

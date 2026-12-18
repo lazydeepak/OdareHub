@@ -230,6 +230,6 @@ This contract does not authorize:
 ## Related Documents
 
 - `docs/architecture/local-release-channel-contract.md`
-- `docs/architecture/deployment-update-foundation-audit.md`
+- `docs/architecture/archive/audits/deployment-update-foundation-audit.md`
 - `docs/architecture/local-deployment-update-channel-plan.md`
 - `docs/architecture/susankhya-productization-roadmap.md`

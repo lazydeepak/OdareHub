@@ -324,7 +324,7 @@ Re-add each report with a real view, export, and route once the owner defines
 what it should show. `platform.company_setup.overview` is Platform-owned and
 outside this change.
 
-Evidence: `docs/architecture/report-contribution-audit.md` (G-05).
+Evidence: `docs/architecture/archive/audits/report-contribution-audit.md` (G-05).
 
 ### 2026-12-12 — Leader authority implementation
 
@@ -361,7 +361,7 @@ overlay Core's `app/Locale` in `load_locale()`, so additive operator features ne
 no Core change. Legacy Core keys remain until a separately approved cleanup.
 
 Evidence:
-`docs/architecture/leader-experience-dependency-reconciliation-2026-12-12.md`,
+`docs/architecture/archive/audits/leader-experience-dependency-reconciliation-2026-12-12.md`,
 `apps/Manufacturing/Tests/probe_operator_shift_exceptions.php` (**14/14**).
 
 ### 2026-12-12 — IPM-044A owner decision package
@@ -1061,7 +1061,7 @@ No first operation is independently safe without an approved dispatch-specific
 profile/action mapping, exact record-scope predicate, canonical transition
 mapping, atomic persistence/audit contract, and duplicate/concurrency policy.
 No code or regression probe was added. Evidence:
-`docs/architecture/oh-auto4-mfg-002-dispatch-lifecycle-contract-resolution.md`.
+`docs/architecture/archive/oh-auto4/oh-auto4-mfg-002-dispatch-lifecycle-contract-resolution.md`.
 
 ### 2026-10-30 — OH-AUTO4-MFG-001 dispatch lifecycle dependency reconciliation
 
@@ -1075,7 +1075,7 @@ the complete legal transition, transaction/rollback, audit, and idempotency
 contract required for safe operator exposure. The stronger module workflow
 path is administrative and cannot be treated as operator authorization.
 
-`docs/architecture/oh-auto4-mfg-001-dispatch-lifecycle-dependency-reconciliation.md`
+`docs/architecture/archive/oh-auto4/oh-auto4-mfg-001-dispatch-lifecycle-dependency-reconciliation.md`
 records the evidence and required owner decisions. No lifecycle operation,
 route, schema, authorization, or regression probe was added.
 
@@ -1190,7 +1190,7 @@ Manufacturing owner confirmation before implementation.
 
 **Evidence**
 
-See `docs/architecture/oh-auto3-mfg-scope-001-production-operator-authorization-contract.md`.
+See `docs/architecture/archive/oh-auto3/oh-auto3-mfg-scope-001-production-operator-authorization-contract.md`.
 Existing Processing, Machines, Parts, and work/process baselines remain
 independently verified; they were not reimplemented.
 
@@ -1279,7 +1279,7 @@ live database work. MFG-003 itself made no production change.
 
 **Evidence**
 
-See `docs/architecture/oh-auto2-mfg-003-processing-operator-workflow-completeness-assessment-2026-10-20.md`.
+See `docs/architecture/archive/oh-auto2/oh-auto2-mfg-003-processing-operator-workflow-completeness-assessment-2026-10-20.md`.
 
 ### 2026-10-20 — OH-AUTO2-MFG-002 Fulfillment dispatch operator contract
 
@@ -1304,7 +1304,7 @@ idempotency behavior are established.
 
 **Evidence**
 
-See `docs/architecture/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`.
+See `docs/architecture/archive/oh-auto2/oh-auto2-mfg-002-fulfillment-dispatch-operator-contract-2026-10-20.md`.
 
 ### 2026-10-20 — OH-AUTO2-MFG-001 Manufacturing operator workflow assessment
 
@@ -1336,7 +1336,7 @@ activation, or live database operation is authorized by this assessment.
 
 **Evidence**
 
-See `docs/architecture/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`.
+See `docs/architecture/archive/oh-auto2/oh-auto2-mfg-001-manufacturing-operator-workflow-gap-assessment-2026-10-20.md`.
 
 ### 2026-10-16 — OH-AUTO2-112 Material record-scope contract investigation
 
@@ -1531,7 +1531,7 @@ from already-authorized Manufacturing projections and existing route authority.
 It must not add new area fields, permission catalogs, migrations, Core changes,
 or infer authority from labels. The proposed boundary is recorded as
 OH-AUTO1-096 in
-`docs/architecture/oh-auto1-095-work-process-area-authority-inventory.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-095-work-process-area-authority-inventory.md`.
 
 **Evidence**
 

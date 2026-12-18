@@ -5,7 +5,7 @@
 **Owner**: Shell
 **References**:
 - `docs/architecture/shell-behavior-rendering-contract-v1.md` — Contract (Prompt 2/4)
-- `docs/architecture/shell-behavior-rendering-audit.md` — Audit (Prompt 1/4)
+- `docs/architecture/archive/audits/shell-behavior-rendering-audit.md` — Audit (Prompt 1/4)
 
 ---
 

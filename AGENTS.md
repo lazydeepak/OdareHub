@@ -113,11 +113,11 @@ This gate is part of the aggregate runner. All invariants must pass.
 
 ---
 
-## Susankhya OS Architecture Charter v1 (Mandatory)
+## OdareHub OS Architecture Charter v1 (Mandatory)
 
 Canonical charter document:
 
-- [docs/architecture/SUSANKHYA-OS-ARCHITECTURE-CHARTER-V1.md](docs/architecture/SUSANKHYA-OS-ARCHITECTURE-CHARTER-V1.md)
+- [docs/architecture/ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md](docs/architecture/ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md)
 
 All agent work must align with Charter v1:
 
@@ -161,9 +161,9 @@ Rules:
 
 ---
 
-## Susankhya Studio Ownership (Mandatory)
+## OdareHub Studio Ownership (Mandatory)
 
-Susankhya Studio is a separate optional System App.
+OdareHub Studio is a separate optional System App.
 
 - Target ownership path: `/apps/Studio`
 - Canonical route family: `/apps/studio/...`
@@ -501,8 +501,11 @@ Search changed files for bare string literals in `'label' =>`, `'title' =>`, `'a
 
 ## Completion Requirement
 
-Every task must end with:
-AGENT-COMPLIANCE-CHECKLIST.md
+Every task must end with the checklist items from the blank template at
+`docs/architecture/AGENT-COMPLIANCE-CHECKLIST.md`. Record durable closeout
+evidence in the active task brief (`docs/active/`) or owner `work.md`
+(`engineering/<owner>/work.md`); do not append new entries to the retired
+root `AGENT-COMPLIANCE-CHECKLIST.md` log.
 
 ---
 

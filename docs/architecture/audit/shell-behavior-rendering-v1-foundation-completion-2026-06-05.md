@@ -10,7 +10,7 @@
 
 Prompt 1/4 documented two separate Shell models, three sidebar behaviors, multiple overlay and scroll-lock mechanisms, 40 raw z-index declarations, and 26+ literal breakpoint widths. The audit established the need for a Shell-owned rendering contract without concluding that existing rendering was unified or fully corrected.
 
-Reference: `docs/architecture/shell-behavior-rendering-audit.md`.
+Reference: `docs/architecture/archive/audits/shell-behavior-rendering-audit.md`.
 
 ## 2. Contract Summary
 

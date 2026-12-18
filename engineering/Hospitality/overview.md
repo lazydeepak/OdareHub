@@ -7,5 +7,5 @@ Product/composition name: Hospitality Suite. App is runtime truth; no suites lay
 Planning sources:
 
 - `docs/active/hospitality-app-foundation.md` (implementation brief + coding sequence)
-- `docs/architecture/hospitality-readiness-audit.md`
+- `docs/architecture/archive/audits/hospitality-readiness-audit.md`
 - `docs/active/hospitality-readiness.md`

@@ -191,10 +191,10 @@ cp apps/Shell/Views/admin/dashboard.php.bak apps/Shell/Views/admin/dashboard.php
 
 ## Related Documentation
 
-- [AGENTS.md](../../AGENTS.md) - Architecture and wrapper confinement rules
-- [admin-surface.css](../../public/assets/admin-surface.css) - CSS stylesheet (498 → 650+ lines)
-- [AdminSurfaceComposer](../Shell/Services/AdminSurfaceComposer.php) - Orchestration service (frozen)
-- [AdminLayerService](../Shell/Services/AdminLayerService.php) - Route handler service
+- [AGENTS.md](../AGENTS.md) - Architecture and wrapper confinement rules
+- [admin-surface.css](../public/assets/admin-surface.css) - CSS stylesheet (498 → 650+ lines)
+- [AdminSurfaceComposer](../apps/Shell/Composers/AdminSurfaceComposer.php) - Orchestration service (frozen)
+- [AdminLayerService](../apps/Shell/Services/AdminLayerService.php) - Route handler service
 
 ---
 

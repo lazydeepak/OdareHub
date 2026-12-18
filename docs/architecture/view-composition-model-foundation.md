@@ -5,7 +5,7 @@
 **Owner:** Architecture governance (Shell + app/module contract boundary)
 **References:**
 
-- `docs/architecture/view-composition-contract-readiness-audit.md`
+- `docs/architecture/archive/audits/view-composition-contract-readiness-audit.md`
 - `docs/architecture/surface-contribution-contract.md`
 - `docs/architecture/universal-component-contract-v1.md`
 - `docs/architecture/shell-behavior-rendering-contract-v1.md`

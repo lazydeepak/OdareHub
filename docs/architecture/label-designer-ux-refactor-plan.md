@@ -8,7 +8,7 @@ no resource model changes, no validation behavior changes, no snapshot behavior 
 **Builds on:**
 - [Label Designer Workspace Structure Contract](label-designer-workspace-structure-contract.md)
 - [Label Designer Operating Contract](label-designer-operating-contract.md)
-- [Label Designer UX Architecture Audit](label-designer-ux-architecture-audit.md)
+- Label Designer UX Architecture Audit (`label-designer-ux-architecture-audit.md`, not present in repo)
 - [Label Resource Contract](label-resource-contract.md)
 - [Label Designer Apply/Snapshot Safety Contract](label-designer-apply-snapshot-safety-contract.md)
 - [Label Designer Template Apply/Snapshot Safety Contract](label-designer-template-apply-snapshot-safety-contract.md)

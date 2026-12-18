@@ -7,7 +7,7 @@ authorize staging, committing, pushing, deployment, activation, migration,
 database access, or removal of any working-tree file.
 
 The plan is based on the approved manifest
-`docs/architecture/oh-auto1-governed-integration-manifest-2026-10-14.md`.
+`docs/architecture/archive/oh-auto1/oh-auto1-governed-integration-manifest-2026-10-14.md`.
 Runtime logs and generated test caches remain excluded from every proposed
 commit.
 
@@ -38,7 +38,7 @@ while read -r p; do
 done < <(awk '/^\*\*Paths \([0-9]+\)/ { inpaths=1; next }
               /^### |^## / { inpaths=0 }
               inpaths && /^- `/ { line=$0; sub(/^- `/, "", line); sub(/`.*/, "", line); print line }' \
-         docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md | sort -u)
+         docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md | sort -u)
 ```
 
 ## Baseline and boundary rules
@@ -196,9 +196,9 @@ This is independent of the unresolved Core plugin route rollback defect.
 **Paths (4):**
 
 - `scripts/testing/probe_plugin_route_registration_atomicity.php`
-- `docs/architecture/lifecycle-enforcement-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/lifecycle-enforcement-audit-2026-10-14.md`
 - `docs/architecture/lifecycle-execution-boundary-hardening-2026-10-14.md`
-- `docs/architecture/plugin-route-registration-atomicity-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/plugin-route-registration-atomicity-audit-2026-10-14.md`
 
 **Provenance:** OH-AUTO1-017/024. **Owner:** Platform/Core escalation record.
 **Depends on:** C05 only for assignment chronology; no runtime dependency.
@@ -239,7 +239,7 @@ php apps/Procurement/Tests/probe_order_receipt_method_boundaries.php
 **Paths (3):**
 
 - `apps/Procurement/Tests/probe_transaction_contract_audit.php`
-- `docs/architecture/business-workflow-data-integrity-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/business-workflow-data-integrity-audit-2026-10-14.md`
 - `engineering/Procurement/work.md`
 
 **Provenance:** OH-AUTO1-018/020. **Owner:** Procurement/Platform.
@@ -271,7 +271,7 @@ The probe is static and must not be described as atomicity proof.
 - `scripts/security/probe_acl_deny_precedence.php`
 - `docs/architecture/disposable-database-test-infrastructure-2026-10-14.md`
 - `docs/architecture/security-acl-deny-precedence-remediation-spec-2026-10-14.md`
-- `docs/architecture/security-authorization-tenant-isolation-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/security-authorization-tenant-isolation-audit-2026-10-14.md`
 
 **Provenance:** OH-AUTO1-015/022/023. **Owner:** test infrastructure/security.
 **Depends on:** none for mock safety; real DB execution depends on external
@@ -345,17 +345,17 @@ is included until deployment authority is decided.
 - `AGENTS.md`
 - `engineering/Platform/decisions.md`
 - `engineering/Platform/work.md`
-- `docs/architecture/consolidated-production-readiness-reconciliation-2026-10-14.md`
-- `docs/architecture/consolidated-release-baseline-audit-2026-10-14.md`
-- `docs/architecture/operational-diagnostics-observability-audit-2026-10-14.md`
-- `docs/architecture/transactional-business-verification-audit-2026-10-14.md`
-- `docs/architecture/integration-baseline-verification-2026-10-14.md`
-- `docs/architecture/oh-auto1-governed-integration-manifest-2026-10-14.md`
-- `docs/architecture/oh-auto1-integration-commit-plan-2026-10-14.md`
+- `docs/architecture/archive/audits/consolidated-production-readiness-reconciliation-2026-10-14.md`
+- `docs/architecture/archive/audits/consolidated-release-baseline-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/operational-diagnostics-observability-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/transactional-business-verification-audit-2026-10-14.md`
+- `docs/architecture/archive/audits/integration-baseline-verification-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-governed-integration-manifest-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-integration-commit-plan-2026-10-14.md`
 - `docs/architecture/disposable-database-environment-discovery-2026-10-14.md`
 - `docs/architecture/core-security-lifecycle-remediation-decision-2026-10-14.md`
-- `docs/architecture/production-release-gate-reconciliation-2026-10-14.md`
-- `docs/architecture/oh-auto1-042-database-isolation-incident-2026-10-14.md`
+- `docs/architecture/archive/audits/production-release-gate-reconciliation-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-042-database-isolation-incident-2026-10-14.md`
 
 **Provenance:** OH-AUTO1-001–043. **Owner:** Platform/architecture governance.
 **Depends on:** C01–C12 evidence. **Risk:** medium (record integrity).
@@ -456,12 +456,12 @@ or installed DB access.
 - `apps/Hospitality/Tests/probe_operator_slice8_cancel.php`
 - `apps/Hospitality/Tests/probe_operator_slice9_no_show.php`
 - `apps/Hospitality/Tests/run_all_hospitality_probes.php`
-- `docs/architecture/oh-auto1-043-database-test-entrypoint-isolation-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-043-database-test-entrypoint-isolation-2026-10-14.md`
 - `scripts/testing/IsolatedSourceRootTestRunner.php`
 - `scripts/testing/prepare_isolated_source_root.php`
 - `scripts/testing/cleanup_isolated_source_root.php`
 - `scripts/testing/probe_isolated_source_root_runner.php`
-- `docs/architecture/oh-auto1-045-isolated-test-execution-boundary-reconciliation-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-045-isolated-test-execution-boundary-reconciliation-2026-10-14.md`
 
 **Provenance:** OH-AUTO1-043. **Owner:** test infrastructure with Hospitality
 and Procurement entry-point owners. **Depends on:** C09. **Risk:** high.
@@ -486,7 +486,7 @@ php -l <all modified DB probe files>
 
 - `apps/Manufacturing/Services/DemandEngineService.php`
 - `apps/Manufacturing/Tests/probe_upstream_supply_runtime_ddl_boundary.php`
-- `docs/architecture/oh-auto1-047-manufacturing-runtime-ddl-safety-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-047-manufacturing-runtime-ddl-safety-2026-10-14.md`
 
 **Provenance:** OH-AUTO1-047. **Owner:** Manufacturing. **Depends on:**
 Manufacturing migration ownership and the existing C12 transaction correction.
@@ -505,7 +505,7 @@ No migration or schema file is included.
 - `apps/Manufacturing/Services/StageTransitionService.php`
 - `apps/Manufacturing/Services/DemandExecutionService.php`
 - `apps/Manufacturing/Tests/probe_remaining_runtime_ddl_boundaries.php`
-- `docs/architecture/oh-auto1-048-remaining-manufacturing-runtime-ddl-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-048-remaining-manufacturing-runtime-ddl-2026-10-14.md`
 
 **Provenance:** OH-AUTO1-048. **Owner:** Manufacturing. **Depends on:**
 Manufacturing migration ownership. **Risk:** medium.
@@ -521,7 +521,7 @@ unchanged because their tables lack repository migration ownership.
 **Paths (2):**
 
 - `apps/Hospitality/Tests/probe_reservation_modification_integrity.php`
-- `docs/architecture/oh-auto1-049-hospitality-reservation-modification-integrity-2026-10-14.md`
+- `docs/architecture/archive/oh-auto1/oh-auto1-049-hospitality-reservation-modification-integrity-2026-10-14.md`
 
 **Provenance:** OH-AUTO1-049. **Owner:** Hospitality. **Risk:** low.
 
