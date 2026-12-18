@@ -9,7 +9,7 @@
 
 ## Overview
 
-The [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php) file contains **two complete, parallel Studio sections** that render identical tool panels, identity panels, and workflow status panels. Both sections are active and visible in the rendered page, creating duplicate UI elements.
+The [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php) file contains **two complete, parallel Studio sections** that render identical tool panels, identity panels, and workflow status panels. Both sections are active and visible in the rendered page, creating duplicate UI elements.
 
 **Key Finding:** The duplication is **low-risk** and should be safely removable by deleting the second (incomplete) standalone section.
 
@@ -216,7 +216,7 @@ Why LOW?
 ### P2.0.1: Remove Duplicate Section
 
 **Files to Modify:**
-- [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php) — Delete lines ~8983–9143
+- [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php) — Delete lines ~8983–9143
 
 **Changes:**
 1. Locate the second `<section class="card">` that starts the duplicate section (line 8983)
@@ -346,7 +346,7 @@ Before committing deduplication changes:
 ## Files Summary
 
 ### Primary Edit
-- **[apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)**
+- **[apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)**
   - Delete lines ~8983–9143 (approximate, exact range to be verified during implementation)
   - Result: Removes second duplicate section entirely
 

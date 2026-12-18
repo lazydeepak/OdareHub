@@ -4,13 +4,13 @@
 
 ## Purpose
 
-This plan defines a safe, phased extraction path for splitting [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php) into Studio-owned partials.
+This plan defines a safe, phased extraction path for splitting [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php) into Studio-owned partials.
 
 This is a docs-only checkpoint. No runtime behavior, routing, controllers, localization, backend wiring, or ownership boundaries are changed here.
 
 ## Why Extraction Is Needed
 
-1. [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php) has grown large enough that local changes are harder to review and regression risk is rising.
+1. [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php) has grown large enough that local changes are harder to review and regression risk is rising.
 2. The visual shell and workbench zones are now stable enough (checkpoint commit 705731fe) to split markup into safer, behavior-preserving units.
 3. The extraction goal is risk reduction and maintainability, not new features. Every phase must preserve current behavior.
 
@@ -63,7 +63,7 @@ Proposed partial files:
 ### Phase 1: tool_navigation.php
 
 - Owner: Studio
-- Source file region: top-level tab/navigation and mode/tier controls in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: top-level tab/navigation and mode/tier controls in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - .studio-tabs
   - [data-tab]
@@ -87,7 +87,7 @@ Proposed partial files:
 ### Phase 2: loaded_resource_workbench.php
 
 - Owner: Studio
-- Source file region: Loaded Resource Identity section and clear loaded context controls in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: Loaded Resource Identity section and clear loaded context controls in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - [data-gs-loaded-identity-panel]
   - [data-gs-loaded-resource-key]
@@ -107,7 +107,7 @@ Proposed partial files:
 ### Phase 3: editor_workbench_shell.php
 
 - Owner: Studio
-- Source file region: main workbench body wrapper and side-stack scaffolding in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: main workbench body wrapper and side-stack scaffolding in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - .gs-workbench-body
   - [data-gs-workbench-body]
@@ -123,7 +123,7 @@ Proposed partial files:
 ### Phase 4: validation_preview_zone.php
 
 - Owner: Studio
-- Source file region: Preview / Validation lane in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: Preview / Validation lane in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - [data-gs-workbench-zone="preview"]
   - [data-gs-studio-tool-preview]
@@ -140,7 +140,7 @@ Proposed partial files:
 ### Phase 5: governance_apply_zone.php
 
 - Owner: Studio
-- Source file region: Governance / Apply lane container in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: Governance / Apply lane container in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - [data-gs-workbench-zone="governance"]
   - .gs-governance-lanes
@@ -155,7 +155,7 @@ Proposed partial files:
 ### Phase 6: library_explorer.php
 
 - Owner: Studio
-- Source file region: library explorer panels and list controls in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: library explorer panels and list controls in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - #gs-library-search
   - [data-library-filter]
@@ -172,7 +172,7 @@ Proposed partial files:
 ### Phase 7: workflow_status.php and mode_panel.php
 
 - Owner: Studio
-- Source file region: workflow status and mode panel blocks in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: workflow status and mode panel blocks in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - [data-gs-workflow-status-panel]
   - [data-gs-workflow-analyze]
@@ -192,7 +192,7 @@ Proposed partial files:
 ### Phase 8: apply_center.php and rollback_panel.php
 
 - Owner: Studio
-- Source file region: apply and rollback rendering blocks in [apps/Studio/Views/gui_studio.php](apps/Studio/Views/gui_studio.php)
+- Source file region: apply and rollback rendering blocks in [apps/Studio/Views/gui_studio.php](../../apps/Studio/Views/gui_studio.php)
 - Preserve selectors/data attributes:
   - #gs-apply-form
   - apply and rollback action/status identifiers currently consumed by JS

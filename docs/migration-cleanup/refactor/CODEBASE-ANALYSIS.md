@@ -18,7 +18,7 @@
 7. Final route map cached in RouteRuntimeAuthority
 
 ### Core App Routes (`/app/Routes/`)
-- **[admin_architecture_health.php](app/Routes/admin_architecture_health.php)** — Architecture health inspection endpoints (admin-only)
+- **[admin_architecture_health.php](../../../app/Routes/admin_architecture_health.php)** — Architecture health inspection endpoints (admin-only)
 
 ### Base Plugin Routes (`/plugins/Base/routes.php`) — 2,196 lines
 **Primary Routes (Public/Core):**
@@ -84,7 +84,7 @@
 - `/manufacturing/qc-dashboard` (GET) — QC leader summary dashboard
 - `/manufacturing/dispatch-dashboard` (GET) — Dispatch leader summary dashboard
 
-**Legacy Compatibility Redirects (from [compat.php](apps/Manufacturing/Routes/compat.php)):**
+**Legacy Compatibility Redirects (from [compat.php](../../../apps/Manufacturing/Routes/compat.php)):**
 - `/dispatch` → `/dispatch-entries` (301)
 - `/qc` → `/qc-entries` (301)
 - `/production` → `/manufacturing/production-queue` (301)
@@ -157,7 +157,7 @@
 - `/production-plans/queue` (GET) — Production queue view
 
 **Other Routes:**
-- Coverage routes (via [coverage.php](apps/Manufacturing/Routes/coverage.php) → apps/Manufacturing/modules/Coverage/routes.php)
+- Coverage routes (via [coverage.php](../../../apps/Manufacturing/Routes/coverage.php) → apps/Manufacturing/modules/Coverage/routes.php)
 - Stage transitions, demands, production queues, etc.
 
 ---
@@ -258,11 +258,11 @@ Based on code analysis:
 ## 4. NAVIGATION STRUCTURE
 
 ### Sidebar Configuration (`/app/Navigation/`)
-- **[sidebar.php](app/Navigation/sidebar.php)** — Master sidebar structure (sections, groups, sorting, auto-open behavior)
-- **[sidebar_sources.php](app/Navigation/sidebar_sources.php)** — Sources list (deprecated per comments)
-- **[sidebar_sources/core.php](app/Navigation/sidebar_sources/core.php)** — Core operations navigation
-- **[sidebar_sources/admin.php](app/Navigation/sidebar_sources/admin.php)** — Admin navigation
-- **[sidebar_sources/apps.php](app/Navigation/sidebar_sources/apps.php)** — App navigation (deprecated, empty)
+- **[sidebar.php](../../../app/Navigation/sidebar.php)** — Master sidebar structure (sections, groups, sorting, auto-open behavior)
+- **[sidebar_sources.php](../../../app/Navigation/sidebar_sources.php)** — Sources list (deprecated per comments)
+- **[sidebar_sources/core.php](../../../app/Navigation/sidebar_sources/core.php)** — Core operations navigation
+- **[sidebar_sources/admin.php](../../../app/Navigation/sidebar_sources/admin.php)** — Admin navigation
+- **[sidebar_sources/apps.php](../../../app/Navigation/sidebar_sources/apps.php)** — App navigation (deprecated, empty)
 
 ### Sidebar Groups Defined
 | Key | Section | Label | Source | Order |
@@ -307,8 +307,8 @@ All `/ops/*-dashboard` routes now redirect to `/manufacturing/*-dashboard`. Thes
 - Canonic URLs are `/manufacturing/*-dashboard`
 
 ### Coverage Module Complexity
-- [apps/Manufacturing/modules/Coverage/](apps/Manufacturing/modules/Coverage/) exists
-- Routes loaded via [apps/Manufacturing/Routes/coverage.php](apps/Manufacturing/Routes/coverage.php)
+- [apps/Manufacturing/modules/Coverage/](../../../apps/Manufacturing/modules/Coverage/) exists
+- Routes loaded via [apps/Manufacturing/Routes/coverage.php](../../../apps/Manufacturing/Routes/coverage.php)
 - Service at `app/Core/CoverageService.php` has bridge to Manufacturing version
 - **Status:** ACTIVE but complex dual-location pattern
 

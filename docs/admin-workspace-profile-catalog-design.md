@@ -18,8 +18,8 @@ The **Admin Workspace Profile Catalog** is a first-class admin feature that enab
 
 **Problem Solved**: 
 Currently, `/u/{username}` workspace (operator layer) and landing pages are hardcoded to Manufacturing/SBAIO sections. Adding new modules (School, POS, HR) requires code changes to:
-- [apps/Shell/Services/LandingPageService.php](apps/Shell/Services/LandingPageService.php)
-- [apps/Shell/Services/OperatorLayerSidebarService.php](apps/Shell/Services/OperatorLayerSidebarService.php)
+- [apps/Shell/Services/LandingPageService.php](../apps/Shell/Services/LandingPageService.php)
+- [apps/Shell/Services/OperatorLayerSidebarService.php](../apps/Shell/Services/OperatorLayerSidebarService.php)
 
 **With Profile Catalog, all future apps become configuration changes**, not code changes.
 
@@ -43,7 +43,7 @@ module_visibility            (json per module: {module: "view|work|approve|manag
 permissions                  (json: operation-level permissions)
 ```
 
-**Existing Profiles** (Hardcoded in [plugins/Base/Services/UserDashboardAssignmentService.php](plugins/Base/Services/UserDashboardAssignmentService.php)):
+**Existing Profiles** (Hardcoded in [plugins/Base/Services/UserDashboardAssignmentService.php](../plugins/Base/Services/UserDashboardAssignmentService.php)):
 
 - `productionworker`, `productionleader`, `assemblyworker`, `assemblyleader`
 - `qcworker`, `qcleader`, `dispatchworker`, `dispatchleader`
@@ -59,9 +59,9 @@ permissions                  (json: operation-level permissions)
 
 | Entry Point | File | Logic | Issue |
 |---|---|---|---|
-| **Landing** | [apps/Shell/Services/LandingPageService.php](apps/Shell/Services/LandingPageService.php) | Uses `default_landing_page` pref | Immutable per user; no templates |
-| **Sidebar** | [apps/Shell/Services/OperatorLayerSidebarService.php](apps/Shell/Services/OperatorLayerSidebarService.php) | Static Manufacturing/SBAIO/MyWork sections | Hardcoded sections; new apps require code edit |
-| **User Context** | [apps/Platform/Services/UserAssignmentContext.php](apps/Platform/Services/UserAssignmentContext.php) | Pulls user_dashboard_assignments | Works fine; no change needed |
+| **Landing** | [apps/Shell/Services/LandingPageService.php](../apps/Shell/Services/LandingPageService.php) | Uses `default_landing_page` pref | Immutable per user; no templates |
+| **Sidebar** | [apps/Shell/Services/OperatorLayerSidebarService.php](../apps/Shell/Services/OperatorLayerSidebarService.php) | Static Manufacturing/SBAIO/MyWork sections | Hardcoded sections; new apps require code edit |
+| **User Context** | [apps/Platform/Services/UserAssignmentContext.php](../apps/Platform/Services/UserAssignmentContext.php) | Pulls user_dashboard_assignments | Works fine; no change needed |
 
 ### 2.3 Admin Governance Pages (Existing)
 
@@ -304,7 +304,7 @@ ALTER TABLE user_dashboard_assignments ADD FOREIGN KEY (profile_id)
 
 ### 5.1 Update Landing Service
 
-**File**: [apps/Shell/Services/LandingPageService.php](apps/Shell/Services/LandingPageService.php)
+**File**: [apps/Shell/Services/LandingPageService.php](../apps/Shell/Services/LandingPageService.php)
 
 ```php
 // Pseudocode (existing method, modify)
@@ -344,7 +344,7 @@ private function getProfileForUser($userId)
 
 ### 5.2 Update Sidebar Service
 
-**File**: [apps/Shell/Services/OperatorLayerSidebarService.php](apps/Shell/Services/OperatorLayerSidebarService.php)
+**File**: [apps/Shell/Services/OperatorLayerSidebarService.php](../apps/Shell/Services/OperatorLayerSidebarService.php)
 
 ```php
 // Pseudocode (existing method, modify)
@@ -412,7 +412,7 @@ $quickActions = $profile['quick_actions'] ?? [];
 
 ### 5.4 Dashboard Widgets
 
-**File**: [apps/Shell/Views/operator/dashboard.php](apps/Shell/Views/operator/dashboard.php)
+**File**: [apps/Shell/Views/operator/dashboard.php](../apps/Shell/Views/operator/dashboard.php)
 
 ```php
 <?php

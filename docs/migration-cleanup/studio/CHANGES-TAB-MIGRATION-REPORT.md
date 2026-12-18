@@ -334,7 +334,7 @@ feat: Step 3 Changes Tab Migration - Add change summary, artifacts list, and dif
 - [EDIT-TAB-MIGRATION-REPORT.md](EDIT-TAB-MIGRATION-REPORT.md) — Step 1 (Edit Tab)
 - [ANALYZE-TAB-FIX-REPORT.md](ANALYZE-TAB-FIX-REPORT.md) — Step 2 (Analyze Tab)
 - [docs/runtime/operator/operator-layer-implementation-guide.md](../../runtime/operator/operator-layer-implementation-guide.md) — Broader Studio context
-- [AGENTS.md](AGENTS.md) — Operator Layer Separation rules
+- [AGENTS.md](../../../AGENTS.md) — Operator Layer Separation rules
 
 ---
 

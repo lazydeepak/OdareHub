@@ -22,7 +22,7 @@ Do not use this document to reintroduce `/me` as the primary operator workspace.
 
 This document defines the primary landing and page intent model so users have one clear daily home and predictable drill-down paths.
 
-Per [docs/access-control-view-architecture.md](docs/access-control-view-architecture.md), `/me` is a composed workspace Surface, not a duplicate implementation of module workflow logic.
+Per [docs/access-control-view-architecture.md](access-control-view-architecture.md), `/me` is a composed workspace Surface, not a duplicate implementation of module workflow logic.
 
 ## Primary Landing By Account Type
 

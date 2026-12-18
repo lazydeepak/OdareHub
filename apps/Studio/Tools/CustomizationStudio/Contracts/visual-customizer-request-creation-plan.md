@@ -27,7 +27,7 @@ A future "Request Approval" button may become enabled only when **all** of the f
 - `proposed_value` is one of `sharp`, `soft`, `round`.
 - Draft artifact is Studio-local (not Platform registry).
 - Diff preview exists (summary text differs from "No draft change").
-- Validation gate passes (see [validation gate doc](/docs/visual-customizer-request-validation-gate.md)).
+- Validation gate passes (see [validation gate doc](../../../../../docs/visual-customizer-request-validation-gate.md)).
 - Apply remains disabled.
 - Shell remains untouched.
 - Platform StyleRegistry remains untouched.
@@ -131,7 +131,7 @@ This prevents request sprawl while keeping the review queue manageable.
 
 Before any request artifact is created, the implementation must run all rules defined in:
 
-[docs/visual-customizer-request-validation-gate.md](/docs/visual-customizer-request-validation-gate.md)
+[docs/visual-customizer-request-validation-gate.md](../../../../../docs/visual-customizer-request-validation-gate.md)
 
 The nine validation rules are:
 

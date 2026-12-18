@@ -5,8 +5,8 @@
 **Status**: Phase 6 Foundation - Config stored, rendering pending implementation  
 **Owner**: Shell (Apps/Shell)  
 **Related Docs**: 
-- [access-control-view-architecture.md](docs/access-control-view-architecture.md)
-- [phase6-5-contract-decomposition-design.md](docs/phase6-5-contract-decomposition-design.md)
+- [access-control-view-architecture.md](../../access-control-view-architecture.md)
+- [phase6-5-contract-decomposition-design.md](../../phase6-5-contract-decomposition-design.md)
 
 ---
 

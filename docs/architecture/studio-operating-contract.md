@@ -111,9 +111,9 @@ Current phase boundary:
 This baseline aligns with:
 
 - Charter law and Studio model: [docs/architecture/ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md](ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md)
-- Surface contribution ownership/composition boundaries: [docs/architecture/surface-contribution-contract.md](docs/architecture/surface-contribution-contract.md)
-- Resolved runtime compiler-resolver boundaries: [docs/architecture/resolved-runtime-contract-pipeline.md](docs/architecture/resolved-runtime-contract-pipeline.md)
-- Business app/module ownership contracts: [docs/architecture/business-app-module-ownership-contract.md](docs/architecture/business-app-module-ownership-contract.md)
+- Surface contribution ownership/composition boundaries: [docs/architecture/surface-contribution-contract.md](surface-contribution-contract.md)
+- Resolved runtime compiler-resolver boundaries: [docs/architecture/resolved-runtime-contract-pipeline.md](resolved-runtime-contract-pipeline.md)
+- Business app/module ownership contracts: [docs/architecture/business-app-module-ownership-contract.md](business-app-module-ownership-contract.md)
 
 ## Validation
 

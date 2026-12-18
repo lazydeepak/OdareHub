@@ -107,10 +107,10 @@ Current phase boundary:
 
 This baseline aligns with:
 
-- Studio operating boundaries: [docs/architecture/studio-operating-contract.md](docs/architecture/studio-operating-contract.md)
-- Resolved runtime contract pipeline: [docs/architecture/resolved-runtime-contract-pipeline.md](docs/architecture/resolved-runtime-contract-pipeline.md)
-- Surface contribution ownership/composition boundaries: [docs/architecture/surface-contribution-contract.md](docs/architecture/surface-contribution-contract.md)
-- Business app/module ownership contracts: [docs/architecture/business-app-module-ownership-contract.md](docs/architecture/business-app-module-ownership-contract.md)
+- Studio operating boundaries: [docs/architecture/studio-operating-contract.md](studio-operating-contract.md)
+- Resolved runtime contract pipeline: [docs/architecture/resolved-runtime-contract-pipeline.md](resolved-runtime-contract-pipeline.md)
+- Surface contribution ownership/composition boundaries: [docs/architecture/surface-contribution-contract.md](surface-contribution-contract.md)
+- Business app/module ownership contracts: [docs/architecture/business-app-module-ownership-contract.md](business-app-module-ownership-contract.md)
 
 ## Validation
 

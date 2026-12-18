@@ -602,8 +602,8 @@ Not acceptable in this pass:
 
 ## Related Docs
 
-- [docs/architecture/ROUTING-STANDARD.md](docs/architecture/ROUTING-STANDARD.md)
-- [docs/unified-operational-landing-strategy.md](docs/unified-operational-landing-strategy.md)
-- [docs/phase6-3-platform-assignment-interface-plan.md](docs/phase6-3-platform-assignment-interface-plan.md)
-- [docs/architecture/migration-inventory-2026-04-18.md](docs/architecture/migration-inventory-2026-04-18.md)
-- [docs/widget-contribution-runtime-contract.md](docs/widget-contribution-runtime-contract.md)
+- [docs/architecture/ROUTING-STANDARD.md](architecture/ROUTING-STANDARD.md)
+- [docs/unified-operational-landing-strategy.md](unified-operational-landing-strategy.md)
+- [docs/phase6-3-platform-assignment-interface-plan.md](phase6-3-platform-assignment-interface-plan.md)
+- [docs/architecture/migration-inventory-2026-04-18.md](architecture/migration-inventory-2026-04-18.md)
+- [docs/widget-contribution-runtime-contract.md](widget-contribution-runtime-contract.md)

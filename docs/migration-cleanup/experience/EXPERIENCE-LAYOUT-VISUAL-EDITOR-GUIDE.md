@@ -4,7 +4,7 @@
 
 This guide documents the existing Access Control Experience Layout editor implementation. It is now a transitional admin/user override mechanism, not the canonical long-term experience composer.
 
-Current architecture is defined in [docs/experience-composition-architecture-plan.md](docs/experience-composition-architecture-plan.md):
+Current architecture is defined in [docs/experience-composition-architecture-plan.md](../../experience-composition-architecture-plan.md):
 
 ```text
 App/Module-owned capability catalog

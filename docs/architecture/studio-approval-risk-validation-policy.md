@@ -152,10 +152,10 @@ Current phase boundary:
 
 This baseline aligns with:
 
-- Studio change record schema: [docs/architecture/studio-change-record-schema-baseline.md](docs/architecture/studio-change-record-schema-baseline.md)
-- Studio change lifecycle/apply baseline: [docs/architecture/studio-change-lifecycle-apply-contract.md](docs/architecture/studio-change-lifecycle-apply-contract.md)
-- Studio operating contract: [docs/architecture/studio-operating-contract.md](docs/architecture/studio-operating-contract.md)
-- Architecture gate suite: [scripts/architecture/run_architecture_gates.sh](scripts/architecture/run_architecture_gates.sh)
+- Studio change record schema: [docs/architecture/studio-change-record-schema-baseline.md](studio-change-record-schema-baseline.md)
+- Studio change lifecycle/apply baseline: [docs/architecture/studio-change-lifecycle-apply-contract.md](studio-change-lifecycle-apply-contract.md)
+- Studio operating contract: [docs/architecture/studio-operating-contract.md](studio-operating-contract.md)
+- Architecture gate suite: [scripts/architecture/run_architecture_gates.sh](../../scripts/architecture/run_architecture_gates.sh)
 
 ## Validation
 

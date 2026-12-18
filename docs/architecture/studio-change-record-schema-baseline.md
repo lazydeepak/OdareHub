@@ -166,10 +166,10 @@ Current phase boundary:
 
 This baseline aligns with:
 
-- Studio operating boundaries: [docs/architecture/studio-operating-contract.md](docs/architecture/studio-operating-contract.md)
-- Studio change lifecycle/apply contract: [docs/architecture/studio-change-lifecycle-apply-contract.md](docs/architecture/studio-change-lifecycle-apply-contract.md)
-- Studio resource registry baseline: [docs/architecture/studio-resource-registry-baseline.md](docs/architecture/studio-resource-registry-baseline.md)
-- Resolved runtime contract pipeline: [docs/architecture/resolved-runtime-contract-pipeline.md](docs/architecture/resolved-runtime-contract-pipeline.md)
+- Studio operating boundaries: [docs/architecture/studio-operating-contract.md](studio-operating-contract.md)
+- Studio change lifecycle/apply contract: [docs/architecture/studio-change-lifecycle-apply-contract.md](studio-change-lifecycle-apply-contract.md)
+- Studio resource registry baseline: [docs/architecture/studio-resource-registry-baseline.md](studio-resource-registry-baseline.md)
+- Resolved runtime contract pipeline: [docs/architecture/resolved-runtime-contract-pipeline.md](resolved-runtime-contract-pipeline.md)
 
 ## Validation
 
