@@ -265,7 +265,11 @@ final class DispatchPreparationService
                     'dispatchable_qty' => $quantity,
                     'destination' => trim((string)($input['destination'] ?? '')),
                     'remarks' => trim((string)($input['remarks'] ?? $input['note'] ?? '')),
-                    'qc_entry_id' => (int)$admission['qc_entry_id'] > 0 ? (int)$admission['qc_entry_id'] : null,
+                    // Preserve an existing QC reference unless it was explicitly
+                    // submitted and admitted; never silently remove it.
+                    'qc_entry_id' => array_key_exists('qc_entry_id', $input)
+                        ? ((int)$admission['qc_entry_id'] > 0 ? (int)$admission['qc_entry_id'] : null)
+                        : ($existing['qc_entry_id'] ?? null),
                     'cases_count' => max(0, (int)($input['cases_count'] ?? 0)),
                     'pallets_count' => max(0, (int)($input['pallets_count'] ?? 0)),
                 ], $context, $existing);

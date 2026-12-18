@@ -21,6 +21,31 @@ $csrfValue = (string)($csrf ?? \App\Core\Auth::csrfToken());
         <?php endforeach; ?>
       </select>
     </div>
+    <?php
+    $existingQcId = (int)($form['qc_entry_id'] ?? 0);
+    $qcOptionRows = is_array($qc_options ?? null) ? $qc_options : [];
+    $canViewQc = !empty($can_view_qc);
+    $qcOptionIds = array_map(static fn($row): int => (int)($row['id'] ?? 0), $qcOptionRows);
+    ?>
+    <div class="ui-block">
+      <label class="muted mfg-filter-label"><?= e((string)t('mfg.dsp.preparation.qc_label')) ?></label>
+      <?php if (!$canViewQc): ?>
+        <span class="muted"><?= e((string)t('mfg.dsp.preparation.qc_unavailable')) ?></span>
+      <?php elseif ($existingQcId > 0 && !in_array($existingQcId, $qcOptionIds, true)): ?>
+        <span class="muted"><?= e((string)t('mfg.dsp.preparation.qc_preserved')) ?></span>
+      <?php elseif ($qcOptionRows !== [] || $existingQcId > 0): ?>
+        <select class="u-style-81a7ab4e7d" name="qc_entry_id">
+          <option value=""><?= e((string)t('mfg.dsp.preparation.qc_none')) ?></option>
+          <?php foreach ($qcOptionRows as $qcOption): ?>
+            <option value="<?= (int)($qcOption['id'] ?? 0) ?>" <?= ((int)($qcOption['id'] ?? 0) === $existingQcId) ? 'selected' : '' ?>>
+              #<?= (int)($qcOption['id'] ?? 0) ?> · <?= e((string)($qcOption['qc_type'] ?? '')) ?> · <?= e((string)($qcOption['status'] ?? '')) ?> · <?= e((string)($qcOption['pass_qty'] ?? '')) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+      <?php else: ?>
+        <span class="muted"><?= e((string)t('mfg.dsp.preparation.qc_no_evidence')) ?></span>
+      <?php endif; ?>
+    </div>
     <div class="ui-block">
       <label class="muted mfg-filter-label"><?= e((string)t('common.date')) ?></label>
       <input class="input" type="date" name="dispatch_date" value="<?= e((string)($form['dispatch_date'] ?? date('Y-m-d'))) ?>" required>

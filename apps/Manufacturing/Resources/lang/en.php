@@ -60,4 +60,10 @@ return [
     'mfg.dsp.preparation.draft_filter' => 'Draft dispatch entry',
     'mfg.dsp.preparation.new_draft' => 'New Draft',
     'mfg.dsp.preparation.selection_invalid' => 'The selected Draft dispatch entry is not available for your assignment.',
+    'operator.dispatch.release.submit' => 'Apply release action',
+    'mfg.dsp.preparation.qc_label' => 'QC reference',
+    'mfg.dsp.preparation.qc_none' => 'No QC reference',
+    'mfg.dsp.preparation.qc_unavailable' => 'QC evidence is not available for your assignment.',
+    'mfg.dsp.preparation.qc_preserved' => 'Existing QC reference preserved.',
+    'mfg.dsp.preparation.qc_no_evidence' => 'No admitted QC evidence for the selected production entry.',
 ];

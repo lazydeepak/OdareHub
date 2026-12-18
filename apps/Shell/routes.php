@@ -2135,6 +2135,32 @@ $router->post('/u/dispatch/create', function () use ($resolveOperatorPostRoute, 
     exit;
 });
 
+$router->post('/u/dispatch/release', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('dispatch', false, 'manufacturing');
+    $redirect = '/u/' . rawurlencode($operatorRoute['username']) . '/dispatch?focus=dispatch';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchReleaseExecutor.php';
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
+        $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($operatorRoute['user']);
+        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])
+            || !\Apps\Manufacturing\Services\ProductionOperationService::dispatchModuleAccessible($operatorRoute['user'])) {
+            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.denied', 'You are not authorized to prepare dispatch entries.'));
+        }
+        \Plugins\DispatchEntries\Services\DispatchReleaseExecutor::execute([
+            'dispatch_entry_id' => $_POST['dispatch_entry_id'] ?? null,
+            'action' => (string)($_POST['action'] ?? 'release'),
+            'expected_status' => (string)($_POST['expected_status'] ?? ''),
+            'reason' => (string)($_POST['reason'] ?? ''),
+            'note' => (string)($_POST['note'] ?? ''),
+        ], \App\Core\EntityContext::fromUser($operatorRoute['user']), $scope, $operatorRoute['user']);
+        $_SESSION['operator_dispatch_flash_ok'] = $operatorRouteTr('operator.dispatch.flash.released', 'Dispatch release action saved.');
+    } catch (\Throwable $e) {
+        $_SESSION['operator_dispatch_flash_err'] = $e->getMessage();
+    }
+    header('Location: ' . $redirect, true, 302);
+    exit;
+});
+
 $router->get('/u/account', function () use ($resolveOperatorGetRoute) {
     $operatorRoute = $resolveOperatorGetRoute('account');
 

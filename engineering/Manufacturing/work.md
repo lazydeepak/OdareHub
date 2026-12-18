@@ -1,5 +1,20 @@
 # Manufacturing — Work
 
+## 2026-12-18 — OH-MFG-DISPATCH-RELEASE-01 conditional dispatch release (child of OH-MFG-DISPATCH-MUTATION-01)
+
+**Status: IMPLEMENTED locally (authority + transactional executor); integration incomplete; uncommitted.**
+
+- [x] Owner-approved conditional clearance: `Ready` authorizes later execution only; no reservation, allocation, stock movement or physical dispatch.
+- [x] `manufacturing.dispatch.release` capability declared in the Manufacturing manifest.
+- [x] `DispatchReleaseAuthority`: explicit grant plus ACL approval, organization ownership from the anchored production entry, Posted production, independently authorized exact QC evidence where required, assignment scope, terminal/no-op rejection.
+- [x] Trusted evidence is the code-controlled audit action `dispatch_release_authorized`, correlated with the record; historical `released_at` or submitted reasons alone do not authorize suspension/cancellation. Legacy Ready is limited to fresh clearance.
+- [x] `DispatchReleaseExecutor`: locked entry read, governance-lock check, expected-state check, executed/terminal rejection, authority revalidation, existing release-allowance validation (public owner method), atomic update + transition history + audit, rollback on any failure. No ledger, stock or allocation write.
+- [x] Probes: release authority **46/46**, release executor **26/26**, Draft preparation **103/103** (rendered-form payloads for creation/editing/QC), with database-free doubles for connection, locked reader, updater, transition recorder, audit, validator and authority.
+- [x] Exact-entry QC selector integrated in the governed Draft preparation form: options require exact `production_entry_id` linkage and independent QC authority; existing QC links are preserved unless explicitly changed; no QC is auto-approved.
+- [x] Isolated aggregate gates and deployment readiness **PASS** (deletion gates 28/28) against `633cdef1` plus the exact candidate.
+- [x] Bypass closure: ordinary edit cannot move a record into or out of `Ready` (governed release action required), and the legacy `markReady` parallel write is closed.
+- [ ] Remaining integration: administrative and confined release/suspend/cancel forms and routes; closure of legacy `prepare`/`complete` execution-side writes belongs to the future execution milestone; exact-entry QC selection is served by the governed Draft editing path. Database concurrency/rollback qualification and authenticated browser acceptance deferred.
+
 ## 2026-12-17 — OH-MFG-DISPATCH-PREP-DRAFT-01 Draft dispatch preparation (child of OH-MFG-DISPATCH-MUTATION-01)
 
 **Status: IMPLEMENTED locally, uncommitted; publication pending review.**

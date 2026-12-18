@@ -30,4 +30,13 @@ return [
     'module.dispatch_entries.title' => 'Dispatch Entries Dashboard',
     'module.dispatch_entries.update' => 'Update Dispatch Entry',
     'nav.dispatch_entries' => 'Dispatch Entries',
+    'dispatch_entries.release_title' => 'Conditional dispatch release',
+    'dispatch_entries.release_note' => 'Ready authorizes later execution only. It does not reserve stock, allocate quantity or authorize physical loading.',
+    'dispatch_entries.release_completed' => 'Dispatch release action completed.',
+    'dispatch_entries.release_reason' => 'Reason',
+    'dispatch_entries.release_note_field' => 'Note',
+    'dispatch_entries.release_action.release' => 'Authorize release (Ready)',
+    'dispatch_entries.release_action.clear' => 'Fresh clearance',
+    'dispatch_entries.release_action.suspend' => 'Suspend release',
+    'dispatch_entries.release_action.cancel' => 'Cancel dispatch',
 ];

@@ -454,6 +454,24 @@ final class DispatchWorkflow
      * @param array<string,mixed>|null $existingRow
      * @param array<string,mixed> $product
      */
+    /**
+     * Public release-allowance validation for the release executor.
+     *
+     * @param array<string,mixed> $data
+     * @param array<string,mixed>|null $existingRow
+     * @return array<string,mixed> admitted product
+     */
+    public static function validateReleaseAuthorization(array $data, ?array $existingRow = null): array
+    {
+        self::ensureSchema();
+        $product = self::loadProduct((int)($data['product_id'] ?? 0));
+        if (!$product) {
+            throw new \RuntimeException('Dispatch product was not found.');
+        }
+        self::validateRelease($data, $existingRow, $product);
+        return $product;
+    }
+
     private static function validateRelease(array $data, ?array $existingRow, array $product): void
     {
         $qty = round(max(0.0, (float)($data['dispatchable_qty'] ?? 0)), 2);

@@ -60,4 +60,10 @@ return [
     'mfg.dsp.preparation.draft_filter' => '下書き出荷記録',
     'mfg.dsp.preparation.new_draft' => '新規下書き',
     'mfg.dsp.preparation.selection_invalid' => '選択した下書き出荷記録はこの割当では利用できません。',
+    'operator.dispatch.release.submit' => 'リリース操作を実行',
+    'mfg.dsp.preparation.qc_label' => 'QC参照',
+    'mfg.dsp.preparation.qc_none' => 'QC参照なし',
+    'mfg.dsp.preparation.qc_unavailable' => 'この割当ではQCエビデンスを利用できません。',
+    'mfg.dsp.preparation.qc_preserved' => '既存のQC参照を保持します。',
+    'mfg.dsp.preparation.qc_no_evidence' => '選択した生産実績に承認済みQCエビデンスがありません。',
 ];

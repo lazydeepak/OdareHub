@@ -20,6 +20,13 @@ $router->get('/dispatch-entries', function() use ($view) {
     return null;
 });
 
+$router->get('/apps/manufacturing/dispatch-entries', function() use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    DispatchEntriesController::index($view);
+    return null;
+});
+
 $router->get('/dispatch-entries/add', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
@@ -45,6 +52,13 @@ $router->post('/dispatch-entries/add', function() {
 });
 
 $router->get('/dispatch-entries/edit', function() use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    DispatchEntriesController::editForm($view, (int)($_GET['id'] ?? 0));
+    return null;
+});
+
+$router->get('/apps/manufacturing/dispatch-entries/edit', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     DispatchEntriesController::editForm($view, (int)($_GET['id'] ?? 0));
@@ -91,6 +105,15 @@ $router->post('/dispatch-entries/transition', function() {
 
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     DispatchEntriesController::transition($_POST, $user);
+    return null;
+});
+
+$router->post('/apps/manufacturing/dispatch-entries/release', function() {
+    acl_require('dispatch_entries.transition', '/apps/manufacturing/dispatch-entries');
+    $user = Auth::user();
+
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    DispatchEntriesController::release($_POST, $user);
     return null;
 });
 

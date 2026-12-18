@@ -49,6 +49,25 @@ final class DispatchOpsController
 
         $payload = DispatchOpsService::preparationFormData($dispatchDate, $productId, $dispatchEntryId);
         $selectedDraft = is_array($payload['selected_draft'] ?? null) ? (array)$payload['selected_draft'] : null;
+        $form = (array)($payload['form'] ?? []);
+        $canViewQc = false;
+        try {
+            $canViewQc = \App\Core\AclPolicy::can('qc_entries.leader.view', \App\Core\Auth::user());
+        } catch (\Throwable) {
+            $canViewQc = false;
+        }
+        $qcOptions = [];
+        $selectedEntryId = (int)($selectedDraft['production_entry_id'] ?? 0);
+        if ($canViewQc && $selectedEntryId > 0) {
+            try {
+                $qcOptions = DB::fetchAll(
+                    'SELECT id, qc_type, status, checked_qty, pass_qty FROM qc_entries WHERE production_entry_id=? ORDER BY id DESC LIMIT 100',
+                    [$selectedEntryId]
+                );
+            } catch (\Throwable) {
+                $qcOptions = [];
+            }
+        }
         $workflowHints = $selectedDraft !== null
             ? DispatchOpsService::dispatchWorkflowHints(
                 (int)($selectedDraft['product_id'] ?? 0),
@@ -67,6 +86,8 @@ final class DispatchOpsController
             'draft_entries' => $payload['draft_entries'] ?? [],
             'selected_draft' => $selectedDraft,
             'draft_selection_invalid' => (bool)($payload['draft_selection_invalid'] ?? false),
+            'qc_options' => $qcOptions,
+            'can_view_qc' => $canViewQc,
             'form' => $payload['form'],
             'history' => $payload['history'],
             'workflow_hints' => $workflowHints,

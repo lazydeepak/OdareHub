@@ -242,5 +242,51 @@ $check(\Apps\Manufacturing\Services\DispatchOpsService::draftSelectionInvalid(0,
 $preparationViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/dispatch_ops/preparation.php');
 $check(str_contains($preparationViewSource, 'draftSelectionInvalid') && str_contains($preparationViewSource, 'selection_invalid'), 'view renders the invalid-selection error instead of a creation form');
 
+$selectValue = static function (string $html, string $name): ?string {
+    if (!preg_match('/<select[^>]*name="' . preg_quote($name, '/') . '"[^>]*>(.*?)<\/select>/s', $html, $matches)) {
+        return null;
+    }
+    if (preg_match('/<option value="([^"]*)" selected/', $matches[1], $selected)) {
+        return $selected[1];
+    }
+    return preg_match('/<option value="([^"]*)"/', $matches[1], $first) ? $first[1] : null;
+};
+$qcAllow = static fn(array $u): bool => true;
+$qcDeny = static fn(array $u): bool => false;
+$qcFormHtml = $renderPreparationForm([
+    'csrf' => 'probe-token',
+    'form' => ['dispatch_entry_id' => 88, 'production_entry_id' => 55, 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => 120, 'qc_entry_id' => 101],
+    'entries' => $preparationEntries,
+    'canSave' => true,
+    'can_view_qc' => true,
+    'qc_options' => [
+        ['id' => 101, 'qc_type' => 'Final', 'status' => 'Approved', 'pass_qty' => '120'],
+        ['id' => 102, 'qc_type' => 'Final', 'status' => 'Approved', 'pass_qty' => '80'],
+    ],
+]);
+$check($selectValue($qcFormHtml, 'qc_entry_id') === '101', 'rendered QC selector preserves the existing QC reference by default');
+$check($run(array_merge($creationPayload, ['dispatch_entry_id' => '88', 'qc_entry_id' => '101']), null, null, null, null, null, null, $qcAllow)['allowed'] === true, 'rendered QC selection is admitted through the authority boundary');
+$check($run(array_merge($creationPayload, ['qc_entry_id' => '102']), null, null, null, null, null, null, $qcAllow)['reason'] === 'qc_identity_mismatch', 'QC from another production entry is rejected');
+$check($run(array_merge($creationPayload, ['qc_entry_id' => 'abc']), null, null, null, null, null, null, $qcAllow)['reason'] === 'qc_identity_invalid', 'malformed QC identity is rejected');
+$check($run(array_merge($creationPayload, ['qc_entry_id' => '101']), null, null, null, null, null, null, $qcDeny)['reason'] === 'qc_authorization_denied', 'QC selection without independent authority is rejected');
+$preservedQcHtml = $renderPreparationForm([
+    'csrf' => 'probe-token',
+    'form' => ['dispatch_entry_id' => 88, 'production_entry_id' => 55, 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => 120, 'qc_entry_id' => 101],
+    'entries' => $preparationEntries,
+    'canSave' => true,
+    'can_view_qc' => true,
+    'qc_options' => [['id' => 102, 'qc_type' => 'Final', 'status' => 'Approved', 'pass_qty' => '80']],
+]);
+$check($hiddenValues($preservedQcHtml, 'qc_entry_id') === [] && !str_contains($preservedQcHtml, 'value="101"'), 'existing unadmitted QC reference is neither disclosed nor resubmitted');
+$noQcHtml = $renderPreparationForm([
+    'csrf' => 'probe-token',
+    'form' => ['dispatch_entry_id' => 0, 'production_entry_id' => 0, 'dispatch_date' => '2026-12-17', 'dispatchable_qty' => 0],
+    'entries' => $preparationEntries,
+    'canSave' => true,
+    'can_view_qc' => false,
+    'qc_options' => [['id' => 101, 'qc_type' => 'Final', 'status' => 'Approved', 'pass_qty' => '120']],
+]);
+$check(!str_contains($noQcHtml, 'name="qc_entry_id"') && !str_contains($noQcHtml, 'value="101"'), 'QC evidence is not disclosed without QC authority');
+
 echo "\nDispatch preparation Draft probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

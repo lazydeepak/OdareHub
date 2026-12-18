@@ -60,4 +60,10 @@ return [
     'mfg.dsp.preparation.draft_filter' => 'ड्राफ्ट डिस्प्याच प्रविष्टि',
     'mfg.dsp.preparation.new_draft' => 'नयाँ ड्राफ्ट',
     'mfg.dsp.preparation.selection_invalid' => 'छानिएको ड्राफ्ट डिस्प्याच प्रविष्टि तपाईंको असाइनमेन्टका लागि उपलब्ध छैन।',
+    'operator.dispatch.release.submit' => 'रिलिज कार्य लागू गर्नुहोस्',
+    'mfg.dsp.preparation.qc_label' => 'QC सन्दर्भ',
+    'mfg.dsp.preparation.qc_none' => 'QC सन्दर्भ छैन',
+    'mfg.dsp.preparation.qc_unavailable' => 'तपाईंको असाइनमेन्टका लागि QC प्रमाण उपलब्ध छैन।',
+    'mfg.dsp.preparation.qc_preserved' => 'अवस्थित QC सन्दर्भ सुरक्षित राखिन्छ।',
+    'mfg.dsp.preparation.qc_no_evidence' => 'छानिएको उत्पादन प्रविष्टिका लागि स्वीकृत QC प्रमाण छैन।',
 ];

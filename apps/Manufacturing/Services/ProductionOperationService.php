@@ -1316,7 +1316,7 @@ final class ProductionOperationService
                     $tracking = null;
                 }
             }
-            $rows[] = [
+            $row = [
                 'id' => (int)($candidate['id'] ?? 0),
                 'dispatch_date' => (string)($candidate['dispatch_date'] ?? ''),
                 'product_id' => (int)($candidate['product_id'] ?? 0),
@@ -1335,6 +1335,24 @@ final class ProductionOperationService
                 'completion_status' => (string)($candidate['completion_status'] ?? ''),
                 'tracking' => $tracking,
             ];
+            $releaseActions = [];
+            foreach ([
+                \Plugins\DispatchEntries\Services\DispatchReleaseAuthority::ACTION_RELEASE,
+                \Plugins\DispatchEntries\Services\DispatchReleaseAuthority::ACTION_CLEAR,
+                \Plugins\DispatchEntries\Services\DispatchReleaseAuthority::ACTION_SUSPEND,
+                \Plugins\DispatchEntries\Services\DispatchReleaseAuthority::ACTION_CANCEL,
+            ] as $releaseAction) {
+                try {
+                    $releaseDecision = \Plugins\DispatchEntries\Services\DispatchReleaseAuthority::authorize($row, $releaseAction, $user, $productionScope);
+                    if (($releaseDecision['allowed'] ?? false) === true) {
+                        $releaseActions[] = $releaseAction;
+                    }
+                } catch (\Throwable) {
+                    // Unproven context offers no action.
+                }
+            }
+            $row['release_actions'] = $releaseActions;
+            $rows[] = $row;
             if ($returnPlanId <= 0) {
                 $returnPlanId = $admitted['plan_id'];
             }

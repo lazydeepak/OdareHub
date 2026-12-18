@@ -15,6 +15,8 @@ use App\Services\ExportHistoryService;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\DispatchEntries\DispatchEntryService;
 use Plugins\DispatchEntries\Services\DispatchPreparationService;
+use Plugins\DispatchEntries\Services\DispatchReleaseAuthority;
+use Plugins\DispatchEntries\Services\DispatchReleaseExecutor;
 use Plugins\DispatchEntries\Services\DispatchLeaderDashboardService;
 use Plugins\DispatchEntries\Services\DispatchWorkflow;
 use Plugins\Coverage\Services\CoverageService;
@@ -26,6 +28,8 @@ require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/DispatchLeaderDashboardService.php';
 require_once __DIR__ . '/../Services/DispatchWorkflow.php';
 require_once __DIR__ . '/../Services/DispatchPreparationService.php';
+require_once __DIR__ . '/../Services/DispatchReleaseAuthority.php';
+require_once __DIR__ . '/../Services/DispatchReleaseExecutor.php';
 require_once __DIR__ . '/../DispatchEntryService.php';
 
 final class DispatchEntriesController
@@ -303,6 +307,31 @@ final class DispatchEntriesController
         exit;
     }
 
+    public static function release(array $input, ?array $currentUser = null): void
+    {
+        $redirect = self::normalizeRedirect((string)($input['redirect'] ?? '/apps/manufacturing/dispatch-entries'), '/apps/manufacturing/dispatch-entries');
+        $entryId = (int)($input['id'] ?? 0);
+        try {
+            DispatchReleaseExecutor::execute(
+                [
+                    'dispatch_entry_id' => $input['id'] ?? null,
+                    'action' => (string)($input['action'] ?? DispatchReleaseAuthority::ACTION_RELEASE),
+                    'expected_status' => (string)($input['expected_status'] ?? ''),
+                    'reason' => (string)($input['reason'] ?? ''),
+                    'note' => (string)($input['note'] ?? ''),
+                ],
+                EntityContext::fromUser($currentUser ?? Auth::user()),
+                null,
+                is_array($currentUser) ? $currentUser : null
+            );
+            self::flash('ok', (string)t('dispatch_entries.release_completed'));
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+        header('Location: ' . ($entryId > 0 ? '/apps/manufacturing/dispatch-entries/edit?id=' . $entryId : $redirect));
+        exit;
+    }
+
     public static function editForm(View $view, int $id): void
     {
         DispatchWorkflow::ensureSchema();
@@ -328,9 +357,22 @@ final class DispatchEntriesController
         $workflowActions = WorkflowTransitionEngine::allowedActions(WorkflowPolicy::MODULE_DISPATCH_ENTRY, $row, $currentUser);
         $workflowActionKeys = array_column($workflowActions, 'action');
 
+        $releaseActions = [];
+        foreach ([DispatchReleaseAuthority::ACTION_RELEASE, DispatchReleaseAuthority::ACTION_CLEAR, DispatchReleaseAuthority::ACTION_SUSPEND, DispatchReleaseAuthority::ACTION_CANCEL] as $releaseAction) {
+            try {
+                $releaseDecision = DispatchReleaseAuthority::authorize($row, $releaseAction, is_array($currentUser) ? $currentUser : null);
+                if (($releaseDecision['allowed'] ?? false) === true) {
+                    $releaseActions[] = $releaseAction;
+                }
+            } catch (\Throwable) {
+                // Unproven context offers no release action.
+            }
+        }
+
         $view->render('DispatchEntries::edit.php', [
             'pageTitle' => 'Edit Dispatch Entry',
             'row' => $row,
+            'release_actions' => $releaseActions,
             'products' => self::products(),
             'daily_orders' => self::dailyOrders(),
             'production_plans' => self::productionPlans(),
@@ -458,6 +500,12 @@ final class DispatchEntriesController
         }
 
         $requestedStatus = DispatchWorkflow::normalizeStatus((string)($data['dispatch_status'] ?? ''), (string)($existing['dispatch_status'] ?? DispatchWorkflow::STATUS_READY));
+        $ordinaryReleaseBlock = DispatchReleaseAuthority::ordinaryMutationBlocked($existing, $requestedStatus);
+        if ($ordinaryReleaseBlock !== null) {
+            self::flash('err', 'Dispatch release state must be changed through the governed release action.');
+            header('Location: /dispatch-entries/edit?id=' . $id);
+            exit;
+        }
         $preparationOwnedFields = [
             'dispatch_date',
             'daily_order_id',

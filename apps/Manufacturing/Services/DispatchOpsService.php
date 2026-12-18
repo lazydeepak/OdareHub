@@ -10,6 +10,7 @@ use Apps\Manufacturing\Services\StageTransitionService;
 use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchReleaseAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 final class DispatchOpsService
@@ -250,6 +251,7 @@ final class DispatchOpsService
             'dispatch_date' => (string)($selectedDraft['dispatch_date'] ?? $dispatchDate),
             'product_id' => (int)($selectedDraft['product_id'] ?? 0),
             'production_entry_id' => (int)($selectedDraft['production_entry_id'] ?? 0),
+            'qc_entry_id' => (int)($selectedDraft['qc_entry_id'] ?? 0),
             'dispatchable_qty' => $selectedDraft !== null ? round((float)($selectedDraft['dispatchable_qty'] ?? 0), 2) : 0.0,
             'cases_count' => (int)($selectedDraft['cases_count'] ?? 0),
             'pallets_count' => (int)($selectedDraft['pallets_count'] ?? 0),
@@ -276,30 +278,22 @@ final class DispatchOpsService
     }
     public static function markReady(int $id): void
     {
-        self::ensureSchema();
-        $row = self::requireRow($id);
-        $current = self::withCompatibilityDefaults($row);
-        if ((string)$current['completion_status'] === 'completed') {
-            throw new \RuntimeException('Dispatch is already completed.');
-        }
-
-        self::assertDispatchWorkflowGate(
-            (int)($current['product_id'] ?? 0),
-            (string)($current['dispatch_date'] ?? ''),
-            (float)($current['dispatchable_qty'] ?? 0.0),
-            (int)($current['id'] ?? 0)
-        );
-
-        DB::query(
-            'UPDATE dispatch_entries SET completion_status=?, updated_at=NOW() WHERE id=?',
-            ['ready', $id]
-        );
+        // Release is governed by DispatchReleaseExecutor (conditional clearance).
+        // This legacy parallel write is closed rather than duplicated.
+        throw new \RuntimeException('Dispatch release is governed by the dispatch release workflow; use the governed release action.');
     }
 
     public static function prepare(int $id, array $input): void
     {
         self::ensureSchema();
         $row = self::requireRow($id);
+        // Execution authority is not established: a conditional release
+        // (Ready) must never enable legacy physical dispatch or completion.
+        if (!\App\Core\AclPolicy::can('manufacturing.dispatch.execute', \App\Core\Auth::user())
+            || !\Plugins\DispatchEntries\Services\DispatchReleaseAuthority::executionBoundarySatisfied($row)) {
+            throw new \RuntimeException('Dispatch execution authority is not established; legacy execution is closed.');
+        }
+
         $current = self::withCompatibilityDefaults($row);
         if ((string)$current['completion_status'] === 'completed') {
             throw new \RuntimeException('Completed dispatch cannot be prepared again.');
@@ -351,6 +345,13 @@ final class DispatchOpsService
     {
         self::ensureSchema();
         $row = self::requireRow($id);
+        // Execution authority is not established: a conditional release
+        // (Ready) must never enable legacy physical dispatch or completion.
+        if (!\App\Core\AclPolicy::can('manufacturing.dispatch.execute', \App\Core\Auth::user())
+            || !\Plugins\DispatchEntries\Services\DispatchReleaseAuthority::executionBoundarySatisfied($row)) {
+            throw new \RuntimeException('Dispatch execution authority is not established; legacy execution is closed.');
+        }
+
         $current = self::withCompatibilityDefaults($row);
         if ((string)$current['completion_status'] === 'completed') {
             return;
