@@ -171,6 +171,7 @@ Read these files first for broad context:
 - `docs/architecture/CORE-LOCK-POLICY.md` before touching Core
 - `docs/architecture/APP-CONTRACT.md` and `docs/architecture/MODULE-CONTRACT.md` before app/module boundary work
 - `docs/BACKLOG.md` for queued future work
+- `docs/active/planner-worker-partnership-flow.md` for the Planner–Worker partner (`Discuss → Agree → Implement`), Always-Working HOLD-avoidance flow, and compact `/goal` template
 - `docs/discussions/` for useful non-official discussion notes that have not graduated into architecture law or active implementation
 - `docs/architecture/archive/audits/markdown-freshness-authority-audit.md` before any doc move/archive/marking work — it classifies markdown authority buckets and lists review-required stale candidates
 
