@@ -1,0 +1,80 @@
+# Deptrac starter (Track #1 kickoff) — AST dependency rules for OdareHub.
+#
+# Status: starter only. The deptrac binary is not yet a dev dependency, so
+# scripts/architecture/check_repo_layout.sh does not invoke it. Before
+# enforcing in CI: add deptrac/deptrac to require-dev, run
+# `vendor/bin/deptrac analyse`, generate a baseline for legacy couplings
+# (notably Core -> Plugins\\Base bridges), then wire the command into the
+# layout gate. Rules below encode the target architecture from Charter v1:
+# Core -> Apps -> Modules, Platform = governance, Shared = foundation,
+# Plugins = extension mechanisms, Studio stays optional and undepended-upon
+# by runtime apps.
+
+parameters:
+  paths:
+    - ./app
+    - ./apps
+    - ./platform
+    - ./shared
+    - ./plugins
+
+  layers:
+    - name: Core
+      collectors:
+        - type: className
+          regex: ^App\\Core\\.*
+    - name: AppServices
+      collectors:
+        - type: className
+          regex: ^App\\(Services|AppManager)\\.*
+    - name: Apps
+      collectors:
+        - type: className
+          regex: ^Apps\\.*
+    - name: Platform
+      collectors:
+        - type: className
+          regex: ^Platform\\.*
+    - name: Shared
+      collectors:
+        - type: className
+          regex: ^Shared\\.*
+    - name: Plugins
+      collectors:
+        - type: className
+          regex: ^Plugins\\.*
+
+  ruleset:
+    # Core kernel must not depend on apps, platform, shared, or plugins.
+    Core:
+      - Core
+    # App-level services may use Core and foundational layers only.
+    AppServices:
+      - Core
+      - AppServices
+      - Platform
+      - Shared
+    # Business/system apps compose everything below them.
+    Apps:
+      - Apps
+      - Core
+      - AppServices
+      - Platform
+      - Shared
+      - Plugins
+    # Platform governance builds on Core without owning business apps.
+    Platform:
+      - Platform
+      - Core
+      - AppServices
+      - Shared
+    # Shared foundation depends on nothing above it.
+    Shared:
+      - Shared
+    # Plugins extend Core/Platform/Shared; they must not depend on Apps.
+    Plugins:
+      - Plugins
+      - Core
+      - AppServices
+      - Platform
+      - Shared

@@ -62,6 +62,7 @@ scripts/architecture/check_windows_checkout_paths.sh
 scripts/architecture/check_first_boot_css_safety.sh
 scripts/architecture/check_operator_responsive_navigation_integrity.sh
 scripts/architecture/check_studio_deletion_family_capability_suite.sh
+scripts/architecture/check_repo_layout.sh
 ```
 
 ## Why Order Matters

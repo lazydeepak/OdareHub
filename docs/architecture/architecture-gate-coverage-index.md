@@ -70,6 +70,7 @@ Current aggregate gates:
 46. `scripts/architecture/check_first_boot_css_safety.sh`
 47. `scripts/architecture/check_operator_responsive_navigation_integrity.sh`
 48. `scripts/architecture/check_studio_deletion_family_capability_suite.sh`
+49. `scripts/architecture/check_repo_layout.sh`
 
 ## Coverage Map
 
@@ -1050,3 +1051,27 @@ hook, declared `focus_tokens` must exactly equal the provider-returned
 `focus_views.view_map` keys (both directions), with token-format validation,
 duplicate detection, and missing-provider detection. Providers execute with a
 synthetic assigned context. Read-only; no DB writes.
+
+### 49) `check_repo_layout.sh`
+
+- Architecture law protected:
+  - Repository structure stays predictable: one legitimate root entry point,
+    no loose scripts/images at the repo root, and no new case-only directory
+    drift that breaks on case-sensitive filesystems.
+- Owner layer responsible:
+  - Tooling/System Tools governance (gate); each app owner for its own tree.
+- Scope scanned:
+  - Root `*.php`/`*.png`/`*.sh` files against the baseline allowlist.
+  - Known case/naming drift pairs under `app/` and `apps/Studio/`.
+  - Presence of `apps/Procurement/AGENTS.md` and the starter `deptrac.yaml`.
+- Pass/fail meaning:
+  - FAIL when a new loose root file or a new case-only duplicate appears.
+  - PASS with warnings for documented baseline debt (existing loose files,
+    known drift pairs, missing Procurement guidance, top-level namespace
+    roots coexisting with apps) until those cleanups land.
+- Intentionally does not do:
+  - Does not delete, rename, or move files, and does not enforce Deptrac
+    dependency rules yet (binary not installed; starter config only).
+- Known warnings/debt:
+  - Loose root audit files, `app/Locale` vs `app/locales`, and
+    `apps/Studio/Tests` vs `tests` remain tracked debt for follow-up cleanup.
