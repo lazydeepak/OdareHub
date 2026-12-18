@@ -28,6 +28,7 @@ require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once __DIR__ . '/../Services/DispatchLeaderDashboardService.php';
 require_once __DIR__ . '/../Services/DispatchWorkflow.php';
 require_once __DIR__ . '/../Services/DispatchPreparationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 require_once __DIR__ . '/../Services/DispatchReleaseAuthority.php';
 require_once __DIR__ . '/../Services/DispatchReleaseExecutor.php';
 require_once __DIR__ . '/../DispatchEntryService.php';
@@ -1157,17 +1158,30 @@ final class DispatchEntriesController
             return;
         }
 
-        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-        $qtyDelta = -abs($dispatchQty);
-        $balanceAfter = $currentBalance + $qtyDelta;
-
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, 'DISPATCH_OUT', $qtyDelta, $balanceAfter, 'DE-' . $entryId, 'DispatchEntries', $entryId, $notes]
+        // Serialized owner mutation: Product row lock, in-lock availability
+        // validation, idempotent source identity, and in-lock maintenance.
+        \Plugins\Ledger\Services\LedgerMutationService::post(
+            $productId,
+            'DISPATCH_OUT',
+            -abs($dispatchQty),
+            'DE-' . $entryId,
+            'DispatchEntries',
+            $entryId,
+            $notes,
+            static function (float $balance) use ($dispatchQty): void {
+                if ($balance + 0.0001 < abs($dispatchQty)) {
+                    throw new \RuntimeException('Insufficient stock available for dispatch.');
+                }
+            },
+            true,
+            null,
+            null,
+            null,
+            null,
+            static function () use ($productId): void {
+                self::recalculateBalancesForProduct($productId);
+            }
         );
-
-        self::recalculateBalancesForProduct($productId);
     }
 
     private static function deleteLedgerForEntry(int $entryId): void
