@@ -689,7 +689,7 @@ final class ProcurementOverviewService
                 }
             }
             $ownedRequests =
-                'SELECT r.id, r.request_ref, r.request_status, r.requested_qty,
+                'SELECT r.id, r.organization_id, r.request_ref, r.request_status, r.requested_qty,
                         r.needed_date, r.created_at
                  FROM procurement_requests r
                  WHERE ' . implode(' AND ', $where);
