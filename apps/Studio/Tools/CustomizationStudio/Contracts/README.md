@@ -22,7 +22,7 @@ Customization Studio is Studio-owned governed tooling. It edits drafts and previ
 ## V1 Foundation Checkpoint
 
 Feature work is paused. See the comprehensive checkpoint document:
-- `docs/architecture/visual-customizer-v1-foundation-checkpoint.md`
+- `docs/architecture/archive/audits/visual-customizer-v1-foundation-checkpoint.md`
 
 ## Downstream Boundary
 

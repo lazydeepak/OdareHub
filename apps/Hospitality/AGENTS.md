@@ -43,6 +43,6 @@ Follow these with priority:
 - `../../AGENTS.md`
 - `../../docs/CURRENT.md`
 - `../../docs/active/hospitality-app-foundation.md`
-- `../../docs/architecture/hospitality-readiness-audit.md`
+- `../../docs/architecture/archive/audits/hospitality-readiness-audit.md`
 - `../../docs/architecture/MODULE-CONTRACT.md`
 - `../../docs/architecture/ROUTING-STANDARD.md`
