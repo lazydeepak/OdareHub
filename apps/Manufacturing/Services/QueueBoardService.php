@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -11,6 +12,12 @@ use Plugins\Products\Services\ProductOrganizationScope;
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/OrganizationSelectionInput.php';
 
+/**
+ * Responsibility: Renders the shared stage queue board (production/QC/assembly workload by part).
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: StageTransitionService, Plugins\Products\Services\ProductOrganizationScope.
+ * Key Side Effects: Read-mostly rendering; no direct writes.
+ */
 final class QueueBoardService
 {
     public static function render(View $view, string $viewName = 'manufacturing::production_queue/index.php'): void
@@ -136,10 +143,15 @@ final class QueueBoardService
             $sr = $stageReadinessMap[(int)$r['product_id']] ?? null;
             if ($sr) {
                 foreach ((array)($sr['can_release_to'] ?? []) as $rel) {
-                    if ($rel === 'assembly')  { $stageReadyForAssembly++; }
-                    elseif ($rel === 'qc')        { $stageReadyForQC++; }
-                    elseif ($rel === 'packaging') { $stageReadyForPackaging++; }
-                    elseif ($rel === 'dispatch') { $stageReadyForDispatch++; }
+                    if ($rel === 'assembly') {
+                        $stageReadyForAssembly++;
+                    } elseif ($rel === 'qc') {
+                        $stageReadyForQC++;
+                    } elseif ($rel === 'packaging') {
+                        $stageReadyForPackaging++;
+                    } elseif ($rel === 'dispatch') {
+                        $stageReadyForDispatch++;
+                    }
                 }
             }
         }

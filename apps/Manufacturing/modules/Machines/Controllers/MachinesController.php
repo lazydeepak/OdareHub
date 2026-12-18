@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Machines\Controllers;
@@ -15,6 +16,12 @@ require_once __DIR__ . '/../Services/MachineLeaderDashboardService.php';
 require_once __DIR__ . '/../Services/MachineOperationalStateService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
+/**
+ * Responsibility: Machines admin and leader controller: machine CRUD, leader dashboard, and operational-state interventions.
+ * Layer: Plugins\Machines\Controllers
+ * Dependencies: MachineOperationalStateService, MachineLeaderDashboardService, AclPolicy.
+ * Key Side Effects: Writes machine master data (INSERT/UPDATE/DELETE) and append-only operational-state interventions via the state service.
+ */
 final class MachinesController
 {
     public static function leaderDashboard(View $view, ?array $currentUser = null): void

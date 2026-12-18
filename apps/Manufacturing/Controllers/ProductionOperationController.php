@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -7,6 +8,12 @@ use App\Core\Auth;
 use App\Core\View;
 use Apps\Manufacturing\Services\ProductionOperationService;
 
+/**
+ * Responsibility: Operator production surface controller rendering the confined production workspace.
+ * Layer: Apps\Manufacturing\Controllers (operator-facing admin route)
+ * Dependencies: ProductionOperationService (recording, QC, disposition, dispatch context).
+ * Key Side Effects: Delegates all recording/QC/disposition reads and writes to ProductionOperationService.
+ */
 final class ProductionOperationController
 {
     public static function index(View $view): void

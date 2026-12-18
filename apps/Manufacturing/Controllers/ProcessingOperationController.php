@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -7,6 +8,12 @@ use App\Core\Auth;
 use App\Core\View;
 use Apps\Manufacturing\Services\ProcessingOperationService;
 
+/**
+ * Responsibility: Operator processing surface controller: assembly/QC processing projection and guarded updates.
+ * Layer: Apps\Manufacturing\Controllers (operator-facing admin route)
+ * Dependencies: ProcessingOperationService (all reads, scope checks, and mutations).
+ * Key Side Effects: Delegates mutations (updateAssembly/updateQc) to ProcessingOperationService; no direct writes here.
+ */
 final class ProcessingOperationController
 {
     public static function index(View $view): void

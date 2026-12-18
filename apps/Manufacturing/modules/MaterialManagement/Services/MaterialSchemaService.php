@@ -1,10 +1,17 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\MaterialManagement\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Owns MaterialManagement schema initialization for material master and stock tables.
+ * Layer: Plugins\MaterialManagement\Services
+ * Dependencies: App\Core\DB.
+ * Key Side Effects: DDL only: CREATE/ALTER material tables and backfill updates in ensureSchema().
+ */
 final class MaterialSchemaService
 {
     private static bool $ready = false;

@@ -9,6 +9,12 @@ use App\Core\DB;
 use App\Core\View;
 use Apps\Manufacturing\Modules\Bom\BomService;
 
+/**
+ * Responsibility: BOM admin controller: header/line CRUD and lifecycle transitions.
+ * Layer: Apps\Manufacturing\Modules\Bom\Controllers
+ * Dependencies: BomService (persistence), App\Core\DB (reads).
+ * Key Side Effects: Delegates all writes to BomService; no direct INSERT/UPDATE in this controller.
+ */
 final class BomController
 {
     public static function index(View $view): void

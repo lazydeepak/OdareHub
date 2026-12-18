@@ -1,5 +1,22 @@
 # Manufacturing — Work
 
+## 2026-12-19 — Batch 2A docblock headers (Track #2)
+
+**Status: IMPLEMENTED (docblock-only, zero behavior change).**
+
+- [x] Added concise class-level PHPDoc headers (Responsibility, Layer,
+      Dependencies, Key Side Effects) to all 24 previously undocumented
+      apps/Manufacturing Services/Controllers, including the three
+      class-alias shims (AssemblyPlansController, CoverageController,
+      AssemblyPlanService).
+- [x] Applied php-cs-fixer formatting to the touched files only
+      (blank line after `<?php` plus minor canonical formatting).
+
+Evidence: `php -l` clean on all 24 files; PHPStan level 5 clean on the
+touched set; `scripts/dev/check_changed_php_style.sh` passes (0 fixable);
+`check_repo_layout.sh` passes (12 known-debt warnings). No behavior,
+route, permission, or schema changes.
+
 ## 2026-12-18 — OH-MFG-DISPATCH-RELEASE-01 conditional dispatch release (child of OH-MFG-DISPATCH-MUTATION-01)
 
 **Status: IMPLEMENTED locally (authority + transactional executor); integration incomplete; uncommitted.**

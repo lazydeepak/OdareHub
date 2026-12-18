@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Modules\AssemblyPlans\Controllers;
@@ -12,6 +13,12 @@ use Apps\Manufacturing\Modules\AssemblyPlans\AssemblyPlanService;
 use Plugins\Workflow\Services\WorkflowRegistry;
 use Plugins\Workflow\Services\WorkflowTransitionEngine;
 
+/**
+ * Responsibility: Assembly plan admin controller: plan listing/detail, updates, approval and stage transitions, and execution approval.
+ * Layer: Apps\Manufacturing\Modules\AssemblyPlans\Controllers
+ * Dependencies: AssemblyPlanService, App\Core\DB, AuditLogService, HandoffEngine.
+ * Key Side Effects: Writes plan/execution state (UPDATE), records audit evidence, and syncs handoff tracking.
+ */
 final class AssemblyPlansController
 {
     public static function index(View $view): void
@@ -27,7 +34,7 @@ final class AssemblyPlansController
         $rows = AssemblyPlanService::listPlans($date, $status, $productId, $onlyOpen);
         $products = \App\Core\DB::fetchAll('SELECT id, parts_name, parts_number FROM products ORDER BY parts_name ASC LIMIT 1200');
 
-        $auditSummary = AuditLogService::latestByEntityIds(WorkflowRegistry::ENTITY_ASSEMBLY_PLAN, array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $rows));
+        $auditSummary = AuditLogService::latestByEntityIds(WorkflowRegistry::ENTITY_ASSEMBLY_PLAN, array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $rows));
 
         $view->render('manufacturing::assembly_plans/index.php', [
             'pageTitle' => 'Assembly Plans',

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionQueue\Controllers;
@@ -6,6 +7,12 @@ namespace Plugins\ProductionQueue\Controllers;
 use App\Core\DB;
 use App\Core\View;
 
+/**
+ * Responsibility: Module-local queue board renderer for the production queue surface.
+ * Layer: Plugins\ProductionQueue\Controllers
+ * Dependencies: App\Core\DB (reads).
+ * Key Side Effects: Read-mostly rendering; no direct writes.
+ */
 final class QueueBoardService
 {
     public static function render(View $view, string $viewName): void

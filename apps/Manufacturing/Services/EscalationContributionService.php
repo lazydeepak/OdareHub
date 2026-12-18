@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -6,6 +7,12 @@ namespace Apps\Manufacturing\Services;
 use App\Core\DB;
 use Plugins\Base\Services\NotificationService;
 
+/**
+ * Responsibility: SLA/escalation sweep contributor: evaluates overdue handoffs and records escalation/notification evidence.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: App\Core\DB, Plugins\Base\Services\NotificationService.
+ * Key Side Effects: Creates escalation tables if absent; inserts/updates escalation and notification rows.
+ */
 final class EscalationContributionService
 {
     private const ENGINE_KEY = 'notification_escalation';

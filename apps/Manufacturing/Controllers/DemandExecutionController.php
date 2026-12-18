@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -12,6 +13,12 @@ use Apps\Manufacturing\Services\StageTransitionService;
 use Plugins\MaterialManagement\Services\MaterialAccessService;
 use Plugins\MaterialManagement\Services\MaterialManagementService;
 
+/**
+ * Responsibility: Execution dashboard controller rendering QC and assembly queues from demand-stage state.
+ * Layer: Apps\Manufacturing\Controllers (admin)
+ * Dependencies: DemandExecutionService, StageTransitionService, HandoffEngine, AdminRouteRegistryService.
+ * Key Side Effects: Read-mostly rendering; stage transitions delegated to StageTransitionService.
+ */
 final class DemandExecutionController
 {
     public static function dashboard(View $view): void

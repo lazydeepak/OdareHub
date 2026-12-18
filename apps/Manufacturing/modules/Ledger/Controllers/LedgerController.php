@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Ledger\Controllers;
@@ -10,6 +11,12 @@ use Plugins\Coverage\Services\CoverageService;
 
 require_once dirname(__DIR__) . '/LedgerMaintenance.php';
 
+/**
+ * Responsibility: Stock ledger admin controller: ledger browsing, manual entries, reconciliation, and balance rebuilds.
+ * Layer: Plugins\Ledger\Controllers
+ * Dependencies: LedgerMaintenance (writes), Plugins\Coverage\Services\CoverageService (balances/coverage).
+ * Key Side Effects: Inserts ledger entries inside transactions; rebuilds product balances and coverage on repair/reconcile.
+ */
 final class LedgerController
 {
     public static function index(View $view): void

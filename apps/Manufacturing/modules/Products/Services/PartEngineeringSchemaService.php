@@ -1,10 +1,17 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Owns Products part-engineering schema initialization (molds, material yield, engineering fields).
+ * Layer: Plugins\Products\Services
+ * Dependencies: App\Core\DB.
+ * Key Side Effects: DDL only: CREATE/ALTER products and part_molds schema in ensureSchema(), called from Products install.
+ */
 final class PartEngineeringSchemaService
 {
     private static bool $ready = false;

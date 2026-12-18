@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\PartMachineMap\Controllers;
@@ -6,6 +7,12 @@ namespace Plugins\PartMachineMap\Controllers;
 use App\Core\DB;
 use App\Core\View;
 
+/**
+ * Responsibility: Product-machine mapping admin controller: eligibility map CRUD.
+ * Layer: Plugins\PartMachineMap\Controllers
+ * Dependencies: App\Core\DB.
+ * Key Side Effects: Writes part_machine_map rows (INSERT/UPDATE/DELETE).
+ */
 final class PartMachineMapController
 {
     public static function index(View $view): void

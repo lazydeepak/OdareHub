@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -8,6 +9,12 @@ use App\Services\RestoreHistoryService;
 use App\Services\SuiteExportService;
 use App\Services\SuiteRestoreService;
 
+/**
+ * Responsibility: Suite restore controller: preview, commit, and cancel staged restores.
+ * Layer: Apps\Manufacturing\Controllers (admin)
+ * Dependencies: App\Services\SuiteRestoreService, App\Services\SuiteExportService, App\Services\RestoreHistoryService.
+ * Key Side Effects: Stages restore files (mkdir/unlink temp handling); committed restores write via SuiteRestoreService.
+ */
 final class ManufacturingRestoreController
 {
     public static function index($view): void

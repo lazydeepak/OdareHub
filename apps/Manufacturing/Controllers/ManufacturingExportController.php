@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -7,6 +8,12 @@ use App\Core\Auth;
 use App\Services\ExportHistoryService;
 use App\Services\SuiteExportService;
 
+/**
+ * Responsibility: Suite and module export controller: builds export packages and streams downloads.
+ * Layer: Apps\Manufacturing\Controllers (admin)
+ * Dependencies: App\Services\SuiteExportService, App\Services\ExportHistoryService.
+ * Key Side Effects: Writes export ZIP artifacts and export-history records via services; streams downloads.
+ */
 final class ManufacturingExportController
 {
     public static function index($view): void

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -11,6 +12,12 @@ use Apps\Manufacturing\Services\UpstreamSupplyGenerationService;
 use Apps\Manufacturing\Services\DemandWorkBucketService;
 use Apps\Manufacturing\Services\DemandWorkExecutionGeneratorService;
 
+/**
+ * Responsibility: Admin demand workspace controller: demand listing, recalculation, adjustment/approval, and debug generation endpoints.
+ * Layer: Apps\Manufacturing\Controllers (admin)
+ * Dependencies: DemandEngineService, DemandWorkBucketService, UpstreamSupplyGenerationService, AuditLogService.
+ * Key Side Effects: Delegates all writes (recalculate/adjust/approve/debug generation) to services; audit via AuditLogService.
+ */
 final class DemandController
 {
     public static function index(View $view): void
@@ -109,8 +116,8 @@ final class DemandController
             $productIds = [];
             if ($productIdsRaw !== '') {
                 $productIds = array_values(array_filter(
-                    array_map(static fn(string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
-                    static fn(int $v): bool => $v > 0
+                    array_map(static fn (string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
+                    static fn (int $v): bool => $v > 0
                 ));
             }
 
@@ -144,8 +151,8 @@ final class DemandController
             $productIds = [];
             if ($productIdsRaw !== '') {
                 $productIds = array_values(array_filter(
-                    array_map(static fn(string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
-                    static fn(int $v): bool => $v > 0
+                    array_map(static fn (string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
+                    static fn (int $v): bool => $v > 0
                 ));
             }
 
@@ -181,8 +188,8 @@ final class DemandController
             $productIds = [];
             if ($productIdsRaw !== '') {
                 $productIds = array_values(array_filter(
-                    array_map(static fn(string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
-                    static fn(int $v): bool => $v > 0
+                    array_map(static fn (string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
+                    static fn (int $v): bool => $v > 0
                 ));
             }
 
@@ -217,8 +224,8 @@ final class DemandController
             $productIds = [];
             if ($productIdsRaw !== '') {
                 $productIds = array_values(array_filter(
-                    array_map(static fn(string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
-                    static fn(int $v): bool => $v > 0
+                    array_map(static fn (string $v): int => (int)trim($v), explode(',', $productIdsRaw)),
+                    static fn (int $v): bool => $v > 0
                 ));
             }
 

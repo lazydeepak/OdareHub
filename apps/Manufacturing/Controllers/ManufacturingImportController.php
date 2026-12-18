@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -7,6 +8,12 @@ use App\Core\Auth;
 use App\Services\ImportHistoryService;
 use Apps\Manufacturing\Services\ManufacturingLegacyImportService;
 
+/**
+ * Responsibility: Legacy manufacturing import controller: preview, commit, and template download for spreadsheet imports.
+ * Layer: Apps\Manufacturing\Controllers (admin)
+ * Dependencies: ManufacturingLegacyImportService, App\Services\ImportHistoryService.
+ * Key Side Effects: Stages uploaded files (mkdir/unlink temp handling); committed imports write business rows via the legacy import service.
+ */
 final class ManufacturingImportController
 {
     public static function index($view): void
