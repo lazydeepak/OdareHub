@@ -7,14 +7,14 @@
  * 2. Manifests include styles[] array
  * 3. CSS file syntax is valid
  *
- * Usage: php verify_studio_css_implementation.php
+ * Usage: php scripts/verification/verify_studio_css_implementation.php
  */
 
 declare(strict_types=1);
 
 // Define APP_ROOT if not already defined
 if (!defined('APP_ROOT')) {
-    define('APP_ROOT', realpath(__DIR__));
+    define('APP_ROOT', realpath(dirname(__DIR__, 2)));
 }
 
 $report = [

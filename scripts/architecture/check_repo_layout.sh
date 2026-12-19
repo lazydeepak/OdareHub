@@ -25,13 +25,8 @@ fail() {
 # index.php is the sole legitimate root PHP entry point. Known audit debt is
 # allowlisted as warnings; any new loose root script/image fails.
 known_root_debt="
-test.png
 test_db_conn.php
 test_db_conn_fixed.php
-test_safe_loading.php
-verify-experience-layout.php
-verify_implementation.sh
-verify_studio_css_implementation.php
 "
 
 for file in *.php *.png *.sh; do

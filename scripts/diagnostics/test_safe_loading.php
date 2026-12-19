@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-define('APP_ROOT', dirname(__DIR__));
+define('APP_ROOT', dirname(__DIR__, 2));
 define('PUBLIC_ROOT', APP_ROOT . '/public');
 
 require_once APP_ROOT . '/vendor/autoload.php';
