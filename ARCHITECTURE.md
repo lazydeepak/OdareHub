@@ -48,6 +48,33 @@ Plugins + Packages = extension/lifecycle mechanisms
 
 ---
 
+## Directory Ownership Boundaries
+
+Four similarly named areas exist. They are not interchangeable.
+
+| Area | Namespace | Kind | Responsibility |
+|---|---|---|---|
+| `platform/` | `Platform\` | Root engine area (not an app) | Cross-app technical and governance engines: security, engineering workspace contracts, health, labels, recovery, updates |
+| `apps/Platform/` | `Apps\Platform\` | System App (`apps/Platform/manifest.json`) | Administration and governance surfaces, Platform app modules (Organization, CompanySetup, QRCode integration), contracts, migrations, resources and views |
+| `shared/` | `Shared\` | Root foundation prototype area | Shared/Foundation prototypes only, currently `shared/Item/Foundation` |
+| `apps/Shared/` | `Apps\Shared\` | Shared App shell | Shared app surfaces (`apps/Shared/routes.php`, `migrations/`); not the root foundation |
+
+Representative paths:
+
+- `platform/Security/EngineeringWorkspaceContentContract.php` (`Platform\Security`) is a root engine contract, not a page or app.
+- `apps/Platform/Contracts/UserScopeContract.php` (`Apps\Platform\Contracts`) belongs to the System App's governance surface.
+- `shared/Item/Foundation/Contracts/ItemIdentityContract.php` (`Shared\Item\Foundation\Contracts`) is a prototype foundation contract.
+
+Ownership rules:
+
+- Root `platform/` engines are generic and non-business; they are not `apps/Platform` (per `docs/architecture/current-ownership-inventory.md`). `apps/Platform` is a System App providing administration/governance surfaces.
+- `shared/` is prototype evidence and migration input, not architecture law. No Shared/Foundation promotion is authorized without `docs/architecture/odarehub-future-architecture-planning-brief.md`.
+- `apps/Shared/` is an app shell under the `Apps\` namespace mapping; it is not the root `shared/` foundation and must not be used to bypass the foundation decision.
+- Business apps own their business logic and must not migrate it into `platform/` or `shared/`. Apps consume Platform contracts; root engines do not render app UI.
+- Composer maps the namespaces separately (`Platform\` → `platform/`, `Shared\` → `shared/`, `Apps\` → `apps/`); the mapping, not directory naming, determines class ownership.
+
+---
+
 ## 1. Core Engine
 
 The Core is the platform foundation.

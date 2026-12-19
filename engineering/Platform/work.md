@@ -1,5 +1,12 @@
 # Platform — Work
 
+## 2026-12-19 — OH-ARCH-HYGIENE-1D directory ownership documentation
+
+- Documented the `platform/` vs `apps/Platform/` and `shared/` vs `apps/Shared/` boundaries in `ARCHITECTURE.md` with namespace, kind, responsibility and ownership rules.
+- Corrected the stale Susankhya product description in `composer.json` to OdareHub branding (metadata only; autoload and dependencies unchanged).
+- Documentation-only; no runtime change.
+
+
 ## 2026-12-19 — OH-ARCH-DOCBLOCK-2B class documentation
 
 - Added class PHPDoc headers (Responsibility/Layer/Dependencies/Key Side Effects) to 17 undocumented top-level Platform Services/Controllers. Recount: 20 (17 top-level, 3 nested) undocumented classes; nested classes deferred for separate agreement. Documentation only; no runtime change.
