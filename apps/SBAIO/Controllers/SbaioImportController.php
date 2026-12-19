@@ -7,6 +7,13 @@ use App\Core\Auth;
 use App\Services\ImportHistoryService;
 use SBAIO\Services\SbaioLegacyImportService;
 
+/**
+ * Responsibility: SBAIO import entry: previews and commits workbook imports.
+ * Layer: SBAIO\Controllers
+ * Dependencies: App\Core\Auth, App\Services\ImportHistoryService, SBAIO\Services\SbaioLegacyImportService
+ * Key Side Effects: Emits HTTP responses and reads request input. Performs file I/O.
+ */
+
 final class SbaioImportController
 {
     public static function index($view): void

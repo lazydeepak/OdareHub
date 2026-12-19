@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace SBAIO\Services;
 
+/**
+ * Responsibility: Admission check for SBAIO data-exchange availability.
+ * Layer: SBAIO\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class SbaioDataExchangeAdmissionService
 {
     /**

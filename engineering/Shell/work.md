@@ -1,5 +1,10 @@
 # Shell — Work
 
+## 2026-12-19 — OH-ARCH-DOCBLOCK-2B class documentation
+
+- Added class PHPDoc headers (Responsibility/Layer/Dependencies/Key Side Effects) to 5 undocumented top-level Shell Services/Controllers. Recount: 8 (5 top-level, 3 nested) undocumented classes; nested classes deferred for separate agreement. Documentation only; no runtime change.
+
+
 ## 2026-12-15 — OH-OPS-WORK-ATTENTION-01 assessment (proposal pending agreement)
 
 **Status: ASSESSED — no derived-work implementation; smallest exact-navigation increment proposed.**

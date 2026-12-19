@@ -5,6 +5,13 @@ namespace Apps\Shell\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Builds the operator parts-table projection.
+ * Layer: Apps\Shell\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class PartsTableService
 {
     /**

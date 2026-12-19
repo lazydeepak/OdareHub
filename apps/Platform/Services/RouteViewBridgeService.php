@@ -5,6 +5,13 @@ namespace Apps\Platform\Services;
 
 use Apps\Studio\Services\GuiStudioService;
 
+/**
+ * Responsibility: Enriches route diagnostics with Studio view metadata.
+ * Layer: Apps\Platform\Services
+ * Dependencies: Apps\Studio\Services\GuiStudioService
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Renders views.
+ */
+
 final class RouteViewBridgeService
 {
     /**

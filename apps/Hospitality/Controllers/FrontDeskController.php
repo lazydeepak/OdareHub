@@ -7,6 +7,13 @@ use App\Core\Auth;
 use Apps\Hospitality\Services\FrontDeskService;
 use Throwable;
 
+/**
+ * Responsibility: Hospitality front-desk entry: check-in/check-out and folio charges or voids.
+ * Layer: Apps\Hospitality\Controllers
+ * Dependencies: App\Core\Auth, Apps\Hospitality\Services\FrontDeskService, Throwable
+ * Key Side Effects: Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class FrontDeskController
 {
     public static function index($view): void

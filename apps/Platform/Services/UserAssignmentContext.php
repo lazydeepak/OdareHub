@@ -12,6 +12,13 @@ require_once __DIR__ . '/../Contracts/UserContextContract.php';
 require_once __DIR__ . '/../Contracts/UserScopeContract.php';
 require_once __DIR__ . '/PlatformUserAssignmentAdapter.php';
 
+/**
+ * Responsibility: Static access point for Platform user-context, access-policy and scope contracts.
+ * Layer: Apps\Platform\Services
+ * Dependencies: Apps\Platform\Contracts\UserAccessPolicyContract, Apps\Platform\Contracts\UserContextContract, Apps\Platform\Contracts\UserScopeContract
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class UserAssignmentContext
 {
     private static ?PlatformUserAssignmentAdapter $instance = null;

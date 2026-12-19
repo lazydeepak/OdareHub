@@ -5,6 +5,13 @@ namespace Apps\SBAIO\Services;
 
 require_once __DIR__ . '/SbaioDataExchangeAdmissionService.php';
 
+/**
+ * Responsibility: Contributes SBAIO operator-surface entries.
+ * Layer: Apps\SBAIO\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Renders views.
+ */
+
 final class OperatorSurfaceContributionService
 {
     /**

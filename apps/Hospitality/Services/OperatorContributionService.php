@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Hospitality\Services;
 
+/**
+ * Responsibility: Contributes Hospitality operator-surface entries.
+ * Layer: Apps\Hospitality\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Renders views.
+ */
+
 final class OperatorContributionService
 {
     /**

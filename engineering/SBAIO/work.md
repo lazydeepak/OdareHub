@@ -1,5 +1,10 @@
 # SBAIO — Work
 
+## 2026-12-19 — OH-ARCH-DOCBLOCK-2B class documentation
+
+- Added class PHPDoc headers (Responsibility/Layer/Dependencies/Key Side Effects) to 12 undocumented top-level SBAIO Services/Controllers. Recount: 37 (12 top-level, 25 nested) undocumented classes; nested classes deferred for separate agreement. Documentation only; no runtime change.
+
+
 ### 2026-12-15 — OH-OPS-DOMAIN-RECONCILIATION-01 boundary preserved
 
 **Status: RECORDED — no SBAIO change; personnel authorization remains

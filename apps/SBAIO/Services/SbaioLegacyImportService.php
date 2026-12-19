@@ -7,6 +7,13 @@ use App\Core\DB;
 use App\Services\TabularImportReaderService;
 use ZipArchive;
 
+/**
+ * Responsibility: Previews and imports legacy SBAIO workbooks.
+ * Layer: SBAIO\Services
+ * Dependencies: App\Core\DB, App\Services\TabularImportReaderService, ZipArchive
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class SbaioLegacyImportService
 {
     /**

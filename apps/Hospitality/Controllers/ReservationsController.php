@@ -8,6 +8,13 @@ use Apps\Hospitality\Services\FrontDeskService;
 use Apps\Hospitality\Services\ReservationsService;
 use Throwable;
 
+/**
+ * Responsibility: Hospitality reservation entry: creates, transitions and room-assigns reservations.
+ * Layer: Apps\Hospitality\Controllers
+ * Dependencies: App\Core\Auth, Apps\Hospitality\Services\FrontDeskService, Apps\Hospitality\Services\ReservationsService, Throwable
+ * Key Side Effects: Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class ReservationsController
 {
     public static function index($view): void

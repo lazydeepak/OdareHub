@@ -17,6 +17,13 @@ use Plugins\Organization\Services\OrganizationService;
 require_once APP_ROOT . '/plugins/Base/Services/ResolvedExperienceConsumerService.php';
 require_once APP_ROOT . '/apps/Shell/Composers/OperatorRoleHomeComposer.php';
 
+/**
+ * Responsibility: Renders the confined operator layer for /u/{username} paths from resolved assignment context.
+ * Layer: Apps\Shell\Services
+ * Dependencies: App\Core\Auth, App\Core\DB, App\Services\LogoUploadService, Apps\Platform\Services\UserAssignmentContext, Apps\Shell\Composers\OperatorSurfaceComposer, Apps\Shell\Composers\OperatorRoleHomeComposer, Apps\Shell\Services\WorkspaceWrapperRegistry, Apps\Shell\Services\OperatorLayerSidebarService, …
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class OperatorLayerService
 {
     /**

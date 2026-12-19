@@ -1,4 +1,9 @@
 # Platform — Work
+
+## 2026-12-19 — OH-ARCH-DOCBLOCK-2B class documentation
+
+- Added class PHPDoc headers (Responsibility/Layer/Dependencies/Key Side Effects) to 17 undocumented top-level Platform Services/Controllers. Recount: 20 (17 top-level, 3 nested) undocumented classes; nested classes deferred for separate agreement. Documentation only; no runtime change.
+
 ## 2026-11-23 — IPM-003 Shared Item persistence boundary
 
 **Status: Implemented and disposable-verified on the `ipm` branch.**

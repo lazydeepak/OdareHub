@@ -6,6 +6,13 @@ namespace Apps\SBAIO\Services;
 use App\Core\DB;
 use App\Services\ExportHistoryService;
 
+/**
+ * Responsibility: SBAIO module report registry with personnel-data availability checks and CSV streaming.
+ * Layer: Apps\SBAIO\Services
+ * Dependencies: App\Core\DB, App\Services\ExportHistoryService
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input. Performs file I/O.
+ */
+
 final class ModuleReportRegistryService
 {
     /**

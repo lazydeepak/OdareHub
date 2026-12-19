@@ -5,6 +5,13 @@ namespace Apps\Platform\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Admin dashboard block: prepares and renders the platform activity panel.
+ * Layer: Apps\Platform\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Renders views.
+ */
+
 final class AdminActivityDashboardBlockService
 {
     /**

@@ -5,6 +5,13 @@ namespace Apps\SBAIO\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Contributes SBAIO host-surface entries and operational focus/role values.
+ * Layer: Apps\SBAIO\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class HostSurfaceContributionService
 {
     /**

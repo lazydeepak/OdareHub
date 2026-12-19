@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Platform\Services;
 
+/**
+ * Responsibility: Decides platform mode-switch actions.
+ * Layer: Apps\Platform\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class PlatformModeSwitchDecisionService
 {
     private const DEFAULT_RETURN_PATH = '/admin/system-tools/platform-mode';

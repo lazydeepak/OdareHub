@@ -5,6 +5,13 @@ namespace Apps\Platform\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Design Studio persistence: ensures tables, lists and mutates compositions, and exposes target roles and surfaces.
+ * Layer: Apps\Platform\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class DesignStudioService
 {
     // ── Catalog helpers ──────────────────────────────────────────────────────

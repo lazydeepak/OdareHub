@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Platform\Services;
 
+/**
+ * Responsibility: Sorts and enriches dashboard tasks and computes priority scores.
+ * Layer: Apps\Platform\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class DashboardPriorityService
 {
     /** @param array<int,array<string,mixed>> $tasks @return array<int,array<string,mixed>> */

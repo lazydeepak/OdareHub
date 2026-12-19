@@ -7,6 +7,13 @@ use App\Core\Auth;
 use App\Services\ExportHistoryService;
 use App\Services\SuiteExportService;
 
+/**
+ * Responsibility: SBAIO export entry: exports suites and modules and serves downloads.
+ * Layer: SBAIO\Controllers
+ * Dependencies: App\Core\Auth, App\Services\ExportHistoryService, App\Services\SuiteExportService
+ * Key Side Effects: Emits HTTP responses and reads request input.
+ */
+
 final class SbaioExportController
 {
     public static function index($view): void

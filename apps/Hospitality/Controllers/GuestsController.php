@@ -7,6 +7,13 @@ use App\Core\Auth;
 use Apps\Hospitality\Services\GuestsService;
 use Throwable;
 
+/**
+ * Responsibility: Hospitality guest entry: lists and mutates guest records and status.
+ * Layer: Apps\Hospitality\Controllers
+ * Dependencies: App\Core\Auth, Apps\Hospitality\Services\GuestsService, Throwable
+ * Key Side Effects: Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class GuestsController
 {
     public static function index($view): void

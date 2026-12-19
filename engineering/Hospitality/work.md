@@ -1,5 +1,10 @@
 # Hospitality Work Log
 
+## 2026-12-19 — OH-ARCH-DOCBLOCK-2B class documentation
+
+- Added class PHPDoc headers (Responsibility/Layer/Dependencies/Key Side Effects) to 7 undocumented top-level Hospitality Services/Controllers. Recount: 7 (7 top-level, 0 nested) undocumented classes; nested classes deferred for separate agreement. Documentation only; no runtime change.
+
+
 ## 2026-12-15 — OH-OPS-WORK-ATTENTION-01 arrivals/in-house exact-navigation links
 
 **Status: IMPLEMENTED (database-free probes pass).**

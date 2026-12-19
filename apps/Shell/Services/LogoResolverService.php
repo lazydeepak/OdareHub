@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Shell\Services;
 
+/**
+ * Responsibility: Resolves the effective branding logo for a request.
+ * Layer: Apps\Shell\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class LogoResolverService
 {
     public static function resolve(): array

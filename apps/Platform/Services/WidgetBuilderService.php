@@ -5,6 +5,13 @@ namespace Apps\Platform\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Widget Builder persistence and validation: catalogs templates and zones, ensures tables and manages blueprint drafts and status.
+ * Layer: Apps\Platform\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class WidgetBuilderService
 {
     /**

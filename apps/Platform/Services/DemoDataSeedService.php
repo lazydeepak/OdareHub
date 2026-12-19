@@ -5,6 +5,13 @@ namespace Apps\Platform\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Seeds and resets demonstration data feeds.
+ * Layer: Apps\Platform\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class DemoDataSeedService
 {
     private const DEMO_MARKER = '[DEMO-SEED]';

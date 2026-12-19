@@ -7,6 +7,13 @@ use App\Core\Auth;
 use Apps\Hospitality\Services\RoomsService;
 use Throwable;
 
+/**
+ * Responsibility: Hospitality room entry: lists and mutates room records and status.
+ * Layer: Apps\Hospitality\Controllers
+ * Dependencies: App\Core\Auth, Apps\Hospitality\Services\RoomsService, Throwable
+ * Key Side Effects: Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class RoomsController
 {
     public static function index($view): void

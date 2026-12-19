@@ -7,6 +7,13 @@ use App\Core\DB;
 
 require_once __DIR__ . '/OperatorSurfaceContributionRegistry.php';
 
+/**
+ * Responsibility: Shell data-exchange service: resolves definitions, processes import uploads, queues and approves jobs, and builds export templates.
+ * Layer: Apps\Shell\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Performs file I/O.
+ */
+
 final class DataExchangeService
 {
     /**

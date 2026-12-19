@@ -6,6 +6,13 @@ namespace Apps\Platform\Services;
 use App\Core\Auth;
 use App\Core\DB;
 
+/**
+ * Responsibility: Platform Base schema builder: requires system builder authority and ensures/audits Base tables.
+ * Layer: Apps\Platform\Services
+ * Dependencies: App\Core\Auth, App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input.
+ */
+
 final class BaseSchemaBuilderService
 {
     public static function requireSystemBuilder(): void

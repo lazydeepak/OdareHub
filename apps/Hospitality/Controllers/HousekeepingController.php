@@ -7,6 +7,13 @@ use App\Core\Auth;
 use Apps\Hospitality\Services\HousekeepingService;
 use Throwable;
 
+/**
+ * Responsibility: Hospitality housekeeping entry: renders the board and updates room status.
+ * Layer: Apps\Hospitality\Controllers
+ * Dependencies: App\Core\Auth, Apps\Hospitality\Services\HousekeepingService, Throwable
+ * Key Side Effects: Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class HousekeepingController
 {
     public static function index($view): void

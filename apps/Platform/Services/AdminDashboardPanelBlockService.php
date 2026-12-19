@@ -5,6 +5,13 @@ namespace Apps\Platform\Services;
 
 use Plugins\Base\Controllers\RoleDashboardsController;
 
+/**
+ * Responsibility: Admin dashboard block: composes and renders the platform admin panel.
+ * Layer: Apps\Platform\Services
+ * Dependencies: Plugins\Base\Controllers\RoleDashboardsController
+ * Key Side Effects: Renders views.
+ */
+
 final class AdminDashboardPanelBlockService
 {
     /**

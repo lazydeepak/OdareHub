@@ -5,6 +5,13 @@ namespace Apps\Platform\Services;
 
 use Apps\Studio\Services\GuiStudioService;
 
+/**
+ * Responsibility: Aggregates dashboard tasks for a user and dashboard type.
+ * Layer: Apps\Platform\Services
+ * Dependencies: Apps\Studio\Services\GuiStudioService
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class DashboardAggregatorService
 {
     /** @param array<string,mixed> $user @return array<int,array<string,mixed>> */

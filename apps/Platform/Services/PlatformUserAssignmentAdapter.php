@@ -12,6 +12,13 @@ require_once __DIR__ . '/../Contracts/UserAccessPolicyContract.php';
 require_once __DIR__ . '/../Contracts/UserContextContract.php';
 require_once __DIR__ . '/../Contracts/UserScopeContract.php';
 
+/**
+ * Responsibility: Adapts Platform user-context contracts into assignment context, landing, module and route decisions.
+ * Layer: Apps\Platform\Services
+ * Dependencies: Apps\Platform\Contracts\UserAccessPolicyContract, Apps\Platform\Contracts\UserContextContract, Apps\Platform\Contracts\UserScopeContract, Plugins\Base\Services\UserDashboardAssignmentService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class PlatformUserAssignmentAdapter implements UserContextContract, UserAccessPolicyContract, UserScopeContract
 {
     public function resolveUserContext(?array $user): array

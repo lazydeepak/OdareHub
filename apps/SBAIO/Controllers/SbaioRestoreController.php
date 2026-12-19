@@ -8,6 +8,13 @@ use App\Services\RestoreHistoryService;
 use App\Services\SuiteExportService;
 use App\Services\SuiteRestoreService;
 
+/**
+ * Responsibility: SBAIO restore entry: previews, commits and cancels suite restores.
+ * Layer: SBAIO\Controllers
+ * Dependencies: App\Core\Auth, App\Services\RestoreHistoryService, App\Services\SuiteExportService, App\Services\SuiteRestoreService
+ * Key Side Effects: Emits HTTP responses and reads request input. Performs file I/O.
+ */
+
 final class SbaioRestoreController
 {
     public static function index($view): void

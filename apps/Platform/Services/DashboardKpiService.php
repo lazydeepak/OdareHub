@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Platform\Services;
 
+/**
+ * Responsibility: Computes dashboard KPI values and SLA summaries.
+ * Layer: Apps\Platform\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class DashboardKpiService
 {
     /** @param array<int,array<string,mixed>> $tasks @return array<string,int> */
