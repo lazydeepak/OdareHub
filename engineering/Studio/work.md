@@ -1,5 +1,13 @@
 # Studio — Work
 
+## 2026-12-19 — OH-ARCH-DOCBLOCK-2C Studio class documentation
+
+- Added concise class PHPDoc headers (Responsibility, Layer, Dependencies, Key Side Effects) to the 17 undocumented top-level Studio Services/Controllers.
+- Recount: 84 undocumented Studio classes total (17 top-level, 67 nested tool services). This batch covers the 17 top-level; the nested 67 are excluded pending separate agreement.
+- GuiStudioStructuredDiffService already carries its header; no change.
+- Verification: php -l 17/17, PHPStan no errors, layout gate PASS (0 failures), diff --check PASS. cs-check:changed reports pre-existing PSR-12 debt in all 17 legacy files (not introduced here).
+- Documentation-only; no runtime change.
+
 ## Current Focus
 
 Repository Scanner Search V1 — complete and committed.

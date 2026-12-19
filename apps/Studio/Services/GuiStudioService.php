@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Services;
 
+/**
+ * Responsibility: Studio GUI orchestration facade: loads templates, maps and decodes structured editor payloads, validates flow modes, computes structured diffs, escalates risk and builds migration plans.
+ * Layer: Apps\Studio\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Reads request input, performs file I/O, renders views and encodes/decodes JSON.
+ */
+
 final class GuiStudioService
 {
     public const APPLY_MODE = 'simulation'; // disabled | simulation | real

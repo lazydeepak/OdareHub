@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Services;
 
+/**
+ * Responsibility: Static catalog of Studio tools with grouping, ordering and lookup.
+ * Layer: Apps\Studio\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StudioToolCatalogService
 {
     /**

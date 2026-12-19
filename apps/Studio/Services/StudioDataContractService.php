@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Services;
 
+/**
+ * Responsibility: Extracts the Studio data contract from resource and library definitions.
+ * Layer: Apps\Studio\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StudioDataContractService
 {
     /**

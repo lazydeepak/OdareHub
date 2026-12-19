@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Services;
 
+/**
+ * Responsibility: Resolves per-instance enablement policy and presentation state for Studio tools.
+ * Layer: Apps\Studio\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StudioToolInstancePolicyService
 {
     private const POLICY_FILE = APP_ROOT . '/apps/Studio/config/studio_tool_policy.php';

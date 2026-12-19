@@ -33,6 +33,13 @@ require_once __DIR__ . '/../DataProviders/StudioDataProvider.php';
 require_once __DIR__ . '/../DataProviders/OrdersProvider.php';
 require_once __DIR__ . '/../DataProviders/PartsProvider.php';
 
+/**
+ * Responsibility: Binds Studio definitions to runtime: renders Studio apps, dispatches actions to registered handlers and resolves view manifests.
+ * Layer: Apps\Studio\Services
+ * Dependencies: Apps\Studio\ActionHandlers\OrderSubmitHandler, Apps\Studio\ActionHandlers\OrderArchiveHandler, Apps\Studio\ActionHandlers\OrderDeleteHandler, Apps\Studio\ActionHandlers\OrderRestoreHandler, Apps\Studio\ActionHandlers\OrderUpdateHandler, Apps\Studio\ActionHandlers\OrderTransitionHandler, Apps\Studio\ActionHandlers\StudioActionHandler, Apps\Studio\Adapters\FormAdapter, …
+ * Key Side Effects: Handles runtime action requests and renders Studio views.
+ */
+
 final class StudioRuntimeBindingService
 {
     /**

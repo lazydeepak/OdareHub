@@ -158,6 +158,13 @@ require_once APP_ROOT . '/platform/Engineering/EngineeringWorkspaceAgentDispatch
 require_once APP_ROOT . '/platform/Security/EngineeringWorkspacePageContextResolver.php';
 require_once APP_ROOT . '/apps/Studio/Tools/EngineeringWorkspace/Services/WorkTaskParser.php';
 
+/**
+ * Responsibility: Studio HTTP entry point: routes Studio page requests and report-designer preview/save actions to Studio services and renders their views.
+ * Layer: Apps\Studio\Controllers
+ * Dependencies: App\Core\Auth, App\Core\Router, App\Core\View, Apps\Studio\Services\AppStudioRegistryService, Apps\Studio\Services\GuiStudioService, Apps\Studio\Services\StudioDataContractService, Apps\Studio\Services\StudioDependencyGraphService, Apps\Studio\Services\StudioGovernedToolRegistryService, …
+ * Key Side Effects: Emits HTTP responses/redirects and renders Studio views; reads request input.
+ */
+
 final class StudioController
 {
     public static function index(View $view, Router $router): void

@@ -7,6 +7,13 @@ use App\Core\DB;
 
 require_once APP_ROOT . '/app/Core/DB.php';
 
+/**
+ * Responsibility: Persists Studio notifications and manages their read state and recipient projection.
+ * Layer: Apps\Studio\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Ensures its table exists; inserts and updates notification rows.
+ */
+
 final class StudioNotificationService
 {
     public static function ensureTable(): void

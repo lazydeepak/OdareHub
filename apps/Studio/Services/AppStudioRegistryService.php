@@ -5,6 +5,13 @@ namespace Apps\Studio\Services;
 
 use App\Core\RouteRuntimeAuthority;
 
+/**
+ * Responsibility: Builds the Studio global tool/library tree from registered routes and resolves library nodes by id.
+ * Layer: Apps\Studio\Services
+ * Dependencies: App\Core\RouteRuntimeAuthority
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class AppStudioRegistryService
 {
     /**

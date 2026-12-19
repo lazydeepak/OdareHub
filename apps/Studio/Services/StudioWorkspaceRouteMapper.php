@@ -12,6 +12,13 @@ require_once APP_ROOT . '/platform/Security/EngineeringWorkspaceContentContract.
 require_once APP_ROOT . '/platform/Security/EngineeringWorkspaceResolver.php';
 require_once APP_ROOT . '/platform/Security/EngineeringWorkspacePageContextResolver.php';
 
+/**
+ * Responsibility: Maps Studio paths to engineering workspace keys through the Platform workspace context resolver.
+ * Layer: Apps\Studio\Services
+ * Dependencies: Platform\Security\EngineeringWorkspacePageContextResolver
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StudioWorkspaceRouteMapper
 {
     /**

@@ -5,6 +5,13 @@ namespace Apps\Studio\Services;
 
 use App\Core\RouteRuntimeAuthority;
 
+/**
+ * Responsibility: Supplies navigation candidates for Studio from runtime route diagnostics and contract fields.
+ * Layer: Apps\Studio\Services
+ * Dependencies: App\Core\RouteRuntimeAuthority
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StudioNavCandidateProviderService
 {
     /** @var array<int,string> */

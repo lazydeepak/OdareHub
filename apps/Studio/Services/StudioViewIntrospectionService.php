@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Services;
 
+/**
+ * Responsibility: Introspects existing views and library nodes and imports them into Studio.
+ * Layer: Apps\Studio\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Reads existing view files and emits JSON payloads.
+ */
+
 final class StudioViewIntrospectionService
 {
     /**

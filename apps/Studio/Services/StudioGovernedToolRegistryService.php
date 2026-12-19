@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Services;
 
+/**
+ * Responsibility: Registry of governed Studio tools, including lookup and resource-type eligibility.
+ * Layer: Apps\Studio\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StudioGovernedToolRegistryService
 {
     private const TOOLS_ROOT = APP_ROOT . '/apps/Studio/Tools';
