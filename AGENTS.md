@@ -360,6 +360,13 @@ For focused architecture-only work, the aggregate architecture gate runner remai
 scripts/architecture/run_architecture_gates.sh
 ```
 
+PHP static analysis, style, and layer-boundary tools already configured in this repo (CI runs `lint`, `analyse`, `test`, `shellcheck`, layout, and readiness in `.github/workflows/cloud.yml`):
+
+- `composer analyse` — PHPStan (`phpstan.neon` + `phpstan-baseline.neon`)
+- `composer cs-check:changed` — `php-cs-fixer` dry-run on changed PHP files
+- `composer test` — PHPUnit unit suite
+- `deptrac.yaml` — PHP layer-boundary config (run report-only if `deptrac` is installed locally; do not add to `composer.json` without approval)
+
 Architecture gates are read-only System Tools foundation. They validate ownership, confinement, readonly, and source-of-truth boundaries; they must not mutate runtime state.
 
 Treat failures as blockers unless the user explicitly approves an exception and the exception is documented in the same change set. If the gates pass, do not invent architecture patches. If a gate fails, fix only the failing architecture rule and keep the patch scoped to the owner of that rule.
