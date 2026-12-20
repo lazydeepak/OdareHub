@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\OwnerStructureScan\Services;
 
 use Apps\Studio\Services\StudioOwnerDiscoveryService;
 
+/**
+ * Responsibility: Discovers and resolves owner-structure owners through the Studio owner discovery service.
+ * Layer: Apps\Studio\Tools\OwnerStructureScan\Services
+ * Dependencies: Apps\Studio\Services\StudioOwnerDiscoveryService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class OwnerStructureOwnerDiscoveryService
 {
     private const DEFAULT_OWNER = 'Manufacturing/Products';

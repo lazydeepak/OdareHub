@@ -10,6 +10,13 @@ use Apps\Studio\Tools\ReportDesigner\ValueObjects\ResolvedReportContract;
 use Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationResult;
 use Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationStage;
 
+/**
+ * Responsibility: Compiles report resources into resolved report contracts, with validate-only and resolution helpers.
+ * Layer: Apps\Studio\Tools\ReportDesigner\Services
+ * Dependencies: Apps\Studio\Tools\ReportDesigner\ValueObjects\CompilationResult, Apps\Studio\Tools\ReportDesigner\ValueObjects\ReportResource, Apps\Studio\Tools\ReportDesigner\ValueObjects\ResolvedReportContract, Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationResult, Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationStage
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class ReportCompilationService
 {
     private ReportValidationService $validator;

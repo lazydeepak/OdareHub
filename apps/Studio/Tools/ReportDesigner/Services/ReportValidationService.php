@@ -9,6 +9,13 @@ use Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationMessage;
 use Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationResult;
 use Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationStage;
 
+/**
+ * Responsibility: Validates report resources: key presence and convention, owner, title, permission and lifecycle, per validation stage.
+ * Layer: Apps\Studio\Tools\ReportDesigner\Services
+ * Dependencies: Apps\Studio\Tools\ReportDesigner\ValueObjects\ReportResource, Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationMessage, Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationResult, Apps\Studio\Tools\ReportDesigner\ValueObjects\ValidationStage
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class ReportValidationService
 {
     private const VALID_OWNERS = ['app', 'module', 'platform'];

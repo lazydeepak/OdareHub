@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\ReportDesigner\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Discovers database tables and their columns for Report Designer.
+ * Layer: Apps\Studio\Tools\ReportDesigner\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class ReportDesignerDbDiscoveryService
 {
     /**

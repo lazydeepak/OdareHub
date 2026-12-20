@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\ReportDesigner\Services;
 
+/**
+ * Responsibility: Builds the Report Designer source catalog.
+ * Layer: Apps\Studio\Tools\ReportDesigner\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads source files to build the catalog.
+ */
+
 final class ReportDesignerSourceCatalogService
 {
     /**
