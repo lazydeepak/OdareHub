@@ -1,5 +1,14 @@
 # Platform — Work
 
+## 2026-12-20 — OH-ARCH-DOC-NESTED-02 nested Platform documentation
+
+- Recount: **3** undocumented nested Platform Services/Controllers (`OrganizationController`, `OrganizationService`, `QRCodeController`).
+- Added grounded class headers (Responsibility/Layer/Dependencies/Key Side Effects); documentation only, no executable change.
+- Verification: `php -l` 3/3, PHPStan clean, layout gate PASS, `git diff --check` PASS.
+- Changed-file style check still fails on pre-existing PSR-12 debt (3/3/6 changed lines per file; 0 header-related); not reformatted per batch constraints.
+- SBAIO and Studio nested coverage remain for separate batches.
+
+
 ## 2026-12-20 — OH-ARCH-ROUTES-3B Platform route decomposition
 
 - Split `apps/Platform/routes.php` (3,635 lines) into nine contiguous top-level chunks under `apps/Platform/Routes/`, required in original execution order; bootstrap, requires, shared setup and path-sensitive expressions stay in the parent.

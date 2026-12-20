@@ -8,6 +8,13 @@ use App\Services\BrandingVariantService;
 use App\Services\CompanySettingsService;
 use App\Services\LogoUploadService;
 
+/**
+ * Responsibility: Organization master-data service: company, branch and fiscal configuration, defaults and branding-backed summaries.
+ * Layer: Plugins\Organization\Services
+ * Dependencies: App\Core\DB, App\Services\{BrandingVariantService,CompanySettingsService,LogoUploadService}.
+ * Key Side Effects: Reads and persists organization configuration and branding assets.
+ */
+
 final class OrganizationService
 {
     private static bool $legacySeedAttempted = false;

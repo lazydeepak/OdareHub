@@ -10,6 +10,13 @@ use Plugins\Products\Services\ProductScanAdmissionService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductScanAdmissionService.php';
 
+/**
+ * Responsibility: QR-code integration controller: renders product labels, admits product scans and serves stock lookup and adjustment forms.
+ * Layer: Plugins\QRCode\Controllers
+ * Dependencies: App\Core\{DB,View}, Plugins\Coverage\Services\CoverageService, Plugins\Products\Services\ProductScanAdmissionService.
+ * Key Side Effects: Reads stock and product data, writes stock ledger rows on creation and renders views and HTTP responses.
+ */
+
 final class QRCodeController
 {
     public static function productLabel(View $view, int $productId, array $options = []): void

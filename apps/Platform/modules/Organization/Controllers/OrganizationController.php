@@ -10,6 +10,13 @@ use Plugins\Organization\Services\OrganizationService;
 
 require_once __DIR__ . '/../Services/OrganizationService.php';
 
+/**
+ * Responsibility: Organization administration entry: renders company, branch and fiscal settings pages and persists their edits.
+ * Layer: Plugins\Organization\Controllers
+ * Dependencies: App\Core\{Auth,View}, App\Services\LogoUploadService, Plugins\Organization\Services\OrganizationService.
+ * Key Side Effects: Reads and writes organization settings, handles branding logo uploads and emits HTTP responses and views.
+ */
+
 final class OrganizationController
 {
     public static function index(View $view): void
