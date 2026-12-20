@@ -1,5 +1,13 @@
 # Shell — Work
 
+## 2026-12-20 — OH-ARCH-DOC-NESTED-01 nested Shell documentation
+
+- Recount: **3** undocumented nested Shell Services/Controllers remain (DesignSystem: `StyleAttributeBuilder`, `StyleSocketCatalog`, `StyleVariableBuilder`), all empty marker classes.
+- Added honest marker headers (Responsibility/Layer/Dependencies/Key Side Effects) plus the one-line PSR-12 blank line; no executable code changed.
+- Verification: `php -l` 3/3, PHPStan clean, layout gate PASS, `git diff --check` PASS; the three files pass changed-file style checking.
+- Platform, SBAIO and Studio nested coverage remain for separate batches.
+
+
 ## 2026-12-19 — OH-ARCH-DOCBLOCK-2B class documentation
 
 - Added class PHPDoc headers (Responsibility/Layer/Dependencies/Key Side Effects) to 5 undocumented top-level Shell Services/Controllers. Recount: 8 (5 top-level, 3 nested) undocumented classes; nested classes deferred for separate agreement. Documentation only; no runtime change.
