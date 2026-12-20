@@ -7,6 +7,7 @@
 - Added `apps/Platform/Tests/probe_platform_route_split_equivalence.php`: normalized token reconstruction equality with the pre-split baseline hash, ordered manifest parity (108 direct registrations: 103 literal + 5 dynamic, plus the conditional Studio registrar), import resolution and path-sensitive assertions.
 - Excluded `apps/Platform/Routes/*` from PHPStan as include-only fragments (same category as Views) and reconciled the baseline in an isolated clone: 0 distinct added entries, 10 removed entries, all for the parent route file.
 - Documentation/structure only; no URL, method, handler, guard or CSRF change.
+- Corrective follow-up (3B-FIX-01): restored PHPStan coverage of all nine fragments by removing the exclusion and relocating the pre-split baseline entries to the fragment paths. Full-project analysis reports 177 relocated occurrences (unchanged by message) plus one verified include-scope diagnostic (`$platformStudioRuntimeEnabled`, assigned in the parent prologue); no new or suppressed findings, and `Auth::generateCsrf()` remains baselined.
 
 
 ## 2026-12-19 — OH-ARCH-HYGIENE-1D directory ownership documentation

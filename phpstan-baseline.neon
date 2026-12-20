@@ -5195,3 +5195,171 @@ parameters:
 			identifier: variable.undefined
 			count: 15
 			path: plugins/Base/routes.php
+
+		-
+			message: '#^Call to an undefined static method App\\Core\\Auth\:\:generateCsrf\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 6
+			path: apps/Platform/Routes/10_generated_modules_runtime.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: apps/Platform/Routes/10_generated_modules_runtime.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: apps/Platform/Routes/10_generated_modules_runtime.php
+
+		-
+			message: '#^Variable \$platformStudioRuntimeEnabled might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: apps/Platform/Routes/10_generated_modules_runtime.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 22
+			path: apps/Platform/Routes/10_generated_modules_runtime.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 11
+			path: apps/Platform/Routes/10_generated_modules_runtime.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: apps/Platform/Routes/20_studio_bridge.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: apps/Platform/Routes/20_studio_bridge.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: apps/Platform/Routes/20_studio_bridge.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''all''\|''archived''\|''draft''\|''published'' and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: apps/Platform/Routes/30_platform_ops_a.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: apps/Platform/Routes/30_platform_ops_a.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 13
+			path: apps/Platform/Routes/30_platform_ops_a.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 10
+			path: apps/Platform/Routes/30_platform_ops_a.php
+
+		-
+			message: '#^Class WidgetBuilderDatasetRegistryService not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: apps/Platform/Routes/40_platform_ops_b.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 11
+			path: apps/Platform/Routes/40_platform_ops_b.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: apps/Platform/Routes/40_platform_ops_b.php
+
+		-
+			message: '#^Variable \$c might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: apps/Platform/Routes/50_platform_ops_c.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 39
+			path: apps/Platform/Routes/50_platform_ops_c.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 6
+			path: apps/Platform/Routes/50_platform_ops_c.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: apps/Platform/Routes/60_table_registration.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: apps/Platform/Routes/60_table_registration.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: apps/Platform/Routes/70_field_registration.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: apps/Platform/Routes/80_module_sync.php
+
+		-
+			message: '#^Anonymous function has an unused use \$view\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: apps/Platform/Routes/90_dashboard_shell.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''Plugins\\\\AdminTools\\\\Controllers\\\\AdminToolsController'' and ''appsExport'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: apps/Platform/Routes/90_dashboard_shell.php
+
+		-
+			message: '#^Variable \$c might not be defined\.$#'
+			identifier: variable.undefined
+			count: 11
+			path: apps/Platform/Routes/90_dashboard_shell.php
+
+		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 15
+			path: apps/Platform/Routes/90_dashboard_shell.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 7
+			path: apps/Platform/Routes/90_dashboard_shell.php
