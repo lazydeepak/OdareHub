@@ -5,6 +5,13 @@ namespace Plugins\Expenses\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Expense service: validates amount and input, creates, searches and lists expense records.
+ * Layer: Plugins\Expenses\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class ExpensesService
 {
     private const MAX_SEARCH_LIMIT = 50;

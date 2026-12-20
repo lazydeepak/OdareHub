@@ -5,6 +5,13 @@ namespace Plugins\Timecards\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Timecard query service: resolves filters and serves daily rows and monthly summaries.
+ * Layer: Plugins\Timecards\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class TimecardService
 {
     /** @var array<string,array{rows:array<int,array<string,mixed>>,summary:array<string,mixed>}> */

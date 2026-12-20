@@ -5,6 +5,13 @@ namespace Plugins\Payroll\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Creates payroll scaffold records from an approved period.
+ * Layer: Plugins\Payroll\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class PayrollScaffoldService
 {
     /**

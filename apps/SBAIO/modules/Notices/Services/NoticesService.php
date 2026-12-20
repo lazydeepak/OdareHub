@@ -5,6 +5,13 @@ namespace Plugins\Notices\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Notice service: validates and creates notices, lists active staff and recent notices and serves report data.
+ * Layer: Plugins\Notices\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class NoticesService
 {
     /**

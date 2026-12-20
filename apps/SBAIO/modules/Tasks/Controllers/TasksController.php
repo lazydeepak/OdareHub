@@ -8,6 +8,13 @@ use Plugins\Tasks\Services\TasksService;
 
 require_once __DIR__ . '/../Services/TasksService.php';
 
+/**
+ * Responsibility: Task administration entry: lists tasks, creates tasks and renders the task report.
+ * Layer: Plugins\Tasks\Controllers
+ * Dependencies: App\Core\Auth, Plugins\Tasks\Services\TasksService
+ * Key Side Effects: Emits HTTP responses and reads request input.
+ */
+
 final class TasksController
 {
     /**

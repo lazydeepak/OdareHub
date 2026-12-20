@@ -6,6 +6,13 @@ namespace Plugins\Leave\Controllers;
 use App\Core\Auth;
 use App\Core\DB;
 
+/**
+ * Responsibility: Leave administration entry: lists leave balances and records leave and holiday entries.
+ * Layer: Plugins\Leave\Controllers
+ * Dependencies: App\Core\Auth, App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input.
+ */
+
 final class LeaveController
 {
     public static function index($view): void

@@ -8,6 +8,13 @@ use Plugins\Customers\Services\CustomersService;
 
 require_once __DIR__ . '/../Services/CustomersService.php';
 
+/**
+ * Responsibility: Customer administration entry: requires administrator authority and lists, creates and reports customers.
+ * Layer: Plugins\Customers\Controllers
+ * Dependencies: App\Core\Auth, Plugins\Customers\Services\CustomersService
+ * Key Side Effects: Emits HTTP responses and reads request input.
+ */
+
 final class CustomersController
 {
     public static function requireAdministrator(): void

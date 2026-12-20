@@ -5,6 +5,13 @@ namespace Plugins\Tasks\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Task service: validates and creates tasks, lists active staff and recent tasks and serves report data.
+ * Layer: Plugins\Tasks\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class TasksService
 {
     private const MAX_SEARCH_LIMIT = 50;

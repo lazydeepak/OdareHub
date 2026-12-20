@@ -8,6 +8,13 @@ use Plugins\Notices\Services\NoticesService;
 
 require_once __DIR__ . '/../Services/NoticesService.php';
 
+/**
+ * Responsibility: Notice administration entry: lists notices, creates notices and renders the notice report.
+ * Layer: Plugins\Notices\Controllers
+ * Dependencies: App\Core\Auth, Plugins\Notices\Services\NoticesService
+ * Key Side Effects: Emits HTTP responses and reads request input.
+ */
+
 final class NoticesController
 {
     /**

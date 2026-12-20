@@ -8,6 +8,13 @@ use Plugins\Sales\Services\SalesService;
 
 require_once __DIR__ . '/../Services/SalesService.php';
 
+/**
+ * Responsibility: Sales administration entry: requires administrator authority and lists, creates and reports sales.
+ * Layer: Plugins\Sales\Controllers
+ * Dependencies: App\Core\Auth, Plugins\Sales\Services\SalesService
+ * Key Side Effects: Emits HTTP responses and reads request input.
+ */
+
 final class SalesController
 {
     public static function requireAdministrator(): void

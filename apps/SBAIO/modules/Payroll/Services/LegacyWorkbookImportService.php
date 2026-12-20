@@ -6,6 +6,13 @@ namespace Plugins\Payroll\Services;
 use App\Core\DB;
 use ZipArchive;
 
+/**
+ * Responsibility: Imports legacy payroll workbooks into payroll records.
+ * Layer: Plugins\Payroll\Services
+ * Dependencies: App\Core\DB, ZipArchive
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class LegacyWorkbookImportService
 {
     /**

@@ -8,6 +8,13 @@ use Plugins\Expenses\Services\ExpensesService;
 
 require_once __DIR__ . '/../Services/ExpensesService.php';
 
+/**
+ * Responsibility: Expense administration entry: lists expenses and records new expense entries.
+ * Layer: Plugins\Expenses\Controllers
+ * Dependencies: App\Core\Auth, Plugins\Expenses\Services\ExpensesService
+ * Key Side Effects: Emits HTTP responses and reads request input.
+ */
+
 final class ExpensesController
 {
     public static function index($view): void

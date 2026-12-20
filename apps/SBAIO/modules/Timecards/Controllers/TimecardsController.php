@@ -10,6 +10,13 @@ use App\Core\PdfService;
 use Plugins\Timecards\Services\TimecardGenerationService;
 use Plugins\Timecards\Services\TimecardService;
 
+/**
+ * Responsibility: Timecard administration entry: lists timecards, generates periods and approves a period.
+ * Layer: Plugins\Timecards\Controllers
+ * Dependencies: App\Core\Auth, App\Core\DB, App\Core\PackageManager, App\Core\PdfService, Plugins\Timecards\Services\TimecardGenerationService, Plugins\Timecards\Services\TimecardService
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class TimecardsController
 {
     public static function index($view): void

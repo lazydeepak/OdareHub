@@ -6,6 +6,13 @@ namespace Plugins\Schedules\Controllers;
 use App\Core\Auth;
 use App\Core\DB;
 
+/**
+ * Responsibility: Schedule administration entry: lists schedules, creates shift templates and assigns date ranges.
+ * Layer: Plugins\Schedules\Controllers
+ * Dependencies: App\Core\Auth, App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input.
+ */
+
 final class SchedulesController
 {
     public static function index($view): void

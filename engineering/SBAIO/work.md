@@ -1,5 +1,14 @@
 # SBAIO — Work
 
+## 2026-12-20 — OH-ARCH-DOC-NESTED-03 nested SBAIO documentation
+
+- Recount: **25** undocumented nested SBAIO Services/Controllers across Attendance, Customers, Expenses, Leave, Notices, Payroll, Sales, Schedules, Staff, Tasks and Timecards.
+- Added grounded class headers (Responsibility/Layer/Dependencies/Key Side Effects); documentation only, no executable change.
+- Verification: `php -l` 25/25, PHPStan clean, layout gate PASS, `git diff --check` PASS.
+- Changed-file style check still reports pre-existing PSR-12 debt (0 header-related hunks); not reformatted per batch scope.
+- Studio nested coverage (67) remains deferred.
+
+
 ## 2026-12-19 — OH-ARCH-DOCBLOCK-2B class documentation
 
 - Added class PHPDoc headers (Responsibility/Layer/Dependencies/Key Side Effects) to 12 undocumented top-level SBAIO Services/Controllers. Recount: 37 (12 top-level, 25 nested) undocumented classes; nested classes deferred for separate agreement. Documentation only; no runtime change.

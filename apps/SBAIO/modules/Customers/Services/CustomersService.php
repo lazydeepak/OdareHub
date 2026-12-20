@@ -5,6 +5,13 @@ namespace Plugins\Customers\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Customer master service: validates input and creates, searches, lists and reports customer records.
+ * Layer: Plugins\Customers\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class CustomersService
 {
     private const MAX_LIST_LIMIT = 25;

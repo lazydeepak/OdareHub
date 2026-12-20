@@ -5,6 +5,13 @@ namespace Plugins\Sales\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Sales service: validates input and creates, searches, lists and reports sales records.
+ * Layer: Plugins\Sales\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class SalesService
 {
     private const MAX_LIST_LIMIT = 25;

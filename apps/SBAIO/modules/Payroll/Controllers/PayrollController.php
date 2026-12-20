@@ -8,6 +8,13 @@ use App\Core\DB;
 use Plugins\Payroll\Services\PayrollParityValidationService;
 use Plugins\Payroll\Services\PayrollScaffoldService;
 
+/**
+ * Responsibility: Payroll administration entry: lists payroll runs, shows parity results and creates runs.
+ * Layer: Plugins\Payroll\Controllers
+ * Dependencies: App\Core\Auth, App\Core\DB, Plugins\Payroll\Services\PayrollParityValidationService, Plugins\Payroll\Services\PayrollScaffoldService
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input.
+ */
+
 final class PayrollController
 {
     public static function index($view): void

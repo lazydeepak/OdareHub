@@ -5,6 +5,13 @@ namespace Plugins\Timecards\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Generates timecard rows for a period from attendance and schedule evidence.
+ * Layer: Plugins\Timecards\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class TimecardGenerationService
 {
     /**

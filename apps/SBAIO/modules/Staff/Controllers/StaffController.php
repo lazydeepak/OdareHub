@@ -6,6 +6,13 @@ namespace Plugins\Staff\Controllers;
 use App\Core\Auth;
 use App\Core\DB;
 
+/**
+ * Responsibility: Staff administration entry: lists staff and creates staff records.
+ * Layer: Plugins\Staff\Controllers
+ * Dependencies: App\Core\Auth, App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence. Emits HTTP responses and reads request input.
+ */
+
 final class StaffController
 {
     public static function index($view): void

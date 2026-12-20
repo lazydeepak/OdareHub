@@ -7,6 +7,13 @@ use App\Core\DB;
 
 require_once dirname(__DIR__, 3) . '/Services/SbaioOperatorWidgetPrivacyService.php';
 
+/**
+ * Responsibility: Contributes timecard widgets to the dashboard surface.
+ * Layer: Plugins\Timecards\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class TimecardWidgetRegistry
 {
     /**
