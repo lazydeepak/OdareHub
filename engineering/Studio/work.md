@@ -1,5 +1,13 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-REFACTOR-3C-04 diff view-model projection
+
+- Extracted `buildDiffViewModel()`, `diffSymbol()` and `diffOwnershipFilter()` into `StudioDiffViewModelService`; `GuiStudioService::buildDiffViewModel()` remains a thin delegate. `GuiStudioStructuredDiffService` unchanged.
+- Consolidated shared `displayName()` into `StudioMetadataService` with a private facade delegate; projection reuses metadata `riskScore()` and `interpretDrift()`.
+- Characterization **56/56** against pinned pre-extraction hashes (view model `9a220298…`, display name `033c1c6f…`; six fixtures incl. malformed/mixed artifacts, ownership and drift presentation, determinism).
+- PHPStan clean; layout gate PASS; diff check PASS.
+
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3C-03b compile-plan extraction
 
 - Extracted `buildCompilePlan()` and its compilation helpers, including the transitive closure (`normalizeArtifact`, `summaryGroups`, `normalizeConflicts`, `compileSnapshot`, `dependencyChecks`, `conflictChecks`, `driftChecks`, `conflictCheck`, `conflictType`, `dependencyCheck`, `diffStatus`, `diffSummary`, `driftStatus`, `driftSummary`, `escalatedRiskLevel`, `hasMissingRequiredDraftDependency`, `hasType`, `isSafeTargetPath`, `ownershipScope`, `riskMeta`, `surfaceArtifactType`, `defaultRiskLevel`) into `StudioCompilePlanService`; `GuiStudioService::buildCompilePlan()` is a thin delegate.

@@ -244,4 +244,19 @@ public static function riskScore(string $riskLevel): int
             default => 10,
         };
     }
+
+public static function displayName(string $key): string
+    {
+        $normalized = preg_replace('/[^a-z0-9]+/i', ' ', $key) ?? '';
+        $parts = preg_split('/\s+/', trim($normalized)) ?: [];
+        $name = '';
+        foreach ($parts as $part) {
+            if ($part === '') {
+                continue;
+            }
+            $name .= ucfirst(strtolower($part));
+        }
+
+        return $name !== '' ? $name : 'Draft';
+    }
 }

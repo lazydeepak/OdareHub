@@ -169,5 +169,41 @@ $check(hash('sha256', json_encode($facadePlans)) === '0fc055e2bd0b4f427563e42b4d
 $check($facadePlans === array_map(static fn(array $d): array => GuiStudioService::buildCompilePlan($d), $compileFixtures), 'compile plan output is deterministic across repeated runs');
 $check(count($facadePlans['empty']) === 15 && count($facadePlans['complete']) === 15, 'every fixture keeps the 15-key plan contract');
 
+// ── Diff view-model projection (3C-04) ──
+require_once APP_ROOT . '/apps/Studio/Services/StudioDiffViewModelService.php';
+$viewModelInputs = [];
+foreach ($compileFixtures as $compileLabel => $compileDecoded) {
+    $viewModelInputs[$compileLabel] = GuiStudioService::buildCompilePlan($compileDecoded);
+}
+$viewModelInputs['malformed_artifacts'] = ['artifacts' => 'not-an-array'];
+$viewModelInputs['mixed_artifacts'] = ['artifacts' => [
+    null,
+    'x',
+    ['artifact_type' => 'view', 'target_path' => 'apps/X/Views/a.php', 'risk_level' => 'high', 'change_type' => 'update', 'drift_status' => 'modified', 'ownership_scope' => 'unmanaged'],
+    ['artifact_id' => 'artifact:route', 'artifact_type' => 'route', 'target_path' => '', 'risk_level' => 'blocked', 'change_type' => 'conflict', 'drift_status' => 'external', 'ownership_scope' => 'external', 'risk_meta' => ['risk_score' => 42, 'dominant_reason' => 'x'], 'drift_interpretation' => ['origin' => 'runtime', 'control' => 'unmanaged', 'state' => 'diverged']],
+]];
+$facadeViewModels = [];
+$serviceViewModels = [];
+foreach ($viewModelInputs as $viewModelLabel => $viewModelPlan) {
+    $facadeViewModels[$viewModelLabel] = GuiStudioService::buildDiffViewModel($viewModelPlan);
+    $serviceViewModels[$viewModelLabel] = \Apps\Studio\Services\StudioDiffViewModelService::buildDiffViewModel($viewModelPlan);
+}
+$check($facadeViewModels === $serviceViewModels, 'diff view-model facade and service outputs are identical');
+$check(hash('sha256', json_encode($facadeViewModels)) === '9a220298fc45ac67cfafeebab224ba4d158df807818d8a8b245406f30ca70cc5', 'diff view model matches the pinned pre-extraction characterization');
+$check($facadeViewModels === array_map(static fn(array $p): array => GuiStudioService::buildDiffViewModel($p), $viewModelInputs), 'diff view model is deterministic across repeated runs');
+$ownershipFilters = (array)($facadeViewModels['mixed_artifacts']['filters']['ownership'] ?? []);
+$check(in_array('EXTERNAL', $ownershipFilters, true), 'ownership filtering presents external artifacts');
+$check(count((array)($facadeViewModels['empty']['groups'] ?? [])) > 0 && ($facadeViewModels['malformed_artifacts']['summary']['total_artifacts'] ?? -1) === 0, 'empty and malformed inputs produce stable fallbacks without notices');
+
+$displayCases = ['', 'draft_app', 'Manufacturing App', 'abc-def_ghi', '123 xyz'];
+$displayValues = [];
+foreach ($displayCases as $displayKey) {
+    $displayValues[$displayKey] = StudioMetadataService::displayName($displayKey);
+}
+$check(hash('sha256', json_encode($displayValues)) === '033c1c6f27b301c7263133300ffb14240bcaeb9485b238cac867bd6d45b7f1ca', 'shared displayName matches the pinned pre-extraction characterization');
+foreach ($displayCases as $displayKey) {
+    $check($facadeHelper('displayName', [$displayKey]) === $displayValues[$displayKey], 'displayName facade parity for ' . ($displayKey === '' ? '(empty)' : $displayKey));
+}
+
 echo "\nStudio metadata characterization: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
