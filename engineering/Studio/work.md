@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-REFACTOR-3C-03a shared metadata helper consolidation
+
+- Moved `studlyPathSegment()`, `artifactId()`, `customizationZone()`, `interpretDrift()` and `targetOwnedByScope()` into `StudioMetadataService`; `GuiStudioService` keeps private delegates for existing callers.
+- Consolidated `ARTIFACT_TYPES` in `StudioMetadataService` as the single source; `GuiStudioService` aliases it and `artifactTypes()` is unchanged.
+- Extended `probe_studio_metadata_service.php`: **43/43** against pinned pre-extraction hashes (helper payload `aafdf65…`, artifact types `8040db13…`).
+- `buildCompilePlan()` extraction and `GENERATOR_ID`/`TEMPLATE_VERSION` remain for 3C-03b.
+- PHPStan clean; layout gate PASS; diff check PASS.
+
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3C-02 project identity and template inference
 
 - Extended `StudioMetadataService` with `studioProjectId()`, `studioDraftId()`, `inferAppTemplate()`, `inferModuleTemplate()` and `inferViewTemplate()`; the private `GuiStudioService` entry points remain thin delegates.

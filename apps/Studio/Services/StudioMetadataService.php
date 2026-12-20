@@ -138,6 +138,95 @@ final class StudioMetadataService
         };
     }
 
+    public const ARTIFACT_TYPES = [
+        'app',
+        'module',
+        'route',
+        'controller',
+        'service',
+        'view',
+        'navigation',
+        'permission',
+        'translation',
+        'dashboard_surface',
+        'workflow_surface',
+        'migration_file',
+        'package_manifest',
+    ];
+
+    public static function studlyPathSegment(string $value): string
+    {
+        $normalized = preg_replace('/[^a-z0-9]+/i', ' ', $value) ?? '';
+        $parts = preg_split('/\s+/', trim($normalized)) ?: [];
+        $studly = '';
+        foreach ($parts as $part) {
+            if ($part === '') {
+                continue;
+            }
+            $studly .= ucfirst(strtolower($part));
+        }
+
+        return $studly !== '' ? $studly : 'DraftApp';
+    }
+
+    public static function artifactId(string $type, string $appKey, string $moduleKey, string $targetPath): string
+    {
+        $base = implode(':', array_filter([
+            'artifact',
+            $type,
+            $appKey !== '' ? $appKey : 'draft_app',
+            $moduleKey !== '' ? $moduleKey : null,
+        ], static fn($value): bool => $value !== null && $value !== ''));
+
+        if ($targetPath === '') {
+            return $base;
+        }
+
+        return $base . ':' . substr(sha1($targetPath), 0, 10);
+    }
+
+    public static function customizationZone(string $type, bool $safeTarget, bool $supported): string
+    {
+        if (!$safeTarget || !$supported) {
+            return 'none';
+        }
+
+        return match ($type) {
+            'migration_file', 'package_manifest', 'permission' => 'protected',
+            'view', 'translation' => 'user_editable',
+            default => 'generated',
+        };
+    }
+
+    /** @return array{origin:string,control:string,state:string} */
+    public static function interpretDrift(string $driftStatus): array
+    {
+        return match ($driftStatus) {
+            'clean' => ['origin' => 'studio', 'control' => 'managed', 'state' => 'clean'],
+            'modified' => ['origin' => 'runtime', 'control' => 'managed', 'state' => 'diverged'],
+            'external' => ['origin' => 'runtime', 'control' => 'unmanaged', 'state' => 'diverged'],
+            'unmanaged' => ['origin' => 'unknown', 'control' => 'unmanaged', 'state' => 'unknown'],
+            'conflict' => ['origin' => 'mixed', 'control' => 'managed', 'state' => 'conflict'],
+            default => ['origin' => 'unknown', 'control' => 'unmanaged', 'state' => 'unknown'],
+        };
+    }
+
+    public static function targetOwnedByScope(string $targetPath, string $appKey, string $moduleKey): bool
+    {
+        $appSegment = self::studlyPathSegment($appKey !== '' ? $appKey : 'DraftApp');
+        if (str_starts_with($targetPath, 'packages/dry-run/')) {
+            return true;
+        }
+        if (!str_starts_with($targetPath, 'apps/' . $appSegment . '/')) {
+            return false;
+        }
+        if ($moduleKey === '' || !str_contains($targetPath, '/modules/')) {
+            return true;
+        }
+
+        return str_contains($targetPath, '/modules/' . $moduleKey . '/');
+    }
+
     private static function loadStudioTemplateFile(string $filename): string
     {
         return self::readTemplateFile((string)APP_ROOT, self::TEMPLATE_DIR, $filename);

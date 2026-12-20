@@ -101,5 +101,42 @@ foreach ([
 }
 $check($facadeHelper('inferViewTemplate', [[]]) === 'table_view', 'facade parity: inferViewTemplate');
 
+// ── Shared metadata helpers and artifact-type constant (3C-03a) ──
+$helperCases = [
+    'studly:abc-def_ghi' => ['studlyPathSegment', ['abc-def_ghi']],
+    'studly:draft' => ['studlyPathSegment', ['DraftApp']],
+    'studly:empty' => ['studlyPathSegment', ['']],
+    'studly:numeric' => ['studlyPathSegment', ['123 xyz']],
+    'artifact:full' => ['artifactId', ['view', 'app', 'mod', 'apps/App/View.php']],
+    'artifact:none' => ['artifactId', ['view', '', '', '']],
+    'artifact:no-module' => ['artifactId', ['app', 'App', '', 'apps/App/manifest.json']],
+    'zone:view' => ['customizationZone', ['view', true, true]],
+    'zone:permission' => ['customizationZone', ['permission', true, true]],
+    'zone:app' => ['customizationZone', ['app', true, true]],
+    'zone:unsafe' => ['customizationZone', ['view', false, true]],
+    'zone:unsupported' => ['customizationZone', ['view', true, false]],
+    'drift:clean' => ['interpretDrift', ['clean']],
+    'drift:modified' => ['interpretDrift', ['modified']],
+    'drift:external' => ['interpretDrift', ['external']],
+    'drift:unmanaged' => ['interpretDrift', ['unmanaged']],
+    'drift:conflict' => ['interpretDrift', ['conflict']],
+    'drift:unknown' => ['interpretDrift', ['weird']],
+    'scope:app' => ['targetOwnedByScope', ['apps/Manufacturing/X.php', 'Manufacturing', '']],
+    'scope:module-match' => ['targetOwnedByScope', ['apps/Manufacturing/modules/ProductionEntries/a.php', 'Manufacturing', 'ProductionEntries']],
+    'scope:module-other' => ['targetOwnedByScope', ['apps/Manufacturing/modules/Other/a.php', 'Manufacturing', 'ProductionEntries']],
+    'scope:package' => ['targetOwnedByScope', ['packages/dry-run/x', 'Anything', '']],
+    'scope:outside' => ['targetOwnedByScope', ['other/x', 'App', '']],
+];
+$throughFacade = [];
+$throughService = [];
+foreach ($helperCases as $helperLabel => [$helperMethod, $helperArgs]) {
+    $throughFacade[$helperLabel] = $facadeHelper($helperMethod, $helperArgs);
+    $throughService[$helperLabel] = StudioMetadataService::$helperMethod(...$helperArgs);
+}
+$check(hash('sha256', json_encode($throughFacade)) === 'aafdf6514002446ba7a934af613a6023e8e0565a8fb6c33a13c0157a90d48726', 'facade helper outputs match the pinned pre-extraction characterization');
+$check($throughFacade === $throughService, 'facade and service helper outputs are identical');
+$check(GuiStudioService::artifactTypes() === StudioMetadataService::ARTIFACT_TYPES && count(StudioMetadataService::ARTIFACT_TYPES) === 13, 'artifact type constant and public accessor remain identical');
+$check(hash('sha256', json_encode(GuiStudioService::artifactTypes())) === '8040db13848cf16908a75f00502fcbb23c573b208621bf6b825bc9d891056d55', 'artifact type payload matches the pinned pre-extraction hash');
+
 echo "\nStudio metadata characterization: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
