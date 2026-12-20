@@ -7,6 +7,13 @@ use Apps\Studio\Tools\LocalizationStudio\Services\LocalizationStudioEditService;
 
 require_once __DIR__ . '/SuggestionQualityGateService.php';
 
+/**
+ * Responsibility: Scans localization content, probes path guards and fixtures, and builds the editor handoff URL.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: Apps\Studio\Tools\LocalizationStudio\Services\LocalizationStudioEditService
+ * Key Side Effects: Reads localization files; returns scan results and handoff data.
+ */
+
 final class LocalizationScanService
 {
     private const SUPPORTED_LOCALES = ['en', 'ja', 'ne'];

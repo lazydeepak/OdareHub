@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\OwnerStructureScan\Services;
 
+/**
+ * Responsibility: Diagnoses owner-structure content against contract v2.
+ * Layer: Apps\Studio\Tools\OwnerStructureScan\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads owner-structure files and returns diagnoses.
+ */
+
 final class OwnerStructureContractV2DiagnosisService
 {
     private const STATUS_NATIVE = 'Native v2';

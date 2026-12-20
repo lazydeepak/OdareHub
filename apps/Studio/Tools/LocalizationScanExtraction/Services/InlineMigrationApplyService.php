@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
 use Apps\Studio\Tools\LocalizationScanExtraction\ValueObjects\CorrectionReport;
 
+/**
+ * Responsibility: Applies inline-migration plans by extracting ready candidates from findings.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: Apps\Studio\Tools\LocalizationScanExtraction\ValueObjects\CorrectionReport
+ * Key Side Effects: Reads and rewrites localization files via temp-file swaps.
+ */
+
 final class InlineMigrationApplyService
 {
     private const SAFE_ATTRIBUTES = ['title', 'alt', 'placeholder', 'aria-label'];

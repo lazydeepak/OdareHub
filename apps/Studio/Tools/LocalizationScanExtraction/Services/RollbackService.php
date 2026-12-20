@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
+/**
+ * Responsibility: Rolls back localization corrections from a correction report and infers the target path.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads the correction report and restores the target file.
+ */
+
 final class RollbackService
 {
     public static function rollbackFromReport(array $snapshotPaths): array

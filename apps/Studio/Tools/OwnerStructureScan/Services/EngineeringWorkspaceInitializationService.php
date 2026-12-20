@@ -14,6 +14,13 @@ use Platform\Security\EngineeringWorkspaceContentContract;
 use Platform\Security\EngineeringWorkspaceResolver;
 use Platform\Security\PlatformAuthority;
 
+/**
+ * Responsibility: Builds and applies engineering-workspace initialization plans with authority checks.
+ * Layer: Apps\Studio\Tools\OwnerStructureScan\Services
+ * Dependencies: Platform\Security\EngineeringWorkspaceContentContract, Platform\Security\EngineeringWorkspaceResolver, Platform\Security\PlatformAuthority
+ * Key Side Effects: Reads and writes workspace documents with atomic temp-file swaps.
+ */
+
 final class EngineeringWorkspaceInitializationService
 {
     private const OP_CREATE_FOLDER = 'CREATE_ENGINEERING_WORKSPACE_FOLDER';

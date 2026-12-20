@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
 require_once __DIR__ . '/SuggestionQualityGateService.php';
 
+/**
+ * Responsibility: Classifies inline-localization findings and builds a migration plan with suggested keys and English values.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class InlineMigrationPlannerService
 {
     private const STATE_READY = 'ready_to_migrate';

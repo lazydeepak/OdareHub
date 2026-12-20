@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
 use Apps\Studio\Tools\LocalizationStudio\Services\LocalizationStudioEditService;
 
+/**
+ * Responsibility: Runs a full-system localization scan and hands results to the Localization Studio editor.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: Apps\Studio\Tools\LocalizationStudio\Services\LocalizationStudioEditService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class FullSystemScanService
 {
     public static function scanAll(string $scope, string $locale, array $selectedOwnerKeys = []): array

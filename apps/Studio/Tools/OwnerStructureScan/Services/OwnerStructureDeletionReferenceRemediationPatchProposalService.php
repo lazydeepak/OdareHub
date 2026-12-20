@@ -7,6 +7,13 @@ require_once dirname(__DIR__, 3) . '/Services/StudioDeletionReferenceRemediation
 
 use Apps\Studio\Services\StudioDeletionReferenceRemediationPatchProposalService;
 
+/**
+ * Responsibility: Proposes remediation patches for deletion references in owner-structure files.
+ * Layer: Apps\Studio\Tools\OwnerStructureScan\Services
+ * Dependencies: Apps\Studio\Services\StudioDeletionReferenceRemediationPatchProposalService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class OwnerStructureDeletionReferenceRemediationPatchProposalService
 {
     /** @return array<string,mixed> */

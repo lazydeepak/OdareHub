@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\OwnerStructureScan\Services;
 
 require_once APP_ROOT . '/apps/Studio/Tools/OwnerStructureScan/Services/OwnerStructureOwnerDiscoveryService.php';
 
+/**
+ * Responsibility: Scans the owner-structure filesystem.
+ * Layer: Apps\Studio\Tools\OwnerStructureScan\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class OwnerStructureFilesystemScannerService
 {
     /**

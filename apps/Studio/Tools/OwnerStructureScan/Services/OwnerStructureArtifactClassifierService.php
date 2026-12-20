@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\OwnerStructureScan\Services;
 
+/**
+ * Responsibility: Classifies owner-structure artifacts.
+ * Layer: Apps\Studio\Tools\OwnerStructureScan\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class OwnerStructureArtifactClassifierService
 {
     private const GROUPS = [

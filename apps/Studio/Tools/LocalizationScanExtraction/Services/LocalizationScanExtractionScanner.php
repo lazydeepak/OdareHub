@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
+/**
+ * Responsibility: Scans for inline localization text, probes path guards and fixtures, and builds the editor handoff URL.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class LocalizationScanExtractionScanner
 {
     public static function scan(string $ownerKey, string $scope, string $referenceLocale): array

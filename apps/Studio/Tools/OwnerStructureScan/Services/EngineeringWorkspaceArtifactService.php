@@ -6,6 +6,13 @@ namespace Apps\Studio\Tools\OwnerStructureScan\Services;
 use Platform\Security\EngineeringWorkspaceContentContract;
 use Platform\Security\EngineeringWorkspaceResolver;
 
+/**
+ * Responsibility: Resolves engineering-workspace artifacts and reports failed artifact states.
+ * Layer: Apps\Studio\Tools\OwnerStructureScan\Services
+ * Dependencies: Platform\Security\EngineeringWorkspaceContentContract, Platform\Security\EngineeringWorkspaceResolver
+ * Key Side Effects: Reads workspace documents; returns resolved artifacts and failed state.
+ */
+
 final class EngineeringWorkspaceArtifactService
 {
     private const DOCUMENT_KEYS = ['overview', 'work', 'rules', 'decisions'];

@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
+/**
+ * Responsibility: Validates PHP syntax and source-file integrity for localization scan targets, including locale-key files.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class FileIntegrityValidator
 {
     public static function validatePhpSyntax(string $path): array

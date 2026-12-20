@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
 use Apps\Studio\Tools\LocalizationScanExtraction\ValueObjects\CorrectionReport;
 
+/**
+ * Responsibility: Persists correction reports and serves recent history entries and counts.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: Apps\Studio\Tools\LocalizationScanExtraction\ValueObjects\CorrectionReport
+ * Key Side Effects: Reads and writes stored correction reports under the history directory.
+ */
+
 final class HistoryStore
 {
     private const HISTORY_DIR = APP_ROOT . '/storage/studio-snapshots/localization-scan-extraction/history';

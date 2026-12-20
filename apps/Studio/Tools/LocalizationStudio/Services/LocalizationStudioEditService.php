@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationStudio\Services;
 
+/**
+ * Responsibility: Localization Studio edit service: reads, validates, snapshots and writes localization files, runs post-apply diagnostics and previews or creates English keys.
+ * Layer: Apps\Studio\Tools\LocalizationStudio\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads, snapshots and writes localization files.
+ */
+
 final class LocalizationStudioEditService
 {
     private const SUPPORTED_LOCALES = ['en', 'ja', 'ne'];

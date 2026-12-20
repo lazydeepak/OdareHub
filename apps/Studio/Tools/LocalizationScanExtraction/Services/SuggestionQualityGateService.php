@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
+/**
+ * Responsibility: Quality gate for suggested English values: canonicalizes values and decides rejection, generated-junk and readiness reasons.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads candidate values; returns quality-gate decisions only.
+ */
+
 final class SuggestionQualityGateService
 {
     private static ?array $canonicalEn = null;

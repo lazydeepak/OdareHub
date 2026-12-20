@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationStudio\Services;
 
+/**
+ * Responsibility: Discovers localization resources for Localization Studio.
+ * Layer: Apps\Studio\Tools\LocalizationStudio\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class LocalizationStudioDiscoveryService
 {
     private const SUPPORTED_LOCALES = ['en', 'ja', 'ne'];

@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
+/**
+ * Responsibility: Generates extraction previews, snapshots state and applies extracted localization text.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads and writes localization files and snapshots.
+ */
+
 final class LocalizationScanExtractionService
 {
     private const SUPPORTED_LOCALES = ['en', 'ja', 'ne'];

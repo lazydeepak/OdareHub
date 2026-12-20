@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
 use Apps\Studio\Tools\LocalizationScanExtraction\ValueObjects\CorrectionReport;
 
+/**
+ * Responsibility: Corrects localization scans: adds missing English keys and extracts inline text, with report-producing variants.
+ * Layer: Apps\Studio\Tools\LocalizationScanExtraction\Services
+ * Dependencies: Apps\Studio\Tools\LocalizationScanExtraction\ValueObjects\CorrectionReport
+ * Key Side Effects: Reads and rewrites localization files via temp-file swaps.
+ */
+
 final class LocalizationScanCorrectionService
 {
     private const OVERRIDE_SUGGESTIONS = [
