@@ -6,6 +6,13 @@ namespace Apps\Studio\Tools\EngineeringWorkspaces\Services;
 use Platform\Security\EngineeringWorkspaceContentContract;
 use Apps\Studio\Tools\OwnerStructureScan\Services\OwnerStructureOwnerDiscoveryService;
 
+/**
+ * Responsibility: Builds the engineering-workspace coverage model from content contracts and discovered owners.
+ * Layer: Apps\Studio\Tools\EngineeringWorkspaces\Services
+ * Dependencies: Platform\Security\EngineeringWorkspaceContentContract, Apps\Studio\Tools\OwnerStructureScan\Services\OwnerStructureOwnerDiscoveryService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class EngineeringWorkspaceCoverageService
 {
     private const ENGINEERING_ROOT = APP_ROOT . '/engineering';

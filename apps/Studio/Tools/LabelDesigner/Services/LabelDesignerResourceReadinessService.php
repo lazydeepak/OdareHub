@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LabelDesigner\Services;
 
+/**
+ * Responsibility: Checks Label Designer resource readiness, owns the label lifecycle check, creates missing folders and writes readiness snapshots.
+ * Layer: Apps\Studio\Tools\LabelDesigner\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Creates missing folders and writes readiness snapshots.
+ */
+
 final class LabelDesignerResourceReadinessService
 {
     private const FOLDER_STRUCTURE = [

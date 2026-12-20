@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Shared\Services;
 
+/**
+ * Responsibility: Resolves the owning workspace or app for a repository path.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Shared\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class OwnerResolver
 {
     private function __construct()

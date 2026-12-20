@@ -6,6 +6,13 @@ namespace Apps\Studio\Tools\EngineeringWorkspaces\Services;
 use Platform\Security\EngineeringWorkspaceContentContract;
 use Platform\Security\EngineeringWorkspaceResolver;
 
+/**
+ * Responsibility: Provisions engineering workspaces: builds provision and deploy models, generates and previews plans, applies them with rollback and creates missing documents.
+ * Layer: Apps\Studio\Tools\EngineeringWorkspaces\Services
+ * Dependencies: Platform\Security\EngineeringWorkspaceContentContract, Platform\Security\EngineeringWorkspaceResolver
+ * Key Side Effects: Reads and writes workspace documents with backups and atomic temp-file swaps; rolls back on failure.
+ */
+
 final class EngineeringWorkspaceProvisioningService
 {
     private const SNAPSHOT_ROOT = APP_ROOT . '/storage/studio-snapshots/engineering-workspaces';

@@ -9,6 +9,13 @@ require_once __DIR__ . '/RepoTreeScannerInspectionTrait.php';
 require_once __DIR__ . '/RepoTreeScannerClassificationTrait.php';
 require_once __DIR__ . '/RepoTreeScannerEntityTrait.php';
 
+/**
+ * Responsibility: Repository tree scanner facade: composes the owner, scan, inspection, classification and entity traits to inventory repository files, preview contents and flag suspicious or oversized artifacts.
+ * Layer: Apps\Studio\Tools\HelperTool\Services
+ * Dependencies: Composed RepoTreeScanner Owner, Scan, Inspection, Classification and Entity traits.
+ * Key Side Effects: Delegates repository and file reads to its scan traits and returns classified scan data.
+ */
+
 final class RepoTreeScannerService
 {
     private const FILE_TYPE_TOP_LIMIT = 10;

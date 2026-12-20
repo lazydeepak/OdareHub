@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LabelDesigner\Services;
 
+/**
+ * Responsibility: Builds a Label Designer template preview and creates the template JSON resource.
+ * Layer: Apps\Studio\Tools\LabelDesigner\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads template inputs and writes the new template JSON resource.
+ */
+
 final class LabelDesignerTemplateCreateService
 {
     private const SNAPSHOT_ROOT = APP_ROOT . '/storage/studio-snapshots/label-designer';

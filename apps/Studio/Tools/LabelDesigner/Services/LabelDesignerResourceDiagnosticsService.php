@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LabelDesigner\Services;
 
+/**
+ * Responsibility: Scans all Label Designer resources and returns diagnostics, including forbidden runtime-behavior checks.
+ * Layer: Apps\Studio\Tools\LabelDesigner\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads Label Designer resource files and returns diagnostics; performs no writes.
+ */
+
 final class LabelDesignerResourceDiagnosticsService
 {
     public const SCHEMA_CONTEXT = 'susankhya.label.context.v1';

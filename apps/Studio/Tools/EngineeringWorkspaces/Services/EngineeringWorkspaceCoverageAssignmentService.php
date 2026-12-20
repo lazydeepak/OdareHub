@@ -6,6 +6,13 @@ namespace Apps\Studio\Tools\EngineeringWorkspaces\Services;
 use Platform\Security\EngineeringWorkspaceContentContract;
 use Apps\Studio\Tools\OwnerStructureScan\Services\OwnerStructureOwnerDiscoveryService;
 
+/**
+ * Responsibility: Loads, validates, normalizes and saves engineering-workspace coverage assignments, snapshotting the previous state before writes.
+ * Layer: Apps\Studio\Tools\EngineeringWorkspaces\Services
+ * Dependencies: Platform\Security\EngineeringWorkspaceContentContract, Apps\Studio\Tools\OwnerStructureScan\Services\OwnerStructureOwnerDiscoveryService
+ * Key Side Effects: Reads and writes assignment JSON files and snapshots the previous state before writes.
+ */
+
 final class EngineeringWorkspaceCoverageAssignmentService
 {
     private const ASSIGNMENT_PATH = APP_ROOT . '/storage/engineering-workspace-coverage-assignment.json';

@@ -6,6 +6,13 @@ namespace Apps\Studio\Tools\CustomizationStudio\Shared\Services;
 use Apps\Studio\Tools\CustomizationStudio\Services\VisualCustomizerMetadataService;
 use Apps\Studio\Tools\CustomizationStudio\Diagnose\TokenImpactExplorer\Services\TokenImpactDiscoveryService;
 
+/**
+ * Responsibility: Style validation service: discovers sockets, resolves socket and source paths, explores tokens, validates token values, diffs styles and reports readiness.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Shared\Services
+ * Dependencies: Apps\Studio\Tools\CustomizationStudio\Services\VisualCustomizerMetadataService, Apps\Studio\Tools\CustomizationStudio\Diagnose\TokenImpactExplorer\Services\TokenImpactDiscoveryService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StyleValidationService
 {
     private function __construct()

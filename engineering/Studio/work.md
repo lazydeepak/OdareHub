@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-DOC-NESTED-05 nested Studio documentation (batch 2)
+
+- Recount: **47** remaining nested Studio Services/Controllers at batch start. Completed the **next 20** in sorted path order (batch 04 had completed the first 20).
+- Added grounded class headers (Responsibility/Layer/Dependencies/Key Side Effects); documentation only, no executable change.
+- Verification: `php -l` 20/20, PHPStan clean, layout gate PASS, `git diff --check` PASS.
+- Changed-file style check still reports pre-existing PSR-12 debt (0 header-related hunks); not reformatted per batch scope.
+- Remaining inventory after this batch: **27** nested Studio candidates.
+
+
 ## 2026-12-20 — OH-ARCH-DOC-NESTED-04 nested Studio documentation (batch 1)
 
 - Recount: **67** undocumented nested Studio Services/Controllers. Completed the **first 20** in sorted path order.

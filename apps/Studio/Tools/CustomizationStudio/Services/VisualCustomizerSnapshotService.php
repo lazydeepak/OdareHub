@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\CustomizationStudio\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Visual Customizer snapshot service: captures a pre-apply snapshot per request, reads and updates it after apply and looks snapshots up by id.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Services
+ * Dependencies: App\Core\DB
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class VisualCustomizerSnapshotService
 {
     private static ?bool $_tablesEnsured = null;

@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LabelDesigner\Services;
 
+/**
+ * Responsibility: Duplicates a Label Designer resource into a new target and persists the copy.
+ * Layer: Apps\Studio\Tools\LabelDesigner\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads the source resource and writes the duplicated JSON resource.
+ */
+
 final class LabelDesignerDuplicateService
 {
     private const SNAPSHOT_ROOT = APP_ROOT . '/storage/studio-snapshots/label-designer';

@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Shared\Services;
 
+/**
+ * Responsibility: Resolves CSS target paths and enforces the approved-root boundary with canonical and relative path helpers.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Shared\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class CssPathResolver
 {
     private const APPROVED_ROOTS = [

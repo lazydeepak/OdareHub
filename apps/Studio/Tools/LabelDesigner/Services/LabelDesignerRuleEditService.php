@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LabelDesigner\Services;
 
+/**
+ * Responsibility: Edits a Label Designer rule JSON resource.
+ * Layer: Apps\Studio\Tools\LabelDesigner\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: Reads and rewrites the rule JSON resource via a temp-file swap.
+ */
+
 final class LabelDesignerRuleEditService
 {
     private const SNAPSHOT_ROOT = APP_ROOT . '/storage/studio-snapshots/label-designer';

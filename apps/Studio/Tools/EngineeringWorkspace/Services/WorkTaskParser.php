@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\EngineeringWorkspace\Services;
 
+/**
+ * Responsibility: Parses supported engineering work-task lines, finds tasks by ordinal, toggles task lines and computes fingerprints with marker placeholders.
+ * Layer: Apps\Studio\Tools\EngineeringWorkspace\Services
+ * Dependencies: No file-level imports (same-namespace collaborators, if any, are resolved inline).
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class WorkTaskParser
 {
     /**

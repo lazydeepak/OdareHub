@@ -6,6 +6,13 @@ namespace Apps\Studio\Tools\EngineeringWorkspaces\Services;
 use Platform\Security\EngineeringWorkspaceContentContract;
 use Platform\Security\MarkdownRenderer;
 
+/**
+ * Responsibility: Builds the engineering-workspace hub model from content contracts and rendered Markdown.
+ * Layer: Apps\Studio\Tools\EngineeringWorkspaces\Services
+ * Dependencies: Platform\Security\EngineeringWorkspaceContentContract, Platform\Security\MarkdownRenderer
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class EngineeringWorkspaceHubService
 {
     private const VIEWER_ROUTE = '/apps/studio/engineering-workspaces';
