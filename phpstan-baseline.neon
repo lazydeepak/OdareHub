@@ -4807,12 +4807,6 @@ parameters:
 			path: plugins/Base/Controllers/RoleDashboardsController.php
 
 		-
-			message: '#^Call to function method_exists\(\) with ''App\\\\Core\\\\RouteRuntimeAuthority'' and ''diagnostics'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: plugins/Base/Controllers/RoleDashboardsController.php
-
-		-
 			message: '#^Match arm comparison between ''password_changed…'' and ''password_changed…'' is always true\.$#'
 			identifier: match.alwaysTrue
 			count: 1
