@@ -1,5 +1,13 @@
 # Platform — Work
 
+## 2026-12-21 — OH-PLATFORM-ORG-SELECTION-UX-01 hierarchy company selector fallback
+
+- Added an accessible submit button to the existing GET company selector in `apps/Platform/modules/Organization/Views/hierarchy.php`, so the hierarchy filter works without JavaScript while `onchange="this.form.submit()"` stays intact.
+- Reused the existing localized key `common.apply` (present in en/ja/ne); no locale files changed. Selected company, `company_id` GET parameter and authorization boundaries are untouched.
+- Verification: `php -l` PASS, PHPStan full-project [OK], layout gate PASS, `git diff --check` PASS. The configured fixer finder does not cover Views, so no scoped style verdict applies; no formatting churn.
+- Authenticated HTTP verification remains Owner-gated.
+
+
 ## 2026-12-21 — OH-PLATFORM-CSRF-REGRESSION-01 analytics CSRF regression test
 
 - Added `tests/PlatformAnalyticsCsrfRegressionTest.php` (unit suite, database-free): per-route source assertions for the six analytics routes (canonical `csrfToken()` call, no `generateCsrf`, `csrf` view key), a `method_exists` contract check, a global zero-`generateCsrf` scan and a baseline-suppression guard.

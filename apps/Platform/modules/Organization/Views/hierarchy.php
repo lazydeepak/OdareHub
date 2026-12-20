@@ -65,6 +65,7 @@ function renderHierarchyTree(array $nodes, bool $canManage, int $companyId): voi
           <?php endforeach; ?>
         </select>
       </label>
+      <button type="submit" class="btn"><?= e(t('common.apply')) ?></button>
     </form>
   </section>
 
