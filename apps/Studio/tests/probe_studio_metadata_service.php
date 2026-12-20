@@ -205,5 +205,29 @@ foreach ($displayCases as $displayKey) {
     $check($facadeHelper('displayName', [$displayKey]) === $displayValues[$displayKey], 'displayName facade parity for ' . ($displayKey === '' ? '(empty)' : $displayKey));
 }
 
+// ── Next-action computation (3C-05) ──
+require_once APP_ROOT . '/apps/Studio/Services/StudioNextActionService.php';
+$nextTask = static fn(array $overrides): array => array_merge(['id' => 1, 'status' => 'draft', 'is_overdue' => false, 'is_delayed' => false, 'title' => 'T'], $overrides);
+$nextFixtures = [
+    'qc_mixed' => ['qc', [$nextTask(['id' => 1, 'status' => 'in_progress', 'is_overdue' => true]), $nextTask(['id' => 2, 'status' => 'completed']), $nextTask(['id' => 3, 'status' => 'approved']), $nextTask(['id' => 4])]],
+    'operator_mixed' => ['operator', [$nextTask(['id' => 5, 'status' => 'in_progress']), $nextTask(['id' => 6, 'status' => 'completed']), $nextTask(['id' => 7, 'status' => 'approved'])]],
+    'blocked_chain' => ['qc', [$nextTask(['id' => 10, 'status' => 'in_progress']), $nextTask(['id' => 11, 'status' => 'completed']), $nextTask(['id' => 12, 'status' => 'approved']), $nextTask(['id' => 13])]],
+    'empty' => ['operator', []],
+    'unknown_role' => ['weird', [$nextTask(['id' => 1, 'status' => 'in_progress']), $nextTask(['id' => 2, 'status' => 'completed'])]],
+    'minimal_entries' => ['qc', [['is_overdue' => false, 'is_delayed' => false], ['is_overdue' => false, 'is_delayed' => false, 'status' => 'completed']]],
+    'two_task_pair' => ['qc', [$nextTask(['id' => 20, 'status' => 'in_progress']), $nextTask(['id' => 21, 'status' => 'completed'])]],
+];
+$facadeNext = [];
+$serviceNext = [];
+foreach ($nextFixtures as $nextLabel => [$nextRole, $nextTasks]) {
+    $facadeNext[$nextLabel] = GuiStudioService::computeNextBestAction($nextRole, $nextTasks);
+    $serviceNext[$nextLabel] = \Apps\Studio\Services\StudioNextActionService::computeNextBestAction($nextRole, $nextTasks);
+}
+$check($facadeNext === $serviceNext, 'next-action facade and service outputs are identical');
+$check(hash('sha256', json_encode($facadeNext)) === '56df4ae40255efe0f52e2e5e812829f9809b72661df891ef1f1a4ebf1e046ccf', 'next-action output matches the pinned pre-extraction characterization');
+$check($facadeNext === array_map(static fn(array $fixture): array => GuiStudioService::computeNextBestAction($fixture[0], $fixture[1]), $nextFixtures), 'next-action output is deterministic across repeated runs');
+$check(($facadeNext['blocked_chain']['blocked_downstream_count'] ?? 0) > 0, 'downstream blocking chains are counted');
+$check(($facadeNext['empty']['reason'] ?? '') === 'no_tasks' && ($facadeNext['empty']['blocked_downstream_count'] ?? -1) === 0, 'empty input returns the stable no-task fallback');
+
 echo "\nStudio metadata characterization: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

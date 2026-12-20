@@ -1,5 +1,13 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-REFACTOR-3C-05 next-action computation
+
+- Extracted `computeNextBestAction()`, `countBlockedDownstreamTasks()` and `taskBlockingRelationships()` into `StudioNextActionService`; `GuiStudioService::computeNextBestAction()` remains a thin public delegate.
+- Characterization **61/61** against the pinned pre-extraction next-action hash (`56df4ae4…`; seven fixtures covering QC/operator roles, blocked chains, empty input, unknown role, minimal entries and two-task pairs; determinism and facade/service equality).
+- `validateBundle()`, `verifyPostPublishState()` and the `generated*` cluster unchanged.
+- PHPStan clean; layout gate PASS; diff check PASS.
+
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3C-04 diff view-model projection
 
 - Extracted `buildDiffViewModel()`, `diffSymbol()` and `diffOwnershipFilter()` into `StudioDiffViewModelService`; `GuiStudioService::buildDiffViewModel()` remains a thin delegate. `GuiStudioStructuredDiffService` unchanged.
