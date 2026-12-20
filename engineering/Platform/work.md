@@ -1,5 +1,14 @@
 # Platform — Work
 
+## 2026-12-21 — OH-PLATFORM-CSRF-FIX-01 analytics CSRF token calls
+
+- Replaced the six undefined `Auth::generateCsrf()` calls in `apps/Platform/Routes/10_generated_modules_runtime.php` (lines 729, 786, 836, 892, 948, 1004) with the canonical `Auth::csrfToken()`.
+- Removed only the obsolete six-occurrence `generateCsrf` entry from `phpstan-baseline.neon`; no baseline expansion or suppression added.
+- Authorization checks (`StudioAuthorizationService::can('orders','view')`) and the six `csrf` view-data keys are unchanged.
+- Verification: `php -l` PASS, 0 active `generateCsrf` calls, PHPStan full-project [OK], layout gate PASS, `git diff --check` PASS. Scoped style check: HEAD and working tree both show the same pre-existing 1675-line debt (14 `$csrf` indentation hunks); zero new hunks introduced.
+- Authenticated HTTP verification remains unperformed (Owner-gated environment).
+
+
 ## 2026-12-20 — OH-ARCH-DOC-NESTED-02 nested Platform documentation
 
 - Recount: **3** undocumented nested Platform Services/Controllers (`OrganizationController`, `OrganizationService`, `QRCodeController`).

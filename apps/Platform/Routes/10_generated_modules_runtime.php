@@ -726,7 +726,7 @@ $router->get('/ops/analytics', function () use ($view) {
     $manufacturingIntelligence = $service->getManufacturingIntelligence(7);
     $recommendations = $service->getRecommendations($manufacturingIntelligence);
 
-    $csrf = \App\Core\Auth::generateCsrf();
+    $csrf = \App\Core\Auth::csrfToken();
 
     $view->render('Platform/analytics', [
         'analytics' => $analytics,
@@ -783,7 +783,7 @@ $router->get('/ops/analytics/drilldown', function () use ($view) {
     $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
     $drilldown = $provider->fetchDrilldown($type, $limit, $offset, $appKey);
 
-    $csrf = \App\Core\Auth::generateCsrf();
+    $csrf = \App\Core\Auth::csrfToken();
 
     $view->render('Platform/analytics-drilldown', [
         'drilldown' => $drilldown,
@@ -833,7 +833,7 @@ $router->get('/ops/analytics/drilldown/qc', function () use ($view) {
     $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
     $drilldown = $provider->fetchQcDrilldown($type, $limit, $offset, $appKey);
 
-    $csrf = \App\Core\Auth::generateCsrf();
+    $csrf = \App\Core\Auth::csrfToken();
 
     $view->render('Platform/analytics-drilldown-qc', [
         'drilldown' => $drilldown,
@@ -889,7 +889,7 @@ $router->get('/ops/analytics/drilldown/dispatch', function () use ($view) {
     $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
     $drilldown = $provider->fetchDispatchDrilldown($type, $limit, $offset, $appKey);
 
-    $csrf = \App\Core\Auth::generateCsrf();
+    $csrf = \App\Core\Auth::csrfToken();
 
     $view->render('Platform/analytics-drilldown-dispatch', [
         'drilldown' => $drilldown,
@@ -945,7 +945,7 @@ $router->get('/ops/analytics/drilldown/assembly', function () use ($view) {
     $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
     $drilldown = $provider->fetchAssemblyDrilldown($type, $limit, $offset, $appKey);
 
-    $csrf = \App\Core\Auth::generateCsrf();
+    $csrf = \App\Core\Auth::csrfToken();
 
     $view->render('Platform/analytics-drilldown-assembly', [
         'drilldown' => $drilldown,
@@ -1001,7 +1001,7 @@ $router->get('/ops/analytics/drilldown/production', function () use ($view) {
     $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
     $drilldown = $provider->fetchProductionDrilldown($type, $limit, $offset, $appKey);
 
-    $csrf = \App\Core\Auth::generateCsrf();
+    $csrf = \App\Core\Auth::csrfToken();
 
     $view->render('Platform/analytics-drilldown-production', [
         'drilldown' => $drilldown,

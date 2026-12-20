@@ -5191,12 +5191,6 @@ parameters:
 			path: plugins/Base/routes.php
 
 		-
-			message: '#^Call to an undefined static method App\\Core\\Auth\:\:generateCsrf\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 6
-			path: apps/Platform/Routes/10_generated_modules_runtime.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<mixed, mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
