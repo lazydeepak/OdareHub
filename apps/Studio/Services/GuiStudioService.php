@@ -14,7 +14,6 @@ final class GuiStudioService
 {
     public const APPLY_MODE = 'simulation'; // disabled | simulation | real
 
-    private const TEMPLATE_DIR = '/apps/Studio/Templates/';
     private const GENERATOR_ID = 'erp_app_studio.compile_plan.v1';
     private const FIRST_APPLY_GENERATOR_ID = 'erp_app_studio.first_apply.v1';
     private const TEMPLATE_VERSION = 'studio.template.v1';
@@ -58,14 +57,7 @@ final class GuiStudioService
     /** @return array<string,string> */
     public static function loadTemplates(): array
     {
-        return [
-            'app_manifest' => self::loadStudioTemplateFile('app_manifest.placeholder.json'),
-            'module_manifest' => self::loadStudioTemplateFile('module_manifest.placeholder.json'),
-            'view_definition' => self::loadStudioTemplateFile('view_manifest.placeholder.json'),
-            'navigation_definition' => self::loadStudioTemplateFile('navigation_manifest.placeholder.json'),
-            'studio_project' => self::loadStudioTemplateFile('studio_project.placeholder.json'),
-            'artifact_manifest' => self::loadStudioTemplateFile('artifact_manifest.placeholder.json'),
-        ];
+        return StudioMetadataService::loadTemplates();
     }
 
     /** @param array<string,mixed> $post @return array<string,string> */
@@ -178,42 +170,19 @@ final class GuiStudioService
     /** @return array<string,mixed> */
     public static function studioProjectModel(): array
     {
-        $project = json_decode(self::loadStudioTemplateFile('studio_project.placeholder.json'), true);
-        if (!is_array($project)) {
-            $project = [];
-        }
-
-        return [
-            'project' => $project,
-            'status' => 'draft',
-            'storage' => 'session_only',
-            'writes_enabled' => false,
-        ];
+        return StudioMetadataService::studioProjectModel();
     }
 
     /** @return array<int,array<string,mixed>> */
     public static function templateLibrary(): array
     {
-        $registry = json_decode(self::loadStudioTemplateFile('template_registry.json'), true);
-        $templates = is_array($registry['templates'] ?? null) ? $registry['templates'] : [];
-
-        return array_values(array_filter($templates, 'is_array'));
+        return StudioMetadataService::templateLibrary();
     }
 
     /** @return array<int,array{key:string,label:string,status:string,implemented:bool}> */
     public static function draftLifecycle(): array
     {
-        return [
-            ['key' => 'draft',        'label' => 'Draft',        'status' => 'active',       'implemented' => true],
-            ['key' => 'validate',     'label' => 'Validate',     'status' => 'active',        'implemented' => true],
-            ['key' => 'preflight',    'label' => 'Preflight',    'status' => 'active',        'implemented' => true],
-            ['key' => 'compile_plan', 'label' => 'Compile Plan', 'status' => 'active',        'implemented' => true],
-            ['key' => 'diff_preview', 'label' => 'Diff Preview', 'status' => 'active',        'implemented' => true],
-            ['key' => 'approval',     'label' => 'Approval',     'status' => 'active',        'implemented' => true],
-            ['key' => 'snapshot',     'label' => 'Snapshot',     'status' => 'active',        'implemented' => true],
-            ['key' => 'publish',      'label' => 'Publish',      'status' => 'locked_future', 'implemented' => false],
-            ['key' => 'verify',       'label' => 'Verify',       'status' => 'future',        'implemented' => false],
-        ];
+        return StudioMetadataService::draftLifecycle();
     }
 
     /** @return array<int,string> */
@@ -1054,15 +1023,6 @@ final class GuiStudioService
             (string)($snapshot['compile_id'] ?? ''),
             (string)($snapshot['approval_id'] ?? ''),
         ], $artifactHashes)));
-    }
-
-    private static function loadStudioTemplateFile(string $filename): string
-    {
-        $path = rtrim((string)APP_ROOT, '/') . self::TEMPLATE_DIR . $filename;
-        if (!is_file($path)) {
-            return '';
-        }
-        return (string)file_get_contents($path);
     }
 
     private static function studlyPathSegment(string $value): string

@@ -1,5 +1,13 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-REFACTOR-3C-01 Studio metadata extraction
+
+- Extracted `loadTemplates()`, `studioProjectModel()`, `templateLibrary()` and `draftLifecycle()` plus the private template loader and `TEMPLATE_DIR` into `StudioMetadataService`; `GuiStudioService` keeps thin delegates with unchanged signatures.
+- Characterization probe `probe_studio_metadata_service.php`: **15/15** (normal templates, missing files, malformed JSON, facade parity).
+- `artifactTypes()`, shared artifact constants and `generated*` methods remain in place.
+- PHPStan clean; layout gate PASS; diff check PASS.
+
+
 ## 2026-12-19 — OH-ARCH-DOCBLOCK-2C Studio class documentation
 
 - Added concise class PHPDoc headers (Responsibility, Layer, Dependencies, Key Side Effects) to the 17 undocumented top-level Studio Services/Controllers.
