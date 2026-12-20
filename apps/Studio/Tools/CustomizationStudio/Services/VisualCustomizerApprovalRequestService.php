@@ -9,6 +9,13 @@ use Apps\Platform\StyleRegistry\Services\ApprovedStyleRegistry;
 require_once APP_ROOT . '/apps/Platform/StyleRegistry/Contracts/ApprovedStyleRegistryContract.php';
 require_once APP_ROOT . '/apps/Platform/StyleRegistry/Services/ApprovedStyleRegistry.php';
 
+/**
+ * Responsibility: Visual Customizer approval-request lifecycle: create, list, find, approve, reject, cancel and apply requests.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Services
+ * Dependencies: App\Core\DB, Apps\Platform\StyleRegistry\Services\ApprovedStyleRegistry
+ * Key Side Effects: Uses App\Core\DB for reads and/or persistence.
+ */
+
 final class VisualCustomizerApprovalRequestService
 {
     private static ?bool $_tablesEnsured = null;

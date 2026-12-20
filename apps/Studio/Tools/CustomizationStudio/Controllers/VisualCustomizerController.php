@@ -16,6 +16,13 @@ require_once __DIR__ . '/../Services/VisualCustomizerRequestValidationService.ph
 require_once __DIR__ . '/../Services/VisualCustomizerApprovalRequestService.php';
 require_once __DIR__ . '/../Services/VisualCustomizerSnapshotService.php';
 
+/**
+ * Responsibility: Visual Customizer HTTP entry: dispatches detail views and handles readiness checks and approval-request create, approve and reject actions.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Controllers
+ * Dependencies: App\Core\Auth, Apps\Studio\Tools\CustomizationStudio\Services\VisualCustomizerMetadataService, Apps\Studio\Tools\CustomizationStudio\Services\VisualCustomizerDraftStorageService, Apps\Studio\Tools\CustomizationStudio\Services\VisualCustomizerRequestValidationService, Apps\Studio\Tools\CustomizationStudio\Services\VisualCustomizerApprovalRequestService, Apps\Studio\Tools\CustomizationStudio\Services\VisualCustomizerSnapshotService
+ * Key Side Effects: Emits HTTP responses and reads request input. Renders views.
+ */
+
 final class VisualCustomizerController
 {
     public static function viewPath(): string

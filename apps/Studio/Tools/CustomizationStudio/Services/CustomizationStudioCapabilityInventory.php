@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\CustomizationStudio\Services;
 
 use Apps\Studio\Services\StudioGovernedToolRegistryService;
 
+/**
+ * Responsibility: Inventories Customization Studio capabilities, including diagnostics and registry-only views.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Services
+ * Dependencies: Apps\Studio\Services\StudioGovernedToolRegistryService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class CustomizationStudioCapabilityInventory
 {
     private const STUDIO_TOOLS_ROOT = 'apps/Studio/Tools/CustomizationStudio';

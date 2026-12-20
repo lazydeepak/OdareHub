@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services;
 
+/**
+ * Responsibility: Provides CSS Live Editor targets with lookup by id or route and a default target.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Renders views.
+ */
+
 final class CssLiveEditorTargetProvider
 {
     /**

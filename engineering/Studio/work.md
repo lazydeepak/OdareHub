@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-DOC-NESTED-04 nested Studio documentation (batch 1)
+
+- Recount: **67** undocumented nested Studio Services/Controllers. Completed the **first 20** in sorted path order.
+- Added grounded class headers (Responsibility/Layer/Dependencies/Key Side Effects); documentation only, no executable change.
+- Verification: `php -l` 20/20, PHPStan clean, layout gate PASS, `git diff --check` PASS.
+- Changed-file style check still reports pre-existing PSR-12 debt (0 header-related hunks); not reformatted per batch scope.
+- Remaining inventory: **47** nested Studio candidates.
+
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3C-06 bundle validation and generated identity
 
 - Consolidated `generatedKey()` into `StudioMetadataService` (private facade delegate retained for existing callers).

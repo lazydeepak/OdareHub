@@ -7,6 +7,13 @@ use Apps\Shell\Services\StyleRegistryService;
 
 require_once APP_ROOT . '/apps/Shell/Services/StyleRegistryService.php';
 
+/**
+ * Responsibility: Renders the CSS Live Editor preview feed from the style registry.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services
+ * Dependencies: Apps\Shell\Services\StyleRegistryService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class CssLiveEditorPreviewFeedService
 {
     /**

@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Diagnose\TokenImpactExplorer\Services;
 
+/**
+ * Responsibility: Discovers all design tokens and explores the impact of each token.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Diagnose\TokenImpactExplorer\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class TokenImpactDiscoveryService
 {
     private const SCAN_DIRS = [

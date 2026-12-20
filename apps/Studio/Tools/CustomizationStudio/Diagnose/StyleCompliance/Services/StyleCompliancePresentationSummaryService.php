@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\CustomizationStudio\Diagnose\StyleCompliance\Service
 
 require_once APP_ROOT . '/apps/Studio/Tools/CustomizationStudio/Diagnose/StyleCompliance/Services/StyleComplianceDeterministicFixOneService.php';
 
+/**
+ * Responsibility: Builds the Style Compliance presentation summary.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Diagnose\StyleCompliance\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class StyleCompliancePresentationSummaryService
 {
     /**

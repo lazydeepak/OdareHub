@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Services;
 
+/**
+ * Responsibility: Per-user Visual Customizer draft storage: read, save, reset and discard proposed values.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Performs file I/O.
+ */
+
 final class VisualCustomizerDraftStorageService
 {
     private const DRAFT_ID = 'visual-customizer-local-preview';

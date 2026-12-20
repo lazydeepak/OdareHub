@@ -5,6 +5,13 @@ namespace Apps\Studio\Tools\CustomizationStudio\Services;
 
 use Apps\Studio\Tools\CustomizationStudio\Shared\Services\StyleValidationService;
 
+/**
+ * Responsibility: Discovers Visual Customizer metadata, socket catalogs and flattened sockets.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Services
+ * Dependencies: Apps\Studio\Tools\CustomizationStudio\Shared\Services\StyleValidationService
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class VisualCustomizerMetadataService
 {
     /**

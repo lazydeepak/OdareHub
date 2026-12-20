@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Diagnose\ThemeDoctor\Services;
 
+/**
+ * Responsibility: Analyzes theme sources for Theme Doctor diagnostics.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Diagnose\ThemeDoctor\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class ThemeDoctorAnalyzer
 {
     private const COMPILED_ASSET_PATH = APP_ROOT . '/public/assets/theme.css';

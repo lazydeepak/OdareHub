@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services;
 
+/**
+ * Responsibility: Renders CSS Live Editor templates with translated labels.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class CssLiveEditorTemplateRenderer
 {
     /**

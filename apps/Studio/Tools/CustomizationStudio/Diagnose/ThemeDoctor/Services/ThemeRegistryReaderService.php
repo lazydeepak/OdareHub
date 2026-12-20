@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Diagnose\ThemeDoctor\Services;
 
+/**
+ * Responsibility: Reads the theme registry summary.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Diagnose\ThemeDoctor\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: None beyond returning its computed data.
+ */
+
 final class ThemeRegistryReaderService
 {
     private const APPROVED_REGISTRY_FILE = APP_ROOT . '/storage/theme_registry/registry.json';

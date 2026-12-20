@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\DesignSystem\DesignTokenEditor\Services;
 
+/**
+ * Responsibility: CSS Token Editor save service: saves, verifies and previews token CSS edits.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\DesignSystem\DesignTokenEditor\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Performs file I/O.
+ */
+
 final class CssTokenEditorSaveService
 {
     private const BACKUP_DIR = '/storage/css_token_editor_backups';

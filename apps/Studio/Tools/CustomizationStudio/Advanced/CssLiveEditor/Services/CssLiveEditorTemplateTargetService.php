@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services;
 
+/**
+ * Responsibility: Provides CSS Live Editor template targets, lookup and absolute paths.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services
+ * Dependencies: No file-level imports; collaborators are resolved inline.
+ * Key Side Effects: Renders views.
+ */
+
 final class CssLiveEditorTemplateTargetService
 {
     /**
