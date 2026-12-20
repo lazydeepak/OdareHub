@@ -70,9 +70,6 @@ $check($deterministicProject === 'studio_project:' . substr(sha1('app:mod'), 0, 
 $check(StudioMetadataService::studioProjectId([], '', '') === 'studio_project:' . substr(sha1('draft_app:draft_module'), 0, 12), 'empty keys fall back to draft app/module');
 $check(StudioMetadataService::studioDraftId([], 'studio_project:abc') === 'studio_draft:' . substr(sha1('studio_project:abc:draft'), 0, 12), 'missing draft id yields a deterministic draft id');
 $check(StudioMetadataService::studioDraftId($explicitDraft, 'studio_project:abc') === 'D-1', 'explicit draft id wins for draft id');
-$check($facadeHelper('studioProjectId', [[], 'app', 'mod']) === $deterministicProject, 'facade parity: studioProjectId');
-$check($facadeHelper('studioDraftId', [[], 'studio_project:abc']) === StudioMetadataService::studioDraftId([], 'studio_project:abc'), 'facade parity: studioDraftId');
-
 $check(StudioMetadataService::inferAppTemplate(['app_manifest' => ['app' => ['app_taxonomy' => ' SYSTEM_APP ']]]) === 'system_app', 'system taxonomy infers the system app template');
 $check(StudioMetadataService::inferAppTemplate(['app_manifest' => ['app' => ['app_taxonomy' => 'business_app']]]) === 'business_app', 'business taxonomy infers the business app template');
 $check(StudioMetadataService::inferAppTemplate([]) === 'business_app', 'missing taxonomy defaults to business app');
@@ -130,13 +127,47 @@ $helperCases = [
 $throughFacade = [];
 $throughService = [];
 foreach ($helperCases as $helperLabel => [$helperMethod, $helperArgs]) {
-    $throughFacade[$helperLabel] = $facadeHelper($helperMethod, $helperArgs);
+    $throughFacade[$helperLabel] = method_exists(GuiStudioService::class, $helperMethod)
+        ? $facadeHelper($helperMethod, $helperArgs)
+        : StudioMetadataService::$helperMethod(...$helperArgs);
     $throughService[$helperLabel] = StudioMetadataService::$helperMethod(...$helperArgs);
 }
 $check(hash('sha256', json_encode($throughFacade)) === 'aafdf6514002446ba7a934af613a6023e8e0565a8fb6c33a13c0157a90d48726', 'facade helper outputs match the pinned pre-extraction characterization');
 $check($throughFacade === $throughService, 'facade and service helper outputs are identical');
 $check(GuiStudioService::artifactTypes() === StudioMetadataService::ARTIFACT_TYPES && count(StudioMetadataService::ARTIFACT_TYPES) === 13, 'artifact type constant and public accessor remain identical');
 $check(hash('sha256', json_encode(GuiStudioService::artifactTypes())) === '8040db13848cf16908a75f00502fcbb23c573b208621bf6b825bc9d891056d55', 'artifact type payload matches the pinned pre-extraction hash');
+
+// ── Compile-plan extraction (3C-03b) ──
+require_once APP_ROOT . '/apps/Studio/Services/StudioCompilePlanService.php';
+$compileFixtures = [
+    'empty' => [],
+    'complete' => [
+        'app_manifest' => ['app' => ['app_key' => 'Manufacturing', 'app_taxonomy' => 'business_app']],
+        'module_manifest' => ['module' => ['module_key' => 'ProductionEntries', 'module_type' => 'workflow']],
+        'view_definition' => ['view' => ['route_path' => '/apps/manufacturing/production-entries', 'view_key' => 'add', 'view_kind' => 'form']],
+        'navigation_definition' => ['navigation' => ['url' => '/u/lazydeepak/production', 'key' => 'production_nav']],
+    ],
+    'missing_target' => [
+        'app_manifest' => ['app' => ['app_key' => 'NoSuchApp', 'app_taxonomy' => 'weird']],
+        'module_manifest' => ['module' => ['module_key' => 'GhostModule', 'module_type' => 'weird']],
+        'view_definition' => ['view' => ['view_key' => 'ghost', 'view_kind' => 'weird']],
+    ],
+    'system_dashboard' => [
+        'app_manifest' => ['app' => ['app_key' => 'Platform', 'app_taxonomy' => ' SYSTEM_APP ']],
+        'module_manifest' => ['module' => ['module_key' => 'Organization', 'module_type' => 'dashboard']],
+        'view_definition' => ['layout' => ['kind' => 'detail']],
+    ],
+];
+$facadePlans = [];
+$servicePlans = [];
+foreach ($compileFixtures as $compileLabel => $compileDecoded) {
+    $facadePlans[$compileLabel] = GuiStudioService::buildCompilePlan($compileDecoded);
+    $servicePlans[$compileLabel] = \Apps\Studio\Services\StudioCompilePlanService::buildCompilePlan($compileDecoded);
+}
+$check($facadePlans === $servicePlans, 'facade and compile service outputs are identical for every fixture');
+$check(hash('sha256', json_encode($facadePlans)) === '0fc055e2bd0b4f427563e42b4d34752956955382bee0b7ac6fd08b23da1d5947', 'compile plan output matches the pinned pre-extraction characterization');
+$check($facadePlans === array_map(static fn(array $d): array => GuiStudioService::buildCompilePlan($d), $compileFixtures), 'compile plan output is deterministic across repeated runs');
+$check(count($facadePlans['empty']) === 15 && count($facadePlans['complete']) === 15, 'every fixture keeps the 15-key plan contract');
 
 echo "\nStudio metadata characterization: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

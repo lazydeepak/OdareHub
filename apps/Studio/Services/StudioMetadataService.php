@@ -138,6 +138,9 @@ final class StudioMetadataService
         };
     }
 
+    public const GENERATOR_ID = 'erp_app_studio.compile_plan.v1';
+    public const TEMPLATE_VERSION = 'studio.template.v1';
+
     public const ARTIFACT_TYPES = [
         'app',
         'module',
@@ -230,5 +233,15 @@ final class StudioMetadataService
     private static function loadStudioTemplateFile(string $filename): string
     {
         return self::readTemplateFile((string)APP_ROOT, self::TEMPLATE_DIR, $filename);
+    }
+
+public static function riskScore(string $riskLevel): int
+    {
+        return match (strtolower($riskLevel)) {
+            'blocked' => 100,
+            'high' => 70,
+            'medium' => 40,
+            default => 10,
+        };
     }
 }

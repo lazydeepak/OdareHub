@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-REFACTOR-3C-03b compile-plan extraction
+
+- Extracted `buildCompilePlan()` and its compilation helpers, including the transitive closure (`normalizeArtifact`, `summaryGroups`, `normalizeConflicts`, `compileSnapshot`, `dependencyChecks`, `conflictChecks`, `driftChecks`, `conflictCheck`, `conflictType`, `dependencyCheck`, `diffStatus`, `diffSummary`, `driftStatus`, `driftSummary`, `escalatedRiskLevel`, `hasMissingRequiredDraftDependency`, `hasType`, `isSafeTargetPath`, `ownershipScope`, `riskMeta`, `surfaceArtifactType`, `defaultRiskLevel`) into `StudioCompilePlanService`; `GuiStudioService::buildCompilePlan()` is a thin delegate.
+- Shared helpers and constants resolve through `StudioMetadataService` (`ARTIFACT_TYPES`, `GENERATOR_ID`, `TEMPLATE_VERSION`, `riskScore`, naming/taxonomy/identity/classification).
+- `normalizeArtifact()` keeps its `APP_ROOT` `is_file()`/`is_dir()` target-existence checks.
+- Characterization **45/45** against the pinned pre-extraction compile-plan hash (`0fc055e2…`; four fixtures, 15-key contract, determinism).
+- PHPStan clean; layout gate PASS; diff check PASS.
+
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3C-03a shared metadata helper consolidation
 
 - Moved `studlyPathSegment()`, `artifactId()`, `customizationZone()`, `interpretDrift()` and `targetOwnedByScope()` into `StudioMetadataService`; `GuiStudioService` keeps private delegates for existing callers.
