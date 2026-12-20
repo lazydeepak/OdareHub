@@ -1744,23 +1744,13 @@ final class GuiStudioService
     /** @param array<string,array<string,mixed>> $decoded */
     private static function studioProjectId(array $decoded, string $appKey, string $moduleKey): string
     {
-        $draftId = trim((string)($decoded['app_manifest']['audit']['draft_id'] ?? ''));
-        if ($draftId !== '') {
-            return $draftId;
-        }
-
-        return 'studio_project:' . substr(sha1(($appKey !== '' ? $appKey : 'draft_app') . ':' . ($moduleKey !== '' ? $moduleKey : 'draft_module')), 0, 12);
+        return StudioMetadataService::studioProjectId($decoded, $appKey, $moduleKey);
     }
 
     /** @param array<string,array<string,mixed>> $decoded */
     private static function studioDraftId(array $decoded, string $studioProjectId): string
     {
-        $draftId = trim((string)($decoded['app_manifest']['audit']['draft_id'] ?? ''));
-        if ($draftId !== '') {
-            return $draftId;
-        }
-
-        return 'studio_draft:' . substr(sha1($studioProjectId . ':draft'), 0, 12);
+        return StudioMetadataService::studioDraftId($decoded, $studioProjectId);
     }
 
     private static function surfaceArtifactType(string $moduleTemplate): string
@@ -1771,30 +1761,19 @@ final class GuiStudioService
     /** @param array<string,array<string,mixed>> $decoded */
     private static function inferAppTemplate(array $decoded): string
     {
-        $taxonomy = strtolower(trim((string)($decoded['app_manifest']['app']['app_taxonomy'] ?? '')));
-        return $taxonomy === 'system_app' ? 'system_app' : 'business_app';
+        return StudioMetadataService::inferAppTemplate($decoded);
     }
 
     /** @param array<string,array<string,mixed>> $decoded */
     private static function inferModuleTemplate(array $decoded): string
     {
-        $type = strtolower(trim((string)($decoded['module_manifest']['module']['module_type'] ?? '')));
-        return match ($type) {
-            'dashboard' => 'dashboard_module',
-            'queue', 'workflow', 'queue_workflow' => 'queue_workflow_module',
-            default => 'crud_module',
-        };
+        return StudioMetadataService::inferModuleTemplate($decoded);
     }
 
     /** @param array<string,array<string,mixed>> $decoded */
     private static function inferViewTemplate(array $decoded): string
     {
-        $kind = strtolower(trim((string)($decoded['view_definition']['view']['view_kind'] ?? $decoded['view_definition']['layout']['kind'] ?? '')));
-        return match ($kind) {
-            'form' => 'form_view',
-            'detail' => 'detail_view',
-            default => 'table_view',
-        };
+        return StudioMetadataService::inferViewTemplate($decoded);
     }
 
     /** @param array<string,array<string,mixed>> $decoded @return array<string,mixed> */

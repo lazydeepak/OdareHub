@@ -59,5 +59,47 @@ unlink($fixture . '/Templates/bad.json');
 rmdir($fixture . '/Templates');
 rmdir($fixture);
 
+// ── Project identity and template inference (3C-02) ──
+$facadeHelper = static function (string $method, array $args): mixed {
+    return (new ReflectionMethod(GuiStudioService::class, $method))->invoke(null, ...$args);
+};
+$explicitDraft = ['app_manifest' => ['audit' => ['draft_id' => ' D-1 ']]];
+$check(StudioMetadataService::studioProjectId($explicitDraft, 'app', 'mod') === 'D-1', 'explicit draft id is trimmed and reused as project id');
+$deterministicProject = StudioMetadataService::studioProjectId([], 'app', 'mod');
+$check($deterministicProject === 'studio_project:' . substr(sha1('app:mod'), 0, 12), 'missing draft id yields a deterministic project id');
+$check(StudioMetadataService::studioProjectId([], '', '') === 'studio_project:' . substr(sha1('draft_app:draft_module'), 0, 12), 'empty keys fall back to draft app/module');
+$check(StudioMetadataService::studioDraftId([], 'studio_project:abc') === 'studio_draft:' . substr(sha1('studio_project:abc:draft'), 0, 12), 'missing draft id yields a deterministic draft id');
+$check(StudioMetadataService::studioDraftId($explicitDraft, 'studio_project:abc') === 'D-1', 'explicit draft id wins for draft id');
+$check($facadeHelper('studioProjectId', [[], 'app', 'mod']) === $deterministicProject, 'facade parity: studioProjectId');
+$check($facadeHelper('studioDraftId', [[], 'studio_project:abc']) === StudioMetadataService::studioDraftId([], 'studio_project:abc'), 'facade parity: studioDraftId');
+
+$check(StudioMetadataService::inferAppTemplate(['app_manifest' => ['app' => ['app_taxonomy' => ' SYSTEM_APP ']]]) === 'system_app', 'system taxonomy infers the system app template');
+$check(StudioMetadataService::inferAppTemplate(['app_manifest' => ['app' => ['app_taxonomy' => 'business_app']]]) === 'business_app', 'business taxonomy infers the business app template');
+$check(StudioMetadataService::inferAppTemplate([]) === 'business_app', 'missing taxonomy defaults to business app');
+$check($facadeHelper('inferAppTemplate', [[]]) === 'business_app', 'facade parity: inferAppTemplate');
+
+foreach ([
+    ['dashboard', 'dashboard_module'],
+    [' QUEUE ', 'queue_workflow_module'],
+    ['workflow', 'queue_workflow_module'],
+    ['queue_workflow', 'queue_workflow_module'],
+    ['crud', 'crud_module'],
+    ['', 'crud_module'],
+] as [$moduleType, $expectedTemplate]) {
+    $check(StudioMetadataService::inferModuleTemplate(['module_manifest' => ['module' => ['module_type' => $moduleType]]]) === $expectedTemplate, "module type '{$moduleType}' infers {$expectedTemplate}");
+}
+$check($facadeHelper('inferModuleTemplate', [['module_manifest' => ['module' => ['module_type' => 'dashboard']]]]) === 'dashboard_module', 'facade parity: inferModuleTemplate');
+
+foreach ([
+    [['view_definition' => ['view' => ['view_kind' => 'FORM']]], 'form_view'],
+    [['view_definition' => ['view' => ['view_kind' => 'detail']]], 'detail_view'],
+    [['view_definition' => ['layout' => ['kind' => 'detail']]], 'detail_view'],
+    [['view_definition' => ['view' => ['view_kind' => 'grid']]], 'table_view'],
+    [[], 'table_view'],
+] as [$viewPayload, $expectedView]) {
+    $check(StudioMetadataService::inferViewTemplate($viewPayload) === $expectedView, "view kind infers {$expectedView}");
+}
+$check($facadeHelper('inferViewTemplate', [[]]) === 'table_view', 'facade parity: inferViewTemplate');
+
 echo "\nStudio metadata characterization: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

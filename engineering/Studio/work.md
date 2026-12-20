@@ -1,5 +1,12 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-REFACTOR-3C-02 project identity and template inference
+
+- Extended `StudioMetadataService` with `studioProjectId()`, `studioDraftId()`, `inferAppTemplate()`, `inferModuleTemplate()` and `inferViewTemplate()`; the private `GuiStudioService` entry points remain thin delegates.
+- Extended `probe_studio_metadata_service.php`: **39/39** (explicit and missing draft ids, deterministic fallbacks, app taxonomy, module types, view kinds, facade parity).
+- PHPStan clean; layout gate PASS; diff check PASS.
+
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3C-01 Studio metadata extraction
 
 - Extracted `loadTemplates()`, `studioProjectModel()`, `templateLibrary()` and `draftLifecycle()` plus the private template loader and `TEMPLATE_DIR` into `StudioMetadataService`; `GuiStudioService` keeps thin delegates with unchanged signatures.
