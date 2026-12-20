@@ -1,5 +1,13 @@
 # Platform — Work
 
+## 2026-12-21 — OH-PLATFORM-CSRF-REGRESSION-01 analytics CSRF regression test
+
+- Added `tests/PlatformAnalyticsCsrfRegressionTest.php` (unit suite, database-free): per-route source assertions for the six analytics routes (canonical `csrfToken()` call, no `generateCsrf`, `csrf` view key), a `method_exists` contract check, a global zero-`generateCsrf` scan and a baseline-suppression guard.
+- Demonstrated detection in a disposable clone with the defect reintroduced at line 836: 2 failures (`/ops/analytics/drilldown/qc must obtain...` and the global scan). Clean checkout: 9 tests, 37 assertions, PASS.
+- Verification: `php -l` PASS, PHPStan full-project [OK], layout gate PASS, `git diff --check` PASS. The configured fixer finder does not cover `tests/`, so no style verdict is produced there; no formatting churn.
+- No production route, Core/Auth/ACL or baseline changes. Authenticated HTTP verification remains Owner-gated.
+
+
 ## 2026-12-21 — OH-PLATFORM-CSRF-FIX-01 analytics CSRF token calls
 
 - Replaced the six undefined `Auth::generateCsrf()` calls in `apps/Platform/Routes/10_generated_modules_runtime.php` (lines 729, 786, 836, 892, 948, 1004) with the canonical `Auth::csrfToken()`.
