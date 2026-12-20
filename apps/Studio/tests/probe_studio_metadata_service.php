@@ -229,5 +229,49 @@ $check($facadeNext === array_map(static fn(array $fixture): array => GuiStudioSe
 $check(($facadeNext['blocked_chain']['blocked_downstream_count'] ?? 0) > 0, 'downstream blocking chains are counted');
 $check(($facadeNext['empty']['reason'] ?? '') === 'no_tasks' && ($facadeNext['empty']['blocked_downstream_count'] ?? -1) === 0, 'empty input returns the stable no-task fallback');
 
+// ── Validation extraction and generated identity (3C-06) ──
+require_once APP_ROOT . '/apps/Studio/Services/StudioValidationService.php';
+$validationBase = [
+    'app_manifest' => ['app' => ['app_key' => 'DemoApp', 'app_taxonomy' => 'business_app']],
+    'module_manifest' => ['module' => ['module_key' => 'DemoModule', 'module_type' => 'crud']],
+    'view_definition' => ['view' => ['view_key' => 'list', 'view_kind' => 'table'], 'layout' => ['kind' => 'table']],
+    'navigation_definition' => ['navigation' => ['key' => 'demo_nav', 'url' => '/apps/demo']],
+];
+$validationVariants = [
+    'empty' => [],
+    'valid' => $validationBase,
+    'missing_app' => ['module_manifest' => $validationBase['module_manifest'], 'view_definition' => $validationBase['view_definition']],
+    'contradictory' => array_merge($validationBase, ['app_manifest' => ['app' => ['app_key' => 'A', 'app_taxonomy' => 'weird']], 'module_manifest' => ['module' => ['module_key' => 'B', 'module_type' => 'weird']]]),
+    'unsupported_view' => array_merge($validationBase, ['view_definition' => ['view' => ['view_kind' => 'weird']]]),
+    'unsafe_nav' => array_merge($validationBase, ['navigation_definition' => ['navigation' => ['url' => '//evil.example/x']]]),
+    'layout_fallback' => ['view_definition' => ['layout' => ['kind' => 'form']]],
+    'null_entries' => ['view_definition' => ['view' => null], 'navigation_definition' => ['navigation' => null]],
+];
+$validationWarnings = 0;
+set_error_handler(static function (int $no, string $str) use (&$validationWarnings): bool {
+    $validationWarnings++;
+    return true;
+});
+$validationFacade = [];
+foreach ($validationVariants as $validationLabel => $validationBundle) {
+    $validationFacade[$validationLabel] = GuiStudioService::validateBundle($validationBundle);
+}
+restore_error_handler();
+set_error_handler(static fn(): bool => true);
+$validationService = [];
+foreach ($validationVariants as $validationLabel => $validationBundle) {
+    $validationService[$validationLabel] = \Apps\Studio\Services\StudioValidationService::validateBundle($validationBundle);
+}
+restore_error_handler();
+$check($validationFacade === $validationService, 'validation facade and service outputs are identical');
+$check(hash('sha256', json_encode($validationFacade)) === 'c0be75b42d9dc37c5f5a405bc2046c50e6e215c4274547906e1e0fd90be25346', 'validation output matches the pinned pre-extraction characterization');
+$check($validationWarnings > 0, 'pre-existing array-to-string warning is preserved rather than silently altered');
+$generatedKeyValues = [];
+foreach ([['DemoApp', 'DemoModule'], ['', ''], ['weird/../path', 'x y'], ['123', '456']] as $generatedPair) {
+    $generatedKeyValues[] = StudioMetadataService::generatedKey($generatedPair[0]);
+}
+$check(hash('sha256', json_encode($generatedKeyValues)) === 'd8387dbecdad38da3d42bac89b6bcde98d3cc3fcb8d664e847b606106d10c534', 'shared generated identity matches the pinned pre-extraction characterization');
+$check($facadeHelper('generatedKey', ['DemoApp']) === 'demoapp', 'generatedKey facade delegate remains compatible with existing callers');
+
 echo "\nStudio metadata characterization: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

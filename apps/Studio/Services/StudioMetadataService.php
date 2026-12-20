@@ -259,4 +259,13 @@ public static function displayName(string $key): string
 
         return $name !== '' ? $name : 'Draft';
     }
+
+public static function generatedKey(string $value): string
+    {
+        $key = strtolower(trim($value));
+        $key = str_replace('-', '_', $key);
+        $key = preg_replace('/[^a-z0-9_]+/', '_', $key) ?? '';
+        $key = trim($key, '_');
+        return $key;
+    }
 }

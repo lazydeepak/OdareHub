@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-20 — OH-ARCH-REFACTOR-3C-06 bundle validation and generated identity
+
+- Consolidated `generatedKey()` into `StudioMetadataService` (private facade delegate retained for existing callers).
+- Extracted `validateBundle()`, `validateVisualLayoutSchema()` and `visualComponentSchema()` into `StudioValidationService`; `GuiStudioService::validateBundle()` remains a thin public delegate.
+- Characterization **66/66** against pinned pre-extraction hashes (validation `c0be75b4…`, generated identity `d8387dbe…`; valid/invalid/contradictory/unsupported/unsafe/fallback/null fixtures, facade equality and determinism).
+- Pre-existing array-to-string warning in `validateBundle()` is preserved, not silently altered.
+- `verifyPostPublishState()` and the `generated*` cluster unchanged. PHPStan clean; layout gate PASS; diff check PASS.
+
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3C-05 next-action computation
 
 - Extracted `computeNextBestAction()`, `countBlockedDownstreamTasks()` and `taskBlockingRelationships()` into `StudioNextActionService`; `GuiStudioService::computeNextBestAction()` remains a thin public delegate.
