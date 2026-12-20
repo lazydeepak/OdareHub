@@ -2497,69 +2497,9 @@ parameters:
 			path: apps/Platform/modules/QRCode/routes.php
 
 		-
-			message: '#^Anonymous function has an unused use \$view\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Call to an undefined static method App\\Core\\Auth\:\:generateCsrf\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 6
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Call to function is_array\(\) with array\<mixed, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 5
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Call to function method_exists\(\) with ''Plugins\\\\AdminTools\\\\Controllers\\\\AdminToolsController'' and ''appsExport'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 2
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Class WidgetBuilderDatasetRegistryService not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between ''all''\|''archived''\|''draft''\|''published'' and '''' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between non\-empty\-string and '''' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Variable \$c might not be defined\.$#'
-			identifier: variable.undefined
-			count: 12
-			path: apps/Platform/routes.php
-
-		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 109
-			path: apps/Platform/routes.php
-
-		-
-			message: '#^Variable \$view might not be defined\.$#'
-			identifier: variable.undefined
-			count: 38
+			count: 1
 			path: apps/Platform/routes.php
 
 		-
@@ -3625,18 +3565,6 @@ parameters:
 			path: apps/Studio/Services/GuiStudioService.php
 
 		-
-			message: '#^Offset ''id'' on array\{id\: non\-empty\-string, x\: mixed, y\: mixed, w\: mixed, h\: mixed, group\: non\-empty\-string, component\: ''form''\|''kpi_card''\|''table''\|''text_block'', props\: array, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
-
-		-
-			message: '#^Offset ''impact'' on array\{type\: ''field_added'', path\: non\-falsy\-string, before\: null, after\: mixed, impact\: ''low''\}\|array\{type\: ''field_modified'', path\: non\-falsy\-string, before\: mixed, after\: mixed, impact\: ''high''\|''low''\|''medium''\}\|array\{type\: ''field_removed'', path\: non\-falsy\-string, before\: mixed, after\: null, impact\: ''high''\}\|array\{type\: ''nav_changed'', path\: ''navigation\.label'', before\: string, after\: string, impact\: ''low''\}\|array\{type\: ''nav_changed'', path\: ''navigation\.url'', before\: string, after\: string, impact\: ''high''\}\|array\{type\: ''view_changed'', path\: ''view\.route_path'', before\: string, after\: string, impact\: ''high''\}\|array\{type\: ''view_changed'', path\: ''view\.view_kind'', before\: string, after\: string, impact\: ''medium''\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
-
-		-
 			message: '#^Offset ''message'' on array\{artifact\: string, action\: ''backup_current'', result\: ''applied'', message\: ''current_module…''\}\|array\{artifact\: string, action\: ''backup_current'', result\: ''failed'', message\: ''current_module…''\}\|array\{artifact\: string, action\: ''commit'', result\: ''applied'', message\: ''temp_moved_to_live''\}\|array\{artifact\: string, action\: ''commit'', result\: ''failed'', message\: ''live_move_failed''\}\|array\{artifact\: string, action\: ''create'', result\: ''applied''\|''failed'', message\: non\-falsy\-string\}\|array\{artifact\: string, action\: ''persist_snapshot'', result\: ''applied'', message\: ''snapshot_persisted''\}\|array\{artifact\: string, action\: ''persist_snapshot'', result\: ''failed'', message\: ''snapshot_persist…''\}\|array\{artifact\: string, action\: ''validate'', result\: ''failed'', message\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -3667,28 +3595,10 @@ parameters:
 			path: apps/Studio/Services/GuiStudioService.php
 
 		-
-			message: '#^Parameter \#1 \$array \(list\<\(int\|string\)\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 2
-			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
-
-		-
-			message: '#^Parameter \#1 \$array \(list\<array\{action\: ''add_column'', field\: non\-empty\-string, strategy\: ''safe'', risk\: ''low''\}\|array\{action\: ''modify_column'', field\: non\-empty\-string, strategy\: ''requires_migration'', risk\: ''high''\}\|array\{action\: ''modify_column'', field\: non\-empty\-string, strategy\: ''safe'', risk\: ''medium''\}\|array\{action\: ''remove_column'', field\: non\-empty\-string, strategy\: ''destructive'', risk\: ''high''\}\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
-
-		-
 			message: '#^Parameter \#1 \$array \(list\<array\{from_status\: string, to_status\: string, role\: non\-empty\-string, timestamp\: string, actor\: string, duration_in_previous_state_seconds\: mixed, duration_in_previous_state_label\: string\}\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 1
 			path: apps/Studio/Services/GuiStudioService.php
-
-		-
-			message: '#^Parameter \#1 \$array \(list\<array\{source_id\: non\-empty\-string, target_id\: non\-empty\-string, type\: ''affects_table''\|''filter_to_kpi''\|''filter_to_table''\|''form_refresh_table''\|''table_to_kpi_derived''\}\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
 
 		-
 			message: '#^Static method Apps\\Studio\\Services\\GuiStudioService\:\:executeArtifact\(\) is unused\.$#'
@@ -3725,6 +3635,36 @@ parameters:
 			identifier: deadCode.unreachable
 			count: 1
 			path: apps/Studio/Services/GuiStudioService.php
+
+		-
+			message: '#^Offset ''id'' on array\{id\: non\-empty\-string, x\: mixed, y\: mixed, w\: mixed, h\: mixed, group\: non\-empty\-string, component\: ''form''\|''kpi_card''\|''table''\|''text_block'', props\: array, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
+
+		-
+			message: '#^Offset ''impact'' on array\{type\: ''field_added'', path\: non\-falsy\-string, before\: null, after\: mixed, impact\: ''low''\}\|array\{type\: ''field_modified'', path\: non\-falsy\-string, before\: mixed, after\: mixed, impact\: ''high''\|''low''\|''medium''\}\|array\{type\: ''field_removed'', path\: non\-falsy\-string, before\: mixed, after\: null, impact\: ''high''\}\|array\{type\: ''nav_changed'', path\: ''navigation\.label'', before\: string, after\: string, impact\: ''low''\}\|array\{type\: ''nav_changed'', path\: ''navigation\.url'', before\: string, after\: string, impact\: ''high''\}\|array\{type\: ''view_changed'', path\: ''view\.route_path'', before\: string, after\: string, impact\: ''high''\}\|array\{type\: ''view_changed'', path\: ''view\.view_kind'', before\: string, after\: string, impact\: ''medium''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<\(int\|string\)\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{action\: ''add_column'', field\: non\-empty\-string, strategy\: ''safe'', risk\: ''low''\}\|array\{action\: ''modify_column'', field\: non\-empty\-string, strategy\: ''requires_migration'', risk\: ''high''\}\|array\{action\: ''modify_column'', field\: non\-empty\-string, strategy\: ''safe'', risk\: ''medium''\}\|array\{action\: ''remove_column'', field\: non\-empty\-string, strategy\: ''destructive'', risk\: ''high''\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{source_id\: non\-empty\-string, target_id\: non\-empty\-string, type\: ''affects_table''\|''filter_to_kpi''\|''filter_to_table''\|''form_refresh_table''\|''table_to_kpi_derived''\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: apps/Studio/Services/GuiStudioStructuredDiffService.php
 
 		-
 			message: '#^Parameter \#1 \$array \(list\<\(int\|string\)\>\) of array_values is already a list, call has no effect\.$#'

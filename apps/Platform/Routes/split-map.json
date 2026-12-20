@@ -1,0 +1,76 @@
+{
+    "10_generated_modules_runtime.php": {
+        "start": 82,
+        "end": 1091,
+        "imports": [
+            "Plugins\\Base\\Services\\AdminToolsAccessService",
+            "Apps\\Studio\\Services\\GuiStudioService",
+            "Apps\\Studio\\Adapters\\KpiAdapter",
+            "Apps\\Studio\\ActionHandlers\\OrderTransitionHandler",
+            "Apps\\Studio\\DataProviders\\OrdersProvider",
+            "Apps\\Studio\\Authorization\\StudioAuthorizationService",
+            "Apps\\Studio\\Services\\StudioNotificationService",
+            "Apps\\Studio\\Services\\StudioRuntimeBindingService",
+            "Apps\\Studio\\Repositories\\StudioSchemaGovernanceService",
+            "Apps\\Studio\\Adapters\\TableAdapter"
+        ]
+    },
+    "20_studio_bridge.php": {
+        "start": 1092,
+        "end": 1127,
+        "imports": []
+    },
+    "30_platform_ops_a.php": {
+        "start": 1128,
+        "end": 1702,
+        "imports": [
+            "Plugins\\Base\\Services\\AdminToolsAccessService",
+            "Apps\\Platform\\Services\\WidgetBuilderService"
+        ]
+    },
+    "40_platform_ops_b.php": {
+        "start": 1703,
+        "end": 2294,
+        "imports": [
+            "Apps\\Platform\\Services\\DesignStudioService",
+            "Apps\\Platform\\Services\\WidgetBuilderService"
+        ]
+    },
+    "50_platform_ops_c.php": {
+        "start": 2295,
+        "end": 2853,
+        "imports": [
+            "Apps\\Platform\\Services\\DesignStudioService",
+            "Apps\\Platform\\Services\\WidgetBuilderService"
+        ]
+    },
+    "60_table_registration.php": {
+        "start": 2854,
+        "end": 2981,
+        "imports": [
+            "Apps\\Platform\\Services\\BaseSchemaBuilderService"
+        ]
+    },
+    "70_field_registration.php": {
+        "start": 2982,
+        "end": 3127,
+        "imports": [
+            "Apps\\Platform\\Services\\BaseSchemaBuilderService"
+        ]
+    },
+    "80_module_sync.php": {
+        "start": 3128,
+        "end": 3308,
+        "imports": [
+            "Apps\\Platform\\Services\\BaseSchemaBuilderService"
+        ]
+    },
+    "90_dashboard_shell.php": {
+        "start": 3309,
+        "end": 3635,
+        "imports": [
+            "Plugins\\Base\\Services\\AdminToolsAccessService",
+            "Apps\\Studio\\Services\\GuiStudioService"
+        ]
+    }
+}

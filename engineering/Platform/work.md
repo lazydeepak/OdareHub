@@ -1,5 +1,14 @@
 # Platform — Work
 
+## 2026-12-20 — OH-ARCH-ROUTES-3B Platform route decomposition
+
+- Split `apps/Platform/routes.php` (3,635 lines) into nine contiguous top-level chunks under `apps/Platform/Routes/`, required in original execution order; bootstrap, requires, shared setup and path-sensitive expressions stay in the parent.
+- Each chunk declares strict types and its own lexical imports; no statement was regrouped by URL family.
+- Added `apps/Platform/Tests/probe_platform_route_split_equivalence.php`: normalized token reconstruction equality with the pre-split baseline hash, ordered manifest parity (108 direct registrations: 103 literal + 5 dynamic, plus the conditional Studio registrar), import resolution and path-sensitive assertions.
+- Excluded `apps/Platform/Routes/*` from PHPStan as include-only fragments (same category as Views) and reconciled the baseline in an isolated clone: 0 distinct added entries, 10 removed entries, all for the parent route file.
+- Documentation/structure only; no URL, method, handler, guard or CSRF change.
+
+
 ## 2026-12-19 — OH-ARCH-HYGIENE-1D directory ownership documentation
 
 - Documented the `platform/` vs `apps/Platform/` and `shared/` vs `apps/Shared/` boundaries in `ARCHITECTURE.md` with namespace, kind, responsibility and ownership rules.

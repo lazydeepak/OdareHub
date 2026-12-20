@@ -14,4 +14,7 @@ parameters:
             - */Views/*
             - */Tests/*
             - */tests/*
+            # Platform route fragments are included by apps/Platform/routes.php
+            # and share its scope; they are not standalone analysis units.
+            - apps/Platform/Routes/*
     treatPhpDocTypesAsCertain: false
