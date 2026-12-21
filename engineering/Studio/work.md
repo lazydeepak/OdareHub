@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-22 — OH-STUDIO-REPORT-CONSUMER-ACCESS-01 business-user consumption
+
+- Access model before: the saved-report run/print/CSV routes called `guardPlatformAdmin`, so a Manufacturing-authorized non-admin could not consume reports even though the Runtime re-authorizes per report. The authoring routes were (and remain) platform-admin only.
+- Change: run/print and CSV export now use a consumer guard that requires only an authenticated session; per-report permission, organization membership, module activation, field/sort allowlists and the row bound are re-evaluated by `ReportRuntimeService` on every execution. Authoring/saving keep the platform-admin guard. CSV remains CSRF-protected and POST-only.
+- Fixed a real permission-contract gap: the conventional `app.<app>.access` report permission is not an ACL key. The Runtime now resolves it through the established app-access semantics using the resolved `active_assigned_apps` truth (platform admin admits, tv_display never does), while every other permission key still uses `AclPolicy`.
+- New `probe_report_consumer_access.php` 15/15 (consumer vs authoring guards, no platform-admin requirement, runtime re-authorization, POST-only export, no authoring controls in the consumer view, app-access decisions). `probe_execution.php` 70/70; designer probes 68/68, 99/99, 93/93; Production Plans 54/54; Production Entries org selection 39/39. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; style parity 87=87 and 0=0.
+- Remaining limitations: the consumer route lives in Studio, so the Studio System App must be enabled globally (not assigned to the user, and no authoring access needed). Reporting without Studio installed would require moving the runtime to a Platform-owned engine - a separate architecture decision. Live browser/HTTP qualification remains Owner-gated.
+
+
 ## 2026-12-22 — OH-STUDIO-REPORT-DESIGN-OPTIONS-01 saved presentation options
 
 - Ground truth: the designer already provides column reordering (up/down) and an orientation control, and both persist inside the definition (`layout_configuration.columns`, `presentation_configuration.orientation`). The gap was execution: saved order was discarded (provider order) and orientation was never validated or applied to preview/print.

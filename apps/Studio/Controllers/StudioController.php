@@ -316,7 +316,7 @@ final class StudioController
 
     public static function reportDesignerRun(View $view): void
     {
-        self::guardPlatformAdmin('/apps/studio/reports/run');
+        self::guardReportConsumer('/apps/studio/reports/run');
 
         $reportKey = trim((string)($_GET['report_key'] ?? ''));
         $definition = $reportKey !== '' ? ReportRuntimeService::findDefinition($reportKey) : null;
@@ -341,7 +341,7 @@ final class StudioController
 
     public static function reportDesignerExportCsv(): void
     {
-        self::guardPlatformAdmin('/apps/studio/reports/export');
+        self::guardReportConsumer('/apps/studio/reports/export');
         Auth::requireCsrf((string)($_POST['csrf'] ?? ''), '/apps/studio/reports/run');
 
         $reportKey = trim((string)($_POST['report_key'] ?? ''));
@@ -2893,6 +2893,23 @@ final class StudioController
             'csrf' => Auth::csrfToken(),
             'flash' => $flash,
         ];
+    }
+
+    /**
+     * Business-user entry point for saved-report consumption (view, print,
+     * CSV). It requires an authenticated session only; per-report permission,
+     * organization membership, module activation and field restrictions are
+     * re-evaluated by ReportRuntimeService on every execution. Authoring
+     * routes keep guardPlatformAdmin.
+     */
+    private static function guardReportConsumer(string $intendedUrl): void
+    {
+        Auth::bootSession();
+        if (!Auth::isLoggedIn()) {
+            Auth::rememberIntendedUrl($intendedUrl);
+            header('Location: /login', true, 302);
+            exit;
+        }
     }
 
     private static function guardPlatformAdmin(string $intendedUrl): void

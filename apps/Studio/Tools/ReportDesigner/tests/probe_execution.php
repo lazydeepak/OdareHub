@@ -340,7 +340,7 @@ $check(str_contains($manifest, 'report_designer_provider_file')
 // --- Execution contract ---
 $execution = (string)file_get_contents($root . '/apps/Studio/Services/ReportRuntimeService.php');
 $check(str_contains($execution, '$authorize($permission, $user)')
-    && str_contains($execution, 'AclPolicy::can($permission, $actor)'),
+    && str_contains($execution, 'AclPolicy::can($permission, $user)'),
     'execution enforces the report permission for the current user');
 $check(str_contains($execution, 'ProductOrganizationScope::resolve(')
     && str_contains($execution, 'OrganizationMembershipContext'),
@@ -366,8 +366,8 @@ $export = substr($controller, (int)$exportStart, (int)$exportEnd - (int)$exportS
 $check(str_contains($run, 'ReportRuntimeService::execute(')
     && str_contains($export, 'ReportRuntimeService::execute('),
     'preview and export both call the same authorized execution service');
-$check(str_contains($run, 'guardPlatformAdmin') && str_contains($export, 'guardPlatformAdmin'),
-    'both routes keep the Studio admin guard');
+$check(str_contains($run, 'guardReportConsumer') && str_contains($export, 'guardReportConsumer'),
+    'consumer routes use the authenticated business-user guard');
 $check(str_contains($export, 'Auth::requireCsrf('),
     'CSV export requires CSRF');
 $routes = (string)file_get_contents($root . '/apps/Studio/routes.php');

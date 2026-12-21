@@ -98,7 +98,7 @@ final class ReportRuntimeService
 
         // Saved definitions never grant access: authorization is re-evaluated now.
         $authorize = $seams['authorize'] ?? static fn (string $permission, ?array $actor): bool
-            => \App\Core\AclPolicy::can($permission, $actor);
+            => is_array($actor) && self::permissionGranted($permission, $actor);
         $permission = trim((string)($report['permission'] ?? ''));
         if ($permission === '' || !$authorize($permission, $user)) {
             return $error('You are not authorized to view this report.');
@@ -227,6 +227,60 @@ final class ReportRuntimeService
                 'provider_meta' => (array)($result['meta'] ?? []),
             ],
         ];
+    }
+
+    /**
+     * App-access pseudo-permission key (`app.<app_key>.access`) or null.
+     */
+    public static function appAccessKey(string $permission): ?string
+    {
+        return preg_match('/^app\.([a-z0-9_]+)\.access$/', strtolower(trim($permission)), $matches) === 1
+            ? $matches[1]
+            : null;
+    }
+
+    /**
+     * Mirrors the established Auth::requireAppAccess contract for declared
+     * report permissions: platform admin admits, tv_display never does, and
+     * otherwise the app must be in the user's resolved active assignments.
+     *
+     * @param array<int,mixed> $assignedApps
+     */
+    public static function appAccessDecision(string $permission, bool $platformAdmin, bool $tvDisplay, array $assignedApps): bool
+    {
+        $appKey = self::appAccessKey($permission);
+        if ($appKey === null || $tvDisplay) {
+            return false;
+        }
+        if ($platformAdmin) {
+            return true;
+        }
+        $assigned = array_map(static fn ($value): string => strtolower(trim((string)$value)), $assignedApps);
+
+        return in_array($appKey, $assigned, true);
+    }
+
+    /**
+     * The one permission decision for a report execution: app-access
+     * pseudo-permissions use the established app assignment contract; every
+     * other key uses the ACL.
+     */
+    private static function permissionGranted(string $permission, array $user): bool
+    {
+        if (self::appAccessKey($permission) === null) {
+            return \App\Core\AclPolicy::can($permission, $user);
+        }
+        $context = platform_user_context_contract()->resolveUserContext($user);
+        $authorityRole = strtolower(trim((string)($user['authority_role'] ?? $context['authority_role'] ?? '')));
+        $roleForAdmin = $authorityRole !== '' ? $authorityRole : (string)($user['role'] ?? '');
+        $platformAdmin = \App\Core\AclPolicy::normalizeRole($roleForAdmin) === 'platform_admin';
+
+        return self::appAccessDecision(
+            $permission,
+            $platformAdmin,
+            $authorityRole === 'tv_display',
+            (array)($context['active_assigned_apps'] ?? [])
+        );
     }
 
     /**
