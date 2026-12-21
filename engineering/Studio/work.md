@@ -1,5 +1,11 @@
 # Studio — Work
 
+## 2026-12-22 — OH-STUDIO-REPORT-LIBRARY-NAV-01 navigation probe ownership
+
+- The Manufacturing Report Library navigation regression probe lives under Studio tests so it can reference the Studio entry path without creating a Manufacturing→Studio dependency that the boundary gate would (correctly) reject.
+- No Studio runtime behavior changed in this increment.
+
+
 ## 2026-12-22 — OH-MFG-QC-REPORT-SOURCE-01 QC Entries approved source
 
 - The approved catalog now resolves three IPM module reports (Production Plans, Production Entries, QC Entries); the QC source uses the module-owned `QcReportDesignerProvider` declared in `plugin.json`.

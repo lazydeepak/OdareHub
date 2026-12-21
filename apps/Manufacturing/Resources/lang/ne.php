@@ -66,4 +66,5 @@ return [
     'mfg.dsp.preparation.qc_unavailable' => 'तपाईंको असाइनमेन्टका लागि QC प्रमाण उपलब्ध छैन।',
     'mfg.dsp.preparation.qc_preserved' => 'अवस्थित QC सन्दर्भ सुरक्षित राखिन्छ।',
     'mfg.dsp.preparation.qc_no_evidence' => 'छानिएको उत्पादन प्रविष्टिका लागि स्वीकृत QC प्रमाण छैन।',
+    'nav.report_library' => 'रिपोर्ट पुस्तकालय',
 ];

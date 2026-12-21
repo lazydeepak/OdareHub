@@ -66,4 +66,5 @@ return [
     'mfg.dsp.preparation.qc_unavailable' => 'この割当ではQCエビデンスを利用できません。',
     'mfg.dsp.preparation.qc_preserved' => '既存のQC参照を保持します。',
     'mfg.dsp.preparation.qc_no_evidence' => '選択した生産実績に承認済みQCエビデンスがありません。',
+    'nav.report_library' => 'レポートライブラリ',
 ];

@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-STUDIO-REPORT-LIBRARY-NAV-01 Report Library navigation entry
+
+- Added a localized Report Library entry to Manufacturing navigation (`role_ops` visibility) pointing at the Platform-owned `/ops/reports` entry, not at Studio, so Manufacturing keeps no Studio runtime dependency.
+- The Platform entry keeps `Auth::requireAppAccess('manufacturing')`, redirects to the Studio library only while Studio is enabled, and otherwise returns an explicit localized 503. The Studio boundary allowance recognizes only redirects emitted by this conditional entry helper.
+- Labels live in Manufacturing-owned locales (en/ja/ne); no Core locale change.
+- New navigation probe 14/14 (entry shape, no Studio path, role visibility positive/negative, app-access gate, disabled-before-redirect, no Studio class, locale coverage). Existing library/QC probes remain green. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; style parity 3=3, 3=3, 647=647.
+- Limitation: authenticated browser navigation is unverified (Owner-gated).
+
+
 ## 2026-12-22 — OH-MFG-QC-REPORT-SOURCE-01 QC report designer provider
 
 - Added `QcReportDesignerProvider` for `manufacturing.qcentries.overview` and declared it through the existing report declaration (`report_designer_provider`, `report_designer_provider_file`).

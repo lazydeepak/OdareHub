@@ -66,4 +66,5 @@ return [
     'mfg.dsp.preparation.qc_unavailable' => 'QC evidence is not available for your assignment.',
     'mfg.dsp.preparation.qc_preserved' => 'Existing QC reference preserved.',
     'mfg.dsp.preparation.qc_no_evidence' => 'No admitted QC evidence for the selected production entry.',
+    'nav.report_library' => 'Report Library',
 ];

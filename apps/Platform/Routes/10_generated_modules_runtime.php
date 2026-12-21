@@ -402,7 +402,7 @@ $router->post('/ops/my-work/notification/read', function () {
 // views. Platform keeps the historical /ops/analytics* entry points as
 // redirects while Studio is enabled, and an explicit diagnostic otherwise.
 // No Studio class is referenced in this fragment.
-$opsAnalyticsCompatibility = function (string $studioPath) use ($platformStudioRuntimeEnabled): void {
+$platformStudioEntry = function (string $studioPath) use ($platformStudioRuntimeEnabled): void {
     \App\Core\Auth::bootSession();
     if (!\App\Core\Auth::isLoggedIn()) {
         \App\Core\Auth::rememberIntendedUrl((string)($_SERVER['REQUEST_URI'] ?? '/ops/analytics'));
@@ -424,21 +424,26 @@ $opsAnalyticsCompatibility = function (string $studioPath) use ($platformStudioR
     exit;
 };
 
-$router->get('/ops/analytics', function () use ($opsAnalyticsCompatibility) {
-    $opsAnalyticsCompatibility('/apps/studio/analytics');
+$router->get('/ops/reports', function () use ($platformStudioEntry) {
+    \App\Core\Auth::requireAppAccess('manufacturing', '/ops/reports');
+    $platformStudioEntry('/apps/studio/reports');
     return null;
 });
-$router->get('/ops/analytics/drilldown', function () use ($opsAnalyticsCompatibility) {
-    $opsAnalyticsCompatibility('/apps/studio/analytics/drilldown');
+$router->get('/ops/analytics', function () use ($platformStudioEntry) {
+    $platformStudioEntry('/apps/studio/analytics');
+    return null;
+});
+$router->get('/ops/analytics/drilldown', function () use ($platformStudioEntry) {
+    $platformStudioEntry('/apps/studio/analytics/drilldown');
     return null;
 });
 foreach (['qc', 'dispatch', 'assembly', 'production'] as $analyticsStage) {
-    $router->get('/ops/analytics/drilldown/' . $analyticsStage, function () use ($opsAnalyticsCompatibility, $analyticsStage) {
-        $opsAnalyticsCompatibility('/apps/studio/analytics/drilldown/' . $analyticsStage);
+    $router->get('/ops/analytics/drilldown/' . $analyticsStage, function () use ($platformStudioEntry, $analyticsStage) {
+        $platformStudioEntry('/apps/studio/analytics/drilldown/' . $analyticsStage);
         return null;
     });
-    $router->get('/ops/analytics/' . $analyticsStage . '/drilldown', function () use ($opsAnalyticsCompatibility, $analyticsStage) {
-        $opsAnalyticsCompatibility('/apps/studio/analytics/drilldown/' . $analyticsStage);
+    $router->get('/ops/analytics/' . $analyticsStage . '/drilldown', function () use ($platformStudioEntry, $analyticsStage) {
+        $platformStudioEntry('/apps/studio/analytics/drilldown/' . $analyticsStage);
         return null;
     });
 }

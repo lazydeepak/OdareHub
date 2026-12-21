@@ -49,9 +49,11 @@ function parseMatch(string $match): array
 
 function isApproved(string $path, int $line, string $content): bool
 {
-    // Approved Studio entry link: the analytics compatibility redirect only.
-    if (str_contains($content, '$opsAnalyticsCompatibility(')
-        && str_contains($content, '/apps/studio/analytics')) {
+    // Approved Studio entry link: a redirect emitted by the conditional
+    // Platform entry helper, which returns an explicit unavailable response
+    // when Studio is disabled.
+    if (str_contains($content, '$platformStudioEntry(')
+        && str_contains($content, '/apps/studio/')) {
         return true;
     }
 
