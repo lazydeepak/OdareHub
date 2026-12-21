@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-MFG-QC-OPERATIONS-ACCESS-01 qc_operations disposition
+
+- No ACL change. The decision record does not establish QC management for `qc_operations`: the canonical profile registry describes it as "QC Worker Execution" with worker-first permissions (`ops.my_work.view`, `workflow.qc_entry.submit`) and explicitly "without leader approval or reopen authority". The legacy static matrix likewise grants view and workflow actions but no management. Granting manage would contradict the recorded profile semantics and least privilege.
+- Effective matrix (database-free evaluation): QC leader role → manage+view; qc_operations profile alone → no manage (view only in the legacy matrix); general Manufacturing app user → no manage; view-only explicit authority → no manage; explicit role denial → no manage; tv_display → no manage.
+- Recorded gap for the Owner: if QC coordination users need management, the correct carrier is the leader-facing `qc_coordination` profile (or the `qc_leader` role), not the worker `qc_operations` profile. That mapping is not approved and was not implemented.
+- Evidence: `probe_acl_qc_manage_grant.php` 15/15 (added qc_operations, combined role+profile and canonical-profile contract cases). Admin scope 24/24; admin lock 14/14; progress auth+lock 30/30. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; probe style 0.
+
+
 ## 2026-12-22 — OH-MFG-QC-PROGRESS-OWNERSHIP-IMPLEMENT-01 durable progress ownership
 
 - Added module migration `004_qc_progress_entry_ownership.sql`: `qc_plan_id` primary key, unique `qc_entry_id`, cascading foreign keys to `qc_plans` and `qc_entries`, `created_by`/`created_at`. No backfill; registered automatically by the existing `migrations/*.sql` mechanism.

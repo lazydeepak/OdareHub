@@ -93,6 +93,28 @@ $check(!isset($denied['qc_entries.leader.manage']),
     'an explicit role denial removes management from the QC leader');
 $setStatic('effectiveRoleDenials', []);
 
+$workerProfile = (array)$evaluate->invoke(null, $context(['access_profiles' => ['qc_operations']]), $ordinaryUser);
+$check(!isset($workerProfile['qc_entries.leader.manage']),
+    'the qc_operations worker profile alone does not grant QC management');
+$check(isset($workerProfile['qc_entries.leader.view']),
+    'the legacy qc_operations matrix keeps view authority only');
+
+$leaderWithWorkerProfile = (array)$evaluate->invoke(
+    null,
+    $context(['authority_role' => 'qc_leader', 'access_profiles' => ['qc_operations']]),
+    $leaderUser
+);
+$check(isset($leaderWithWorkerProfile['qc_entries.leader.manage']),
+    'QC management follows the QC leader role, not the worker profile');
+
+$assignmentSource = (string)file_get_contents($root . '/plugins/Base/Services/UserDashboardAssignmentService.php');
+$profileStart = strpos($assignmentSource, "'qc_operations' => [");
+$profileEnd = strpos($assignmentSource, "'qc_coordination' => [", (int)$profileStart);
+$workerBlock = substr($assignmentSource, (int)$profileStart, (int)$profileEnd - (int)$profileStart);
+$check(str_contains($workerBlock, 'without leader approval')
+    && !str_contains($workerBlock, 'qc_entries.leader.manage'),
+    'the canonical qc_operations profile is documented as worker-only and carries no management');
+
 $check(!class_exists('App\\Core\\DB', false),
     'the effective-permission evaluation loaded no database class');
 
