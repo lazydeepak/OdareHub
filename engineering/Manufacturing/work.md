@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-TRACKING-CLARITY-01 quantity-readiness wording
+
+- Admin handoff board: for `qc_to_dispatch` rows the stage cell now reads "QC Quantity Readiness" with the note that it does not authorize dispatch or establish QC approval; all other stages keep their existing label.
+- Operator production handoff: the QC tracking line now labels the state as "QC quantity readiness", repeats the non-authorization note, and shows the existing authorized `quality_state` beside it. The pre-existing general tracking caveat remains.
+- No tracking values, transitions, queries, synchronization, permissions or workflow behavior changed; presentation-only edits in `Views/handoffs/index.php` and `Views/operator/production.php`.
+- Localization: 2 new admin keys (`app/Locale/{en,ja,ne}.php`) and 3 operator keys (`apps/Shell/Resources/lang/{en,ja,ne}.php`).
+- New `probe_handoff_display_clarity.php` 18/18 (both surfaces, localization, no tracking mutation, prepared-evidence consumption, route authorization). Existing probes: handoff continuity 27/27, QC progress auth+lock 25/25, QC approval integrity 59/59, QC submission replay 21/21. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity unchanged (35/35, 33/33, 0/0).
+- Remaining limitation: approval-aware readiness mapping is still a separate Owner decision; aggregate architecture gate failures (P2/P3/P4 plus the capability filename heuristic) remain tracked separately. Authenticated browser qualification is unverified.
+
+
 ## 2026-12-21 — OH-MFG-QC-PDF-GLYPH-BOUNDARY-01 module-owned glyph policy
 
 - Removed the direct `vendor/dompdf` font-metrics path from `QcReportPdfService`. Glyph verification now uses a small, explicit, conservative module-owned allowlist: ASCII printable, Latin-1 Supplement, Latin Extended-A and individually verified punctuation/symbols (including `·` and `—`). Anything else, including malformed UTF-8, is refused and routed to browser print.

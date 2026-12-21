@@ -2331,6 +2331,8 @@ return [
     'ops.cross_role_handoff.explicit_owners' => 'स्पष्ट स्वामीहरू',
     'ops.cross_role_handoff.waiting_for_qc' => 'QC प्रतीक्षामा',
     'ops.cross_role_handoff.qc_passed_not_released' => 'QC पास, रिलिज नभएको',
+    'ops.cross_role_handoff.qc_quantity_readiness' => 'QC परिमाण तयारी',
+    'ops.cross_role_handoff.qc_quantity_readiness_note' => 'परिमाण तयारी मात्र। यसले डिस्प्याच अधिकार दिँदैन वा QC स्वीकृति स्थापित गर्दैन।',
     'ops.cross_role_handoff.dispatch_hold_blocked' => 'डिस्प्याच होल्ड / ब्लक',
     'ops.cross_role_handoff.aging_handoffs' => 'एजिङ ह्यान्डअफ',
     'ops.cross_role_handoff.aging_in_handoff' => 'ह्यान्डअफ एजिङ',

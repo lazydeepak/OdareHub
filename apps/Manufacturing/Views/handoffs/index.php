@@ -80,7 +80,14 @@ $slaBadge = static function (string $level): string {
       <?php foreach ($ownershipOverview as $row): ?>
         <tr>
           <td><?= e((string)($row['item_ref'] ?? '')) ?></td>
-          <td><?= e((string)($row['stage_label'] ?? '')) ?></td>
+          <td>
+            <?php if ((string)($row['stage'] ?? '') === 'qc_to_dispatch'): ?>
+              <?= e((string)t('ops.cross_role_handoff.qc_quantity_readiness')) ?>
+              <div class="muted"><?= e((string)t('ops.cross_role_handoff.qc_quantity_readiness_note')) ?></div>
+            <?php else: ?>
+              <?= e((string)($row['stage_label'] ?? '')) ?>
+            <?php endif; ?>
+          </td>
           <td><?= e((string)($row['current_owner_label'] ?? '')) ?></td>
           <td><?= e(number_format((float)($row['age_hours'] ?? 0), 2, '.', ',')) ?></td>
           <td><span class="crb-badge <?= e($slaBadge((string)($row['sla_level'] ?? 'ok'))) ?>"><?= e((string)($row['sla_label'] ?? t('ops.cross_role_handoff.within_sla'))) ?></span></td>

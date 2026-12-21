@@ -2295,6 +2295,8 @@ return [
     'ops.cross_role_handoff.explicit_owners' => '明示オーナー',
     'ops.cross_role_handoff.waiting_for_qc' => 'QC待ち',
     'ops.cross_role_handoff.qc_passed_not_released' => 'QC合格・未リリース',
+    'ops.cross_role_handoff.qc_quantity_readiness' => 'QC 数量準備状況',
+    'ops.cross_role_handoff.qc_quantity_readiness_note' => '数量の準備状況のみ。出荷を許可するものではなく、QC 承認を意味しません。',
     'ops.cross_role_handoff.dispatch_hold_blocked' => '出荷保留 / ブロック',
     'ops.cross_role_handoff.aging_handoffs' => '滞留引継ぎ',
     'ops.cross_role_handoff.aging_in_handoff' => '引継ぎ滞留',

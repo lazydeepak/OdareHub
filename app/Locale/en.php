@@ -2348,6 +2348,8 @@ return [
     'ops.cross_role_handoff.explicit_owners' => 'explicit owners',
     'ops.cross_role_handoff.waiting_for_qc' => 'Waiting for QC',
     'ops.cross_role_handoff.qc_passed_not_released' => 'QC Passed, Not Released',
+    'ops.cross_role_handoff.qc_quantity_readiness' => 'QC Quantity Readiness',
+    'ops.cross_role_handoff.qc_quantity_readiness_note' => 'Quantity readiness only. This does not authorize dispatch or establish QC approval.',
     'ops.cross_role_handoff.dispatch_hold_blocked' => 'Dispatch Hold / Blocked',
     'ops.cross_role_handoff.aging_handoffs' => 'Aging Handoffs',
     'ops.cross_role_handoff.aging_in_handoff' => 'Aging in Handoff',
