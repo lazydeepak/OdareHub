@@ -52,7 +52,9 @@
             "owner": "module",
             "scope": "production_entries",
             "permission": "app.manufacturing.access",
-            "lifecycle": "active_only"
+            "lifecycle": "active_only",
+            "report_designer_provider": "Plugins\\ProductionEntries\\Services\\ProductionEntryReportDesignerProvider::provide",
+            "report_designer_provider_file": "Services/ProductionEntryReportDesignerProvider.php"
         }
     ]
 }

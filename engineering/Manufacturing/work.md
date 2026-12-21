@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-MFG-PRODUCTION-ENTRIES-REPORT-SOURCE-01 production actuals provider
+
+- Added `ProductionEntryReportDesignerProvider` for `manufacturing.production_entries.overview` and declared it through the existing report declaration (`report_designer_provider`, `report_designer_provider_file`).
+- Fields: production plan id, plan date, planned qty, plan status, machine/product references, part number/name, posted good/rejected qty, posted entry count and incomplete entry count. Organization and raw entry identity fields are omitted.
+- Data comes from `ProductionEntryMonitoringService::targets()` under the resolved `OrganizationMembershipContext`; organization admission remains the module predicate. Date filters are validated (canonical, ordered, max 366 days) before membership work; machine/product/status are exact post-filters.
+- Fixed a namespace defect found by PHPStan (explicit `ProductOrganizationScope` import).
+- Verification: execution probe 63/63; Production Entries probes 39/39, 46/46, 22/22; Production Plans schedule 54/54; designer probes 68/68, 99/99, 93/93; PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; provider/probe style 0.
+- Limitation: authenticated HTTP and real permitted-identity rows remain unverified (no organization/membership data in this environment).
+
+
 ## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 IPM report designer provider
 
 - Declared `report_designer_provider` on `manufacturing.production_plans.next_two_weeks` and added `ProductionPlanReportDesignerProvider`.

@@ -1,5 +1,12 @@
 # Studio — Work
 
+## 2026-12-22 — OH-MFG-PRODUCTION-ENTRIES-REPORT-SOURCE-01 second approved source
+
+- The approved catalog now resolves two IPM module reports (Production Plans and Production Entries); read-only DB check: `sources=2 non_approved=0`, both origin `module_report`.
+- Extended the behavioral probe to 63/63 with Production Entries source cases through the authorizing runtime: permitted, cross-organization denial, revoked permission, disabled module and restricted field.
+- No change to the P1 designer contract, storage, permissions or execution path.
+
+
 ## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-VERIFY-01 behavioral verification
 
 - Corrected a demonstrated CSV defect: control-character prefixes (e.g. `\x01=SUM(A1)`) were not neutralized because only the default trim set was inspected. The check now rejects any leading control/space run before a formula trigger.

@@ -18,6 +18,7 @@ $root = dirname(__DIR__, 5);
 define('APP_ROOT', $root);
 require_once $root . '/apps/Studio/Services/ReportRuntimeService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReportDesignerProvider.php';
+require_once $root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryReportDesignerProvider.php';
 require_once $root . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php';
 require_once $root . '/app/Core/helpers.php';
 require_once $root . '/platform/Reports/ReportDefinitionValidator.php';
@@ -25,6 +26,7 @@ require_once $root . '/platform/Reports/ReportDefinitionValidator.php';
 use Apps\Studio\Services\ReportRuntimeService;
 use Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerSourceCatalogService;
 use Platform\Reports\ReportDefinitionValidator;
+use Plugins\ProductionEntries\Services\ProductionEntryReportDesignerProvider;
 use Plugins\ProductionPlans\Services\ProductionPlanReportDesignerProvider;
 
 $passed = 0;
@@ -64,6 +66,31 @@ $check(($noOrg['ok'] ?? true) === false && $noOrg['rows'] === [],
     'IPM provider fails closed without an organization');
 $noFilters = ProductionPlanReportDesignerProvider::provide(['organization_id' => 0, 'filters' => ['machine_id' => 3]]);
 $check(($noFilters['ok'] ?? true) === false, 'IPM provider rejects invalid context without querying');
+
+// --- Production Entries pilot provider (actual function) ---
+$peFields = ProductionEntryReportDesignerProvider::fields();
+$check(isset($peFields['production_plan_id'], $peFields['plan_date'], $peFields['planned_qty'], $peFields['status'],
+    $peFields['machine_id'], $peFields['product_id'], $peFields['parts_number'], $peFields['posted_good_qty'],
+    $peFields['posted_rejected_qty'], $peFields['posted_entry_count'], $peFields['incomplete_entry_count']),
+    'Production Entries provider exposes plan actuals and references');
+$check(!isset($peFields['organization_id']) && !isset($peFields['created_by']) && !isset($peFields['produced_qty']),
+    'Production Entries provider omits organization and raw entry identity fields');
+foreach ([
+    [['from' => '2026-13-01'], 'nonexistent calendar date'],
+    [['from' => '2026-12-10', 'to' => '2026-12-01'], 'reversed period'],
+    [['from' => '2020-01-01', 'to' => '2026-12-21'], 'oversized period'],
+    [['from' => '2026/12/01'], 'non-canonical date'],
+] as [$badFilters, $label]) {
+    $bad = ProductionEntryReportDesignerProvider::provide(['organization_id' => 1, 'filters' => $badFilters]);
+    $check(($bad['ok'] ?? true) === false && ($bad['errors'][0] ?? '') === 'Invalid production date filter.',
+        'Production Entries rejects ' . $label);
+}
+$peNoUser = ProductionEntryReportDesignerProvider::provide(['organization_id' => 1, 'filters' => ['from' => '2026-12-01', 'to' => '2026-12-21']]);
+$check(($peNoUser['ok'] ?? true) === false && ($peNoUser['errors'][0] ?? '') === 'An authenticated user is required.',
+    'Production Entries requires an authenticated user before membership work');
+$peManifest = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionEntries/plugin.json');
+$check(str_contains($peManifest, 'ProductionEntryReportDesignerProvider'),
+    'Production Entries report declares its module-owned designer provider');
 
 // --- Executed scoping cases through the injected boundary seams ---
 $fixtureFields = [
@@ -157,6 +184,39 @@ $badSort = $fixtureDefinition;
 $badSort['presentation_configuration'] = ['sort_key' => 'secret'];
 $check(ReportRuntimeService::execute($badSort, $fixtureUser, [], $fixtureSeams(true))['ok'] === false,
     'a sort field outside the allowlist is rejected');
+
+// --- Production Entries source through the authorizing runtime ---
+$peReport = [
+    'report_key' => ProductionEntryReportDesignerProvider::REPORT_KEY,
+    'module' => 'ProductionEntries',
+    'permission' => 'app.manufacturing.access',
+    'provider' => 'Plugins\\ProductionEntries\\Services\\ProductionEntryReportDesignerProvider::provide',
+];
+$peDefinition = $fixtureDefinition;
+$peDefinition['selected_sources'] = [ProductionEntryReportDesignerProvider::REPORT_KEY];
+$peSeams = static function (bool $authorized, bool $member = true, bool $moduleActive = true) use ($peReport, $fixtureFields, $fixtureRows): array {
+    return [
+        'report' => $peReport,
+        'module_active' => static fn (string $module): bool => $moduleActive,
+        'authorize' => static fn (string $permission, ?array $actor): bool => $authorized,
+        'membership' => static fn (int $org, array $actor): array => ['allowed' => $member, 'organization_id' => $member ? 5 : 0],
+        'provider' => static fn (string $class, string $method, array $context): array => [
+            'ok' => true, 'errors' => [], 'fields' => $fixtureFields, 'rows' => $fixtureRows, 'meta' => [],
+        ],
+    ];
+};
+$check(ReportRuntimeService::execute($peDefinition, $fixtureUser, [], $peSeams(true))['ok'] === true,
+    'Production Entries source is permitted for an authorized in-scope user');
+$check(ReportRuntimeService::execute($peDefinition, $fixtureUser, [], $peSeams(true, false))['ok'] === false,
+    'Production Entries source is denied cross-organization');
+$check(ReportRuntimeService::execute($peDefinition, $fixtureUser, [], $peSeams(false))['ok'] === false,
+    'Production Entries source is denied after permission revocation');
+$check(ReportRuntimeService::execute($peDefinition, $fixtureUser, [], $peSeams(true, true, false))['ok'] === false,
+    'Production Entries source is denied when the module is disabled');
+$peRestricted = $peDefinition;
+$peRestricted['selected_fields'][] = ['key' => 'created_by'];
+$check(ReportRuntimeService::execute($peRestricted, $fixtureUser, [], $peSeams(true))['ok'] === false,
+    'Production Entries source rejects restricted fields');
 
 // --- CSV shaping and formula injection (actual functions) ---
 $check(ReportRuntimeService::csvSafeText("\t=SUM(A1)") === "'\t=SUM(A1)", 'tab-prefixed formula is neutralized');
