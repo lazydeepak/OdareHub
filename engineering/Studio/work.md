@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-21 — OH-ARCH-STUDIO-GENERATED-ROUTES-01 generated-module route ownership
+
+- Moved generated-module route registration from the Platform runtime fragment to the Studio-owned `StudioGeneratedModuleRoutes::register()` (`apps/Studio/Routes/generated_module_routes.php`), invoked from `apps/Studio/routes.php`. Platform no longer registers generated-module routes.
+- Route methods/paths, handlers, runtime authorization (`AdminToolsAccessService`, `$runtimeCanEdit`) and dynamic `$routePath`/`$runtimePath` derivation are preserved. Studio enablement gates loading, so a disabled Studio registers nothing; Platform keeps its enablement guard for the remaining transitional `/ops` contributions, compatibility redirects and legacy Design Studio bridges.
+- Redundant `is_array()` narrowing in the moved code was removed (no behavior change). PHPStan baseline reconciled by relocation: Platform fragment counts reduced and two obsolete entries removed; Studio route registration counts adjusted by one. No new findings suppressed.
+- New `probe_generated_module_route_parity.php` 14/14 (registration ownership, six signatures, no Platform registration, authorization markers, enablement). Studio boundary gate now PASSES; the full architecture suite reports `ARCHITECTURE GATES: PASS`. PHP lint PASS; PHPStan [OK]; layout PASS; diff --check PASS; style parity (3=3, Platform debt 1115→647, new files 0).
+- Limitation: dynamic route parity requires the live generated definitions and authenticated browser qualification; both remain unverified.
+
+
 ## 2026-12-21 — OH-ARCH-STUDIO-ANALYTICS-MIGRATION-01 analytics ownership
 
 - Moved the six analytics handlers to Studio-owned routes (`apps/Studio/Routes/analytics_routes.php`, registered from `apps/Studio/routes.php`) and the six `analytics*.php` views from `apps/Platform/Views` to `apps/Studio/Views`. Authorization still uses `StudioAuthorizationService::can('orders','view', $context)` with the same context and login behavior.

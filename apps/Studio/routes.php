@@ -10,6 +10,8 @@ require_once __DIR__ . '/Controllers/StudioController.php';
 require_once __DIR__ . '/Routes/gui_studio_routes.php';
 require_once __DIR__ . '/Routes/analytics_routes.php';
 \Apps\Studio\Routes\StudioAnalyticsRoutes::register($router, $view);
+require_once __DIR__ . '/Routes/generated_module_routes.php';
+\Apps\Studio\Routes\StudioGeneratedModuleRoutes::register($router, $view);
 require_once __DIR__ . '/Services/StudioGovernedToolRegistryService.php';
 require_once __DIR__ . '/Services/StudioToolInstancePolicyService.php';
 

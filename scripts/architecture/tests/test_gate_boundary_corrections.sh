@@ -74,11 +74,8 @@ if grep -Eq "split-map\.json|90_dashboard_shell\.php|40_platform_ops_b\.php" "$T
 else
   record pass "studio gate no longer reports metadata/guarded/legacy false positives"
 fi
-if grep -q "10_generated_modules_runtime.php" "$TMP_DIR/studio.txt"; then
-  record pass "studio gate still reports the genuine generated-runtime Studio dependency"
-else
-  record fail "studio gate still reports the genuine generated-runtime Studio dependency"
-fi
+run_expect_exit 0 "studio gate passes with generated-module registration migrated" \
+  bash scripts/architecture/check_studio_boundary.sh
 if grep -q "AnalyticsProvider" "$TMP_DIR/studio.txt"; then
   record fail "Platform no longer references the Studio analytics provider"
 else

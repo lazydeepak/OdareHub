@@ -4437,13 +4437,13 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 107
+			count: 108
 			path: apps/Studio/routes.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 45
+			count: 46
 			path: apps/Studio/routes.php
 
 		-
@@ -5191,18 +5191,6 @@ parameters:
 			path: plugins/Base/routes.php
 
 		-
-			message: '#^Call to function is_array\(\) with array\<mixed, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: apps/Platform/Routes/10_generated_modules_runtime.php
-
-		-
-			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 4
-			path: apps/Platform/Routes/10_generated_modules_runtime.php
-
-		-
 			message: '#^Variable \$platformStudioRuntimeEnabled might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2
@@ -5211,13 +5199,13 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 16
+			count: 10
 			path: apps/Platform/Routes/10_generated_modules_runtime.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 5
+			count: 1
 			path: apps/Platform/Routes/10_generated_modules_runtime.php
 
 		-
