@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-IPM-PRODUCTION-CONTINUITY-01 continuity trace
+
+- Traced released mold revision → production plan → production entry → posting → QC → dispatch readiness. Entry revision identity comes from the locked plan row (`ProductionEntryRecordingService::resolvePlanReference(..., lockPlan)` → `ProductionEntryPlanReferenceService::buildReference()`), never from submitted revision input, so the released revision is carried across the plan-to-entry handoff.
+- QC exact linkage persists `production_entry_id`/`production_plan_id` and revalidates the locked chain; dispatch preparation consumes admitted QC evidence. Posting authority and physical dispatch execution remain Owner/contract gated.
+- No database-free defect was established. IPM probes: revision integration 25/25, second pass 39/39, readiness projection 50/50, machine evidence 59/59, IPM-037 53/53, IPM-038 38/38, quality traceability 57/57, entry lifecycle 22/22, posting authority 81/81. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS.
+- Next eligible IPM job: execute and qualify the QC progress ownership migration in an authorized database environment (migration execution plus two-connection qualification), or resolve the `qc_coordination` management policy. Both require Owner/environment authorization.
+
+
 ## 2026-12-22 — OH-MFG-QC-OPERATIONS-ACCESS-01 qc_operations disposition
 
 - No ACL change. The decision record does not establish QC management for `qc_operations`: the canonical profile registry describes it as "QC Worker Execution" with worker-first permissions (`ops.my_work.view`, `workflow.qc_entry.submit`) and explicitly "without leader approval or reopen authority". The legacy static matrix likewise grants view and workflow actions but no management. Granting manage would contradict the recorded profile semantics and least privilege.
