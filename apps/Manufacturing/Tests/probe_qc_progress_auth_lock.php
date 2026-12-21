@@ -54,6 +54,14 @@ $check(ProcessingOperationService::qcProgressScopeDecision($scope, 21, true, 6, 
 $check(ProcessingOperationService::qcProgressScopeDecision(['part_ids' => [], 'denied' => false, 'can_mutate' => true, 'qc_allowed' => true], 21, true, 5, 5)['allowed'] === true,
     'empty part scope keeps its established unrestricted meaning');
 
+// --- Pure ownership decision (actual function) ---
+$check(ProcessingOperationService::qcProgressExistingEntryDecision(null) === ['action' => 'create', 'reason' => 'no_contextual_entry'],
+    'no contextual row permits creation');
+$check(ProcessingOperationService::qcProgressExistingEntryDecision(['id' => 5])['action'] === 'conflict',
+    'an existing contextual row is ambiguous and conflicts');
+$check(ProcessingOperationService::qcProgressExistingEntryDecision(['id' => 0])['action'] === 'conflict',
+    'an existing row without positive identity also conflicts');
+
 // --- Executed fail-closed pre-database rejections ---
 $rejected = static function (callable $operation, string $expected): bool {
     try {
@@ -95,6 +103,16 @@ foreach ($positions as $position) {
     $previous = $position;
 }
 $check($ordered, 'user check < transaction < locked plan < authorization < select < insert < plan status');
+
+$conflictPos = strpos($method, 'QC progress conflict');
+$insertPos = strpos($method, 'INSERT INTO qc_entries');
+$planStatusPos = strpos($method, 'UPDATE qc_plans');
+$check($conflictPos !== false && $insertPos !== false && $conflictPos < $insertPos,
+    'an ambiguous existing row is rejected before any QC entry insert');
+$check($conflictPos !== false && $planStatusPos !== false && $conflictPos < $planStatusPos,
+    'an ambiguous existing row leaves the plan status untouched');
+$check(!str_contains($method, 'UPDATE qc_entries'),
+    'the progress writer never overwrites an existing QC entry');
 
 $rollbackPos = strpos($method, 'rollback()');
 $commitPos = strpos($method, 'commit()');

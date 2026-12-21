@@ -817,11 +817,32 @@ final class ProcessingOperationService
     }
 
     /**
+     * Pure ownership decision for an existing contextual row. No persisted
+     * field reliably distinguishes a progress-owned row from an
+     * admin-created unlinked inspection, so any existing row is ambiguous
+     * and must not be overwritten. Only the no-row case may create.
+     *
+     * @param array<string,mixed>|null $existing
+     * @return array{action:string,reason:string}
+     */
+    public static function qcProgressExistingEntryDecision(?array $existing): array
+    {
+        if ($existing === null) {
+            return ['action' => 'create', 'reason' => 'no_contextual_entry'];
+        }
+
+        return ['action' => 'conflict', 'reason' => 'unverified_contextual_ownership'];
+    }
+
+    /**
      * Contextual QC progress for one plan. Authorization runs against the
      * locked plan row before any write; the transaction serializes
      * cooperating progress writers on that row. Admin writers that do not
-     * take the same lock are not covered. Contextual-row adoption remains
-     * ambiguous until an ownership marker exists.
+     * take the same lock are not covered. Existing contextual rows are
+     * never overwritten: no persisted field proves progress ownership, so
+     * they fail closed with a conflict and leave the QC entry and plan
+     * status unchanged. Later progress updates may require an ownership
+     * decision until a durable marker exists.
      */
     public static function updateQcProgress(array $input, ?array $user = null): void
     {
@@ -889,8 +910,8 @@ final class ProcessingOperationService
             $anchorTs = $planDate . ' 12:00:00';
             // Contextual progress must never select (and thereby overwrite) an
             // exact-linked inspection record that happens to share this QC plan.
-            // Adoption of other unlinked rows remains ambiguous: no ownership
-            // marker exists, so no speculative qc_type filter is applied.
+            // Any other unlinked row is also treated as ambiguous: no persisted
+            // field proves it was created by this progress writer.
             $existing = DB::fetchOne(
                 "SELECT id
                  FROM qc_entries
@@ -901,34 +922,33 @@ final class ProcessingOperationService
                 [$planId]
             );
 
-            if ($existing) {
-                DB::query(
-                    "UPDATE qc_entries
-                     SET checked_qty = ?, pass_qty = ?, fail_qty = 0, status = ?, remarks = ?, updated_at = ?
-                     WHERE id = ?",
-                    [$checkedQty, $checkedQty, $entryStatus, $note !== '' ? $note : null, $anchorTs, (int)$existing['id']]
-                );
-            } else {
-                DB::query(
-                    "INSERT INTO qc_entries
-                        (qc_plan_id, daily_order_id, production_plan_id, product_id, qc_type, checked_qty, pass_qty, fail_qty, status, remarks, created_at, updated_at)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                    [
-                        $planId,
-                        (int)($plan['daily_order_id'] ?? 0) > 0 ? (int)$plan['daily_order_id'] : null,
-                        null,
-                        (int)($plan['product_id'] ?? 0),
-                        'Final',
-                        $checkedQty,
-                        $checkedQty,
-                        0,
-                        $entryStatus,
-                        $note !== '' ? $note : null,
-                        $anchorTs,
-                        $anchorTs,
-                    ]
+            $ownership = self::qcProgressExistingEntryDecision(is_array($existing) ? $existing : null);
+            if ($ownership['action'] === 'conflict') {
+                throw new \RuntimeException(
+                    'QC progress conflict: contextual QC entry #' . (int)($existing['id'] ?? 0)
+                    . ' has unverified ownership. Review it before recording progress.'
                 );
             }
+
+            DB::query(
+                "INSERT INTO qc_entries
+                    (qc_plan_id, daily_order_id, production_plan_id, product_id, qc_type, checked_qty, pass_qty, fail_qty, status, remarks, created_at, updated_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                [
+                    $planId,
+                    (int)($plan['daily_order_id'] ?? 0) > 0 ? (int)$plan['daily_order_id'] : null,
+                    null,
+                    (int)($plan['product_id'] ?? 0),
+                    'Final',
+                    $checkedQty,
+                    $checkedQty,
+                    0,
+                    $entryStatus,
+                    $note !== '' ? $note : null,
+                    $anchorTs,
+                    $anchorTs,
+                ]
+            );
 
             DB::query(
                 "UPDATE qc_plans

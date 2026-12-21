@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-PROGRESS-OWNERSHIP-FIX-01 fail-closed contextual ownership
+
+- Evidence: no persisted field distinguishes a progress-owned unlinked QC row from an admin-created one (same `qc_plan_id`, `production_entry_id NULL`, overlapping `qc_type`/status/quantities). Timestamps, latest ID, QC type and status are not ownership evidence.
+- Behavior: the progress writer no longer updates existing contextual rows. If one exists it throws a clear conflict before any QC entry or plan-status write; the transaction rolls back. Creation still proceeds when no contextual row exists and authorization succeeds. Exact-linked inspections remain excluded.
+- Added pure `qcProgressExistingEntryDecision()`; `probe_qc_progress_auth_lock.php` now 25/25 (ownership ambiguity, rejection before insert and plan status, no `UPDATE qc_entries`, authorization/ordering/rollback preserved). Existing probes: operator recording 45/45, submission replay 21/21, QC report 67/67, print 22/22, approval integrity 59/59. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity 65=65 (pre-existing).
+- Operational limitation: after the first progress insert for a plan, later progress submissions conflict until an ownership decision or durable marker exists. No schema change was made; durable ownership needs a separately authorized migration.
+
+
 ## 2026-12-21 — OH-MFG-QC-PROGRESS-AUTH-LOCK-01 QC progress authorization and plan lock
 
 - `updateQcProgress()` now rejects missing user context and authorizes the requested plan against its locked row: existing `operatorScope` (app, `can_mutate`, `qc_allowed`, part scope) intersected with `ProductOrganizationScope` membership for the plan product's organization. No platform-admin bypass and no new permission.
