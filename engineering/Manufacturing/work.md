@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-MFG-QC-PROGRESS-OWNERSHIP-IMPLEMENT-01 durable progress ownership
+
+- Added module migration `004_qc_progress_entry_ownership.sql`: `qc_plan_id` primary key, unique `qc_entry_id`, cascading foreign keys to `qc_plans` and `qc_entries`, `created_by`/`created_at`. No backfill; registered automatically by the existing `migrations/*.sql` mechanism.
+- `updateQcProgress()` keeps the plan-row lock, authorization and transaction. Inside them it now checks the marker table (missing table fails closed), validates a marker's entry (same plan, `production_entry_id IS NULL`, matching product, locked `FOR UPDATE`), and updates only that owned entry. With no marker and no contextual row it inserts the QC entry and marker atomically. Unmarked contextual rows, invalid markers and missing tables conflict without touching the QC entry or plan status. Admin rows are never adopted.
+- Pure `qcProgressOwnershipDecision()` replaces the previous existing-row decision and is covered with table-missing, valid-marker, invalid-marker, legacy-ambiguity and create cases.
+- Verification: progress probe 30/30; admin scope 24/24; submission replay 21/21; approval integrity 59/59; operator recording 45/45. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; style parity 65=65 and 0.
+- Not executed: the migration was not applied to any database, no ownership was backfilled, and two-connection concurrency qualification remains separately authorized. Authenticated HTTP remains unverified.
+
+
 ## 2026-12-22 — OH-STUDIO-REPORT-LIBRARY-NAV-01 Report Library navigation entry
 
 - Added a localized Report Library entry to Manufacturing navigation (`role_ops` visibility) pointing at the Platform-owned `/ops/reports` entry, not at Studio, so Manufacturing keeps no Studio runtime dependency.
