@@ -24,8 +24,11 @@ $fields = $result !== null && is_array($result['fields'] ?? null) ? $result['fie
 $rows = $result !== null && is_array($result['rows'] ?? null) ? $result['rows'] : [];
 $meta = $result !== null && is_array($result['meta'] ?? null) ? $result['meta'] : [];
 $ok = $result !== null && ($result['ok'] ?? false) === true;
+$orientation = (string)($result['presentation']['orientation'] ?? 'portrait');
+$orientation = in_array($orientation, ['portrait', 'landscape'], true) ? $orientation : 'portrait';
 ?>
 <style>
+    @page { size: A4 <?= $orientation ?>; margin: 10mm; }
     .rr-layout { display: grid; gap: 16px; }
     .rr-card { border: 1px solid #d9dee4; border-radius: 8px; padding: 16px; background: #fff; }
     .rr-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }

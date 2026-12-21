@@ -1,5 +1,15 @@
 # Studio — Work
 
+## 2026-12-22 — OH-STUDIO-REPORT-DESIGN-OPTIONS-01 saved presentation options
+
+- Ground truth: the designer already provides column reordering (up/down) and an orientation control, and both persist inside the definition (`layout_configuration.columns`, `presentation_configuration.orientation`). The gap was execution: saved order was discarded (provider order) and orientation was never validated or applied to preview/print.
+- `ReportRuntimeService::execute()` now validates orientation (`portrait` default, `landscape` allowed, anything else rejected), returns it as presentation metadata, and projects fields/rows in the saved column order. CSV lines use the same ordered fields, so CSV and print share one authorized dataset and order.
+- The run/print view applies the saved orientation through `@page`; old definitions without presentation options default to portrait and provider order.
+- Presentation options never affect authorization: permission, module activation, membership, field/sort allowlists and the 500-row bound are evaluated independently.
+- `probe_execution.php` now 70/70, covering saved order round-trips, CSV header order, landscape/portrait/default/invalid orientation, and both IPM sources (Production Plans and Production Entries). Existing designer probes 68/68, 99/99, 93/93; Production Plans 54/54; Production Entries org selection 39/39. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; style 0=0.
+- Remaining limitation: live-browser qualification of the printed orientation is unverified (Owner-gated).
+
+
 ## 2026-12-22 — OH-MFG-PRODUCTION-ENTRIES-REPORT-SOURCE-01 second approved source
 
 - The approved catalog now resolves two IPM module reports (Production Plans and Production Entries); read-only DB check: `sources=2 non_approved=0`, both origin `module_report`.

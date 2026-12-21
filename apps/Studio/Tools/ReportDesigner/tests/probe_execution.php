@@ -218,6 +218,40 @@ $peRestricted['selected_fields'][] = ['key' => 'created_by'];
 $check(ReportRuntimeService::execute($peRestricted, $fixtureUser, [], $peSeams(true))['ok'] === false,
     'Production Entries source rejects restricted fields');
 
+// --- Saved presentation options ---
+$reordered = $fixtureDefinition;
+$reordered['selected_fields'] = [['key' => 'plan_date'], ['key' => 'plan_id']];
+$reordered['presentation_configuration'] = ['orientation' => 'landscape'];
+$reorderedResult = ReportRuntimeService::execute($reordered, $fixtureUser, [], $fixtureSeams(true));
+$check($reorderedResult['ok'] === true && array_keys($reorderedResult['fields']) === ['plan_date', 'plan_id'],
+    'saved column order is preserved for IPM Production Plans');
+$check(array_keys($reorderedResult['rows'][0]) === ['plan_date', 'plan_id'],
+    'projected rows keep the saved column order');
+$check(ReportRuntimeService::csvLines($reorderedResult['fields'], $reorderedResult['rows'])[0] === ['plan_date', 'plan_id'],
+    'CSV headers keep the saved column order');
+$check(($reorderedResult['presentation']['orientation'] ?? '') === 'landscape',
+    'saved landscape orientation is applied to print');
+
+$legacy = $fixtureDefinition;
+unset($legacy['presentation_configuration']);
+$legacyResult = ReportRuntimeService::execute($legacy, $fixtureUser, [], $fixtureSeams(true));
+$check(($legacyResult['presentation']['orientation'] ?? '') === 'portrait',
+    'old definitions without presentation options default to portrait');
+
+$invalidPresentation = $fixtureDefinition;
+$invalidPresentation['presentation_configuration'] = ['orientation' => 'diagonal'];
+$check(ReportRuntimeService::execute($invalidPresentation, $fixtureUser, [], $fixtureSeams(true))['ok'] === false,
+    'invalid print orientation is rejected');
+
+$peReordered = $peDefinition;
+$peReordered['selected_fields'] = [['key' => 'machine_name'], ['key' => 'plan_id']];
+$peReordered['presentation_configuration'] = ['orientation' => 'landscape'];
+$peReorderedResult = ReportRuntimeService::execute($peReordered, $fixtureUser, [], $peSeams(true));
+$check($peReorderedResult['ok'] === true
+    && array_keys($peReorderedResult['fields']) === ['machine_name', 'plan_id']
+    && ($peReorderedResult['presentation']['orientation'] ?? '') === 'landscape',
+    'Production Entries source honors saved column order and orientation');
+
 // --- CSV shaping and formula injection (actual functions) ---
 $check(ReportRuntimeService::csvSafeText("\t=SUM(A1)") === "'\t=SUM(A1)", 'tab-prefixed formula is neutralized');
 $check(ReportRuntimeService::csvSafeText("\r\n@cmd") === "'\r\n@cmd", 'CRLF-prefixed trigger is neutralized');

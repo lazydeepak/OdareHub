@@ -63,7 +63,7 @@ final class ReportRuntimeService
      * @param array{report?:array<string,mixed>,authorize?:callable,membership?:callable,module_active?:callable,provider?:callable} $seams
      *        Test-only boundaries. Production defaults use the real catalog,
      *        ACL, membership resolver, module status and provider.
-     * @return array{ok:bool,errors:array<int,string>,fields:array<string,string>,rows:array<int,array<string,mixed>>,meta:array<string,mixed>}
+     * @return array{ok:bool,errors:array<int,string>,fields:array<string,string>,presentation?:array{orientation:string},rows:array<int,array<string,mixed>>,meta:array<string,mixed>}
      */
     public static function execute(array $definition, ?array $user, array $overrides = [], array $seams = []): array
     {
@@ -102,6 +102,17 @@ final class ReportRuntimeService
         $permission = trim((string)($report['permission'] ?? ''));
         if ($permission === '' || !$authorize($permission, $user)) {
             return $error('You are not authorized to view this report.');
+        }
+
+        $presentation = is_array($definition['presentation_configuration'] ?? null)
+            ? $definition['presentation_configuration']
+            : [];
+        $orientation = strtolower(trim((string)($presentation['orientation'] ?? '')));
+        if ($orientation === '') {
+            $orientation = 'portrait';
+        }
+        if (!in_array($orientation, ['portrait', 'landscape'], true)) {
+            return $error('Invalid print orientation.');
         }
 
         $contextInputs = self::contextInputs($definition);
@@ -190,6 +201,10 @@ final class ReportRuntimeService
         $total = count($rows);
         $rows = array_slice($rows, 0, self::MAX_ROWS);
         $visible = $selected !== [] ? $selected : array_keys($fields);
+        $orderedFields = [];
+        foreach ($visible as $key) {
+            $orderedFields[$key] = $fields[$key];
+        }
         $rows = array_map(static function (array $row) use ($visible): array {
             $projected = [];
             foreach ($visible as $key) {
@@ -201,7 +216,8 @@ final class ReportRuntimeService
         return [
             'ok' => true,
             'errors' => [],
-            'fields' => array_intersect_key($fields, array_flip($visible)),
+            'fields' => $orderedFields,
+            'presentation' => ['orientation' => $orientation],
             'rows' => $rows,
             'meta' => [
                 'organization_id' => $organizationId,
