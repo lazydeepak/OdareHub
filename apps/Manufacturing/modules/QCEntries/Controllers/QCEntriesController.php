@@ -881,8 +881,14 @@ final class QCEntriesController
 
         [$passQty, $failQty] = self::normalizePassFail($data['checked_qty'], $data['pass_qty'], $data['fail_qty']);
 
-        $existing = DB::fetchOne('SELECT * FROM qc_entries WHERE id=? LIMIT 1', [$id]);
+        $db = DB::conn();
+        $db->begin_transaction();
+
+        // The locked row is authoritative for the workflow lock state, the
+        // owner fields, linkage validation and the ledger cleanup that follows.
+        $existing = DB::fetchOne('SELECT * FROM qc_entries WHERE id=? FOR UPDATE', [$id]);
         if (!$existing) {
+            $db->rollback();
             self::flash('err', 'QC entry not found.');
             header('Location: /qc-entries');
             exit;
@@ -890,6 +896,7 @@ final class QCEntriesController
 
         $existing = WorkflowGovernance::withDefaults($existing);
         if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_QC_ENTRY, $existing)) {
+            $db->rollback();
             self::flash('err', 'This QC entry is locked. Reopen the record before editing.');
             header('Location: /qc-entries/edit?id=' . $id);
             exit;
@@ -905,6 +912,7 @@ final class QCEntriesController
         // ordinary entity-guarded edits.
         if ((string)$data['status'] !== (string)($existing['status'] ?? '')
             && in_array((string)$data['status'], ['Submitted', 'Approved', 'Rejected', 'Cancelled'], true)) {
+            $db->rollback();
             self::flash('err', 'Approval-sensitive status changes must use the governed approval actions.');
             header('Location: /qc-entries/edit?id=' . $id);
             exit;
@@ -918,6 +926,7 @@ final class QCEntriesController
                     $input['fail_qty'] ?? null
                 );
             } catch (\Throwable $e) {
+                $db->rollback();
                 self::flash('err', 'Update failed: ' . $e->getMessage());
                 header('Location: /qc-entries/edit?id=' . $id);
                 exit;
@@ -925,13 +934,16 @@ final class QCEntriesController
             $passQty = (float)$exactQuantities[1];
             $failQty = (float)$exactQuantities[2];
         }
-        $link = self::resolveTraceabilityLink($data, $existing);
+        try {
+            $link = self::resolveTraceabilityLink($data, $existing);
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
         if ($link !== null) {
             $data['product_id'] = $link['product_id'];
         }
 
-        $db = DB::conn();
-        $db->begin_transaction();
         try {
             $updateData = [
                 'qc_plan_id' => $data['qc_plan_id'] > 0 ? $data['qc_plan_id'] : null,
@@ -999,14 +1011,21 @@ final class QCEntriesController
             return;
         }
 
-        $existing = DB::fetchOne('SELECT * FROM qc_entries WHERE id=? LIMIT 1', [$id]);
+        $db = DB::conn();
+        $db->begin_transaction();
+
+        // The locked row is authoritative for the workflow lock state and
+        // for the product whose ledger rows are cleaned up below.
+        $existing = DB::fetchOne('SELECT * FROM qc_entries WHERE id=? FOR UPDATE', [$id]);
         if (!$existing) {
+            $db->rollback();
             self::flash('err', 'QC entry not found.');
             return;
         }
 
         $existing = WorkflowGovernance::withDefaults($existing);
         if (WorkflowPolicy::isLocked(WorkflowPolicy::MODULE_QC_ENTRY, $existing)) {
+            $db->rollback();
             self::flash('err', 'Locked QC entries cannot be deleted. Reopen first with governance reason.');
             return;
         }
@@ -1016,24 +1035,15 @@ final class QCEntriesController
         try {
             $context = EntityContext::fromUser(Auth::user());
 
-            if (self::hasLedgerTable()) {
-                $db = DB::conn();
-                $db->begin_transaction();
-                try {
-                    self::deleteLedgerForEntry($id);
-                    if ($productId > 0) {
-                        self::recalculateBalancesForProduct($productId);
-                    }
-                    QCEntryService::delete($id, $context);
-                    $db->commit();
-                } catch (\Throwable $e) {
-                    $db->rollback();
-                    throw $e;
-                }
-            } else {
-                QCEntryService::delete($id, $context);
+            self::deleteLedgerForEntry($id);
+            if ($productId > 0) {
+                self::recalculateBalancesForProduct($productId);
             }
+            QCEntryService::delete($id, $context);
+
+            $db->commit();
         } catch (\Throwable $e) {
+            $db->rollback();
             self::flash('err', 'Delete failed: ' . $e->getMessage());
             return;
         }

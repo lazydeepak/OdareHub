@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-ADMIN-LOCK-01 locked admin QC update/delete
+
+- Moved the authoritative QC row read inside the existing transactions with `SELECT ... FOR UPDATE` for both update and delete. Workflow lock/status is revalidated against the locked row before any QC, ledger or coverage write; every early exit and failure path rolls back with the prior messages and redirects preserved.
+- Lock order is `qc_entries` row → `stock_ledger_entries` rows in both methods. The progress writer uses `qc_plans` → `qc_entries` insert and never touches the same existing QC row; exact recording locks production rows then inserts a new QC row; governance locks the QC row then production rows. No shared-row inversion was identified. Concurrent same-product updates can still contend on ledger index gaps (InnoDB deadlock detection would roll one back) — unverified without a database.
+- Added `probe_qc_admin_lock.php` 14/14 (transaction before locked read, lock before writes for both methods, rollback counts, exact-linked validation preserved, no permission policy added). Existing probes: approval integrity 59/59, submission replay 21/21, progress auth+lock 25/25, operator recording 45/45, QC report 67/67. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity 5=5.
+- Remaining limitation: this does not resolve the separate tenant authorization gap (Owner permission decision held). Real two-connection concurrency qualification remains unverified.
+
+
 ## 2026-12-21 — OH-MFG-QC-PROGRESS-OWNERSHIP-FIX-01 fail-closed contextual ownership
 
 - Evidence: no persisted field distinguishes a progress-owned unlinked QC row from an admin-created one (same `qc_plan_id`, `production_entry_id NULL`, overlapping `qc_type`/status/quantities). Timestamps, latest ID, QC type and status are not ownership evidence.
