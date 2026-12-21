@@ -12,6 +12,7 @@ use Apps\Shell\Services\ThemePreferenceService;
 use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcSubmissionTokenService.php';
 
 /**
  * WorkEntryComposer
@@ -443,6 +444,12 @@ final class WorkEntryComposer
 
         $flash = $this->pullFlash();
         $csrf  = htmlspecialchars(Auth::csrfToken(), ENT_QUOTES);
+        // Purpose-scoped single-use token for the defect report form only.
+        $defectSubmissionToken = $currentAction === 'report/defect'
+            ? \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(
+                purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_DEFECT
+            )
+            : '';
         $uenc  = rawurlencode($this->username);
         $roleLabel = ucwords(str_replace('_', ' ', $this->role));
         $isFragmentOnly = ((string)($query['fragment_only'] ?? '') === '1');
@@ -642,6 +649,9 @@ final class WorkEntryComposer
   <main class="we-content">
     <form method="POST" action="/u/<?php echo $uenc; ?>/work-entry" id="we-form" novalidate>
       <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
+      <?php if ($defectSubmissionToken !== ''): ?>
+      <input type="hidden" name="submission_token" value="<?php echo htmlspecialchars($defectSubmissionToken, ENT_QUOTES); ?>">
+      <?php endif; ?>
 
             <section class="we-section we-workflow" id="we-workflow">
                 <div class="we-section-label"><?php echo htmlspecialchars($i18n['workflow_guide']); ?></div>
@@ -1621,6 +1631,14 @@ final class WorkEntryComposer
                     $composer->saveReceiveMaterial($post, $userId);
                     break;
                 case 'report/defect':
+                    if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume(
+                        (string)($post['submission_token'] ?? ''),
+                        purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_DEFECT
+                    )) {
+                        self::setFlash('err', $composer->tr('work_entry.flash.defect_replay', 'This defect form was already submitted or has expired. Reopen the form and try again.'));
+                        header('Location: /u/'.$uenc.'/work-entry', true, 302);
+                        exit;
+                    }
                     $composer->saveReportDefect($post, $userId);
                     break;
                 case 'report/waste':

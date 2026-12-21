@@ -1,5 +1,13 @@
 # Shell — Work
 
+## 2026-12-21 — OH-SHELL-QC-DEFECT-REPLAY-01 work-entry defect replay protection
+
+- Added purpose-scoped single-use tokens to the shared `QcSubmissionTokenService` (`inspection` and `work_entry_defect`); defect tokens cannot authorize inspection submissions or vice versa, and wrong-purpose attempts leave the token intact.
+- The work-entry defect form issues a defect token only when its action is selected and submits it as a hidden field. `WorkEntryComposer::handlePost()` consumes it in the `report/defect` branch before `saveReportDefect()`; missing, expired or replayed tokens redirect with an error and no QC insert. CSRF and all other actions are unchanged.
+- New probe `apps/Shell/Tests/probe_work_entry_defect_replay.php` 20/20 (purpose isolation, replay, missing/malformed, TTL, multiple forms, bounded cleanup, legacy entries, Shell ordering, CSRF, other actions, no schema/DB). Existing QC replay probe remains 21/21. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity 172=172 (pre-existing) and 0=0.
+- Limitations: same-session mitigation only (PHP session file lock at source level); no cross-session or durable idempotency claim; authenticated browser qualification remains deferred. Admin QC authorization and progress ownership are unchanged.
+
+
 ## 2026-12-20 — OH-ARCH-DOC-NESTED-01 nested Shell documentation
 
 - Recount: **3** undocumented nested Shell Services/Controllers remain (DesignSystem: `StyleAttributeBuilder`, `StyleSocketCatalog`, `StyleVariableBuilder`), all empty marker classes.
