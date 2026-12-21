@@ -83,6 +83,17 @@ else
   record pass "Platform no longer references the Studio analytics provider"
 fi
 
+if grep -q "20_studio_bridge.php\|50_platform_ops_c.php" "$TMP_DIR/studio.txt"; then
+  record fail "conditional bridge and legacy Design Studio sibling are recognized"
+else
+  record pass "conditional bridge and legacy Design Studio sibling are recognized"
+fi
+if grep -qE "10_generated_modules_runtime.php:(5|6|7|8|9|10|11|12|13):" "$TMP_DIR/studio.txt"; then
+  record fail "import-only Studio metadata is ignored"
+else
+  record pass "import-only Studio metadata is ignored"
+fi
+
 # --- Negative controls ---
 mkdir -p plugins/Base/Views
 printf '<?php\n' > plugins/Base/Views/__gate_fixture_pdf.php
@@ -100,10 +111,53 @@ run_expect_exit 0 "style gate ignores a documentation-only mention" \
 rm -f "$registry_fixture"
 
 studio_fixture=apps/Platform/Routes/__GateFixtureStudio.php
-printf '<?php\nuse Apps\\Studio\\Services\\GuiStudioService;\n' > "$studio_fixture"
+printf '<?php\nnew Apps\\Studio\\Services\\GuiStudioService();\n' > "$studio_fixture"
 run_expect_exit 1 "studio gate rejects an unguarded Platform Studio dependency" \
   bash scripts/architecture/check_studio_boundary.sh
 rm -f "$studio_fixture"
+
+import_fixture=apps/Platform/Routes/__GateFixtureImport.php
+printf '<?php\nuse Apps\\Studio\\Services\\GuiStudioService;\n' > "$import_fixture"
+bash scripts/architecture/check_studio_boundary.sh > "$TMP_DIR/studio-import.txt" 2>&1 || true
+rm -f "$import_fixture"
+if grep -q "__GateFixtureImport.php" "$TMP_DIR/studio-import.txt"; then
+  record fail "studio gate ignores import-only metadata"
+else
+  record pass "studio gate ignores import-only metadata"
+fi
+
+generated_file=apps/Platform/Routes/10_generated_modules_runtime.php
+cp "$generated_file" "$TMP_DIR/generated.bak"
+sed -i '' 's/if (\$platformStudioRuntimeEnabled && class_exists(GuiStudioService::class)) {/if (true) {/' "$generated_file"
+bash scripts/architecture/check_studio_boundary.sh > "$TMP_DIR/studio-no-guard.txt" 2>&1 || true
+cp "$TMP_DIR/generated.bak" "$generated_file"
+if grep -q "StudioAuthorizationService::resolveRole" "$TMP_DIR/studio-no-guard.txt"; then
+  record pass "removing the enablement guard restores the /ops Studio violation"
+else
+  record fail "removing the enablement guard restores the /ops Studio violation"
+fi
+
+bridge_file=apps/Platform/Routes/20_studio_bridge.php
+cp "$bridge_file" "$TMP_DIR/bridge.bak"
+sed -i '' 's/if (!\$studioAliasEnabled || !is_file(\$studioRoutesFile)) {/if (!$studioAliasEnabled) {/' "$bridge_file"
+bash scripts/architecture/check_studio_boundary.sh > "$TMP_DIR/studio-no-bridge-guard.txt" 2>&1 || true
+cp "$TMP_DIR/bridge.bak" "$bridge_file"
+if grep -q "20_studio_bridge.php" "$TMP_DIR/studio-no-bridge-guard.txt"; then
+  record pass "removing the bridge file-existence guard restores its violation"
+else
+  record fail "removing the bridge file-existence guard restores its violation"
+fi
+
+legacy_file=apps/Platform/Routes/50_platform_ops_c.php
+cp "$legacy_file" "$TMP_DIR/legacy.bak"
+sed -i '' 's/OPS_ENABLE_LEGACY_DESIGN_STUDIO/OPS_LEGACY_GATE_REMOVED/g' "$legacy_file"
+bash scripts/architecture/check_studio_boundary.sh > "$TMP_DIR/studio-no-legacy-gate.txt" 2>&1 || true
+cp "$TMP_DIR/legacy.bak" "$legacy_file"
+if grep -q "50_platform_ops_c.php" "$TMP_DIR/studio-no-legacy-gate.txt"; then
+  record pass "removing the legacy environment gate restores its violations"
+else
+  record fail "removing the legacy environment gate restores its violations"
+fi
 
 php -r '
 define("APP_ROOT", getcwd());

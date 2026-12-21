@@ -1,5 +1,14 @@
 # Platform — Work
 
+## 2026-12-21 — OH-ARCH-STUDIO-GUARD-AWARE-BOUNDARY-01 Studio gate guard awareness
+
+- `check_studio_boundary.sh` now ignores import-only `use` metadata (imports never load classes), recognizes the enablement-guarded `/ops` contribution and analytics entry-link redirects, and allows the conditional `/ops/gui-studio` bridge and the legacy Design Studio sibling only while their file-existence, environment and authority evidence remains present.
+- Generated-module route registration in `apps/Platform/Routes/10_generated_modules_runtime.php` remains an ownership violation and is still reported (15 executable lines); it was not masked.
+- Extended `scripts/architecture/tests/test_gate_boundary_corrections.sh` to 17/17, including guard-removal negatives: removing the enablement guard, bridge file check or legacy environment gate restores the corresponding violations; import-only fixtures pass; executable unguarded dependencies fail.
+- Aggregate: `ARCHITECTURE GATES: FAIL (1 script(s) failed)` — only the Studio gate, for the genuine generated-module ownership debt that needs an Owner-approved migration. The other three gates PASS.
+- PHPStan [OK]; layout PASS; `git diff --check` PASS; shell syntax PASS. No runtime business behavior changed.
+
+
 ## 2026-12-21 — OH-ARCH-GATE-BOUNDARIES-FIX-01 architecture gate boundary corrections
 
 - `check_capability_ownership_boundaries.sh`: the PDF-template ownership rule now collects only actual view templates (`*/Views/*pdf*.php`), so the QC PDF service and probe are no longer mistaken for templates. Renderer-boundary enforcement is unchanged.
