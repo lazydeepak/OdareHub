@@ -53,11 +53,18 @@ final class ReportRuntimeService
     }
 
     /**
+     * Execute one saved definition. Authorization is re-evaluated on every
+     * call; module activation, report permission, organization membership,
+     * field/sort eligibility and the row bound are all enforced here.
+     *
      * @param array<string,mixed> $definition
      * @param array<string,mixed> $overrides organization_id, filters, sort
+     * @param array{report?:array<string,mixed>,authorize?:callable,membership?:callable,module_active?:callable,provider?:callable} $seams
+     *        Test-only boundaries. Production defaults use the real catalog,
+     *        ACL, membership resolver, module status and provider.
      * @return array{ok:bool,errors:array<int,string>,fields:array<string,string>,rows:array<int,array<string,mixed>>,meta:array<string,mixed>}
      */
-    public static function execute(array $definition, ?array $user, array $overrides = []): array
+    public static function execute(array $definition, ?array $user, array $overrides = [], array $seams = []): array
     {
         $error = static fn (string $message): array => [
             'ok' => false,
@@ -74,21 +81,25 @@ final class ReportRuntimeService
         if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
             return $error('An authenticated report user is required.');
         }
-        $report = self::approvedReport($reportKey);
-        if ($report === null) {
+        $report = is_array($seams['report'] ?? null) ? $seams['report'] : self::approvedReport($reportKey);
+        if (!is_array($report)) {
             return $error('The selected report is not approved or its module is inactive.');
         }
+
+        $moduleActive = $seams['module_active'] ?? static function (string $module): bool {
+            $row = DB::fetchOne('SELECT status FROM installed_plugins WHERE name=? LIMIT 1', [$module]);
+            return is_array($row) && strtolower(trim((string)($row['status'] ?? ''))) === 'active';
+        };
         $moduleName = trim((string)($report['module'] ?? ''));
-        if ($moduleName !== '') {
-            $moduleRow = DB::fetchOne('SELECT status FROM installed_plugins WHERE name=? LIMIT 1', [$moduleName]);
-            if (!is_array($moduleRow) || strtolower(trim((string)($moduleRow['status'] ?? ''))) !== 'active') {
-                return $error('The selected report module is inactive.');
-            }
+        if ($moduleName !== '' && !$moduleActive($moduleName)) {
+            return $error('The selected report module is inactive.');
         }
 
         // Saved definitions never grant access: authorization is re-evaluated now.
+        $authorize = $seams['authorize'] ?? static fn (string $permission, ?array $actor): bool
+            => \App\Core\AclPolicy::can($permission, $actor);
         $permission = trim((string)($report['permission'] ?? ''));
-        if ($permission === '' || !\App\Core\AclPolicy::can($permission, $user)) {
+        if ($permission === '' || !$authorize($permission, $user)) {
             return $error('You are not authorized to view this report.');
         }
 
@@ -97,14 +108,26 @@ final class ReportRuntimeService
         if ($organizationId <= 0) {
             return $error('An organization is required.');
         }
-        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
-            $organizationId,
-            static fn (): array => $user
-        );
-        $membershipContext = $membership['context'] ?? null;
+
+        $membershipResolver = $seams['membership'] ?? static function (int $organizationId, array $actor): array {
+            $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                $organizationId,
+                static fn (): array => $actor
+            );
+            $context = $membership['context'] ?? null;
+            $contextOrganizationId = $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                ? $context->organizationId()
+                : 0;
+
+            return [
+                'allowed' => ($membership['allowed'] ?? false) === true
+                    && $contextOrganizationId === $organizationId,
+                'organization_id' => $contextOrganizationId,
+            ];
+        };
+        $membership = $membershipResolver($organizationId, $user);
         if (($membership['allowed'] ?? false) !== true
-            || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
-            || $membershipContext->organizationId() !== $organizationId) {
+            || (int)($membership['organization_id'] ?? 0) !== $organizationId) {
             return $error('You are not a member of this organization.');
         }
 
@@ -114,11 +137,14 @@ final class ReportRuntimeService
         if ($providerClass === '' || !class_exists($providerClass) || !method_exists($providerClass, $providerMethod)) {
             return $error('The report provider is unavailable.');
         }
+        $invokeProvider = $seams['provider'] ?? static function (string $class, string $method, array $context): array {
+            return (array)$class::$method($context);
+        };
 
         $filters = is_array($overrides['filters'] ?? null) ? $overrides['filters'] : ($contextInputs['filters'] ?? []);
         $filters = is_array($filters) ? $filters : [];
         try {
-            $result = $providerClass::$providerMethod([
+            $result = $invokeProvider($providerClass, $providerMethod, [
                 'organization_id' => $organizationId,
                 'user' => $user,
                 'filters' => $filters,
@@ -126,7 +152,7 @@ final class ReportRuntimeService
         } catch (\Throwable $e) {
             return $error('The report could not be produced: ' . $e->getMessage());
         }
-        if (!is_array($result) || ($result['ok'] ?? false) !== true) {
+        if (($result['ok'] ?? false) !== true) {
             $providerErrors = is_array($result['errors'] ?? null) ? $result['errors'] : [];
             return $error($providerErrors === [] ? 'The report could not be produced.' : implode(' ', array_map('strval', $providerErrors)));
         }

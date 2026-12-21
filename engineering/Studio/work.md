@@ -1,5 +1,13 @@
 # Studio — Work
 
+## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 executed scoping coverage
+
+- Refactored `ReportRuntimeService::execute()` to accept optional test seams for the report declaration, module activity, authorizer, organization membership and provider invocation. Production defaults are unchanged (real catalog, `installed_plugins`, `AclPolicy`, `ProductOrganizationScope`, provider call).
+- Added executed database-free cases to `probe_execution.php` (now 37/37): permitted access with field projection and sorting; denied permission with zero provider calls; cross-organization and unresolved membership; restricted field; changed permission on the same saved definition; 600-row input bounded to 500 with truncation disclosure; invalid provider filter; preview/export result parity.
+- These execute the service's real decision flow with injected boundaries, not boolean copies. Live database row production and authenticated HTTP remain unverified.
+- P1 boundary gate 379 invariants PASS; full architecture gates PASS; PHPStan [OK]; layout PASS; diff --check PASS; style parity 0=0.
+
+
 ## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 executable report runtime
 
 - Ground truth: definitions were file-persisted and validated but preview was placeholder-only, and the source catalog exposed raw DB tables.

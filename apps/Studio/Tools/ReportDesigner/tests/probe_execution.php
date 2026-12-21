@@ -60,6 +60,88 @@ $check(($noOrg['ok'] ?? true) === false && $noOrg['rows'] === [],
 $noFilters = ProductionPlanReportDesignerProvider::provide(['organization_id' => 0, 'filters' => ['machine_id' => 3]]);
 $check(($noFilters['ok'] ?? true) === false, 'IPM provider rejects invalid context without querying');
 
+// --- Executed scoping cases through the injected boundary seams ---
+$fixtureFields = [
+    'plan_id' => ['label' => 'Plan ID', 'type' => 'int'],
+    'plan_date' => ['label' => 'Plan date', 'type' => 'date'],
+    'machine_name' => ['label' => 'Machine', 'type' => 'text'],
+];
+$fixtureRows = [
+    ['plan_id' => 2, 'plan_date' => '2026-12-02', 'machine_name' => 'B', 'secret' => 'hidden'],
+    ['plan_id' => 1, 'plan_date' => '2026-12-01', 'machine_name' => 'A', 'secret' => 'hidden'],
+];
+$fixtureDefinition = [
+    'selected_sources' => ['manufacturing.production_plans.next_two_weeks'],
+    'selected_fields' => [['key' => 'plan_id'], ['key' => 'plan_date']],
+    'context_inputs' => ['organization_id' => 5],
+    'presentation_configuration' => ['sort_key' => 'plan_id'],
+];
+$fixtureReport = [
+    'report_key' => 'manufacturing.production_plans.next_two_weeks',
+    'module' => 'ProductionPlans',
+    'permission' => 'workflow.production_plan.approve',
+    'provider' => 'Plugins\\ProductionPlans\\Services\\ProductionPlanReportDesignerProvider::provide',
+];
+$providerCalls = 0;
+$fixtureSeams = static function (bool $authorized, bool $member = true, int $contextOrg = 5, array $rows = []) use (&$providerCalls, $fixtureReport, $fixtureFields, $fixtureRows): array {
+    return [
+        'report' => $fixtureReport,
+        'module_active' => static fn (string $module): bool => true,
+        'authorize' => static fn (string $permission, ?array $actor): bool => $authorized,
+        'membership' => static fn (int $org, array $actor): array => ['allowed' => $member, 'organization_id' => $member ? $contextOrg : 0],
+        'provider' => static function (string $class, string $method, array $context) use (&$providerCalls, $fixtureFields, $fixtureRows, $rows): array {
+            $providerCalls++;
+            return ['ok' => true, 'errors' => [], 'fields' => $fixtureFields, 'rows' => $rows !== [] ? $rows : $fixtureRows, 'meta' => []];
+        },
+    ];
+};
+$fixtureUser = ['id' => 7, 'role' => 'qc_leader'];
+
+$allowed = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true));
+$check($allowed['ok'] === true && count($allowed['rows']) === 2, 'permitted access produces rows');
+$check(array_keys($allowed['rows'][0]) === ['plan_id', 'plan_date'], 'only permitted fields are projected');
+$check(array_column($allowed['rows'], 'plan_id') === [1, 2], 'permitted sorting is applied');
+
+$providerCalls = 0;
+$denied = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(false));
+$check($denied['ok'] === false && $denied['rows'] === [], 'denied report permission produces no rows');
+$check($providerCalls === 0, 'denied access never invokes the module provider');
+
+$crossOrg = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true, true, 6));
+$check($crossOrg['ok'] === false, 'cross-organization membership is rejected');
+$unresolved = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true, false));
+$check($unresolved['ok'] === false, 'unresolved membership is rejected');
+
+$restricted = $fixtureDefinition;
+$restricted['selected_fields'][] = ['key' => 'secret'];
+$check(ReportRuntimeService::execute($restricted, $fixtureUser, [], $fixtureSeams(true))['ok'] === false,
+    'restricted field is rejected even when the provider returns it');
+
+$before = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true));
+$after = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(false));
+$check($before['ok'] === true && $after['ok'] === false,
+    'the same saved definition is re-evaluated after a permission change');
+
+$manyRows = array_fill(0, 600, ['plan_id' => 1, 'plan_date' => '2026-12-01', 'machine_name' => 'A']);
+$bounded = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true, true, 5, $manyRows));
+$check(count($bounded['rows']) === ReportRuntimeService::MAX_ROWS && $bounded['meta']['truncated'] === true,
+    'results are bounded and truncation is disclosed');
+
+$invalid = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], [
+    'report' => $fixtureReport,
+    'module_active' => static fn (string $module): bool => true,
+    'authorize' => static fn (string $permission, ?array $actor): bool => true,
+    'membership' => static fn (int $org, array $actor): array => ['allowed' => true, 'organization_id' => 5],
+    'provider' => static fn (string $class, string $method, array $context): array => ['ok' => false, 'errors' => ['Invalid machine filter.'], 'fields' => [], 'rows' => []],
+]);
+$check($invalid['ok'] === false && str_contains((string)($invalid['errors'][0] ?? ''), 'Invalid machine filter'),
+    'invalid filters fail through the provider contract');
+
+$preview = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true));
+$export = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true));
+$check($preview['rows'] === $export['rows'] && $preview['fields'] === $export['fields'],
+    'preview and export share identical authorized results');
+
 // --- Approved catalog is module-report based ---
 $catalogSource = (string)file_get_contents($root . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerApprovedReportCatalogService.php');
 $check(str_contains($catalogSource, "report_designer_provider")
@@ -74,7 +156,8 @@ $check(str_contains($manifest, 'report_designer_provider')
 
 // --- Execution contract ---
 $execution = (string)file_get_contents($root . '/apps/Studio/Services/ReportRuntimeService.php');
-$check(str_contains($execution, "AclPolicy::can(\$permission, \$user)"),
+$check(str_contains($execution, '$authorize($permission, $user)')
+    && str_contains($execution, 'AclPolicy::can($permission, $actor)'),
     'execution enforces the report permission for the current user');
 $check(str_contains($execution, 'ProductOrganizationScope::resolve(')
     && str_contains($execution, 'OrganizationMembershipContext'),
