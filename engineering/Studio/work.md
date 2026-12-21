@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-22 — OH-DEV-INTEGRATION-READINESS-01 reporting milestone consolidation
+
+- Verified the combined unpublished range (49 commits, origin/main 870d9c04..f9a1c474): 208 files, no runtime logs, no credential-bearing paths, no secret-pattern hits.
+- At final HEAD: PHPStan [OK]; full architecture gates PASS; layout PASS; reporting and Manufacturing probes PASS (execution 91/91, consumer 19/19, library navigation 14/14, QC report 67/67, print 22/22, PDF 34/34, Production Plans 54/54, Production Entries org selection 39/39, QC submission replay 21/21, QC progress auth+lock 25/25, handoff continuity 27/27).
+- Range hygiene finding: trailing whitespace in `apps/Platform/Routes/30_platform_ops_a.php:14,19,25` from an earlier committed route-split change. Non-blocking; not corrected in this consolidation.
+- Publication: BLOCKED. No standing push authorization exists in the repository or records; repeated relays stated no push. origin/main is unchanged at 870d9c04 and the branch is a clean fast-forward, but no push was performed.
+- Remaining risks: authenticated browser/HTTP qualification and real-identity database qualification are unverified; PHPStan baseline contains include-scope counts for route fragments; several Owner decisions remain (QC progress ownership table, qc_operations access, report visibility policy).
+
+
 ## 2026-12-22 — OH-STUDIO-REPORT-LIBRARY-NAV-01 navigation probe ownership
 
 - The Manufacturing Report Library navigation regression probe lives under Studio tests so it can reference the Studio entry path without creating a Manufacturing→Studio dependency that the boundary gate would (correctly) reject.
