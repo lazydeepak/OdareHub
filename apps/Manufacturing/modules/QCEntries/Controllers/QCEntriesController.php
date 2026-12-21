@@ -28,9 +28,11 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOr
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportPdfService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcSubmissionTokenService.php';
 
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use Plugins\QCEntries\Services\QcReportPdfService;
+use Plugins\QCEntries\Services\QcSubmissionTokenService;
 use Plugins\QCEntries\Services\QcReportService;
 
 final class QCEntriesController
@@ -573,12 +575,22 @@ final class QCEntriesController
             'error' => self::pullFlash('err'),
             'linked_context_failed' => $linkedContextFailed,
             'linked_entry' => $linkedEntry,
+            'submission_token' => QcSubmissionTokenService::issue(),
         ]);
         unset($_SESSION['qc_entries_old']);
     }
 
     public static function create(array $input): void
     {
+        // Single-use submission identity: consume before any QC, ledger,
+        // coverage or handoff mutation. A replay or expired form is rejected
+        // even when the transaction later fails (at-most-once mutation).
+        if (!QcSubmissionTokenService::consume((string)($input['submission_token'] ?? ''))) {
+            self::flash('err', 'This inspection form was already submitted or has expired. Reopen the form and try again.');
+            header('Location: /qc-entries/add');
+            exit;
+        }
+
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
 

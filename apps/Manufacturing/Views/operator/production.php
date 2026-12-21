@@ -323,8 +323,10 @@
                                                                 $qcMatchesEntry = (int)($qcOld['production_entry_id'] ?? 0) === (int)($recordedEntry['id'] ?? 0) && (int)($recordedEntry['id'] ?? 0) > 0;
                                                                 $qcReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/production?production_plan_id=' . (int)($production['production_plan_id'] ?? 0);
                                                             ?>
+                                                            <?php require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcSubmissionTokenService.php'; ?>
                                                             <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/qc/record" class="u-inline-form">
                                                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                                <input type="hidden" name="submission_token" value="<?php echo htmlspecialchars(\Plugins\QCEntries\Services\QcSubmissionTokenService::issue()); ?>">
                                                                 <input type="hidden" name="production_entry_id" value="<?php echo (int)($recordedEntry['id'] ?? 0); ?>">
                                                                 <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($qcReturnUrl); ?>">
                                                                 <label><?php echo htmlspecialchars($this->tr('operator.production.qc_record.type', 'Inspection type')); ?><input type="text" name="qc_type" value="<?php echo htmlspecialchars($qcMatchesEntry ? (string)($qcOld['qc_type'] ?? 'Final') : 'Final'); ?>"></label>

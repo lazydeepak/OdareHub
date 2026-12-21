@@ -1033,6 +1033,16 @@ $router->post('/u/production/qc/record', function () use ($resolveOperatorPostRo
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
 
+        // Single-use submission identity: consume before any QC/ledger
+        // mutation. The session file lock serializes same-session replays.
+        require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcSubmissionTokenService.php';
+        if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume((string)($_POST['submission_token'] ?? ''))) {
+            $_SESSION['operator_qc_old'] = $qcOld;
+            $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.qc_replay', 'This inspection form was already submitted or has expired. Reopen the form and try again.');
+            header('Location: ' . $redirectTo, true, 302);
+            exit;
+        }
+
         $outcome = \Apps\Manufacturing\Services\ProcessingOperationService::recordOperatorQcInspection($_POST, $operatorRoute['user']);
 
         if (($outcome['post_commit_error'] ?? null) !== null) {

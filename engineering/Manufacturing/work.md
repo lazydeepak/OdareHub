@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-SUBMISSION-REPLAY-01 same-session QC replay protection
+
+- Verified session locking: PHP default files handler, no custom save handler, and the only `session_write_close()` is in the WebSocket service (`OperatorRealtimeService.php:218`), not the HTTP POST paths. Same-session requests therefore serialize on the session lock.
+- Added module-owned `QcSubmissionTokenService` (single-use 128-bit tokens, separate from CSRF, multiple open forms, 2h TTL, 50-token bound). Tokens are consumed before any QC, ledger, coverage or handoff mutation in the admin creation path and in the operator `/u/production/qc/record` path.
+- Replay/missing/expired tokens redirect with an error and perform no mutation; a failed transaction also leaves the token consumed, so retries cannot duplicate and success is never claimed. Legitimate repeat inspections remain possible with a fresh form.
+- New probe `probe_qc_submission_replay.php` 21/21 (issuance, replay, expiry, missing, multi-form, bounded cleanup, both-path ordering, CSRF separation, no schema/DB). Existing probes: QC report 67/67, print 22/22, PDF 31/31, operator recording 45/45, approval integrity 59/59. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity 5=5 and 3=3.
+- Limitation: same-session mitigation only. Durable cross-session submission identity is deferred pending Owner schema authorization. Concurrency guarantee is source-level (session lock), not database-qualified.
+
+
 ## 2026-12-21 — OH-MFG-DAILY-REPORT-PRINT-01 Daily Orders browser print
 
 - Added module-scoped print styles and a localized Print button to `modules/DailyOrders/Views/report.php`; the organization form, back navigation and export/print controls are marked `no-print`.
