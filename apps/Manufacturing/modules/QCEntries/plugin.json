@@ -54,7 +54,9 @@
             "owner": "module",
             "scope": "qcentries",
             "permission": "app.manufacturing.access",
-            "lifecycle": "active_only"
+            "lifecycle": "active_only",
+            "report_designer_provider": "Plugins\\QCEntries\\Services\\QcReportDesignerProvider::provide",
+            "report_designer_provider_file": "Services/QcReportDesignerProvider.php"
         }
     ]
 }

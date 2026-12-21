@@ -1,5 +1,12 @@
 # Studio — Work
 
+## 2026-12-22 — OH-MFG-QC-REPORT-SOURCE-01 QC Entries approved source
+
+- The approved catalog now resolves three IPM module reports (Production Plans, Production Entries, QC Entries); the QC source uses the module-owned `QcReportDesignerProvider` declared in `plugin.json`.
+- Extended the behavioral probe to 91/91: QC provider fields, invalid/reversed/oversized date rejection, organization and user requirements, QC-specific authority markers, and runtime permitted/cross-organization/revoked-permission/disabled-module/restricted-field plus authorized-library visibility.
+- Execution path, presentation options, bounds and authorization are unchanged.
+
+
 ## 2026-12-22 — OH-STUDIO-REPORT-LIBRARY-01 authorized report library
 
 - Added `/apps/studio/reports` as the business-user library, plus a link from the run page. The run page's definition list now uses the same authorized library instead of every saved definition.

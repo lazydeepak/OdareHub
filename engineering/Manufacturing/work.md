@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-MFG-QC-REPORT-SOURCE-01 QC report designer provider
+
+- Added `QcReportDesignerProvider` for `manufacturing.qcentries.overview` and declared it through the existing report declaration (`report_designer_provider`, `report_designer_provider_file`).
+- The provider reuses `QcReportService::normalizeFilters()` (366-day limit, canonical dates, existing qc_type/quality_state/product/entry filters) and `exportDataset()` under the resolved `OrganizationMembershipContext`. It additionally requires `qc_entries.leader.view`, QC module accessibility and a valid assignment scope; allowed product IDs come from that scope.
+- Fields: QC entry, inspection date, part references, QC type, quality state, checked/pass/fail/unclassified quantities, approval and workflow states. Organization and actor identity are omitted.
+- Existing QC report, print and PDF behavior is unchanged. No new permission, schema or SQL.
+- Verification: execution probe 91/91; QC report 67/67, print 22/22, PDF 34/34; designer 68/68, 99/99, 93/93; Production Plans 54/54; Production Entries org selection 39/39; PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; provider/probe style 0.
+- Limitation: authenticated HTTP and real permitted-identity rows remain unverified in this environment.
+
+
 ## 2026-12-22 — OH-MFG-PRODUCTION-ENTRIES-REPORT-SOURCE-01 production actuals provider
 
 - Added `ProductionEntryReportDesignerProvider` for `manufacturing.production_entries.overview` and declared it through the existing report declaration (`report_designer_provider`, `report_designer_provider_file`).

@@ -19,6 +19,7 @@ define('APP_ROOT', $root);
 require_once $root . '/apps/Studio/Services/ReportRuntimeService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReportDesignerProvider.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryReportDesignerProvider.php';
+require_once $root . '/apps/Manufacturing/modules/QCEntries/Services/QcReportDesignerProvider.php';
 require_once $root . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php';
 require_once $root . '/app/Core/helpers.php';
 require_once $root . '/platform/Reports/ReportDefinitionValidator.php';
@@ -27,6 +28,7 @@ use Apps\Studio\Services\ReportRuntimeService;
 use Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerSourceCatalogService;
 use Platform\Reports\ReportDefinitionValidator;
 use Plugins\ProductionEntries\Services\ProductionEntryReportDesignerProvider;
+use Plugins\QCEntries\Services\QcReportDesignerProvider;
 use Plugins\ProductionPlans\Services\ProductionPlanReportDesignerProvider;
 
 $passed = 0;
@@ -217,6 +219,78 @@ $peRestricted = $peDefinition;
 $peRestricted['selected_fields'][] = ['key' => 'created_by'];
 $check(ReportRuntimeService::execute($peRestricted, $fixtureUser, [], $peSeams(true))['ok'] === false,
     'Production Entries source rejects restricted fields');
+
+// --- QC Entries pilot provider (actual function) ---
+$qcFields = QcReportDesignerProvider::fields();
+$check(isset($qcFields['inspection_at'], $qcFields['quality_state'], $qcFields['checked_qty'],
+    $qcFields['pass_qty'], $qcFields['fail_qty'], $qcFields['unclassified_qty'],
+    $qcFields['parts_number'], $qcFields['qc_type'], $qcFields['approval_status']),
+    'QC provider exposes inspection evidence fields');
+$check(!isset($qcFields['organization_id']) && !isset($qcFields['created_by']),
+    'QC provider omits organization and actor identity fields');
+foreach ([
+    [['from_date' => '2026-13-01'], 'nonexistent calendar date'],
+    [['from_date' => '2026-12-10', 'to_date' => '2026-12-01'], 'reversed period'],
+    [['from_date' => '2020-01-01', 'to_date' => '2026-12-21'], 'oversized period'],
+] as [$badFilters, $label]) {
+    $bad = QcReportDesignerProvider::provide(['organization_id' => 1, 'user' => ['id' => 1], 'filters' => $badFilters]);
+    $check(($bad['ok'] ?? true) === false && ($bad['errors'][0] ?? '') === 'Invalid QC report filter.',
+        'QC provider rejects ' . $label);
+}
+$check((QcReportDesignerProvider::provide(['organization_id' => 0])['ok'] ?? true) === false,
+    'QC provider requires an organization');
+$check((QcReportDesignerProvider::provide(['organization_id' => 1, 'filters' => []])['errors'][0] ?? '') === 'An authenticated user is required.',
+    'QC provider requires an authenticated user');
+$qcManifest = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/plugin.json');
+$check(str_contains($qcManifest, 'QcReportDesignerProvider'),
+    'QC Entries report declares its module-owned designer provider');
+$qcProviderSource = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Services/QcReportDesignerProvider.php');
+$check(str_contains($qcProviderSource, "canAny(['qc_entries.leader.view']")
+    && str_contains($qcProviderSource, 'qcModuleAccessible(')
+    && str_contains($qcProviderSource, 'assignmentScopeForUser(')
+    && str_contains($qcProviderSource, 'exportDataset($membershipContext, $normalized, $assignmentScope'),
+    'QC provider keeps QC authority, module access, assignment scope and admitted dataset');
+
+// --- QC Entries source through the authorizing runtime ---
+$qcReport = [
+    'report_key' => QcReportDesignerProvider::REPORT_KEY,
+    'module' => 'QCEntries',
+    'permission' => 'app.manufacturing.access',
+    'provider' => 'Plugins\\QCEntries\\Services\\QcReportDesignerProvider::provide',
+];
+$qcDefinition = $fixtureDefinition;
+$qcDefinition['selected_sources'] = [QcReportDesignerProvider::REPORT_KEY];
+$qcSeams = static function (bool $authorized, bool $member = true, bool $moduleActive = true) use ($qcReport, $fixtureFields, $fixtureRows): array {
+    return [
+        'report' => $qcReport,
+        'module_active' => static fn (string $module): bool => $moduleActive,
+        'authorize' => static fn (string $permission, ?array $actor): bool => $authorized,
+        'membership' => static fn (int $org, array $actor): array => ['allowed' => $member, 'organization_id' => $member ? 5 : 0],
+        'provider' => static fn (string $class, string $method, array $context): array => [
+            'ok' => true, 'errors' => [], 'fields' => $fixtureFields, 'rows' => $fixtureRows, 'meta' => [],
+        ],
+    ];
+};
+$check(ReportRuntimeService::execute($qcDefinition, $fixtureUser, [], $qcSeams(true))['ok'] === true,
+    'QC source is permitted for an authorized in-scope user');
+$check(ReportRuntimeService::execute($qcDefinition, $fixtureUser, [], $qcSeams(true, false))['ok'] === false,
+    'QC source is denied cross-organization');
+$check(ReportRuntimeService::execute($qcDefinition, $fixtureUser, [], $qcSeams(false))['ok'] === false,
+    'QC source is denied after permission revocation');
+$check(ReportRuntimeService::execute($qcDefinition, $fixtureUser, [], $qcSeams(true, true, false))['ok'] === false,
+    'QC source is denied when the module is disabled');
+$qcRestricted = $qcDefinition;
+$qcRestricted['selected_fields'][] = ['key' => 'created_by'];
+$check(ReportRuntimeService::execute($qcRestricted, $fixtureUser, [], $qcSeams(true))['ok'] === false,
+    'QC source rejects restricted fields');
+$qcLibrary = ReportRuntimeService::library($fixtureUser, [
+    'definitions' => [['report_key' => 'qc-report', 'report_name' => 'QC Report', 'suite' => 'manufacturing', 'selected_sources' => [QcReportDesignerProvider::REPORT_KEY]]],
+    'report' => $qcReport,
+    'module_active' => static fn (string $module): bool => true,
+    'authorize' => static fn (string $permission, ?array $actor): bool => true,
+]);
+$check(count($qcLibrary) === 1 && $qcLibrary[0]['source_key'] === QcReportDesignerProvider::REPORT_KEY,
+    'QC definition appears in the authorized library');
 
 // --- Saved presentation options ---
 $reordered = $fixtureDefinition;
