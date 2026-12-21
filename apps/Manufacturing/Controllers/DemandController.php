@@ -183,7 +183,6 @@ final class DemandController
         try {
             $date = trim((string)($_GET['date'] ?? ''));
             $limit = (int)($_GET['limit'] ?? 50);
-            $apply = ((int)($_GET['apply'] ?? 0) === 1);
             $productIdsRaw = trim((string)($_GET['product_ids'] ?? ''));
             $productIds = [];
             if ($productIdsRaw !== '') {
@@ -193,14 +192,17 @@ final class DemandController
                 ));
             }
 
-            $result = DemandWorkExecutionGeneratorService::generate($date !== '' ? $date : null, $limit, $productIds, !$apply);
+            // Read-only inspection: no query parameter can enable mutation,
+            // and the dry-run path performs no DDL or DML.
+            $result = DemandWorkExecutionGeneratorService::generate($date !== '' ? $date : null, $limit, $productIds, true);
 
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'ok' => true,
                 'date' => $date !== '' ? $date : null,
                 'product_ids' => $productIds,
-                'applied' => $apply,
+                'applied' => false,
+                'read_only' => true,
                 'result' => $result,
             ], JSON_UNESCAPED_SLASHES);
             return;
@@ -208,7 +210,7 @@ final class DemandController
             header('Content-Type: application/json; charset=utf-8', true, 500);
             echo json_encode([
                 'ok' => false,
-                'error' => $e->getMessage(),
+                'error' => 'Demand inspection failed without changes: ' . $e->getMessage(),
             ], JSON_UNESCAPED_SLASHES);
             return;
         }

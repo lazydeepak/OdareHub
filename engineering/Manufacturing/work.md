@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-DEMAND-GENERATOR-GET-FIX-01 read-only demand debug endpoint
+
+- Finding (accepted): `GET /manufacturing/demands/debug-generate-work-executions?apply=1` reached `generate(..., dryRun:false)` with no CSRF and no transaction, and the unconditional `ensureSchema()` ran DDL even on dry-run.
+- Correction: the controller no longer reads `apply` and always calls `generate(..., true)`; the response keeps its shape (`applied => false`, `read_only => true`) and errors state that no changes were made. `generate()` now calls `ensureSchema()` only when `!$dryRun`, so the dry-run path performs no DDL or DML.
+- No POST mutation endpoint was added (no demonstrated operational need) and no QC submission tokens were extended to this workflow. Route authorization (`Auth::requireRouteAccess('/manufacturing/demands')`) is unchanged.
+- New probe `probe_demand_generator_get_readonly.php` 22/22 (GET parameter exclusion, dry-run DDL/write/upsert exclusion per sync method, route authorization, no new mutation route). Existing demand probes: upstream-supply DDL boundary 14/14, procurement continuity 41/41. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity (0=0, 5=5).
+- Remaining limitations: runtime qualification unverified; the Shell defect-report and QC-progress insertion paths are unchanged and still outside the session-token guard; durable cross-session QC identity remains deferred pending Owner schema authorization.
+
+
 ## 2026-12-21 — OH-MFG-QC-SUBMISSION-REPLAY-01 same-session QC replay protection
 
 - Verified session locking: PHP default files handler, no custom save handler, and the only `session_write_close()` is in the WebSocket service (`OperatorRealtimeService.php:218`), not the HTTP POST paths. Same-session requests therefore serialize on the session lock.

@@ -14,7 +14,11 @@ final class DemandWorkExecutionGeneratorService
      */
     public static function generate(?string $targetDate = null, int $limit = 100, array $productIds = [], bool $dryRun = true): array
     {
-        self::ensureSchema();
+        // Read-only inspection must never perform schema DDL. Only an
+        // explicitly authorized applied run prepares the schema.
+        if (!$dryRun) {
+            self::ensureSchema();
+        }
 
         $productIds = array_values(array_filter(array_map(static fn($v): int => (int)$v, $productIds), static fn(int $v): bool => $v > 0));
         $decisionRows = DemandEngineService::previewRouteDecisions($targetDate, $limit, $productIds);
