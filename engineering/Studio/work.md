@@ -1,5 +1,15 @@
 # Studio — Work
 
+## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 real read-only runtime checks
+
+- Fixed a real integration bug found by execution: `ReportRuntimeService` referenced `ProductOrganizationScope` without loading it, which would fatal outside a preloaded request. It now requires the established membership adapter.
+- Real read-only evidence in this environment: `org_companies=0`, `org_user_memberships=0`, `users=1`; the two in-window production plans are legacy NULL-owned and correctly excluded by the organization-admitted report.
+- Executed with the real membership resolver: user 1 / org 1 → `ok=false`, "You are not a member of this organization." (real denial, not a seam).
+- Executed the real IPM provider: org 1 → `ok=true`, 0 rows, window 2026-12-21..2027-01-03; org 0 → `ok=false`, "Organization is required."
+- Blocked in this environment: a permitted real-identity case needs at least one organization, one active membership and organization-owned plan data (creating them is a forbidden live DB change). Full real ACL evaluation is also blocked because `AclPolicy::syncRegistry()` performs DDL/DML. Authenticated HTTP remains Owner-gated.
+- Verification: probe 39/39; full architecture gates PASS; PHPStan [OK]; layout PASS; diff --check PASS; style parity 0=0.
+
+
 ## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 approved-only view model
 
 - The designer view model now contains approved module reports only: raw table discovery still runs internally (P1 diagnostics, 38 discovered sources in the current database) but is never merged into selectable suites. `viewModelSuites()` makes the exclusion an explicit, tested policy.

@@ -9,6 +9,7 @@ use Platform\Reports\ReportDefinitionRepository;
 use Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerApprovedReportCatalogService;
 
 require_once APP_ROOT . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerApprovedReportCatalogService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 /**
  * Responsibility: Execute saved Report Designer definitions against approved module report providers with current-user authorization.
