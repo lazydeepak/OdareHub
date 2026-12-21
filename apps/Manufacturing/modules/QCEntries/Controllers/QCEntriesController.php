@@ -41,11 +41,44 @@ final class QCEntriesController
      */
     public static function report(View $view): void
     {
+        $data = self::buildReportPayload();
+        if ($data === null) {
+            return;
+        }
+
+        $view->render('QCEntries::report.php', $data);
+    }
+
+    /**
+     * Printable HTML report over the same admitted dataset and normalized
+     * filters as the report screen (OH-MFG-QC-REPORT-PRINT-01). It adds no
+     * weaker admission path: denied scope, invalid filters and unavailable
+     * evidence render as explicit notices with no dataset.
+     */
+    public static function printReport(View $view): void
+    {
+        $data = self::buildReportPayload();
+        if ($data === null) {
+            return;
+        }
+
+        $view->render('QCEntries::print.php', $data);
+    }
+
+    /**
+     * Shared report payload for the screen and print consumers. Admission
+     * always runs before retrieval; every consumer receives the same
+     * normalized filters and assignment-scoped dataset.
+     *
+     * @return array<string,mixed>|null
+     */
+    private static function buildReportPayload(): ?array
+    {
         $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.qcentries.overview');
         if (!is_array($report)) {
             http_response_code(404);
             echo t('common.report_unavailable');
-            return;
+            return null;
         }
 
         $admission = self::resolveReportAdmission();
@@ -61,6 +94,7 @@ final class QCEntriesController
             'by_type' => [],
             'by_quality_state' => [],
             'recent' => [],
+            'rows' => [],
             'evidence_unavailable' => false,
             'export_truncated' => false,
         ];
@@ -76,6 +110,7 @@ final class QCEntriesController
                 $data['by_type'] = $data['summary']['by_type'];
                 $data['by_quality_state'] = $data['summary']['by_quality_state'];
                 $data['recent'] = array_slice($dataset['rows'], 0, QcReportService::PREVIEW_LIMIT);
+                $data['rows'] = $dataset['rows'];
             } catch (\InvalidArgumentException) {
                 $data['filter_invalid'] = true;
             } catch (\Throwable) {
@@ -84,10 +119,11 @@ final class QCEntriesController
                 $data['by_type'] = [];
                 $data['by_quality_state'] = [];
                 $data['recent'] = [];
+                $data['rows'] = [];
             }
         }
 
-        $view->render('QCEntries::report.php', $data);
+        return $data;
     }
 
     /**

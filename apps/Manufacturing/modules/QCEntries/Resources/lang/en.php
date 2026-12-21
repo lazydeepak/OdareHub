@@ -52,4 +52,12 @@ return [
     'q_c_entries.report_incomplete_note' => 'Rows with missing or contradictory quantities are counted separately and excluded from affected sums.',
     'q_c_entries.report_quantity_note' => 'Quantities are inspection-event totals. Repeated inspections may recount the same output; passed quantity is not dispatchable quantity.',
     'q_c_entries.report_totals_unavailable' => 'Quantity totals are unavailable because the selected evidence exceeds representable bounds.',
+    'q_c_entries.report_print_title' => 'QC Entries Report Print',
+    'q_c_entries.report_print_back' => 'Back to Report',
+    'q_c_entries.report_print_generated_at' => 'Generated at',
+    'q_c_entries.report_print_rows_title' => 'Admitted Inspections',
+    'q_c_entries.report_print_col_id' => 'Entry',
+    'q_c_entries.report_print_col_date' => 'Date',
+    'q_c_entries.report_print_col_part' => 'Part',
+    'q_c_entries.report_print_col_approval' => 'Approval',
 ];

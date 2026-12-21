@@ -2319,13 +2319,13 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 17
+			count: 19
 			path: apps/Manufacturing/modules/QCEntries/routes.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 7
+			count: 8
 			path: apps/Manufacturing/modules/QCEntries/routes.php
 
 		-

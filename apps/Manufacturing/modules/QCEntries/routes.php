@@ -125,6 +125,20 @@ $router->get('/qc-entries/report', function() { // compatibility alias redirect 
     exit;
 });
 
+$renderQcPrint = function () use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    QCEntriesController::printReport($view);
+    return null;
+};
+$router->get('/apps/manufacturing/qc-entries/print', $renderQcPrint);
+$router->get('/qc-entries/print', function () { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-entries/print' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
+});
+
 $renderQcExport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();

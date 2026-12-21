@@ -1,5 +1,16 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-REPORT-PRINT-01 QC report browser print
+
+- Added the canonical print route `/apps/manufacturing/qc-entries/print` (plus the compatibility alias redirect) and a printable HTML view `QCEntries/Views/print.php` with `@media print`, `.no-print` controls and a `window.print()` action.
+- `QCEntriesController::report()` and `printReport()` share one `buildReportPayload()`: admission (org membership, QC leader permission, module access, assignment scope), normalized filters and the assignment-scoped dataset are identical; denied scope, invalid filters and unavailable evidence render as notices with no dataset.
+- Report screen now offers Print next to CSV; both preserve the normalized filters in the canonical GET URL. Print discloses dataset truncation.
+- Localization: 8 print labels added to the QCEntries en/ja/ne resources.
+- PHPStan baseline counts for the include-only QCEntries route fragment were reconciled (router 17→19, view 7→8) because the new route adds the same known include-scope occurrences; no new suppression entry was added.
+- Verification: probes 22/22 and existing QC report 67/67, `php -l` PASS, full PHPStan [OK], layout gate PASS, `git diff --check` PASS; scoped fixer parity with HEAD (38 = 38 lines, all pre-existing).
+- Remaining limitation: authenticated browser qualification is unperformed (Owner-gated). PDF and export-history writes remain separate follow-up decisions.
+
+
 ## 2026-12-19 — Batch 2A docblock headers (Track #2)
 
 **Status: IMPLEMENTED (docblock-only, zero behavior change).**

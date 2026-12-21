@@ -39,4 +39,12 @@ return [
     'q_c_entries.report_incomplete_note' => 'मात्रा अभाव वा विरोधाभासी पङ्क्तिहरू छुट्टै गनिन्छन् र प्रभावित योगहरूबाट बहिष्कृत हुन्छन्।',
     'q_c_entries.report_quantity_note' => 'मात्राहरू निरीक्षण घटना योगहरू हुन्। दोहोरिएका निरीक्षणहरूले एउटै आउटपुट पुनः गन्न सक्छन्; पास मात्रा डिस्प्याच योग्य मात्रा होइन।',
     'q_c_entries.report_totals_unavailable' => 'छानिएको प्रमाण प्रतिनिधित्व योग्य सीमाभन्दा बढी भएकाले मात्रा योगहरू उपलब्ध छैनन्।',
+    'q_c_entries.report_print_title' => 'QC प्रविष्टि रिपोर्ट प्रिन्ट',
+    'q_c_entries.report_print_back' => 'रिपोर्टमा फर्कनुहोस्',
+    'q_c_entries.report_print_generated_at' => 'उत्पन्न मिति',
+    'q_c_entries.report_print_rows_title' => 'स्वीकृत निरीक्षणहरू',
+    'q_c_entries.report_print_col_id' => 'प्रविष्टि',
+    'q_c_entries.report_print_col_date' => 'मिति',
+    'q_c_entries.report_print_col_part' => 'पार्ट',
+    'q_c_entries.report_print_col_approval' => 'स्वीकृति',
 ];

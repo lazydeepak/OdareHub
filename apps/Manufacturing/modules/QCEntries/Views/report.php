@@ -19,7 +19,7 @@ $ready = $selectionState === 'ready' && $summary !== null && !$evidenceUnavailab
 
 $defaultTo = (string)($filters['to_date'] ?? date('Y-m-d'));
 $defaultFrom = (string)($filters['from_date'] ?? date('Y-m-d', strtotime($defaultTo . ' -13 days')));
-$exportQuery = http_build_query([
+$reportQuery = http_build_query([
     'organization_id' => $organizationId,
     'from_date' => $defaultFrom,
     'to_date' => $defaultTo,
@@ -128,7 +128,8 @@ $exportQuery = http_build_query([
       <?php endif; ?>
     </div>
     <div class="ui-block">
-      <a class="btn" href="/apps/manufacturing/qc-entries/export?<?= e($exportQuery) ?>"><?= e($tt('q_c_entries.report_export_download')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-entries/export?<?= e($reportQuery) ?>"><?= e($tt('q_c_entries.report_export_download')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-entries/print?<?= e($reportQuery) ?>" target="_blank" rel="noopener"><?= e($tt('common.print_page')) ?></a>
     </div>
   </div>
 </div>
