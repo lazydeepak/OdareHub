@@ -47,4 +47,9 @@ return [
     'q_c_entries.report_print_col_date' => 'मिति',
     'q_c_entries.report_print_col_part' => 'पार्ट',
     'q_c_entries.report_print_col_approval' => 'स्वीकृति',
+    'q_c_entries.report_pdf_download' => 'PDF डाउनलोड',
+    'q_c_entries.report_pdf_refused_title' => 'PDF उत्पन्न भएन',
+    'q_c_entries.report_pdf_refused_rows' => 'नतिजामा {count} पङ्क्तिहरू छन्; PDF {limit} पङ्क्तिमा सीमित छ। यसको सट्टा प्रिन्ट वा CSV प्रयोग गर्नुहोस्।',
+    'q_c_entries.report_pdf_refused_glyphs' => 'रिपोर्टमा PDF फन्टले देखाउन नसक्ने अक्षरहरू छन्: {chars}। यसको सट्टा ब्राउजर प्रिन्ट प्रयोग गर्नुहोस्।',
+    'q_c_entries.report_pdf_refused_unavailable' => 'PDF रेन्डरिङ उपलब्ध छैन। यसको सट्टा प्रिन्ट वा CSV प्रयोग गर्नुहोस्।',
 ];

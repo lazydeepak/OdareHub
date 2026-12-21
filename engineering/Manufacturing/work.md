@@ -1,5 +1,16 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-REPORT-PDF-01 QC report PDF download
+
+- Added the canonical PDF route `/apps/manufacturing/qc-entries/print-pdf` (plus compatibility alias redirect) and a localized Download PDF control beside Print/CSV, preserving the normalized filter query.
+- `QCEntriesController::printPdf()` reuses the shared `buildReportPayload()`: the same admission (membership, QC leader permission, module access, assignment scope, allowed product IDs), filters and dataset. Denied scope/invalid filters/unavailable evidence fail closed; renderer or font-map failure yields a refusal page.
+- Shared content extracted to `Views/partials/report-data.php`, `report-body.php` and `report-styles.php`; print and the standalone `Views/pdf.php` consume them (no wrapper or navigation in the PDF).
+- PDF is limited to 200 rows; larger results are refused (413) with Print/CSV alternatives. Glyph coverage of the exact HTML is verified against the bundled DejaVu metrics; unsupported text (Japanese, Devanagari, emoji) is refused (422) with browser Print offered. No history writes, so `ensureTable()` DDL is untouched.
+- Measurements (synthetic 200 rows): 84,871-byte PDF, 0.72 s, 100 MB peak.
+- Probes: new PDF probe 31/31, print probe 22/22, existing QC report 67/67; PHP lint PASS; full PHPStan [OK]; layout gate PASS; `git diff --check` PASS; style parity with HEAD on touched covered files. Baseline include-only counts reconciled (router 19→21, view 8→9); no new suppression entry.
+- Limitations: Japanese/Nepali PDF text is intentionally refused until font infrastructure is approved; authenticated browser/PDF qualification remains Owner-gated.
+
+
 ## 2026-12-21 — OH-MFG-QC-REPORT-PRINT-01 QC report browser print
 
 - Added the canonical print route `/apps/manufacturing/qc-entries/print` (plus the compatibility alias redirect) and a printable HTML view `QCEntries/Views/print.php` with `@media print`, `.no-print` controls and a `window.print()` action.

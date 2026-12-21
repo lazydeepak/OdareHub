@@ -78,9 +78,9 @@ $check(str_contains($printHandler, "Auth::requireAppAccess('manufacturing')")
 $controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Controllers/QCEntriesController.php');
 $check(str_contains($controller, 'public static function printReport(View $view): void'),
     'printReport controller entry point exists');
-$check(substr_count($controller, 'self::buildReportPayload()') === 2
+$check(substr_count($controller, 'self::buildReportPayload()') === 3
     && substr_count($controller, 'private static function buildReportPayload(): ?array') === 1,
-    'report and print share exactly one payload builder');
+    'report, print and PDF share exactly one payload builder');
 $check(str_contains($controller, 'resolveReportAdmission()')
     && str_contains($controller, 'normalizeFilters($_GET)')
     && str_contains($controller, "exportDataset(\$context, \$filters, \$admission['allowed_product_ids'])"),
@@ -101,24 +101,26 @@ $check(str_contains($reportView, "'from_date' => \$defaultFrom")
     && str_contains($reportView, "'production_entry_id' =>"),
     'report query includes the full normalized filter set');
 
-// --- Printable view ---
+// --- Printable view (shared body/styles partials) ---
 $printView = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Views/print.php');
-$check(str_contains($printView, '@media print') && str_contains($printView, '.no-print')
+$bodyPartial = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Views/partials/report-body.php');
+$stylesPartial = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Views/partials/report-styles.php');
+$check(str_contains($stylesPartial, '@media print') && str_contains($stylesPartial, '.no-print')
     && str_contains($printView, 'onclick="window.print()"'),
     'print view provides print styling, hides controls and offers a print action');
-$check(str_contains($printView, 'report_export_truncated') && str_contains($printView, '$exportTruncated'),
+$check(str_contains($bodyPartial, 'report_export_truncated') && str_contains($bodyPartial, '$exportTruncated'),
     'print output discloses dataset truncation when applicable');
-$check(str_contains($printView, 'foreach ($rows as $r)'),
+$check(str_contains($bodyPartial, 'foreach ($rows as $r)'),
     'print output renders the full admitted dataset rows');
-$check(!str_contains($printView, 'DB::') && !str_contains($printView, 'SELECT '),
+$check(!str_contains($bodyPartial, 'DB::') && !str_contains($bodyPartial, 'SELECT '),
     'print view executes no SQL of its own');
-$readyPosition = strpos($printView, 'elseif ($ready)');
-$rowsPosition = strpos($printView, 'foreach ($rows as $r)');
+$readyPosition = strpos($bodyPartial, 'elseif ($ready)');
+$rowsPosition = strpos($bodyPartial, 'foreach ($rows as $r)');
 $check($readyPosition !== false && $rowsPosition !== false && $readyPosition < $rowsPosition,
     'dataset rows are gated behind the ready state');
-$check(str_contains($printView, "elseif (\$selectionState === 'denied')")
-    && str_contains($printView, 'elseif ($filterInvalid)')
-    && str_contains($printView, 'elseif ($evidenceUnavailable || $summary === null)'),
+$check(str_contains($bodyPartial, "elseif (\$selectionState === 'denied')")
+    && str_contains($bodyPartial, 'elseif ($filterInvalid)')
+    && str_contains($bodyPartial, 'elseif ($evidenceUnavailable || $summary === null)'),
     'denied scope, invalid filters and unavailable evidence fail closed with notices');
 $check(str_contains($printView, '/apps/manufacturing/qc-entries/report?<?= e($reportQuery) ?>')
     && str_contains($printView, '/apps/manufacturing/qc-entries/export?<?= e($reportQuery) ?>'),

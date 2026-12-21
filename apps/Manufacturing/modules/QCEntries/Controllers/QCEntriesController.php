@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Core\EntityContext;
 use App\Core\HandoffEngine;
+use App\Core\PdfService;
 use App\Core\View;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\QCEntries\QCEntryService;
@@ -26,8 +27,10 @@ require_once __DIR__ . '/../QCEntryService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportPdfService.php';
 
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
+use Plugins\QCEntries\Services\QcReportPdfService;
 use Plugins\QCEntries\Services\QcReportService;
 
 final class QCEntriesController
@@ -63,6 +66,104 @@ final class QCEntriesController
         }
 
         $view->render('QCEntries::print.php', $data);
+    }
+
+    /**
+     * Bounded PDF download over the same admitted payload
+     * (OH-MFG-QC-REPORT-PDF-01). Refuses more than MAX_ROWS and any text
+     * the configured PDF font cannot render, always offering Print/CSV.
+     */
+    public static function printPdf(View $view): void
+    {
+        $data = self::buildReportPayload();
+        if ($data === null) {
+            return;
+        }
+
+        $state = (string)($data['selection_state'] ?? 'required');
+        if ($state !== 'ready' || !is_array($data['summary'] ?? null)) {
+            http_response_code(match ($state) {
+                'invalid' => 400,
+                'denied', 'required' => 403,
+                default => 503,
+            });
+            echo t(match ($state) {
+                'invalid' => 'manufacturing.organization_selection_invalid',
+                'denied' => 'q_c_entries.report_organization_denied',
+                'required' => 'q_c_entries.report_organization_required',
+                default => 'q_c_entries.report_evidence_unavailable',
+            });
+            return;
+        }
+        if (!empty($data['filter_invalid'])) {
+            http_response_code(400);
+            echo t('q_c_entries.report_filter_invalid');
+            return;
+        }
+        if (!empty($data['evidence_unavailable'])) {
+            http_response_code(503);
+            echo t('q_c_entries.report_evidence_unavailable');
+            return;
+        }
+
+        $rows = is_array($data['rows'] ?? null) ? $data['rows'] : [];
+        if (QcReportPdfService::exceedsRowLimit(count($rows))) {
+            http_response_code(413);
+            $view->render('QCEntries::pdf-refused.php', $data + [
+                'reason' => 'rows',
+                'row_count' => count($rows),
+                'row_limit' => QcReportPdfService::MAX_ROWS,
+            ]);
+            return;
+        }
+
+        $pdf = new PdfService();
+        if (!$pdf->isReady()) {
+            self::renderPdfRefusal($view, $data, 'unavailable');
+            return;
+        }
+
+        ob_start();
+        $view->renderRaw('QCEntries::pdf.php', $data);
+        $html = (string)ob_get_clean();
+
+        try {
+            $unsupported = QcReportPdfService::unsupportedHtmlCharacters($html);
+        } catch (\Throwable) {
+            self::renderPdfRefusal($view, $data, 'unavailable');
+            return;
+        }
+        if ($unsupported !== []) {
+            self::renderPdfRefusal($view, $data, 'glyphs', ['unsupported_chars' => $unsupported]);
+            return;
+        }
+
+        try {
+            $binary = $pdf->outputFromHtml($html, ['paper' => 'A4', 'orientation' => 'portrait']);
+        } catch (\Throwable) {
+            self::renderPdfRefusal($view, $data, 'unavailable');
+            return;
+        }
+
+        $organizationId = (int)($data['organization_id'] ?? 0);
+        $filters = is_array($data['filters'] ?? null) ? $data['filters'] : [];
+        $filename = 'qc-inspection-report-org-' . $organizationId
+            . '-' . (string)($filters['from_date'] ?? '')
+            . '_to_' . (string)($filters['to_date'] ?? '') . '.pdf';
+        $pdf->stream($binary, $filename, true);
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     * @param array<string,mixed> $extra
+     */
+    private static function renderPdfRefusal(View $view, array $data, string $reason, array $extra = []): void
+    {
+        http_response_code($reason === 'glyphs' ? 422 : 503);
+        $view->render('QCEntries::pdf-refused.php', $data + $extra + [
+            'reason' => $reason,
+            'row_limit' => QcReportPdfService::MAX_ROWS,
+        ]);
     }
 
     /**

@@ -130,6 +130,7 @@ $reportQuery = http_build_query([
     <div class="ui-block">
       <a class="btn" href="/apps/manufacturing/qc-entries/export?<?= e($reportQuery) ?>"><?= e($tt('q_c_entries.report_export_download')) ?></a>
       <a class="btn" href="/apps/manufacturing/qc-entries/print?<?= e($reportQuery) ?>" target="_blank" rel="noopener"><?= e($tt('common.print_page')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-entries/print-pdf?<?= e($reportQuery) ?>"><?= e($tt('q_c_entries.report_pdf_download')) ?></a>
     </div>
   </div>
 </div>

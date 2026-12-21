@@ -139,6 +139,20 @@ $router->get('/qc-entries/print', function () { // compatibility alias redirect 
     exit;
 });
 
+$renderQcPrintPdf = function () use ($view) {
+    Auth::requireAppAccess('manufacturing');
+    Auth::bootSession();
+    QCEntriesController::printPdf($view);
+    return null;
+};
+$router->get('/apps/manufacturing/qc-entries/print-pdf', $renderQcPrintPdf);
+$router->get('/qc-entries/print-pdf', function () { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-entries/print-pdf' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
+});
+
 $renderQcExport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
