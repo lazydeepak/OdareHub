@@ -129,6 +129,20 @@ $check(str_contains($migration, 'no backfill'),
     'the ownership migration performs no backfill');
 $check(str_contains($method, "SHOW TABLES LIKE 'qc_progress_entry_ownership'"),
     'the progress writer detects a missing ownership table');
+$parentEntries = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/migrations/001_qc_entries.sql');
+$parentPlans = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCPlans/migrations/001_qc_plans.sql');
+$check(str_contains($parentEntries, 'id INT AUTO_INCREMENT PRIMARY KEY')
+    && str_contains($parentEntries, 'ENGINE=InnoDB')
+    && str_contains($parentPlans, 'id INT AUTO_INCREMENT PRIMARY KEY')
+    && str_contains($parentPlans, 'ENGINE=InnoDB'),
+    'both parent tables are signed INT InnoDB identities');
+$check(str_contains($migration, 'qc_entry_id INT NOT NULL')
+    && str_contains($migration, 'ENGINE=InnoDB'),
+    'the ownership migration matches the parent key types and engine');
+$runner = (string)file_get_contents($root . '/app/Core/PluginManager.php');
+$check(str_contains($runner, '/*.sql')
+    && str_contains($runner, 'WHERE plugin=? AND filename=?'),
+    'the existing migration runner discovers this file and skips already-applied filenames');
 
 $rollbackPos = strpos($method, 'rollback()');
 $commitPos = strpos($method, 'commit()');
