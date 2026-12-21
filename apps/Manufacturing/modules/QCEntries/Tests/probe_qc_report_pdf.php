@@ -4,8 +4,9 @@ declare(strict_types=1);
 /**
  * Database-free probe for OH-MFG-QC-REPORT-PDF-01.
  *
- * Exercises the real glyph-coverage helper against the bundled DejaVu font
- * metrics, the 200-row PDF boundary, the shared print/PDF content, the
+ * Exercises the real glyph-coverage helper against the module-owned
+ * conservative glyph policy (no vendor font internals), the 200-row PDF
+ * boundary, the shared print/PDF content, the
  * standalone PDF HTML (no wrapper/navigation), the route/authorization
  * wiring and locale coverage. It also renders a synthetic 200-row PDF and
  * reports elapsed time and peak memory. No database is contacted;
@@ -44,24 +45,26 @@ $check(QcReportPdfService::exceedsRowLimit(201) && QcReportPdfService::exceedsRo
     'PDF refuses results above the limit');
 
 // --- Glyph coverage against the bundled DejaVu metrics ---
-$check(QcReportPdfService::unsupportedCharacters(['ABC xyz 0123', 'é', '—', '·']) === [],
-    'Latin, accents and report punctuation are covered');
+$check(QcReportPdfService::unsupportedCharacters(['ABC xyz 0123']) === [],
+    'ASCII text is supported');
+$check(QcReportPdfService::unsupportedCharacters(['é', 'ñ', 'ü', 'Ç']) === [],
+    'representative Latin-1 and Latin Extended-A characters are supported');
+$check(QcReportPdfService::unsupportedCharacters(['·', '—', '–', '€', '“quoted”']) === [],
+    'verified punctuation and symbols (including · and —) are supported');
 $check(QcReportPdfService::unsupportedCharacters(['ABC あ']) === ['あ'],
     'Japanese text is detected as unsupported');
 $check(QcReportPdfService::unsupportedCharacters(['क']) === ['क'],
     'Devanagari text is detected as unsupported');
 $check(QcReportPdfService::unsupportedCharacters(['ok 😀']) === ['😀'],
     'Emoji is detected as unsupported');
+$check(QcReportPdfService::unsupportedCharacters(["\xC3\x28"]) === [QcReportPdfService::MALFORMED_UTF8],
+    'malformed UTF-8 is refused explicitly');
 $check(QcReportPdfService::unsupportedHtmlCharacters('<style>.x{color:#000}</style><p>ABC</p>') === [],
     'HTML markup and style blocks do not count as text');
 $check(QcReportPdfService::unsupportedHtmlCharacters('<p>&#12354;</p>') === ['あ'],
     'entity-encoded unsupported characters are detected');
-try {
-    QcReportPdfService::unsupportedCharacters(['A'], '/nonexistent/font.ufm.json');
-    $check(false, 'missing font metrics fail closed');
-} catch (\RuntimeException) {
-    $check(true, 'missing font metrics fail closed');
-}
+$check(QcReportPdfService::unsupportedHtmlCharacters('<p>&mdash; &middot; &eacute;</p>') === [],
+    'entity-encoded supported characters pass');
 
 // --- Synthetic dataset and shared content ---
 $rows = [];

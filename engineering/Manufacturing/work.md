@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-PDF-GLYPH-BOUNDARY-01 module-owned glyph policy
+
+- Removed the direct `vendor/dompdf` font-metrics path from `QcReportPdfService`. Glyph verification now uses a small, explicit, conservative module-owned allowlist: ASCII printable, Latin-1 Supplement, Latin Extended-A and individually verified punctuation/symbols (including `·` and `—`). Anything else, including malformed UTF-8, is refused and routed to browser print.
+- Preserved the 200-row cap, authorization, `PdfService` rendering and report behavior. No Core/Auth/ACL, gate, suppression, font or dependency change.
+- Extended `probe_qc_report_pdf.php`: 34/34 (ASCII, representative Latin, punctuation, あ/क/emoji, malformed UTF-8, HTML entities/style stripping, end-to-end dynamic text, standalone HTML, routes, locales, synthetic PDF). Synthetic 200-row PDF: `%PDF`, 84,872 bytes, 0.69 s, 100 MB peak.
+- Gate status: the Dompdf renderer-boundary rule now passes ("dompdf references are confined to PdfService/runtime package metadata"). `check_capability_ownership_boundaries.sh` still exits 1 because its filename heuristic treats `QcReportPdfService.php` and `probe_qc_report_pdf.php` as PDF templates that must live under a Views path; correcting that belongs to the gate owner (renaming would be prohibited path indirection). P2/P3/P4 gate items remain separate.
+- Other probes: QC report 67/67, print 22/22, submission replay 21/21. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; new service style 0.
+
+
 ## 2026-12-21 — OH-MFG-QC-ADMIN-LOCK-01 locked admin QC update/delete
 
 - Moved the authoritative QC row read inside the existing transactions with `SELECT ... FOR UPDATE` for both update and delete. Workflow lock/status is revalidated against the locked row before any QC, ledger or coverage write; every early exit and failure path rolls back with the prior messages and redirects preserved.
