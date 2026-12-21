@@ -15,20 +15,47 @@ $ready = $selectionState === 'ready' && $summary !== null && !$evidenceUnavailab
 ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
 
+<!-- print styles: @media print exception follows the approved module print pattern -->
+<style>
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+
+    .card {
+      border: 0 !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 0 6mm 0 !important;
+    }
+
+    .table th,
+    .table td {
+      border: 1px solid #999 !important;
+      padding: 3px 5px !important;
+      font-size: 10px !important;
+    }
+
+    .table tr {
+      page-break-inside: avoid;
+    }
+  }
+</style>
+
 <div class="card">
   <div class="module-header">
     <div class="module-header-info">
       <h2 class="u-style-1169661891"><?= e($tt('daily_orders.daily_orders_report_title')) ?></h2>
       <div class="muted"><?= e($tt('daily_orders.report_description')) ?></div>
     </div>
-    <div class="module-header-actions">
+    <div class="module-header-actions no-print">
       <a class="btn" href="/apps/manufacturing/daily-orders">&larr; <?= e($tt('nav.daily_orders')) ?></a>
     </div>
   </div>
 </div>
 
 <?php if (is_array($report)): ?>
-<div class="card">
+<div class="card no-print">
   <form method="get" action="/apps/manufacturing/daily-orders/report">
     <div class="row">
       <label class="control-field-compact">
@@ -70,8 +97,9 @@ $ready = $selectionState === 'ready' && $summary !== null && !$evidenceUnavailab
       <div class="muted"><?= e($tt('daily_orders.report_scope_label')) ?> #<?= (int)$organizationId ?></div>
       <div class="muted"><?= e($tt('daily_orders.report_legacy_excluded')) ?></div>
     </div>
-    <div class="ui-block">
+    <div class="ui-block no-print">
       <a class="btn" href="/apps/manufacturing/daily-orders/export?organization_id=<?= (int)$organizationId ?>"><?= e($tt('daily_orders.report_export_download')) ?></a>
+      <button class="btn" type="button" onclick="window.print()"><?= e($tt('common.print_page')) ?></button>
     </div>
   </div>
 </div>

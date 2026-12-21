@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-DAILY-REPORT-PRINT-01 Daily Orders browser print
+
+- Added module-scoped print styles and a localized Print button to `modules/DailyOrders/Views/report.php`; the organization form, back navigation and export/print controls are marked `no-print`.
+- No route, controller, service, authorization, product scope, persistence or CSV behavior changed; the GET filter URL and export link remain identical.
+- Extended `modules/DailyOrders/Tests/probe_daily_order_report_export.php` with print assertions (styles, Print action, hidden controls, unchanged URLs, no SQL in the view): 69/69 passed.
+- PHP lint PASS; full PHPStan [OK]; layout gate PASS; `git diff --check` PASS; scoped style parity (probe 0 = 0; view not covered by the fixer finder).
+- Authenticated browser print qualification remains unverified and Owner-gated.
+
+
 ## 2026-12-21 — OH-MFG-QC-REPORT-PDF-01 QC report PDF download
 
 - Added the canonical PDF route `/apps/manufacturing/qc-entries/print-pdf` (plus compatibility alias redirect) and a localized Download PDF control beside Print/CSV, preserving the normalized filter query.

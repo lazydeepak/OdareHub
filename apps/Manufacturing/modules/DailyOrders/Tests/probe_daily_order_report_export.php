@@ -188,6 +188,22 @@ $check(str_contains($viewSource, 'action="/apps/manufacturing/daily-orders/repor
     'selector posts to the canonical report route');
 $check(str_contains($viewSource, '/apps/manufacturing/daily-orders/export?organization_id='),
     'export action preserves the selected organization');
+
+// --- Print controls and styles (OH-MFG-DAILY-REPORT-PRINT-01) ---
+$check(str_contains($viewSource, '@media print') && str_contains($viewSource, '.no-print'),
+    'report view declares print-only styles that hide marked controls');
+$check(str_contains($viewSource, 'onclick="window.print()"')
+    && str_contains($viewSource, 'common.print_page'),
+    'report view offers a localized Print action');
+$check(str_contains($viewSource, '<div class="card no-print">')
+    && str_contains($viewSource, 'module-header-actions no-print')
+    && str_contains($viewSource, 'ui-block no-print'),
+    'organization form, back navigation and export/print controls are hidden in print');
+$check(str_contains($viewSource, 'action="/apps/manufacturing/daily-orders/report"')
+    && str_contains($viewSource, '/apps/manufacturing/daily-orders/export?organization_id='),
+    'print styling leaves the canonical filter and CSV URLs unchanged');
+$check(!str_contains($viewSource, 'DB::') && !str_contains($viewSource, 'SELECT '),
+    'print styling adds no SQL to the report view');
 $check(str_contains($viewSource, 'daily_orders.report_preview_note')
     && str_contains($viewSource, 'daily_orders.report_export_coverage'),
     'preview limit and export coverage are distinguished in the view');
