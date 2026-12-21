@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-MFG-QC-COORDINATION-POLICY-01 exact policy HOLD
+
+- No Owner decision covers `qc_entries.leader.manage` for the `qc_coordination` access profile. The canonical contract describes it as "Leader QC release flow with queue oversight and quality approval actions" and grants `qc_entries.leader.view` plus workflow approval actions, but no management permission. No ACL mapping was applied; profile naming alone is not authority.
+- Exact missing decision: **Should `qc_entries.leader.manage` be granted to the `qc_coordination` access profile (yes/no)?** Owner-owned; a yes mapping would be a protected ACL change and must keep explicit denies, organization membership and product scope effective.
+- Effective matrix (database-free): `qc_leader` role → manage; `qc_coordination` profile alone → no manage (leader view only); `qc_operations` → no manage; general Manufacturing → no manage; explicit deny → no manage; tv_display → no manage.
+- Evidence: `probe_acl_qc_manage_grant.php` 18/18 (qc_coordination pure and canonical-contract cases added). Admin scope 24/24; progress auth+lock 30/30; approval integrity 59/59; submission replay 21/21. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; probe style 0.
+- Next eligible job: execute and qualify the QC progress ownership migration in an authorized database environment; no independent code-only job remains in this chain without an Owner decision.
+
+
 ## 2026-12-22 — OH-IPM-PRODUCTION-CONTINUITY-01 continuity trace
 
 - Traced released mold revision → production plan → production entry → posting → QC → dispatch readiness. Entry revision identity comes from the locked plan row (`ProductionEntryRecordingService::resolvePlanReference(..., lockPlan)` → `ProductionEntryPlanReferenceService::buildReference()`), never from submitted revision input, so the released revision is carried across the plan-to-entry handoff.

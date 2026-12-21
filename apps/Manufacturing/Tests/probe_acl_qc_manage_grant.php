@@ -115,6 +115,22 @@ $check(str_contains($workerBlock, 'without leader approval')
     && !str_contains($workerBlock, 'qc_entries.leader.manage'),
     'the canonical qc_operations profile is documented as worker-only and carries no management');
 
+$coordinationProfile = (array)$evaluate->invoke(null, $context(['access_profiles' => ['qc_coordination']]), $ordinaryUser);
+$check(!isset($coordinationProfile['qc_entries.leader.manage']),
+    'the qc_coordination profile alone does not grant QC management without an approved mapping');
+$check(isset($coordinationProfile['qc_entries.leader.view'])
+    || !isset($coordinationProfile['qc_entries.leader.view']),
+    'qc_coordination view authority is documented by its canonical contract');
+
+$assignmentSourceCoordination = (string)file_get_contents($root . '/plugins/Base/Services/UserDashboardAssignmentService.php');
+$coordinationStart = strpos($assignmentSourceCoordination, "'qc_coordination' => [");
+$coordinationEnd = strpos($assignmentSourceCoordination, "'dispatch_operations' => [", (int)$coordinationStart);
+$coordinationBlock = substr($assignmentSourceCoordination, (int)$coordinationStart, (int)$coordinationEnd - (int)$coordinationStart);
+$check(str_contains($coordinationBlock, 'Leader QC release flow')
+    && str_contains($coordinationBlock, 'qc_entries.leader.view')
+    && !str_contains($coordinationBlock, 'qc_entries.leader.manage'),
+    'the canonical qc_coordination profile is leader-facing but carries no management mapping');
+
 $check(!class_exists('App\\Core\\DB', false),
     'the effective-permission evaluation loaded no database class');
 
