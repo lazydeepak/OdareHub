@@ -366,14 +366,7 @@ final class StudioController
         if ($out === false) {
             return;
         }
-        $headers = array_keys((array)$result['fields']);
-        fputcsv($out, $headers, ',', '"', '');
-        foreach ((array)$result['rows'] as $row) {
-            $row = (array)$row;
-            $line = [];
-            foreach ($headers as $headerKey) {
-                $line[] = ReportRuntimeService::csvSafeText($row[$headerKey] ?? '');
-            }
+        foreach (ReportRuntimeService::csvLines((array)$result['fields'], (array)$result['rows']) as $line) {
             fputcsv($out, $line, ',', '"', '');
         }
         fclose($out);

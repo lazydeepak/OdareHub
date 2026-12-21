@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-VERIFY-01 behavioral verification
+
+- Corrected a demonstrated CSV defect: control-character prefixes (e.g. `\x01=SUM(A1)`) were not neutralized because only the default trim set was inspected. The check now rejects any leading control/space run before a formula trigger.
+- Extracted `ReportRuntimeService::csvLines()` so the controller export and its tests share one shaping path.
+- `probe_execution.php` now 50/50 with behavioral cases for disabled modules, sort-field tampering, tab/CRLF/control formula prefixes, per-row CSV neutralization, rendered run-view escaping of untrusted values and labels, and definition-persistence safety (runtime/query keys and unsafe report keys rejected by the real validator).
+- Existing designer probes 68/68, 99/99, 93/93; Production Plans schedule report 54/54. PHP lint PASS; PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; style parity 0=0 and 87=87.
+- Remaining limitations: real organization/membership data is absent in this environment, so permitted real-identity execution and cross-organization allow/deny with live identities remain unverified; authenticated HTTP is Owner-gated.
+
+
 ## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 real read-only runtime checks
 
 - Fixed a real integration bug found by execution: `ReportRuntimeService` referenced `ProductOrganizationScope` without loading it, which would fatal outside a preloaded request. It now requires the established membership adapter.

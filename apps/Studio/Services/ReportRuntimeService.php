@@ -214,6 +214,29 @@ final class ReportRuntimeService
     }
 
     /**
+     * Header plus neutralized data lines for the authorized CSV export.
+     *
+     * @param array<string,string> $fields
+     * @param array<int,array<string,mixed>> $rows
+     * @return array<int,array<int,string>>
+     */
+    public static function csvLines(array $fields, array $rows): array
+    {
+        $headers = array_keys($fields);
+        $lines = [$headers];
+        foreach ($rows as $row) {
+            $row = (array)$row;
+            $line = [];
+            foreach ($headers as $key) {
+                $line[] = self::csvSafeText($row[$key] ?? '');
+            }
+            $lines[] = $line;
+        }
+
+        return $lines;
+    }
+
+    /**
      * @param array<string,mixed> $definition
      * @return array<string,mixed>
      */
@@ -240,6 +263,6 @@ final class ReportRuntimeService
     public static function csvSafeText(mixed $value): string
     {
         $text = (string)($value ?? '');
-        return preg_match('/^[=+\\-@]/', ltrim($text)) === 1 ? "'" . $text : $text;
+        return preg_match('/^[\x00-\x20]*[=+\\-@]/', $text) === 1 ? "'" . $text : $text;
     }
 }

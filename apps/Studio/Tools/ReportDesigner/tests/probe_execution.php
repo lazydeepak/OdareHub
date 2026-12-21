@@ -19,9 +19,12 @@ define('APP_ROOT', $root);
 require_once $root . '/apps/Studio/Services/ReportRuntimeService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReportDesignerProvider.php';
 require_once $root . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php';
+require_once $root . '/app/Core/helpers.php';
+require_once $root . '/platform/Reports/ReportDefinitionValidator.php';
 
 use Apps\Studio\Services\ReportRuntimeService;
 use Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerSourceCatalogService;
+use Platform\Reports\ReportDefinitionValidator;
 use Plugins\ProductionPlans\Services\ProductionPlanReportDesignerProvider;
 
 $passed = 0;
@@ -143,6 +146,77 @@ $preview = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $
 $export = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $fixtureSeams(true));
 $check($preview['rows'] === $export['rows'] && $preview['fields'] === $export['fields'],
     'preview and export share identical authorized results');
+
+$disabledSeams = $fixtureSeams(true);
+$disabledSeams['module_active'] = static fn (string $module): bool => false;
+$disabled = ReportRuntimeService::execute($fixtureDefinition, $fixtureUser, [], $disabledSeams);
+$check($disabled['ok'] === false && str_contains((string)($disabled['errors'][0] ?? ''), 'inactive'),
+    'a disabled module is rejected at execution time');
+
+$badSort = $fixtureDefinition;
+$badSort['presentation_configuration'] = ['sort_key' => 'secret'];
+$check(ReportRuntimeService::execute($badSort, $fixtureUser, [], $fixtureSeams(true))['ok'] === false,
+    'a sort field outside the allowlist is rejected');
+
+// --- CSV shaping and formula injection (actual functions) ---
+$check(ReportRuntimeService::csvSafeText("\t=SUM(A1)") === "'\t=SUM(A1)", 'tab-prefixed formula is neutralized');
+$check(ReportRuntimeService::csvSafeText("\r\n@cmd") === "'\r\n@cmd", 'CRLF-prefixed trigger is neutralized');
+$check(ReportRuntimeService::csvSafeText("\x01=SUM(A1)") === "'\x01=SUM(A1)", 'control-prefixed formula is neutralized');
+$csvLines = ReportRuntimeService::csvLines(['a' => 'A'], [['a' => '=1+1'], ['a' => 'plain']]);
+$check($csvLines === [['a'], ["'=1+1"], ['plain']], 'every exported CSV row is neutralized');
+
+// --- Output escaping in the delivered run view (actual render) ---
+$renderRunView = static function (array $model): string {
+    $reportRunModel = $model;
+    ob_start();
+    require APP_ROOT . '/apps/Studio/Views/report-run.php';
+    return (string)ob_get_clean();
+};
+$maliciousModel = [
+    'definitions' => [],
+    'definition' => ['report_key' => 'x'],
+    'result' => [
+        'ok' => true,
+        'errors' => [],
+        'fields' => ['plan_id' => '<b>Plan</b>'],
+        'rows' => [['plan_id' => '<script>alert(1)</script>']],
+        'meta' => ['organization_id' => 5, 'total_rows' => 1],
+    ],
+    'report_key' => 'x',
+    'organization_id' => 5,
+    'filters' => [],
+    'sort' => '',
+    'csrf' => 'token',
+];
+$rendered = $renderRunView($maliciousModel);
+$check(!str_contains($rendered, '<script>alert(1)</script>') && str_contains($rendered, '&lt;script&gt;alert(1)&lt;/script&gt;'),
+    'run view escapes untrusted row values');
+$check(!str_contains($rendered, '<b>Plan</b>') && str_contains($rendered, '&lt;b&gt;Plan&lt;/b&gt;'),
+    'run view escapes provider field labels');
+
+// --- Safe definition persistence (actual validator) ---
+$validDefinition = [
+    'schema_version' => ReportDefinitionValidator::SCHEMA_VERSION,
+    'report_key' => 'ipm-schedule',
+    'report_name' => 'IPM Schedule',
+    'suite' => 'manufacturing',
+    'selected_sources' => ['manufacturing.production_plans.next_two_weeks'],
+    'selected_fields' => [['key' => 'plan_id']],
+    'context_inputs' => [],
+    'layout_configuration' => [],
+    'presentation_configuration' => [],
+    'preview_defaults' => [],
+];
+$check(ReportDefinitionValidator::validate($validDefinition)['valid'] === true,
+    'a design-only definition validates');
+$queryDefinition = $validDefinition;
+$queryDefinition['sql'] = 'runtime query section';
+$check(ReportDefinitionValidator::validate($queryDefinition)['valid'] === false,
+    'runtime/query sections are rejected from saved definitions');
+$traversalDefinition = $validDefinition;
+$traversalDefinition['report_key'] = '../production_plans';
+$check(ReportDefinitionValidator::validate($traversalDefinition)['valid'] === false,
+    'unsafe report keys are rejected before file persistence');
 
 // --- Approved catalog is module-report based ---
 $catalogSource = (string)file_get_contents($root . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerApprovedReportCatalogService.php');
