@@ -57,7 +57,7 @@ $check(QCEntriesController::adminQcScopeDecision(true, true, $scope, 21, true, 6
 // --- Permission registration (existing ACL mechanism) ---
 $acl = (string)file_get_contents($root . '/app/Core/AclPolicy.php');
 $check(substr_count($acl, "'qc_entries.leader.manage'") === 2,
-    'the approved permission is registered once as grant and once as description');
+    'the approved permission is registered once for the QC leader role and once as description');
 $check(str_contains($acl, "'qc_entries.leader.view'"),
     'the existing view permission remains registered and unchanged');
 $check(str_contains($acl, "'qc_entries.leader.manage' => 'Create, edit, and delete QC entries within assigned organization and product scope.'"),

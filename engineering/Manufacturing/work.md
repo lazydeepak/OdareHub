@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-ADMIN-SCOPE-FIX-01 acceptance correction (effective grants)
+
+- Overgrant confirmed: registering `qc_entries.leader.manage` in `APP_PERMISSION_GRANTS['manufacturing']` gave it to every user with Manufacturing in `assigned_apps`, regardless of QC leadership. The prior pure probe injected a denied boolean and could not detect this.
+- Correction: removed the permission from the Manufacturing app grant and added it to the existing `qc_leader` role in the default role matrix. Name, scope checks, record-level authorization, locks and transactions are unchanged. The ACL diff is exactly the two lines (remove from app grant, add to QC leader role).
+- New `probe_acl_qc_manage_grant.php` 11/11 exercises the real `effectivePermissionsForContext()` composition (role matrix + profiles + explicit permissions + app grants + denies) with seeded statics and no autoloader/database: general Manufacturing user denied, view retained; QC leader granted; view-only denied; explicit grant honored; tv_display denied; explicit role deny removes it; no DB class loaded.
+- Updated `probe_qc_admin_scope.php` 24/24. Existing probes: admin lock 14/14, progress auth+lock 25/25, submission replay 21/21, operator recording 45/45, QC report 67/67. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity 3=3.
+- Residual: QC authority represented only by the `qc_operations` access profile (not the `qc_leader` role) would not receive management; extending it is a separate Owner policy decision. QC progress ownership schema remains unapproved. Concurrency and authenticated HTTP qualification remain unverified.
+
+
 ## 2026-12-21 — OH-MFG-QC-ADMIN-SCOPE-FIX-01 admin QC mutation authority
 
 - Owner-approved P1-A: registered `qc_entries.leader.manage` in the existing ACL app grant and permission registry (`app/Core/AclPolicy.php`), alongside the unchanged view-only `qc_entries.leader.view`.
