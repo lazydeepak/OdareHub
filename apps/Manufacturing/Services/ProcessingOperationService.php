@@ -779,6 +779,50 @@ final class ProcessingOperationService
         );
     }
 
+    /**
+     * Pure per-plan authorization decision for QC progress. The caller
+     * supplies already-resolved operator scope and organization membership
+     * evidence; no database is touched here.
+     *
+     * @param array{part_ids:array<int,int>,denied:bool,can_mutate:bool,qc_allowed:bool}|null $scope
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function qcProgressScopeDecision(
+        ?array $scope,
+        int $productId,
+        bool $membershipAllowed,
+        int $contextOrganizationId,
+        int $productOrganizationId
+    ): array {
+        if (!is_array($scope) || !empty($scope['denied'])) {
+            return ['allowed' => false, 'reason' => 'operator_processing_unauthorized'];
+        }
+        if (empty($scope['can_mutate'])) {
+            return ['allowed' => false, 'reason' => 'operator_processing_unauthorized'];
+        }
+        if (empty($scope['qc_allowed'])) {
+            return ['allowed' => false, 'reason' => 'operator_processing_module_denied'];
+        }
+        if (!self::productInScope($productId, (array)($scope['part_ids'] ?? []))) {
+            return ['allowed' => false, 'reason' => 'operator_processing_product_denied'];
+        }
+        if ($productOrganizationId <= 0) {
+            return ['allowed' => false, 'reason' => 'operator_processing_product_missing'];
+        }
+        if (!$membershipAllowed || $contextOrganizationId !== $productOrganizationId) {
+            return ['allowed' => false, 'reason' => 'operator_processing_organization_denied'];
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Contextual QC progress for one plan. Authorization runs against the
+     * locked plan row before any write; the transaction serializes
+     * cooperating progress writers on that row. Admin writers that do not
+     * take the same lock are not covered. Contextual-row adoption remains
+     * ambiguous until an ownership marker exists.
+     */
     public static function updateQcProgress(array $input, ?array $user = null): void
     {
         $planId = (int)($input['qc_plan_id'] ?? 0);
@@ -786,71 +830,123 @@ final class ProcessingOperationService
         if ($planId <= 0) {
             throw new \RuntimeException('QC plan is required.');
         }
-
-        $plan = DB::fetchOne(
-            "SELECT id, plan_date, product_id, daily_order_id, planned_qty
-             FROM qc_plans
-             WHERE id = ?
-             LIMIT 1",
-            [$planId]
-        );
-        if (!$plan) {
-            throw new \RuntimeException('QC plan not found.');
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            throw new \RuntimeException('QC progress requires an authenticated operator context.');
         }
 
-        $planDate = (string)($plan['plan_date'] ?? date('Y-m-d'));
-        $targetQty = round(max(0.0, (float)($plan['planned_qty'] ?? 0)), 2);
-        $entryStatus = $checkedQty > 0 && $targetQty > 0 && $checkedQty >= $targetQty ? 'Approved' : 'Open';
-        $planStatus = $checkedQty > 0 && $targetQty > 0 && $checkedQty >= $targetQty ? 'Completed' : 'Open';
-        $note = trim((string)($input['note'] ?? ''));
-        $anchorTs = $planDate . ' 12:00:00';
-        // Contextual progress must never select (and thereby overwrite) an
-        // exact-linked inspection record that happens to share this QC plan.
-        $existing = DB::fetchOne(
-            "SELECT id
-             FROM qc_entries
-             WHERE qc_plan_id = ?
-               AND production_entry_id IS NULL
-             ORDER BY id DESC
-             LIMIT 1",
-            [$planId]
-        );
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the QC progress transaction.');
+        }
 
-        if ($existing) {
+        try {
+            // The locked plan row is the authoritative product identity for
+            // authorization and for the subsequent contextual write.
+            $plan = DB::fetchOne(
+                "SELECT id, plan_date, product_id, daily_order_id, planned_qty
+                 FROM qc_plans
+                 WHERE id = ?
+                 FOR UPDATE",
+                [$planId]
+            );
+            if (!$plan) {
+                throw new \RuntimeException('QC plan not found.');
+            }
+
+            $productId = (int)($plan['product_id'] ?? 0);
+            $product = DB::fetchOne('SELECT organization_id FROM products WHERE id = ? LIMIT 1', [$productId]);
+            $organizationId = (int)($product['organization_id'] ?? 0);
+            $membershipAllowed = false;
+            $contextOrganizationId = 0;
+            if ($organizationId > 0) {
+                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                    $organizationId,
+                    static fn (): array => $user
+                );
+                $membershipContext = $membership['context'] ?? null;
+                if ($membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+                    $contextOrganizationId = $membershipContext->organizationId();
+                    $membershipAllowed = ($membership['allowed'] ?? false) === true
+                        && $contextOrganizationId === $organizationId;
+                }
+            }
+            $decision = self::qcProgressScopeDecision(
+                self::operatorScope($user),
+                $productId,
+                $membershipAllowed,
+                $contextOrganizationId,
+                $organizationId
+            );
+            if (!$decision['allowed']) {
+                throw new \RuntimeException('QC progress denied: ' . $decision['reason']);
+            }
+
+            $planDate = (string)($plan['plan_date'] ?? date('Y-m-d'));
+            $targetQty = round(max(0.0, (float)($plan['planned_qty'] ?? 0)), 2);
+            $entryStatus = $checkedQty > 0 && $targetQty > 0 && $checkedQty >= $targetQty ? 'Approved' : 'Open';
+            $planStatus = $checkedQty > 0 && $targetQty > 0 && $checkedQty >= $targetQty ? 'Completed' : 'Open';
+            $note = trim((string)($input['note'] ?? ''));
+            $anchorTs = $planDate . ' 12:00:00';
+            // Contextual progress must never select (and thereby overwrite) an
+            // exact-linked inspection record that happens to share this QC plan.
+            // Adoption of other unlinked rows remains ambiguous: no ownership
+            // marker exists, so no speculative qc_type filter is applied.
+            $existing = DB::fetchOne(
+                "SELECT id
+                 FROM qc_entries
+                 WHERE qc_plan_id = ?
+                   AND production_entry_id IS NULL
+                 ORDER BY id DESC
+                 LIMIT 1",
+                [$planId]
+            );
+
+            if ($existing) {
+                DB::query(
+                    "UPDATE qc_entries
+                     SET checked_qty = ?, pass_qty = ?, fail_qty = 0, status = ?, remarks = ?, updated_at = ?
+                     WHERE id = ?",
+                    [$checkedQty, $checkedQty, $entryStatus, $note !== '' ? $note : null, $anchorTs, (int)$existing['id']]
+                );
+            } else {
+                DB::query(
+                    "INSERT INTO qc_entries
+                        (qc_plan_id, daily_order_id, production_plan_id, product_id, qc_type, checked_qty, pass_qty, fail_qty, status, remarks, created_at, updated_at)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    [
+                        $planId,
+                        (int)($plan['daily_order_id'] ?? 0) > 0 ? (int)$plan['daily_order_id'] : null,
+                        null,
+                        (int)($plan['product_id'] ?? 0),
+                        'Final',
+                        $checkedQty,
+                        $checkedQty,
+                        0,
+                        $entryStatus,
+                        $note !== '' ? $note : null,
+                        $anchorTs,
+                        $anchorTs,
+                    ]
+                );
+            }
+
             DB::query(
-                "UPDATE qc_entries
-                 SET checked_qty = ?, pass_qty = ?, fail_qty = 0, status = ?, remarks = ?, updated_at = ?
+                "UPDATE qc_plans
+                 SET status = ?, updated_at = ?
                  WHERE id = ?",
-                [$checkedQty, $checkedQty, $entryStatus, $note !== '' ? $note : null, $anchorTs, (int)$existing['id']]
+                [$planStatus, $anchorTs, $planId]
             );
-        } else {
-            DB::query(
-                "INSERT INTO qc_entries
-                    (qc_plan_id, daily_order_id, production_plan_id, product_id, qc_type, checked_qty, pass_qty, fail_qty, status, remarks, created_at, updated_at)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                [
-                    $planId,
-                    (int)($plan['daily_order_id'] ?? 0) > 0 ? (int)$plan['daily_order_id'] : null,
-                    null,
-                    (int)($plan['product_id'] ?? 0),
-                    'Final',
-                    $checkedQty,
-                    $checkedQty,
-                    0,
-                    $entryStatus,
-                    $note !== '' ? $note : null,
-                    $anchorTs,
-                    $anchorTs,
-                ]
-            );
+
+        } catch (\Throwable $e) {
+            $db->rollback();
+
+            throw $e;
         }
 
-        DB::query(
-            "UPDATE qc_plans
-             SET status = ?, updated_at = ?
-             WHERE id = ?",
-            [$planStatus, $anchorTs, $planId]
-        );
+        if (!$db->commit()) {
+            $db->rollback();
+            throw new \RuntimeException('Could not commit the QC progress transaction.');
+        }
     }
 
     /**

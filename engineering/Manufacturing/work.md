@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-PROGRESS-AUTH-LOCK-01 QC progress authorization and plan lock
+
+- `updateQcProgress()` now rejects missing user context and authorizes the requested plan against its locked row: existing `operatorScope` (app, `can_mutate`, `qc_allowed`, part scope) intersected with `ProductOrganizationScope` membership for the plan product's organization. No platform-admin bypass and no new permission.
+- One transaction: `begin_transaction` → `SELECT ... FROM qc_plans WHERE id=? FOR UPDATE` → authorization on the locked product → contextual select/insert or update → plan status update → `commit`; any failure rolls back and rethrows. The `production_entry_id IS NULL` exclusion for exact-linked inspections is preserved.
+- Contextual-row adoption remains ambiguous: the writer still selects the newest unlinked row for the plan. No speculative `qc_type` filter was added; a durable ownership marker needs a schema agreement.
+- Added pure `qcProgressScopeDecision()` and `probe_qc_progress_auth_lock.php` 19/19 (denied user, restricted product, cross-organization, missing context, valid access, source ordering, rollback/commit, route CSRF). Existing probes remain green: operator recording 45/45, replay 21/21, QC report 67/67, print 22/22, PDF 31/31, approval integrity 59/59, demand GET read-only 22/22, Daily Orders export 69/69. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity 65=65 (pre-existing).
+- Limitations: parent lock serializes cooperating progress writers only; admin writers that do not lock are not covered. Two-connection database concurrency qualification remains unverified.
+
+
 ## 2026-12-21 — OH-MFG-DEMAND-GENERATOR-GET-FIX-01 read-only demand debug endpoint
 
 - Finding (accepted): `GET /manufacturing/demands/debug-generate-work-executions?apply=1` reached `generate(..., dryRun:false)` with no CSRF and no transaction, and the unconditional `ensureSchema()` ran DDL even on dry-run.
