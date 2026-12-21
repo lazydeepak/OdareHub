@@ -165,7 +165,20 @@ if "$SEARCH_TOOL" "${SEARCH_ARGS[@]}" "$core_pattern" apps/Shell 2>/dev/null > "
 fi
 
 echo "- scanning Platform for governance-only Studio references"
-platform_bridge_allowlist_pattern='manifest\.json|AGENTS\.md|RouteViewBridgeService\.php|DashboardAggregatorService\.php|DesignStudioService\.php|routes\.php|conditional|installed|enabled|Studio entry|Studio links|Studio installed/enabled|Studio editor/builder implementation|Studio logic|Studio truth|diagnostics|governance|governed|optional'
+platform_bridge_allowlist_pattern='manifest\.json|split-map\.json|AGENTS\.md|RouteViewBridgeService\.php|DashboardAggregatorService\.php|DesignStudioService\.php|routes\.php|conditional|installed|enabled|Studio entry|Studio links|Studio installed/enabled|Studio editor/builder implementation|Studio logic|Studio truth|diagnostics|governance|governed|optional'
+# Guarded bridge: only allow the dashboard shell's Studio references when the
+# file actually guards them with class_exists(). Removing the guard restores
+# the failure.
+dashboard_bridge_file='apps/Platform/Routes/90_dashboard_shell.php'
+if [[ -f "$dashboard_bridge_file" ]] && grep -Fq 'class_exists(GuiStudioService::class)' "$dashboard_bridge_file"; then
+  platform_bridge_allowlist_pattern+='|90_dashboard_shell\.php:[0-9]+:.*GuiStudioService'
+fi
+# Documented transitional legacy bridge: only allow the legacy Design Studio
+# route file when it still carries its explicit environment gate.
+legacy_design_studio_file='apps/Platform/Routes/40_platform_ops_b.php'
+if [[ -f "$legacy_design_studio_file" ]] && grep -Fq 'OPS_ENABLE_LEGACY_DESIGN_STUDIO' "$legacy_design_studio_file"; then
+  platform_bridge_allowlist_pattern+='|40_platform_ops_b\.php:[0-9]+:.*(DesignStudioService|design-studio|/apps/studio)'
+fi
 if "$SEARCH_TOOL" "${SEARCH_ARGS[@]}" "$core_pattern" apps/Platform 2>/dev/null > "$platform_tmp"; then
   if [[ -n "$RG_BIN" ]]; then
     "$RG_BIN" -n -v "$platform_bridge_allowlist_pattern" "$platform_tmp" || true

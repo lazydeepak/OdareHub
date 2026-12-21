@@ -104,12 +104,24 @@ check_no_unapproved_matches() {
   fi
 
   local tmp_matches
+  local tmp_code_matches
   local tmp_unapproved
   tmp_matches="$(mktemp /tmp/platform-style-registry-boundary-XXXXXX)"
+  tmp_code_matches="$(mktemp /tmp/platform-style-registry-code-XXXXXX)"
   tmp_unapproved="$(mktemp /tmp/platform-style-registry-boundary-unapproved-XXXXXX)"
 
   if "$SEARCH_TOOL" "${SEARCH_ARGS[@]}" "$pattern" "${targets[@]}" > "$tmp_matches" 2>/dev/null; then
-    grep -Ev "$allow_pattern" "$tmp_matches" > "$tmp_unapproved" || true
+    # Documentation comments are not executable dependencies. Drop comment-only
+    # matches before applying the approved code-level allowlist so a docblock
+    # mention can never be mistaken for a registry write flow.
+    awk '{
+      content = $0
+      sub(/^[^:]*:[0-9]+:/, "", content)
+      sub(/^[ \t]+/, "", content)
+      if (content ~ /^(\/\/|\/\*|\*|\*\/)/) next
+      print
+    }' "$tmp_matches" > "$tmp_code_matches"
+    grep -Ev "$allow_pattern" "$tmp_code_matches" > "$tmp_unapproved" || true
     if [[ -s "$tmp_unapproved" ]]; then
       fail "$label"
       cat "$tmp_unapproved" >&2
@@ -120,7 +132,7 @@ check_no_unapproved_matches() {
     ok "$label"
   fi
 
-  rm -f "$tmp_matches" "$tmp_unapproved"
+  rm -f "$tmp_matches" "$tmp_code_matches" "$tmp_unapproved"
 }
 
 echo "[architecture] check_platform_style_registry_boundaries"

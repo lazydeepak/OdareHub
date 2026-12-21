@@ -1,5 +1,16 @@
 # Platform — Work
 
+## 2026-12-21 — OH-ARCH-GATE-BOUNDARIES-FIX-01 architecture gate boundary corrections
+
+- `check_capability_ownership_boundaries.sh`: the PDF-template ownership rule now collects only actual view templates (`*/Views/*pdf*.php`), so the QC PDF service and probe are no longer mistaken for templates. Renderer-boundary enforcement is unchanged.
+- `check_platform_style_registry_boundaries.sh`: documentation-comment matches are dropped before the approved code-level allowlist, so a docblock mention is not an executable registry dependency.
+- `check_operator_focus_declaration_parity.sh` (probe): the synthetic context now carries the app manifest's declared permissions; providers that guard on those permissions are exercised realistically, and a provider requiring anything undeclared still fails.
+- `check_studio_boundary.sh`: `split-map.json` metadata, the `class_exists`-guarded dashboard Studio bridge (allowed only while the guard exists) and the environment-gated legacy Design Studio route (allowed only while `OPS_ENABLE_LEGACY_DESIGN_STUDIO` exists) are narrowly recognized. The genuine unguarded Platform→Studio runtime dependency in `apps/Platform/Routes/10_generated_modules_runtime.php` is still reported, not masked.
+- Added `scripts/architecture/tests/test_gate_boundary_corrections.sh`: isolated-clone positive/negative regressions, 10/10 (three corrected gates pass; Studio false positives gone while the genuine violation is reported; PDF-named non-owner view, executable registry dependency and unguarded Studio dependency are rejected; documentation-only mention passes; Procurement provider still denies without its permission).
+- Aggregate: `ARCHITECTURE GATES: FAIL (1 script(s) failed)` — only `check_studio_boundary.sh`, due to the pre-existing generated-runtime Studio dependency that requires a Studio migration decision. The other three gates now PASS.
+- PHPStan [OK]; layout PASS; `git diff --check` PASS; shell syntax PASS; parity probe style 0=0. No production business behavior changed.
+
+
 ## 2026-12-21 — OH-PLATFORM-ORG-SELECTION-UX-01 hierarchy company selector fallback
 
 - Added an accessible submit button to the existing GET company selector in `apps/Platform/modules/Organization/Views/hierarchy.php`, so the hierarchy filter works without JavaScript while `onchange="this.form.submit()"` stays intact.

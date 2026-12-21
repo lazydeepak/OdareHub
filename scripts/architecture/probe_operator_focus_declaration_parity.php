@@ -113,6 +113,18 @@ foreach ($rows as $row) {
         continue;
     }
 
+    // Providers legitimately guard on the app's declared permissions. Supply
+    // exactly the permissions the app manifest declares so the fixture models
+    // an authorized operator; a provider requiring anything undeclared still
+    // returns no view_map and fails the parity check.
+    $manifestPath = APP_ROOT . '/apps/' . $app . '/manifest.json';
+    $manifest = is_file($manifestPath)
+        ? json_decode((string)file_get_contents($manifestPath), true)
+        : null;
+    $declaredPermissions = is_array($manifest) && is_array($manifest['permissions'] ?? null)
+        ? array_values(array_filter(array_map('strval', $manifest['permissions'])))
+        : [];
+
     try {
         $result = $providerClass::contribute([
             'surface' => 'operator',
@@ -120,6 +132,7 @@ foreach ($rows as $row) {
             'context' => [
                 'assigned_apps' => [$app],
                 'active_assigned_apps' => [$app],
+                'permissions' => $declaredPermissions,
                 'username' => 'focus-parity-probe',
                 'user' => [],
             ],

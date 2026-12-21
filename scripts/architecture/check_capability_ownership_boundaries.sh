@@ -218,7 +218,10 @@ fi
 
 echo "- checking PDF templates stay with app/module surface owners"
 pdf_templates="$(
-  find app apps plugins packages public -type f \( -iname '*pdf*.php' -o -path '*/Views/pdf*.php' \) \
+  # Only actual view templates participate in the ownership rule. Services,
+  # probes and other executable files may carry "pdf" in their name without
+  # being templates; they are governed by the renderer-boundary check below.
+  find app apps plugins packages public -type f -path '*/Views/*' -iname '*pdf*.php' \
     ! -path 'app/Core/PdfService.php' \
     -print 2>/dev/null | sort
 )"
