@@ -580,6 +580,109 @@ final class QCEntriesController
         unset($_SESSION['qc_entries_old']);
     }
 
+    /**
+     * Pure admin QC mutation scope decision. Combines the Owner-approved
+     * qc_entries.leader.manage authority with existing QC module access,
+     * assignment product scope and resolved organization membership.
+     *
+     * @param array{part_ids:array<int,int>}|null $assignmentScope
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function adminQcScopeDecision(
+        bool $permissionGranted,
+        bool $moduleAccessible,
+        ?array $assignmentScope,
+        int $productId,
+        bool $membershipAllowed,
+        int $contextOrganizationId,
+        int $productOrganizationId
+    ): array {
+        if (!$permissionGranted) {
+            return ['allowed' => false, 'reason' => 'qc_admin_permission_denied'];
+        }
+        if (!$moduleAccessible) {
+            return ['allowed' => false, 'reason' => 'qc_admin_module_denied'];
+        }
+        if ($assignmentScope === null) {
+            return ['allowed' => false, 'reason' => 'qc_admin_scope_missing'];
+        }
+        if ($productId <= 0) {
+            return ['allowed' => false, 'reason' => 'qc_admin_product_missing'];
+        }
+        $partIds = array_values(array_map('intval', (array)($assignmentScope['part_ids'] ?? [])));
+        if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+            return ['allowed' => false, 'reason' => 'qc_admin_product_denied'];
+        }
+        if ($productOrganizationId <= 0) {
+            return ['allowed' => false, 'reason' => 'qc_admin_product_missing'];
+        }
+        if (!$membershipAllowed || $contextOrganizationId !== $productOrganizationId) {
+            return ['allowed' => false, 'reason' => 'qc_admin_organization_denied'];
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Enforce the Owner-approved admin QC mutation scope and linkage
+     * consistency. Existing-record and requested-linkage checks are
+     * separate callers on update.
+     */
+    private static function requireAdminQcScope(int $productId, int $qcPlanId = 0, int $productionEntryId = 0): void
+    {
+        $user = Auth::user();
+        $userArray = is_array($user) ? $user : null;
+        $permissionGranted = $userArray !== null && \App\Core\AclPolicy::can('qc_entries.leader.manage', $userArray);
+        $moduleAccessible = $userArray !== null && QcReportService::qcModuleAccessible($userArray);
+        $assignmentScope = $userArray !== null ? QcReportService::assignmentScopeForUser($userArray) : null;
+
+        $productOrganizationId = 0;
+        $contextOrganizationId = 0;
+        $membershipAllowed = false;
+        if ($productId > 0) {
+            $product = DB::fetchOne('SELECT organization_id FROM products WHERE id=? LIMIT 1', [$productId]);
+            $productOrganizationId = (int)($product['organization_id'] ?? 0);
+            if ($productOrganizationId > 0 && $userArray !== null) {
+                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                    $productOrganizationId,
+                    static fn (): array => $userArray
+                );
+                $context = $membership['context'] ?? null;
+                if ($context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+                    $contextOrganizationId = $context->organizationId();
+                    $membershipAllowed = ($membership['allowed'] ?? false) === true
+                        && $contextOrganizationId === $productOrganizationId;
+                }
+            }
+        }
+
+        $decision = self::adminQcScopeDecision(
+            $permissionGranted,
+            $moduleAccessible,
+            $assignmentScope,
+            $productId,
+            $membershipAllowed,
+            $contextOrganizationId,
+            $productOrganizationId
+        );
+        if (!$decision['allowed']) {
+            throw new \RuntimeException('QC administration denied: ' . $decision['reason'] . '.');
+        }
+
+        if ($qcPlanId > 0) {
+            $plan = DB::fetchOne('SELECT product_id FROM qc_plans WHERE id=? LIMIT 1', [$qcPlanId]);
+            if (!is_array($plan) || (int)($plan['product_id'] ?? 0) !== $productId) {
+                throw new \RuntimeException('QC plan does not match the selected product.');
+            }
+        }
+        if ($productionEntryId > 0) {
+            $entry = DB::fetchOne('SELECT product_id FROM production_entries WHERE id=? LIMIT 1', [$productionEntryId]);
+            if (!is_array($entry) || (int)($entry['product_id'] ?? 0) !== $productId) {
+                throw new \RuntimeException('Production entry does not match the selected product.');
+            }
+        }
+    }
+
     public static function create(array $input): void
     {
         // Single-use submission identity: consume before any QC, ledger,
@@ -612,6 +715,31 @@ final class QCEntriesController
 
         if ($data['product_id'] <= 0 || $data['checked_qty'] <= 0) {
             self::flash('err', 'Product and checked qty are required.');
+            header('Location: /qc-entries/add');
+            exit;
+        }
+
+        try {
+            if ($data['production_entry_id'] > 0) {
+                // The authoritative chain identity, not the submitted ids,
+                // decides which Product/organization is authorized.
+                $preflightLink = self::resolveTraceabilityLink($data, null);
+                if ($preflightLink === null) {
+                    throw new \RuntimeException('Exact QC creation requires an admitted production chain.');
+                }
+                if ($data['product_id'] > 0 && (int)$data['product_id'] !== (int)$preflightLink['product_id']) {
+                    throw new \RuntimeException('The selected product does not match the production chain.');
+                }
+                self::requireAdminQcScope(
+                    (int)$preflightLink['product_id'],
+                    (int)$data['qc_plan_id'],
+                    (int)$preflightLink['production_entry_id']
+                );
+            } else {
+                self::requireAdminQcScope((int)$data['product_id'], (int)$data['qc_plan_id']);
+            }
+        } catch (\Throwable $e) {
+            self::flash('err', 'Create failed: ' . $e->getMessage());
             header('Location: /qc-entries/add');
             exit;
         }
@@ -903,6 +1031,14 @@ final class QCEntriesController
         }
 
         $existingProductId = (int)($existing['product_id'] ?? 0);
+        try {
+            self::requireAdminQcScope($existingProductId);
+        } catch (\Throwable $e) {
+            $db->rollback();
+            self::flash('err', $e->getMessage());
+            header('Location: /qc-entries/edit?id=' . $id);
+            exit;
+        }
 
         // Approval-sensitive status changes are reserved to the governed
         // approval operation: ordinary editing must not produce their
@@ -942,6 +1078,19 @@ final class QCEntriesController
         }
         if ($link !== null) {
             $data['product_id'] = $link['product_id'];
+        }
+
+        try {
+            self::requireAdminQcScope(
+                (int)$data['product_id'],
+                (int)$data['qc_plan_id'],
+                (int)($link['production_entry_id'] ?? $data['production_entry_id'])
+            );
+        } catch (\Throwable $e) {
+            $db->rollback();
+            self::flash('err', $e->getMessage());
+            header('Location: /qc-entries/edit?id=' . $id);
+            exit;
         }
 
         try {
@@ -1031,6 +1180,13 @@ final class QCEntriesController
         }
 
         $productId = (int)($existing['product_id'] ?? 0);
+        try {
+            self::requireAdminQcScope($productId);
+        } catch (\Throwable $e) {
+            $db->rollback();
+            self::flash('err', $e->getMessage());
+            return;
+        }
 
         try {
             $context = EntityContext::fromUser(Auth::user());

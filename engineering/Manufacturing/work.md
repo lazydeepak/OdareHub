@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-MFG-QC-ADMIN-SCOPE-FIX-01 admin QC mutation authority
+
+- Owner-approved P1-A: registered `qc_entries.leader.manage` in the existing ACL app grant and permission registry (`app/Core/AclPolicy.php`), alongside the unchanged view-only `qc_entries.leader.view`.
+- Added `QCEntriesController::adminQcScopeDecision()` + `requireAdminQcScope()`: manage permission, existing QC module accessibility, assignment product scope and resolved organization membership; inconsistent QC plan / production entry product linkage is rejected.
+- Enforced on admin create (including authoritative chain preflight for exact-linked creation), update (locked existing record and requested linkage separately) and delete (locked record), all before QC, ledger, coverage or handoff writes; denials roll back and preserve the existing messages/redirects.
+- New `probe_qc_admin_scope.php` 24/24 (pure decision: authorized/denied/module/scope/product/organization cases; registration; manage-not-view; linkage consistency; create/update/delete ordering and rollback). Existing probes: admin lock 14/14, progress auth+lock 25/25, approval integrity 59/59, submission replay 21/21, QC report 67/67, operator recording 45/45. PHP lint PASS; full PHPStan [OK]; layout PASS; diff --check PASS; style parity (3=3, 5=5). ACL diff is exactly the two registration lines.
+- Limitations: app access grants manage like view, constrained by the scope checks; no implicit admin bypass was added. QC progress ownership schema remains unapproved. Real concurrency and authenticated HTTP qualification remain unverified. Pre-existing architecture gate failures (P2/P3/P4 and the capability filename heuristic) remain separate.
+
+
 ## 2026-12-21 — OH-MFG-QC-TRACKING-CLARITY-01 quantity-readiness wording
 
 - Admin handoff board: for `qc_to_dispatch` rows the stage cell now reads "QC Quantity Readiness" with the note that it does not authorize dispatch or establish QC approval; all other stages keep their existing label.

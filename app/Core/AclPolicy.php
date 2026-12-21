@@ -47,6 +47,7 @@ final class AclPolicy
             'products.360.view',
             'machines.leader.view',
             'qc_entries.leader.view',
+            'qc_entries.leader.manage',
             'dispatch_entries.leader.view',
             'dispatch_entries.quick_status',
             'dispatch_entries.transition',
@@ -132,6 +133,7 @@ final class AclPolicy
 
             'machines.leader.view' => 'Access production dashboard.',
             'qc_entries.leader.view' => 'Access QC dashboard.',
+            'qc_entries.leader.manage' => 'Create, edit, and delete QC entries within assigned organization and product scope.',
             'dispatch_entries.leader.view' => 'Access dispatch dashboard.',
             'dispatch_entries.quick_status' => 'Update dispatch quick status.',
             'dispatch_entries.transition' => 'Run dispatch leader transitions.',
