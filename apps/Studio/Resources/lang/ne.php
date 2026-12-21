@@ -122,4 +122,12 @@ return [
     'studio.report_run.no_rows' => 'यो चयनका लागि कुनै पङ्क्ति छैन।',
     'studio.report_run.truncated' => 'नतिजा पहिलो {limit} पङ्क्तिमा सीमित गरियो।',
     'studio.report_run.no_definition' => 'सुरक्षित रिपोर्ट परिभाषा चयन गर्नुहोस्।',
+    'studio.report_library.title' => 'रिपोर्ट पुस्तकालय',
+    'studio.report_library.note' => 'तपाईंलाई चलाउन अधिकार भएका सुरक्षित रिपोर्टहरू। हरेक रन, प्रिन्ट र निर्यातमा पुनः जाँच गरिन्छ।',
+    'studio.report_library.report' => 'रिपोर्ट',
+    'studio.report_library.source' => 'स्रोत',
+    'studio.report_library.permission' => 'अनुमति',
+    'studio.report_library.actions' => 'कार्यहरू',
+    'studio.report_library.open' => 'खोल्नुहोस्',
+    'studio.report_library.empty' => 'तपाईंका लागि कुनै सुरक्षित रिपोर्ट उपलब्ध छैन।',
 ];

@@ -374,6 +374,16 @@ $router->post('/apps/studio/tools/report-designer/save', function () {
     return null;
 });
 
+$router->get('/apps/studio/reports', function () use ($view) {
+    if (!StudioToolInstancePolicyService::isEnabled('report_designer')) {
+        http_response_code(404);
+        echo 'Not Found';
+        return null;
+    }
+    StudioController::reportLibrary($view);
+    return null;
+});
+
 $router->get('/apps/studio/reports/run', function () use ($view) {
     if (!StudioToolInstancePolicyService::isEnabled('report_designer')) {
         http_response_code(404);

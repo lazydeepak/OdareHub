@@ -314,6 +314,19 @@ final class StudioController
         exit;
     }
 
+    public static function reportLibrary(View $view): void
+    {
+        self::guardReportConsumer('/apps/studio/reports');
+
+        $view->render('studio::report-library.php', [
+            'reportLibraryModel' => [
+                'reports' => ReportRuntimeService::library(Auth::user()),
+                'organization_id' => (int)($_GET['organization_id'] ?? 0),
+                'csrf' => Auth::csrfToken(),
+            ],
+        ]);
+    }
+
     public static function reportDesignerRun(View $view): void
     {
         self::guardReportConsumer('/apps/studio/reports/run');
@@ -330,7 +343,7 @@ final class StudioController
                 'report_key' => $reportKey,
                 'definition' => $definition,
                 'result' => $result,
-                'definitions' => ReportDefinitionRepository::all(),
+                'definitions' => ReportRuntimeService::library(Auth::user()),
                 'organization_id' => (int)$overrides['organization_id'],
                 'filters' => (array)$overrides['filters'],
                 'sort' => (string)$overrides['sort'],

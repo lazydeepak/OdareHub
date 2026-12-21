@@ -1,5 +1,15 @@
 # Studio — Work
 
+## 2026-12-22 — OH-STUDIO-REPORT-LIBRARY-01 authorized report library
+
+- Added `/apps/studio/reports` as the business-user library, plus a link from the run page. The run page's definition list now uses the same authorized library instead of every saved definition.
+- `ReportRuntimeService::library()` shares one `resolveReportAuthority()` decision with execution (user, approved source, module activation, declared permission), so unauthorized definitions are omitted entirely rather than disclosed as metadata. Organization membership and field restrictions are still rechecked when a report runs.
+- Library rows show title, source, permission and actions: Open, Print (`print=1` auto-opens the browser print dialog) and CSV (CSRF-protected POST). Creating, editing and deleting remain platform-admin authoring only.
+- Both IPM sources (Production Plans and Production Entries) are covered by library tests. Column order and print orientation remain saved-presentation driven.
+- Verification: execution probe 76/76 (library filtering, metadata-only, anonymous, revoked permission, disabled module, Production Entries entry), consumer probe 19/19, designer 68/68, 99/99, 93/93, Production Plans 54/54, Production Entries org selection 39/39. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS; style parity 87=87 and 0=0.
+- Remaining limitation: live browser/HTTP qualification is unverified (Owner-gated); the Studio System App must be enabled for the consumer route family to exist.
+
+
 ## 2026-12-22 — OH-STUDIO-REPORT-CONSUMER-ACCESS-01 business-user consumption
 
 - Access model before: the saved-report run/print/CSV routes called `guardPlatformAdmin`, so a Manufacturing-authorized non-admin could not consume reports even though the Runtime re-authorizes per report. The authoring routes were (and remain) platform-admin only.

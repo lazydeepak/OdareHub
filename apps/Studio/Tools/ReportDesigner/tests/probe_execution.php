@@ -252,6 +252,42 @@ $check($peReorderedResult['ok'] === true
     && ($peReorderedResult['presentation']['orientation'] ?? '') === 'landscape',
     'Production Entries source honors saved column order and orientation');
 
+// --- Authorized report library ---
+$libraryDefinitions = [
+    ['report_key' => 'allowed-report', 'report_name' => 'Allowed Report', 'suite' => 'manufacturing', 'selected_sources' => ['manufacturing.production_plans.next_two_weeks']],
+    ['report_key' => 'no-source', 'report_name' => 'No Source', 'suite' => 'manufacturing', 'selected_sources' => []],
+];
+$librarySeams = [
+    'definitions' => $libraryDefinitions,
+    'report' => $fixtureReport,
+    'module_active' => static fn (string $module): bool => true,
+    'authorize' => static fn (string $permission, ?array $actor): bool => true,
+];
+$library = ReportRuntimeService::library($fixtureUser, $librarySeams);
+$check(count($library) === 1 && $library[0]['report_key'] === 'allowed-report',
+    'only authorized saved definitions appear in the library');
+$check(!isset($library[0]['rows']) && !isset($library[0]['fields']) && isset($library[0]['source_key']),
+    'the library exposes authorized metadata only');
+$check(ReportRuntimeService::library($fixtureUser, ['authorize' => static fn (): bool => false] + $librarySeams) === [],
+    'definitions without current permission are omitted');
+$check(ReportRuntimeService::library(null, $librarySeams) === [],
+    'anonymous users receive no library entries');
+$check(ReportRuntimeService::library($fixtureUser, ['module_active' => static fn (): bool => false] + $librarySeams) === [],
+    'definitions from disabled modules are omitted');
+
+$peLibraryDefinitions = [[
+    'report_key' => 'pe-report', 'report_name' => 'PE Report', 'suite' => 'manufacturing',
+    'selected_sources' => [ProductionEntryReportDesignerProvider::REPORT_KEY],
+]];
+$peLibrary = ReportRuntimeService::library($fixtureUser, [
+    'definitions' => $peLibraryDefinitions,
+    'report' => $peReport,
+    'module_active' => static fn (string $module): bool => true,
+    'authorize' => static fn (string $permission, ?array $actor): bool => true,
+]);
+$check(count($peLibrary) === 1 && $peLibrary[0]['source_key'] === ProductionEntryReportDesignerProvider::REPORT_KEY,
+    'Production Entries definition appears in the authorized library');
+
 // --- CSV shaping and formula injection (actual functions) ---
 $check(ReportRuntimeService::csvSafeText("\t=SUM(A1)") === "'\t=SUM(A1)", 'tab-prefixed formula is neutralized');
 $check(ReportRuntimeService::csvSafeText("\r\n@cmd") === "'\r\n@cmd", 'CRLF-prefixed trigger is neutralized');

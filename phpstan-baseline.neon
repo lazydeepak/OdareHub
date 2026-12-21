@@ -4437,13 +4437,13 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 110
+			count: 111
 			path: apps/Studio/routes.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 47
+			count: 48
 			path: apps/Studio/routes.php
 
 		-

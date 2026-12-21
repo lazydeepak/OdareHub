@@ -51,6 +51,7 @@ $orientation = in_array($orientation, ['portrait', 'landscape'], true) ? $orient
 <div class="rr-layout">
     <div class="rr-card no-print">
         <h3><?= e(t('studio.report_run.title')) ?></h3>
+        <p><a class="rr-btn" href="/apps/studio/reports"><?= e(t('studio.report_library.title')) ?></a></p>
         <p class="rr-note"><?= e(t('studio.report_run.definition')) ?>:</p>
         <div class="rr-defs">
             <?php foreach ($definitions as $item): ?>
@@ -147,3 +148,6 @@ $orientation = in_array($orientation, ['portrait', 'landscape'], true) ? $orient
         </div>
     <?php endif; ?>
 </div>
+<?php if ($ok && (string)($_GET['print'] ?? '') === '1'): ?>
+<script>window.addEventListener('load', function () { window.print(); });</script>
+<?php endif; ?>

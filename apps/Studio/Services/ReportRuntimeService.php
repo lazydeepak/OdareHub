@@ -79,30 +79,16 @@ final class ReportRuntimeService
         if ($reportKey === '') {
             return $error('A report source is required.');
         }
-        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
-            return $error('An authenticated report user is required.');
+        $authority = self::resolveReportAuthority($reportKey, $user, $seams);
+        if (!$authority['allowed']) {
+            return $error(match ($authority['reason']) {
+                'auth' => 'An authenticated report user is required.',
+                'module' => 'The selected report module is inactive.',
+                'permission' => 'You are not authorized to view this report.',
+                default => 'The selected report is not approved or its module is inactive.',
+            });
         }
-        $report = is_array($seams['report'] ?? null) ? $seams['report'] : self::approvedReport($reportKey);
-        if (!is_array($report)) {
-            return $error('The selected report is not approved or its module is inactive.');
-        }
-
-        $moduleActive = $seams['module_active'] ?? static function (string $module): bool {
-            $row = DB::fetchOne('SELECT status FROM installed_plugins WHERE name=? LIMIT 1', [$module]);
-            return is_array($row) && strtolower(trim((string)($row['status'] ?? ''))) === 'active';
-        };
-        $moduleName = trim((string)($report['module'] ?? ''));
-        if ($moduleName !== '' && !$moduleActive($moduleName)) {
-            return $error('The selected report module is inactive.');
-        }
-
-        // Saved definitions never grant access: authorization is re-evaluated now.
-        $authorize = $seams['authorize'] ?? static fn (string $permission, ?array $actor): bool
-            => is_array($actor) && self::permissionGranted($permission, $actor);
-        $permission = trim((string)($report['permission'] ?? ''));
-        if ($permission === '' || !$authorize($permission, $user)) {
-            return $error('You are not authorized to view this report.');
-        }
+        $report = (array)$authority['report'];
 
         $presentation = is_array($definition['presentation_configuration'] ?? null)
             ? $definition['presentation_configuration']
@@ -227,6 +213,84 @@ final class ReportRuntimeService
                 'provider_meta' => (array)($result['meta'] ?? []),
             ],
         ];
+    }
+
+    /**
+     * The library of saved definitions the current user may execute. Only
+     * authorized metadata is returned; unauthorized definitions are omitted
+     * so their existence is not disclosed.
+     *
+     * @param array{definitions?:array<int,mixed>,report?:array<string,mixed>,module_active?:callable,authorize?:callable} $seams
+     * @return array<int,array<string,string>>
+     */
+    public static function library(?array $user, array $seams = []): array
+    {
+        $definitions = is_array($seams['definitions'] ?? null)
+            ? $seams['definitions']
+            : ReportDefinitionRepository::all();
+        $items = [];
+        foreach ($definitions as $definition) {
+            if (!is_array($definition)) {
+                continue;
+            }
+            $sourceKey = trim((string)($definition['selected_sources'][0] ?? ''));
+            if ($sourceKey === '') {
+                continue;
+            }
+            $authority = self::resolveReportAuthority($sourceKey, $user, $seams);
+            if (!$authority['allowed']) {
+                continue;
+            }
+            $items[] = [
+                'report_key' => (string)($definition['report_key'] ?? ''),
+                'report_name' => (string)($definition['report_name'] ?? ''),
+                'suite' => (string)($definition['suite'] ?? ''),
+                'source_key' => $sourceKey,
+                'source_title' => (string)($authority['report']['title'] ?? $sourceKey),
+                'permission' => (string)($authority['report']['permission'] ?? ''),
+            ];
+        }
+        usort($items, static fn (array $left, array $right): int => strcasecmp(
+            (string)$left['report_name'],
+            (string)$right['report_name']
+        ));
+
+        return $items;
+    }
+
+    /**
+     * One authority decision shared by execution and the library: user,
+     * approved report, module activation and declared permission.
+     *
+     * @param array{report?:array<string,mixed>,module_active?:callable,authorize?:callable} $seams
+     * @return array{allowed:bool,reason:string,report:array<string,mixed>|null}
+     */
+    private static function resolveReportAuthority(string $reportKey, ?array $user, array $seams = []): array
+    {
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            return ['allowed' => false, 'reason' => 'auth', 'report' => null];
+        }
+        $report = is_array($seams['report'] ?? null) ? $seams['report'] : self::approvedReport($reportKey);
+        if (!is_array($report)) {
+            return ['allowed' => false, 'reason' => 'report', 'report' => null];
+        }
+        $moduleActive = $seams['module_active'] ?? static function (string $module): bool {
+            $row = DB::fetchOne('SELECT status FROM installed_plugins WHERE name=? LIMIT 1', [$module]);
+            return is_array($row) && strtolower(trim((string)($row['status'] ?? ''))) === 'active';
+        };
+        $moduleName = trim((string)($report['module'] ?? ''));
+        if ($moduleName !== '' && !$moduleActive($moduleName)) {
+            return ['allowed' => false, 'reason' => 'module', 'report' => $report];
+        }
+        // Saved definitions never grant access: authorization is re-evaluated now.
+        $authorize = $seams['authorize'] ?? static fn (string $permission, ?array $actor): bool
+            => is_array($actor) && self::permissionGranted($permission, $actor);
+        $permission = trim((string)($report['permission'] ?? ''));
+        if ($permission === '' || !$authorize($permission, $user)) {
+            return ['allowed' => false, 'reason' => 'permission', 'report' => $report];
+        }
+
+        return ['allowed' => true, 'reason' => '', 'report' => $report];
     }
 
     /**

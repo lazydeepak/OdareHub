@@ -88,5 +88,20 @@ $runView = (string)file_get_contents($root . '/apps/Studio/Views/report-run.php'
 $check(!str_contains($runView, 'report-designer/save') && !str_contains($runView, 'Design'),
     'the consumer view exposes no authoring or save controls');
 
+// --- Report library ---
+$check(str_contains($routes, "\$router->get('/apps/studio/reports'")
+    && str_contains($routes, 'StudioController::reportLibrary($view)'),
+    'the report library is registered on the consumer route family');
+$check(str_contains($controller, "'definitions' => ReportRuntimeService::library(Auth::user())"),
+    'the run page lists only authorized definitions');
+$libraryView = (string)file_get_contents($root . '/apps/Studio/Views/report-library.php');
+$check(str_contains($libraryView, '/apps/studio/reports/run?')
+    && str_contains($libraryView, 'print=1')
+    && str_contains($libraryView, '/apps/studio/reports/export')
+    && str_contains($libraryView, 'name="csrf"'),
+    'library rows offer view, print and CSRF-protected CSV actions');
+$check(!str_contains($libraryView, 'report-designer/save'),
+    'the library exposes no authoring action');
+
 echo sprintf("Report consumer access: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

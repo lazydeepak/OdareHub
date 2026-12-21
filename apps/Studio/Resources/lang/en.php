@@ -412,4 +412,12 @@ return [
     'studio.report_run.no_rows' => 'No rows for this selection.',
     'studio.report_run.truncated' => 'Result truncated to the first {limit} rows.',
     'studio.report_run.no_definition' => 'Select a saved report definition.',
+    'studio.report_library.title' => 'Report Library',
+    'studio.report_library.note' => 'Saved reports you are authorized to run. Access is rechecked on every run, print and export.',
+    'studio.report_library.report' => 'Report',
+    'studio.report_library.source' => 'Source',
+    'studio.report_library.permission' => 'Permission',
+    'studio.report_library.actions' => 'Actions',
+    'studio.report_library.open' => 'Open',
+    'studio.report_library.empty' => 'No saved reports are available to you.',
 ];

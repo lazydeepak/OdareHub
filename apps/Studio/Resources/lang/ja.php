@@ -122,4 +122,12 @@ return [
     'studio.report_run.no_rows' => 'この選択の行はありません。',
     'studio.report_run.truncated' => '結果は先頭 {limit} 行に切り詰められました。',
     'studio.report_run.no_definition' => '保存済みレポート定義を選択してください。',
+    'studio.report_library.title' => 'レポートライブラリ',
+    'studio.report_library.note' => '実行が許可されている保存済みレポート。実行・印刷・出力のたびに権限を再確認します。',
+    'studio.report_library.report' => 'レポート',
+    'studio.report_library.source' => 'ソース',
+    'studio.report_library.permission' => '権限',
+    'studio.report_library.actions' => '操作',
+    'studio.report_library.open' => '開く',
+    'studio.report_library.empty' => '利用できる保存済みレポートはありません。',
 ];
