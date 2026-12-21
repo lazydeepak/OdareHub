@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Apps\Studio\Tools\ReportDesigner\Services;
 
+require_once __DIR__ . '/ReportDesignerApprovedReportCatalogService.php';
+
 /**
  * Responsibility: Builds the Report Designer source catalog.
  * Layer: Apps\Studio\Tools\ReportDesigner\Services
@@ -87,6 +89,22 @@ final class ReportDesignerSourceCatalogService
             (string)($left['label'] ?? ''),
             (string)($right['label'] ?? '')
         ));
+
+        // Approved module reports are the executable source contract; raw
+        // table discovery above remains the existing P1 authoring metadata.
+        $approved = ReportDesignerApprovedReportCatalogService::catalog();
+        foreach ((array)($approved['suites'] ?? []) as $suiteKey => $approvedSuite) {
+            if (!isset($suites[$suiteKey])) {
+                $suites[$suiteKey] = $approvedSuite;
+                continue;
+            }
+            foreach ((array)($approvedSuite['sources'] ?? []) as $sourceKey => $approvedSource) {
+                $suites[$suiteKey]['sources'][$sourceKey] = $approvedSource;
+            }
+        }
+        foreach ((array)($approved['diagnostics'] ?? []) as $diagnostic) {
+            $diagnostics[] = (string)$diagnostic;
+        }
 
         return [
             'mode' => 'bootstrap_db_discovery',

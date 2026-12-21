@@ -1,5 +1,16 @@
 # Studio — Work
 
+## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 executable report runtime
+
+- Ground truth: definitions were file-persisted and validated but preview was placeholder-only, and the source catalog exposed raw DB tables.
+- Added `ReportDesignerApprovedReportCatalogService` (manifest-declared module reports with module-owned provider field catalogs, no DB access) merged into the existing P1 source catalog. The P1 authoring contract and its boundary gate remain intact.
+- Added `ReportRuntimeService` (Studio runtime, outside the P1 tool directory): resolves the approved report, re-checks module activation, the declared permission for the current user, organization membership, provider availability, field/sort allowlists and a 500-row bound on every execution. Saved definitions never grant access.
+- Added `/apps/studio/reports/run` (GET preview/print) and `/apps/studio/reports/export` (POST, CSRF) sharing the same execution path and admin guard.
+- IPM pilot: `ProductionPlanReportDesignerProvider` exposes only non-engineering schedule fields from `ProductionPlanScheduleReportService::reportData()` and declares no filters that can escape organization admission.
+- Verification: new execution probe 25/25; existing designer probes 68/68, 99/99, 93/93; ProductionPlans schedule report 54/54; PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS.
+- Limitations: authorized row production, cross-organization isolation and changed-permission behavior need the live database and remain unverified; authenticated browser qualification is Owner-gated. Raw-table discovery remains as the existing P1 authoring metadata pending a gate revision.
+
+
 ## 2026-12-21 — OH-ARCH-STUDIO-GENERATED-ROUTES-01 generated-module route ownership
 
 - Moved generated-module route registration from the Platform runtime fragment to the Studio-owned `StudioGeneratedModuleRoutes::register()` (`apps/Studio/Routes/generated_module_routes.php`), invoked from `apps/Studio/routes.php`. Platform no longer registers generated-module routes.

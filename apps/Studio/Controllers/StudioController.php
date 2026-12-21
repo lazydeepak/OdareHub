@@ -72,6 +72,7 @@ use Apps\Studio\Tools\LocalizationScanExtraction\Services\FullSystemScanService;
 use Apps\Studio\Tools\LocalizationScanExtraction\Services\InlineMigrationApplyService;
 use Apps\Studio\Tools\LocalizationStudio\Services\LocalizationStudioDiscoveryService;
 use Apps\Studio\Tools\LocalizationStudio\Services\LocalizationStudioEditService;
+use Apps\Studio\Services\ReportRuntimeService;
 use Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerSourceCatalogService;
 use Apps\Studio\Tools\CustomizationStudio\Diagnose\StyleCompliance\Services\StyleComplianceRepairReadinessService;
 use Apps\Studio\Tools\CustomizationStudio\Diagnose\StyleCompliance\Services\StyleComplianceRepairEngineService;
@@ -139,6 +140,7 @@ require_once APP_ROOT . '/apps/Studio/Tools/LocalizationStudio/Services/Localiza
 require_once APP_ROOT . '/apps/Studio/Tools/LocalizationStudio/Services/LocalizationStudioEditService.php';
 require_once APP_ROOT . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerDbDiscoveryService.php';
 require_once APP_ROOT . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php';
+require_once APP_ROOT . '/apps/Studio/Services/ReportRuntimeService.php';
 require_once APP_ROOT . '/apps/Studio/Tools/CustomizationStudio/Diagnose/TokenImpactExplorer/Services/TokenImpactDiscoveryService.php';
 require_once APP_ROOT . '/apps/Studio/Tools/CustomizationStudio/Diagnose/StyleCompliance/Services/StyleComplianceScannerService.php';
 require_once APP_ROOT . '/apps/Studio/Tools/CustomizationStudio/Diagnose/StyleCompliance/Services/StyleComplianceGuardedRepairCapabilityService.php';
@@ -310,6 +312,90 @@ final class StudioController
 
         header('Location: /apps/studio/tools/report-designer?workspace=save#rd-workspace-content');
         exit;
+    }
+
+    public static function reportDesignerRun(View $view): void
+    {
+        self::guardPlatformAdmin('/apps/studio/reports/run');
+
+        $reportKey = trim((string)($_GET['report_key'] ?? ''));
+        $definition = $reportKey !== '' ? ReportRuntimeService::findDefinition($reportKey) : null;
+        $overrides = self::reportDesignerOverrides($_GET);
+        $result = $definition !== null
+            ? ReportRuntimeService::execute($definition, Auth::user(), $overrides)
+            : null;
+
+        $view->render('studio::report-run.php', [
+            'reportRunModel' => [
+                'report_key' => $reportKey,
+                'definition' => $definition,
+                'result' => $result,
+                'definitions' => ReportDefinitionRepository::all(),
+                'organization_id' => (int)$overrides['organization_id'],
+                'filters' => (array)$overrides['filters'],
+                'sort' => (string)$overrides['sort'],
+                'csrf' => Auth::csrfToken(),
+            ],
+        ]);
+    }
+
+    public static function reportDesignerExportCsv(): void
+    {
+        self::guardPlatformAdmin('/apps/studio/reports/export');
+        Auth::requireCsrf((string)($_POST['csrf'] ?? ''), '/apps/studio/reports/run');
+
+        $reportKey = trim((string)($_POST['report_key'] ?? ''));
+        $definition = $reportKey !== '' ? ReportRuntimeService::findDefinition($reportKey) : null;
+        if ($definition === null) {
+            http_response_code(404);
+            echo 'Report definition not found.';
+            return;
+        }
+
+        // Same authorization path as the preview: a saved definition never grants access.
+        $result = ReportRuntimeService::execute($definition, Auth::user(), self::reportDesignerOverrides($_POST));
+        if (($result['ok'] ?? false) !== true) {
+            http_response_code(403);
+            echo implode(' ', array_map('strval', (array)($result['errors'] ?? [])));
+            return;
+        }
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="report-' . preg_replace('/[^a-z0-9-]+/i', '-', $reportKey) . '.csv"');
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+        $headers = array_keys((array)$result['fields']);
+        fputcsv($out, $headers, ',', '"', '');
+        foreach ((array)$result['rows'] as $row) {
+            $row = (array)$row;
+            $line = [];
+            foreach ($headers as $headerKey) {
+                $line[] = ReportRuntimeService::csvSafeText($row[$headerKey] ?? '');
+            }
+            fputcsv($out, $line, ',', '"', '');
+        }
+        fclose($out);
+    }
+
+    /**
+     * @return array{organization_id:int,filters:array<string,string>,sort:string}
+     */
+    private static function reportDesignerOverrides(array $input): array
+    {
+        $filters = [];
+        foreach (['machine_id', 'product_id', 'status', 'approval_status'] as $filterKey) {
+            if (isset($input[$filterKey]) && is_scalar($input[$filterKey])) {
+                $filters[$filterKey] = trim((string)$input[$filterKey]);
+            }
+        }
+
+        return [
+            'organization_id' => (int)($input['organization_id'] ?? 0),
+            'filters' => $filters,
+            'sort' => trim((string)($input['sort'] ?? '')),
+        ];
     }
 
     public static function governedToolPlaceholder(View $view, string $toolKey, string $intendedUrl): void

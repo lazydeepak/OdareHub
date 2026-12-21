@@ -374,6 +374,26 @@ $router->post('/apps/studio/tools/report-designer/save', function () {
     return null;
 });
 
+$router->get('/apps/studio/reports/run', function () use ($view) {
+    if (!StudioToolInstancePolicyService::isEnabled('report_designer')) {
+        http_response_code(404);
+        echo 'Not Found';
+        return null;
+    }
+    StudioController::reportDesignerRun($view);
+    return null;
+});
+
+$router->post('/apps/studio/reports/export', function () {
+    if (!StudioToolInstancePolicyService::isEnabled('report_designer')) {
+        http_response_code(404);
+        echo 'Not Found';
+        return null;
+    }
+    StudioController::reportDesignerExportCsv();
+    return null;
+});
+
 $router->get('/apps/studio/tools/label-designer', function () use ($view) {
     if (!StudioToolInstancePolicyService::isEnabled('label_designer')) {
         http_response_code(404);

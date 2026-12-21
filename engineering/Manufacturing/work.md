@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 IPM report designer provider
+
+- Declared `report_designer_provider` on `manufacturing.production_plans.next_two_weeks` and added `ProductionPlanReportDesignerProvider`.
+- The provider exposes only admitted schedule fields (plan identity/date, machine reference, part reference, planned quantity, status, approval) from the existing `ProductionPlanScheduleReportService::reportData()` organization-admitted dataset. Engineering snapshots, machine/product IDs and actor identity are excluded; organization is required and no filter can escape the organization predicate.
+- No Manufacturing authorization, ledger, dispatch or workflow behavior changed.
+- Limitation: the Studio execution surface that consumes the provider requires live database qualification; the provider itself was verified database-free for field catalog and invalid-context rejection.
+
+
 ## 2026-12-21 — OH-MFG-QC-ADMIN-SCOPE-FIX-01 acceptance correction (effective grants)
 
 - Overgrant confirmed: registering `qc_entries.leader.manage` in `APP_PERMISSION_GRANTS['manufacturing']` gave it to every user with Manufacturing in `assigned_apps`, regardless of QC leadership. The prior pure probe injected a denied boolean and could not detect this.

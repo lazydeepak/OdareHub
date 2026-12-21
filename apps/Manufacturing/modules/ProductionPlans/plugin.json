@@ -52,7 +52,8 @@
             "owner": "module",
             "scope": "production_plans",
             "permission": "workflow.production_plan.approve",
-            "lifecycle": "active_only"
+            "lifecycle": "active_only",
+            "report_designer_provider": "Plugins\\ProductionPlans\\Services\\ProductionPlanReportDesignerProvider::provide"
         }
     ]
 }

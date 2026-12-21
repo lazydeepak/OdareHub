@@ -3301,6 +3301,12 @@ parameters:
 			path: apps/Studio/Analytics/AnalyticsService.php
 
 		-
+			message: '#^Offset 1 on array\{non\-empty\-list\<string\>, non\-empty\-list\<non\-empty\-string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php
+
+		-
 			message: '#^Offset ''type'' on array\{type\: ''assembly_capacity…'', priority\: ''high'', audience\: ''manager'', message\: ''Add temporary…'', decision_guidance\: ''Deploy extra…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''dispatch_recovery'', priority\: ''medium'', audience\: ''manager'', message\: ''Prioritize delayed…'', decision_guidance\: ''Apply FIFO to…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''dispatch_sla_guard'', priority\: ''medium'', audience\: ''manager'', message\: ''Re\-sequence…'', decision_guidance\: ''Promote near\-breach…'', action_url\: string\}\|array\{type\: ''preemptive_backlog…'', priority\: ''medium'', audience\: ''manager'', message\: ''Preemptively cap…'', decision_guidance\: ''Hold non\-urgent…'', action_url\: string\}\|array\{type\: ''preventive_quality…'', priority\: ''medium'', audience\: ''operator'', message\: ''Run preventive…'', decision_guidance\: ''Sample\-check…'', action_url\: string\}\|array\{type\: ''production…'', priority\: ''high'', audience\: ''manager'', message\: ''Reassign jobs to…'', decision_guidance\: ''Move high\-volume…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''quality…'', priority\: ''high'', audience\: ''operator'', message\: ''Inspect machine…'', decision_guidance\: ''Start with top…'', action_url\: ''/apps/studio…''\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -4423,12 +4429,6 @@ parameters:
 			path: apps/Studio/Tools/OwnerStructureScan/Services/OwnerStructureMigrationPlannerService.php
 
 		-
-			message: '#^Offset 1 on array\{non\-empty\-list\<string\>, non\-empty\-list\<non\-empty\-string\>\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php
-
-		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$context$#'
 			identifier: parameter.notFound
 			count: 1
@@ -4437,13 +4437,13 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 108
+			count: 110
 			path: apps/Studio/routes.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 46
+			count: 47
 			path: apps/Studio/routes.php
 
 		-
