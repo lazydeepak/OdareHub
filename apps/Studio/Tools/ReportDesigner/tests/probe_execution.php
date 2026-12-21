@@ -18,8 +18,10 @@ $root = dirname(__DIR__, 5);
 define('APP_ROOT', $root);
 require_once $root . '/apps/Studio/Services/ReportRuntimeService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReportDesignerProvider.php';
+require_once $root . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php';
 
 use Apps\Studio\Services\ReportRuntimeService;
+use Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerSourceCatalogService;
 use Plugins\ProductionPlans\Services\ProductionPlanReportDesignerProvider;
 
 $passed = 0;
@@ -149,10 +151,23 @@ $check(str_contains($catalogSource, "report_designer_provider")
     'catalog builds sources from approved module report declarations and provider fields');
 $check(!str_contains($catalogSource, 'App\\Core\\DB'),
     'approved report catalog performs no database access');
+$rawSuites = ['manufacturing' => ['key' => 'manufacturing', 'label' => 'Manufacturing', 'sources' => [
+    'daily_orders' => ['key' => 'daily_orders', 'origin' => 'db_table'],
+]]];
+$approvedSuites = ['manufacturing' => ['key' => 'manufacturing', 'label' => 'Manufacturing', 'sources' => [
+    'manufacturing.production_plans.next_two_weeks' => ['key' => 'manufacturing.production_plans.next_two_weeks', 'origin' => 'module_report'],
+]]];
+$viewSuites = ReportDesignerSourceCatalogService::viewModelSuites($rawSuites, $approvedSuites);
+$check($viewSuites === $approvedSuites && !isset($viewSuites['manufacturing']['sources']['daily_orders']),
+    'designer view model contains only approved module reports');
 $manifest = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionPlans/plugin.json');
 $check(str_contains($manifest, 'report_designer_provider')
     && str_contains($manifest, 'ProductionPlanReportDesignerProvider'),
     'IPM report declares its module-owned designer provider');
+$check(str_contains($manifest, 'report_designer_provider_file')
+    && str_contains($catalogSource, 'report_designer_provider_file')
+    && str_contains($catalogSource, 'require_once $providerPath'),
+    'the declared provider file is loaded before class resolution');
 
 // --- Execution contract ---
 $execution = (string)file_get_contents($root . '/apps/Studio/Services/ReportRuntimeService.php');

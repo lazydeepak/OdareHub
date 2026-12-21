@@ -90,28 +90,40 @@ final class ReportDesignerSourceCatalogService
             (string)($right['label'] ?? '')
         ));
 
-        // Approved module reports are the executable source contract; raw
-        // table discovery above remains the existing P1 authoring metadata.
+        // Raw table discovery stays internal as P1 diagnostics. Report users
+        // only ever see approved module reports with module-owned providers.
+        $discoveredSourceCount = 0;
+        foreach ($suites as $discoveredSuite) {
+            $discoveredSourceCount += count($discoveredSuite['sources']);
+        }
         $approved = ReportDesignerApprovedReportCatalogService::catalog();
-        foreach ((array)($approved['suites'] ?? []) as $suiteKey => $approvedSuite) {
-            if (!isset($suites[$suiteKey])) {
-                $suites[$suiteKey] = $approvedSuite;
-                continue;
-            }
-            foreach ((array)($approvedSuite['sources'] ?? []) as $sourceKey => $approvedSource) {
-                $suites[$suiteKey]['sources'][$sourceKey] = $approvedSource;
-            }
+        if ($discoveredSourceCount > 0) {
+            $diagnostics[] = $discoveredSourceCount . ' discovered table source(s) retained for P1 diagnostics only and not exposed to report users.';
         }
         foreach ((array)($approved['diagnostics'] ?? []) as $diagnostic) {
             $diagnostics[] = (string)$diagnostic;
         }
 
         return [
-            'mode' => 'bootstrap_db_discovery',
-            'warning' => 'Current sources are discovered from installed app/module metadata and database schema. This is a temporary bridge until business apps publish formal report-source providers.',
-            'suites' => $suites,
+            'mode' => 'approved_module_reports',
+            'warning' => 'Sources are approved module reports. Fields come from each module-owned provider; raw table discovery is retained only as internal P1 diagnostics.',
+            'suites' => self::viewModelSuites($suites, (array)($approved['suites'] ?? [])),
             'diagnostics' => array_values(array_unique($diagnostics)),
         ];
+    }
+
+    /**
+     * The designer view model exposes approved module reports only. Raw table
+     * discovery is passed in so the exclusion is an explicit, testable policy
+     * rather than an accident of the caller.
+     *
+     * @param array<string,array<string,mixed>> $discoveredSuites
+     * @param array<string,array<string,mixed>> $approvedSuites
+     * @return array<string,array<string,mixed>>
+     */
+    public static function viewModelSuites(array $discoveredSuites, array $approvedSuites): array
+    {
+        return $approvedSuites;
     }
 
     /**

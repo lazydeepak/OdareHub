@@ -52,6 +52,13 @@ final class ReportDesignerApprovedReportCatalogService
                     continue;
                 }
                 $providerClass = str_contains($provider, '::') ? explode('::', $provider)[0] : $provider;
+                $providerFile = trim((string)($report['report_designer_provider_file'] ?? ''));
+                if ($providerFile !== '') {
+                    $providerPath = dirname($manifestPath) . '/' . ltrim($providerFile, '/');
+                    if (is_file($providerPath)) {
+                        require_once $providerPath;
+                    }
+                }
                 if (!class_exists($providerClass) || !method_exists($providerClass, 'fields')) {
                     $diagnostics[] = 'Report provider is unavailable for ' . $reportKey;
                     continue;

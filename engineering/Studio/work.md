@@ -1,5 +1,14 @@
 # Studio — Work
 
+## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 approved-only view model
+
+- The designer view model now contains approved module reports only: raw table discovery still runs internally (P1 diagnostics, 38 discovered sources in the current database) but is never merged into selectable suites. `viewModelSuites()` makes the exclusion an explicit, tested policy.
+- Read-only database-backed check exposed and fixed an integration bug: provider classes were not loaded, so the IPM report was skipped. Module reports can now declare `report_designer_provider_file`, and the catalog loads it before class resolution. Current catalog output: mode `approved_module_reports`, 1 suite, 1 source (`manufacturing.production_plans.next_two_weeks`, permission `workflow.production_plan.approve`), 0 non-approved sources.
+- `probe_execution.php` now 39/39, including the approved-only view model and provider-file loading.
+- P1 boundary gate PASS (379 invariants); full architecture gates PASS; PHPStan [OK]; layout PASS; diff --check PASS; style parity 11=11.
+- Remaining limitation: provider rows, cross-organization isolation with real identities and authenticated HTTP remain unverified.
+
+
 ## 2026-12-21 — OH-STUDIO-UNIVERSAL-REPORT-DESIGNER-01 executed scoping coverage
 
 - Refactored `ReportRuntimeService::execute()` to accept optional test seams for the report declaration, module activity, authorizer, organization membership and provider invocation. Production defaults are unchanged (real catalog, `installed_plugins`, `AclPolicy`, `ProductOrganizationScope`, provider call).
