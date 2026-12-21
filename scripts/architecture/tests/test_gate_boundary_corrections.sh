@@ -25,6 +25,8 @@ for gate in \
 done
 cp "$ROOT_DIR/scripts/architecture/probe_operator_focus_declaration_parity.php" \
   "$REPO/scripts/architecture/probe_operator_focus_declaration_parity.php"
+cp "$ROOT_DIR/scripts/architecture/studio_boundary_guard.php" \
+  "$REPO/scripts/architecture/studio_boundary_guard.php"
 
 cd "$REPO"
 
@@ -157,6 +159,40 @@ if grep -q "50_platform_ops_c.php" "$TMP_DIR/studio-no-legacy-gate.txt"; then
   record pass "removing the legacy environment gate restores its violations"
 else
   record fail "removing the legacy environment gate restores its violations"
+fi
+
+# Relocation: the guard stays in the file but the reference moves outside it.
+generated_file=apps/Platform/Routes/10_generated_modules_runtime.php
+cp "$generated_file" "$TMP_DIR/generated-reloc.bak"
+printf '\nStudioAuthorizationService::resolveRole([\x27user\x27 => []]); // relocated\n' >> "$generated_file"
+bash scripts/architecture/check_studio_boundary.sh > "$TMP_DIR/studio-relocated.txt" 2>&1 || true
+cp "$TMP_DIR/generated-reloc.bak" "$generated_file"
+if grep -q "relocated" "$TMP_DIR/studio-relocated.txt"; then
+  record pass "a Studio reference moved outside the enablement guard is reported"
+else
+  record fail "a Studio reference moved outside the enablement guard is reported"
+fi
+
+bridge_file=apps/Platform/Routes/20_studio_bridge.php
+cp "$bridge_file" "$TMP_DIR/bridge-reloc.bak"
+printf '\nheader(\x27Location: /apps/studio\x27); // relocated\n' >> "$bridge_file"
+bash scripts/architecture/check_studio_boundary.sh > "$TMP_DIR/studio-bridge-relocated.txt" 2>&1 || true
+cp "$TMP_DIR/bridge-reloc.bak" "$bridge_file"
+if grep -q "relocated" "$TMP_DIR/studio-bridge-relocated.txt"; then
+  record pass "a bridge redirect moved outside its conditional is reported"
+else
+  record fail "a bridge redirect moved outside its conditional is reported"
+fi
+
+legacy_file=apps/Platform/Routes/50_platform_ops_c.php
+cp "$legacy_file" "$TMP_DIR/legacy-reloc.bak"
+printf '\nDesignStudioService::ensureTables(); // relocated\n' >> "$legacy_file"
+bash scripts/architecture/check_studio_boundary.sh > "$TMP_DIR/studio-legacy-relocated.txt" 2>&1 || true
+cp "$TMP_DIR/legacy-reloc.bak" "$legacy_file"
+if grep -q "relocated" "$TMP_DIR/studio-legacy-relocated.txt"; then
+  record pass "a legacy reference moved outside its guarded route is reported"
+else
+  record fail "a legacy reference moved outside its guarded route is reported"
 fi
 
 php -r '

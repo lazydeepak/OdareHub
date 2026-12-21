@@ -1,5 +1,13 @@
 # Platform — Work
 
+## 2026-12-21 — OH-ARCH-STUDIO-GUARD-AWARE-BOUNDARY-01 acceptance correction (region-aware)
+
+- Confirmed bypass: file-wide guard evidence allowed an executable Studio reference moved outside its guard while the guard remained elsewhere. The same held for the bridge redirect and the legacy Design Studio family.
+- Correction: `check_studio_boundary.sh` now pipes Platform matches through `studio_boundary_guard.php`, which proves each allowance against the actual region: `/ops` Studio authorization inside the enablement block, the single post-guard `/apps/studio` bridge redirect, and legacy lines inside route segments carrying both the environment gate and authority checks. Import-only metadata is still ignored.
+- Extended `test_gate_boundary_corrections.sh` to 20/20, including relocation fixtures: moving references outside the guard/bridge/legacy route is reported, while the guarded originals remain accepted.
+- Genuine generated-module registration debt is still reported (15 executable lines). Aggregate remains `ARCHITECTURE GATES: FAIL (1 script(s) failed)` for that reason only; the other three gates PASS. PHPStan [OK]; layout PASS; `git diff --check` PASS; shell syntax and helper lint PASS.
+
+
 ## 2026-12-21 — OH-ARCH-STUDIO-GUARD-AWARE-BOUNDARY-01 Studio gate guard awareness
 
 - `check_studio_boundary.sh` now ignores import-only `use` metadata (imports never load classes), recognizes the enablement-guarded `/ops` contribution and analytics entry-link redirects, and allows the conditional `/ops/gui-studio` bridge and the legacy Design Studio sibling only while their file-existence, environment and authority evidence remains present.

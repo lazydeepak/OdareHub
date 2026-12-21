@@ -167,51 +167,22 @@ fi
 
 echo "- scanning Platform for governance-only Studio references"
 platform_bridge_allowlist_pattern='manifest\.json|split-map\.json|AGENTS\.md|RouteViewBridgeService\.php|DashboardAggregatorService\.php|DesignStudioService\.php|routes\.php|conditional|installed|enabled|Studio entry|Studio links|Studio installed/enabled|Studio editor/builder implementation|Studio logic|Studio truth|diagnostics|governance|governed|optional'
-# Guarded bridge: only allow the dashboard shell's Studio references when the
-# file actually guards them with class_exists(). Removing the guard restores
-# the failure.
-dashboard_bridge_file='apps/Platform/Routes/90_dashboard_shell.php'
-if [[ -f "$dashboard_bridge_file" ]] && grep -Fq 'class_exists(GuiStudioService::class)' "$dashboard_bridge_file"; then
-  platform_bridge_allowlist_pattern+='|90_dashboard_shell\.php:[0-9]+:.*GuiStudioService'
-fi
-# Documented transitional legacy bridge: only allow the legacy Design Studio
-# route file when it still carries its explicit environment gate.
-legacy_design_studio_file='apps/Platform/Routes/40_platform_ops_b.php'
-if [[ -f "$legacy_design_studio_file" ]] && grep -Fq 'OPS_ENABLE_LEGACY_DESIGN_STUDIO' "$legacy_design_studio_file"; then
-  platform_bridge_allowlist_pattern+='|40_platform_ops_b\.php:[0-9]+:.*(DesignStudioService|design-studio|/apps/studio)'
-fi
-# Guarded /ops contribution: the my-work route consumes Studio authorization
-# inside the same enablement guard verified above. Removing the guard restores
-# the failure because this allowance would no longer be appended.
-generated_runtime_file='apps/Platform/Routes/10_generated_modules_runtime.php'
-if [[ -f "$generated_runtime_file" ]] && grep -Fq '$platformStudioRuntimeEnabled && class_exists(GuiStudioService::class)' "$generated_runtime_file"; then
-  platform_bridge_allowlist_pattern+='|10_generated_modules_runtime\.php:[0-9]+:.*(if \(\$platformStudioRuntimeEnabled && class_exists\(GuiStudioService::class\)\)|StudioAuthorizationService::resolveRole)'
-fi
-# Approved Studio entry link: only the analytics compatibility redirect target.
-platform_bridge_allowlist_pattern+='|10_generated_modules_runtime\.php:[0-9]+:.*\$opsAnalyticsCompatibility\('"'"'/apps/studio/analytics'
-# Conditional Studio bridge: only while the app-status and file checks remain.
-if [[ -f apps/Platform/Routes/20_studio_bridge.php ]] \
-  && grep -Fq "app_key=? LIMIT 1', ['studio']" apps/Platform/Routes/20_studio_bridge.php \
-  && grep -Fq 'is_file($studioRoutesFile)' apps/Platform/Routes/20_studio_bridge.php; then
-  platform_bridge_allowlist_pattern+='|20_studio_bridge\.php:[0-9]+:.*Location: /apps/studio'
-fi
-# Legacy Design Studio sibling: same documented family, only while its
-# environment gate and authority checks remain present.
-if [[ -f apps/Platform/Routes/50_platform_ops_c.php ]] \
-  && grep -Fq 'OPS_ENABLE_LEGACY_DESIGN_STUDIO' apps/Platform/Routes/50_platform_ops_c.php \
-  && grep -Fq "authority_role" apps/Platform/Routes/50_platform_ops_c.php; then
-  platform_bridge_allowlist_pattern+='|50_platform_ops_c\.php:[0-9]+:.*(DesignStudioService|design-studio|/apps/studio)'
-fi
+platform_allow_tmp="$(mktemp /tmp/studio-platform-allow-XXXXXX)"
+platform_final_tmp="$(mktemp /tmp/studio-platform-final-XXXXXX)"
+trap 'rm -f "$tmp_diff" "$shell_tmp" "$platform_tmp" "$platform_code_tmp" "$platform_allow_tmp" "$platform_final_tmp"' EXIT
 if "$SEARCH_TOOL" "${SEARCH_ARGS[@]}" "$core_pattern" apps/Platform 2>/dev/null > "$platform_tmp"; then
   # Import statements are metadata: they never load or execute a class.
   awk '!/^[^:]*:[0-9]+:use [A-Za-z0-9_\\]+;$/' "$platform_tmp" > "$platform_code_tmp"
   if [[ -n "$RG_BIN" ]]; then
-    "$RG_BIN" -n -v "$platform_bridge_allowlist_pattern" "$platform_code_tmp" || true
-    platform_filtered_count="$({ "$RG_BIN" -n -v "$platform_bridge_allowlist_pattern" "$platform_code_tmp" || true; } | wc -l | tr -d ' ')"
+    "$RG_BIN" -n -v "$platform_bridge_allowlist_pattern" "$platform_code_tmp" > "$platform_allow_tmp" || true
   else
-    "$GREP_BIN" -n -vE "$platform_bridge_allowlist_pattern" "$platform_code_tmp" || true
-    platform_filtered_count="$({ "$GREP_BIN" -n -vE "$platform_bridge_allowlist_pattern" "$platform_code_tmp" || true; } | wc -l | tr -d ' ')"
+    "$GREP_BIN" -n -vE "$platform_bridge_allowlist_pattern" "$platform_code_tmp" > "$platform_allow_tmp" || true
   fi
+  # Region-aware evidence: a guard elsewhere in the file cannot hide a
+  # reference moved outside its guarded region or authorized route.
+  php scripts/architecture/studio_boundary_guard.php filter "$platform_allow_tmp" > "$platform_final_tmp"
+  cat "$platform_final_tmp"
+  platform_filtered_count="$(wc -l < "$platform_final_tmp" | tr -d ' ')"
   if [[ "$platform_filtered_count" != "0" ]]; then
     failures=$((failures + 1))
   fi
