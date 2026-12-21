@@ -1,7 +1,7 @@
 <?php
 /**
- * Production Metrics Drill-down View
- * Displays production entries with shift and machine details
+ * Assembly Flow Drill-down View
+ * Displays assembly entries with production details
  */
 declare(strict_types=1);
 ?>
@@ -10,7 +10,7 @@ declare(strict_types=1);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $this->tr('analytics.drilldown.production.title'); ?></title>
+    <title><?php echo $this->tr('analytics.drilldown.assembly.title'); ?></title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -40,8 +40,11 @@ declare(strict_types=1);
         .status-good { color: var(--text); font-weight: 600; }
         .status-warn { color: var(--color-warning-text); font-weight: 600; }
         .status-danger { color: var(--color-danger-text); font-weight: 600; }
+        .status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; background: var(--style-subtle-bg); color: var(--text); }
+        .status-badge.status-good { background: var(--style-subtle-bg); color: var(--text); }
+        .status-badge.status-warn { background: var(--color-warning-bg); color: var(--color-warning-text); }
+        .status-badge.status-danger { background: var(--color-danger-bg); color: var(--color-danger-text); }
         .qty-numeric { text-align: right; font-family: 'Monaco', monospace; }
-        .shift-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--style-subtle-bg); color: var(--text); }
         .empty-state { padding: 60px 20px; text-align: center; color: var(--muted); }
         .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
         .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
@@ -63,11 +66,11 @@ declare(strict_types=1);
 <body>
     <div class="container">
         <div class="breadcrumb">
-            <a href="/ops/analytics" class="back-link">← <?php echo $this->tr('analytics.drilldown.back_to_dashboard'); ?></a>
+            <a href="/apps/studio/analytics" class="back-link">← <?php echo $this->tr('analytics.drilldown.back_to_dashboard'); ?></a>
         </div>
 
         <div class="header">
-            <h1><?php echo $this->tr('analytics.drilldown.production.title'); ?></h1>
+            <h1><?php echo $this->tr('analytics.drilldown.assembly.title'); ?></h1>
             <p><?php printf($this->tr('analytics.drilldown.count_total'), (int)($drilldown['total_count'] ?? 0)); ?></p>
         </div>
 
@@ -83,15 +86,15 @@ declare(strict_types=1);
                 <table>
                     <thead>
                         <tr>
-                            <th><?php echo $this->tr('analytics.drilldown.production.id'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.date'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.shift'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.machine_id'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.produced_qty'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.good_qty'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.rejected_qty'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.quality_rate'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.production.created_at'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.id'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.date'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.planned_qty'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.completed_qty'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.rejected_qty'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.rejection_rate'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.status'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.completed_by'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.assembly.approved_by'); ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -99,16 +102,20 @@ declare(strict_types=1);
                             <?php if (!is_array($entry)) continue; ?>
                             <tr>
                                 <td><?php echo (int)($entry['id'] ?? 0); ?></td>
-                                <td><?php echo htmlspecialchars((string)($entry['production_date'] ?? ''), ENT_QUOTES); ?></td>
-                                <td><span class="shift-badge"><?php echo ucfirst((string)($entry['shift'] ?? '')); ?></span></td>
-                                <td class="qty-numeric"><?php echo (int)($entry['machine_id'] ?? 0); ?></td>
-                                <td class="qty-numeric"><?php echo number_format((float)($entry['produced_qty'] ?? 0), 2); ?></td>
-                                <td class="qty-numeric status-good"><?php echo number_format((float)($entry['good_qty'] ?? 0), 2); ?></td>
-                                <td class="qty-numeric status-danger"><?php echo number_format((float)($entry['rejected_qty'] ?? 0), 2); ?></td>
-                                <td class="<?php echo htmlspecialchars((string)($entry['quality_class'] ?? ''), ENT_QUOTES); ?>">
-                                    <?php echo htmlspecialchars((string)($entry['quality_rate_text'] ?? '0%'), ENT_QUOTES); ?>
+                                <td><?php echo htmlspecialchars((string)($entry['assembly_date'] ?? ''), ENT_QUOTES); ?></td>
+                                <td class="qty-numeric"><?php echo number_format((float)($entry['planned_qty'] ?? 0), 2); ?></td>
+                                <td class="qty-numeric"><?php echo number_format((float)($entry['completed_qty'] ?? 0), 2); ?></td>
+                                <td class="qty-numeric"><?php echo number_format((float)($entry['rejected_qty'] ?? 0), 2); ?></td>
+                                <td class="<?php echo htmlspecialchars((string)($entry['rejection_rate'] ?? 0) < 5 ? 'status-good' : ((float)($entry['rejection_rate'] ?? 0) < 10 ? 'status-warn' : 'status-danger'), ENT_QUOTES); ?>">
+                                    <?php echo htmlspecialchars((string)($entry['rejection_rate_text'] ?? '0%'), ENT_QUOTES); ?>
                                 </td>
-                                <td><?php echo date('M d, Y H:i', strtotime((string)($entry['created_at'] ?? ''))); ?></td>
+                                <td>
+                                    <span class="status-badge <?php echo htmlspecialchars((string)($entry['status_class'] ?? ''), ENT_QUOTES); ?>">
+                                        <?php echo ucfirst((string)($entry['status'] ?? '')); ?>
+                                    </span>
+                                </td>
+                                <td><?php echo htmlspecialchars((string)($entry['completed_by'] ?? ''), ENT_QUOTES); ?></td>
+                                <td><?php echo htmlspecialchars((string)($entry['approved_by'] ?? ''), ENT_QUOTES); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -129,7 +136,7 @@ declare(strict_types=1);
             <?php endif; ?>
         <?php else: ?>
             <div class="empty-state">
-                <div class="empty-state-icon">⚙️</div>
+                <div class="empty-state-icon">🔧</div>
                 <h3><?php echo $this->tr('analytics.drilldown.no_data'); ?></h3>
                 <p><?php echo $this->tr('analytics.drilldown.no_entries'); ?></p>
             </div>

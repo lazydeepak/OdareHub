@@ -677,347 +677,49 @@ $router->post('/ops/my-work/notification/read', function () {
     exit;
 });
 
-$router->get('/ops/analytics', function () use ($view) {
+}
+
+// Studio analytics compatibility surface: Studio owns the analytics routes and
+// views. Platform keeps the historical /ops/analytics* entry points as
+// redirects while Studio is enabled, and an explicit diagnostic otherwise.
+// No Studio class is referenced in this fragment.
+$opsAnalyticsCompatibility = function (string $studioPath) use ($platformStudioRuntimeEnabled): void {
     \App\Core\Auth::bootSession();
     if (!\App\Core\Auth::isLoggedIn()) {
-        \App\Core\Auth::rememberIntendedUrl('/ops/analytics');
+        \App\Core\Auth::rememberIntendedUrl((string)($_SERVER['REQUEST_URI'] ?? '/ops/analytics'));
         header('Location: /login', true, 302);
         exit;
     }
-
-    $user = is_array(\App\Core\Auth::user() ?? null) ? \App\Core\Auth::user() : [];
-    $userId = (int)($user['id'] ?? $user['user_id'] ?? 0);
-    $role = (string)($user['role'] ?? 'viewer');
-
-    // Check authorization
-    $context = [
-        'user_id' => $userId,
-        'user' => $user,
-        'role' => $role,
-        '_studio_authorized' => true,
-    ];
-
-    if (!StudioAuthorizationService::can('orders', 'view', $context)) {
-        header('HTTP/1.1 403 Forbidden', true, 403);
-        exit;
+    if (!$platformStudioRuntimeEnabled) {
+        http_response_code(503);
+        header('Content-Type: text/html; charset=UTF-8');
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>'
+            . e(t('ops.analytics.unavailable_title'))
+            . '</title></head><body><p>'
+            . e(t('ops.analytics.studio_unavailable'))
+            . '</p></body></html>';
+        return;
     }
-
-    require_once APP_ROOT . '/apps/Studio/Analytics/AnalyticsProvider.php';
-    require_once APP_ROOT . '/apps/Studio/Analytics/AnalyticsService.php';
-
-    $appKey = StudioSchemaGovernanceService::sanitizeAppKey((string)($_GET['app_key'] ?? 'studio_sales'));
-    $context['app_key'] = $appKey;
-
-    $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
-    $analytics = $provider->fetch($context);
-    $repo = new \Apps\Studio\Analytics\AnalyticsRepository($appKey);
-
-    // Fetch manufacturing metrics
-    $qcMetrics = $provider->fetchQcMetrics($repo);
-    $dispatchMetrics = $provider->fetchDispatchMetrics($repo);
-    $assemblyMetrics = $provider->fetchAssemblyMetrics($repo);
-    $productionMetrics = $provider->fetchProductionMetrics($repo);
-
-    $service = new \Apps\Studio\Analytics\AnalyticsService($appKey);
-    $efficiencyScore = $service->getEfficiencyScore();
-    $topPerformers = $service->getTopPerformers(5);
-    $alerts = $service->getAlerts();
-    $trends = $service->getTrendAnalysis(7);
-    $manufacturingIntelligence = $service->getManufacturingIntelligence(7);
-    $recommendations = $service->getRecommendations($manufacturingIntelligence);
-
-    $csrf = \App\Core\Auth::csrfToken();
-
-    $view->render('Platform/analytics', [
-        'analytics' => $analytics,
-        'efficiency_score' => $efficiencyScore,
-        'top_performers' => $topPerformers,
-        'alerts' => $alerts,
-        'trends' => $trends,
-        'manufacturing_intelligence' => $manufacturingIntelligence,
-        'recommendations' => $recommendations,
-        'qc_metrics' => $qcMetrics,
-        'dispatch_metrics' => $dispatchMetrics,
-        'assembly_metrics' => $assemblyMetrics,
-        'production_metrics' => $productionMetrics,
-        'csrf' => $csrf,
-        'app_key' => $appKey,
-        'user_id' => $userId,
-        'role' => $role,
-    ]);
-});
-
-$router->get('/ops/analytics/drilldown', function () use ($view) {
-    \App\Core\Auth::bootSession();
-    if (!\App\Core\Auth::isLoggedIn()) {
-        \App\Core\Auth::rememberIntendedUrl('/ops/analytics/drilldown');
-        header('Location: /login', true, 302);
-        exit;
-    }
-
-    $user = is_array(\App\Core\Auth::user() ?? null) ? \App\Core\Auth::user() : [];
-    $userId = (int)($user['id'] ?? $user['user_id'] ?? 0);
-    $role = (string)($user['role'] ?? 'viewer');
-
-    // Check authorization
-    $context = [
-        'user_id' => $userId,
-        'user' => $user,
-        'role' => $role,
-        '_studio_authorized' => true,
-    ];
-
-    if (!StudioAuthorizationService::can('orders', 'view', $context)) {
-        header('HTTP/1.1 403 Forbidden', true, 403);
-        exit;
-    }
-
-    require_once APP_ROOT . '/apps/Studio/Analytics/AnalyticsProvider.php';
-
-    $appKey = StudioSchemaGovernanceService::sanitizeAppKey((string)($_GET['app_key'] ?? 'studio_sales'));
-    $type = in_array((string)($_GET['type'] ?? 'all'), ['overdue', 'completed', 'processing', 'draft', 'all'], true) ? (string)$_GET['type'] : 'all';
-    $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = min(100, (int)($_GET['limit'] ?? 50));
-    $offset = ($page - 1) * $limit;
-
-    $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
-    $drilldown = $provider->fetchDrilldown($type, $limit, $offset, $appKey);
-
-    $csrf = \App\Core\Auth::csrfToken();
-
-    $view->render('Platform/analytics-drilldown', [
-        'drilldown' => $drilldown,
-        'csrf' => $csrf,
-        'app_key' => $appKey,
-        'type' => $type,
-        'page' => $page,
-        'limit' => $limit,
-        'user_id' => $userId,
-        'role' => $role,
-    ]);
-});
-
-$router->get('/ops/analytics/drilldown/qc', function () use ($view) {
-    \App\Core\Auth::bootSession();
-    if (!\App\Core\Auth::isLoggedIn()) {
-        \App\Core\Auth::rememberIntendedUrl('/ops/analytics/drilldown/qc');
-        header('Location: /login', true, 302);
-        exit;
-    }
-
-    $user = is_array(\App\Core\Auth::user() ?? null) ? \App\Core\Auth::user() : [];
-    $userId = (int)($user['id'] ?? $user['user_id'] ?? 0);
-    $role = (string)($user['role'] ?? 'viewer');
-
-    // Check authorization
-    $context = [
-        'user_id' => $userId,
-        'user' => $user,
-        'role' => $role,
-        '_studio_authorized' => true,
-    ];
-
-    if (!StudioAuthorizationService::can('orders', 'view', $context)) {
-        header('HTTP/1.1 403 Forbidden', true, 403);
-        exit;
-    }
-
-    require_once APP_ROOT . '/apps/Studio/Analytics/AnalyticsProvider.php';
-
-    $type = in_array((string)($_GET['type'] ?? 'all'), ['open', 'closed', 'draft', 'submitted', 'approved', 'fail', 'rework', 'all'], true) ? (string)$_GET['type'] : 'all';
-    $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = min(100, (int)($_GET['limit'] ?? 50));
-    $offset = ($page - 1) * $limit;
-    $appKey = StudioSchemaGovernanceService::sanitizeAppKey((string)($_GET['app_key'] ?? 'studio_sales'));
-
-    $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
-    $drilldown = $provider->fetchQcDrilldown($type, $limit, $offset, $appKey);
-
-    $csrf = \App\Core\Auth::csrfToken();
-
-    $view->render('Platform/analytics-drilldown-qc', [
-        'drilldown' => $drilldown,
-        'csrf' => $csrf,
-        'type' => $type,
-        'page' => $page,
-        'limit' => $limit,
-        'app_key' => $appKey,
-        'user_id' => $userId,
-        'role' => $role,
-    ]);
-});
-
-$router->get('/ops/analytics/qc/drilldown', function () {
-    $query = isset($_SERVER['QUERY_STRING']) && is_string($_SERVER['QUERY_STRING']) ? $_SERVER['QUERY_STRING'] : '';
-    header('Location: /ops/analytics/drilldown/qc' . ($query !== '' ? '?' . $query : ''), true, 302);
+    $query = (string)($_SERVER['QUERY_STRING'] ?? '');
+    header('Location: ' . $studioPath . ($query !== '' ? '?' . $query : ''), true, 302);
     exit;
+};
+
+$router->get('/ops/analytics', function () use ($opsAnalyticsCompatibility) {
+    $opsAnalyticsCompatibility('/apps/studio/analytics');
+    return null;
 });
-
-$router->get('/ops/analytics/drilldown/dispatch', function () use ($view) {
-    \App\Core\Auth::bootSession();
-    if (!\App\Core\Auth::isLoggedIn()) {
-        \App\Core\Auth::rememberIntendedUrl('/ops/analytics/drilldown/dispatch');
-        header('Location: /login', true, 302);
-        exit;
-    }
-
-    $user = is_array(\App\Core\Auth::user() ?? null) ? \App\Core\Auth::user() : [];
-    $userId = (int)($user['id'] ?? $user['user_id'] ?? 0);
-    $role = (string)($user['role'] ?? 'viewer');
-
-    // Check authorization
-    $context = [
-        'user_id' => $userId,
-        'user' => $user,
-        'role' => $role,
-        '_studio_authorized' => true,
-    ];
-
-    if (!StudioAuthorizationService::can('orders', 'view', $context)) {
-        header('HTTP/1.1 403 Forbidden', true, 403);
-        exit;
-    }
-
-    require_once APP_ROOT . '/apps/Studio/Analytics/AnalyticsProvider.php';
-
-    $type = in_array((string)($_GET['type'] ?? 'all'), ['pending', 'delayed', 'ready', 'dispatched', 'blocked', 'completed', 'all'], true) ? (string)$_GET['type'] : 'all';
-    $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = min(100, (int)($_GET['limit'] ?? 50));
-    $offset = ($page - 1) * $limit;
-    $appKey = StudioSchemaGovernanceService::sanitizeAppKey((string)($_GET['app_key'] ?? 'studio_sales'));
-
-    $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
-    $drilldown = $provider->fetchDispatchDrilldown($type, $limit, $offset, $appKey);
-
-    $csrf = \App\Core\Auth::csrfToken();
-
-    $view->render('Platform/analytics-drilldown-dispatch', [
-        'drilldown' => $drilldown,
-        'csrf' => $csrf,
-        'type' => $type,
-        'page' => $page,
-        'limit' => $limit,
-        'app_key' => $appKey,
-        'user_id' => $userId,
-        'role' => $role,
-    ]);
+$router->get('/ops/analytics/drilldown', function () use ($opsAnalyticsCompatibility) {
+    $opsAnalyticsCompatibility('/apps/studio/analytics/drilldown');
+    return null;
 });
-
-$router->get('/ops/analytics/dispatch/drilldown', function () {
-    $query = isset($_SERVER['QUERY_STRING']) && is_string($_SERVER['QUERY_STRING']) ? $_SERVER['QUERY_STRING'] : '';
-    header('Location: /ops/analytics/drilldown/dispatch' . ($query !== '' ? '?' . $query : ''), true, 302);
-    exit;
-});
-
-$router->get('/ops/analytics/drilldown/assembly', function () use ($view) {
-    \App\Core\Auth::bootSession();
-    if (!\App\Core\Auth::isLoggedIn()) {
-        \App\Core\Auth::rememberIntendedUrl('/ops/analytics/drilldown/assembly');
-        header('Location: /login', true, 302);
-        exit;
-    }
-
-    $user = is_array(\App\Core\Auth::user() ?? null) ? \App\Core\Auth::user() : [];
-    $userId = (int)($user['id'] ?? $user['user_id'] ?? 0);
-    $role = (string)($user['role'] ?? 'viewer');
-
-    // Check authorization
-    $context = [
-        'user_id' => $userId,
-        'user' => $user,
-        'role' => $role,
-        '_studio_authorized' => true,
-    ];
-
-    if (!StudioAuthorizationService::can('orders', 'view', $context)) {
-        header('HTTP/1.1 403 Forbidden', true, 403);
-        exit;
-    }
-
-    require_once APP_ROOT . '/apps/Studio/Analytics/AnalyticsProvider.php';
-
-    $type = in_array((string)($_GET['type'] ?? 'all'), ['pending', 'high_rejection', 'draft', 'in_progress', 'completed', 'approved', 'blocked', 'all'], true) ? (string)$_GET['type'] : 'all';
-    $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = min(100, (int)($_GET['limit'] ?? 50));
-    $offset = ($page - 1) * $limit;
-    $appKey = StudioSchemaGovernanceService::sanitizeAppKey((string)($_GET['app_key'] ?? 'studio_sales'));
-
-    $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
-    $drilldown = $provider->fetchAssemblyDrilldown($type, $limit, $offset, $appKey);
-
-    $csrf = \App\Core\Auth::csrfToken();
-
-    $view->render('Platform/analytics-drilldown-assembly', [
-        'drilldown' => $drilldown,
-        'csrf' => $csrf,
-        'type' => $type,
-        'page' => $page,
-        'limit' => $limit,
-        'app_key' => $appKey,
-        'user_id' => $userId,
-        'role' => $role,
-    ]);
-});
-
-$router->get('/ops/analytics/assembly/drilldown', function () {
-    $query = isset($_SERVER['QUERY_STRING']) && is_string($_SERVER['QUERY_STRING']) ? $_SERVER['QUERY_STRING'] : '';
-    header('Location: /ops/analytics/drilldown/assembly' . ($query !== '' ? '?' . $query : ''), true, 302);
-    exit;
-});
-
-$router->get('/ops/analytics/drilldown/production', function () use ($view) {
-    \App\Core\Auth::bootSession();
-    if (!\App\Core\Auth::isLoggedIn()) {
-        \App\Core\Auth::rememberIntendedUrl('/ops/analytics/drilldown/production');
-        header('Location: /login', true, 302);
-        exit;
-    }
-
-    $user = is_array(\App\Core\Auth::user() ?? null) ? \App\Core\Auth::user() : [];
-    $userId = (int)($user['id'] ?? $user['user_id'] ?? 0);
-    $role = (string)($user['role'] ?? 'viewer');
-
-    // Check authorization
-    $context = [
-        'user_id' => $userId,
-        'user' => $user,
-        'role' => $role,
-        '_studio_authorized' => true,
-    ];
-
-    if (!StudioAuthorizationService::can('orders', 'view', $context)) {
-        header('HTTP/1.1 403 Forbidden', true, 403);
-        exit;
-    }
-
-    require_once APP_ROOT . '/apps/Studio/Analytics/AnalyticsProvider.php';
-
-    $type = in_array((string)($_GET['type'] ?? 'all'), ['day', 'night', 'morning', 'low_utilization', 'high_rejection', 'all'], true) ? (string)$_GET['type'] : 'all';
-    $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = min(100, (int)($_GET['limit'] ?? 50));
-    $offset = ($page - 1) * $limit;
-    $appKey = StudioSchemaGovernanceService::sanitizeAppKey((string)($_GET['app_key'] ?? 'studio_sales'));
-
-    $provider = new \Apps\Studio\Analytics\AnalyticsProvider();
-    $drilldown = $provider->fetchProductionDrilldown($type, $limit, $offset, $appKey);
-
-    $csrf = \App\Core\Auth::csrfToken();
-
-    $view->render('Platform/analytics-drilldown-production', [
-        'drilldown' => $drilldown,
-        'csrf' => $csrf,
-        'type' => $type,
-        'page' => $page,
-        'limit' => $limit,
-        'app_key' => $appKey,
-        'user_id' => $userId,
-        'role' => $role,
-    ]);
-});
-
-$router->get('/ops/analytics/production/drilldown', function () {
-    $query = isset($_SERVER['QUERY_STRING']) && is_string($_SERVER['QUERY_STRING']) ? $_SERVER['QUERY_STRING'] : '';
-    header('Location: /ops/analytics/drilldown/production' . ($query !== '' ? '?' . $query : ''), true, 302);
-    exit;
-});
+foreach (['qc', 'dispatch', 'assembly', 'production'] as $analyticsStage) {
+    $router->get('/ops/analytics/drilldown/' . $analyticsStage, function () use ($opsAnalyticsCompatibility, $analyticsStage) {
+        $opsAnalyticsCompatibility('/apps/studio/analytics/drilldown/' . $analyticsStage);
+        return null;
+    });
+    $router->get('/ops/analytics/' . $analyticsStage . '/drilldown', function () use ($opsAnalyticsCompatibility, $analyticsStage) {
+        $opsAnalyticsCompatibility('/apps/studio/analytics/drilldown/' . $analyticsStage);
+        return null;
+    });
 }

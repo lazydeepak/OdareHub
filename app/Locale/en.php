@@ -2341,6 +2341,8 @@ return [
     'ops.ownership.at' => 'at',
     'ops.ownership.escalation' => 'Escalation',
     'ops.ownership.metrics_line' => 'Active {active} | Waiting {waiting} | Blocked {blocked} | Overdue {overdue} | Breached {breached}',
+    'ops.analytics.unavailable_title' => 'Studio Analytics Unavailable',
+    'ops.analytics.studio_unavailable' => 'Studio analytics is unavailable because Studio is disabled.',
     'ops.cross_role_handoff.title' => 'Cross-Role Handoff and Bottleneck Board',
     'ops.cross_role_handoff.subtitle' => 'Operational accountability board with explicit assignment, stage age, SLA state, and escalation visibility.',
     'ops.cross_role_handoff.today' => 'Today',

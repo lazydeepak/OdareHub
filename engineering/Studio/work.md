@@ -1,5 +1,15 @@
 # Studio — Work
 
+## 2026-12-21 — OH-ARCH-STUDIO-ANALYTICS-MIGRATION-01 analytics ownership
+
+- Moved the six analytics handlers to Studio-owned routes (`apps/Studio/Routes/analytics_routes.php`, registered from `apps/Studio/routes.php`) and the six `analytics*.php` views from `apps/Platform/Views` to `apps/Studio/Views`. Authorization still uses `StudioAuthorizationService::can('orders','view', $context)` with the same context and login behavior.
+- Internal analytics links (views and `AnalyticsService` action URLs) now target canonical `/apps/studio/analytics*` routes.
+- Platform's `10_generated_modules_runtime.php` no longer references Studio analytics classes or authorization. `/ops/analytics*` remains as compatibility redirects (query preserved) while Studio is enabled, and returns an explicit 503 diagnostic when Studio is disabled. Platform locale keys added in en/ja/ne.
+- PHPStan baseline reconciled for the moved lines (Platform fragment counts reduced, Studio route counts +1 for the registration call, AnalyticsService message patterns updated to the new URLs). No baseline entry was added for new findings; the new route class is typed and needs none.
+- Verification: PHPStan [OK]; PHP lint PASS; layout PASS; diff check PASS; style parity for existing files and 0 for the new route class; capability, style-registry and focus-parity gates PASS. `check_studio_boundary.sh` still reports remaining Platform→Studio references outside analytics (`10_generated_modules_runtime.php` guarded generated-module/notification block, `20_studio_bridge.php`, `50_platform_ops_c.php` legacy Design Studio family); those were not masked and remain separate ownership decisions.
+- Limitation: authenticated browser qualification of the migrated analytics surface remains unverified (Owner-gated).
+
+
 ## 2026-12-20 — OH-ARCH-DOC-NESTED-07 nested Studio documentation (final batch)
 
 - Recount: **7** remaining nested Studio Services/Controllers. Documented all 7 in sorted path order, completing nested Studio coverage.

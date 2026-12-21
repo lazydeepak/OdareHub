@@ -66,7 +66,7 @@ declare(strict_types=1);
 <body>
     <div class="container">
         <div class="breadcrumb">
-            <a href="/ops/analytics" class="back-link">← <?php echo $this->tr('analytics.drilldown.back_to_dashboard'); ?></a>
+            <a href="/apps/studio/analytics" class="back-link">← <?php echo $this->tr('analytics.drilldown.back_to_dashboard'); ?></a>
         </div>
 
         <div class="header">

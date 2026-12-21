@@ -539,13 +539,13 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
 
     <!-- KPI Cards -->
     <div class="kpi-grid">
-        <a href="/ops/analytics/drilldown?type=all" class="kpi-card">
+        <a href="/apps/studio/analytics/drilldown?type=all" class="kpi-card">
             <h3><?php echo $this->tr('analytics.kpi.total_orders') ?? 'Total Orders'; ?></h3>
             <div class="kpi-value"><?php echo (int)($kpi['total_orders'] ?? 0); ?></div>
             <span class="kpi-subtext"><?php echo $this->tr('analytics.kpi.active_items') ?? 'Active items'; ?></span>
         </a>
 
-        <a href="/ops/analytics/drilldown?type=completed" class="kpi-card">
+        <a href="/apps/studio/analytics/drilldown?type=completed" class="kpi-card">
             <h3><?php echo $this->tr('analytics.kpi.completed_today') ?? 'Completed Today'; ?></h3>
             <div class="kpi-value <?php echo $statusClass((int)($kpi['completed_today'] ?? 0), 10, 5); ?>">
                 <?php echo (int)($kpi['completed_today'] ?? 0); ?>
@@ -553,7 +553,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
             <span class="kpi-subtext"><?php echo $this->tr('analytics.kpi.last_24h') ?? 'Last 24 hours'; ?></span>
         </a>
 
-        <a href="/ops/analytics/drilldown?type=overdue" class="kpi-card">
+        <a href="/apps/studio/analytics/drilldown?type=overdue" class="kpi-card">
             <h3><?php echo $this->tr('analytics.kpi.overdue') ?? 'Overdue'; ?></h3>
             <div class="kpi-value <?php echo $statusClass((int)($kpi['overdue_count'] ?? 0), -50, 5); ?>">
                 <?php echo (int)($kpi['overdue_count'] ?? 0); ?>
@@ -561,13 +561,13 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
             <span class="kpi-subtext"><?php echo $this->tr('analytics.kpi.pending_completion') ?? 'Pending completion'; ?></span>
         </a>
 
-        <a href="/ops/analytics/drilldown?type=processing" class="kpi-card">
+        <a href="/apps/studio/analytics/drilldown?type=processing" class="kpi-card">
             <h3><?php echo $this->tr('analytics.kpi.in_progress') ?? 'In Progress'; ?></h3>
             <div class="kpi-value"><?php echo (int)($kpi['in_progress'] ?? 0); ?></div>
             <span class="kpi-subtext"><?php echo $this->tr('analytics.kpi.processing_state') ?? 'Processing state'; ?></span>
         </a>
 
-        <a href="/ops/analytics/drilldown?type=draft" class="kpi-card">
+        <a href="/apps/studio/analytics/drilldown?type=draft" class="kpi-card">
             <h3><?php echo $this->tr('analytics.kpi.pending') ?? 'Pending Approval'; ?></h3>
             <div class="kpi-value"><?php echo (int)($kpi['pending_approval'] ?? 0); ?></div>
             <span class="kpi-subtext"><?php echo $this->tr('analytics.kpi.awaiting_approval') ?? 'Awaiting approval'; ?></span>
@@ -726,7 +726,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                 <p class="alert-message u-style-54d32d80db"><?php echo (string)($item['message'] ?? ''); ?></p>
                 <p class="alert-message u-style-082f6e5d85"><strong><?php echo $this->tr('analytics.decision_guidance') ?? 'Decision Guidance'; ?>:</strong> <?php echo (string)($item['decision_guidance'] ?? ''); ?></p>
                 <p class="alert-message u-style-082f6e5d85"><strong><?php echo $this->tr('analytics.audience') ?? 'Audience'; ?>:</strong> <?php echo ucfirst((string)($item['audience'] ?? 'manager')); ?></p>
-                <p class="u-style-54d32d80db"><a class="platform-analytics-drilldown-link" href="<?php echo htmlspecialchars((string)($item['action_url'] ?? '/ops/analytics'), ENT_QUOTES); ?>"><?php echo $this->tr('analytics.open_drilldown') ?? 'Open drill-down'; ?></a></p>
+                <p class="u-style-54d32d80db"><a class="platform-analytics-drilldown-link" href="<?php echo htmlspecialchars((string)($item['action_url'] ?? '/apps/studio/analytics'), ENT_QUOTES); ?>"><?php echo $this->tr('analytics.open_drilldown') ?? 'Open drill-down'; ?></a></p>
             </div>
             <?php } ?>
         <?php } else { ?>
@@ -822,7 +822,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     <?php endforeach; ?>
                 </div>
                 <div class="u-style-54d32d80db">
-                    <a class="u-style-931b432182" href="/ops/analytics/qc/drilldown?type=fail"><?php echo $this->tr('analytics.actions.review_failures') ?? 'Review failed and rework entries'; ?></a>
+                    <a class="u-style-931b432182" href="/apps/studio/analytics/drilldown/qc?type=fail"><?php echo $this->tr('analytics.actions.review_failures') ?? 'Review failed and rework entries'; ?></a>
                 </div>
                 <?php else: ?>
                 <p class="u-style-4ffb324c7f">
@@ -852,7 +852,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     <?php endforeach; ?>
                 </div>
                 <div class="u-style-54d32d80db">
-                    <a class="u-style-931b432182" href="/ops/analytics/production/drilldown?type=low_utilization"><?php echo $this->tr('analytics.actions.review_low_utilization') ?? 'Review low utilization machines'; ?></a>
+                    <a class="u-style-931b432182" href="/apps/studio/analytics/drilldown/production?type=low_utilization"><?php echo $this->tr('analytics.actions.review_low_utilization') ?? 'Review low utilization machines'; ?></a>
                 </div>
                 <?php else: ?>
                 <p class="u-style-4ffb324c7f">
@@ -882,7 +882,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     <?php endforeach; ?>
                 </div>
                 <div class="u-style-54d32d80db">
-                    <a class="u-style-931b432182" href="/ops/analytics/dispatch/drilldown?type=delayed"><?php echo $this->tr('analytics.actions.review_delayed_dispatch') ?? 'Review delayed shipments'; ?></a>
+                    <a class="u-style-931b432182" href="/apps/studio/analytics/drilldown/dispatch?type=delayed"><?php echo $this->tr('analytics.actions.review_delayed_dispatch') ?? 'Review delayed shipments'; ?></a>
                 </div>
                 <?php else: ?>
                 <p class="u-style-4ffb324c7f">
@@ -961,7 +961,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
             </div>
 
             <div class="kpi-grid">
-                <a class="u-style-7054009588" href="/ops/analytics/qc/drilldown?type=all">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/qc?type=all">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.qc.pass_rate') ?? 'Pass Rate'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass((float)($qc_metrics['pass_rate'] ?? 0), 95, 85); ?>">
@@ -971,7 +971,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/qc/drilldown?type=fail">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/qc?type=fail">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.qc.fail_rate') ?? 'Fail Rate'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass(100 - (float)($qc_metrics['fail_rate'] ?? 0), 95, 85); ?>">
@@ -981,7 +981,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/qc/drilldown?type=rework">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/qc?type=rework">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.qc.rework_count') ?? 'Rework Count'; ?></h3>
                         <div class="kpi-value"><?php echo (int)($qc_metrics['rework_count'] ?? 0); ?></div>
@@ -989,7 +989,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/qc/drilldown?type=all">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/qc?type=all">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.qc.total_checked') ?? 'Total Checked'; ?></h3>
                         <div class="kpi-value"><?php echo round((float)($qc_metrics['total_checked'] ?? 0), 0); ?></div>
@@ -1005,7 +1005,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
             </div>
 
             <div class="kpi-grid">
-                <a class="u-style-7054009588" href="/ops/analytics/dispatch/drilldown?type=all">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/dispatch?type=all">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.dispatch.dispatched_today') ?? 'Dispatched Today'; ?></h3>
                         <div class="kpi-value"><?php echo (int)($dispatch_metrics['dispatched_today'] ?? 0); ?></div>
@@ -1013,7 +1013,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/dispatch/drilldown?type=pending">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/dispatch?type=pending">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.dispatch.pending') ?? 'Pending Dispatch'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass(100 - (int)($dispatch_metrics['pending_dispatch'] ?? 0), 90, 75); ?>">
@@ -1023,7 +1023,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/dispatch/drilldown?type=delayed">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/dispatch?type=delayed">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.dispatch.delivery_delay') ?? 'Delivery Delay'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass(100 - (int)($dispatch_metrics['delivery_delay'] ?? 0), 95, 90); ?>">
@@ -1033,7 +1033,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/dispatch/drilldown?type=pending">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/dispatch?type=pending">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.dispatch.pending_qty') ?? 'Pending Quantity'; ?></h3>
                         <div class="kpi-value"><?php echo round((float)($dispatch_metrics['pending_quantity'] ?? 0), 0); ?></div>
@@ -1049,7 +1049,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
             </div>
 
             <div class="kpi-grid">
-                <a class="u-style-7054009588" href="/ops/analytics/assembly/drilldown?type=completed">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/assembly?type=completed">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.assembly.completed_today') ?? 'Completed Today'; ?></h3>
                         <div class="kpi-value"><?php echo (int)($assembly_metrics['completed_today'] ?? 0); ?></div>
@@ -1057,7 +1057,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/assembly/drilldown?type=pending">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/assembly?type=pending">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.assembly.pending') ?? 'Pending Assembly'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass(100 - (int)($assembly_metrics['pending_assembly'] ?? 0), 90, 75); ?>">
@@ -1067,7 +1067,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/assembly/drilldown?type=all">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/assembly?type=all">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.assembly.avg_time') ?? 'Avg Assembly Time'; ?></h3>
                         <div class="kpi-value"><?php echo round((float)($assembly_metrics['avg_assembly_hours'] ?? 0), 1); ?><span class="u-style-df67104f3b"> hrs</span></div>
@@ -1075,7 +1075,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/assembly/drilldown?type=high_rejection">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/assembly?type=high_rejection">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.assembly.rejection_rate') ?? 'Rejection Rate'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass(100 - (float)($assembly_metrics['rejection_rate'] ?? 0), 95, 90); ?>">
@@ -1085,7 +1085,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/assembly/drilldown?type=completed">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/assembly?type=completed">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.assembly.completed_qty') ?? 'Completed Qty'; ?></h3>
                         <div class="kpi-value"><?php echo round((float)($assembly_metrics['total_completed_qty'] ?? 0), 0); ?></div>
@@ -1101,7 +1101,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
             </div>
 
             <div class="kpi-grid">
-                <a class="u-style-7054009588" href="/ops/analytics/production/drilldown?type=all">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/production?type=all">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.production.output_today') ?? 'Output Today'; ?></h3>
                         <div class="kpi-value"><?php echo round((float)($production_metrics['production_today'] ?? 0), 0); ?></div>
@@ -1109,7 +1109,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/production/drilldown?type=low_utilization">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/production?type=low_utilization">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.production.utilization') ?? 'Machine Utilization'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass((float)($production_metrics['machine_utilization'] ?? 0), 80, 60); ?>">
@@ -1119,7 +1119,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/production/drilldown?type=all">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/production?type=all">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.production.good_qty') ?? 'Good Qty'; ?></h3>
                         <div class="kpi-value"><?php echo round((float)($production_metrics['good_qty'] ?? 0), 0); ?></div>
@@ -1127,7 +1127,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/production/drilldown?type=high_rejection">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/production?type=high_rejection">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.production.rejected_qty') ?? 'Rejected Qty'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass(100 - (float)($production_metrics['rejected_qty'] ?? 0), 95, 90); ?>">
@@ -1137,7 +1137,7 @@ $stateTone = static fn($state): string => match (strtolower(trim((string)$state)
                     </div>
                 </a>
 
-                <a class="u-style-7054009588" href="/ops/analytics/production/drilldown?type=all">
+                <a class="u-style-7054009588" href="/apps/studio/analytics/drilldown/production?type=all">
                     <div class="kpi-card u-style-8410c989c9">
                         <h3><?php echo $this->tr('analytics.production.oee') ?? 'Overall Equipment Effectiveness'; ?></h3>
                         <div class="kpi-value <?php echo $statusClass((float)($production_metrics['overall_equipment_effectiveness'] ?? 0), 85, 70); ?>">

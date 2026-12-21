@@ -1,7 +1,7 @@
 <?php
 /**
- * QC Performance Drill-down View
- * Displays QC entries with detailed quality metrics
+ * Production Metrics Drill-down View
+ * Displays production entries with shift and machine details
  */
 declare(strict_types=1);
 ?>
@@ -10,7 +10,7 @@ declare(strict_types=1);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $this->tr('analytics.drilldown.qc.title'); ?></title>
+    <title><?php echo $this->tr('analytics.drilldown.production.title'); ?></title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -40,12 +40,8 @@ declare(strict_types=1);
         .status-good { color: var(--text); font-weight: 600; }
         .status-warn { color: var(--color-warning-text); font-weight: 600; }
         .status-danger { color: var(--color-danger-text); font-weight: 600; }
-        .status-muted { color: var(--muted); }
-        .status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; background: var(--style-subtle-bg); color: var(--text); }
-        .status-badge.status-good { background: var(--style-subtle-bg); color: var(--text); }
-        .status-badge.status-warn { background: var(--color-warning-bg); color: var(--color-warning-text); }
-        .status-badge.status-danger { background: var(--color-danger-bg); color: var(--color-danger-text); }
         .qty-numeric { text-align: right; font-family: 'Monaco', monospace; }
+        .shift-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--style-subtle-bg); color: var(--text); }
         .empty-state { padding: 60px 20px; text-align: center; color: var(--muted); }
         .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
         .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
@@ -54,7 +50,6 @@ declare(strict_types=1);
         .pagination a:hover, .pagination button:hover { background: var(--link); border-color: var(--link); color: var(--text); }
         .pagination .current { padding: 8px 12px; color: var(--link); font-weight: 600; }
         .pagination .disabled { opacity: 0.5; cursor: not-allowed; }
-        .pagination .disabled:hover { background: var(--card-bg); border-color: var(--border); color: var(--text); }
         .back-link { display: inline-block; margin-bottom: 16px; color: var(--link); text-decoration: none; font-size: 13px; }
         .back-link:hover { text-decoration: underline; }
         @media (max-width: 768px) {
@@ -68,11 +63,11 @@ declare(strict_types=1);
 <body>
     <div class="container">
         <div class="breadcrumb">
-            <a href="/ops/analytics" class="back-link">← <?php echo $this->tr('analytics.drilldown.back_to_dashboard'); ?></a>
+            <a href="/apps/studio/analytics" class="back-link">← <?php echo $this->tr('analytics.drilldown.back_to_dashboard'); ?></a>
         </div>
 
         <div class="header">
-            <h1><?php echo $this->tr('analytics.drilldown.qc.title'); ?></h1>
+            <h1><?php echo $this->tr('analytics.drilldown.production.title'); ?></h1>
             <p><?php printf($this->tr('analytics.drilldown.count_total'), (int)($drilldown['total_count'] ?? 0)); ?></p>
         </div>
 
@@ -88,15 +83,15 @@ declare(strict_types=1);
                 <table>
                     <thead>
                         <tr>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.id'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.type'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.checked_qty'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.pass_qty'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.fail_qty'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.pass_rate'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.status'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.approval_status'); ?></th>
-                            <th><?php echo $this->tr('analytics.drilldown.qc.created_at'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.id'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.date'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.shift'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.machine_id'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.produced_qty'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.good_qty'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.rejected_qty'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.quality_rate'); ?></th>
+                            <th><?php echo $this->tr('analytics.drilldown.production.created_at'); ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -104,24 +99,16 @@ declare(strict_types=1);
                             <?php if (!is_array($entry)) continue; ?>
                             <tr>
                                 <td><?php echo (int)($entry['id'] ?? 0); ?></td>
-                                <td><?php echo htmlspecialchars((string)($entry['qc_type'] ?? ''), ENT_QUOTES); ?></td>
-                                <td class="qty-numeric"><?php echo number_format((float)($entry['checked_qty'] ?? 0), 2); ?></td>
-                                <td class="qty-numeric"><?php echo number_format((float)($entry['pass_qty'] ?? 0), 2); ?></td>
-                                <td class="qty-numeric"><?php echo number_format((float)($entry['fail_qty'] ?? 0), 2); ?></td>
-                                <td class="<?php echo htmlspecialchars((string)($entry['pass_rate'] ?? 0) >= 95 ? 'status-good' : ((float)($entry['pass_rate'] ?? 0) >= 85 ? 'status-warn' : 'status-danger'), ENT_QUOTES); ?>">
-                                    <?php echo htmlspecialchars((string)($entry['pass_rate_text'] ?? '0%'), ENT_QUOTES); ?>
+                                <td><?php echo htmlspecialchars((string)($entry['production_date'] ?? ''), ENT_QUOTES); ?></td>
+                                <td><span class="shift-badge"><?php echo ucfirst((string)($entry['shift'] ?? '')); ?></span></td>
+                                <td class="qty-numeric"><?php echo (int)($entry['machine_id'] ?? 0); ?></td>
+                                <td class="qty-numeric"><?php echo number_format((float)($entry['produced_qty'] ?? 0), 2); ?></td>
+                                <td class="qty-numeric status-good"><?php echo number_format((float)($entry['good_qty'] ?? 0), 2); ?></td>
+                                <td class="qty-numeric status-danger"><?php echo number_format((float)($entry['rejected_qty'] ?? 0), 2); ?></td>
+                                <td class="<?php echo htmlspecialchars((string)($entry['quality_class'] ?? ''), ENT_QUOTES); ?>">
+                                    <?php echo htmlspecialchars((string)($entry['quality_rate_text'] ?? '0%'), ENT_QUOTES); ?>
                                 </td>
-                                <td>
-                                    <span class="status-badge <?php echo htmlspecialchars((string)($entry['status_class'] ?? ''), ENT_QUOTES); ?>">
-                                        <?php echo ucfirst((string)($entry['status'] ?? '')); ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="status-badge <?php echo htmlspecialchars((string)($entry['approval_class'] ?? ''), ENT_QUOTES); ?>">
-                                        <?php echo ucfirst((string)($entry['approval_status'] ?? '')); ?>
-                                    </span>
-                                </td>
-                                <td><?php echo date('M d, Y', strtotime((string)($entry['created_at'] ?? ''))); ?></td>
+                                <td><?php echo date('M d, Y H:i', strtotime((string)($entry['created_at'] ?? ''))); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -142,7 +129,7 @@ declare(strict_types=1);
             <?php endif; ?>
         <?php else: ?>
             <div class="empty-state">
-                <div class="empty-state-icon">📊</div>
+                <div class="empty-state-icon">⚙️</div>
                 <h3><?php echo $this->tr('analytics.drilldown.no_data'); ?></h3>
                 <p><?php echo $this->tr('analytics.drilldown.no_entries'); ?></p>
             </div>

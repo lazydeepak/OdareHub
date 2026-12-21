@@ -2324,6 +2324,8 @@ return [
     'ops.ownership.at' => 'मा',
     'ops.ownership.escalation' => 'एस्केलेसन',
     'ops.ownership.metrics_line' => 'सक्रिय {active} | प्रतीक्षामा {waiting} | अवरुद्ध {blocked} | म्याद नाघेको {overdue} | उल्लङ्घन {breached}',
+    'ops.analytics.unavailable_title' => 'Studio Analytics उपलब्ध छैन',
+    'ops.analytics.studio_unavailable' => 'Studio अक्षम भएकाले विश्लेषण उपलब्ध छैन।',
     'ops.cross_role_handoff.title' => 'क्रस-रोल ह्यान्डअफ र बट्लनेक बोर्ड',
     'ops.cross_role_handoff.subtitle' => 'स्पष्ट असाइनमेन्ट, स्टेज उमेर, SLA अवस्था र एस्केलेसन दृश्यतासहितको अपरेसन उत्तरदायित्व बोर्ड।',
     'ops.cross_role_handoff.today' => 'आज',

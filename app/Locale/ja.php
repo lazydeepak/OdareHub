@@ -2288,6 +2288,8 @@ return [
     'ops.ownership.at' => '時点',
     'ops.ownership.escalation' => 'エスカレーション',
     'ops.ownership.metrics_line' => '稼働中 {active} | 待機 {waiting} | ブロック {blocked} | 期限超過 {overdue} | 違反 {breached}',
+    'ops.analytics.unavailable_title' => 'Studio 分析は利用できません',
+    'ops.analytics.studio_unavailable' => 'Studio が無効なため、分析を利用できません。',
     'ops.cross_role_handoff.title' => 'クロスロール引継ぎとボトルネックボード',
     'ops.cross_role_handoff.subtitle' => '担当明確化、工程滞留時間、SLA状態、エスカレーション可視化を含む運用責任ボードです。',
     'ops.cross_role_handoff.today' => '今日',

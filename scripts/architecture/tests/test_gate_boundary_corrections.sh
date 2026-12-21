@@ -77,6 +77,11 @@ if grep -q "10_generated_modules_runtime.php" "$TMP_DIR/studio.txt"; then
 else
   record fail "studio gate still reports the genuine generated-runtime Studio dependency"
 fi
+if grep -q "AnalyticsProvider" "$TMP_DIR/studio.txt"; then
+  record fail "Platform no longer references the Studio analytics provider"
+else
+  record pass "Platform no longer references the Studio analytics provider"
+fi
 
 # --- Negative controls ---
 mkdir -p plugins/Base/Views

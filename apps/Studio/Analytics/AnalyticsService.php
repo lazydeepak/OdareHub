@@ -191,7 +191,7 @@ final class AnalyticsService
                 'type' => 'assembly_pending_high',
                 'severity' => $assemblyPending >= 35 ? 'critical' : 'warning',
                 'message' => 'Assembly pending backlog is high: ' . $assemblyPending,
-                'action_url' => '/ops/analytics/assembly/drilldown?type=pending',
+                'action_url' => '/apps/studio/analytics/drilldown/assembly?type=pending',
             ];
         }
 
@@ -200,7 +200,7 @@ final class AnalyticsService
                 'type' => 'dispatch_delay_high',
                 'severity' => $dispatchDelay >= 12 ? 'critical' : 'warning',
                 'message' => 'Dispatch delay count is high: ' . $dispatchDelay,
-                'action_url' => '/ops/analytics/dispatch/drilldown?type=delayed',
+                'action_url' => '/apps/studio/analytics/drilldown/dispatch?type=delayed',
             ];
         }
 
@@ -209,7 +209,7 @@ final class AnalyticsService
                 'type' => 'production_low_utilization',
                 'severity' => $machineUtilization < 40 ? 'critical' : 'warning',
                 'message' => 'Machine utilization is low: ' . round($machineUtilization, 1) . '%',
-                'action_url' => '/ops/analytics/production/drilldown?type=low_utilization',
+                'action_url' => '/apps/studio/analytics/drilldown/production?type=low_utilization',
             ];
         }
 
@@ -218,7 +218,7 @@ final class AnalyticsService
                 'type' => 'qc_fail_rate_high',
                 'severity' => $qcFailRate >= 15 ? 'critical' : 'warning',
                 'message' => 'QC fail rate is elevated: ' . round($qcFailRate, 1) . '%',
-                'action_url' => '/ops/analytics/qc/drilldown?type=fail',
+                'action_url' => '/apps/studio/analytics/drilldown/qc?type=fail',
             ];
         }
 
@@ -255,8 +255,8 @@ final class AnalyticsService
                 'severity' => ($assemblyPending >= 35 || $dispatchPending >= 40) ? 'critical' : 'warning',
                 'message' => 'Pending workload crossed threshold and may create near-term bottlenecks.',
                 'action_url' => $assemblyPending >= $dispatchPending
-                    ? '/ops/analytics/assembly/drilldown?type=pending'
-                    : '/ops/analytics/dispatch/drilldown?type=pending',
+                    ? '/apps/studio/analytics/drilldown/assembly?type=pending'
+                    : '/apps/studio/analytics/drilldown/dispatch?type=pending',
             ];
         }
 
@@ -267,7 +267,7 @@ final class AnalyticsService
                 'type' => 'qc_fail_rate_rising',
                 'severity' => 'warning',
                 'message' => 'QC pass rate is trending downward, indicating rising fail-rate risk.',
-                'action_url' => '/ops/analytics/qc/drilldown?type=fail',
+                'action_url' => '/apps/studio/analytics/drilldown/qc?type=fail',
             ];
         }
 
@@ -278,7 +278,7 @@ final class AnalyticsService
                 'type' => 'dispatch_delay_increasing',
                 'severity' => 'warning',
                 'message' => 'Dispatch delays are increasing over recent days.',
-                'action_url' => '/ops/analytics/dispatch/drilldown?type=delayed',
+                'action_url' => '/apps/studio/analytics/drilldown/dispatch?type=delayed',
             ];
         }
 
@@ -317,7 +317,7 @@ final class AnalyticsService
                     'audience' => 'manager',
                     'message' => 'Reassign jobs to increase utilization and reduce idle machine windows.',
                     'decision_guidance' => 'Move high-volume jobs to underutilized machines first, then rebalance shifts.',
-                    'action_url' => '/ops/analytics/production/drilldown?type=low_utilization',
+                    'action_url' => '/apps/studio/analytics/drilldown/production?type=low_utilization',
                 ];
             } elseif ($type === 'qc_fail_rate_high') {
                 $recommendations[] = [
@@ -326,7 +326,7 @@ final class AnalyticsService
                     'audience' => 'operator',
                     'message' => 'Inspect machine calibration and perform focused root-cause checks on failed lots.',
                     'decision_guidance' => 'Start with top failing machine/shift pair and run a short corrective inspection loop.',
-                    'action_url' => '/ops/analytics/qc/drilldown?type=fail',
+                    'action_url' => '/apps/studio/analytics/drilldown/qc?type=fail',
                 ];
             } elseif ($type === 'dispatch_delay_high') {
                 $recommendations[] = [
@@ -335,7 +335,7 @@ final class AnalyticsService
                     'audience' => 'manager',
                     'message' => 'Prioritize delayed queue and dispatch oldest blocked consignments first.',
                     'decision_guidance' => 'Apply FIFO to delayed shipments and reserve immediate slots for SLA breaches.',
-                    'action_url' => '/ops/analytics/dispatch/drilldown?type=delayed',
+                    'action_url' => '/apps/studio/analytics/drilldown/dispatch?type=delayed',
                 ];
             } elseif ($type === 'assembly_pending_high') {
                 $recommendations[] = [
@@ -344,7 +344,7 @@ final class AnalyticsService
                     'audience' => 'manager',
                     'message' => 'Add temporary assembly capacity and split backlog into short completion batches.',
                     'decision_guidance' => 'Deploy extra operators on bottleneck stations and release work in controlled waves.',
-                    'action_url' => '/ops/analytics/assembly/drilldown?type=pending',
+                    'action_url' => '/apps/studio/analytics/drilldown/assembly?type=pending',
                 ];
             }
         }
@@ -362,7 +362,7 @@ final class AnalyticsService
                     'audience' => 'manager',
                     'message' => 'Preemptively cap queue growth by throttling new releases into overloaded stages.',
                     'decision_guidance' => 'Hold non-urgent releases until pending volume returns below threshold.',
-                    'action_url' => (string)($alert['action_url'] ?? '/ops/analytics'),
+                    'action_url' => (string)($alert['action_url'] ?? '/apps/studio/analytics'),
                 ];
             } elseif ($type === 'qc_fail_rate_rising') {
                 $recommendations[] = [
@@ -371,7 +371,7 @@ final class AnalyticsService
                     'audience' => 'operator',
                     'message' => 'Run preventive quality checks before fail-rate escalation impacts assembly.',
                     'decision_guidance' => 'Sample-check incoming runs for the next shift and isolate abnormal variance.',
-                    'action_url' => (string)($alert['action_url'] ?? '/ops/analytics/qc/drilldown?type=fail'),
+                    'action_url' => (string)($alert['action_url'] ?? '/apps/studio/analytics/drilldown/qc?type=fail'),
                 ];
             } elseif ($type === 'dispatch_delay_increasing') {
                 $recommendations[] = [
@@ -380,7 +380,7 @@ final class AnalyticsService
                     'audience' => 'manager',
                     'message' => 'Re-sequence dispatch plan to protect SLA-critical deliveries.',
                     'decision_guidance' => 'Promote near-breach routes and postpone low-impact routes temporarily.',
-                    'action_url' => (string)($alert['action_url'] ?? '/ops/analytics/dispatch/drilldown?type=delayed'),
+                    'action_url' => (string)($alert['action_url'] ?? '/apps/studio/analytics/drilldown/dispatch?type=delayed'),
                 ];
             }
         }

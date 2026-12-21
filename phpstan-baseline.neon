@@ -3295,13 +3295,13 @@ parameters:
 			path: apps/Studio/Analytics/AnalyticsRepository.php
 
 		-
-			message: '#^Call to function is_array\(\) with array\{type\: ''assembly_capacity…'', priority\: ''high'', audience\: ''manager'', message\: ''Add temporary…'', decision_guidance\: ''Deploy extra…'', action_url\: ''/ops/analytics…''\}\|array\{type\: ''dispatch_recovery'', priority\: ''medium'', audience\: ''manager'', message\: ''Prioritize delayed…'', decision_guidance\: ''Apply FIFO to…'', action_url\: ''/ops/analytics…''\}\|array\{type\: ''dispatch_sla_guard'', priority\: ''medium'', audience\: ''manager'', message\: ''Re\-sequence…'', decision_guidance\: ''Promote near\-breach…'', action_url\: string\}\|array\{type\: ''preemptive_backlog…'', priority\: ''medium'', audience\: ''manager'', message\: ''Preemptively cap…'', decision_guidance\: ''Hold non\-urgent…'', action_url\: string\}\|array\{type\: ''preventive_quality…'', priority\: ''medium'', audience\: ''operator'', message\: ''Run preventive…'', decision_guidance\: ''Sample\-check…'', action_url\: string\}\|array\{type\: ''production…'', priority\: ''high'', audience\: ''manager'', message\: ''Reassign jobs to…'', decision_guidance\: ''Move high\-volume…'', action_url\: ''/ops/analytics…''\}\|array\{type\: ''quality…'', priority\: ''high'', audience\: ''operator'', message\: ''Inspect machine…'', decision_guidance\: ''Start with top…'', action_url\: ''/ops/analytics/qc…''\} will always evaluate to true\.$#'
+			message: '#^Call to function is_array\(\) with array\{type\: ''assembly_capacity…'', priority\: ''high'', audience\: ''manager'', message\: ''Add temporary…'', decision_guidance\: ''Deploy extra…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''dispatch_recovery'', priority\: ''medium'', audience\: ''manager'', message\: ''Prioritize delayed…'', decision_guidance\: ''Apply FIFO to…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''dispatch_sla_guard'', priority\: ''medium'', audience\: ''manager'', message\: ''Re\-sequence…'', decision_guidance\: ''Promote near\-breach…'', action_url\: string\}\|array\{type\: ''preemptive_backlog…'', priority\: ''medium'', audience\: ''manager'', message\: ''Preemptively cap…'', decision_guidance\: ''Hold non\-urgent…'', action_url\: string\}\|array\{type\: ''preventive_quality…'', priority\: ''medium'', audience\: ''operator'', message\: ''Run preventive…'', decision_guidance\: ''Sample\-check…'', action_url\: string\}\|array\{type\: ''production…'', priority\: ''high'', audience\: ''manager'', message\: ''Reassign jobs to…'', decision_guidance\: ''Move high\-volume…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''quality…'', priority\: ''high'', audience\: ''operator'', message\: ''Inspect machine…'', decision_guidance\: ''Start with top…'', action_url\: ''/apps/studio…''\} will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: apps/Studio/Analytics/AnalyticsService.php
 
 		-
-			message: '#^Offset ''type'' on array\{type\: ''assembly_capacity…'', priority\: ''high'', audience\: ''manager'', message\: ''Add temporary…'', decision_guidance\: ''Deploy extra…'', action_url\: ''/ops/analytics…''\}\|array\{type\: ''dispatch_recovery'', priority\: ''medium'', audience\: ''manager'', message\: ''Prioritize delayed…'', decision_guidance\: ''Apply FIFO to…'', action_url\: ''/ops/analytics…''\}\|array\{type\: ''dispatch_sla_guard'', priority\: ''medium'', audience\: ''manager'', message\: ''Re\-sequence…'', decision_guidance\: ''Promote near\-breach…'', action_url\: string\}\|array\{type\: ''preemptive_backlog…'', priority\: ''medium'', audience\: ''manager'', message\: ''Preemptively cap…'', decision_guidance\: ''Hold non\-urgent…'', action_url\: string\}\|array\{type\: ''preventive_quality…'', priority\: ''medium'', audience\: ''operator'', message\: ''Run preventive…'', decision_guidance\: ''Sample\-check…'', action_url\: string\}\|array\{type\: ''production…'', priority\: ''high'', audience\: ''manager'', message\: ''Reassign jobs to…'', decision_guidance\: ''Move high\-volume…'', action_url\: ''/ops/analytics…''\}\|array\{type\: ''quality…'', priority\: ''high'', audience\: ''operator'', message\: ''Inspect machine…'', decision_guidance\: ''Start with top…'', action_url\: ''/ops/analytics/qc…''\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset ''type'' on array\{type\: ''assembly_capacity…'', priority\: ''high'', audience\: ''manager'', message\: ''Add temporary…'', decision_guidance\: ''Deploy extra…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''dispatch_recovery'', priority\: ''medium'', audience\: ''manager'', message\: ''Prioritize delayed…'', decision_guidance\: ''Apply FIFO to…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''dispatch_sla_guard'', priority\: ''medium'', audience\: ''manager'', message\: ''Re\-sequence…'', decision_guidance\: ''Promote near\-breach…'', action_url\: string\}\|array\{type\: ''preemptive_backlog…'', priority\: ''medium'', audience\: ''manager'', message\: ''Preemptively cap…'', decision_guidance\: ''Hold non\-urgent…'', action_url\: string\}\|array\{type\: ''preventive_quality…'', priority\: ''medium'', audience\: ''operator'', message\: ''Run preventive…'', decision_guidance\: ''Sample\-check…'', action_url\: string\}\|array\{type\: ''production…'', priority\: ''high'', audience\: ''manager'', message\: ''Reassign jobs to…'', decision_guidance\: ''Move high\-volume…'', action_url\: ''/apps/studio…''\}\|array\{type\: ''quality…'', priority\: ''high'', audience\: ''operator'', message\: ''Inspect machine…'', decision_guidance\: ''Start with top…'', action_url\: ''/apps/studio…''\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: apps/Studio/Analytics/AnalyticsService.php
@@ -4437,13 +4437,13 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 106
+			count: 107
 			path: apps/Studio/routes.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 44
+			count: 45
 			path: apps/Studio/routes.php
 
 		-
@@ -5205,19 +5205,19 @@ parameters:
 		-
 			message: '#^Variable \$platformStudioRuntimeEnabled might not be defined\.$#'
 			identifier: variable.undefined
-			count: 1
+			count: 2
 			path: apps/Platform/Routes/10_generated_modules_runtime.php
 
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 22
+			count: 16
 			path: apps/Platform/Routes/10_generated_modules_runtime.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 11
+			count: 5
 			path: apps/Platform/Routes/10_generated_modules_runtime.php
 
 		-
