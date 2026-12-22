@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-MFG-QC-OWNERSHIP-QUALIFICATION-01 service-level completion
+
+- Closed the reviewer-identified gaps by exercising the real `ProcessingOperationService::updateQcProgress()` in the governed disposable environment with synthetic identity, organization membership, Product and assignment-scope fixtures (Platform/Products migrations, users, dashboard assignment, operational scope, membership).
+- Proven through the service: authorized creation writes one contextual entry and one marker; a repeat update keeps the same entry and applies the new quantity; unauthorized, read-only, out-of-scope and cross-organization identities produce no mutation; an unmarked legacy row and an invalid marker are rejected without entry or plan-status change; duplicate entry ownership is rejected on a distinct available plan by the unique key; a forced marker failure (temporary trigger) rolls back the entry and plan status; two independently connected concurrent requests both complete and leave exactly one entry and one marker.
+- Moved the qualification probe from the module Tests directory to `scripts/testing/` so the surface-contribution gate does not misclassify the synthetic legacy assignment-table fixture as contribution runtime. The targeted runner registration points at the new path; no testing subsystem was added.
+- SUITE PASS duration=3s cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS.
+- Remaining limitation: authenticated HTTP/browser qualification of the service route is still unverified; this qualification exercises the service directly with authorized identities.
+
+
 ## 2026-12-22 — OH-MFG-QC-OWNERSHIP-QUALIFICATION-01 disposable database qualification
 
 - Qualified through the governed runner (`OH_TEST_ONLY=ipm-qc-progress-ownership`) using its isolated source root, temporary datadir, dedicated socket, random loopback port and runner-owned attestation. Environment checks passed; teardown reported `cleanup=true installed_service_preserved=true` (installed MySQL PID preserved). No shared development or production database was used.
