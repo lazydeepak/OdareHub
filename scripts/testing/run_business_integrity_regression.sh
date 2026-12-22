@@ -259,6 +259,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm-consolidated)
         run_disposable_probe "ipm-consolidated" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm020_consolidated_database_qualification.php"
         ;;
+    ipm-qc-progress-ownership)
+        run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "apps/Manufacturing/modules/QCEntries/Tests/probe_qc_progress_ownership_database.php"
+        ;;
     ipm040-qc-traceability)
         run_disposable_probe "ipm040-qc-traceability" "OH_IPM" "apps/Manufacturing/modules/QCEntries/Tests/probe_ipm040_database_qualification.php"
         ;;

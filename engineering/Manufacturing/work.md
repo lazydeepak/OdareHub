@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-MFG-QC-OWNERSHIP-QUALIFICATION-01 disposable database qualification
+
+- Qualified through the governed runner (`OH_TEST_ONLY=ipm-qc-progress-ownership`) using its isolated source root, temporary datadir, dedicated socket, random loopback port and runner-owned attestation. Environment checks passed; teardown reported `cleanup=true installed_service_preserved=true` (installed MySQL PID preserved). No shared development or production database was used.
+- Added `apps/Manufacturing/modules/QCEntries/Tests/probe_qc_progress_ownership_database.php` and one targeted runner registration; no parallel testing subsystem and no unrestricted aggregate run.
+- Results 21/21: migration applied and replay idempotent; exact schema (signed INT columns, plan PK, unique entry, two cascading FKs, InnoDB); two-connection concurrent marker creation yields exactly one winner and one rejection; repeat updates stay on the owned entry without new rows; unmarked legacy row rejected and never adopted; marker pointing at exact-linked evidence rejected; duplicate entry key rejected; cascade cleanup on entry and plan deletion; transaction rollback leaves neither entry nor marker.
+- Remaining limitation: the end-to-end `updateQcProgress()` call with authenticated identities was not executed in the disposable probe. Persistence invariants are now database-qualified, and the service's authorization decision is covered database-free (33/33). Smallest remedy for full identity qualification: add a session/user/organization/membership fixture to the probe, or qualify through an authenticated operator harness.
+- Verification: QC progress 33/33, admin scope 24/24, ACL manage grant 18/18. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-22 — OH-MFG-QC-OWNERSHIP-RELEASE-PREP-01 migration readiness
 
 - Compatibility verified from sources: `qc_entries.id` and `qc_plans.id` are signed `INT AUTO_INCREMENT` in InnoDB tables; `qc_progress_entry_ownership` uses matching signed `INT` columns, a plan primary key, a unique entry key, cascading FKs and InnoDB. QCEntries declares the `migrations` capability and the runner sorts `migrations/*.sql`, so `004` runs after `001-003` and is recorded by plugin+filename; an applied file is skipped on re-run. No migration-source defect was found, so the SQL was not changed.
