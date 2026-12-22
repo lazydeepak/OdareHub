@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-22 — IPM-040 disposable database qualification
+
+- Executed the existing targeted qualification: `OH_TEST_ONLY=ipm040-qc-traceability`. SUITE PASS (duration=1s, cleanup=true, installed_service_preserved=true); REGRESSION RESULTS suites=7 failed=0.
+- Fixture dependency corrections only (no historical migration changed, no predicate skipped): QCPlans migrations now run before QCEntries, because 004_qc_progress_entry_ownership references qc_plans; and the QC read model's runtime `workflow_state` column (normally added by the seed schema path) is completed explicitly. The approved fixture now sets `workflow_state='approved'` to match the governance evidence it asserts.
+- Qualified behaviors: exact linked ProductionEntry admission, organization isolation (cross-organization denied), immutable historical revision identity, descriptive quantity and incomplete-attribution disclosure, linked-write rollback, changed linked identity rejection, and legacy unlinked writer compatibility.
+- Remaining limitation: authenticated HTTP/browser acceptance is separate and unverified. The installed MySQL service was preserved; the disposable instance was removed.
+- Next upstream recommendation: IPM-044A machine-compatibility evidence and production-plan readiness qualification in the same disposable environment.
+
+
 ## 2026-12-22 — OH-MFG-QC-OWNERSHIP-QUALIFICATION-01 service-level completion
 
 - Closed the reviewer-identified gaps by exercising the real `ProcessingOperationService::updateQcProgress()` in the governed disposable environment with synthetic identity, organization membership, Product and assignment-scope fixtures (Platform/Products migrations, users, dashboard assignment, operational scope, membership).

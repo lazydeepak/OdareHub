@@ -75,6 +75,7 @@ try {
     $plansDir = APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations';
     $entriesDir = APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations';
     $qcEntriesDir = APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations';
+    $qcPlansDir = APP_ROOT . '/apps/Manufacturing/modules/QCPlans/migrations';
 
     $migration->runMigrations('platform.organization', 'qualification', $organizationDir);
     $migration->runMigrations('shared', 'qualification', $sharedDir);
@@ -115,7 +116,13 @@ try {
 
     $plansApplied = $migration->runMigrations('manufacturing.production_plans', 'qualification', $plansDir);
     $entriesApplied = $migration->runMigrations('manufacturing.production_entries', 'qualification', $entriesDir);
+    // QCPlans is a declared dependency of QCEntries and owns qc_plans, which
+    // 004_qc_progress_entry_ownership references by foreign key.
+    $qcPlansApplied = $migration->runMigrations('manufacturing.qc_plans', 'qualification', $qcPlansDir);
     $qcApplied = $migration->runMigrations('manufacturing.qc_entries', 'qualification', $qcEntriesDir);
+    $check(in_array('001_qc_plans.sql', $qcPlansApplied, true),
+        'QCPlans schema is applied before QCEntries ownership migration'
+    );
     $check(in_array('004_ipm036_revision_pin_snapshots.sql', $plansApplied, true),
         'ProductionPlans IPM snapshot migration is applied'
     );
@@ -127,6 +134,15 @@ try {
     );
     $check($migration->runMigrations('manufacturing.qc_entries', 'qualification', $qcEntriesDir) === [],
         'QCEntries migration replay is idempotent'
+    );
+    // The QC read model selects q.workflow_state, a runtime column normally added by
+    // the demo/seed schema path. Complete that known fixture dependency explicitly;
+    // no historical migration is modified and no business predicate is skipped.
+    if ($column('qc_entries', 'workflow_state') === null) {
+        DB::query("ALTER TABLE qc_entries ADD COLUMN workflow_state VARCHAR(32) NOT NULL DEFAULT 'draft'");
+    }
+    $check(is_array($column('qc_entries', 'workflow_state')),
+        'QC workflow-state runtime column is present for the read model'
     );
     $linkColumn = $column('qc_entries', 'production_entry_id');
     $check(is_array($linkColumn)
@@ -247,9 +263,9 @@ try {
     DB::query(
         'INSERT INTO qc_entries
             (production_plan_id, production_entry_id, product_id, qc_type,
-             checked_qty, pass_qty, fail_qty, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [$planId, $productionEntryId, $productId, 'Final', '20.00', '19.00', '1.00', 'Approved']
+             checked_qty, pass_qty, fail_qty, status, workflow_state)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$planId, $productionEntryId, $productId, 'Final', '20.00', '19.00', '1.00', 'Approved', 'approved']
     );
     $approvedQcId = (int)$db->insert_id;
     $rows = QcTraceabilityService::entries($context, ['production_entry_id' => $productionEntryId]);
