@@ -259,6 +259,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm-consolidated)
         run_disposable_probe "ipm-consolidated" "OH_IPM" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm020_consolidated_database_qualification.php"
         ;;
+    ipm044a-read-evidence)
+        run_disposable_probe "ipm044a-read-evidence" "OH_IPM" "scripts/testing/probe_ipm044a_database_qualification.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;

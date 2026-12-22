@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-IPM-044A-QUALIFICATION-01 slice 1 (machine evidence)
+
+- Added `scripts/testing/probe_ipm044a_database_qualification.php` and the targeted runner case `ipm044a-read-evidence` (OH_IPM). SUITE PASS duration=1s cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0.
+- Qualified: Machines and PartMachineMap ownership migrations applied and replay-idempotent; both tables carry `organization_id`; organization-owned machine admitted; legacy NULL-owned machine and cross-organization machine excluded identically; machine evidence fails closed without context; active same-organization Product-Machine map eligible; inactive map, cross-organization map and foreign-organization Product rejected; eligibility fails closed without context.
+- Read-only boundary preserved; no backfill, ACL permission, runtime activation or historical migration change.
+- Deferred to slice 2: `MoldMachineCompatibilityEvidenceService` (released revision, missing dimensions, represented incompatibility, unresolved compatibility, same-organization Product/mold/revision identity mismatches) and `ProductionPlanReadinessProjectionService::build()` persisted readiness with unavailable states and descriptive changeover estimates. Authenticated HTTP remains separate.
+
+
 ## 2026-12-22 — IPM-040 disposable database qualification
 
 - Executed the existing targeted qualification: `OH_TEST_ONLY=ipm040-qc-traceability`. SUITE PASS (duration=1s, cleanup=true, installed_service_preserved=true); REGRESSION RESULTS suites=7 failed=0.
