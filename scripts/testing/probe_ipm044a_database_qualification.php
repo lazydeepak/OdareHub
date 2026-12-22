@@ -120,12 +120,16 @@ $machine = static function (?int $organizationId, string $label, bool $active = 
 };
 $machineA = $machine($orgA, 'Machine A');
 $machineA2 = $machine($orgA, 'Machine A2');
+$machineA3 = $machine($orgA, 'Machine A3');
+$machineA4 = $machine($orgA, 'Machine A4');
 $machineB = $machine($orgB, 'Machine B');
 $machineLegacy = $machine(null, 'Machine Legacy');
 
 DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)', [$productA, $machineA, $orgA]);
 DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,0)', [$productA, $machineA2, $orgA]);
 DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)', [$productA, $machineB, $orgB]);
+DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,NULL,1)', [$productA, $machineA3]);
+DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)', [$productA, $machineA4, $orgB]);
 
 // Machine evidence admission.
 $check(MachineEvidenceReadService::findForOrganization($machineA, $context)['state'] === 'available',
@@ -138,6 +142,9 @@ $check($crossMachine['state'] !== 'available' && $crossMachine['reason'] === 'ma
     'a cross-organization machine is excluded');
 $check(MachineEvidenceReadService::findForOrganization($machineA, null)['reason'] === 'organization_context_unavailable',
     'machine evidence fails closed without an organization context');
+$missingMachine = MachineEvidenceReadService::findForOrganization(99999999, $context);
+$check($missingMachine['state'] !== 'available' && $missingMachine['reason'] === $legacy['reason'],
+    'missing machine and legacy NULL-owned machine are indistinguishable');
 
 // Product-Machine eligibility admission.
 $check(PartMachineEligibilityReadService::forProductMachine($productA, $machineA, $context)['state'] === 'eligible',
@@ -153,6 +160,12 @@ $check($productMismatch['state'] === 'not_eligible',
     'a Product from another organization does not match an in-organization machine');
 $check(PartMachineEligibilityReadService::forProductMachine($productA, $machineA, null)['reason'] === 'organization_context_unavailable',
     'eligibility fails closed without an organization context');
+$nullOwnedMap = PartMachineEligibilityReadService::forProductMachine($productA, $machineA3, $context);
+$check($nullOwnedMap['state'] === 'not_eligible',
+    'a NULL-owned eligibility map with valid endpoints is not eligible');
+$foreignOwnedMap = PartMachineEligibilityReadService::forProductMachine($productA, $machineA4, $context);
+$check($foreignOwnedMap['state'] === 'not_eligible',
+    'a foreign-owned eligibility map with same-organization endpoints is not eligible');
 
 echo sprintf("IPM-044A slice 1 qualification: %d passed, %d failed\n", $passed, $failed);
 echo "DEFERRED: mold/revision compatibility and persisted readiness projection (slice 2)\n";

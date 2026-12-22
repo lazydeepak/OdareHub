@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-22 — OH-IPM-044A-QUALIFICATION-01 slice 1 coverage completion
+
+- Closed two narrow slice-1 gaps in `scripts/testing/probe_ipm044a_database_qualification.php`: a missing machine now provably returns the identical unavailable reason as a legacy NULL-owned machine, and both a NULL-owned and a foreign-owned `part_machine_map` with otherwise valid same-organization endpoints are rejected.
+- Re-ran the targeted case: SUITE PASS (cleanup=true, installed_service_preserved=true); REGRESSION RESULTS suites=7 failed=0. PHPStan [OK]; full architecture gates PASS; layout PASS; diff --check PASS.
+- Slice 2 (mold/revision compatibility states and persisted production-plan readiness projection) remains outstanding; it requires additional mold/revision/plan fixtures and was not claimed.
+
+
 ## 2026-12-22 — OH-IPM-044A-QUALIFICATION-01 slice 1 (machine evidence)
 
 - Added `scripts/testing/probe_ipm044a_database_qualification.php` and the targeted runner case `ipm044a-read-evidence` (OH_IPM). SUITE PASS duration=1s cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0.
