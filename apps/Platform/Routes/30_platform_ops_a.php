@@ -11,18 +11,18 @@ $router->get('/ops/platform-operations', function () use ($view) {
         header('Location: /login', true, 302);
         exit;
     }
-    
+
     // Verify user is platform_admin
     $user = \App\Core\Auth::user();
     $ctx = \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext($user);
     $authorityRole = (string)($ctx['authority_role'] ?? 'app_user');
-    
+
     if ($authorityRole !== 'platform_admin') {
         http_response_code(403);
         echo 'Access denied.';
         exit;
     }
-    
+
     $studioAppEnabled = false;
     try {
         $studioRow = \App\Core\DB::fetchOne('SELECT status FROM core_apps WHERE app_key=? LIMIT 1', ['studio']);
