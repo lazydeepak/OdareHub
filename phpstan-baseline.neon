@@ -1957,27 +1957,9 @@ parameters:
 			path: apps/Manufacturing/modules/PreOrders/routes.php
 
 		-
-			message: '#^Call to an undefined static method Plugins\\ProductionEntries\\Controllers\\ProductionEntriesController\:\:syncLedgerForEntry\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 2
-			path: apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php
-
-		-
 			message: '#^Call to method organizationId\(\) on an unknown class Plugins\\ProductionEntries\\Controllers\\OrganizationMembershipContext\.$#'
 			identifier: class.notFound
 			count: 6
-			path: apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php
-
-		-
-			message: '#^Call to static method recordLinkedEntry\(\) on an unknown class Plugins\\ProductionEntries\\Controllers\\ProductionEntryRecordingService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php
-
-		-
-			message: '#^Call to static method resolvePlanReference\(\) on an unknown class Plugins\\ProductionEntries\\Controllers\\ProductionEntryRecordingService\.$#'
-			identifier: class.notFound
-			count: 1
 			path: apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php
 
 		-

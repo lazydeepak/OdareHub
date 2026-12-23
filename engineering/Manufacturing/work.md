@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-23 — Production-entry ledger sync call correction
+
+- `ProductionEntriesController` (final, and no such method) called `self::syncLedgerForEntry()` on the admin create and edit posting paths; both would fatal at runtime. Corrected both calls to the authoritative `ProductionEntryRecordingService::syncLedgerForEntry()` and imported the service.
+- Removed the three now-stale PHPStan baseline ignores for the controller's unknown-class calls.
+- `probe_operator_recording.php` 56/56; PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-23 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 follow-up queue
 
 - Added `ProductionPlanFollowUpService` (read-only, bounded 20/50) composing the existing plans-index organization predicate, assignment scope, `WorkflowPolicy` action authority and `WorkflowTransitionEngine` state derivation. It renders a "Needs follow-up" panel on the existing `/apps/manufacturing/production-plans` workspace with permission-derived links to the canonical plan edit route; no new inbox, route, ACL, table or mutation.

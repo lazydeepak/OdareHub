@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionEntries\Controllers;
@@ -15,6 +16,7 @@ use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionEntries\ProductionEntryService;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService;
 use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
+use Plugins\ProductionEntries\Services\ProductionEntryRecordingService;
 use Plugins\ProductionEntries\Services\ProductionEntryShiftReportService;
 use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\ProductionEntries\Services\ProductionDispositionService;
@@ -132,7 +134,7 @@ final class ProductionEntriesController
         $sql .= ' ORDER BY pe.production_date DESC, pe.id DESC LIMIT 400';
         AuditLogService::ensureSchema();
         $rows = DB::fetchAll($sql, $params);
-        $auditSummary = AuditLogService::latestByEntityIds('production_entry', array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $rows));
+        $auditSummary = AuditLogService::latestByEntityIds('production_entry', array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $rows));
         $monitoring = $monitoringContext === null
             ? null
             : ProductionEntryMonitoringService::summary($monitoringContext);
@@ -371,7 +373,7 @@ final class ProductionEntriesController
             $db = DB::conn();
             $db->begin_transaction();
             try {
-                self::syncLedgerForEntry($entryId, $data['product_id'], $goodQty, $data['notes']);
+                ProductionEntryRecordingService::syncLedgerForEntry($entryId, $data['product_id'], $goodQty, $data['notes']);
                 $db->commit();
             } catch (\Throwable $e) {
                 $db->rollback();
@@ -666,7 +668,7 @@ final class ProductionEntriesController
                 if (!$authority['allowed']) {
                     throw new \RuntimeException('Lifecycle authority denied: ' . $authority['reason']);
                 }
-                $nullableFloat = static fn(mixed $value): ?float => $value === null || $value === '' ? null : (float)$value;
+                $nullableFloat = static fn (mixed $value): ?float => $value === null || $value === '' ? null : (float)$value;
                 $data = [
                     'production_date' => (string)($existing['production_date'] ?? ''),
                     'shift' => (string)($existing['shift'] ?? 'Day'),
@@ -776,7 +778,7 @@ final class ProductionEntriesController
 
             if ($hasLedgerTable) {
                 self::deleteLedgerForEntry($id);
-                $posted = self::syncLedgerForEntry($id, $data['product_id'], $goodQty, $data['notes']);
+                $posted = ProductionEntryRecordingService::syncLedgerForEntry($id, $data['product_id'], $goodQty, $data['notes']);
                 if ($oldProductId > 0 && $oldProductId !== $data['product_id']) {
                     self::recalculateBalancesForProduct($oldProductId);
                 }
@@ -895,7 +897,7 @@ final class ProductionEntriesController
 
             return trim((string)$value);
         };
-        $sameText = static fn(mixed $a, mixed $b): bool => $normalize($a) === $normalize($b);
+        $sameText = static fn (mixed $a, mixed $b): bool => $normalize($a) === $normalize($b);
         $sameNumber = static function (mixed $a, mixed $b): bool {
             if (!is_numeric($a) || !is_numeric($b)) {
                 return false;
@@ -1191,8 +1193,7 @@ final class ProductionEntriesController
         int $organizationId,
         int $productId,
         bool $lockPlan = false
-    ): array
-    {
+    ): array {
         return ProductionEntryRecordingService::resolvePlanReference($planId, $organizationId, $productId, $lockPlan);
     }
 
@@ -1220,7 +1221,7 @@ final class ProductionEntriesController
         $allowed = array_fill_keys(array_map('intval', $allowedProductIds), true);
         return array_values(array_filter(
             $rows,
-            static fn(array $row): bool => isset($allowed[(int)($row['id'] ?? 0)])
+            static fn (array $row): bool => isset($allowed[(int)($row['id'] ?? 0)])
         ));
     }
 
