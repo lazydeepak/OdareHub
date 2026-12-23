@@ -932,8 +932,10 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
         $productId = ProductionOperationService::normalizeOperatorId($rawProductId);
         $moldId = ProductionOperationService::normalizeOperatorId($rawMoldId);
         $revisionId = ProductionOperationService::normalizeOperatorId($rawRevisionId);
-        $moldGiven = is_scalar($rawMoldId) && trim((string)$rawMoldId) !== '';
-        $revisionGiven = is_scalar($rawRevisionId) && trim((string)$rawRevisionId) !== '';
+        // Presence is decided on the raw value: arrays and whitespace must
+        // not collapse to null and fall back to ordinary-plan creation.
+        $moldGiven = $rawMoldId !== null && $rawMoldId !== '';
+        $revisionGiven = $rawRevisionId !== null && $rawRevisionId !== '';
         if (($moldGiven || $revisionGiven) && ($moldId === null || $revisionId === null)) {
             throw new \RuntimeException('operator.production.error.revision_incomplete');
         }
@@ -947,8 +949,8 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
             'plan_date' => $planDate,
             'machine_id' => $machineId,
             'product_id' => $productId,
-            'mold_id' => $moldId,
-            'mold_revision_id' => $revisionId,
+            'mold_id' => $rawMoldId,
+            'mold_revision_id' => $rawRevisionId,
             'planned_qty' => $plannedQty,
             'notes' => (string)($_POST['notes'] ?? ''),
             'added_by' => trim((string)($user['email'] ?? $user['username'] ?? 'operator')),

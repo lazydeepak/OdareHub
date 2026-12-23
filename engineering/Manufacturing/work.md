@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 P0 authorization corrections
+
+- Raw optional mold/revision inputs are preserved through the Shell POST adapter: presence is decided on the raw value (arrays and whitespace count as provided) and the raw values are forwarded to `createOperatorPlan`, so malformed input is rejected instead of collapsing to null and creating an ordinary plan.
+- Organization admission for `/u` Production selectors and queue now derives from authoritative Platform membership evidence (`OrganizationMembershipRepository` + `OrganizationMembershipResolver`), independent of the limited active selector list. Selectors are filtered to member organizations; the queue admits NULL-owned ordinary plans plus member organizations; positively owned status actions require membership.
+- Governed `leader-plan-intake`: 97 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. Added whitespace/array adapter rejection and membership-independent queue visibility for a positively owned plan whose Product is outside the selector list, while preserving foreign/NULL/inactive/pinned/ordinary cases.
+- IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization 44/44; operator recording 56/56. PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+- IPM-045 remained closed; planned maintenance was not started.
+
+
 ## 2026-12-24 — IPM-045 contract defect corrections
 
 - Intervention reads now fail closed: a failed query returns `unresolved` / `intervention_evidence_unavailable` instead of implying no intervention. Only exact organization-owned intervention rows are read; NULL-owned and foreign rows are excluded. An admitted open intervention stays blocking when the operational state is unknown.

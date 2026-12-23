@@ -32,6 +32,7 @@ namespace App\Core {
         {
             self::$reads[] = [$sql, $params];
             if (str_contains($sql, 'FROM daily_orders')) return [['part_id' => 10, 'part_name' => 'Part X', 'part_number' => 'PX-10', 'coverage_pct' => 20, 'shortage_qty' => 2]];
+            if (str_contains($sql, 'FROM org_user_memberships')) return [['id' => 1, 'user_id' => 7, 'organization_id' => 100, 'status' => 'active', 'valid_from' => null, 'valid_until' => null, 'revoked_at' => null, 'organization_is_active' => 1]];
             if (str_contains($sql, 'FROM production_plans')) return [['id' => 1, 'plan_date' => '2026-10-25', 'planned_qty' => 5, 'status' => 'Planned', 'part_name' => 'Part X', 'part_number' => 'PX-10', 'machine_label' => 'M-01']];
             if (str_contains($sql, 'FROM products')) return [['id' => 10, 'parts_name' => 'Part X', 'parts_number' => 'PX-10', 'organization_id' => 100]];
             if (str_contains($sql, 'FROM machines')) return [['id' => 1, 'machine_no' => 'M-01', 'machine_name' => 'Cutting', 'organization_id' => 100]];
@@ -170,6 +171,8 @@ namespace {
     $assert(str_contains($routesSource, 'normalizeOperatorId($rawPlanId)'), 'status route normalizes raw plan ID before mutation authorization');
     $assert(str_contains($routesSource, 'normalizeOperatorId($rawMachineId)') && str_contains($routesSource, 'normalizeOperatorId($rawProductId)'), 'create route normalizes raw IDs before create authorization');
     $assert(str_contains($routesSource, 'normalizeOperatorQuantity($_POST[\'planned_qty\'] ?? null)'), 'create route normalizes raw quantity before create authorization');
+    $assert(str_contains($routesSource, "'mold_id' => \$rawMoldId") && str_contains($routesSource, "'mold_revision_id' => \$rawRevisionId"),
+        'create route preserves raw optional mold/revision inputs for server admission');
     $assert(!str_contains($routesSource, '(int)$_POST[\'plan_id\']') && !str_contains($routesSource, '(int)$_POST[\'machine_id\']'), 'Production routes contain no direct POST integer coercion');
 
     if ($fail > 0) {

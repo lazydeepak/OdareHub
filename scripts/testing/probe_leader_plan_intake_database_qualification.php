@@ -528,6 +528,10 @@ $expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => ['forged']]
     'operator.production.error.revision_incomplete', 'non-scalar revision selection is rejected');
 $expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => null, 'ipm_assumptions' => ['yield_pct' => 98]]),
     'operator.production.error.revision_incomplete', 'assumptions without a pinned revision are rejected');
+$expectRejected($planInput(['mold_id' => '   ', 'mold_revision_id' => null]),
+    'operator.production.error.revision_incomplete', 'whitespace mold selection is rejected');
+$expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => '  ']),
+    'operator.production.error.revision_incomplete', 'whitespace revision selection is rejected');
 
 // AC6: ordinary planning behavior is preserved and explicitly unpinned.
 $ordinaryPlanId = ProductionOperationService::createOperatorPlan([
@@ -564,6 +568,24 @@ $check(!in_array($foreignPlanId, $discoveryIds, true),
     'foreign-organization plan is not disclosed in the workspace queue');
 $check(in_array($ordinaryPlanId, $discoveryIds, true),
     'NULL-owned ordinary plan remains visible in the workspace queue');
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status)
+     VALUES (?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productInactive, $orgA, '3.00', 'Planned']
+);
+$inactiveOwnedPlanId = (int)DB::conn()->insert_id;
+$assignmentScope([$machineA], [$productA, $productInactive]);
+$inactiveOwnedFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
+$inactiveOwnedIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($inactiveOwnedFocus['queue_rows'] ?? []));
+$selectorProductIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($inactiveOwnedFocus['products'] ?? []));
+$check(in_array($inactiveOwnedPlanId, $inactiveOwnedIds, true),
+    'positively owned plan remains visible when its Product is outside the active selector list');
+$check(!in_array($productInactive, $selectorProductIds, true),
+    'the inactive Product stays out of the selector list');
+$inactiveOwnedStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $inactiveOwnedPlanId, 'InProgress', $leader);
+$check($inactiveOwnedStatus['allowed'] === true,
+    'positively owned plan status action is admitted by membership');
+$assignmentScope([$machineA], [$productA]);
 $foreignStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $foreignPlanId, 'InProgress', $leader);
 $check($foreignStatus['allowed'] === false && $foreignStatus['reason'] === 'operator_production_record_denied',
     'foreign-organization plan status action is denied');

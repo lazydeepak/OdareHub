@@ -256,6 +256,31 @@ final class ProductionOperationService
                 array_merge([$today], $productParams)
             );
 
+            // Membership admission comes from the authoritative Platform
+            // membership evidence, independently of the limited selector list.
+            $membershipOrganizationIds = [];
+            try {
+                $membershipUserId = (int)($user['id'] ?? 0);
+                if ($membershipUserId > 0) {
+                    $membershipEvidence = (new \Plugins\Organization\Services\OrganizationMembershipRepository())
+                        ->listEvidenceForUser($membershipUserId, new \DateTimeImmutable('now'));
+                    $membershipResolution = \Apps\Platform\Services\OrganizationMembershipResolver::resolve(
+                        $membershipUserId,
+                        $membershipEvidence,
+                        null
+                    );
+                    foreach ((array)($membershipResolution['eligible_organization_ids'] ?? []) as $membershipOrganizationId) {
+                        $candidate = (int)$membershipOrganizationId;
+                        if ($candidate > 0) {
+                            $membershipOrganizationIds[$candidate] = $candidate;
+                        }
+                    }
+                    $membershipOrganizationIds = array_values($membershipOrganizationIds);
+                }
+            } catch (\Throwable) {
+                $membershipOrganizationIds = [];
+            }
+
             [$productWhere, $productListParams] = self::scopeFilter('', 'id', $scope['part_ids']);
             [$machineWhere, $machineListParams] = self::scopeFilter('', 'id', $scope['machine_ids']);
             $products = DB::fetchAll(
@@ -265,10 +290,10 @@ final class ProductionOperationService
                  ORDER BY parts_name ASC, id ASC LIMIT 200",
                 $productListParams
             );
-            $productOrganizationIds = array_values(array_unique(array_filter(array_map(
-                static fn (array $row): int => (int)($row['organization_id'] ?? 0),
-                $products
-            ))));
+            $products = array_values(array_filter(
+                $products,
+                static fn (array $row): bool => in_array((int)($row['organization_id'] ?? 0), $membershipOrganizationIds, true)
+            ));
             $machines = DB::fetchAll(
                 "SELECT id, machine_no, machine_name, organization_id
                  FROM machines
@@ -278,7 +303,7 @@ final class ProductionOperationService
             );
             $machines = array_values(array_filter(
                 $machines,
-                static fn (array $row): bool => in_array((int)($row['organization_id'] ?? 0), $productOrganizationIds, true)
+                static fn (array $row): bool => in_array((int)($row['organization_id'] ?? 0), $membershipOrganizationIds, true)
             ));
             [$moldOptions, $revisionOptions] = self::revisionSelectionOptions($products, $user);
             $moldsByProduct = [];
@@ -297,10 +322,10 @@ final class ProductionOperationService
 
             $organizationFilter = 'pp.organization_id IS NULL';
             $organizationParams = [];
-            if ($productOrganizationIds !== []) {
+            if ($membershipOrganizationIds !== []) {
                 $organizationFilter = '(pp.organization_id IS NULL OR pp.organization_id IN ('
-                    . implode(',', array_fill(0, count($productOrganizationIds), '?')) . '))';
-                $organizationParams = $productOrganizationIds;
+                    . implode(',', array_fill(0, count($membershipOrganizationIds), '?')) . '))';
+                $organizationParams = $membershipOrganizationIds;
             }
 
             // OH-MFG-OPERATOR-EXECUTION-01: exact-plan filter. A malformed
