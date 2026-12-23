@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -15,6 +16,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 
 use Plugins\Products\Services\ProductOrganizationScope;
 
@@ -96,6 +98,97 @@ final class ProductionOperationService
     }
 
     /**
+     * Organization-scoped mold and released-revision choices for the operator
+     * plan intake. Read-only and bounded; a resolution failure yields no
+     * choices because server-side admission remains authoritative.
+     *
+     * @param array<int,array<string,mixed>> $products
+     * @return array{0:array<int,array<string,string>>,1:array<int,array<string,string>>}
+     */
+    private static function revisionSelectionOptions(array $products, ?array $user): array
+    {
+        $moldOptions = [];
+        $revisionOptions = [];
+        $contexts = [];
+        $moldsByOrganization = [];
+        $seenProducts = [];
+        foreach ($products as $product) {
+            $productId = (int)($product['id'] ?? 0);
+            $organizationId = (int)($product['organization_id'] ?? 0);
+            if ($productId <= 0 || $organizationId <= 0 || isset($seenProducts[$productId])) {
+                continue;
+            }
+            $seenProducts[$productId] = true;
+            if (!array_key_exists($organizationId, $contexts)) {
+                try {
+                    $resolved = ProductOrganizationScope::resolve($organizationId, static fn (): ?array => $user);
+                    $resolvedContext = $resolved['context'] ?? null;
+                    $contexts[$organizationId] = (($resolved['allowed'] ?? false) === true
+                        && $resolvedContext instanceof \Apps\Platform\Services\OrganizationMembershipContext)
+                        ? $resolvedContext
+                        : null;
+                } catch (\Throwable) {
+                    $contexts[$organizationId] = null;
+                }
+            }
+            $context = $contexts[$organizationId];
+            if (!$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+                continue;
+            }
+            if (!array_key_exists($organizationId, $moldsByOrganization)) {
+                $moldsByOrganization[$organizationId] = [];
+                try {
+                    foreach (\Plugins\InjectionMolding\Services\MoldRevisionReadService::listMoldPage($context, '', 500, 0)['rows'] ?? [] as $moldRow) {
+                        $moldProductId = (int)($moldRow['product_id'] ?? 0);
+                        if ($moldProductId > 0) {
+                            $moldsByOrganization[$organizationId][$moldProductId][] = $moldRow;
+                        }
+                    }
+                } catch (\Throwable) {
+                    $moldsByOrganization[$organizationId] = [];
+                }
+            }
+            $productLabel = trim((string)($product['parts_name'] ?? ''))
+                . ' (' . trim((string)($product['parts_number'] ?? '-')) . ')';
+            foreach ($moldsByOrganization[$organizationId][$productId] ?? [] as $mold) {
+                $moldId = (int)($mold['id'] ?? 0);
+                if ($moldId <= 0) {
+                    continue;
+                }
+                $moldLabel = trim((string)($mold['mold_code'] ?? ''))
+                    . ' - ' . trim((string)($mold['mold_name'] ?? ''));
+                $moldOptions[] = [
+                    'mold_id' => (string)$moldId,
+                    'product_id' => (string)$productId,
+                    'product_label' => $productLabel,
+                    'mold_label' => $moldLabel,
+                ];
+                try {
+                    $revisions = \Plugins\InjectionMolding\Services\MoldRevisionReadService::listForMold($moldId, $context, 100, 0, 'released')['rows'] ?? [];
+                } catch (\Throwable) {
+                    $revisions = [];
+                }
+                foreach ($revisions as $revisionRow) {
+                    $revisionOptions[] = [
+                        'revision_id' => (string)(int)($revisionRow['revision_id'] ?? 0),
+                        'mold_id' => (string)$moldId,
+                        'product_id' => (string)$productId,
+                        'product_label' => $productLabel,
+                        'mold_label' => $moldLabel,
+                        'revision_no' => (string)(int)($revisionRow['revision_no'] ?? 0),
+                        'released_at' => (string)($revisionRow['released_at'] ?? ''),
+                    ];
+                    if (count($revisionOptions) >= 500) {
+                        return [$moldOptions, $revisionOptions];
+                    }
+                }
+            }
+        }
+
+        return [$moldOptions, $revisionOptions];
+    }
+
+    /**
      * Manufacturing-owned Production operator projection. Scope and module
      * authority are resolved before any Production query is issued.
      *
@@ -135,14 +228,14 @@ final class ProductionOperationService
                     SUM(CASE WHEN COALESCE(shortage_qty, 0) > 0 THEN 1 ELSE 0 END) AS shortage_parts,
                     SUM(CASE WHEN LOWER(COALESCE(coverage_status, '')) = 'low' OR COALESCE(shortage_qty, 0) > 0 THEN 1 ELSE 0 END) AS at_risk_today
                  FROM daily_orders d
-                 WHERE d.order_date = ? {$productFilter}",
+                 WHERE d.order_date = ? AND {$productFilter}",
                 array_merge([$today], $productParams)
             ) ?: [];
 
             $overstockRow = DB::fetchOne(
                 "SELECT COUNT(*) AS c FROM (
                     SELECT d.product_id FROM daily_orders d
-                    WHERE d.order_date = ? {$productFilter}
+                    WHERE d.order_date = ? AND {$productFilter}
                     GROUP BY d.product_id
                     HAVING COALESCE(MAX(d.usable_stock_qty), 0) > COALESCE(SUM(d.qty), 0)
                  ) overstock_sub",
@@ -156,7 +249,7 @@ final class ProductionOperationService
                         MIN(COALESCE(d.coverage_pct, 100)) AS coverage_pct,
                         SUM(COALESCE(d.shortage_qty, 0)) AS shortage_qty
                  FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id
-                 WHERE d.order_date = ? {$productFilter}
+                 WHERE d.order_date = ? AND {$productFilter}
                    AND (LOWER(COALESCE(d.coverage_status, '')) = 'low' OR COALESCE(d.shortage_qty, 0) > 0)
                  GROUP BY d.product_id, part_name, part_number
                  ORDER BY shortage_qty DESC, coverage_pct ASC, part_name ASC LIMIT 8",
@@ -184,7 +277,7 @@ final class ProductionOperationService
                      FROM production_plans pp
                      LEFT JOIN products p ON p.id = pp.product_id
                      LEFT JOIN machines m ON m.id = pp.machine_id
-                     WHERE 1=1 {$planFilter} {$machineFilter}{$planIdSql}{$dateFilter}
+                     WHERE 1=1 AND {$planFilter} AND {$machineFilter}{$planIdSql}{$dateFilter}
                      ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
                     array_merge($planParams, $machineParams, $productionPlanId > 0 ? [$productionPlanId] : [], $productionPlanId > 0 ? [] : [$today])
                 );
@@ -272,13 +365,27 @@ final class ProductionOperationService
             [$productWhere, $productListParams] = self::scopeFilter('', 'id', $scope['part_ids']);
             [$machineWhere, $machineListParams] = self::scopeFilter('', 'id', $scope['machine_ids']);
             $products = DB::fetchAll(
-                "SELECT id, parts_name, parts_number FROM products WHERE {$productWhere} ORDER BY parts_name ASC, id ASC LIMIT 200",
+                "SELECT id, parts_name, parts_number, organization_id FROM products WHERE {$productWhere} ORDER BY parts_name ASC, id ASC LIMIT 200",
                 $productListParams
             );
             $machines = DB::fetchAll(
                 "SELECT id, machine_no, machine_name FROM machines WHERE is_active = 1 AND {$machineWhere} ORDER BY machine_no ASC, machine_name ASC, id ASC",
                 $machineListParams
             );
+            [$moldOptions, $revisionOptions] = self::revisionSelectionOptions($products, $user);
+            $moldsByProduct = [];
+            foreach ($moldOptions as $moldOption) {
+                $moldsByProduct[(int)($moldOption['product_id'] ?? 0)][] = $moldOption;
+            }
+            $revisionsByProduct = [];
+            foreach ($revisionOptions as $revisionOption) {
+                $revisionsByProduct[(int)($revisionOption['product_id'] ?? 0)][] = $revisionOption;
+            }
+            foreach ($products as &$productRow) {
+                $productRow['mold_options'] = $moldsByProduct[(int)($productRow['id'] ?? 0)] ?? [];
+                $productRow['revision_options'] = $revisionsByProduct[(int)($productRow['id'] ?? 0)] ?? [];
+            }
+            unset($productRow);
 
             // OH-MFG-EXECUTION-QC-01: recorded entries for the exact selected
             // plan. Visibility requires assignment scope (machine/Product)
@@ -490,7 +597,7 @@ final class ProductionOperationService
                                     && in_array((string)($recordedEntry['handoff']['state'] ?? ''), ['available', 'none'], true)) {
                                     try {
                                         $admittedQcIds = array_map(
-                                            static fn(array $qcRow): int => (int)($qcRow['qc_entry_id'] ?? 0),
+                                            static fn (array $qcRow): int => (int)($qcRow['qc_entry_id'] ?? 0),
                                             $qcRows
                                         );
                                         $recordedEntry['handoff']['dispatches'] = self::exactDispatchEvidence($recordedEntry, $admittedQcIds, true);
@@ -528,7 +635,7 @@ final class ProductionOperationService
                                     : [];
                                 if (!$qcAuthorized) {
                                     $dispositionRows = array_map(
-                                        static fn(array $row): array => array_merge($row, ['qc_entry_id' => null]),
+                                        static fn (array $row): array => array_merge($row, ['qc_entry_id' => null]),
                                         $dispositionRows
                                     );
                                 }
@@ -1034,9 +1141,19 @@ final class ProductionOperationService
         );
     }
 
-    /** @return array{allowed:bool,reason:string} */
-    public static function authorizeOperatorCreate(int $machineId, int $productId, ?array $user): array
-    {
+    /**
+     * Admit one operator plan creation against assignment scope, exact
+     * organization-owned machine/Product parity and membership.
+     *
+     * @param null|callable(int):array<string,mixed> $organizationScopeResolver
+     * @return array{allowed:bool,reason:string,organization_id?:int}
+     */
+    public static function authorizeOperatorCreate(
+        int $machineId,
+        int $productId,
+        ?array $user,
+        ?callable $organizationScopeResolver = null
+    ): array {
         $scope = self::operatorScope($user);
         if ($scope === null || $scope['denied'] || !$scope['can_mutate']) {
             return ['allowed' => false, 'reason' => 'operator_production_unauthorized'];
@@ -1046,12 +1163,35 @@ final class ProductionOperationService
             || ($scope['part_ids'] !== [] && !in_array($productId, $scope['part_ids'], true))) {
             return ['allowed' => false, 'reason' => 'operator_production_record_denied'];
         }
-        $machine = DB::fetchOne('SELECT id FROM machines WHERE id = ? AND is_active = 1 LIMIT 1', [$machineId]);
-        $product = DB::fetchOne('SELECT id FROM products WHERE id = ? AND is_active = 1 LIMIT 1', [$productId]);
+        $machine = DB::fetchOne('SELECT id, organization_id FROM machines WHERE id = ? AND is_active = 1 LIMIT 1', [$machineId]);
+        $product = DB::fetchOne('SELECT id, organization_id FROM products WHERE id = ? AND is_active = 1 LIMIT 1', [$productId]);
         if (!is_array($machine) || !is_array($product)) {
             return ['allowed' => false, 'reason' => 'operator_production_record_missing'];
         }
-        return ['allowed' => true, 'reason' => ''];
+        $machineOrganizationId = (int)($machine['organization_id'] ?? 0);
+        $productOrganizationId = (int)($product['organization_id'] ?? 0);
+        if ($machineOrganizationId <= 0 || $productOrganizationId <= 0
+            || $machineOrganizationId !== $productOrganizationId) {
+            return ['allowed' => false, 'reason' => 'operator_production_organization_denied'];
+        }
+        $membership = $organizationScopeResolver !== null
+            ? $organizationScopeResolver($productOrganizationId)
+            : ProductOrganizationScope::resolve(
+                $productOrganizationId,
+                static fn (): ?array => $user
+            );
+        $context = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true
+            || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $context->organizationId() !== $productOrganizationId) {
+            return ['allowed' => false, 'reason' => 'operator_production_organization_denied'];
+        }
+
+        return [
+            'allowed' => true,
+            'reason' => '',
+            'organization_id' => $productOrganizationId,
+        ];
     }
 
     /** @param array<string,mixed> $data */
@@ -1061,9 +1201,25 @@ final class ProductionOperationService
         $productId = (int)($data['product_id'] ?? 0);
         $decision = self::authorizeOperatorCreate($machineId, $productId, $user);
         if (!$decision['allowed']) {
-            throw new \RuntimeException((string)$decision['reason']);
+            $reason = (string)$decision['reason'];
+            throw new \RuntimeException(match ($reason) {
+                'operator_production_unauthorized' => 'operator.production.error.unauthorized',
+                'operator_production_record_denied' => 'operator.production.error.record_denied',
+                'operator_production_record_missing' => 'operator.production.error.record_missing',
+                'operator_production_organization_denied' => 'operator.production.error.organization_denied',
+                default => 'operator.production.error.create_failed',
+            });
         }
-        return \Plugins\ProductionPlans\ProductionPlanService::create([
+
+        $moldId = self::normalizeOperatorId($data['mold_id'] ?? null);
+        $revisionId = self::normalizeOperatorId($data['mold_revision_id'] ?? null);
+        $assumptions = $data['ipm_assumptions'] ?? null;
+        $revisionRequested = $moldId !== null || $revisionId !== null || $assumptions !== null;
+        if ($revisionRequested && ($moldId === null || $revisionId === null)) {
+            throw new \RuntimeException('operator.production.error.revision_incomplete');
+        }
+
+        $planData = [
             'plan_date' => (string)($data['plan_date'] ?? date('Y-m-d')),
             'machine_id' => $machineId,
             'product_id' => $productId,
@@ -1076,7 +1232,26 @@ final class ProductionOperationService
             'auto_created' => 0,
             'notes' => trim((string)($data['notes'] ?? '')),
             'added_by' => trim((string)($data['added_by'] ?? 'operator')),
-        ], EntityContext::fromUser($user));
+        ];
+        if ($revisionRequested) {
+            // Organization is derived from the admitted Product/machine
+            // pair above; caller-supplied organization is never trusted.
+            $planData['organization_id'] = (int)($decision['organization_id'] ?? 0);
+            $planData['mold_id'] = $moldId;
+            $planData['mold_revision_id'] = $revisionId;
+            if ($assumptions !== null) {
+                $planData['ipm_assumptions'] = $assumptions;
+            }
+        }
+
+        try {
+            return \Plugins\ProductionPlans\ProductionPlanService::create(
+                $planData,
+                EntityContext::fromUser($user)
+            );
+        } catch (\Plugins\ProductionPlans\Services\RevisionAdmissionException) {
+            throw new \RuntimeException('operator.production.error.revision_admission_failed');
+        }
     }
 
     /** @return array{machine_ids:array<int,int>,part_ids:array<int,int>,denied:bool,can_mutate:bool}|null */
@@ -1160,7 +1335,7 @@ final class ProductionOperationService
         }
         $admittedQcIds = array_values(array_unique(array_filter(
             array_map('intval', $admittedQcIds),
-            static fn(int $id): bool => $id > 0
+            static fn (int $id): bool => $id > 0
         )));
         $sql = 'SELECT d.id, d.dispatch_date, d.dispatch_status, d.dispatchable_qty, d.production_entry_id, d.production_plan_id, d.qc_entry_id, d.workflow_state, d.approval_status
                 FROM dispatch_entries d
@@ -1175,7 +1350,7 @@ final class ProductionOperationService
         $planId = (int)($recordedEntry['production_plan_id'] ?? 0);
         $rows = array_values(array_filter(
             $rows,
-            static fn(array $row): bool => self::dispatchRelationshipAdmitted($row, $entryId, $planId, $productId, $admittedQcIds, $qcAuthorized)
+            static fn (array $row): bool => self::dispatchRelationshipAdmitted($row, $entryId, $planId, $productId, $admittedQcIds, $qcAuthorized)
         ));
         foreach ($rows as &$row) {
             $linkedQcId = (int)($row['qc_entry_id'] ?? 0);
@@ -1219,7 +1394,7 @@ final class ProductionOperationService
      */
     public static function dispatchExactContext(array $input, ?array $user): array
     {
-        $empty = static fn(string $state): array => ['state' => $state, 'rows' => [], 'return_plan_id' => 0];
+        $empty = static fn (string $state): array => ['state' => $state, 'rows' => [], 'return_plan_id' => 0];
 
         $hasDispatchId = array_key_exists('dispatch_entry_id', $input);
         $hasProductionId = array_key_exists('production_entry_id', $input);
@@ -1392,7 +1567,7 @@ final class ProductionOperationService
         try {
             $context = platform_user_context_contract()->resolveUserContext($user);
             $apps = array_map(
-                static fn($value): string => strtolower(trim((string)$value)),
+                static fn ($value): string => strtolower(trim((string)$value)),
                 (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? [])
             );
             $policy = platform_user_access_policy_contract();
@@ -1637,14 +1812,16 @@ final class ProductionOperationService
         }
         try {
             $context = platform_user_context_contract()->resolveUserContext($user);
-            $apps = array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? []));
+            $apps = array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? []));
             $policy = platform_user_access_policy_contract();
             if (!in_array('manufacturing', $apps, true) || !$policy->isAppEnabled('manufacturing') || !$policy->canAccessModule($user, 'production')) {
                 return null;
             }
             $rawScope = (array)($context['scope'] ?? []);
             foreach (['machine_ids', 'part_ids'] as $key) {
-                if (!array_key_exists($key, $rawScope) || !is_array($rawScope[$key])) return null;
+                if (!array_key_exists($key, $rawScope) || !is_array($rawScope[$key])) {
+                    return null;
+                }
             }
             $denied = false;
             $out = [];
@@ -1655,15 +1832,22 @@ final class ProductionOperationService
                     $out[$key] = [];
                     continue;
                 }
-                if (in_array(-1, $raw, true) || in_array('-1', array_map('strval', $raw), true)) return null;
+                if (in_array(-1, $raw, true) || in_array('-1', array_map('strval', $raw), true)) {
+                    return null;
+                }
                 $values = [];
                 foreach ($raw as $value) {
-                    if (is_int($value) && $value > 0) $values[] = $value;
-                    elseif (is_string($value) && preg_match('/^[1-9][0-9]*$/', $value) === 1) {
+                    if (is_int($value) && $value > 0) {
+                        $values[] = $value;
+                    } elseif (is_string($value) && preg_match('/^[1-9][0-9]*$/', $value) === 1) {
                         $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-                        if ($parsed === false) return null;
+                        if ($parsed === false) {
+                            return null;
+                        }
                         $values[] = (int)$parsed;
-                    } else return null;
+                    } else {
+                        return null;
+                    }
                 }
                 $out[$key] = array_values(array_unique($values));
                 sort($out[$key]);
@@ -1694,14 +1878,25 @@ final class ProductionOperationService
     }
 
     private static function canMutateFromAssignmentContext(array $context): bool
-    {        $profiles = array_values(array_filter(array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []))));
-        $roles = array_values(array_filter(array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['app_roles'] ?? []))));
+    {
+        $profiles = array_values(array_filter(array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []))));
+        $roles = array_values(array_filter(array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['app_roles'] ?? []))));
         $duties = $context['duty_codes'] ?? [];
-        $duties = is_string($duties) ? (preg_split('/\s*,\s*/', strtolower(trim($duties))) ?: []) : array_map(static fn($v): string => strtolower(trim((string)$v)), (array)$duties);
-        if (array_intersect(['readonly_observer', 'read_only', 'display', 'materials_readonly'], array_merge($profiles, $roles, $duties)) !== []) return false;
-        foreach (['authority_role', 'account_class'] as $field) if (array_key_exists($field, $context) && !is_string($context[$field])) return false;
-        if (in_array(strtolower(trim((string)($context['authority_role'] ?? ''))), ['tv_display'], true)) return false;
-        if ($profiles === []) return false;
+        $duties = is_string($duties) ? (preg_split('/\s*,\s*/', strtolower(trim($duties))) ?: []) : array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)$duties);
+        if (array_intersect(['readonly_observer', 'read_only', 'display', 'materials_readonly'], array_merge($profiles, $roles, $duties)) !== []) {
+            return false;
+        }
+        foreach (['authority_role', 'account_class'] as $field) {
+            if (array_key_exists($field, $context) && !is_string($context[$field])) {
+                return false;
+            }
+        }
+        if (in_array(strtolower(trim((string)($context['authority_role'] ?? ''))), ['tv_display'], true)) {
+            return false;
+        }
+        if ($profiles === []) {
+            return false;
+        }
         return array_intersect(['production_operations', 'production_coordination', 'manufacturing_planning', 'manufacturing_admin'], $profiles) !== []
             || array_intersect(['production_leader'], $roles) !== [];
     }
@@ -1729,7 +1924,9 @@ final class ProductionOperationService
     /** @return array{0:string,1:array<int,int>} */
     private static function scopeFilter(string $alias, string $column, array $ids): array
     {
-        if ($ids === []) return ['1=1', []];
+        if ($ids === []) {
+            return ['1=1', []];
+        }
         $qualified = $alias !== '' ? $alias . '.' : '';
         return [$qualified . $column . ' IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids];
     }

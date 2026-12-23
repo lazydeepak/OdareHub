@@ -262,6 +262,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm044a-read-evidence)
         run_disposable_probe "ipm044a-read-evidence" "OH_IPM" "scripts/testing/probe_ipm044a_database_qualification.php"
         ;;
+    leader-plan-intake)
+        run_disposable_probe "leader-plan-intake" "OH_IPM" "scripts/testing/probe_leader_plan_intake_database_qualification.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;

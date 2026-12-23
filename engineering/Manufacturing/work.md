@@ -1,5 +1,16 @@
 # Manufacturing — Work
 
+## 2026-12-23 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 (leader plan intake)
+
+- Extended the existing `/u/{username}/production` plan intake with organization-owned Product, machine, mold and released-revision selection. Mold/revision choices are read through `MoldRevisionReadService` per admitted organization and nested under the Product rows the operator composer already forwards; no new top-level projection contract was added.
+- Server-side admission is independent of the form: `ProductionOperationService::authorizeOperatorCreate()` now requires exact machine/Product organization parity and validated membership, returning the admitted organization; `createOperatorPlan()` forwards `organization_id`, `mold_id`, `mold_revision_id` and optional assumptions into the canonical `ProductionPlanService::create()` -> `InjectionMoldingPlanAdmissionService` seam. Caller-supplied organization is ignored. Partial mold/revision input is rejected. Revision rejections map to localized feedback (en/ja/ne).
+- Qualification also exposed and corrected pre-existing scope-predicate defects in `ProductionOperationService::operatorFocus()`: three `daily_orders` queries and the plan queue concatenated scope filters without `AND`, so any part-scoped leader received an empty workspace. The correction only restores the intended predicates.
+- Governed disposable qualification `leader-plan-intake` (OH_IPM): 45 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. Covers authorized pinned creation with persisted identity/snapshots and verified readiness, foreign/NULL-owned/inactive/forged selections, read-only/out-of-assignment/module denial, draft/missing/mismatched revisions without partial persistence, workspace discoverability, and preserved ordinary planning.
+- Remaining policy conflict (reported, not silently changed): ordinary non-revision plans are still persisted without organization or revision because `ProductionPlanService::hasRevisionAdmissionInput()` treats any organization input as IPM admission. Making ordinary plans organization-owned needs an Owner policy decision.
+- Other verification: IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization probe 43/43; PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+- Pre-existing unrelated probe failure observed: `probe_operator_recording.php` 55/1 ("generic ledger sync delegates to the one authoritative implementation"); the controller at HEAD does not contain the asserted call and was untouched by this work.
+
+
 ## 2026-12-23 — OH-IPM-044A-QUALIFICATION-01 identity integrity correction
 
 - Reproduced wrong-Product contamination in the persisted readiness packet: a plan pinning another same-organization Product's mold inherited that mold's `confirmed_incompatible` conclusion and its changeover durations (`setup=111`, `changeover=222`, `total=333`); a plan pinning another mold's revision inherited `revision_evidence_unavailable` compatibility evidence.

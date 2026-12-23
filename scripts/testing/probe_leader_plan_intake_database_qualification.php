@@ -1,0 +1,391 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Governed disposable-database qualification for leader/operator production
+ * plan intake through the existing /u/{username}/production workspace.
+ *
+ * The probe exercises the real ProductionOperationService admission and the
+ * real ProductionPlanService -> InjectionMoldingPlanAdmissionService pinning
+ * against persisted organization, Product, machine, mold and revision rows.
+ * The Platform user-context contract is stubbed only to supply the assignment
+ * shape; organization membership, revision reads and persistence are real.
+ */
+
+$repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
+require_once $repositoryRoot . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
+
+try {
+    $guard = DisposableDbTestEntryPointGuard::authorize('OH_IPM', $repositoryRoot);
+} catch (Throwable $e) {
+    echo "INCONCLUSIVE: leader plan intake qualification authorization unavailable: {$e->getMessage()}\n";
+    exit(2);
+}
+
+define('APP_ROOT', $guard['app_root']);
+require_once APP_ROOT . '/vendor/autoload.php';
+
+use App\Core\DB;
+use App\Services\AppMigrationService;
+use Apps\Manufacturing\Services\ProductionOperationService;
+use Apps\Platform\Services\OrganizationMembershipContext;
+use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
+use Plugins\Products\Services\ProductOrganizationScope;
+
+require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanHooks.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanPolicies.php';
+\Plugins\ProductionPlans\register_production_plan_entity();
+
+$GLOBALS['leaderPlanContext'] = [];
+$GLOBALS['leaderPlanModuleAllowed'] = true;
+if (!function_exists('platform_user_context_contract')) {
+    function platform_user_context_contract(): object
+    {
+        return new class {
+            public function resolveUserContext(?array $user): array
+            {
+                return $GLOBALS['leaderPlanContext'];
+            }
+        };
+    }
+}
+if (!function_exists('platform_user_access_policy_contract')) {
+    function platform_user_access_policy_contract(): object
+    {
+        return new class {
+            public function isAppEnabled(string $app): bool
+            {
+                return $app === 'manufacturing';
+            }
+
+            public function canAccessModule(?array $user, string $module): bool
+            {
+                return $module === 'production' && ($GLOBALS['leaderPlanModuleAllowed'] ?? true);
+            }
+        };
+    }
+}
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
+    if ($condition) {
+        $passed++;
+        echo "PASS: {$label}\n";
+        return;
+    }
+    $failed++;
+    echo "FAIL: {$label}" . ($detail !== '' ? ": {$detail}" : '') . "\n";
+};
+
+$migration = new AppMigrationService();
+$migration->ensureCoreTables();
+DB::query("CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(190) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL DEFAULT '',
+    display_name VARCHAR(190) NULL,
+    username VARCHAR(190) NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'User',
+    authority_role VARCHAR(50) NULL,
+    role_tier VARCHAR(50) NULL,
+    account_status VARCHAR(30) NOT NULL DEFAULT 'active',
+    twofa_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    twofa_secret VARCHAR(255) NULL,
+    auth_session_version INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+$migration->runMigrations('shared', 'qualification', APP_ROOT . '/apps/Shared/migrations');
+
+$productsFixture = APP_ROOT . '/storage/leader-intake-products-' . bin2hex(random_bytes(6));
+mkdir($productsFixture, 0700, true);
+foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql') ?: [] as $file) {
+    if (basename($file) === '007_products_processing_dispatch_mode.sql') {
+        continue;
+    }
+    copy($file, $productsFixture . '/' . basename($file));
+}
+$migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
+$migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
+$migration->runMigrations('manufacturing.part_machine_map', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/migrations');
+$migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
+$migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
+$migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
+$migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+
+$suffix = bin2hex(random_bytes(4));
+$insertOrganization = static function (string $label) use ($suffix): int {
+    DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', [$label . '-' . $suffix, 'Leader intake ' . $label]);
+    return (int)DB::conn()->insert_id;
+};
+$orgA = $insertOrganization('A');
+$orgB = $insertOrganization('B');
+
+DB::query(
+    'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
+    ['leader-intake-' . $suffix . '@example.test', 'not-used', 'leader' . $suffix, 'Production Leader', 'app_user', 'editor']
+);
+$leaderId = (int)DB::conn()->insert_id;
+DB::query(
+    'INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())',
+    [$leaderId, $orgA, 'active']
+);
+
+$_SESSION = [];
+\App\Core\Auth::bootSession();
+$_SESSION['user_id'] = $leaderId;
+$leader = \App\Core\Auth::user();
+$check(is_array($leader) && (int)($leader['id'] ?? 0) === $leaderId,
+    'leader identity resolves through the existing authenticated session');
+
+$membership = ProductOrganizationScope::resolve($orgA, static fn (): ?array => $leader);
+$context = $membership['context'] ?? null;
+$check($context instanceof OrganizationMembershipContext && ($membership['allowed'] ?? false) === true,
+    'leader organization membership resolves the admitted context');
+
+$insertProduct = static function (?int $organizationId, string $label): int {
+    DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+        [$label, $label . '-' . bin2hex(random_bytes(3)), $organizationId]);
+    return (int)DB::conn()->insert_id;
+};
+$productA = $insertProduct($orgA, 'Leader intake Product A');
+$productA2 = $insertProduct($orgA, 'Leader intake Product A2');
+$productB = $insertProduct($orgB, 'Leader intake Product B');
+$productLegacy = $insertProduct(null, 'Leader intake Legacy Product');
+$productInactive = $insertProduct($orgA, 'Leader intake Inactive Product');
+DB::query('UPDATE products SET is_active=0 WHERE id=?', [$productInactive]);
+
+$insertMachine = static function (?int $organizationId, string $label, bool $active = true): int {
+    DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,?)',
+        [$label . '-' . bin2hex(random_bytes(3)), $label, $organizationId, 'Available', $active ? 1 : 0]);
+    return (int)DB::conn()->insert_id;
+};
+$machineA = $insertMachine($orgA, 'Leader intake Machine A');
+$machineB = $insertMachine($orgB, 'Leader intake Machine B');
+$machineLegacy = $insertMachine(null, 'Leader intake Legacy Machine');
+$machineInactive = $insertMachine($orgA, 'Leader intake Inactive Machine', false);
+DB::query(
+    'UPDATE machines
+     SET clamping_force_ton=?, shot_capacity_g=?, tie_bar_spacing_mm=?,
+         platen_size_mm=?, min_mold_height_mm=?, max_mold_height_mm=?
+     WHERE id=?',
+    ['200.00', '100.00', '500x500', '600x600', '100.00', '400.00', $machineA]
+);
+DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)',
+    [$productA, $machineA, $orgA]);
+
+$insertMold = static function (int $productId, int $organizationId, string $code): int {
+    DB::query(
+        'INSERT INTO part_molds (organization_id, product_id, mold_code, mold_name, cavity_count, status)
+         VALUES (?,?,?,?,1,?)',
+        [$organizationId, $productId, $code, 'Leader intake mold ' . $code, 'active']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$insertRevision = static function (
+    int $moldId,
+    int $organizationId,
+    int $revisionNo,
+    string $status,
+    int $releasedBy,
+    array $overrides = []
+): int {
+    $values = array_merge([
+        'min_clamp_ton_required' => '100.00',
+        'min_shot_g_required' => '50.00',
+        'mold_width_mm' => '300.00',
+        'mold_height_mm' => '300.00',
+        'mold_thickness_mm' => '200.00',
+        'setup_duration_sec' => '30.50',
+        'mold_changeover_duration_sec' => '20.25',
+    ], $overrides);
+    DB::query(
+        'INSERT INTO ipm_mold_revisions
+            (mold_id, organization_id, revision_no, status, released_at, released_by_user_id,
+             min_clamp_ton_required, min_shot_g_required, mold_width_mm, mold_height_mm,
+             mold_thickness_mm, setup_duration_sec, mold_changeover_duration_sec)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+            $moldId, $organizationId, $revisionNo, $status,
+            $status === 'released' ? '2026-12-01 10:00:00' : null,
+            $status === 'released' ? $releasedBy : null,
+            $values['min_clamp_ton_required'], $values['min_shot_g_required'],
+            $values['mold_width_mm'], $values['mold_height_mm'], $values['mold_thickness_mm'],
+            $values['setup_duration_sec'], $values['mold_changeover_duration_sec'],
+        ]
+    );
+    return (int)DB::conn()->insert_id;
+};
+
+$moldA1 = $insertMold($productA, $orgA, 'LEADER-MOLD-A1');
+$moldA2 = $insertMold($productA2, $orgA, 'LEADER-MOLD-A2');
+$revisionReleased = $insertRevision($moldA1, $orgA, 1, 'released', $leaderId);
+$revisionDraft = $insertRevision($moldA1, $orgA, 2, 'draft', $leaderId);
+$revisionA2 = $insertRevision($moldA2, $orgA, 1, 'released', $leaderId);
+
+$assignmentScope = static function (array $machineIds, array $partIds): void {
+    $GLOBALS['leaderPlanContext'] = [
+        'active_assigned_apps' => ['manufacturing'],
+        'access_profiles' => ['production_coordination'],
+        'app_roles' => [],
+        'duty_codes' => ['prod_plan_execute'],
+        'authority_role' => 'app_user',
+        'account_class' => 'app_user',
+        'scope' => ['machine_ids' => $machineIds, 'part_ids' => $partIds],
+    ];
+};
+$assignmentScope([$machineA], [$productA]);
+
+$planCount = static fn (): int => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
+$planInput = static fn (array $overrides = []): array => array_merge([
+    'plan_date' => date('Y-m-d'),
+    'machine_id' => $machineA,
+    'product_id' => $productA,
+    'planned_qty' => '25.00',
+    'notes' => 'governed leader intake',
+    'added_by' => 'leader-probe',
+    'mold_id' => $moldA1,
+    'mold_revision_id' => $revisionReleased,
+], $overrides);
+$expectRejected = static function (array $input, string $expected, string $label) use ($planCount, $leader, $check): void {
+    $before = $planCount();
+    $message = '';
+    try {
+        ProductionOperationService::createOperatorPlan($input, $leader);
+    } catch (Throwable $e) {
+        $message = $e->getMessage();
+    }
+    $check($message !== '' && str_contains($message, $expected), $label, $message);
+    $check($planCount() === $before, $label . ' leaves no partial plan');
+};
+
+// AC1/AC5: authorized leader creates a valid scoped, revision-pinned plan.
+$pinnedPlanId = ProductionOperationService::createOperatorPlan($planInput(), $leader);
+$pinnedPlan = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$pinnedPlanId]);
+$check(is_array($pinnedPlan), 'authorized leader creation persists the plan');
+$check((int)($pinnedPlan['organization_id'] ?? 0) === $orgA,
+    'persisted plan carries the admitted organization');
+$check((int)($pinnedPlan['mold_id'] ?? 0) === $moldA1
+    && (int)($pinnedPlan['mold_revision_id'] ?? 0) === $revisionReleased
+    && (int)($pinnedPlan['mold_revision_no'] ?? 0) === 1,
+    'persisted plan carries the exact mold and revision identity');
+$check((string)($pinnedPlan['ipm_contract_version'] ?? '') === 'ipm-036-v1',
+    'persisted plan carries the canonical snapshot contract');
+$engineering = json_decode((string)($pinnedPlan['ipm_engineering_snapshot'] ?? ''), true);
+$check(is_array($engineering)
+    && (int)($engineering['identity']['organization_id'] ?? 0) === $orgA
+    && (int)($engineering['identity']['product_id'] ?? 0) === $productA
+    && (int)($engineering['identity']['mold_id'] ?? 0) === $moldA1
+    && (int)($engineering['identity']['mold_revision_id'] ?? 0) === $revisionReleased,
+    'engineering snapshot preserves the canonical immutable identity');
+$check(json_decode((string)($pinnedPlan['ipm_assumptions_snapshot'] ?? ''), true) !== null
+    && json_decode((string)($pinnedPlan['ipm_calculation_snapshot'] ?? ''), true) !== null,
+    'assumption and calculation snapshots persist');
+
+$readiness = ProductionPlanReadinessProjectionService::build($pinnedPlanId, $context);
+$check(($readiness['state'] ?? '') === 'available', 'readiness admits the persisted pinned plan');
+$check(($readiness['engineering']['state'] ?? '') === 'complete'
+    && ($readiness['engineering']['snapshot_identity_state'] ?? '') === 'consistent'
+    && ($readiness['engineering']['live_identity_state'] ?? '') === 'verified',
+    'readiness verifies snapshot and live revision identity independently');
+$check(($readiness['resources']['machine_compatibility']['state'] ?? '') === 'compatibility_unresolved'
+    && ($readiness['resources']['machine_compatibility']['semantics'] ?? '') === 'engineering_evidence_only',
+    'machine compatibility stays engineering evidence only');
+$check(($readiness['resources']['mold_changeover']['state'] ?? '') === 'engineering_evidence_only'
+    && ($readiness['resources']['mold_changeover']['total_duration_sec'] ?? '') === '50.75'
+    && ($readiness['resources']['mold_changeover']['semantics'] ?? '') === 'engineering_estimate_only',
+    'changeover remains a descriptive engineering estimate');
+$check(($readiness['release']['state'] ?? '') === 'not_authorized',
+    'leader intake never establishes production release authority');
+
+$focus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
+$queueIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focus['queue_rows'] ?? []));
+$check(in_array($pinnedPlanId, $queueIds, true),
+    'created plan is discoverable through the authorized scope-filtered workspace');
+$focusMolds = [];
+$focusRevisions = [];
+foreach ((array)($focus['products'] ?? []) as $focusProduct) {
+    $focusMolds = array_merge($focusMolds, (array)($focusProduct['mold_options'] ?? []));
+    $focusRevisions = array_merge($focusRevisions, (array)($focusProduct['revision_options'] ?? []));
+}
+$check(count($focusRevisions) >= 1 && count($focusMolds) >= 1,
+    'workspace offers organization-scoped mold and released-revision choices');
+
+// AC2: unauthorized, read-only and out-of-assignment users cannot create.
+$GLOBALS['leaderPlanContext']['access_profiles'] = ['readonly_observer'];
+$expectRejected($planInput(), 'operator.production.error.unauthorized', 'read-only profile cannot create a plan');
+$GLOBALS['leaderPlanContext']['access_profiles'] = ['production_coordination'];
+$assignmentScope([999999], [999999]);
+$expectRejected($planInput(), 'operator.production.error.record_denied', 'out-of-assignment machine and Product are denied');
+$GLOBALS['leaderPlanModuleAllowed'] = false;
+$expectRejected($planInput(), 'operator.production.error.unauthorized', 'missing Production module authority is denied');
+$GLOBALS['leaderPlanModuleAllowed'] = true;
+$assignmentScope([$machineA], [$productA]);
+
+// AC3: foreign-organization, NULL-owned, inactive and forged selections.
+$assignmentScope([$machineB], [$productB]);
+$expectRejected($planInput(['machine_id' => $machineB, 'product_id' => $productB]), 'operator.production.error.organization_denied', 'foreign-organization machine and Product are denied');
+$assignmentScope([$machineLegacy], [$productA]);
+$expectRejected($planInput(['machine_id' => $machineLegacy]), 'operator.production.error.organization_denied', 'NULL-owned machine is denied');
+$assignmentScope([$machineA], [$productLegacy]);
+$expectRejected($planInput(['product_id' => $productLegacy]), 'operator.production.error.organization_denied', 'NULL-owned Product is denied');
+$assignmentScope([$machineInactive], [$productA]);
+$expectRejected($planInput(['machine_id' => $machineInactive]), 'operator.production.error.record_missing', 'inactive machine is denied');
+$assignmentScope([$machineA], [$productInactive]);
+$expectRejected($planInput(['product_id' => $productInactive]), 'operator.production.error.record_missing', 'inactive Product is denied');
+$assignmentScope([$machineA], [$productA]);
+$forgedPlanId = ProductionOperationService::createOperatorPlan($planInput([
+    'organization_id' => $orgB,
+    'mold_id' => $moldA1,
+    'mold_revision_id' => $revisionReleased,
+]), $leader);
+$forgedPlan = DB::fetchOne('SELECT organization_id FROM production_plans WHERE id=? LIMIT 1', [$forgedPlanId]);
+$check((int)($forgedPlan['organization_id'] ?? 0) === $orgA,
+    'submitted organization identity cannot override the admitted organization');
+
+// AC4: draft, missing and mismatched mold revisions.
+$expectRejected($planInput(['mold_revision_id' => $revisionDraft]), 'operator.production.error.revision_admission_failed', 'draft revision is rejected');
+$expectRejected($planInput(['mold_revision_id' => null]), 'operator.production.error.revision_incomplete', 'missing revision is rejected');
+$expectRejected($planInput(['mold_id' => null]), 'operator.production.error.revision_incomplete', 'missing mold is rejected');
+$expectRejected($planInput(['mold_id' => $moldA1, 'mold_revision_id' => $revisionA2]), 'operator.production.error.revision_admission_failed', 'mismatched mold and revision are rejected');
+$expectRejected($planInput(['mold_id' => $moldA2, 'mold_revision_id' => $revisionA2]), 'operator.production.error.revision_admission_failed', "another Product's revision is rejected");
+
+// AC6: ordinary planning behavior is preserved and explicitly unpinned.
+$ordinaryPlanId = ProductionOperationService::createOperatorPlan([
+    'plan_date' => date('Y-m-d'),
+    'machine_id' => $machineA,
+    'product_id' => $productA,
+    'planned_qty' => '5.00',
+    'notes' => 'ordinary plan',
+    'added_by' => 'leader-probe',
+    'mold_id' => null,
+    'mold_revision_id' => null,
+], $leader);
+$ordinaryPlan = DB::fetchOne('SELECT organization_id, mold_revision_id FROM production_plans WHERE id=? LIMIT 1', [$ordinaryPlanId]);
+$check((int)($ordinaryPlan['mold_revision_id'] ?? 0) === 0,
+    'ordinary planning remains available without a pinned revision');
+$ordinaryReadiness = ProductionPlanReadinessProjectionService::build($ordinaryPlanId, $context);
+$check(($ordinaryReadiness['state'] ?? '') === 'unavailable'
+    && ($ordinaryReadiness['reason'] ?? '') === 'plan_not_available',
+    'ordinary plan remains explicitly outside organization-scoped readiness (documented policy boundary)');
+$secondPinned = ProductionOperationService::createOperatorPlan($planInput(), $leader);
+$check($secondPinned > 0 && $secondPinned !== $pinnedPlanId,
+    'pinned intake keeps working after ordinary planning');
+
+if (is_dir($productsFixture)) {
+    foreach (glob($productsFixture . '/*') ?: [] as $file) {
+        @unlink($file);
+    }
+    @rmdir($productsFixture);
+}
+
+echo sprintf("Leader plan intake qualification: %d passed, %d failed\n", $passed, $failed);
+exit($failed === 0 ? 0 : 1);

@@ -21,6 +21,12 @@
                     <?php $productionQueueRows = (array)($production['queue_rows'] ?? []); ?>
                     <?php $productionProducts = (array)($production['products'] ?? []); ?>
                     <?php $productionMachines = (array)($production['machines'] ?? []); ?>
+                    <?php $productionMolds = []; ?>
+                    <?php $productionRevisions = []; ?>
+                    <?php foreach ($productionProducts as $productRow): ?>
+                        <?php $productionMolds = array_merge($productionMolds, (array)($productRow['mold_options'] ?? [])); ?>
+                        <?php $productionRevisions = array_merge($productionRevisions, (array)($productRow['revision_options'] ?? [])); ?>
+                    <?php endforeach; ?>
                     <section class="recent-focus" aria-label="<?php echo htmlspecialchars((string)($production['title'] ?? $this->tr('operator.production.title', 'Production'))); ?>">
                         <h2 class="dashboard-top-title"><?php echo htmlspecialchars((string)($production['title'] ?? $this->tr('operator.production.title', 'Production'))); ?></h2>
                         <p class="recent-focus-subtitle"><?php echo htmlspecialchars((string)($production['subtitle'] ?? $this->tr('operator.production.subtitle', 'Plans queue, coverage, and quick plan creation in one workspace.'))); ?></p>
@@ -86,6 +92,28 @@
                                     <span><?php echo htmlspecialchars($this->tr('module.production_plans.planned_qty_required', 'Planned Qty *')); ?></span>
                                     <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="planned_qty" required>
                                 </label>
+
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.create.mold_label', 'Mold (optional)')); ?></span>
+                                    <select class="daily-order-select" name="mold_id">
+                                        <option value=""><?php echo htmlspecialchars($this->tr('operator.production.create.no_mold', 'No pinned mold')); ?></option>
+                                        <?php foreach ($productionMolds as $moldOption): ?>
+                                            <option value="<?php echo (int)($moldOption['mold_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($moldOption['product_label'] ?? '')) . ' / ' . trim((string)($moldOption['mold_label'] ?? ''))); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.create.revision_label', 'Released revision (optional)')); ?></span>
+                                    <select class="daily-order-select" name="mold_revision_id">
+                                        <option value=""><?php echo htmlspecialchars($this->tr('operator.production.create.no_revision', 'No pinned revision')); ?></option>
+                                        <?php foreach ($productionRevisions as $revisionOption): ?>
+                                            <option value="<?php echo (int)($revisionOption['revision_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($revisionOption['product_label'] ?? '')) . ' / ' . trim((string)($revisionOption['mold_label'] ?? '')) . ' / Rev #' . (int)($revisionOption['revision_no'] ?? 0)); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+
+                                <p class="work-entry-embed-subtitle production-focus-field-wide"><?php echo htmlspecialchars($this->tr('operator.production.create.revision_hint', 'Select both a mold and its released revision to pin IPM identity and engineering snapshots. Leave both empty for an ordinary plan.')); ?></p>
 
                                 <label class="production-focus-field production-focus-field-wide">
                                     <span><?php echo htmlspecialchars($this->tr('notes', 'Notes')); ?></span>

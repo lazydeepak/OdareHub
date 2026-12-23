@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\Auth;
@@ -921,12 +922,21 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
     $planDate = is_scalar($rawPlanDate) ? trim((string)$rawPlanDate) : '';
     $rawMachineId = $_POST['machine_id'] ?? null;
     $rawProductId = $_POST['product_id'] ?? null;
+    $rawMoldId = $_POST['mold_id'] ?? null;
+    $rawRevisionId = $_POST['mold_revision_id'] ?? null;
 
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), '/u/' . $normalized . '/production');
 
         $machineId = ProductionOperationService::normalizeOperatorId($rawMachineId);
         $productId = ProductionOperationService::normalizeOperatorId($rawProductId);
+        $moldId = ProductionOperationService::normalizeOperatorId($rawMoldId);
+        $revisionId = ProductionOperationService::normalizeOperatorId($rawRevisionId);
+        $moldGiven = is_scalar($rawMoldId) && trim((string)$rawMoldId) !== '';
+        $revisionGiven = is_scalar($rawRevisionId) && trim((string)$rawRevisionId) !== '';
+        if (($moldGiven || $revisionGiven) && ($moldId === null || $revisionId === null)) {
+            throw new \RuntimeException('operator.production.error.revision_incomplete');
+        }
         $plannedQty = ProductionOperationService::normalizeOperatorQuantity($_POST['planned_qty'] ?? null);
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $planDate) || $machineId === null || $productId === null || $plannedQty === null || $plannedQty <= 0) {
             throw new \RuntimeException($operatorRouteTr('operator.production.error.required', 'Plan date, machine, part, and planned quantity are required.'));
@@ -937,6 +947,8 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
             'plan_date' => $planDate,
             'machine_id' => $machineId,
             'product_id' => $productId,
+            'mold_id' => $moldId,
+            'mold_revision_id' => $revisionId,
             'planned_qty' => $plannedQty,
             'notes' => (string)($_POST['notes'] ?? ''),
             'added_by' => trim((string)($user['email'] ?? $user['username'] ?? 'operator')),

@@ -5,6 +5,8 @@ namespace App\Core {
     final class DB
     {
         public static array $reads = [];
+        public static int $machineOrganization = 100;
+        public static int $productOrganization = 100;
 
         public static function fetchOne(string $sql, array $params = []): ?array
         {
@@ -19,8 +21,8 @@ namespace App\Core {
                     default => null,
                 };
             }
-            if (str_contains($sql, 'FROM machines')) return ['id' => 1];
-            if (str_contains($sql, 'FROM products')) return ['id' => 10];
+            if (str_contains($sql, 'FROM machines')) return ['id' => 1, 'organization_id' => self::$machineOrganization];
+            if (str_contains($sql, 'FROM products')) return ['id' => 10, 'organization_id' => self::$productOrganization];
             if (str_contains($sql, 'SUM(CASE')) return ['low_coverage' => 1, 'shortage_parts' => 1, 'at_risk_today' => 1];
             if (str_contains($sql, 'overstock_sub')) return ['c' => 1];
             return null;
@@ -34,6 +36,19 @@ namespace App\Core {
             if (str_contains($sql, 'FROM products')) return [['id' => 10, 'parts_name' => 'Part X', 'parts_number' => 'PX-10']];
             if (str_contains($sql, 'FROM machines')) return [['id' => 1, 'machine_no' => 'M-01', 'machine_name' => 'Cutting']];
             return [];
+        }
+    }
+
+    final class AclPolicy
+    {
+        public static function can(string $permission, ?array $user = null): bool
+        {
+            return false;
+        }
+
+        public static function canAny(array $permissions, ?array $user = null): bool
+        {
+            return false;
         }
     }
 }
@@ -111,8 +126,29 @@ namespace {
     $deniedScope = ProductionOperationService::operatorFocus('2026-10-25', $user);
     $assert($deniedScope['authorized'] === false && DB::$reads === [], 'denied scope fails closed before reads');
 
+    \ProductionAuthorizationProbe\Context::$value['scope'] = ['machine_ids' => [1], 'part_ids' => [10]];
     $create = ProductionOperationService::authorizeOperatorCreate(1, 11, $user);
     $assert($create['allowed'] === false, 'out-of-scope plan creation is denied');
+
+    $admittedScope = static fn (int $organizationId): array => [
+        'allowed' => true,
+        'context' => new \Apps\Platform\Services\OrganizationMembershipContext(7, $organizationId, 'probe'),
+    ];
+    $inScope = ProductionOperationService::authorizeOperatorCreate(1, 10, $user, $admittedScope);
+    $assert($inScope['allowed'] === true && ($inScope['organization_id'] ?? 0) === 100,
+        'in-scope organization-owned machine and Product are admitted');
+    \App\Core\DB::$machineOrganization = 200;
+    $foreignMachine = ProductionOperationService::authorizeOperatorCreate(1, 10, $user, $admittedScope);
+    $assert($foreignMachine['allowed'] === false && $foreignMachine['reason'] === 'operator_production_organization_denied',
+        'machine from another organization is denied by organization parity');
+    \App\Core\DB::$machineOrganization = 0;
+    $nullOwnedMachine = ProductionOperationService::authorizeOperatorCreate(1, 10, $user, $admittedScope);
+    $assert($nullOwnedMachine['allowed'] === false, 'NULL-owned machine is denied');
+    \App\Core\DB::$machineOrganization = 100;
+    $membershipDenied = ProductionOperationService::authorizeOperatorCreate(1, 10, $user,
+        static fn (int $organizationId): array => ['allowed' => false, 'context' => null]);
+    $assert($membershipDenied['allowed'] === false && $membershipDenied['reason'] === 'operator_production_organization_denied',
+        'missing organization membership is denied');
 
     $assert(ProductionOperationService::normalizeOperatorId('7') === 7, 'scalar decimal identifier normalizes exactly');
     foreach (['1abc', '1.5', '1e2', '+1', '-1', '0', '9223372036854775808'] as $invalidId) {
