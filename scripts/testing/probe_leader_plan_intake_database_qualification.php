@@ -630,6 +630,30 @@ $check(($deniedFollowUp['rows'] ?? []) === [],
     'follow-up queue fails closed for a denied assignment scope');
 $assignmentScope([$machineA], [$productA]);
 
+// Retrieval completeness: an eligible plan beyond the former pre-fetch.
+for ($i = 0; $i < 65; $i++) {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status, approval_status)
+         VALUES (?,?,?,?,?,?,?)',
+        ['2020-01-01', $machineA, $productA, $orgA, '1.00', 'Completed', 'Approved']
+    );
+}
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status, approval_status)
+     VALUES (?,?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productA, $orgA, '2.00', 'Planned', 'Pending Approval']
+);
+$buriedPlanId = (int)DB::conn()->insert_id;
+$completeFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20);
+$completeIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($completeFollowUp['rows'] ?? []));
+$check(in_array($buriedPlanId, $completeIds, true) && ($completeFollowUp['scanned'] ?? 0) > 60,
+    'eligible follow-up plan is discoverable beyond the former retrieval limit',
+    json_encode(['ids' => $completeIds, 'scanned' => $completeFollowUp['scanned'] ?? null, 'target' => $buriedPlanId], JSON_UNESCAPED_SLASHES));
+$boundedFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20, 10);
+$check(($boundedFollowUp['complete'] ?? true) === false
+    && ($boundedFollowUp['reason'] ?? '') === 'scan_limit_reached',
+    'bounded scan discloses when completeness is not established');
+
 if (is_dir($productsFixture)) {
     foreach (glob($productsFixture . '/*') ?: [] as $file) {
         @unlink($file);

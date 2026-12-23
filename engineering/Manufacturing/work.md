@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 follow-up queue completeness correction
+
+- Replaced the fixed pre-fetch (`LIMIT limit*3`) with deterministic keyset paging over the admitted rows (200-row batches, 2000-row default scan bound). Actionable plans are no longer hidden behind older irrelevant records; the result reports `complete`, `truncated` and `scanned`, and an incomplete bounded scan is disclosed in the panel and as `scan_limit_reached`.
+- Preserved WorkflowPolicy decisions, organization admission, assignment scope, action parity and bounds. No SQL duplication of workflow policy, no new queue subsystem, ACL or schema.
+- Actual before evidence (previous service): the eligible plan beyond the former retrieval limit was absent (`ids=[]`, target 74) and bounded completeness was not disclosed. After: 100 passed, 0 failed; the plan is found with `scanned > 60`, and a 10-row scan reports incomplete. SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. IPM-044A qualification 65/65.
+- Earlier architecture-gate corrections remain enforced: full gate runner PASS (canonical links, resolved-experience and surface-contribution checks included). PHPStan [OK]; changed-file PHP-CS-Fixer clean; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 follow-up review and LP requirement reconciliation
 
 - Reviewed the published production follow-up panel (`ab398ac6`): leader access, organization and assignment scope, workflow action parity, queue filtering and bounds pass. Material limitation found: the pre-filter `LIMIT ($limit * 3)` is applied before attention filtering, so eligible recent plans can be excluded; a bounded SQL-predicate correction is recommended rather than made in this review scope.

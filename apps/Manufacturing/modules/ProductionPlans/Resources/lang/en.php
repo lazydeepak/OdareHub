@@ -53,6 +53,7 @@ return [
     'module.production_queue.incomplete_value' => 'Incomplete',
     'module.production_queue.incomplete_quantity' => 'Incomplete quantity',
     'module.production_queue.status.incomplete' => 'Incomplete',
+    'module.production_plans.follow_up.incomplete' => 'The bounded scan did not establish completeness. More plans may need follow-up.',
     'module.production_plans.follow_up.title' => 'Needs follow-up',
     'module.production_plans.follow_up.subtitle' => 'Plans in your assignment scope that need a workflow decision. Actions are limited to what you are authorized to perform.',
     'module.production_plans.follow_up.action.submit' => 'Submit',

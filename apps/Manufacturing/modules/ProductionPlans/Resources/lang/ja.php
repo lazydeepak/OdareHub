@@ -6,6 +6,7 @@ return [
     'module.production_queue.incomplete_value' => '未完了',
     'module.production_queue.incomplete_quantity' => '未完了数量',
     'module.production_queue.status.incomplete' => '未完了',
+    'module.production_plans.follow_up.incomplete' => '限定走査では完全性を確認できませんでした。フォローアップが必要な計画が他にもある可能性があります。',
     'module.production_plans.follow_up.title' => 'フォローアップが必要',
     'module.production_plans.follow_up.subtitle' => '割り当て範囲内でワークフロー判断が必要な計画です。表示される操作は権限のあるものだけです。',
     'module.production_plans.follow_up.action.submit' => '提出',

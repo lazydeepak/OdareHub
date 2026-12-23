@@ -6,6 +6,7 @@ return [
     'module.production_queue.incomplete_value' => 'अपूर्ण',
     'module.production_queue.incomplete_quantity' => 'अपूर्ण मात्रा',
     'module.production_queue.status.incomplete' => 'अपूर्ण',
+    'module.production_plans.follow_up.incomplete' => 'सीमित स्क्यानले पूर्णता स्थापित गर्न सकेन। थप योजनाहरू फलोअप आवश्यक हुन सक्छन्।',
     'module.production_plans.follow_up.title' => 'फलोअप आवश्यक',
     'module.production_plans.follow_up.subtitle' => 'तपाईंको असाइनमेन्ट दायराभित्रका वर्कफ्लो निर्णय आवश्यक योजनाहरू। देखाइने कार्यहरू तपाईंलाई अधिकार भएका मात्र हुन्।',
     'module.production_plans.follow_up.action.submit' => 'पेस गर्नुहोस्',

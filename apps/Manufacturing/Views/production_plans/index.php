@@ -28,7 +28,7 @@ $statusLabelMap = [
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 <?php $followUp = is_array($follow_up ?? null) ? $follow_up : []; ?>
 <?php $followUpRows = is_array($followUp['rows'] ?? null) ? $followUp['rows'] : []; ?>
-<?php if (($followUp['state'] ?? '') === 'available' && $followUpRows !== []): ?>
+<?php if (($followUp['state'] ?? '') === 'available' && ($followUpRows !== [] || ($followUp['complete'] ?? true) === false)): ?>
 <div class="card">
   <div class="module-header">
     <div class="module-header-info">
@@ -36,6 +36,7 @@ $statusLabelMap = [
       <div class="muted"><?= e(t('module.production_plans.follow_up.subtitle')) ?></div>
     </div>
   </div>
+  <?php if (($followUp['complete'] ?? true) === false): ?><div class="card notice-err"><?= e(t('module.production_plans.follow_up.incomplete')) ?></div><?php endif; ?>
   <div class="table-wrap"><table><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.date')) ?></th><th><?= e(t('common.part')) ?></th><th><?= e(t('common.machine')) ?></th><th><?= e(t('common.qty')) ?></th><th><?= e(t('module.production_plans.approval')) ?></th><th><?= e(t('module.production_plans.lock')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
   <?php foreach ($followUpRows as $followUpRow): ?>
     <tr>
