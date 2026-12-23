@@ -124,14 +124,15 @@ check_text() {
   fi
 }
 
-append_existing_targets() {
-  local out_name="$1"
-  shift
+# Prints each existing path matching the given patterns, NUL-delimited.
+# Callers read the list back with `read -d ''` so pathnames are always
+# treated as data (no eval of filesystem-derived strings, bash 3.2 safe).
+existing_targets() {
   local candidate
   for candidate in "$@"; do
     for path in $candidate; do
       if [[ -e "$path" ]]; then
-        eval "$out_name+=(\"$path\")"
+        printf '%s\0' "$path"
       fi
     done
   done
@@ -458,7 +459,9 @@ build_runtime_additions_index
 
 # Contribution-related operator and display contexts.
 operator_display_targets=()
-append_existing_targets operator_display_targets \
+while IFS= read -r -d '' target_path; do
+  operator_display_targets+=("$target_path")
+done < <(existing_targets \
   "apps/Shell/Views/operator" \
   "apps/Shell/Views/display" \
   "apps/Shell/Composers" \
@@ -474,7 +477,7 @@ append_existing_targets operator_display_targets \
   "apps/Platform/Views/operator" \
   "apps/Platform/Views/display" \
   "apps/Platform/modules/*/Views/operator" \
-  "apps/Platform/modules/*/Views/display"
+  "apps/Platform/modules/*/Views/display")
 
 echo "- scanning contribution contexts for wrapper confinement risks"
 if [[ "${#operator_display_targets[@]}" -gt 0 ]]; then
@@ -488,10 +491,12 @@ fi
 
 # Shell render boundaries should avoid direct contribution URL outputs where possible.
 shell_render_targets=()
-append_existing_targets shell_render_targets \
+while IFS= read -r -d '' target_path; do
+  shell_render_targets+=("$target_path")
+done < <(existing_targets \
   "apps/Shell/Views" \
   "apps/Shell/Composers" \
-  "apps/Shell/Services"
+  "apps/Shell/Services")
 
 echo "- scanning Shell render boundaries for direct contribution URL/action output"
 if [[ "${#shell_render_targets[@]}" -gt 0 ]]; then
@@ -505,7 +510,9 @@ fi
 
 # Display contributions must remain readonly and actionless.
 display_targets=()
-append_existing_targets display_targets \
+while IFS= read -r -d '' target_path; do
+  display_targets+=("$target_path")
+done < <(existing_targets \
   "apps/Shell/Views/display" \
   "apps/Shell/Composers/DisplaySurfaceComposer.php" \
   "apps/Shell/Services/DisplayLayerService.php" \
@@ -514,7 +521,7 @@ append_existing_targets display_targets \
   "apps/SBAIO/Views/display" \
   "apps/SBAIO/modules/*/Views/display" \
   "apps/Platform/Views/display" \
-  "apps/Platform/modules/*/Views/display"
+  "apps/Platform/modules/*/Views/display")
 
 echo "- scanning display contribution paths for readonly violations"
 if [[ "${#display_targets[@]}" -gt 0 ]]; then

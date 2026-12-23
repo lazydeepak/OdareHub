@@ -83,14 +83,15 @@ check_text() {
   fi
 }
 
-append_existing_targets() {
-  local out_name="$1"
-  shift
+# Prints each existing path matching the given patterns, NUL-delimited.
+# Callers read the list back with `read -d ''` so pathnames are always
+# treated as data (no eval of filesystem-derived strings, bash 3.2 safe).
+existing_targets() {
   local candidate
   for candidate in "$@"; do
     for path in $candidate; do
       if [[ -e "$path" ]]; then
-        eval "$out_name+=(\"$path\")"
+        printf '%s\0' "$path"
       fi
     done
   done
@@ -198,7 +199,9 @@ if [[ -s "$tmp_file" ]]; then
 fi
 
 runtime_targets=()
-append_existing_targets runtime_targets \
+while IFS= read -r -d '' target_path; do
+  runtime_targets+=("$target_path")
+done < <(existing_targets \
   "apps/Shell/routes.php" \
   "apps/Shell/Services" \
   "apps/Shell/Composers" \
@@ -207,7 +210,7 @@ append_existing_targets runtime_targets \
   "apps/Platform/Services" \
   "apps/Platform/Views" \
   "apps/Platform/modules/*/plugin.json" \
-  "apps/*/modules/*/plugin.json"
+  "apps/*/modules/*/plugin.json")
 
 {
   git diff --unified=0 --diff-filter=ACMRT HEAD -- "${runtime_targets[@]}" 2>/dev/null \
