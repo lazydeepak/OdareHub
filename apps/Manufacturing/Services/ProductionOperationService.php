@@ -256,6 +256,53 @@ final class ProductionOperationService
                 array_merge([$today], $productParams)
             );
 
+            [$productWhere, $productListParams] = self::scopeFilter('', 'id', $scope['part_ids']);
+            [$machineWhere, $machineListParams] = self::scopeFilter('', 'id', $scope['machine_ids']);
+            $products = DB::fetchAll(
+                "SELECT id, parts_name, parts_number, organization_id
+                 FROM products
+                 WHERE {$productWhere} AND is_active = 1 AND organization_id IS NOT NULL
+                 ORDER BY parts_name ASC, id ASC LIMIT 200",
+                $productListParams
+            );
+            $productOrganizationIds = array_values(array_unique(array_filter(array_map(
+                static fn (array $row): int => (int)($row['organization_id'] ?? 0),
+                $products
+            ))));
+            $machines = DB::fetchAll(
+                "SELECT id, machine_no, machine_name, organization_id
+                 FROM machines
+                 WHERE is_active = 1 AND {$machineWhere}
+                 ORDER BY machine_no ASC, machine_name ASC, id ASC",
+                $machineListParams
+            );
+            $machines = array_values(array_filter(
+                $machines,
+                static fn (array $row): bool => in_array((int)($row['organization_id'] ?? 0), $productOrganizationIds, true)
+            ));
+            [$moldOptions, $revisionOptions] = self::revisionSelectionOptions($products, $user);
+            $moldsByProduct = [];
+            foreach ($moldOptions as $moldOption) {
+                $moldsByProduct[(int)($moldOption['product_id'] ?? 0)][] = $moldOption;
+            }
+            $revisionsByProduct = [];
+            foreach ($revisionOptions as $revisionOption) {
+                $revisionsByProduct[(int)($revisionOption['product_id'] ?? 0)][] = $revisionOption;
+            }
+            foreach ($products as &$productRow) {
+                $productRow['mold_options'] = $moldsByProduct[(int)($productRow['id'] ?? 0)] ?? [];
+                $productRow['revision_options'] = $revisionsByProduct[(int)($productRow['id'] ?? 0)] ?? [];
+            }
+            unset($productRow);
+
+            $organizationFilter = 'pp.organization_id IS NULL';
+            $organizationParams = [];
+            if ($productOrganizationIds !== []) {
+                $organizationFilter = '(pp.organization_id IS NULL OR pp.organization_id IN ('
+                    . implode(',', array_fill(0, count($productOrganizationIds), '?')) . '))';
+                $organizationParams = $productOrganizationIds;
+            }
+
             // OH-MFG-OPERATOR-EXECUTION-01: exact-plan filter. A malformed
             // explicit filter fails closed (empty queue); a valid filter is
             // applied inside the assignment scope filters below, so a plan
@@ -277,9 +324,9 @@ final class ProductionOperationService
                      FROM production_plans pp
                      LEFT JOIN products p ON p.id = pp.product_id
                      LEFT JOIN machines m ON m.id = pp.machine_id
-                     WHERE 1=1 AND {$planFilter} AND {$machineFilter}{$planIdSql}{$dateFilter}
+                     WHERE 1=1 AND {$planFilter} AND {$machineFilter} AND {$organizationFilter}{$planIdSql}{$dateFilter}
                      ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
-                    array_merge($planParams, $machineParams, $productionPlanId > 0 ? [$productionPlanId] : [], $productionPlanId > 0 ? [] : [$today])
+                    array_merge($planParams, $machineParams, $organizationParams, $productionPlanId > 0 ? [$productionPlanId] : [], $productionPlanId > 0 ? [] : [$today])
                 );
             }
 
@@ -362,30 +409,6 @@ final class ProductionOperationService
             }
             unset($qRow);
 
-            [$productWhere, $productListParams] = self::scopeFilter('', 'id', $scope['part_ids']);
-            [$machineWhere, $machineListParams] = self::scopeFilter('', 'id', $scope['machine_ids']);
-            $products = DB::fetchAll(
-                "SELECT id, parts_name, parts_number, organization_id FROM products WHERE {$productWhere} ORDER BY parts_name ASC, id ASC LIMIT 200",
-                $productListParams
-            );
-            $machines = DB::fetchAll(
-                "SELECT id, machine_no, machine_name FROM machines WHERE is_active = 1 AND {$machineWhere} ORDER BY machine_no ASC, machine_name ASC, id ASC",
-                $machineListParams
-            );
-            [$moldOptions, $revisionOptions] = self::revisionSelectionOptions($products, $user);
-            $moldsByProduct = [];
-            foreach ($moldOptions as $moldOption) {
-                $moldsByProduct[(int)($moldOption['product_id'] ?? 0)][] = $moldOption;
-            }
-            $revisionsByProduct = [];
-            foreach ($revisionOptions as $revisionOption) {
-                $revisionsByProduct[(int)($revisionOption['product_id'] ?? 0)][] = $revisionOption;
-            }
-            foreach ($products as &$productRow) {
-                $productRow['mold_options'] = $moldsByProduct[(int)($productRow['id'] ?? 0)] ?? [];
-                $productRow['revision_options'] = $revisionsByProduct[(int)($productRow['id'] ?? 0)] ?? [];
-            }
-            unset($productRow);
 
             // OH-MFG-EXECUTION-QC-01: recorded entries for the exact selected
             // plan. Visibility requires assignment scope (machine/Product)
@@ -1110,13 +1133,28 @@ final class ProductionOperationService
         [$productSql, $productParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
         [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
         $row = DB::fetchOne(
-            "SELECT pp.id, pp.status, pp.locked_at, pp.product_id, pp.machine_id
+            "SELECT pp.id, pp.status, pp.locked_at, pp.product_id, pp.machine_id, pp.organization_id
              FROM production_plans pp
-             WHERE pp.id = ? {$productSql} {$machineSql} LIMIT 1",
+             WHERE pp.id = ? AND {$productSql} AND {$machineSql} LIMIT 1",
             array_merge([$recordId], $productParams, $machineParams)
         );
         if (!is_array($row)) {
             return ['allowed' => false, 'reason' => 'operator_production_record_denied'];
+        }
+        // Positive organization ownership requires the caller's membership.
+        // NULL-owned legacy plans keep their existing ordinary behavior.
+        $planOrganizationId = (int)($row['organization_id'] ?? 0);
+        if ($planOrganizationId > 0) {
+            $membership = ProductOrganizationScope::resolve(
+                $planOrganizationId,
+                static fn (): ?array => $user
+            );
+            $membershipContext = $membership['context'] ?? null;
+            if (($membership['allowed'] ?? false) !== true
+                || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                || $membershipContext->organizationId() !== $planOrganizationId) {
+                return ['allowed' => false, 'reason' => 'operator_production_record_denied'];
+            }
         }
         if (trim((string)($row['locked_at'] ?? '')) !== '') {
             return ['allowed' => false, 'reason' => 'operator_production_record_locked'];
@@ -1211,10 +1249,14 @@ final class ProductionOperationService
             });
         }
 
-        $moldId = self::normalizeOperatorId($data['mold_id'] ?? null);
-        $revisionId = self::normalizeOperatorId($data['mold_revision_id'] ?? null);
+        $rawMoldId = $data['mold_id'] ?? null;
+        $rawRevisionId = $data['mold_revision_id'] ?? null;
+        $moldId = self::normalizeOperatorId($rawMoldId);
+        $revisionId = self::normalizeOperatorId($rawRevisionId);
         $assumptions = $data['ipm_assumptions'] ?? null;
-        $revisionRequested = $moldId !== null || $revisionId !== null || $assumptions !== null;
+        $moldPresent = $rawMoldId !== null && $rawMoldId !== '';
+        $revisionPresent = $rawRevisionId !== null && $rawRevisionId !== '';
+        $revisionRequested = $moldPresent || $revisionPresent || $assumptions !== null;
         if ($revisionRequested && ($moldId === null || $revisionId === null)) {
             throw new \RuntimeException('operator.production.error.revision_incomplete');
         }

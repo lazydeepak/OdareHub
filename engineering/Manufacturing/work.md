@@ -1,5 +1,16 @@
 # Manufacturing — Work
 
+## 2026-12-23 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 intake integrity completion
+
+- Selector admission: the Product selector now requires `is_active=1` and positive organization ownership; the machine selector is restricted to active machines whose organization appears among the admitted Products. Assignment scope is unchanged and no new permission was added.
+- Malformed input: mold/revision selection is presence-aware. Arrays, non-numeric ids, zero ids and assumptions without a pinned revision are rejected as `revision_incomplete` instead of falling back to ordinary plan creation.
+- Foreign-organization disclosure: the workspace queue admits only NULL-owned legacy/ordinary plans or organizations represented by the leader's scoped Products. Status authorization now requires membership in a positively owned plan's organization; NULL-owned ordinary plans keep their existing behavior.
+- Qualification exposed and corrected two further pre-existing missing-AND scope predicates in the `authorizeOperatorMutation` record query, the same bounded defect class as the earlier queue/coverage correction.
+- Governed `leader-plan-intake`: 63 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. Covers selector exclusion of NULL-owned/inactive/foreign records, malformed rejection without persistence, foreign-plan non-disclosure and denied status mutation, preserved pinned and NULL-owned ordinary status actions, plus all prior positive cases.
+- Other verification: IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization 43/43; PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+- Ordinary non-revision plans remain organization-less pending the recorded Owner policy decision. No ACL, schema, machine allocation or release authority changed.
+
+
 ## 2026-12-23 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 (leader plan intake)
 
 - Extended the existing `/u/{username}/production` plan intake with organization-owned Product, machine, mold and released-revision selection. Mold/revision choices are read through `MoldRevisionReadService` per admitted organization and nested under the Product rows the operator composer already forwards; no new top-level projection contract was added.

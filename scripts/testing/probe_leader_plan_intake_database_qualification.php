@@ -358,6 +358,37 @@ $expectRejected($planInput(['mold_id' => null]), 'operator.production.error.revi
 $expectRejected($planInput(['mold_id' => $moldA1, 'mold_revision_id' => $revisionA2]), 'operator.production.error.revision_admission_failed', 'mismatched mold and revision are rejected');
 $expectRejected($planInput(['mold_id' => $moldA2, 'mold_revision_id' => $revisionA2]), 'operator.production.error.revision_admission_failed', "another Product's revision is rejected");
 
+// Selector admission: only active, organization-owned, in-scope records.
+$assignmentScope(
+    [$machineA, $machineLegacy, $machineInactive, $machineB],
+    [$productA, $productA2, $productLegacy, $productInactive]
+);
+$selectorFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
+$selectorProductIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($selectorFocus['products'] ?? []));
+$selectorMachineIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($selectorFocus['machines'] ?? []));
+$check(in_array($productA, $selectorProductIds, true)
+    && !in_array($productLegacy, $selectorProductIds, true)
+    && !in_array($productInactive, $selectorProductIds, true),
+    'Product selector admits only active organization-owned records');
+$check(in_array($machineA, $selectorMachineIds, true)
+    && !in_array($machineLegacy, $selectorMachineIds, true)
+    && !in_array($machineInactive, $selectorMachineIds, true)
+    && !in_array($machineB, $selectorMachineIds, true),
+    'machine selector admits only active records of an admitted Product organization');
+$assignmentScope([$machineA], [$productA]);
+
+// Malformed mold/revision input never falls back to ordinary creation.
+$expectRejected($planInput(['mold_id' => ['forged'], 'mold_revision_id' => null]),
+    'operator.production.error.revision_incomplete', 'non-scalar mold selection is rejected');
+$expectRejected($planInput(['mold_id' => 'not-an-id', 'mold_revision_id' => null]),
+    'operator.production.error.revision_incomplete', 'malformed mold identifier is rejected');
+$expectRejected($planInput(['mold_id' => 0, 'mold_revision_id' => 0]),
+    'operator.production.error.revision_incomplete', 'zero mold and revision identifiers are rejected');
+$expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => ['forged']]),
+    'operator.production.error.revision_incomplete', 'non-scalar revision selection is rejected');
+$expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => null, 'ipm_assumptions' => ['yield_pct' => 98]]),
+    'operator.production.error.revision_incomplete', 'assumptions without a pinned revision are rejected');
+
 // AC6: ordinary planning behavior is preserved and explicitly unpinned.
 $ordinaryPlanId = ProductionOperationService::createOperatorPlan([
     'plan_date' => date('Y-m-d'),
@@ -379,6 +410,34 @@ $check(($ordinaryReadiness['state'] ?? '') === 'unavailable'
 $secondPinned = ProductionOperationService::createOperatorPlan($planInput(), $leader);
 $check($secondPinned > 0 && $secondPinned !== $pinnedPlanId,
     'pinned intake keeps working after ordinary planning');
+
+// Foreign-organization disclosure and status authorization.
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status)
+     VALUES (?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productA, $orgB, '7.00', 'Planned']
+);
+$foreignPlanId = (int)DB::conn()->insert_id;
+$discoveryFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
+$discoveryIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($discoveryFocus['queue_rows'] ?? []));
+$check(!in_array($foreignPlanId, $discoveryIds, true),
+    'foreign-organization plan is not disclosed in the workspace queue');
+$check(in_array($ordinaryPlanId, $discoveryIds, true),
+    'NULL-owned ordinary plan remains visible in the workspace queue');
+$foreignStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $foreignPlanId, 'InProgress', $leader);
+$check($foreignStatus['allowed'] === false && $foreignStatus['reason'] === 'operator_production_record_denied',
+    'foreign-organization plan status action is denied');
+$pinnedStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $pinnedPlanId, 'InProgress', $leader);
+$check($pinnedStatus['allowed'] === true, 'admitted pinned plan status action remains allowed');
+$ordinaryStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $ordinaryPlanId, 'InProgress', $leader);
+$check($ordinaryStatus['allowed'] === true, 'NULL-owned ordinary plan status action is preserved');
+$foreignApplyRejected = false;
+try {
+    ProductionOperationService::applyOperatorMutation($foreignPlanId, 'InProgress', $leader);
+} catch (Throwable) {
+    $foreignApplyRejected = true;
+}
+$check($foreignApplyRejected, 'foreign-organization status mutation cannot be applied');
 
 if (is_dir($productsFixture)) {
     foreach (glob($productsFixture . '/*') ?: [] as $file) {
