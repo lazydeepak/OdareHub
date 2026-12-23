@@ -448,6 +448,7 @@ final class ProductionPlanReadinessProjectionService
                 'state' => 'eligibility_unavailable',
                 'reason' => 'product_identity_unavailable',
                 'safety_certified' => false,
+                'availability' => $availability,
             ];
         }
 
@@ -457,6 +458,7 @@ final class ProductionPlanReadinessProjectionService
                 'state' => 'eligibility_unavailable',
                 'reason' => (string)($eligibility['reason'] ?? 'eligibility_evidence_unavailable'),
                 'safety_certified' => false,
+                'availability' => $availability,
             ];
         }
         if (($eligibility['state'] ?? '') !== 'eligible') {
@@ -464,6 +466,7 @@ final class ProductionPlanReadinessProjectionService
                 'state' => 'not_eligible',
                 'reason' => 'product_machine_not_eligible_in_organization',
                 'safety_certified' => false,
+                'availability' => $availability,
             ];
         }
 
@@ -474,6 +477,7 @@ final class ProductionPlanReadinessProjectionService
                 'state' => 'compatibility_unresolved',
                 'reason' => 'released_revision_not_pinned',
                 'safety_certified' => false,
+                'availability' => $availability,
             ];
         }
 
@@ -492,6 +496,7 @@ final class ProductionPlanReadinessProjectionService
                 'state' => 'compatibility_unresolved',
                 'reason' => 'pinned_revision_identity_mismatch',
                 'safety_certified' => false,
+                'availability' => $availability,
                 'machine_id' => $machineId,
                 'product_id' => $productId,
                 'eligibility_state' => 'eligible',
@@ -528,12 +533,18 @@ final class ProductionPlanReadinessProjectionService
             $windowEnd = date('Y-m-d H:i:s', strtotime($windowStart . ' 00:00:00') + (int)round((float)$runtime * 3600));
         }
 
-        return MachineAvailabilityReadService::forOrganization(
+        $availability = MachineAvailabilityReadService::forOrganization(
             $machineId,
             $context,
             $windowStart === '' ? null : $windowStart,
             $windowEnd
         );
+        $availability['window']['runtime_hours'] = $runtime === '' ? null : $runtime;
+        $availability['window']['runtime_unit'] = 'hours';
+        $availability['window']['timezone'] = date_default_timezone_get();
+        $availability['window']['end_semantics'] = 'descriptive_estimate_only';
+
+        return $availability;
     }
 
     /**

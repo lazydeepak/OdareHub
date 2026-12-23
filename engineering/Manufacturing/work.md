@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-24 — IPM-045 contract defect corrections
+
+- Intervention reads now fail closed: a failed query returns `unresolved` / `intervention_evidence_unavailable` instead of implying no intervention. Only exact organization-owned intervention rows are read; NULL-owned and foreign rows are excluded. An admitted open intervention stays blocking when the operational state is unknown.
+- Affirmative availability is restricted to the approved fresh `running`, `idle` and `setup` states. Future or invalid observation timestamps and unrecognized states never establish availability.
+- Availability evidence is preserved on catalog/eligibility/compatibility early exits. Qualification now asserts the specific operational reason (not the generic fallback) and an available-but-not-eligible plan.
+- Runtime unit and timezone contract verified: runtime remains hours, the window end is labeled `descriptive_estimate_only` with the application timezone, and probe fixtures write operational timestamps with the application clock rather than a possibly different database clock.
+- Governed `leader-plan-intake`: 90 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization 43/43; operator recording 56/56. PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+- Planned maintenance remains deferred as agreed. No schema, ACL, allocation or release authority changed.
+
+
 ## 2026-12-23 — IPM-045 machine availability evidence (contract agreed)
 
 - Owner agreed the IPM-045 contract: plan-date + runtime window with an explicit unresolved state when runtime is absent; 24-hour stale threshold; planning may consume leader-owned operational state read-only; planned maintenance deferred; three-state vocabulary (`available | unavailable | unresolved`).

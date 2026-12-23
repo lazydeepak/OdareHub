@@ -176,6 +176,7 @@ $machineInactive = $insertMachine($orgA, 'Leader intake Inactive Machine', false
 $machineStale = $insertMachine($orgA, 'Leader intake Stale Machine');
 $machineUnknown = $insertMachine($orgA, 'Leader intake Unknown Machine');
 $machineDown = $insertMachine($orgA, 'Leader intake Down Machine');
+$machineNoMap = $insertMachine($orgA, 'Leader intake No-Map Machine');
 DB::query(
     'UPDATE machines
      SET clamping_force_ton=?, shot_capacity_g=?, tie_bar_spacing_mm=?,
@@ -186,14 +187,20 @@ DB::query(
 DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)',
     [$productA, $machineA, $orgA]);
 
-DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=NOW(), operational_state_updated_by=? WHERE id=?", [$leaderId, $machineA]);
-DB::query("UPDATE machines SET operational_state='idle', operational_state_updated_at=DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE id=?", [$machineStale]);
+// Operational timestamps are written exactly as the runtime writes them
+// (PHP application time), never from a possibly different database clock.
+$observedNow = date('Y-m-d H:i:s');
+$observedStale = date('Y-m-d H:i:s', time() - 172800);
+$observedFuture = date('Y-m-d H:i:s', time() + 86400);
+DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=?, operational_state_updated_by=? WHERE id=?", [$observedNow, $leaderId, $machineA]);
+DB::query("UPDATE machines SET operational_state='idle', operational_state_updated_at=? WHERE id=?", [$observedStale, $machineStale]);
 DB::query("UPDATE machines SET operational_state='unknown' WHERE id=?", [$machineUnknown]);
-DB::query("UPDATE machines SET operational_state='down', operational_state_updated_at=NOW() WHERE id=?", [$machineDown]);
+DB::query("UPDATE machines SET operational_state='down', operational_state_updated_at=? WHERE id=?", [$observedNow, $machineDown]);
+DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=? WHERE id=?", [$observedNow, $machineNoMap]);
 DB::query(
     'INSERT INTO machine_interventions (organization_id, machine_id, reason_code, intervention_state, prior_operational_state, opened_at, opened_by_user_id)
-     VALUES (?,?,?,?,?,NOW(),?)',
-    [$orgA, $machineDown, 'breakdown', 'open', 'running', $leaderId]
+     VALUES (?,?,?,?,?,?,?)',
+    [$orgA, $machineDown, 'breakdown', 'open', 'running', $observedNow, $leaderId]
 );
 
 $insertMold = static function (int $productId, int $organizationId, string $code): int {
@@ -281,6 +288,61 @@ $check(($noWindow['window']['state'] ?? '') === 'unresolved'
     && ($noWindow['window']['reason'] ?? '') === 'runtime_not_recorded',
     'missing runtime leaves the plan window explicitly unresolved');
 
+// Failed intervention reads fail closed instead of implying no intervention.
+DB::query('RENAME TABLE machine_interventions TO machine_interventions_probe_hold');
+$interventionFailure = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context);
+DB::query('RENAME TABLE machine_interventions_probe_hold TO machine_interventions');
+$check(($interventionFailure['state'] ?? '') === 'unresolved'
+    && ($interventionFailure['reason'] ?? '') === 'intervention_evidence_unavailable',
+    'a failed intervention read never establishes availability');
+
+// Exact organization parity excludes NULL-owned and foreign interventions.
+DB::query(
+    'INSERT INTO machine_interventions (organization_id, machine_id, reason_code, intervention_state, opened_at, opened_by_user_id)
+     VALUES (NULL,?,?,?,NOW(),?)',
+    [$machineA, 'legacy', 'open', $leaderId]
+);
+DB::query(
+    'INSERT INTO machine_interventions (organization_id, machine_id, reason_code, intervention_state, opened_at, opened_by_user_id)
+     VALUES (?,?,?,?,NOW(),?)',
+    [$orgB, $machineA, 'foreign', 'open', $leaderId]
+);
+$parity = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context);
+$check(($parity['state'] ?? '') === 'available'
+    && array_key_exists('open_intervention', $parity)
+    && $parity['open_intervention'] === null,
+    'NULL-owned and foreign interventions are excluded by exact organization parity');
+DB::query('DELETE FROM machine_interventions WHERE machine_id=? AND organization_id IS NULL', [$machineA]);
+DB::query('DELETE FROM machine_interventions WHERE machine_id=? AND organization_id=?', [$machineA, $orgB]);
+
+// Observation validity and approved affirmative states.
+DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=? WHERE id=?", [$observedFuture, $machineA]);
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_observation_in_future',
+    'future observation cannot establish availability');
+DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=NULL WHERE id=?", [$machineA]);
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_observation_invalid',
+    'missing observation timestamp cannot establish availability');
+DB::query("UPDATE machines SET operational_state='broken', operational_state_updated_at=? WHERE id=?", [$observedNow, $machineA]);
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_unrecognized',
+    'unrecognized operational state cannot establish availability');
+$affirmativeStates = true;
+foreach (['running', 'idle', 'setup'] as $affirmativeState) {
+    DB::query('UPDATE machines SET operational_state=?, operational_state_updated_at=? WHERE id=?', [$affirmativeState, $observedNow, $machineA]);
+    if ((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['state'] ?? '') !== 'available') {
+        $affirmativeStates = false;
+    }
+}
+$check($affirmativeStates, 'only the approved fresh states establish availability');
+
+// An admitted open intervention stays blocking when state is unknown.
+DB::query("UPDATE machines SET operational_state='unknown' WHERE id=?", [$machineDown]);
+$unknownWithIntervention = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineDown, $context);
+$check(($unknownWithIntervention['state'] ?? '') === 'unavailable'
+    && ($unknownWithIntervention['reason'] ?? '') === 'open_machine_intervention'
+    && is_array($unknownWithIntervention['open_intervention'] ?? null),
+    'admitted open intervention remains blocking when operational state is unknown');
+DB::query("UPDATE machines SET operational_state='down' WHERE id=?", [$machineDown]);
+
 $planCount = static fn (): int => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
 $planInput = static fn (array $overrides = []): array => array_merge([
     'plan_date' => date('Y-m-d'),
@@ -352,6 +414,14 @@ DB::query('UPDATE production_plans SET runtime=? WHERE id=?', ['8.00', $pinnedPl
 $windowedReadiness = ProductionPlanReadinessProjectionService::build($pinnedPlanId, $context);
 $check(($windowedReadiness['resources']['machine_availability']['window']['state'] ?? '') === 'recorded',
     'recorded runtime resolves the plan window');
+$windowedWindow = (array)($windowedReadiness['resources']['machine_availability']['window'] ?? []);
+$check(($windowedWindow['runtime_hours'] ?? '') === '8.00' && ($windowedWindow['runtime_unit'] ?? '') === 'hours',
+    'plan runtime stays in its existing hours unit');
+$check(($windowedWindow['timezone'] ?? '') === date_default_timezone_get()
+    && ($windowedWindow['end_semantics'] ?? '') === 'descriptive_estimate_only',
+    'window is descriptive and labeled with the application timezone');
+$check(($windowedWindow['end'] ?? '') === date('Y-m-d H:i:s', strtotime(date('Y-m-d') . ' 00:00:00') + 8 * 3600),
+    'runtime hours convert consistently from the plan date');
 $check(($windowedReadiness['release']['state'] ?? '') === 'not_authorized',
     'availability evidence does not establish release authority');
 
@@ -359,9 +429,22 @@ $assignmentScope([$machineDown], [$productA]);
 $planDownMachine = ProductionOperationService::createOperatorPlan($planInput(['machine_id' => $machineDown]), $leader);
 $assignmentScope([$machineA], [$productA]);
 $downReadiness = ProductionPlanReadinessProjectionService::build($planDownMachine, $context);
-$check(($downReadiness['resources']['machine_availability']['state'] ?? '') === 'unavailable'
+$downAvailability = (array)($downReadiness['resources']['machine_availability'] ?? []);
+$check(($downAvailability['state'] ?? '') === 'unavailable'
+    && ($downAvailability['reason'] ?? '') === 'machine_unavailable_down'
+    && ($downAvailability['semantics'] ?? '') === 'operational_evidence_only'
     && ($downReadiness['resources']['machine_compatibility']['state'] ?? '') === 'not_eligible',
-    'operational availability and Product-Machine eligibility stay independent');
+    'operational availability survives a not-eligible compatibility result');
+
+$assignmentScope([$machineNoMap], [$productA]);
+$planAvailableNotEligible = ProductionOperationService::createOperatorPlan($planInput(['machine_id' => $machineNoMap]), $leader);
+$assignmentScope([$machineA], [$productA]);
+$availableNotEligible = ProductionPlanReadinessProjectionService::build($planAvailableNotEligible, $context);
+$availableAvailability = (array)($availableNotEligible['resources']['machine_availability'] ?? []);
+$check(($availableAvailability['state'] ?? '') === 'available'
+    && ($availableAvailability['reason'] ?? '') === 'operational_state_observed'
+    && ($availableNotEligible['resources']['machine_compatibility']['state'] ?? '') === 'not_eligible',
+    'availability evidence is preserved when eligibility is denied');
 
 $focus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $queueIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focus['queue_rows'] ?? []));

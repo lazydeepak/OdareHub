@@ -59,20 +59,27 @@ final class MachineAvailabilityReadService
         $operationalState = strtolower(trim((string)($machine['operational_state'] ?? 'unknown')));
         $observedAt = trim((string)($machine['operational_state_updated_at'] ?? ''));
         $observedTimestamp = $observedAt === '' ? null : strtotime($observedAt);
-        $stale = $observedTimestamp === null || (time() - $observedTimestamp) > self::STALE_AFTER_SECONDS;
+        if ($observedTimestamp === false) {
+            $observedTimestamp = null;
+        }
+        $now = time();
+        $futureObservation = $observedTimestamp !== null && $observedTimestamp > $now;
+        $stale = $observedTimestamp === null
+            || $futureObservation
+            || ($now - $observedTimestamp) > self::STALE_AFTER_SECONDS;
 
-        $intervention = null;
         try {
             $intervention = DB::fetchOne(
                 "SELECT id, reason_code, intervention_state, opened_at
                  FROM machine_interventions
-                 WHERE machine_id=? AND intervention_state='open'
-                   AND (organization_id IS NULL OR organization_id=?)
+                 WHERE machine_id=? AND organization_id=? AND intervention_state='open'
                  ORDER BY id DESC LIMIT 1",
                 [$machineId, $context->organizationId()]
             );
         } catch (\Throwable) {
-            $intervention = null;
+            // A failed intervention read is not evidence that no intervention
+            // exists; fail closed instead of inferring availability.
+            return self::result('unresolved', 'intervention_evidence_unavailable', $machine, $windowStart, $windowEnd);
         }
 
         $base = self::result('unresolved', '', $machine, $windowStart, $windowEnd);
@@ -84,16 +91,34 @@ final class MachineAvailabilityReadService
             'opened_at' => (string)($intervention['opened_at'] ?? ''),
         ] : null;
 
+        // An admitted open blocking intervention remains visible even when
+        // the operational state itself is unknown.
+        if (is_array($intervention)) {
+            $base['state'] = 'unavailable';
+            $base['reason'] = in_array($operationalState, ['down', 'maintenance'], true)
+                ? 'machine_unavailable_' . $operationalState
+                : 'open_machine_intervention';
+            return $base;
+        }
+        if (in_array($operationalState, ['down', 'maintenance'], true)) {
+            $base['state'] = 'unavailable';
+            $base['reason'] = 'machine_unavailable_' . $operationalState;
+            return $base;
+        }
         if ($operationalState === 'unknown') {
             $base['reason'] = 'operational_state_unrecorded';
             return $base;
         }
-        if (in_array($operationalState, ['down', 'maintenance'], true) || is_array($intervention)) {
-            $base['state'] = 'unavailable';
-            $base['reason'] = 'machine_unavailable_' . $operationalState;
-            if (is_array($intervention) && !in_array($operationalState, ['down', 'maintenance'], true)) {
-                $base['reason'] = 'open_machine_intervention';
-            }
+        if (!in_array($operationalState, ['running', 'idle', 'setup'], true)) {
+            $base['reason'] = 'operational_state_unrecognized';
+            return $base;
+        }
+        if ($futureObservation) {
+            $base['reason'] = 'operational_state_observation_in_future';
+            return $base;
+        }
+        if ($observedTimestamp === null) {
+            $base['reason'] = 'operational_state_observation_invalid';
             return $base;
         }
         if ($stale) {
