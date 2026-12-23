@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-23 — IPM-045 machine availability evidence (contract agreed)
+
+- Owner agreed the IPM-045 contract: plan-date + runtime window with an explicit unresolved state when runtime is absent; 24-hour stale threshold; planning may consume leader-owned operational state read-only; planned maintenance deferred; three-state vocabulary (`available | unavailable | unresolved`).
+- Added `MachineAvailabilityReadService` (Machines-owned, read-only): organization-admitted machine, existing `operational_state` and open `machine_interventions`, fail-closed unresolved for unknown/stale, unavailable for down/maintenance/open intervention and non-owned machines, available only for a fresh observed running/idle/setup state. It never allocates, schedules, reserves or certifies safety.
+- Wired `ProductionPlanReadinessProjectionService::machine_availability` to the evidence; eligibility, compatibility, changeover and release stay independent and release remains `not_authorized`.
+- Governed `leader-plan-intake` extended: 79 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. Covers running available, stale/unknown unresolved, down + open intervention unavailable, cross-organization and NULL-owned unavailable, unresolved window without runtime, recorded window with runtime, projection composition and independence from eligibility.
+- IPM-044A qualification 65/65 after updating its readiness assertion to the agreed unresolved contract; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization 43/43; operator recording 56/56. PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-23 — Production-entry ledger sync call correction
 
 - `ProductionEntriesController` (final, and no such method) called `self::syncLedgerForEntry()` on the admin create and edit posting paths; both would fatal at runtime. Corrected both calls to the authoritative `ProductionEntryRecordingService::syncLedgerForEntry()` and imported the service.

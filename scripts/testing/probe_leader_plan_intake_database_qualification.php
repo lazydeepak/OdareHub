@@ -173,6 +173,9 @@ $machineA = $insertMachine($orgA, 'Leader intake Machine A');
 $machineB = $insertMachine($orgB, 'Leader intake Machine B');
 $machineLegacy = $insertMachine(null, 'Leader intake Legacy Machine');
 $machineInactive = $insertMachine($orgA, 'Leader intake Inactive Machine', false);
+$machineStale = $insertMachine($orgA, 'Leader intake Stale Machine');
+$machineUnknown = $insertMachine($orgA, 'Leader intake Unknown Machine');
+$machineDown = $insertMachine($orgA, 'Leader intake Down Machine');
 DB::query(
     'UPDATE machines
      SET clamping_force_ton=?, shot_capacity_g=?, tie_bar_spacing_mm=?,
@@ -182,6 +185,16 @@ DB::query(
 );
 DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)',
     [$productA, $machineA, $orgA]);
+
+DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=NOW(), operational_state_updated_by=? WHERE id=?", [$leaderId, $machineA]);
+DB::query("UPDATE machines SET operational_state='idle', operational_state_updated_at=DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE id=?", [$machineStale]);
+DB::query("UPDATE machines SET operational_state='unknown' WHERE id=?", [$machineUnknown]);
+DB::query("UPDATE machines SET operational_state='down', operational_state_updated_at=NOW() WHERE id=?", [$machineDown]);
+DB::query(
+    'INSERT INTO machine_interventions (organization_id, machine_id, reason_code, intervention_state, prior_operational_state, opened_at, opened_by_user_id)
+     VALUES (?,?,?,?,?,NOW(),?)',
+    [$orgA, $machineDown, 'breakdown', 'open', 'running', $leaderId]
+);
 
 $insertMold = static function (int $productId, int $organizationId, string $code): int {
     DB::query(
@@ -245,6 +258,29 @@ $assignmentScope = static function (array $machineIds, array $partIds): void {
 };
 $assignmentScope([$machineA], [$productA]);
 
+// IPM-045: availability is operational evidence only.
+$availability = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization(
+    $machineA, $context, date('Y-m-d'), date('Y-m-d H:i:s', strtotime('+8 hours'))
+);
+$check(($availability['state'] ?? '') === 'available'
+    && ($availability['semantics'] ?? '') === 'operational_evidence_only'
+    && ($availability['safety_certified'] ?? true) === false,
+    'observed running machine is available as operational evidence only');
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineStale, $context)['reason'] ?? '') === 'operational_state_stale',
+    'stale operational state stays unresolved');
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineUnknown, $context)['reason'] ?? '') === 'operational_state_unrecorded',
+    'unrecorded operational state stays unresolved');
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineDown, $context)['state'] ?? '') === 'unavailable',
+    'down machine with an open intervention is unavailable');
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineB, $context)['state'] ?? '') === 'unavailable',
+    'cross-organization machine availability is unavailable without disclosure');
+$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineLegacy, $context)['state'] ?? '') === 'unavailable',
+    'NULL-owned machine availability is unavailable');
+$noWindow = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context, date('Y-m-d'), null);
+$check(($noWindow['window']['state'] ?? '') === 'unresolved'
+    && ($noWindow['window']['reason'] ?? '') === 'runtime_not_recorded',
+    'missing runtime leaves the plan window explicitly unresolved');
+
 $planCount = static fn (): int => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
 $planInput = static fn (array $overrides = []): array => array_merge([
     'plan_date' => date('Y-m-d'),
@@ -306,6 +342,26 @@ $check(($readiness['resources']['mold_changeover']['state'] ?? '') === 'engineer
     'changeover remains a descriptive engineering estimate');
 $check(($readiness['release']['state'] ?? '') === 'not_authorized',
     'leader intake never establishes production release authority');
+$check(($readiness['resources']['machine_availability']['state'] ?? '') === 'available'
+    && ($readiness['resources']['machine_availability']['semantics'] ?? '') === 'operational_evidence_only'
+    && ($readiness['resources']['machine_availability']['safety_certified'] ?? true) === false,
+    'readiness composes availability as operational evidence only');
+$check(($readiness['resources']['machine_availability']['window']['state'] ?? '') === 'unresolved',
+    'readiness reports the missing runtime window explicitly');
+DB::query('UPDATE production_plans SET runtime=? WHERE id=?', ['8.00', $pinnedPlanId]);
+$windowedReadiness = ProductionPlanReadinessProjectionService::build($pinnedPlanId, $context);
+$check(($windowedReadiness['resources']['machine_availability']['window']['state'] ?? '') === 'recorded',
+    'recorded runtime resolves the plan window');
+$check(($windowedReadiness['release']['state'] ?? '') === 'not_authorized',
+    'availability evidence does not establish release authority');
+
+$assignmentScope([$machineDown], [$productA]);
+$planDownMachine = ProductionOperationService::createOperatorPlan($planInput(['machine_id' => $machineDown]), $leader);
+$assignmentScope([$machineA], [$productA]);
+$downReadiness = ProductionPlanReadinessProjectionService::build($planDownMachine, $context);
+$check(($downReadiness['resources']['machine_availability']['state'] ?? '') === 'unavailable'
+    && ($downReadiness['resources']['machine_compatibility']['state'] ?? '') === 'not_eligible',
+    'operational availability and Product-Machine eligibility stay independent');
 
 $focus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $queueIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focus['queue_rows'] ?? []));

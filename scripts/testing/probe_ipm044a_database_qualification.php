@@ -427,9 +427,10 @@ $check($admittedMachine['state'] === 'compatibility_unresolved'
     && $admittedMachine['semantics'] === 'engineering_evidence_only'
     && $admittedMachine['safety_certified'] === false,
     'readiness composes compatibility as engineering evidence only');
-$check($admitted['resources']['machine_availability']['state'] === 'unavailable'
-    && $admitted['resources']['machine_availability']['reason'] === 'machine_availability_authority_not_available',
-    'machine availability remains explicitly unavailable');
+$check($admitted['resources']['machine_availability']['state'] === 'unresolved'
+    && $admitted['resources']['machine_availability']['reason'] === 'operational_state_unrecorded'
+    && $admitted['resources']['machine_availability']['semantics'] === 'operational_evidence_only',
+    'machine availability remains explicitly unresolved without operational state');
 $admittedChangeover = $admitted['resources']['mold_changeover'];
 $check($admittedChangeover['state'] === 'engineering_evidence_only'
     && $admittedChangeover['semantics'] === 'engineering_estimate_only'

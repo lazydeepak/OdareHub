@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionPlans\Services;
@@ -8,6 +9,7 @@ use App\Core\DB;
 use App\Core\EntityContext;
 use Plugins\InjectionMolding\Services\MoldMachineCompatibilityEvidenceService;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
+use Plugins\Machines\Services\MachineAvailabilityReadService;
 use Plugins\Machines\Services\MachineEvidenceReadService;
 use Plugins\PartMachineMap\Services\PartMachineEligibilityReadService;
 use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
@@ -19,6 +21,7 @@ require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Serv
 require_once $readinessRoot . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryMonitoringService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryPlanReportingService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/Machines/Services/MachineEvidenceReadService.php';
+require_once $readinessRoot . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
 
@@ -197,10 +200,7 @@ final class ProductionPlanReadinessProjectionService
             'execution' => $execution,
             'resources' => [
                 'machine_compatibility' => self::machineCompatibilityEvidence($machineEvidence),
-                'machine_availability' => [
-                    'state' => 'unavailable',
-                    'reason' => 'machine_availability_authority_not_available',
-                ],
+                'machine_availability' => self::machineAvailabilityEvidence($machineEvidence),
                 'mold_changeover' => self::moldChangeoverEvidence($machineEvidence),
                 'material_requirements' => $material,
                 'inventory' => [
@@ -427,15 +427,18 @@ final class ProductionPlanReadinessProjectionService
                 'state' => 'unavailable',
                 'reason' => 'plan_has_no_machine_reference',
                 'safety_certified' => false,
+                'availability' => ['state' => 'unavailable', 'reason' => 'plan_has_no_machine_reference'],
             ];
         }
 
+        $availability = self::machineAvailabilityEvidenceForPlan($plan, $context, $machineId);
         $catalog = MachineEvidenceReadService::findForOrganization($machineId, $context);
         if (($catalog['state'] ?? '') !== 'available') {
             return [
                 'state' => 'machine_catalog_unavailable',
                 'reason' => (string)($catalog['reason'] ?? 'machine_catalog_unavailable'),
                 'safety_certified' => false,
+                'availability' => $availability,
             ];
         }
 
@@ -504,11 +507,56 @@ final class ProductionPlanReadinessProjectionService
         );
 
         return array_merge($compatibility, [
+            'availability' => $availability,
             'machine_id' => $machineId,
             'product_id' => $productId,
             'eligibility_state' => 'eligible',
             'eligibility_semantics' => PartMachineEligibilityReadService::SEMANTICS,
         ]);
+    }
+
+    /**
+     * @param array<string,mixed> $plan
+     * @return array<string,mixed>
+     */
+    private static function machineAvailabilityEvidenceForPlan(array $plan, OrganizationMembershipContext $context, int $machineId): array
+    {
+        $windowStart = trim((string)($plan['plan_date'] ?? ''));
+        $runtime = trim((string)($plan['runtime'] ?? ''));
+        $windowEnd = null;
+        if ($windowStart !== '' && $runtime !== '' && is_numeric($runtime) && (float)$runtime > 0) {
+            $windowEnd = date('Y-m-d H:i:s', strtotime($windowStart . ' 00:00:00') + (int)round((float)$runtime * 3600));
+        }
+
+        return MachineAvailabilityReadService::forOrganization(
+            $machineId,
+            $context,
+            $windowStart === '' ? null : $windowStart,
+            $windowEnd
+        );
+    }
+
+    /**
+     * @param array<string,mixed> $evidence
+     * @return array<string,mixed>
+     */
+    private static function machineAvailabilityEvidence(array $evidence): array
+    {
+        $availability = is_array($evidence['availability'] ?? null) ? $evidence['availability'] : [];
+        if ($availability === []) {
+            return ['state' => 'unavailable', 'reason' => 'machine_availability_authority_not_available'];
+        }
+
+        return [
+            'state' => (string)($availability['state'] ?? 'unavailable'),
+            'reason' => (string)($availability['reason'] ?? 'machine_availability_unavailable'),
+            'operational_state' => $availability['operational_state'] ?? null,
+            'observed_at' => $availability['operational_state_observed_at'] ?? null,
+            'open_intervention' => $availability['open_intervention'] ?? null,
+            'window' => is_array($availability['window'] ?? null) ? $availability['window'] : [],
+            'semantics' => 'operational_evidence_only',
+            'safety_certified' => false,
+        ];
     }
 
     /**
