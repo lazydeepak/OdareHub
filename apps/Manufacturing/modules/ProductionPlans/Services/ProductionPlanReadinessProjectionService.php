@@ -6,7 +6,10 @@ namespace Plugins\ProductionPlans\Services;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use App\Core\DB;
 use App\Core\EntityContext;
+use Plugins\InjectionMolding\Services\MoldMachineCompatibilityEvidenceService;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
+use Plugins\Machines\Services\MachineEvidenceReadService;
+use Plugins\PartMachineMap\Services\PartMachineEligibilityReadService;
 use Plugins\ProductionEntries\Services\ProductionEntryMonitoringService;
 use Plugins\ProductionEntries\Services\ProductionEntryPlanReportingService;
 

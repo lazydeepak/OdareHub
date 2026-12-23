@@ -2083,30 +2083,6 @@ parameters:
 			path: apps/Manufacturing/modules/ProductionPlans/ProductionPlanService.php
 
 		-
-			message: '#^Access to constant SEMANTICS on an unknown class Plugins\\ProductionPlans\\Services\\PartMachineEligibilityReadService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php
-
-		-
-			message: '#^Call to static method assess\(\) on an unknown class Plugins\\ProductionPlans\\Services\\MoldMachineCompatibilityEvidenceService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php
-
-		-
-			message: '#^Call to static method findForOrganization\(\) on an unknown class Plugins\\ProductionPlans\\Services\\MachineEvidenceReadService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php
-
-		-
-			message: '#^Call to static method forProductMachine\(\) on an unknown class Plugins\\ProductionPlans\\Services\\PartMachineEligibilityReadService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php
-
-		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$materialContext$#'
 			identifier: parameter.notFound
 			count: 1
