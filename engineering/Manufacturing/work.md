@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 two-organization authorization qualification
+
+- Extended `leader-plan-intake` with genuine organization A and B Products and machines assigned to a leader whose membership is only organization A. The foreign plan now uses organization B's own Product, machine and organization identity, so only organization admission can explain its exclusion.
+- Verified: organization A selectors, queue visibility and status action remain accessible; organization B selectors and plans remain undisclosed despite assignment; organization B status action is rejected and persists no status change; ordinary NULL-owned and inactive-Product-owned coverage remains.
+- Result: 98 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization 44/44; operator recording 56/56. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+- HTTP route acceptance remains outstanding: the child-request harness dispatched the real POST route but could not resolve the leader assignment/session bootstrap in the disposable environment. No production defect was established.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 P0 authorization corrections
 
 - Raw optional mold/revision inputs are preserved through the Shell POST adapter: presence is decided on the raw value (arrays and whitespace count as provided) and the raw values are forwarded to `createOperatorPlan`, so malformed input is rejected instead of collapsing to null and creating an ordinary plan.

@@ -501,7 +501,7 @@ $expectRejected($planInput(['mold_id' => $moldA2, 'mold_revision_id' => $revisio
 // Selector admission: only active, organization-owned, in-scope records.
 $assignmentScope(
     [$machineA, $machineLegacy, $machineInactive, $machineB],
-    [$productA, $productA2, $productLegacy, $productInactive]
+    [$productA, $productA2, $productB, $productLegacy, $productInactive]
 );
 $selectorFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $selectorProductIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($selectorFocus['products'] ?? []));
@@ -555,11 +555,14 @@ $secondPinned = ProductionOperationService::createOperatorPlan($planInput(), $le
 $check($secondPinned > 0 && $secondPinned !== $pinnedPlanId,
     'pinned intake keeps working after ordinary planning');
 
-// Foreign-organization disclosure and status authorization.
+// Foreign-organization disclosure and status authorization. Both
+// organizations' genuine records are assigned, so only organization
+// admission can explain the exclusion.
+$assignmentScope([$machineA, $machineB], [$productA, $productB]);
 DB::query(
     'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status)
      VALUES (?,?,?,?,?,?)',
-    [date('Y-m-d'), $machineA, $productA, $orgB, '7.00', 'Planned']
+    [date('Y-m-d'), $machineB, $productB, $orgB, '7.00', 'Planned']
 );
 $foreignPlanId = (int)DB::conn()->insert_id;
 $discoveryFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
@@ -585,7 +588,7 @@ $check(!in_array($productInactive, $selectorProductIds, true),
 $inactiveOwnedStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $inactiveOwnedPlanId, 'InProgress', $leader);
 $check($inactiveOwnedStatus['allowed'] === true,
     'positively owned plan status action is admitted by membership');
-$assignmentScope([$machineA], [$productA]);
+$assignmentScope([$machineA, $machineB], [$productA, $productB]);
 $foreignStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $foreignPlanId, 'InProgress', $leader);
 $check($foreignStatus['allowed'] === false && $foreignStatus['reason'] === 'operator_production_record_denied',
     'foreign-organization plan status action is denied');
@@ -600,6 +603,10 @@ try {
     $foreignApplyRejected = true;
 }
 $check($foreignApplyRejected, 'foreign-organization status mutation cannot be applied');
+$foreignPlanAfter = DB::fetchOne('SELECT status FROM production_plans WHERE id=? LIMIT 1', [$foreignPlanId]);
+$check((string)($foreignPlanAfter['status'] ?? '') === 'Planned',
+    'rejected foreign-organization mutation persists no status change');
+$assignmentScope([$machineA], [$productA]);
 
 // Leader follow-up queue: same assignment and organization admission.
 \Plugins\Workflow\Services\WorkflowGovernance::ensureSchema();
