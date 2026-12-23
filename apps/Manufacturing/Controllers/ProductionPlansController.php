@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -10,6 +11,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/Pr
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanFollowUpService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 
@@ -31,6 +33,7 @@ use Plugins\ProductionPlans\Services\ProductionPlanScheduleReportService;
 use Plugins\Organization\Services\OrganizationService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
+use Plugins\ProductionPlans\Services\ProductionPlanFollowUpService;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Apps\Platform\Services\OrganizationMembershipContext;
@@ -85,7 +88,7 @@ final class ProductionPlansController
         $sql .= ' ORDER BY pp.plan_date DESC, pp.machine_id ASC, pp.sequence_no ASC, pp.id DESC LIMIT 400';
 
         $rows = DB::fetchAll($sql, $params);
-        $auditSummary = AuditLogService::latestByEntityIds(WorkflowPolicy::MODULE_PRODUCTION_PLAN, array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $rows));
+        $auditSummary = AuditLogService::latestByEntityIds(WorkflowPolicy::MODULE_PRODUCTION_PLAN, array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $rows));
 
         $view->render('manufacturing::production_plans/index.php', [
             'pageTitle' => 'Production Plans',
@@ -95,6 +98,7 @@ final class ProductionPlansController
             'status' => $status,
             'machine_id' => $machineId,
             'plan_date' => $planDate,
+            'follow_up' => ProductionPlanFollowUpService::forUser(Auth::user()),
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
         ]);
@@ -867,7 +871,7 @@ final class ProductionPlansController
         }
 
         $scopeResolver = $organizationScopeResolver
-            ?? static fn(int $requestedOrganizationId): array => ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId): array => ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): ?array => Auth::user()
             );
@@ -880,7 +884,7 @@ final class ProductionPlansController
         }
 
         $readRevision = $revisionReader
-            ?? static fn(int $requestedRevisionId, int $requestedMoldId, OrganizationMembershipContext $membership): ?array => MoldRevisionReadService::findByRevisionId($requestedRevisionId, $requestedMoldId, $membership);
+            ?? static fn (int $requestedRevisionId, int $requestedMoldId, OrganizationMembershipContext $membership): ?array => MoldRevisionReadService::findByRevisionId($requestedRevisionId, $requestedMoldId, $membership);
         $revision = $readRevision($revisionId, $moldId, $context);
 
         if (!is_array($revision)

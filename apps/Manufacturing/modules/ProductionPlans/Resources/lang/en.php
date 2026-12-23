@@ -1,4 +1,5 @@
 <?php
+
 return [
     'add_production_plan' => 'Add Production Plan',
     'app.manufacturing.production_plans.index.table.display_name' => 'Manufacturing Production Plans',
@@ -52,6 +53,16 @@ return [
     'module.production_queue.incomplete_value' => 'Incomplete',
     'module.production_queue.incomplete_quantity' => 'Incomplete quantity',
     'module.production_queue.status.incomplete' => 'Incomplete',
+    'module.production_plans.follow_up.title' => 'Needs follow-up',
+    'module.production_plans.follow_up.subtitle' => 'Plans in your assignment scope that need a workflow decision. Actions are limited to what you are authorized to perform.',
+    'module.production_plans.follow_up.action.submit' => 'Submit',
+    'module.production_plans.follow_up.action.reopen' => 'Reopen',
+    'module.production_plans.follow_up.action.approve' => 'Approve',
+    'module.production_plans.follow_up.action.reject' => 'Reject',
+    'module.production_plans.follow_up.action.hold' => 'Hold',
+    'module.production_plans.follow_up.action.resume' => 'Resume',
+    'module.production_plans.follow_up.action.finalize' => 'Finalize',
+    'module.production_plans.follow_up.action.cancel' => 'Cancel',
     'module.production_plans.readiness.title' => 'Production control readiness',
     'module.production_plans.readiness.description' => 'Read-only evidence packet. Planning and recorded execution are shown separately from release authority.',
     'module.production_plans.readiness.packet_unavailable' => 'Readiness evidence is unavailable for this plan or organization context.',

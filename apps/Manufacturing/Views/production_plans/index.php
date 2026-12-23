@@ -26,6 +26,37 @@ $statusLabelMap = [
 </div>
 <?php if (!empty($flash ?? '')): ?><div class="card notice-ok"><?= e((string)$flash) ?></div><?php endif; ?>
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
+<?php $followUp = is_array($follow_up ?? null) ? $follow_up : []; ?>
+<?php $followUpRows = is_array($followUp['rows'] ?? null) ? $followUp['rows'] : []; ?>
+<?php if (($followUp['state'] ?? '') === 'available' && $followUpRows !== []): ?>
+<div class="card">
+  <div class="module-header">
+    <div class="module-header-info">
+      <h2 class="u-style-1169661891"><?= e(t('module.production_plans.follow_up.title')) ?></h2>
+      <div class="muted"><?= e(t('module.production_plans.follow_up.subtitle')) ?></div>
+    </div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.date')) ?></th><th><?= e(t('common.part')) ?></th><th><?= e(t('common.machine')) ?></th><th><?= e(t('common.qty')) ?></th><th><?= e(t('module.production_plans.approval')) ?></th><th><?= e(t('module.production_plans.lock')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
+  <?php foreach ($followUpRows as $followUpRow): ?>
+    <tr>
+      <td><?= (int)($followUpRow['id'] ?? 0) ?></td>
+      <td><?= e((string)($followUpRow['plan_date'] ?? '')) ?></td>
+      <td><?= e((string)($followUpRow['product_name'] ?? '')) ?> <span class="muted">(<?= e((string)($followUpRow['product_number'] ?? '')) ?>)</span></td>
+      <td><?= e((string)($followUpRow['machine_label'] ?? '')) ?></td>
+      <td><?= e((string)($followUpRow['planned_qty'] ?? '')) ?></td>
+      <td><?= e((string)($followUpRow['approval_status'] ?? '')) ?></td>
+      <td><?= !empty($followUpRow['locked']) ? e(t('module.production_plans.locked')) : e(t('module.production_plans.open')) ?></td>
+      <td><div class="control-actions">
+        <?php foreach ((array)($followUpRow['actions'] ?? []) as $followUpAction): ?>
+          <a class="btn" href="<?= e((string)($followUpAction['url'] ?? '')) ?>"><?= e(t((string)($followUpAction['label_key'] ?? ''))) ?></a>
+        <?php endforeach; ?>
+        <a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)($followUpRow['id'] ?? 0) ?>"><?= e(t('common.edit')) ?></a>
+      </div></td>
+    </tr>
+  <?php endforeach; ?>
+  </tbody></table></div>
+</div>
+<?php endif; ?>
 <div class="card">
   <form method="get" action="/production-plans" class="control-row pp-filter-row">
     <label class="control-field-compact pp-filter-date">
@@ -57,7 +88,7 @@ $statusLabelMap = [
   </form>
 </div>
 <div class="card"><div class="table-wrap"><table><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.date')) ?></th><th><?= e(t('common.machine')) ?></th><th><?= e(t('common.part')) ?></th><th><?= e(t('common.qty')) ?></th><th><?= e(t('common.sequence')) ?></th><th><?= e(t('common.status')) ?></th><th><?= e(t('module.production_plans.approval')) ?></th><th><?= e(t('module.production_plans.lock')) ?></th><th><?= e(t('common.coverage')) ?></th><th><?= e(t('common.shortage')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
-<?php foreach ($rows as $r): ?><tr><td><?= (int)$r['id'] ?></td><td><?= e((string)$r['plan_date']) ?></td><td><?= e((string)$r['machine_no']) ?> - <?= e((string)$r['machine_name']) ?></td><td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td><td><?= e((string)$r['planned_qty']) ?></td><td><?= (int)$r['sequence_no'] ?></td><td><?= e((string)($statusLabelMap[(string)$r['status']] ?? (string)$r['status'])) ?></td><td><?= e((string)($statusLabelMap[(string)($r['approval_status'] ?? 'Draft')] ?? (string)($r['approval_status'] ?? 'Draft'))) ?></td><td><?= trim((string)($r['locked_at'] ?? '')) !== '' ? e(t('module.production_plans.locked')) : e(t('module.production_plans.open')) ?></td><td><?= e((string)$r['coverage_pct']) ?></td><td><?= e((string)$r['shortage_qty']) ?></td><td><div class="control-actions"><a class="btn" href="/production-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/production-plans/delete" onsubmit="return confirm('<?= e(t('module.production_plans.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td></tr><?php endforeach; ?>
+<?php foreach ($rows as $r): ?><tr><td><?= (int)$r['id'] ?></td><td><?= e((string)$r['plan_date']) ?></td><td><?= e((string)$r['machine_no']) ?> - <?= e((string)$r['machine_name']) ?></td><td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td><td><?= e((string)$r['planned_qty']) ?></td><td><?= (int)$r['sequence_no'] ?></td><td><?= e((string)($statusLabelMap[(string)$r['status']] ?? (string)$r['status'])) ?></td><td><?= e((string)($statusLabelMap[(string)($r['approval_status'] ?? 'Draft')] ?? (string)($r['approval_status'] ?? 'Draft'))) ?></td><td><?= trim((string)($r['locked_at'] ?? '')) !== '' ? e(t('module.production_plans.locked')) : e(t('module.production_plans.open')) ?></td><td><?= e((string)$r['coverage_pct']) ?></td><td><?= e((string)$r['shortage_qty']) ?></td><td><div class="control-actions"><a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/apps/manufacturing/production-plans/delete" onsubmit="return confirm('<?= e(t('module.production_plans.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td></tr><?php endforeach; ?>
 <?php if (empty($rows)): ?><tr><td colspan="12" class="muted"><?= e(t('module.production_plans.none')) ?></td></tr><?php endif; ?>
 </tbody></table></div></div>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

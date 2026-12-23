@@ -37,6 +37,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOr
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanFollowUpService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanHooks.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanPolicies.php';
 \Plugins\ProductionPlans\register_production_plan_entity();
@@ -438,6 +439,27 @@ try {
     $foreignApplyRejected = true;
 }
 $check($foreignApplyRejected, 'foreign-organization status mutation cannot be applied');
+
+// Leader follow-up queue: same assignment and organization admission.
+\Plugins\Workflow\Services\WorkflowGovernance::ensureSchema();
+DB::query(
+    'UPDATE production_plans SET approval_status=? WHERE id IN (?,?,?)',
+    ['Pending Approval', $pinnedPlanId, $ordinaryPlanId, $foreignPlanId]
+);
+$followUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20);
+$followUpIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($followUp['rows'] ?? []));
+$check(in_array($pinnedPlanId, $followUpIds, true) && in_array($ordinaryPlanId, $followUpIds, true),
+    'follow-up queue includes admitted pinned and NULL-owned ordinary plans');
+$check(!in_array($foreignPlanId, $followUpIds, true),
+    'follow-up queue excludes foreign-organization plans');
+$boundedFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 1);
+$check(count((array)($boundedFollowUp['rows'] ?? [])) === 1,
+    'follow-up queue honors its bound');
+$GLOBALS['leaderPlanContext']['scope'] = ['machine_ids' => [-1], 'part_ids' => [-1]];
+$deniedFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20);
+$check(($deniedFollowUp['rows'] ?? []) === [],
+    'follow-up queue fails closed for a denied assignment scope');
+$assignmentScope([$machineA], [$productA]);
 
 if (is_dir($productsFixture)) {
     foreach (glob($productsFixture . '/*') ?: [] as $file) {

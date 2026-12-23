@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-23 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 follow-up queue
+
+- Added `ProductionPlanFollowUpService` (read-only, bounded 20/50) composing the existing plans-index organization predicate, assignment scope, `WorkflowPolicy` action authority and `WorkflowTransitionEngine` state derivation. It renders a "Needs follow-up" panel on the existing `/apps/manufacturing/production-plans` workspace with permission-derived links to the canonical plan edit route; no new inbox, route, ACL, table or mutation.
+- Actions are limited to what the user can actually execute (supervisory actions hidden for `app_user`, matching the controller authority gate). Foreign-organization plans are excluded; NULL-owned ordinary plans remain visible.
+- Extended governed `leader-plan-intake`: 67 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. Added follow-up inclusion (pinned + ordinary), foreign exclusion, bound and denied-scope fail-closed.
+- Verification: IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization 43/43; PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+- Canonicalized the existing plans-index edit and delete form targets to `/apps/manufacturing/...`; no compatibility alias was removed.
+
+
 ## 2026-12-23 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 intake integrity completion
 
 - Selector admission: the Product selector now requires `is_active=1` and positive organization ownership; the machine selector is restricted to active machines whose organization appears among the admitted Products. Assignment scope is unchanged and no new permission was added.
