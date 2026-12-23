@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 follow-up review and LP requirement reconciliation
+
+- Reviewed the published production follow-up panel (`ab398ac6`): leader access, organization and assignment scope, workflow action parity, queue filtering and bounds pass. Material limitation found: the pre-filter `LIMIT ($limit * 3)` is applied before attention filtering, so eligible recent plans can be excluded; a bounded SQL-predicate correction is recommended rather than made in this review scope.
+- Added the explicit foreign Product selector exclusion assertion to the governed `leader-plan-intake` probe. Result: 98 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0.
+- Reconciled the Owner's twelve LP requirements in `docs/architecture/leader-planning-workspace-requirements-reconciliation.md`: 9 partial (R01-R05, R08, R10-R12), 2 missing (R06 workforce, R07 recommendations), 1 authority-dependent (R09 authenticated acceptance).
+- Recommended first independent increment: a bounded demand/stock/WIP/supply/priority comparison projection for the leader workspace, advancing LP-R02 and LP-R03 without a new planning system or optimizer.
+- PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 two-organization authorization qualification
 
 - Extended `leader-plan-intake` with genuine organization A and B Products and machines assigned to a leader whose membership is only organization A. The foreign plan now uses organization B's own Product, machine and organization identity, so only organization admission can explain its exclusion.

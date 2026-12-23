@@ -1,0 +1,76 @@
+# Leader and Management Workspace Requirements Reconciliation
+
+**Assignment:** OH-MFG-LEADER-PLANNING-WORKSPACE-01
+**Date:** 2026-12-24
+**Baseline:** `5e0ae91f`
+**Source:** Owner's twelve documented Leader and Management Workspace requirements (LP-R01…LP-R12)
+
+This record maps each Owner requirement to existing repository capabilities. It
+is an evidence map, not a new authority model. Status vocabulary:
+
+- **Delivered** — the capability exists and is reachable in an authorized workspace.
+- **Partial** — a real mechanism exists, but a required part is missing or not integrated.
+- **Missing** — no owning mechanism exists yet.
+- **Authority-dependent** — implementation is blocked on an Owner/contract decision.
+
+## Production follow-up panel review
+
+Reviewed commit `ab398ac6` and the current owner surfaces:
+
+| Aspect | Verdict | Evidence |
+|---|---|---|
+| Leader access | PASS | Panel renders on `/apps/manufacturing/production-plans`, which is gated by `Auth::requireRouteAccess('/production-plans')` (`apps/Manufacturing/Routes/production_plans.php`); service wired in `apps/Manufacturing/Controllers/ProductionPlansController.php`. |
+| Organization scope | PASS | `ProductionPlanRecordAdmissionService::indexOrganizationPredicate()` admits NULL-owned ordinary plans plus eligible member organizations and fails closed to legacy-only when membership evidence is not `ok`. |
+| Assignment scope | PASS | `ProductionPlanFollowUpService::assignmentScope()` applies machine/Part scope from the Platform user context; denied `-1` scope returns an empty queue. |
+| Workflow action parity | PASS | Actions come from `WorkflowPolicy::canTransitionApproval()`; supervisory actions are hidden for `app_user`, matching the controller's authority gate. Links are read-only to the canonical edit route. |
+| Queue filtering | PASS | Includes plans with an available action or submitted/rejected/reopened workflow or approval state. |
+| Bounds | PASS | Default 20, maximum 50 (`ProductionPlanFollowUpService::DEFAULT_LIMIT/MAX_LIMIT`). |
+| Pre-filter retrieval limit | **MATERIAL LIMITATION** | The query reads `LIMIT ($limit * 3)` ordered by `plan_date ASC, id ASC`, then filters in PHP. A plan needing follow-up can be excluded when many non-attention plans sort before it; this disproportionately affects recent plans. Documented for a bounded correction (push the attention predicate into SQL) rather than changed in this review-only assignment. |
+
+Governed qualification: `leader-plan-intake` 98 passed, 0 failed
+(`SUITE PASS cleanup=true installed_service_preserved=true`).
+
+## Requirement matrix
+
+| ID | Requirement | Status | Existing capability / evidence | Remaining dependency |
+|---|---|---|---|---|
+| LP-R01 | Interactive departmental leader planning, management and follow-up | **Partial** | Leader dashboards and workboards (`apps/Manufacturing/Routes/role_dashboards.php`, `workboards.php`); operator plan create/status/record (`apps/Shell/routes.php`, `apps/Shell/Views/operator/production.php`); assembly/QC plan create and status (`/u/processing`); dispatch create/release (`/u/fulfillment`); follow-up panel (`ProductionPlanFollowUpService`). | Production leaders cannot edit plan fields (admin-only in `ProductionPlansController::canEditPlan()`); production/assembly supervisory approval is held by `manufacturing_approval`; assembly workboard is a redirect. Authority decisions required. |
+| LP-R02 | Demand-driven planning from orders, QC/Assembly demand, production pressure, due dates, buffer days | **Partial** | Demands, Daily Orders, Coverage modules and routes; leader dashboards summarize open demand and delays. | No unified due-date/buffer-day recommended-plan surface; buffer-day policy is not defined in Manufacturing. |
+| LP-R03 | Compare usable stock, WIP and current/future supply | **Partial** | Coverage module; production queue actuals; material planning map. | Inventory authority is unavailable in readiness (`inventory_authority_not_available`); no single stock/WIP/supply comparison workspace. |
+| LP-R04 | Material requirements, shortages and purchase planning | **Partial** | MaterialManagement, BOM reads, MaterialContext services; Procurement app owns purchasing. | Manufacturing does not own purchase planning; inventory authority and cross-app material request continuity remain unresolved. |
+| LP-R05 | Part–Machine mapping, tooling compatibility, operational availability, feasible capacity | **Partial** | `PartMachineEligibilityReadService`, `MachineEvidenceReadService`, `MoldMachineCompatibilityEvidenceService`, `MachineAvailabilityReadService` (IPM-045), machine specs and `capacity_per_hour`. | Shared machine catalog authority and capacity/staffing integration remain unresolved; availability is operational evidence only. |
+| LP-R06 | Workforce planning by process, skill and availability, including 1 worker : 3 machines and 2 workers : 1 machine | **Missing** | SBAIO owns personnel, attendance and schedules; Manufacturing has no workforce planning seam or ratio authority. | Owner decision on staffing authority and assignment model; SBAIO integration. |
+| LP-R07 | Explainable, constraint-aware recommended plans and alternatives | **Missing** | `ProductionPlanReadinessProjectionService` explains constraints but makes no recommendation or alternative. | A recommendation contract and constraint model are needed; no optimizer exists. |
+| LP-R08 | Controlled replanning after machine failure, workforce insufficiency or material disruption | **Partial** | Plan edit/reopen/transition workflow; `MachineOperationalStateService` interventions; readiness reports unavailable resources. | No trigger that turns an operational event into a replanning case; workforce and material disruption signals are not integrated. |
+| LP-R09 | Integrated authenticated operational acceptance | **Authority-dependent** | Service/database qualification is extensive; the IPM-023 route pattern exists. | Authenticated HTTP acceptance is Owner-held (`docs/active/owner-hold-authenticated-runtime-verification.md`); the Shell POST harness needs a persisted assignment-scope fixture. |
+| LP-R10 | Critical alerts to assigned leaders for uncovered future demand and unsafe pressure | **Partial** | Leader dashboard KPI cards (delays, shortages, blocked rows), notification service. | No leader-targeted critical-alert contract for future demand coverage or unsafe production pressure; no escalation policy. |
+| LP-R11 | Plan-change recommendations with final decisions by the responsible authorized person or higher authority | **Partial** | Workflow submit/approve/reject/reopen with authority split; approval inbox for authorized approvers. | No plan-change recommendation object or traceable decision record beyond generic workflow events; authority matrix is split across profiles. |
+| LP-R12 | Manufacturing Management Workspace for higher-authority roles | **Partial** | `RoleDashboardsController` app/platform admin dashboards, governance inbox, stage board, coverage, production plans, dispatch ops. | No single management workspace organized around coverage, cross-department planning, priorities, plan changes and escalation decisions; pieces live on separate routes. |
+
+## Summary
+
+- Delivered: none of the twelve in full.
+- Partial: LP-R01, LP-R02, LP-R03, LP-R04, LP-R05, LP-R08, LP-R10, LP-R11, LP-R12.
+- Missing: LP-R06, LP-R07.
+- Authority-dependent: LP-R09.
+
+No duplicate planning system, optimizer, or new authority was introduced by
+this reconciliation.
+
+## Recommended first independently executable increment
+
+**Demand, stock, supply and priority comparison for the leader planning workspace (advances LP-R02 and LP-R03).**
+
+Operational value: leaders currently see demand counts and coverage separately
+from WIP and supply. A single read-only comparison would show, per Product, open
+demand, usable stock, WIP, posted supply and due-date pressure, with an explicit
+`unavailable` state for authorities that do not exist yet.
+
+Proposed method: extend the existing Coverage/Material planning reads into one
+bounded projection service (no new tables, no optimizer) and render it in the
+existing production leader workspace. It would reuse `daily_orders`,
+`production_plans`/`production_entries`, the material planning map and the
+existing organization/assignment admission. Buffer days, future supply beyond
+posted entries, and purchase planning stay explicitly unresolved until their
+authorities are decided. Acceptance would be governed-probe based with
+organization isolation, unavailable-authority states and no plan mutation.

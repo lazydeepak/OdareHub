@@ -507,6 +507,7 @@ $selectorFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leade
 $selectorProductIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($selectorFocus['products'] ?? []));
 $selectorMachineIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($selectorFocus['machines'] ?? []));
 $check(in_array($productA, $selectorProductIds, true)
+    && !in_array($productB, $selectorProductIds, true)
     && !in_array($productLegacy, $selectorProductIds, true)
     && !in_array($productInactive, $selectorProductIds, true),
     'Product selector admits only active organization-owned records');
