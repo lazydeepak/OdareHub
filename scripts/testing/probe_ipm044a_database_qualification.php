@@ -258,7 +258,11 @@ $revisionMissing = $revision($moldA1, $orgA, 3, 'released', [
 ]);
 $revisionUnreleased = $revision($moldA1, $orgA, 4, 'draft');
 $revisionOversized = $revision($moldA1, $orgA, 5, 'released', ['mold_thickness_mm' => '900.00']);
-$revisionA2 = $revision($moldA2, $orgA, 1, 'released');
+$revisionA2 = $revision($moldA2, $orgA, 1, 'released', [
+    'min_clamp_ton_required' => '500.00',
+    'setup_duration_sec' => '111.00',
+    'mold_changeover_duration_sec' => '222.00',
+]);
 $revisionB = $revision($moldB, $orgB, 1, 'released');
 
 $machineSnapshotA = MachineEvidenceReadService::findForOrganization($machineA, $context);
@@ -324,6 +328,9 @@ $check(is_array($productIdentity)
     && (int)$productIdentity['product_id'] === $productA2
     && (int)$productIdentity['product_id'] !== $productA,
     'organization agreement does not establish Product identity agreement');
+$ownMoldEvidence = MoldMachineCompatibilityEvidenceService::assess($revisionA2, $moldA2, $context, $machineRowA);
+$check($ownMoldEvidence['state'] === 'confirmed_incompatible',
+    "another Product's mold keeps its own represented evidence when read for itself");
 
 $machineSnapshotA5 = MachineEvidenceReadService::findForOrganization($machineA5, $context);
 $missingMachineDims = MoldMachineCompatibilityEvidenceService::assess(
@@ -467,16 +474,41 @@ $check($productMismatchReadiness['engineering']['live_identity_state'] === 'inco
     "another same-organization Product's mold is inconsistent live identity");
 $check(($productMismatchReadiness['plan']['mold_code'] ?? null) === '',
     "readiness does not attach another Product's mold metadata");
-$check($productMismatchReadiness['resources']['machine_compatibility']['state'] !== 'engineering_evidence_only'
-    && $productMismatchReadiness['release']['state'] === 'not_authorized',
-    'Product/mold disagreement never yields affirmative compatibility or release');
+$check($productMismatchReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved'
+    && $productMismatchReadiness['resources']['machine_compatibility']['reason'] === 'pinned_revision_identity_mismatch',
+    "another Product's mold cannot contribute an incompatibility conclusion",
+    json_encode([
+        'state' => $productMismatchReadiness['resources']['machine_compatibility']['state'] ?? null,
+        'reason' => $productMismatchReadiness['resources']['machine_compatibility']['reason'] ?? null,
+    ], JSON_THROW_ON_ERROR));
+$wrongProductChangeover = $productMismatchReadiness['resources']['mold_changeover'];
+$check($wrongProductChangeover['state'] === 'unavailable'
+    && $wrongProductChangeover['setup_duration_sec'] === null
+    && $wrongProductChangeover['mold_changeover_duration_sec'] === null
+    && $wrongProductChangeover['total_duration_sec'] === null,
+    "another Product's mold cannot contribute changeover durations",
+    json_encode([
+        'state' => $wrongProductChangeover['state'] ?? null,
+        'setup' => $wrongProductChangeover['setup_duration_sec'] ?? null,
+        'changeover' => $wrongProductChangeover['mold_changeover_duration_sec'] ?? null,
+        'total' => $wrongProductChangeover['total_duration_sec'] ?? null,
+    ], JSON_THROW_ON_ERROR));
+$check($productMismatchReadiness['release']['state'] === 'not_authorized',
+    'Product/mold disagreement never yields release authority');
 
 $revisionMismatchReadiness = ProductionPlanReadinessProjectionService::build($planRevisionMismatch, $context);
 $check($revisionMismatchReadiness['engineering']['live_identity_state'] === 'unavailable',
     'a pinned revision from another mold is unavailable live identity');
-$check($revisionMismatchReadiness['resources']['machine_compatibility']['reason'] === 'revision_evidence_unavailable'
-    && $revisionMismatchReadiness['resources']['machine_compatibility']['state'] !== 'engineering_evidence_only',
-    'mismatched revision evidence fails closed without affirmative compatibility');
+$check($revisionMismatchReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved'
+    && $revisionMismatchReadiness['resources']['machine_compatibility']['reason'] === 'pinned_revision_identity_mismatch',
+    'a pinned revision from another mold cannot contribute compatibility evidence',
+    json_encode([
+        'state' => $revisionMismatchReadiness['resources']['machine_compatibility']['state'] ?? null,
+        'reason' => $revisionMismatchReadiness['resources']['machine_compatibility']['reason'] ?? null,
+    ], JSON_THROW_ON_ERROR));
+$check($revisionMismatchReadiness['resources']['mold_changeover']['state'] === 'unavailable'
+    && $revisionMismatchReadiness['resources']['mold_changeover']['total_duration_sec'] === null,
+    'a pinned revision from another mold cannot contribute changeover durations');
 
 $crossReadiness = ProductionPlanReadinessProjectionService::build($planCrossOrganization, $context);
 $check($crossReadiness['state'] === 'unavailable' && $crossReadiness['reason'] === 'plan_not_available',

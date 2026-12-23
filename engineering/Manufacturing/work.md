@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-23 — OH-IPM-044A-QUALIFICATION-01 identity integrity correction
+
+- Reproduced wrong-Product contamination in the persisted readiness packet: a plan pinning another same-organization Product's mold inherited that mold's `confirmed_incompatible` conclusion and its changeover durations (`setup=111`, `changeover=222`, `total=333`); a plan pinning another mold's revision inherited `revision_evidence_unavailable` compatibility evidence.
+- Corrected `ProductionPlanReadinessProjectionService` with an exact identity gate: compatibility and changeover evidence are admitted only when the organization-scoped live revision matches the plan's organization, Product, mold and revision (and the mold's Product), using the existing `MoldRevisionReadService` evidence already read for the engineering packet. Mismatches return `compatibility_unresolved` / `pinned_revision_identity_mismatch`; changeover has no revision status or durations. No new state vocabulary, table, ACL or authority.
+- After: IPM-044A qualification 65 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. Valid evidence preserved: the admitted plan still reports `compatibility_unresolved` and changeover `30.5 + 20.25 = 50.75`; the other Product's mold read for itself still reports its own `confirmed_incompatible`; inactive eligibility still reports `not_eligible`; engineering live identity still reports `inconsistent` for the wrong-Product plan.
+- Regressions: IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; IPM-032 15/15; IPM-019 20/20. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+- IPM-045 (machine availability authority) remains discussion-only. Existing mechanisms: `machines.operational_state`, append-only `machine_interventions`, `MachineOperationalStateService` (leader-authority state/intervention read and write), `MachineEvidenceReadService`, and the eligibility/compatibility seams. Outstanding Owner decisions: availability semantics for a plan window, whether planning may consume operational state read-only, stale-state policy, maintenance scheduling ownership, and separation from release authority. No contract or runtime change was made.
+
+
 ## 2026-12-23 — OH-IPM-044A-QUALIFICATION-01 slice 2 (compatibility and readiness)
 
 - Extended `scripts/testing/probe_ipm044a_database_qualification.php` with the IPM-020 migration sequence (full Products sequence including Migration 016), InjectionMolding revision schema, and ProductionPlans/ProductionEntries schemas. Targeted case: IPM-044A qualification 61 passed, 0 failed; SUITE PASS duration=1s cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0.

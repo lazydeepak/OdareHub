@@ -91,8 +91,6 @@ final class ProductionPlanReadinessProjectionService
             return self::unavailable('execution_evidence_unavailable');
         }
 
-        $machineEvidence = self::machineEvidence($plan, $context);
-
         $engineeringSnapshot = self::decodeObject($plan['ipm_engineering_snapshot'] ?? null);
         $assumptionSnapshot = self::decodeObject($plan['ipm_assumptions_snapshot'] ?? null);
         $calculationSnapshot = self::decodeObject($plan['ipm_calculation_snapshot'] ?? null);
@@ -116,6 +114,10 @@ final class ProductionPlanReadinessProjectionService
                 // verification is explicitly marked unavailable below.
             }
         }
+
+        // Compatibility and changeover evidence are admitted only for the
+        // exact Product-mold-revision identity the plan pins.
+        $machineEvidence = self::machineEvidence($plan, $context, $liveIdentity);
 
         return self::buildProjection(
             $plan,
@@ -414,8 +416,11 @@ final class ProductionPlanReadinessProjectionService
      *
      * @return array<string,mixed>
      */
-    private static function machineEvidence(array $plan, OrganizationMembershipContext $context): array
-    {
+    private static function machineEvidence(
+        array $plan,
+        OrganizationMembershipContext $context,
+        array $liveIdentity = []
+    ): array {
         $machineId = self::positiveId($plan['machine_id'] ?? null);
         if ($machineId === null) {
             return [
@@ -466,6 +471,28 @@ final class ProductionPlanReadinessProjectionService
                 'state' => 'compatibility_unresolved',
                 'reason' => 'released_revision_not_pinned',
                 'safety_certified' => false,
+            ];
+        }
+
+        // Exact identity gate: organization agreement alone does not make a
+        // mold or revision this plan's engineering evidence.
+        $liveRevision = is_array($liveIdentity['revision'] ?? null) ? $liveIdentity['revision'] : null;
+        $liveMold = is_array($liveIdentity['mold'] ?? null) ? $liveIdentity['mold'] : null;
+        $pinnedIdentityMatches = $liveRevision !== null
+            && self::sameId($liveRevision['organization_id'] ?? null, $plan['organization_id'] ?? null)
+            && self::sameId($liveRevision['product_id'] ?? null, $plan['product_id'] ?? null)
+            && self::sameId($liveRevision['mold_id'] ?? null, $plan['mold_id'] ?? null)
+            && self::sameId($liveRevision['revision_id'] ?? null, $plan['mold_revision_id'] ?? null)
+            && ($liveMold === null || self::sameId($liveMold['product_id'] ?? null, $plan['product_id'] ?? null));
+        if (!$pinnedIdentityMatches) {
+            return [
+                'state' => 'compatibility_unresolved',
+                'reason' => 'pinned_revision_identity_mismatch',
+                'safety_certified' => false,
+                'machine_id' => $machineId,
+                'product_id' => $productId,
+                'eligibility_state' => 'eligible',
+                'eligibility_semantics' => PartMachineEligibilityReadService::SEMANTICS,
             ];
         }
 
