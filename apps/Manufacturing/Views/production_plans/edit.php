@@ -107,6 +107,41 @@ $readinessValue = static function (mixed $value): string {
 				</div>
 			<?php endforeach; ?>
 		</div>
+		<?php $materialHistorical = is_array($readinessResources['material_requirements'] ?? null) ? $readinessResources['material_requirements'] : []; ?>
+		<?php $materialEstimate = is_array($materialHistorical['estimate'] ?? null) ? $materialHistorical['estimate'] : []; ?>
+		<?php $materialLive = is_array($readinessResources['material_live_estimate'] ?? null) ? $readinessResources['material_live_estimate'] : []; ?>
+		<?php $materialLiveCalc = is_array($materialLive['calculation'] ?? null) ? $materialLive['calculation'] : []; ?>
+		<?php $materialMapping = is_array($materialLive['mapping'] ?? null) ? $materialLive['mapping'] : []; ?>
+		<div class="pp-readiness-grid">
+			<div class="pp-readiness-block">
+				<h4><?= e(t('module.production_plans.readiness.material_historical_title')) ?></h4>
+				<dl class="pp-readiness-list">
+					<dt><?= e(t('module.production_plans.readiness.state_label')) ?></dt><dd><?= $readinessState($materialHistorical['state'] ?? 'unavailable') ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_target')) ?></dt><dd><?= $readinessValue($materialEstimate['target_good_parts'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_gross')) ?></dt><dd><?= $readinessValue($materialEstimate['gross_material'] ?? null) ?> <?= e((string)($materialEstimate['unit'] ?? '')) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_net')) ?></dt><dd><?= $readinessValue($materialEstimate['net_material'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_virgin')) ?></dt><dd><?= $readinessValue($materialEstimate['virgin_material'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_regrind')) ?></dt><dd><?= $readinessValue($materialEstimate['regrind_material'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_mode')) ?></dt><dd><?= $readinessValue($materialEstimate['mode'] ?? null) ?></dd>
+				</dl>
+				<p class="muted"><?= e(t('module.production_plans.readiness.material_historical_note')) ?></p>
+			</div>
+			<div class="pp-readiness-block">
+				<h4><?= e(t('module.production_plans.readiness.material_live_title')) ?></h4>
+				<dl class="pp-readiness-list">
+					<dt><?= e(t('module.production_plans.readiness.state_label')) ?></dt><dd><?= $readinessState($materialLive['state'] ?? 'unavailable') ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_mapping')) ?></dt><dd><?= ($materialMapping === []) ? $readinessValue(null) : e('#' . (int)($materialMapping['id'] ?? 0) . ' · ' . (string)($materialMapping['rate'] ?? '') . ' ' . (string)($materialMapping['unit'] ?? '')) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_gross')) ?></dt><dd><?= $readinessValue($materialLiveCalc['gross_material'] ?? null) ?> <?= e((string)($materialLiveCalc['unit'] ?? '')) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_net')) ?></dt><dd><?= $readinessValue($materialLiveCalc['net_material'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_virgin')) ?></dt><dd><?= $readinessValue($materialLiveCalc['virgin_material'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_regrind')) ?></dt><dd><?= $readinessValue($materialLiveCalc['regrind_material'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_loss')) ?></dt><dd><?= e((string)($materialLiveCalc['process_loss_allowance'] ?? '')) ?> / <?= e((string)($materialLiveCalc['mapping_scrap_allowance'] ?? '')) ?> / <?= e((string)($materialLiveCalc['rejection_allowance'] ?? '')) ?> / <?= e((string)($materialLiveCalc['runner_sprue_material'] ?? '')) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_reference_date')) ?></dt><dd><?= $readinessValue($materialLive['reference_date'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_discrepancies')) ?></dt><dd><?= e(implode(', ', array_map(static fn (mixed $v): string => (string)$v, (array)($materialLive['discrepancies'] ?? [])))) ?></dd>
+				</dl>
+				<p class="muted"><?= e(t('module.production_plans.readiness.material_live_note')) ?></p>
+			</div>
+		</div>
 		<div class="pp-readiness-release">
 			<strong><?= e(t('module.production_plans.readiness.release_authority')) ?></strong>
 			<span><?= $readinessState($readinessRelease['state'] ?? 'not_authorized') ?></span>

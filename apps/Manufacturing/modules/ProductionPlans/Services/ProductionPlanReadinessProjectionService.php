@@ -8,6 +8,7 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 use App\Core\DB;
 use App\Core\EntityContext;
 use Plugins\InjectionMolding\Services\MoldMachineCompatibilityEvidenceService;
+use Plugins\InjectionMolding\Services\MoldMaterialContextService;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Plugins\Machines\Services\MachineAvailabilityReadService;
 use Plugins\Machines\Services\MachineEvidenceReadService;
@@ -24,6 +25,7 @@ require_once $readinessRoot . '/apps/Manufacturing/modules/Machines/Services/Mac
 require_once $readinessRoot . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
+require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
 
 /**
  * ProductionPlans-owned, read-only readiness projection.
@@ -122,7 +124,7 @@ final class ProductionPlanReadinessProjectionService
         // exact Product-mold-revision identity the plan pins.
         $machineEvidence = self::machineEvidence($plan, $context, $liveIdentity);
 
-        return self::buildProjection(
+        $packet = self::buildProjection(
             $plan,
             $entries,
             $engineeringSnapshot,
@@ -131,6 +133,9 @@ final class ProductionPlanReadinessProjectionService
             $liveIdentity,
             $machineEvidence
         );
+        $packet['resources']['material_live_estimate'] = self::liveMaterialEstimate($plan, $liveIdentity, $context);
+
+        return $packet;
     }
 
     /**
@@ -538,6 +543,92 @@ final class ProductionPlanReadinessProjectionService
     }
 
     /**
+     * Live descriptive material estimate for the exact pinned revision.
+     * Separately labeled from the historical snapshot; never persisted.
+     *
+     * @param array<string,mixed> $plan
+     * @param array<string,mixed> $liveIdentity
+     * @return array<string,mixed>
+     */
+    private static function liveMaterialEstimate(array $plan, array $liveIdentity, OrganizationMembershipContext $context): array
+    {
+        $unavailable = static fn (string $reason): array => [
+            'state' => 'unavailable',
+            'reason' => $reason,
+            'semantics' => 'live_material_estimate_only',
+            'safety_certified' => false,
+            'mapping' => null,
+            'calculation' => null,
+            'assumptions' => null,
+            'reference_date' => null,
+            'discrepancies' => [],
+        ];
+
+        $liveRevision = is_array($liveIdentity['revision'] ?? null) ? $liveIdentity['revision'] : null;
+        $liveMold = is_array($liveIdentity['mold'] ?? null) ? $liveIdentity['mold'] : null;
+        $identityMatches = $liveRevision !== null
+            && self::sameId($liveRevision['organization_id'] ?? null, $plan['organization_id'] ?? null)
+            && self::sameId($liveRevision['product_id'] ?? null, $plan['product_id'] ?? null)
+            && self::sameId($liveRevision['mold_id'] ?? null, $plan['mold_id'] ?? null)
+            && self::sameId($liveRevision['revision_id'] ?? null, $plan['mold_revision_id'] ?? null)
+            && ($liveMold === null || self::sameId($liveMold['product_id'] ?? null, $plan['product_id'] ?? null));
+        if (!$identityMatches) {
+            return $unavailable($liveRevision === null
+                ? 'pinned_revision_evidence_unavailable'
+                : 'pinned_revision_identity_mismatch');
+        }
+
+        try {
+            $materialContext = MoldMaterialContextService::forRevision($liveMold ?? [], $liveRevision, $context, $plan['planned_qty'] ?? null);
+        } catch (\Throwable) {
+            return $unavailable('live_material_evidence_unavailable');
+        }
+
+        $calculation = is_array($materialContext['calculation'] ?? null) ? $materialContext['calculation'] : [];
+        $mapping = is_array($materialContext['mapping'] ?? null) ? $materialContext['mapping'] : null;
+        $status = (string)($calculation['status'] ?? '');
+        $state = $status === 'calculated' ? 'available' : 'unresolved';
+        $reason = $status === 'calculated'
+            ? 'live_material_estimate'
+            : ((string)($calculation['reasons'][0] ?? '') !== ''
+                ? (string)$calculation['reasons'][0]
+                : (string)($materialContext['mapping_status'] ?? 'material_evidence_unavailable'));
+
+        return [
+            'state' => $state,
+            'reason' => $reason,
+            'semantics' => 'live_material_estimate_only',
+            'safety_certified' => false,
+            'mapping' => $mapping === null ? null : [
+                'id' => (int)($mapping['id'] ?? 0),
+                'material_id' => isset($mapping['material_id']) ? (int)$mapping['material_id'] : null,
+                'rate' => $mapping['qty_per_part'] ?? null,
+                'unit' => $mapping['uom'] ?? ($calculation['unit'] ?? null),
+            ],
+            'calculation' => $status === 'calculated' ? [
+                'gross_material' => $calculation['gross_material'] ?? null,
+                'net_material' => $calculation['net_material'] ?? null,
+                'virgin_material' => $calculation['virgin_material'] ?? null,
+                'regrind_material' => $calculation['regrind_material'] ?? null,
+                'mapping_scrap_allowance' => $calculation['mapping_scrap_allowance'] ?? null,
+                'rejection_allowance' => $calculation['rejection_allowance'] ?? null,
+                'runner_sprue_material' => $calculation['runner_sprue_material'] ?? null,
+                'process_loss_allowance' => $calculation['process_loss_allowance'] ?? null,
+                'unit' => $calculation['unit'] ?? null,
+                'mode' => $calculation['mode'] ?? null,
+                'target_good_parts' => $calculation['target_good_parts'] ?? null,
+            ] : null,
+            'assumptions' => is_array($calculation['inputs'] ?? null) ? $calculation['inputs'] : null,
+            'reference_date' => $materialContext['reference_date'] ?? null,
+            'discrepancies' => array_values(array_map(
+                static fn (mixed $row): string => is_array($row) ? (string)($row['code'] ?? '') : (string)$row,
+                (array)($materialContext['discrepancies'] ?? [])
+            )),
+            'mapping_status' => (string)($materialContext['mapping_status'] ?? ''),
+        ];
+    }
+
+    /**
      * @param array<string,mixed> $plan
      * @return array<string,mixed>
      */
@@ -697,6 +788,7 @@ final class ProductionPlanReadinessProjectionService
                 'machine_compatibility' => ['state' => 'unavailable'],
                 'machine_availability' => ['state' => 'unavailable'],
                 'material_requirements' => ['state' => 'unavailable'],
+                'material_live_estimate' => ['state' => 'unavailable'],
                 'inventory' => ['state' => 'unavailable'],
                 'staffing' => ['state' => 'unavailable'],
             ],

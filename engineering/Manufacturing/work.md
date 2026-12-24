@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 M3A user-facing completion
+
+- The production plan edit workspace now displays both material lanes: the historical pin-time estimate (target, gross/net/virgin/regrind, unit, loss mode, with a never-rewritten note) and a separately labeled live estimate recomputed through `MoldMaterialContextService` for the exact admitted revision and current planned quantity (mapping identity and rate, gross/net/virgin/regrind, loss allowances, assumptions, reference date, discrepancies).
+- Plans pinned before material estimates existed keep their historical lane unresolved while the live lane still computes; mismatched pinned identities keep the live lane unavailable. Inventory and purchasing lanes remain explicitly unavailable. No snapshot was rewritten or backfilled and the snapshot contract was not expanded.
+- Governed `leader-plan-intake`: 134 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. Qualified exact historical (0.5330 kg @ target 25) vs live (1.0250 kg @ quantity 50) values, mapping rate/unit/reference date, unmapped and mismatched lanes, and unchanged persisted business records outside the deliberate quantity update.
+- Additive historical behavior reconciled: estimates are additive snapshot fields under the unchanged `ipm-036-v1` contract, so pre-estimate snapshots remain readable and report the prior unresolved state (material closeout probe updated only for the intentional live seam; 33/33).
+- IPM-044A qualification 65/65; IPM-036 25/25; IPM-043 50/50; IPM-044A contract 59/59; operator authorization 44/44; operator recording 56/56. PHPStan [OK]; full architecture gates PASS with concurrent Shell WIP held (that WIP still fails surface-contribution checks on its own and was preserved untouched); layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M3A (material requirement estimates)
 
 - Revision-pinned admission now computes a material requirement estimate through the established `MoldMaterialContextService` (InjectionMolding-owned calculator) at pin time and stores it in the immutable calculation snapshot. Calculated mappings pin gross/net/virgin/regrind with unit and mode; unmapped, unavailable or ineffective mappings stay `unresolved` with a specific reason and never block admission. Readiness exposes the estimate descriptively (`material_estimate_only`, `safety_certified=false`); release stays unauthorized.

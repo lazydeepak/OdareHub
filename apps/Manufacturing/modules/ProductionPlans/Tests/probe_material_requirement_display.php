@@ -147,7 +147,7 @@ $check(is_array($projection['release'] ?? null), 'T9: release present');
 
 // --- Test 10: No live material-master enrichment ---
 $src = file_get_contents($root . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php');
-$check(!str_contains($src, 'MoldMaterialContextService'), 'T10: no MoldMaterialContextService reference');
+$check(str_contains($src, 'MoldMaterialContextService::forRevision'), 'T10: live estimate uses the established material context service');
 $check(!str_contains($src, 'material_name'), 'T10: no material_name in projection');
 
 echo sprintf("Material closeout probe: %d passed, %d failed\n", $passed, $failed);

@@ -851,6 +851,39 @@ $check(($materialLane['state'] ?? '') === 'historical_evidence'
     'readiness exposes the pinned estimate descriptively');
 $check(($materialReadiness['release']['state'] ?? '') === 'not_authorized',
     'material estimate never establishes release authority');
+$liveLane = (array)($materialReadiness['resources']['material_live_estimate'] ?? []);
+$check(($liveLane['state'] ?? '') === 'available'
+    && ($liveLane['semantics'] ?? '') === 'live_material_estimate_only'
+    && ($liveLane['calculation']['gross_material'] ?? '') === '0.5330'
+    && ($liveLane['mapping']['rate'] ?? '') === '0.0200'
+    && ($liveLane['mapping']['unit'] ?? '') === 'kg'
+    && ($liveLane['reference_date'] ?? '') === '2026-01-01',
+    'live estimate is separately labeled with mapping, rate, unit and reference date',
+    json_encode($liveLane, JSON_UNESCAPED_SLASHES));
+DB::query('UPDATE production_plans SET planned_qty=? WHERE id=?', ['50.00', $materialPlanId]);
+$changedReadiness = ProductionPlanReadinessProjectionService::build($materialPlanId, $context);
+$check(($changedReadiness['resources']['material_requirements']['estimate']['gross_material'] ?? '') === '0.5330'
+    && ($changedReadiness['resources']['material_requirements']['estimate']['target_good_parts'] ?? '') === '25.0000',
+    'historical estimate never rewrites after the plan quantity changes');
+$check(($changedReadiness['resources']['material_live_estimate']['calculation']['gross_material'] ?? '') === '1.0250',
+    'live estimate recomputes for the current planned quantity');
+$unmappedLive = (array)($readiness['resources']['material_live_estimate'] ?? []);
+$check(($unmappedLive['state'] ?? '') === 'unavailable'
+    || ($unmappedLive['state'] ?? '') === 'unresolved',
+    'pinned plan without a material mapping keeps the live lane unavailable');
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, planned_qty, status)
+     VALUES (?,?,?,?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productA, $orgA, $revisionA2, $moldA2, 1, '10.00', 'Planned']
+);
+$mismatchPlanId = (int)DB::conn()->insert_id;
+$mismatchReadiness = ProductionPlanReadinessProjectionService::build($mismatchPlanId, $context);
+$mismatchLive = (array)($mismatchReadiness['resources']['material_live_estimate'] ?? []);
+$check(($mismatchLive['state'] ?? '') === 'unavailable',
+    'live estimate is unavailable for a mismatched pinned identity');
+$editViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php');
+$check(str_contains($editViewSource, 'material_live_estimate') && str_contains($editViewSource, 'material_historical_title'),
+    'edit view renders both historical and live material blocks');
 $check(($productComparison['shortage_observation']['state'] ?? '') === 'incomplete'
     && ($productComparison['shortage_observation']['uncalculated_count'] ?? 0) === 1,
     'mixed recalculation coverage keeps shortage incomplete, never silently complete');
