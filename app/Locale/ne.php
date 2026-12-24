@@ -2331,6 +2331,7 @@ return [
     'ops.cross_role_handoff.title' => 'क्रस-रोल ह्यान्डअफ र बट्लनेक बोर्ड',
     'ops.cross_role_handoff.subtitle' => 'स्पष्ट असाइनमेन्ट, स्टेज उमेर, SLA अवस्था र एस्केलेसन दृश्यतासहितको अपरेसन उत्तरदायित्व बोर्ड।',
     'ops.cross_role_handoff.today' => 'आज',
+    'ops.cross_role_handoff.scope_note' => 'गणनाले छानिएको मिति जेसुकै भए पनि खुला ब्याकलग सबै समेट्छ; भूमिका स्न्यापसटले छानिएको मिति प्रयोग गर्छ।',
     'ops.cross_role_handoff.sla_watch' => 'SLA निगरानी',
     'ops.cross_role_handoff.explicit_owners' => 'स्पष्ट स्वामीहरू',
     'ops.cross_role_handoff.waiting_for_qc' => 'QC प्रतीक्षामा',

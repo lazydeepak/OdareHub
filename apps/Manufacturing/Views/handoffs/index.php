@@ -60,6 +60,7 @@ $slaBadge = static function (string $level): string {
   <div class="stat-box"><div class="stat-box-label"><?= e((string)t('ops.cross_role_handoff.aging_handoffs')) ?></div><div class="stat-box-value <?= (int)($kpi['aging_handoffs'] ?? 0) > 0 ? 'u-tone-warning' : 'u-tone-success' ?>"><?= (int)($kpi['aging_handoffs'] ?? 0) ?></div></div>
   <div class="stat-box"><div class="stat-box-label"><?= e((string)t('ops.cross_role_handoff.high_risk_orders_parts')) ?></div><div class="stat-box-value <?= (int)($kpi['high_risk_orders'] ?? 0) > 0 ? 'u-tone-danger' : 'u-tone-success' ?>"><?= (int)($kpi['high_risk_orders'] ?? 0) ?></div></div>
 </div>
+<div class="muted"><?= e((string)t('ops.cross_role_handoff.scope_note')) ?></div>
 
 <div class="card">
   <div class="section-head"><h2><?= e((string)t('ops.cross_role_handoff.ownership_overview')) ?></h2></div>

@@ -2295,6 +2295,7 @@ return [
     'ops.cross_role_handoff.title' => 'クロスロール引継ぎとボトルネックボード',
     'ops.cross_role_handoff.subtitle' => '担当明確化、工程滞留時間、SLA状態、エスカレーション可視化を含む運用責任ボードです。',
     'ops.cross_role_handoff.today' => '今日',
+    'ops.cross_role_handoff.scope_note' => '件数は選択日に関係なく全ての未処理バックログを対象とします。ロール別スナップショットは選択日を使用します。',
     'ops.cross_role_handoff.sla_watch' => 'SLA監視',
     'ops.cross_role_handoff.explicit_owners' => '明示オーナー',
     'ops.cross_role_handoff.waiting_for_qc' => 'QC待ち',

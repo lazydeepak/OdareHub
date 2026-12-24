@@ -344,3 +344,26 @@ canonical actions, Production Plans index shows 0 alias links in `<main>`.
   shows the selected date. Portal/Workboard KPIs are today-scoped (now
   labelled). Whether Handoffs should date-filter or be relabelled
   "all open backlog" is a Dev/Owner semantics decision (M3 lane active).
+
+## Handoffs scope label + dark-dashboard note (2026-12-25)
+
+- Handoffs board now carries the scope note under its KPI row
+  (`ops.cross_role_handoff.scope_note` in en/ja/ne Core locales — approved
+  Core exception pattern): counts cover all open backlog regardless of
+  selected date; role snapshots use the selected date. Verified live;
+  migration-debt gate PASS.
+- **Admin home snapshot always degraded (bug, fixed)**: the Platform Admin
+  snapshot provider chain threw `Class Plugins\Base\Services\AdminSurfaceNavigationService
+  not found` — `RoleDashboardsController` referenced it (and
+  `NotificationService`) without requiring them, and the Shell admin route
+  never loads the Base plugin bootstrap that would. Added both requires next
+  to the existing diagnostics require. Verified: snapshot state `ready`,
+  5 cards rendered on /admin/admin.
+- Operator dashboard dark contrast remains **unverified**: forcing
+  `data-theme=dark` on `<html>` does not switch the operator shell's text
+  tokens (its theme variables are not driven by that attribute alone, and
+  no theme switcher exists in the operator DOM or a durable preference
+  cookie/localStorage key was found), and its glass surfaces have no solid
+  ancestor background for the sampling method (all 47 sampled elements
+  skipped). A faithful dark pass needs the account theme preference flipped
+  through the product's own theme controls — Owner decision, not forced.

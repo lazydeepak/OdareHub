@@ -2348,6 +2348,7 @@ return [
     'ops.cross_role_handoff.title' => 'Cross-Role Handoff and Bottleneck Board',
     'ops.cross_role_handoff.subtitle' => 'Operational accountability board with explicit assignment, stage age, SLA state, and escalation visibility.',
     'ops.cross_role_handoff.today' => 'Today',
+    'ops.cross_role_handoff.scope_note' => 'Counts cover all open backlog regardless of the selected date; role snapshots use the selected date.',
     'ops.cross_role_handoff.sla_watch' => 'SLA watch',
     'ops.cross_role_handoff.explicit_owners' => 'explicit owners',
     'ops.cross_role_handoff.waiting_for_qc' => 'Waiting for QC',
