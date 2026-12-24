@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 M2 final integrity closeout
+
+- Coverage evidence now requires a recalculation timestamp: never-calculated orders report `coverage_never_calculated`; untimestamped stock reports `observation_timestamp_missing`.
+- Planned/posted queries enforce machine organization parity (machine join on organization) in addition to Product parity and machine assignment scope; exact planned-count and posted-sum assertions qualify both.
+- Demand buckets verified at exact window boundaries (first/last day, later, undated) and labeled understandably in en/ja/ne panel text.
+- Governed `leader-plan-intake`: 122 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+- M3 material-availability proposal recorded in `docs/architecture/leader-planning-workspace-requirements-reconciliation.md` (BOM/MaterialManagement/Procurement authorities, lanes kept separate, M3-AC1..AC6). Read-only pending agreement; no M3 code written.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 M2 comparison integrity correction
 
 - Corrected per-order shortage/coverage semantics from actual CoverageService persistence: `shortage_qty` sums over open orders only; `coverage_pct` is reported for the earliest open order. Stock snapshots from open orders must agree on one timestamped value; conflicting observations are `conflicted` with a null value, missing timestamps are unavailable, and closed-only history does not establish current stock.

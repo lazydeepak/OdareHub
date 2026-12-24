@@ -74,3 +74,26 @@ existing organization/assignment admission. Buffer days, future supply beyond
 posted entries, and purchase planning stay explicitly unresolved until their
 authorities are decided. Acceptance would be governed-probe based with
 organization isolation, unavailable-authority states and no plan mutation.
+
+## M3 proposal — material availability and purchase-planning support (read-only investigation)
+
+**Authorities to reuse (no new subsystem):**
+
+| Concern | Existing authority | Evidence |
+|---|---|---|
+| Material requirements per Product | `MoldMaterialContextService` + `MaterialMappingReadService` (organization-scoped mapping reads); `BomReadService::forProduct()` released BOM lines | `apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php`, `apps/Manufacturing/modules/MaterialManagement/Services/MaterialMappingReadService.php`, `apps/Manufacturing/modules/Bom/BomReadService.php` |
+| Stock balances | MaterialManagement stock reads (`MaterialManagementService`, `MaterialSchemaService`) — balance evidence only, never mutated | `apps/Manufacturing/modules/MaterialManagement/Services/` |
+| Outstanding purchase orders / expected receipts | Procurement purchase orders with organization ownership (`20261031_000002_add_purchase_order_organization_ownership.sql`) | `apps/Procurement/` |
+
+**Proposed bounded increment:** a read-only `MaterialAvailabilityComparisonService` in Manufacturing composing, per Product, the existing BOM/material requirement for open demand, the recorded stock balance, and outstanding PO/receipt evidence as separate lanes. No purchasing action, allocation, reservation or net-requirement invention: lanes without an admitted read stay `unavailable`.
+
+**Acceptance criteria (for agreement):**
+
+- M3-AC1: requirement lane uses only released BOM / organization-scoped material mappings; foreign Products excluded.
+- M3-AC2: stock lane reports the recorded balance with source and as-of; absent balance is `unavailable`, never zero.
+- M3-AC3: outstanding PO lane never summed into stock; expected receipts remain descriptive with their PO status.
+- M3-AC4: no business-record mutation; governed probe proves counts unchanged.
+- M3-AC5: organization isolation and assignment scope identical to M2; incomplete scans disclosed.
+- M3-AC6: IPM-036/043/044A regressions and architecture gates pass unchanged.
+
+**Dependencies:** Procurement cross-app read admission for Manufacturing (Owner decision); BOM released-version selection policy; unit authority (kg vs pcs) per material.

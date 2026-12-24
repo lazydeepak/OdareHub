@@ -150,6 +150,7 @@ final class ProductionPlanningComparisonService
             $shortageTotals = [];
             $shortageCounts = [];
             $shortageObservedAt = [];
+            $coverageRecorded = [];
             foreach ($orderRows as $orderRow) {
                 $productId = (int)$orderRow['product_id'];
                 if (!isset($productsById[$productId])) {
@@ -185,15 +186,28 @@ final class ProductionPlanningComparisonService
                 $earliest = $productsById[$productId]['urgency']['earliest_required_date'];
                 if ($requiredDate !== null && ($earliest === null || $requiredDate < $earliest)) {
                     $productsById[$productId]['urgency']['earliest_required_date'] = $requiredDate;
-                    $productsById[$productId]['coverage_observation'] = [
-                        'state' => 'recorded',
-                        'reason' => 'earliest_open_order_coverage',
-                        'value' => self::decimalText((string)($orderRow['coverage_pct'] ?? '0')),
-                        'unit' => 'pct',
-                        'source' => 'daily_orders',
-                        'required_date' => $requiredDate,
-                        'order_id' => (int)($orderRow['id'] ?? 0),
-                    ];
+                }
+                // Coverage is a recalculation artifact: rows that were never
+                // recalculated carry no coverage evidence.
+                $recalculatedAt = trim((string)($orderRow['coverage_last_recalculated_at'] ?? ''));
+                if ($recalculatedAt !== '') {
+                    $currentCoverage = $productsById[$productId]['coverage_observation'];
+                    $currentRequired = (string)($currentCoverage['required_date'] ?? '');
+                    if (empty($coverageRecorded[$productId])
+                        || ($requiredDate !== null && ($currentRequired === '' || $requiredDate < $currentRequired))) {
+                        $productsById[$productId]['coverage_observation'] = [
+                            'state' => 'recorded',
+                            'reason' => 'earliest_recalculated_open_order_coverage',
+                            'value' => self::decimalText((string)($orderRow['coverage_pct'] ?? '0')),
+                            'unit' => 'pct',
+                            'source' => 'daily_orders',
+                            'required_date' => $requiredDate,
+                            'order_id' => (int)($orderRow['id'] ?? 0),
+                        ];
+                        $coverageRecorded[$productId] = true;
+                    }
+                } elseif (empty($coverageRecorded[$productId])) {
+                    $productsById[$productId]['coverage_observation']['reason'] = 'coverage_never_calculated';
                 }
                 $stock = $orderRow['usable_stock_qty'] ?? null;
                 if ($stock !== null && is_numeric((string)$stock)) {
@@ -292,6 +306,7 @@ final class ProductionPlanningComparisonService
                 "SELECT pp.product_id, pp.planned_qty
                  FROM production_plans pp
                  INNER JOIN products p ON p.id = pp.product_id AND p.organization_id = pp.organization_id
+                 INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id = pp.organization_id
                  WHERE pp.product_id IN ({$productPlaceholders})
                    AND {$machineSql}
                    AND pp.organization_id IN ({$organizationPlaceholders})
@@ -322,11 +337,13 @@ final class ProductionPlanningComparisonService
                 "SELECT pe.product_id, pe.good_qty
                  FROM production_entries pe
                  INNER JOIN products p ON p.id = pe.product_id AND p.organization_id = pe.organization_id
+                 LEFT JOIN machines m ON m.id = pe.machine_id AND m.organization_id = pe.organization_id
                  WHERE pe.product_id IN ({$productPlaceholders})
                    AND {$entryMachineSql}
                    AND pe.organization_id IN ({$organizationPlaceholders})
                    AND pe.production_date BETWEEN ? AND ?
                    AND pe.status = 'Posted'
+                   AND (pe.machine_id IS NULL OR m.id IS NOT NULL)
                  LIMIT " . ($scanLimit + 1),
                 array_merge($productIds, $entryMachineParams, $memberOrganizationIds, [$from, $to])
             );

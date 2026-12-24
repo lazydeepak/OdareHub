@@ -672,6 +672,30 @@ $insertOrder($productA, '10.00', date('Y-m-d', strtotime('-1 day')), '40.00', '5
 $insertOrder($productA, '7.50', date('Y-m-d', strtotime('+2 days')), '40.00', '5.00', 'Open', 'Customer A2');
 $insertOrder($productA, '100.00', date('Y-m-d', strtotime('-5 days')), '40.00', '5.00', 'Closed', 'Customer A Closed');
 $insertOrder($productB, '99.00', date('Y-m-d', strtotime('-1 day')), '999.00', '99.00', 'Open', 'Customer B');
+// Period boundaries: first day, last day, later and undated demand.
+$insertOrder($productA, '1.00', date('Y-m-d', strtotime('+30 days')), '40.00', '0.00', 'Open', 'Window Last Day');
+$insertOrder($productA, '2.00', date('Y-m-d', strtotime('+31 days')), '40.00', '0.00', 'Open', 'Later Day');
+DB::query(
+    'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, usable_stock_qty, coverage_last_recalculated_at, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    [date('Y-m-d'), null, 'Undated Customer', $productA, '3.00', '0.00', 'Low', '0.00', '40.00', null, 'Open']
+);
+// Never-recalculated coverage evidence: manual row without a recalculation stamp.
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+    ['Leader intake Uncalculated Product', 'LP-UNCALC-' . $suffix, $orgA]);
+$productUncalculated = (int)DB::conn()->insert_id;
+DB::query(
+    'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, usable_stock_qty, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?)',
+    [date('Y-m-d'), date('Y-m-d'), 'Uncalculated Customer', $productUncalculated, '6.00', '55.00', 'Low', '6.00', '12.00', 'Open']
+);
+// Foreign-machine planned intention against an admitted Product must be excluded.
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status)
+     VALUES (?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineB, $productA, $orgA, '500.00', 'Planned']
+);
+
 DB::query(
     'INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, adjusted_qty, approved_qty, status)
      VALUES (?,?,?,?,?,?,?)',
@@ -702,7 +726,7 @@ $beforeComparisonCounts = [
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
     'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
 ];
-$assignmentScope([$machineA, $machineB], [$productA, $productB, $productConflict, $productHistorical]);
+$assignmentScope([$machineA, $machineB], [$productA, $productB, $productConflict, $productHistorical, $productUncalculated]);
 $comparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader);
 $comparisonByProduct = [];
 foreach ((array)($comparison['rows'] ?? []) as $comparisonRow) {
@@ -713,8 +737,8 @@ $check(($comparison['state'] ?? '') === 'available' && isset($comparisonByProduc
     'comparison is available for the admitted-member Product');
 $check(!isset($comparisonByProduct[$productB]),
     'foreign-organization Product is excluded despite assignment');
-$check(($productComparison['open_order_demand']['value'] ?? '') === '17.50'
-    && ($productComparison['open_order_demand']['record_count'] ?? 0) === 2,
+$check(($productComparison['open_order_demand']['value'] ?? '') === '23.50'
+    && ($productComparison['open_order_demand']['record_count'] ?? 0) === 5,
     'open customer demand sums distinct open orders and excludes closed orders');
 $check(($productComparison['stock_observation']['value'] ?? '') === '40.00'
     && ($productComparison['stock_observation']['state'] ?? '') === 'recorded',
@@ -722,13 +746,12 @@ $check(($productComparison['stock_observation']['value'] ?? '') === '40.00'
 $check(($productComparison['shortage_observation']['value'] ?? '') === '10.00',
     'per-order shortage sums open orders only and excludes closed orders');
 $check(($productComparison['demand_buckets']['overdue']['value'] ?? '') === '10.00'
-    && ($productComparison['demand_buckets']['in_window']['value'] ?? '') === '7.50'
-    && ($productComparison['demand_buckets']['later']['value'] ?? null) === null,
+    && ($productComparison['demand_buckets']['in_window']['value'] ?? '') === '8.50',
     'demand is separated into overdue, planning-window and later buckets');
 $check(array_key_exists('value', (array)($productComparison['part_demand']['qc'] ?? [])) && $productComparison['part_demand']['qc']['value'] === null,
     'missing QC demand is null evidence, not a verified zero');
 $expectedPlannedCount = (int)(DB::fetchOne(
-    "SELECT COUNT(*) AS c FROM production_plans WHERE product_id=? AND organization_id=? AND machine_id IN (?,?) AND plan_date BETWEEN ? AND ? AND LOWER(status) NOT IN ('cancelled')",
+    "SELECT COUNT(*) AS c FROM production_plans pp INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id = pp.organization_id WHERE pp.product_id=? AND pp.organization_id=? AND pp.machine_id IN (?,?) AND pp.plan_date BETWEEN ? AND ? AND LOWER(pp.status) NOT IN ('cancelled')",
     [$productA, $orgA, $machineA, $machineB, date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]
 )['c'] ?? 0);
 $check(($productComparison['planned_supply_intention']['record_count'] ?? -1) === $expectedPlannedCount,
@@ -760,6 +783,21 @@ $check(($comparisonByProduct[$productConflict]['stock_observation']['state'] ?? 
     && array_key_exists('value', (array)$comparisonByProduct[$productConflict]['stock_observation']) && $comparisonByProduct[$productConflict]['stock_observation']['value'] === null
     && count((array)($comparisonByProduct[$productConflict]['stock_observation']['values'] ?? [])) === 2,
     'conflicting stock observations are reported, never resolved to a fabricated value');
+$check(($productComparison['demand_buckets']['in_window']['value'] ?? '') === '8.50'
+    && ($productComparison['demand_buckets']['later']['value'] ?? '') === '2.00'
+    && ($productComparison['demand_buckets']['undated']['value'] ?? '') === '3.00'
+    && ($productComparison['open_order_demand']['value'] ?? '') === '23.50',
+    'demand buckets respect exact window boundaries and undated rows');
+$check(($comparisonByProduct[$productUncalculated]['coverage_observation']['reason'] ?? '') === 'coverage_never_calculated'
+    && array_key_exists('value', (array)$comparisonByProduct[$productUncalculated]['coverage_observation']) && $comparisonByProduct[$productUncalculated]['coverage_observation']['value'] === null
+    && ($comparisonByProduct[$productUncalculated]['stock_observation']['reason'] ?? '') === 'observation_timestamp_missing',
+    'never-calculated coverage and untimestamped stock remain unavailable');
+$expectedPosted = (string)(DB::fetchOne(
+    "SELECT COALESCE(SUM(pe.good_qty),0) AS v FROM production_entries pe INNER JOIN machines m ON m.id = pe.machine_id AND m.organization_id = pe.organization_id WHERE pe.product_id=? AND pe.organization_id=? AND pe.machine_id IN (?,?) AND pe.production_date BETWEEN ? AND ? AND pe.status='Posted'",
+    [$productA, $orgA, $machineA, $machineB, date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]
+)['v'] ?? '0');
+$check(number_format((float)($productComparison['posted_actual']['value'] ?? '0'), 2, '.', '') === number_format((float)$expectedPosted, 2, '.', ''),
+    'posted actual equals the exact admitted Posted sum for the Product');
 $check(($comparisonByProduct[$productHistorical]['stock_observation']['reason'] ?? '') === 'only_closed_order_evidence'
     && ($comparisonByProduct[$productHistorical]['open_order_demand']['state'] ?? '') === 'none',
     'closed-only history does not establish current stock or demand');
