@@ -35,6 +35,8 @@ return [
     'studio.tool.label_designer.description' => 'डेटा स्रोत पूर्वावलोकनसहित एप तथा मोड्युल-स्वामित्वका लेबल ढाँचा डिजाइन गर्छ।',
     'studio.tool.localization_studio.name' => 'स्थानीयकरण Studio',
     'studio.tool.localization_studio.description' => 'मालिकका भाषा स्रोत खोज, निरीक्षण, सिर्जना र सम्पादन गरी प्रमाणीकरण र स्न्यापसट राख्छ।',
+    'studio.tool.localization_scan_extraction.name' => 'इनलाइन स्थानीयकरण सुधार उपकरण',
+    'studio.tool.localization_scan_extraction.description' => 'मालिकका दृश्यहरूमा रहेका इनलाइन स्ट्रिङहरू स्क्यान गरी मालिकको locale स्रोतमा निकाल्छ।',
     'studio.tool.module_builder.name' => 'मोड्युल निर्माणकर्ता',
     'studio.tool.module_builder.description' => 'मोड्युल, निर्भरता, क्षमता, मार्ग, दृश्य र जीवनचक्र घोषणा सिर्जना तथा परिमार्जन गर्छ।',
     'studio.tool.nav_menu_tool.name' => 'नेभिगेसन र मेनु डिजाइनर',

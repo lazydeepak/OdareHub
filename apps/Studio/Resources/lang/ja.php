@@ -35,6 +35,8 @@ return [
     'studio.tool.label_designer.description' => 'データソースのプレビュー付きで、アプリ・モジュール所有のラベルテンプレートを設計します。',
     'studio.tool.localization_studio.name' => 'ローカライズ Studio',
     'studio.tool.localization_studio.description' => '所有者のロケール資源を検出、検査、作成、編集し、検証とスナップショットを行います。',
+    'studio.tool.localization_scan_extraction.name' => 'インラインローカライズ修正ツール',
+    'studio.tool.localization_scan_extraction.description' => '所有者ビューのインライン文字列をスキャンし、所有者のロケールリソースへ抽出します。',
     'studio.tool.module_builder.name' => 'モジュールビルダー',
     'studio.tool.module_builder.description' => 'モジュール、依存関係、機能、ルート、ビュー、ライフサイクル宣言を作成・更新します。',
     'studio.tool.nav_menu_tool.name' => 'ナビゲーション・メニューデザイナー',

@@ -279,7 +279,20 @@ $sh = static function (string $key): string {
     ];
 
     $set = isset($dict[$lang]) && is_array($dict[$lang]) ? $dict[$lang] : $dict['en'];
-    return (string)($set[$key] ?? ($dict['en'][$key] ?? $key));
+    $translated = $set[$key] ?? ($dict['en'][$key] ?? null);
+    if ($translated !== null) {
+        return (string)$translated;
+    }
+    // Card registries also pass fully-qualified lang keys
+    // (e.g. studio.tool.app_builder.description); resolve those through the
+    // global catalog instead of printing the raw key.
+    if (function_exists('t')) {
+        $global = (string)t($key);
+        if ($global !== '' && $global !== $key) {
+            return $global;
+        }
+    }
+    return $key;
 };
 
 $groups = [

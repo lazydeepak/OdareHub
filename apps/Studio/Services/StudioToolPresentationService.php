@@ -62,7 +62,7 @@ final class StudioToolPresentationService
     private static function loadLocale(string $lang): array
     {
         $safeLang = in_array($lang, ['en', 'ja', 'ne'], true) ? $lang : 'en';
-        $path = APP_ROOT . '/apps/Studio/lang/' . $safeLang . '.php';
+        $path = APP_ROOT . '/apps/Studio/Resources/lang/' . $safeLang . '.php';
         if (!is_file($path)) {
             return [];
         }

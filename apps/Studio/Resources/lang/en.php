@@ -339,6 +339,8 @@ return [
     'studio.tool.label_designer.name' => 'Label Designer',
     'studio.tool.localization_studio.description' => 'Discover, inspect, create, and edit owner locale resources with validation and snapshots.',
     'studio.tool.localization_studio.name' => 'Localization Studio',
+    'studio.tool.localization_scan_extraction.name' => 'Inline Localization Correction Tool',
+    'studio.tool.localization_scan_extraction.description' => 'Scan owner views for inline strings and extract them into owner locale resources.',
     'studio.tool.module_builder.description' => 'Create and evolve modules, dependencies, capabilities, routes, views, and lifecycle declarations.',
     'studio.tool.module_builder.name' => 'Module Builder',
     'studio.tool.nav_menu_tool.description' => 'Inspect and compose owner navigation against canonical routes and authorization boundaries.',
