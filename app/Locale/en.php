@@ -95,6 +95,8 @@ return [
     'common.back' => 'Back',
     'common.report_unavailable' => 'Report unavailable',
     'common.export_unavailable' => 'Export unavailable',
+    'common.export' => 'Export',
+    'common.no_results_found' => 'No results found',
     'common.access_denied' => 'Access denied.',
     'common.not_found' => 'Not found.',
     'common.back_to_list' => 'Back to List',

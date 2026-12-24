@@ -97,6 +97,8 @@ return [
     'common.back' => 'फर्कनुहोस्',
     'common.report_unavailable' => 'रिपोर्ट उपलब्ध छैन',
     'common.export_unavailable' => 'निर्यात उपलब्ध छैन',
+    'common.export' => 'निर्यात',
+    'common.no_results_found' => 'कुनै नतिजा फेला परेन',
     'common.access_denied' => 'पहुँच अस्वीकृत।',
     'common.not_found' => 'फेला परेन।',
     'common.back_to_list' => 'सूचीमा फर्कनुहोस्',

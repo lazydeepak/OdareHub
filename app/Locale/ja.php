@@ -95,6 +95,8 @@ return [
     'common.back' => '戻る',
     'common.report_unavailable' => 'レポートは利用できません',
     'common.export_unavailable' => 'エクスポートは利用できません',
+    'common.export' => 'エクスポート',
+    'common.no_results_found' => '結果が見つかりません',
     'common.access_denied' => 'アクセスが拒否されました。',
     'common.not_found' => '見つかりません。',
     'common.back_to_list' => '一覧に戻る',
