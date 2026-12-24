@@ -1999,7 +1999,10 @@ final class OperatorSurfaceComposer
             csrfToken,
             {
                 host: window.location.hostname,
-                port: 8001,
+                // HTTPS pages reach the plain-ws realtime server through the
+                // ServBay nginx TLS terminator on 443 (/operator/ proxy);
+                // HTTP dev pages connect directly to the ws port.
+                port: protocol ? 443 : 8001,
                 useSecure: protocol,
             }
         );

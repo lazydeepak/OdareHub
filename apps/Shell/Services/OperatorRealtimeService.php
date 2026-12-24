@@ -258,6 +258,14 @@ final class OperatorRealtimeService implements MessageComponentInterface
             return;
         }
 
+        // The realtime worker is a CLI process whose compiled default
+        // session.save_path can differ from the FPM SAPI serving pages
+        // (e.g. macOS ServBay FPM uses /var/tmp). Align when configured.
+        $savePath = trim((string)getenv('OPERATOR_REALTIME_SESSION_SAVE_PATH'));
+        if ($savePath !== '' && is_dir($savePath)) {
+            session_save_path($savePath);
+        }
+
         $configuredName = trim((string)getenv('ERP_SESSION_NAME'));
         if ($configuredName !== '' && preg_match('/^[A-Za-z0-9_-]{3,40}$/', $configuredName)) {
             session_name($configuredName);

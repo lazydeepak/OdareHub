@@ -27,6 +27,11 @@
 
 declare(strict_types=1);
 
+// Buffer all output before the first banner echo: in the CLI SAPI any direct
+// output marks headers as sent, which permanently breaks session_start()
+// during per-connection auth validation (OperatorRealtimeService).
+ob_start();
+
 $showDeprecations = in_array(strtolower((string)(getenv('OPERATOR_REALTIME_SHOW_DEPRECATIONS') ?: '0')), ['1', 'true', 'yes', 'on'], true);
 if ($showDeprecations) {
     error_reporting(E_ALL);
@@ -40,6 +45,22 @@ define('APP_ROOT', dirname(__DIR__));
 
 require 'vendor/autoload.php';
 require 'app/Core/helpers.php';
+
+// Per-connection auth validation resolves assignment context through the
+// Base plugin services. The web bootstrap loads them via
+// plugins/Base/bootstrap.php, but Composer does not autoload them, so this
+// standalone worker registers a narrow autoloader for that namespace
+// (without the bootstrap's menu-seeding side effect).
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'Plugins\\Base\\Services\\';
+    if (str_starts_with($class, $prefix)) {
+        $relative = str_replace('\\', '/', substr($class, strlen($prefix)));
+        $file = APP_ROOT . '/plugins/Base/Services/' . $relative . '.php';
+        if (is_file($file)) {
+            require_once $file;
+        }
+    }
+});
 
 use Ratchet\Server\IoServer;
 use Ratchet\Http\HttpServer;

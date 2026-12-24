@@ -170,6 +170,36 @@ navigation 51/51, extracted composers 51/51; migration-debt gate PASS.
 Granting tokens so the gated views actually load remains a governed
 Workspace Profile data decision (Owner/Studio), unchanged by this fix.
 
+## Operator realtime over HTTPS (2026-12-25)
+
+Realtime never worked end-to-end; three layered defects, all fixed:
+
+1. **Transport**: HTTPS pages demanded `wss://host:8001` but the Ratchet
+   server is plain `ws://`. Env fix (not in repo): ServBay nginx vhost
+   `local.odarehub.com.conf` gained a TLS-terminating `location /operator/`
+   proxy to `127.0.0.1:8001` (backup at
+   `/tmp/local.odarehub.com.conf.bak-20261224`; ServBay regenerates this file
+   on site edits — re-add if overwritten). Repo change: composer client now
+   uses port 443 on HTTPS, 8001 on HTTP (`OperatorSurfaceComposer`).
+2. **Session start poisoned by banner output**: `bin/operator-realtime-server`
+   echoes its startup banner before serving; in the CLI SAPI that marks
+   headers sent forever, so `Auth::bootSession()` could never start the
+   seeded session. Fixed with `ob_start()` as the first statement (verified
+   empirically that later buffer flushes do not re-poison CLI session starts).
+3. **Session save-path + missing autoload**: the Homebrew-CLI worker defaults
+   to a different session directory than ServBay FPM (`/var/tmp`), and the
+   Base plugin services are not Composer-autoloadable (web loads them via
+   `plugins/Base/bootstrap.php`). Fixed via
+   `OPERATOR_REALTIME_SESSION_SAVE_PATH` (service reads it in
+   `seedSessionCookie`; start script defaults it to `/var/tmp`) and a narrow
+   `Plugins\Base\Services\` autoloader registered in the worker.
+
+Verified live: browser client `isConnected=true`, socket OPEN
+(`wss://local.odarehub.com/operator/admin/dashboard`), zero console errors;
+migration-debt gate PASS; shellcheck clean on the start script. Server PID
+varies per restart (supervisor-style start via
+`scripts/runtime/start_operator_realtime.sh`).
+
 ## Audit fixes applied (2026-12-24 continuation, Owner "ok go on")
 
 1. **Workboard context prefill** (`modules/Machines/Views/leader.php`):
