@@ -28,6 +28,9 @@ $assemblyWaiting = (int)($assembly['pending_rows'] ?? 0);
       <a class="btn" href="/apps/manufacturing/assembly-queue"><?= e((string)t('mfg.portal.action.assembly_queue')) ?></a>
       <a class="btn" href="/apps/manufacturing/dispatch-ops"><?= e((string)t('mfg.portal.action.dispatch_ops')) ?></a>
       <a class="btn" href="/apps/manufacturing/stage-board"><?= e((string)t('mfg.portal.action.stage_board')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-workboard"><?= e((string)t('mfg.portal.action.production_workspace')) ?></a>
+      <a class="btn" href="/apps/manufacturing/handoffs"><?= e((string)t('mfg.portal.action.handoffs')) ?></a>
+      <a class="btn" href="/ops/approval-inbox"><?= e((string)t('mfg.portal.action.approval_inbox')) ?></a>
     </div>
   </div>
 </div>
@@ -58,6 +61,7 @@ $assemblyWaiting = (int)($assembly['pending_rows'] ?? 0);
     <div class="stat-box-value <?= $assemblyWaiting > 0 ? 'u-tone-warning' : 'u-tone-success' ?>"><?= $assemblyWaiting ?></div>
   </div>
 </div>
+<div class="muted"><?= e((string)t('mfg.portal.scope_today_note')) ?></div>
 
 <div class="card">
   <div class="section-head"><h2><?= e((string)t('mfg.portal.action.qc_queue')) ?> <span class="muted">(<?= e(t('common.today')) ?>)</span></h2></div>

@@ -401,6 +401,15 @@ Dev-active files touched):
   (`/apps/manufacturing`) is today-scoped cross-stage counts only; a
   coverage-by-department view needs agreed per-department sources (Dev M3
   lane), not invented percentages.
+- Portal completion slice (2026-12-25): header navigation gained Production
+  Workspace (leader workboard), Handoff Board, and Approval Inbox links, and
+  the KPI row now carries the today-scope note
+  (`mfg.portal.scope_today_note`, en/ja/ne) explaining earlier-dated backlog
+  lives on the Handoff Board. Attention-cards idea for the workboard was
+  reviewed and dropped: the KPI grid + Shift Alerts table already present
+  the same counts/actions (no-duplicate-KPI rule). Create-plan feasibility
+  strip remains Dev-lane (readiness projection is Dev-active; the panel
+  already exists on plan edit).
 
 - Operator dashboard dark contrast remains **unverified**: forcing
   `data-theme=dark` on `<html>` does not switch the operator shell's text
