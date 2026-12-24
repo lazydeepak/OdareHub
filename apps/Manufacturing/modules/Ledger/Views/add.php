@@ -6,13 +6,13 @@
       <div class="muted"><?= e(t('post_manual_inventory_movement')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/ledger"><?= e(t('back_to_ledger')) ?></a>
+      <a class="btn" href="/apps/manufacturing/ledger"><?= e(t('back_to_ledger')) ?></a>
     </div>
   </div>
 </div>
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 <div class="card">
-  <form method="post" action="/ledger/add" class="form-grid">
+  <form method="post" action="/apps/manufacturing/ledger/add" class="form-grid">
     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
     <div class="form-field-wide">
       <label class="field-label"><?= e(t('part')) ?> *</label>
@@ -46,7 +46,7 @@
     </div>
     <div class="form-actions">
       <button class="btn ok" type="submit"><?= e(t('post_ledger_entry')) ?></button>
-      <a class="btn" href="/ledger"><?= e(t('cancel')) ?></a>
+      <a class="btn" href="/apps/manufacturing/ledger"><?= e(t('cancel')) ?></a>
     </div>
   </form>
 </div>

@@ -6,11 +6,11 @@
       <div class="muted"><?= e(t('stock_ledger_subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <form method="post" action="/ledger/rebuild" onsubmit="return confirm('<?= e(t('rebuild_ledger_confirm')) ?>');" style="margin:0">
+      <form method="post" action="/apps/manufacturing/ledger/rebuild" onsubmit="return confirm('<?= e(t('rebuild_ledger_confirm')) ?>');" style="margin:0">
         <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
         <button class="btn" type="submit"><?= e(t('rebuild_ledger')) ?></button>
       </form>
-      <a class="btn ok" href="/ledger/add"><?= e(t('add_stock_entry')) ?></a>
+      <a class="btn ok" href="/apps/manufacturing/ledger/add"><?= e(t('add_stock_entry')) ?></a>
     </div>
   </div>
 </div>
@@ -24,12 +24,12 @@
         <?= e((string)($source_module ?? '')) ?>
         <?= (int)($source_id ?? 0) > 0 ? '#' . (int)$source_id : '' ?>
       </div>
-      <a class="btn" href="/ledger"><?= e(t('clear_source_filter')) ?></a>
+      <a class="btn" href="/apps/manufacturing/ledger"><?= e(t('clear_source_filter')) ?></a>
     </div>
   </div>
 <?php endif; ?>
 <div class="card">
-  <form method="get" action="/ledger" class="module-filterbar">
+  <form method="get" action="/apps/manufacturing/ledger" class="module-filterbar">
     <?php if (!empty($source_module ?? '')): ?>
       <input type="hidden" name="source_module" value="<?= e((string)$source_module) ?>">
     <?php endif; ?>
@@ -47,7 +47,7 @@
     </div>
     <div class="module-filterbar-actions">
       <button class="btn" type="submit"><?= e(t('filter')) ?></button>
-      <a class="btn" href="/ledger"><?= e(t('reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/ledger"><?= e(t('reset')) ?></a>
     </div>
   </form>
 </div>
@@ -71,7 +71,7 @@
             <td><code><?= e((string)$row['parts_number']) ?></code></td>
             <td><strong><?= e((string)$row['balance']) ?></strong></td>
             <td class="muted"><?= e((string)($row['last_movement'] ?? '')) ?></td>
-            <td><a class="btn" href="/ledger/add?product_id=<?= (int)$row['id'] ?>"><?= e(t('post_entry')) ?></a></td>
+            <td><a class="btn" href="/apps/manufacturing/ledger/add?product_id=<?= (int)$row['id'] ?>"><?= e(t('post_entry')) ?></a></td>
           </tr>
         <?php endforeach; ?>
         <?php if (empty($summaryRows)): ?>

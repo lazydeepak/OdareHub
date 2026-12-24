@@ -6,21 +6,21 @@
       <div class="muted"><?= e(t('stock_reconciliation_subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/ledger"><?= e(t('stock_ledger')) ?></a>
+      <a class="btn" href="/apps/manufacturing/ledger"><?= e(t('stock_ledger')) ?></a>
     </div>
   </div>
 </div>
 <?php if (!empty($flash ?? '')): ?><div class="card notice-ok"><?= e((string)$flash) ?></div><?php endif; ?>
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 <div class="card">
-  <form method="get" action="/ledger/reconcile" class="module-filterbar">
+  <form method="get" action="/apps/manufacturing/ledger/reconcile" class="module-filterbar">
     <label class="row u-style-d57ae4c45f">
       <input type="checkbox" name="mismatches_only" value="1" <?= !empty($mismatches_only) ? 'checked' : '' ?>>
       <span><?= e(t('show_mismatches_only')) ?></span>
     </label>
     <div class="module-filterbar-actions">
       <button class="btn" type="submit"><?= e(t('filter')) ?></button>
-      <a class="btn" href="/ledger/reconcile"><?= e(t('reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/ledger/reconcile"><?= e(t('reset')) ?></a>
     </div>
   </form>
 </div>
@@ -62,9 +62,9 @@
             </td>
             <td>
               <div class="row">
-                <a class="btn" href="/ledger?product_id=<?= (int)$row['id'] ?>"><?= e(t('ledger')) ?></a>
+                <a class="btn" href="/apps/manufacturing/ledger?product_id=<?= (int)$row['id'] ?>"><?= e(t('ledger')) ?></a>
                 <?php if (abs($variance) > 0.0001): ?>
-                  <form method="post" action="/ledger/reconcile/repair" onsubmit="return confirm('<?= e(t('repair_product_ledger_confirm')) ?>');" style="margin:0">
+                  <form method="post" action="/apps/manufacturing/ledger/reconcile/repair" onsubmit="return confirm('<?= e(t('repair_product_ledger_confirm')) ?>');" style="margin:0">
                     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                     <input type="hidden" name="product_id" value="<?= (int)$row['id'] ?>">
                     <button class="btn ok" type="submit"><?= e(t('repair')) ?></button>

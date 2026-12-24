@@ -16,7 +16,7 @@ final class LedgerWidgetRegistry
         return ModuleSurfaceWidgetFactory::build($region, $context, [
             'key' => 'ledger',
             'title' => 'Ledger',
-            'url' => '/ledger',
+            'url' => '/apps/manufacturing/ledger',
             'report_url' => '/ledger/report',
             'export_url' => '/ledger/export',
             'table' => 'stock_ledger_entries',
