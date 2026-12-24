@@ -224,7 +224,7 @@ $renderList((string)t('module.daily_orders.linked_entries'), (string)t('module.d
       <td><?= e((string)($r['machine_no'] ?? '')) ?> <?= e((string)($r['machine_name'] ?? '')) ?></td>
       <td><?= e(number_format((float)($r['good_qty'] ?? 0), 2, '.', ',')) ?></td>
       <td><?= e((string)($r['status'] ?? '')) ?></td>
-      <td><a class="btn" href="/production-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
+      <td><a class="btn" href="/apps/manufacturing/production-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>

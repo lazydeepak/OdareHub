@@ -83,7 +83,7 @@ if (is_array($report)) {
       <div class="muted">Module-owned outbound execution: ready vs. blocked, delivery modes, and upcoming dispatch load.</div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/dispatch-entries">&larr; Dispatch Entries</a>
+      <a class="btn" href="/apps/manufacturing/dispatch-entries">&larr; Dispatch Entries</a>
     </div>
   </div>
 </div>
@@ -95,7 +95,7 @@ if (is_array($report)) {
         <div class="ui-block"><strong> <?= e($tt('dispatch_entries.report_key_label')) ?> </strong> <?= e((string)($report['report_key'] ?? '-')) ?></div>
         <div class="muted"><strong>Owner:</strong> <?= e((string)($report['owner'] ?? 'module')) ?> &middot; <strong>Scope:</strong> <?= e((string)($report['scope'] ?? '-')) ?></div>
       </div>
-      <div class="ui-block"><a class="btn" href="/dispatch-entries/export"> <?= e($tt('dispatch_entries.open_link')) ?> </a></div>
+      <div class="ui-block"><a class="btn" href="/apps/manufacturing/dispatch-entries/export"> <?= e($tt('dispatch_entries.open_link')) ?> </a></div>
     </div>
   <?php else: ?>
     <p class="muted u-style-1169661891"> <?= e($tt('dispatch_entries.report_unavailable_message')) ?> </p>

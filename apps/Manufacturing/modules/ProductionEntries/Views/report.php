@@ -19,14 +19,14 @@ $requestedOrganizationId = (int)($monitoring_requested_organization_id ?? ($moni
     </div>
     <div class="module-header-actions">
       <a class="btn" href="/apps/manufacturing/production-entries/shift-report<?= (int)($monitoring_organization_id ?? 0) > 0 ? ('?organization_id=' . (int)$monitoring_organization_id) : '' ?>"><?= e($tt('production_entries.shift_report_title')) ?></a>
-      <a class="btn" href="/production-entries"><?= e($tt('production_entries.open_link')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries"><?= e($tt('production_entries.open_link')) ?></a>
     </div>
   </div>
 </div>
 
 <?php if (is_array($report)): ?>
 <div class="card">
-  <form method="get" action="/production-entries/report">
+  <form method="get" action="/apps/manufacturing/production-entries/report">
     <div class="form-grid">
       <div>
         <label class="control-label" for="report-organization"><?= e($tt('production_entries.monitoring_scope')) ?></label>
@@ -72,7 +72,7 @@ $requestedOrganizationId = (int)($monitoring_requested_organization_id ?? ($moni
     <div class="stat-box"><div class="stat-box-label"><?= e($tt('production_entries.monitoring_incomplete')) ?></div><div class="stat-box-value"><?= (int)$monitoring['incomplete_entry_count'] ?></div></div>
   </div>
   <div class="muted"><?= e($tt('production_entries.monitoring_legacy_excluded')) ?></div>
-  <p><a class="btn" href="/production-entries/export?organization_id=<?= (int)($monitoring_organization_id ?? 0) ?>&from=<?= e((string)($monitoring_from ?? '')) ?>&to=<?= e((string)($monitoring_to ?? '')) ?>"><?= e($tt('common.export')) ?></a></p>
+  <p><a class="btn" href="/apps/manufacturing/production-entries/export?organization_id=<?= (int)($monitoring_organization_id ?? 0) ?>&from=<?= e((string)($monitoring_from ?? '')) ?>&to=<?= e((string)($monitoring_to ?? '')) ?>"><?= e($tt('common.export')) ?></a></p>
 </div>
 
 <div class="card">

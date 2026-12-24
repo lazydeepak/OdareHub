@@ -7,15 +7,15 @@
       <div class="muted"><?= e(t('module.production_entries.subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <?php if ((int)($monitoring_organization_id ?? 0) > 0): ?><a class="btn" href="/production-entries/export?organization_id=<?= (int)$monitoring_organization_id ?>"><?= e(t('common.export')) ?></a><?php endif; ?>
-      <a class="btn ok" href="/production-entries/add"><?= e(t('module.production_entries.add')) ?></a>
+      <?php if ((int)($monitoring_organization_id ?? 0) > 0): ?><a class="btn" href="/apps/manufacturing/production-entries/export?organization_id=<?= (int)$monitoring_organization_id ?>"><?= e(t('common.export')) ?></a><?php endif; ?>
+      <a class="btn ok" href="/apps/manufacturing/production-entries/add"><?= e(t('module.production_entries.add')) ?></a>
     </div>
   </div>
 </div>
 <?php if (!empty($flash ?? '')): ?><div class="card notice-ok"><?= e((string)$flash) ?></div><?php endif; ?>
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 <div class="card">
-  <form method="get" action="/production-entries" class="control-row">
+  <form method="get" action="/apps/manufacturing/production-entries" class="control-row">
     <label class="control-field-compact">
       <span class="control-label"><?= e(t('common.date')) ?></span>
       <input class="input" type="date" name="production_date" value="<?= e((string)$production_date) ?>">
@@ -57,7 +57,7 @@
     </label>
     <div class="control-actions">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/production-entries"><?= e(t('common.reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </div>
@@ -88,7 +88,7 @@
 <div class="card notice-err"><?= e(t('production_entries.monitoring_organization_required')) ?></div>
 <?php endif; ?>
 <div class="card"><div class="table-wrap"><table><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.date')) ?></th><th><?= e(t('module.production_entries.shift')) ?></th><th><?= e(t('common.machine')) ?></th><th><?= e(t('common.part')) ?></th><th><?= e(t('module.production_entries.produced_qty')) ?></th><th><?= e(t('module.production_entries.rejected_qty')) ?></th><th><?= e(t('module.production_entries.good_qty')) ?></th><th><?= e(t('common.status')) ?></th><th>Last Activity</th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
-<?php foreach ($rows as $r): ?><?php $summary = $auditSummary[(int)$r['id']] ?? []; ?><tr><td><?= (int)$r['id'] ?></td><td><?= e((string)$r['production_date']) ?></td><td><?= e((string)$r['shift']) ?></td><td><?= e((string)$r['machine_no']) ?> - <?= e((string)$r['machine_name']) ?></td><td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td><td><?= e((string)$r['produced_qty']) ?></td><td><?= e((string)$r['rejected_qty']) ?></td><td><?= e((string)$r['good_qty']) ?></td><td><?= e((string)$r['status']) ?></td><td><?php if (!empty($summary)): ?><div class="ui-block"><?= e((string)($summary['action'] ?? '')) ?></div><div class="muted u-style-3995822e95"><?= e((string)($summary['actor'] ?? 'System')) ?> @ <?= e((string)($summary['at'] ?? '')) ?></div><?php else: ?><span class="muted">-</span><?php endif; ?></td><td><div class="control-actions"><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$r['product_id'] ?>">Part 360</a><a class="btn" href="/production-entries/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><a class="btn" href="/ledger?product_id=<?= (int)$r['product_id'] ?>&source_module=ProductionEntries&source_id=<?= (int)$r['id'] ?>"><?= e(t('nav.stock_ledger')) ?></a><form method="post" action="/production-entries/delete" onsubmit="return confirm('<?= e(t('module.production_entries.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td></tr><?php endforeach; ?>
+<?php foreach ($rows as $r): ?><?php $summary = $auditSummary[(int)$r['id']] ?? []; ?><tr><td><?= (int)$r['id'] ?></td><td><?= e((string)$r['production_date']) ?></td><td><?= e((string)$r['shift']) ?></td><td><?= e((string)$r['machine_no']) ?> - <?= e((string)$r['machine_name']) ?></td><td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td><td><?= e((string)$r['produced_qty']) ?></td><td><?= e((string)$r['rejected_qty']) ?></td><td><?= e((string)$r['good_qty']) ?></td><td><?= e((string)$r['status']) ?></td><td><?php if (!empty($summary)): ?><div class="ui-block"><?= e((string)($summary['action'] ?? '')) ?></div><div class="muted u-style-3995822e95"><?= e((string)($summary['actor'] ?? 'System')) ?> @ <?= e((string)($summary['at'] ?? '')) ?></div><?php else: ?><span class="muted">-</span><?php endif; ?></td><td><div class="control-actions"><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$r['product_id'] ?>">Part 360</a><a class="btn" href="/apps/manufacturing/production-entries/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><a class="btn" href="/ledger?product_id=<?= (int)$r['product_id'] ?>&source_module=ProductionEntries&source_id=<?= (int)$r['id'] ?>"><?= e(t('nav.stock_ledger')) ?></a><form method="post" action="/apps/manufacturing/production-entries/delete" onsubmit="return confirm('<?= e(t('module.production_entries.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td></tr><?php endforeach; ?>
 <?php if (empty($rows)): ?><tr><td colspan="11" class="muted"><?= e(t('module.production_entries.none')) ?></td></tr><?php endif; ?>
 </tbody></table></div></div>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

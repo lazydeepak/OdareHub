@@ -19,8 +19,8 @@ $approvalLabel = static function (string $status): string {
       <div class="muted"><?= e(t('module.dispatch_entries.subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/dispatch-entries/export"><?= e(t('common.export')) ?></a>
-      <a class="btn ok" href="/dispatch-entries/add"><?= e(t('module.dispatch_entries.add')) ?></a>
+      <a class="btn" href="/apps/manufacturing/dispatch-entries/export"><?= e(t('common.export')) ?></a>
+      <a class="btn ok" href="/apps/manufacturing/dispatch-entries/add"><?= e(t('module.dispatch_entries.add')) ?></a>
     </div>
   </div>
 </div>

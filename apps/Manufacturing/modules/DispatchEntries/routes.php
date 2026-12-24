@@ -27,29 +27,40 @@ $router->get('/apps/manufacturing/dispatch-entries', function() use ($view) {
     return null;
 });
 
-$router->get('/dispatch-entries/add', function() use ($view) {
+$renderDispatchAdd = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     DispatchEntriesController::addForm($view);
     return null;
+};
+$router->get('/apps/manufacturing/dispatch-entries/add', $renderDispatchAdd);
+$router->get('/dispatch-entries/add', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/dispatch-entries/add' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->post('/dispatch-entries/start-draft', function() {
+$startDispatchDraft = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     DispatchEntriesController::createDraft($_POST);
     return null;
-});
+};
+$router->post('/apps/manufacturing/dispatch-entries/start-draft', $startDispatchDraft);
+$router->post('/dispatch-entries/start-draft', $startDispatchDraft); // compatibility alias for existing forms; canonical route above
 
-$router->post('/dispatch-entries/add', function() {
+$createDispatchEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     DispatchEntriesController::create($_POST);
-    header('Location: /dispatch-entries');
+    header('Location: /apps/manufacturing/dispatch-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/dispatch-entries/add', $createDispatchEntry);
+$router->post('/dispatch-entries/add', $createDispatchEntry); // compatibility alias for existing forms; canonical route above
 
 $router->get('/dispatch-entries/edit', function() use ($view) {
     Auth::requireAppAccess('manufacturing');
@@ -65,14 +76,16 @@ $router->get('/apps/manufacturing/dispatch-entries/edit', function() use ($view)
     return null;
 });
 
-$router->post('/dispatch-entries/edit', function() {
+$updateDispatchEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     DispatchEntriesController::update($_POST);
-    header('Location: /dispatch-entries');
+    header('Location: /apps/manufacturing/dispatch-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/dispatch-entries/edit', $updateDispatchEntry);
+$router->post('/dispatch-entries/edit', $updateDispatchEntry); // compatibility alias for existing forms; canonical route above
 
 $deleteDispatchEntry = function() {
     Auth::requireAppAccess('manufacturing');
@@ -162,7 +175,7 @@ $router->get('/dispatch-entries/download-pdf', function() { // compatibility ali
     exit;
 });
 
-$router->get('/dispatch-entries/report', function() use ($view) {
+$renderDispatchReport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
 
@@ -175,9 +188,16 @@ $router->get('/dispatch-entries/report', function() use ($view) {
 
     $view->render('DispatchEntries::report.php', ['report' => $report]);
     return null;
+};
+$router->get('/apps/manufacturing/dispatch-entries/report', $renderDispatchReport);
+$router->get('/dispatch-entries/report', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/dispatch-entries/report' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/dispatch-entries/export', function() use ($view) {
+$renderDispatchExport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
 
@@ -190,4 +210,11 @@ $router->get('/dispatch-entries/export', function() use ($view) {
 
     $view->render('DispatchEntries::export.php', ['report' => $report]);
     return null;
+};
+$router->get('/apps/manufacturing/dispatch-entries/export', $renderDispatchExport);
+$router->get('/dispatch-entries/export', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/dispatch-entries/export' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });

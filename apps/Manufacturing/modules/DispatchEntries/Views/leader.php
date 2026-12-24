@@ -195,7 +195,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
               <td class="u-style-4104211b5c"><?= e(number_format((float)$row['balance_qty'], 2, '.', ',')) ?></td>
               <td>
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
-                <form class="u-style-1a036411e6" method="post" action="/dispatch-entries/start-draft">
+                <form class="u-style-1a036411e6" method="post" action="/apps/manufacturing/dispatch-entries/start-draft">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="product_id" value="<?= (int)$row['product_id'] ?>">
                   <input type="hidden" name="daily_order_id" value="<?= (int)$row['daily_order_id'] ?>">
@@ -310,7 +310,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
               <td>
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
                 <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
-                <form class="u-style-1a036411e6" method="post" action="/dispatch-entries/start-draft">
+                <form class="u-style-1a036411e6" method="post" action="/apps/manufacturing/dispatch-entries/start-draft">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="product_id" value="<?= (int)$row['product_id'] ?>">
                   <input type="hidden" name="daily_order_id" value="<?= (int)$row['daily_order_id'] ?>">

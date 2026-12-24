@@ -183,3 +183,30 @@ with working sub-pages.
   canonical. Gate re-run: PASS.
 - Routes updated/removed: none removed. Routes added: the four canonical
   routes above. Compatibility aliases retained: all pre-existing aliases.
+
+## Canonical route registration batch (2026-12-24 continuation)
+
+Registered canonical routes (alias retained as 302 redirect for GET,
+shared-closure compat for POST) and canonicalized the corresponding view
+links/form actions:
+
+- DispatchEntries: `GET add`, `POST add`, `POST start-draft`, `POST edit`,
+  `GET report`, `GET export` under `/apps/manufacturing/dispatch-entries/...`
+  (canonical edit/delete/print/download already existed).
+- ProductionEntries: `POST add`, `GET edit`, `POST edit`, `POST delete`,
+  `GET report`, `GET export` under `/apps/manufacturing/production-entries/...`
+  (canonical index/add/shift-* already existed).
+- Views updated: DispatchEntries index/add/report/export/leader (start-draft
+  actions), ProductionEntries index/add/edit/report, Order360 production-entry
+  edit link. Dispatch edit-view approval/transition forms and ProductionEntries
+  lifecycle/disposition forms still post to their alias routes (registered,
+  unchanged) — remaining alias debt, not touched here.
+
+Validation: `php -l` clean on all touched files; aggregate architecture
+gates PASS (exit 0, no Core env needed this batch); browser-verified live —
+canonical Dispatch add renders with canonical form action, alias
+`/dispatch-entries/add` redirects to it, canonical Dispatch export fetch
+200, canonical ProductionEntries export reaches the controller (403
+organization-scope response, identical via alias redirect), PE edit form
+canonical/alias parity (both land on the same controller redirect for the
+IPM-linked demo entry). No submissions made.

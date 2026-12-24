@@ -20,7 +20,7 @@ $qualityQuantity = static function (mixed $value): string {
   return $value === null || $value === '' ? t('production_entries.quality_evidence_missing_quantity') : (string)$value;
 };
 ?>
-<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('edit')) ?> Production Entry #<?= (int)$row['id'] ?></h2><a class="btn" href="/production-entries"><?= e(t('back_to_list')) ?></a></div></div>
+<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('edit')) ?> Production Entry #<?= (int)$row['id'] ?></h2><a class="btn" href="/apps/manufacturing/production-entries"><?= e(t('back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
 <?php $ownership_title = 'Operational Ownership'; require APP_ROOT . '/public/views/partials/ownership_summary.php'; ?>
 <?php if ((int)($row['production_plan_id'] ?? 0) > 0): ?>
@@ -191,7 +191,7 @@ $dispositionLabel = static function (string $value): string {
 <?php if (empty($can_edit_entry)): ?>
 <div class="card"><div class="notice-err"><?= e(t('production_entries.lifecycle_locked_notice')) ?></div></div>
 <?php else: ?>
-<div class="card"><form method="post" action="/production-entries/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+<div class="card"><form method="post" action="/apps/manufacturing/production-entries/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
 <div class="u-style-eb62184e30"><label class="muted u-style-98847c28df">Production Date *</label><input class="input" type="date" name="production_date" required value="<?= e((string)$row['production_date']) ?>"></div>
 <div class="u-style-aae0403196"><label class="muted u-style-98847c28df">Shift</label><input class="input" name="shift" value="<?= e((string)$row['shift']) ?>"></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('machine')) ?> *</label><select class="u-style-81a7ab4e7d" name="machine_id" required><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ((int)$row['machine_id'] === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>
@@ -209,7 +209,7 @@ $dispositionLabel = static function (string $value): string {
  <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('production_entries.exception_notes_label')) ?></label><input class="input" name="exception_notes" value="<?= e((string)($row['exception_notes'] ?? '')) ?>"></div>
 <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"><?= e(t('production_entries.lifecycle_status_label')) ?></label><select class="input" name="status"><option value="<?= e((string)$row['status']) ?>" selected><?= e((string)$row['status']) ?></option><?php foreach ((array)($status_options ?? []) as $statusOption): ?><?php if ((string)$statusOption !== (string)$row['status']): ?><option value="<?= e((string)$statusOption) ?>"><?= e((string)$statusOption) ?></option><?php endif; ?><?php endforeach; ?></select></div>
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($row['notes'] ?? '')) ?></textarea></div>
-<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('update_production_entry')) ?></button><a class="btn" href="/production-entries"><?= e(t('cancel')) ?></a></div>
+<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('update_production_entry')) ?></button><a class="btn" href="/apps/manufacturing/production-entries"><?= e(t('cancel')) ?></a></div>
 </form></div>
 <?php endif; ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

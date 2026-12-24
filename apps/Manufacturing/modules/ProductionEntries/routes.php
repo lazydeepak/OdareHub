@@ -33,30 +33,41 @@ $router->get('/production-entries/add', function() {
     exit;
 });
 
-$router->post('/production-entries/add', function() {
+$createProductionEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     ProductionEntriesController::create($_POST);
-    header('Location: /production-entries');
+    header('Location: /apps/manufacturing/production-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/production-entries/add', $createProductionEntry);
+$router->post('/production-entries/add', $createProductionEntry); // compatibility alias for existing forms; canonical route above
 
-$router->get('/production-entries/edit', function() use ($view) {
+$renderProductionEntryEdit = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     ProductionEntriesController::editForm($view, (int)($_GET['id'] ?? 0));
     return null;
+};
+$router->get('/apps/manufacturing/production-entries/edit', $renderProductionEntryEdit);
+$router->get('/production-entries/edit', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/production-entries/edit' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->post('/production-entries/edit', function() {
+$updateProductionEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     ProductionEntriesController::update($_POST);
-    header('Location: /production-entries');
+    header('Location: /apps/manufacturing/production-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/production-entries/edit', $updateProductionEntry);
+$router->post('/production-entries/edit', $updateProductionEntry); // compatibility alias for existing forms; canonical route above
 
 $router->post('/production-entries/lifecycle', function() {
     Auth::requireAppAccess('manufacturing');
@@ -79,16 +90,18 @@ $router->post('/production-entries/disposition', function() {
     ProductionEntriesController::recordDisposition($_POST);
 });
 
-$router->post('/production-entries/delete', function() {
+$deleteProductionEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     ProductionEntriesController::delete((int)($_POST['id'] ?? 0));
-    header('Location: /production-entries');
+    header('Location: /apps/manufacturing/production-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/production-entries/delete', $deleteProductionEntry);
+$router->post('/production-entries/delete', $deleteProductionEntry); // compatibility alias for existing forms; canonical route above
 
-$router->get('/production-entries/report', function() use ($view) {
+$renderProductionEntryReport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
@@ -99,9 +112,16 @@ $router->get('/production-entries/report', function() use ($view) {
     }
     ProductionEntriesController::report($view);
     return null;
+};
+$router->get('/apps/manufacturing/production-entries/report', $renderProductionEntryReport);
+$router->get('/production-entries/report', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/production-entries/report' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/production-entries/export', function() use ($view) {
+$renderProductionEntryExport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
@@ -112,6 +132,13 @@ $router->get('/production-entries/export', function() use ($view) {
     }
     ProductionEntriesController::export();
     return null;
+};
+$router->get('/apps/manufacturing/production-entries/export', $renderProductionEntryExport);
+$router->get('/production-entries/export', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/production-entries/export' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
 // OH-MFG-SHIFT-REPORT-01: date-and-shift production report. Canonical

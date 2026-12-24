@@ -31,7 +31,7 @@ $organizationRequestedId = (int)($organization_requested_id ?? 0);
     <?php if ($redirect !== ''): ?>
       <a class="btn" href="<?= e($redirect) ?>"><?= e($tt('common.cancel_action')) ?></a>
     <?php else: ?>
-      <a class="btn" href="/production-entries"><?= e($tt('common.cancel_action')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries"><?= e($tt('common.cancel_action')) ?></a>
     <?php endif; ?>
   </div>
 </div>
@@ -46,7 +46,7 @@ $organizationRequestedId = (int)($organization_requested_id ?? 0);
       <?php if ($redirect !== ''): ?>
         <a class="btn" href="<?= e($redirect) ?>">Back</a>
       <?php else: ?>
-        <a class="btn" href="/production-entries">Back to Entries</a>
+        <a class="btn" href="/apps/manufacturing/production-entries">Back to Entries</a>
       <?php endif; ?>
     </div>
   </div>
@@ -59,7 +59,7 @@ $organizationRequestedId = (int)($organization_requested_id ?? 0);
       <div class="muted">Record actual production output and keep ledger-backed stock in sync.</div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/production-entries"><?= e(t('back_to_list')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries"><?= e(t('back_to_list')) ?></a>
     </div>
   </div>
 </div>
@@ -119,7 +119,7 @@ $organizationRequestedId = (int)($organization_requested_id ?? 0);
 
 <?php if ($quickUpdate): ?>
 <div class="card">
-  <form method="post" action="/production-entries/add" class="control-row">
+  <form method="post" action="/apps/manufacturing/production-entries/add" class="control-row">
      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
      <?php if ($planLinked): ?>
        <input type="hidden" name="production_plan_id" value="<?= e($rawPlanId) ?>">
@@ -179,14 +179,14 @@ $organizationRequestedId = (int)($organization_requested_id ?? 0);
       <?php if ($redirect !== ''): ?>
         <a class="btn" href="<?= e($redirect) ?>"> <?= e($tt('common.cancel_action')) ?> </a>
       <?php else: ?>
-        <a class="btn" href="/production-entries"> <?= e($tt('common.cancel_action')) ?> </a>
+        <a class="btn" href="/apps/manufacturing/production-entries"> <?= e($tt('common.cancel_action')) ?> </a>
       <?php endif; ?>
     </div>
   </form>
 </div>
 <?php else: ?>
 <div class="card">
-  <form method="post" action="/production-entries/add" class="row">
+  <form method="post" action="/apps/manufacturing/production-entries/add" class="row">
      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
      <?php if ($planLinked): ?>
        <input type="hidden" name="production_plan_id" value="<?= e($rawPlanId) ?>">
@@ -215,7 +215,7 @@ $organizationRequestedId = (int)($organization_requested_id ?? 0);
      <div class="u-style-4ca11fcb42"><label class="muted u-style-98847ab7d5"><?= e(t('production_entries.exception_notes_label')) ?></label><input class="input" name="exception_notes" value="<?= e((string)($old['exception_notes'] ?? '')) ?>"></div>
     <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"> <?= e($tt('common.status_label')) ?> </label><input class="input" name="status" value="Draft" readonly></div>
     <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($old['notes'] ?? '')) ?></textarea></div>
-    <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_entry')) ?></button><a class="btn" href="/production-entries"><?= e(t('cancel')) ?></a></div>
+    <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_entry')) ?></button><a class="btn" href="/apps/manufacturing/production-entries"><?= e(t('cancel')) ?></a></div>
   </form>
 </div>
 <?php endif; ?>

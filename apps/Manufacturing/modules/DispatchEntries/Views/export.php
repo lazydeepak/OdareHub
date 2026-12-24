@@ -15,7 +15,7 @@ $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveRe
       <div class="muted"> <?= e($tt('dispatch_entries.export_description')) ?> </div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/dispatch-entries">&larr; Dispatch Entries</a>
+      <a class="btn" href="/apps/manufacturing/dispatch-entries">&larr; Dispatch Entries</a>
     </div>
   </div>
 </div>
