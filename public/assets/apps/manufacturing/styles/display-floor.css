@@ -1,11 +1,12 @@
 :root {
-  /* Centralized floor display palette (values preserved exactly). */
+  /* Centralized floor display palette. Muted brightened 2026-12-25: #6c7289
+     failed WCAG AA on the dark panels (3.68-4.05:1); #95a0b5 passes (>=6.6:1). */
   --df-bg: #0c0e14;
   --df-panel: #161923;
   --df-surface: #101722;
   --df-border: #252a3a;
   --df-text: #eef0f7;
-  --df-muted: #6c7289;
+  --df-muted: #95a0b5;
   --df-accent: #4a9eff;
   --df-info: #38bdf8;
   --df-purple: #a78bfa;
