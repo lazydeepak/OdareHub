@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M4A (machine capacity evidence)
+
+- Added a `production_capacity` lane to the readiness packet from the pinned IPM-035 calculation: theoretical/good/effective output per hour, required cycles and planned positions, running/setup/changeover/total hours (with yield-adjusted totals kept separate), missing inputs and unresolved operational reasons. Capacity margin is emitted only from an explicitly recorded available-machine-hours assumption (surplus/deficit scenario); catalog `capacity_per_hour` stays a separate labeled lane.
+- Engineering capacity remains independent of eligibility, compatibility and operational availability; operational feasibility stays unresolved. The edit workspace renders the capacity block with a descriptive-only note.
+- Hardened the M3A live material lane: it now requires a genuinely released revision (`revision_not_released`) and discloses `material_master_scope`.
+- Governed `leader-plan-intake`: 141 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. Exact arithmetic qualified (120/h, 13 cycles, 0.2167 + 1 + 0.5 = 1.7167 h), surplus/deficit scenarios, null margin without assumption, down-machine/not-eligible independence, unreleased-revision live-material rejection.
+- IPM-044A qualification 65/65; IPM-036 25/25; IPM-043 50/50; IPM-044A contract 59/59; material closeout 33/33; operator authorization 44/44; operator recording 56/56. PHPStan [OK]; full architecture gates PASS with concurrent Shell WIP held (restored untouched); layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 M3A user-facing completion
 
 - The production plan edit workspace now displays both material lanes: the historical pin-time estimate (target, gross/net/virgin/regrind, unit, loss mode, with a never-rewritten note) and a separately labeled live estimate recomputed through `MoldMaterialContextService` for the exact admitted revision and current planned quantity (mapping identity and rate, gross/net/virgin/regrind, loss allowances, assumptions, reference date, discrepancies).

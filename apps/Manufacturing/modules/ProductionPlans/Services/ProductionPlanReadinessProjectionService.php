@@ -208,6 +208,7 @@ final class ProductionPlanReadinessProjectionService
                 'machine_availability' => self::machineAvailabilityEvidence($machineEvidence),
                 'mold_changeover' => self::moldChangeoverEvidence($machineEvidence),
                 'material_requirements' => $material,
+                'production_capacity' => self::capacityEvidence($calculationSnapshot, $machineEvidence),
                 'inventory' => [
                     'state' => 'unavailable',
                     'reason' => 'inventory_authority_not_available',
@@ -535,6 +536,7 @@ final class ProductionPlanReadinessProjectionService
 
         return array_merge($compatibility, [
             'availability' => $availability,
+            'catalog_capacity_per_hour' => is_array($catalog['machine'] ?? null) ? ($catalog['machine']['capacity_per_hour'] ?? null) : null,
             'machine_id' => $machineId,
             'product_id' => $productId,
             'eligibility_state' => 'eligible',
@@ -558,6 +560,7 @@ final class ProductionPlanReadinessProjectionService
             'semantics' => 'live_material_estimate_only',
             'safety_certified' => false,
             'mapping' => null,
+            'material_master_scope' => 'unverified_global_material_master',
             'calculation' => null,
             'assumptions' => null,
             'reference_date' => null,
@@ -576,6 +579,9 @@ final class ProductionPlanReadinessProjectionService
             return $unavailable($liveRevision === null
                 ? 'pinned_revision_evidence_unavailable'
                 : 'pinned_revision_identity_mismatch');
+        }
+        if (strtolower(trim((string)($liveRevision['status'] ?? ''))) !== 'released') {
+            return $unavailable('revision_not_released');
         }
 
         try {
@@ -625,6 +631,67 @@ final class ProductionPlanReadinessProjectionService
                 (array)($materialContext['discrepancies'] ?? [])
             )),
             'mapping_status' => (string)($materialContext['mapping_status'] ?? ''),
+            'material_master_scope' => (string)($materialContext['material_master_scope'] ?? 'unverified_global_material_master'),
+        ];
+    }
+
+    /**
+     * Descriptive engineering capacity from the pinned IPM-035 calculation.
+     * Never a schedule, allocation or operational feasibility conclusion.
+     *
+     * @param array<string,mixed> $machineEvidence
+     * @return array<string,mixed>
+     */
+    private static function capacityEvidence(?array $calculation, array $machineEvidence): array
+    {
+        $base = [
+            'semantics' => 'engineering_capacity_only',
+            'safety_certified' => false,
+            'catalog_capacity_per_hour' => $machineEvidence['catalog_capacity_per_hour'] ?? null,
+        ];
+        if ($calculation === null) {
+            return $base + ['state' => 'unavailable', 'reason' => 'historical_calculation_snapshot_unavailable'];
+        }
+        $requirement = is_array($calculation['production_requirement'] ?? null) ? $calculation['production_requirement'] : null;
+        if ($requirement === null) {
+            return $base + ['state' => 'incomplete', 'reason' => 'historical_production_requirement_not_recorded'];
+        }
+        $quantity = is_array($requirement['quantity'] ?? null) ? $requirement['quantity'] : [];
+        $time = is_array($requirement['time'] ?? null) ? $requirement['time'] : [];
+        $capacity = is_array($requirement['capacity'] ?? null) ? $requirement['capacity'] : [];
+        $machine = is_array($requirement['machine'] ?? null) ? $requirement['machine'] : [];
+        $feasibility = is_array($requirement['feasibility'] ?? null) ? $requirement['feasibility'] : [];
+        $calculated = (string)($feasibility['theoretical_calculation'] ?? '') === 'calculated';
+
+        return $base + [
+            'state' => $calculated ? 'calculated' : 'incomplete',
+            'reason' => $calculated ? 'theoretical_engineering_capacity' : 'theoretical_inputs_incomplete',
+            'theoretical_output_per_hour' => $capacity['theoretical_output_per_hour'] ?? null,
+            'expected_good_output_per_hour' => $capacity['expected_good_output_per_hour'] ?? null,
+            'effective_output_per_hour' => $capacity['effective_output_per_hour'] ?? null,
+            'required_cycles' => $quantity['required_cycles'] ?? null,
+            'planned_good_positions' => $quantity['planned_good_positions'] ?? null,
+            'running_hours' => $time['theoretical_running_hours'] ?? null,
+            'setup_hours' => $time['setup_hours'] ?? null,
+            'changeover_hours' => $time['changeover_hours'] ?? null,
+            'total_hours' => $time['total_production_hours'] ?? null,
+            'running_hours_with_yield' => $time['theoretical_running_hours_with_yield'] ?? null,
+            'total_hours_with_yield' => $time['total_production_hours_with_yield'] ?? null,
+            'margin' => [
+                'available_machine_hours' => $machine['available_machine_hours'] ?? null,
+                'margin_hours' => $capacity['capacity_margin_hours'] ?? null,
+                'state' => $capacity['capacity_margin_state'] ?? null,
+                'semantics' => ($machine['available_machine_hours'] ?? null) === null
+                    ? 'available_machine_hours_not_recorded'
+                    : 'recorded_assumption_scenario_only',
+            ],
+            'assumptions_applied' => (array)($requirement['assumptions'] ?? []),
+            'missing' => (array)($requirement['missing'] ?? []),
+            'unresolved' => array_values(array_unique(array_merge(
+                (array)($requirement['unresolved'] ?? []),
+                (array)($feasibility['operational_reasons'] ?? [])
+            ))),
+            'operational_feasibility' => (string)($feasibility['operational_feasibility'] ?? 'unresolved'),
         ];
     }
 
@@ -789,6 +856,7 @@ final class ProductionPlanReadinessProjectionService
                 'machine_availability' => ['state' => 'unavailable'],
                 'material_requirements' => ['state' => 'unavailable'],
                 'material_live_estimate' => ['state' => 'unavailable'],
+                'production_capacity' => ['state' => 'unavailable'],
                 'inventory' => ['state' => 'unavailable'],
                 'staffing' => ['state' => 'unavailable'],
             ],

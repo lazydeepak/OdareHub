@@ -207,6 +207,8 @@ DB::query(
      VALUES (?,?,?,?,?,?,?)',
     [$orgA, $machineDown, 'breakdown', 'open', 'running', $observedNow, $leaderId]
 );
+DB::query('UPDATE machines SET capacity_per_hour=? WHERE id=?', ['100.00', $machineA]
+);
 
 $insertMold = static function (int $productId, int $organizationId, string $code): int {
     DB::query(
@@ -273,7 +275,9 @@ $revisionMaterial = $insertRevision($moldA1, $orgA, 6, 'released', $leaderId, [
 ]);
 DB::query(
     'UPDATE ipm_mold_revisions
-     SET effective_cavity_count=2, expected_process_loss_pct=2.5000, part_weight_g=20.0000,
+     SET effective_cavity_count=2, cycle_time_sec=60.00, setup_duration_sec=3600.00,
+         mold_changeover_duration_sec=1800.00,
+         expected_process_loss_pct=2.5000, part_weight_g=20.0000,
          runner_sprue_weight_g=8.0000, material_mapping_id=?, material_loss_mode=\'combined\',
          material_regrind_ratio_pct=20.0000, effective_from=\'2026-01-01\'
      WHERE revision_id=?',
@@ -881,6 +885,64 @@ $mismatchReadiness = ProductionPlanReadinessProjectionService::build($mismatchPl
 $mismatchLive = (array)($mismatchReadiness['resources']['material_live_estimate'] ?? []);
 $check(($mismatchLive['state'] ?? '') === 'unavailable',
     'live estimate is unavailable for a mismatched pinned identity');
+// M4A: capacity lane from the pinned IPM-035 calculation.
+$capacityLane = (array)($materialReadiness['resources']['production_capacity'] ?? []);
+$check(($capacityLane['state'] ?? '') === 'calculated'
+    && ($capacityLane['theoretical_output_per_hour'] ?? null) == 120.0
+    && ($capacityLane['required_cycles'] ?? null) === 13
+    && ($capacityLane['running_hours'] ?? null) == 0.2167
+    && ($capacityLane['setup_hours'] ?? null) == 1.0
+    && ($capacityLane['changeover_hours'] ?? null) == 0.5
+    && ($capacityLane['total_hours'] ?? null) == 1.7167,
+    'capacity lane matches exact cycle and duration arithmetic',
+    json_encode($capacityLane, JSON_UNESCAPED_SLASHES));
+$check(array_key_exists('state', (array)$capacityLane['margin']) && $capacityLane['margin']['state'] === null
+    && ($capacityLane['catalog_capacity_per_hour'] ?? '') === '100.00'
+    && ($capacityLane['semantics'] ?? '') === 'engineering_capacity_only',
+    'margin stays null without a recorded assumption; catalog capacity stays separate evidence');
+$capacityPlanArray = [
+    'id' => 991, 'organization_id' => $orgA, 'product_id' => $productA, 'mold_id' => $moldA1,
+    'mold_revision_id' => $revisionMaterial, 'mold_revision_no' => 6, 'planned_qty' => '25.00',
+    'plan_date' => date('Y-m-d'), 'status' => 'Planned',
+];
+$capacityRevision = [
+    'cycle_time_sec' => '60.00', 'effective_cavity_count' => 2,
+    'setup_duration_sec' => '3600.00', 'mold_changeover_duration_sec' => '1800.00',
+];
+foreach ([['1.00', 'deficit'], ['5.00', 'surplus']] as [$availableHours, $expectedMargin]) {
+    $scenarioCalc = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate(
+        $capacityRevision, '25', ['available_machine_hours' => $availableHours], null
+    );
+    $scenario = ProductionPlanReadinessProjectionService::buildProjection(
+        $capacityPlanArray, [], null, null,
+        ['production_requirement' => $scenarioCalc], [], []
+    );
+    $scenarioLane = (array)($scenario['resources']['production_capacity'] ?? []);
+    $check(($scenarioLane['margin']['state'] ?? '') === $expectedMargin,
+        'recorded available-hours scenario reports ' . $expectedMargin . ' margin only');
+}
+$assignmentScope([$machineDown], [$productA]);
+$planDownCapacity = ProductionOperationService::createOperatorPlan($planInput([
+    'machine_id' => $machineDown, 'mold_id' => $moldA1, 'mold_revision_id' => $revisionMaterial,
+]), $leader);
+$assignmentScope([$machineA], [$productA]);
+$downCapacityReadiness = ProductionPlanReadinessProjectionService::build($planDownCapacity, $context);
+$check(($downCapacityReadiness['resources']['production_capacity']['state'] ?? '') === 'calculated'
+    && ($downCapacityReadiness['resources']['machine_availability']['state'] ?? '') === 'unavailable'
+    && ($downCapacityReadiness['resources']['machine_compatibility']['state'] ?? '') === 'not_eligible',
+    'engineering capacity stays independent of operational state and eligibility');
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, planned_qty, status)
+     VALUES (?,?,?,?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productA, $orgA, $revisionDraft, $moldA1, 2, '10.00', 'Planned']
+);
+$draftPlanId = (int)DB::conn()->insert_id;
+$draftReadiness = ProductionPlanReadinessProjectionService::build($draftPlanId, $context);
+$check(($draftReadiness['resources']['material_live_estimate']['reason'] ?? '') === 'revision_not_released',
+    'live material estimate requires a genuinely released revision');
+$check(str_contains($editViewSource ?? '', 'production_capacity') || str_contains((string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php'), 'production_capacity'),
+    'edit view renders the production capacity block');
+
 $editViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php');
 $check(str_contains($editViewSource, 'material_live_estimate') && str_contains($editViewSource, 'material_historical_title'),
     'edit view renders both historical and live material blocks');

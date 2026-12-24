@@ -137,10 +137,32 @@ $readinessValue = static function (mixed $value): string {
 					<dt><?= e(t('module.production_plans.readiness.material_regrind')) ?></dt><dd><?= $readinessValue($materialLiveCalc['regrind_material'] ?? null) ?></dd>
 					<dt><?= e(t('module.production_plans.readiness.material_loss')) ?></dt><dd><?= e((string)($materialLiveCalc['process_loss_allowance'] ?? '')) ?> / <?= e((string)($materialLiveCalc['mapping_scrap_allowance'] ?? '')) ?> / <?= e((string)($materialLiveCalc['rejection_allowance'] ?? '')) ?> / <?= e((string)($materialLiveCalc['runner_sprue_material'] ?? '')) ?></dd>
 					<dt><?= e(t('module.production_plans.readiness.material_reference_date')) ?></dt><dd><?= $readinessValue($materialLive['reference_date'] ?? null) ?></dd>
+					<dt><?= e(t('module.production_plans.readiness.material_master_scope')) ?></dt><dd><?= $readinessValue($materialLive['material_master_scope'] ?? null) ?></dd>
 					<dt><?= e(t('module.production_plans.readiness.material_discrepancies')) ?></dt><dd><?= e(implode(', ', array_map(static fn (mixed $v): string => (string)$v, (array)($materialLive['discrepancies'] ?? [])))) ?></dd>
 				</dl>
 				<p class="muted"><?= e(t('module.production_plans.readiness.material_live_note')) ?></p>
 			</div>
+		</div>
+		<?php $capacity = is_array($readinessResources['production_capacity'] ?? null) ? $readinessResources['production_capacity'] : []; ?>
+		<?php $capacityMargin = is_array($capacity['margin'] ?? null) ? $capacity['margin'] : []; ?>
+		<div class="pp-readiness-block">
+			<h4><?= e(t('module.production_plans.readiness.capacity_title')) ?></h4>
+			<dl class="pp-readiness-list">
+				<dt><?= e(t('module.production_plans.readiness.state_label')) ?></dt><dd><?= $readinessState($capacity['state'] ?? 'unavailable') ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_per_hour')) ?></dt><dd><?= $readinessValue($capacity['theoretical_output_per_hour'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_good_per_hour')) ?></dt><dd><?= $readinessValue($capacity['expected_good_output_per_hour'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_effective_per_hour')) ?></dt><dd><?= $readinessValue($capacity['effective_output_per_hour'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_cycles')) ?></dt><dd><?= $readinessValue($capacity['required_cycles'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_running_hours')) ?></dt><dd><?= $readinessValue($capacity['running_hours'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_setup_hours')) ?></dt><dd><?= $readinessValue($capacity['setup_hours'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_changeover_hours')) ?></dt><dd><?= $readinessValue($capacity['changeover_hours'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_total_hours')) ?></dt><dd><?= $readinessValue($capacity['total_hours'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_total_yield_hours')) ?></dt><dd><?= $readinessValue($capacity['total_hours_with_yield'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_catalog')) ?></dt><dd><?= $readinessValue($capacity['catalog_capacity_per_hour'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_margin')) ?></dt><dd><?= $readinessValue($capacityMargin['state'] ?? null) ?><?= ($capacityMargin['margin_hours'] ?? null) !== null ? ' (' . e((string)$capacityMargin['margin_hours']) . ')' : '' ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_missing')) ?></dt><dd><?= e(implode(', ', array_map(static fn (mixed $v): string => (string)$v, (array)($capacity['missing'] ?? [])))) ?></dd>
+			</dl>
+			<p class="muted"><?= e(t('module.production_plans.readiness.capacity_note')) ?></p>
 		</div>
 		<div class="pp-readiness-release">
 			<strong><?= e(t('module.production_plans.readiness.release_authority')) ?></strong>
