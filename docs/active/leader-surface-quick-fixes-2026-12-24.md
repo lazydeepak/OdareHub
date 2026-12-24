@@ -300,3 +300,47 @@ the 3 hrefs in that file touched). Verified: `php -l` clean; migration-debt
 gate PASS; browser parity — canonical and alias POSTs both return 419
 (CSRF rejection before any controller mutation), Dispatch edit forms post
 canonical actions, Production Plans index shows 0 alias links in `<main>`.
+
+## Continuation batch (2026-12-25): dark audit, token trace, Ledger, Demand bug
+
+- **Dark-mode contrast pass**: forced `data-theme=dark` in-page on
+  admin/dashboard/workboard/daily-orders/qc-entries — 0 AA failures on the
+  four sampled apps pages (160/119/150 elements; operator dashboard sampled
+  0 after attribute forcing, so its dark pass is unverified). Account theme
+  resolves to light; no theme cookie/localStorage key found to flip durably.
+- **Admin operator-token trace (read-only, no data changed)**: Access
+  Control Board shows the sole user `admin@odarehub.local` with Effective
+  Workspace Profile = Auto-resolve and preview text "No workspace profile
+  matched for this user. Default operator surface will be used."
+  `ResolvedExperienceConsumerService::operatorViews()` returns the
+  always-allowed set (dashboard/account) when the row's `operator_views`
+  CSV is empty, else diagnostics-resolved tokens. All catalog operator
+  profiles (General Operator, Manufacturing Operator, Platform Operator,
+  SBAIO Operator) have empty `nav_sections_json` in the DB — their visible
+  tokens come from code baselines in diagnostics resolution. Grant recipe
+  for the Owner (governed data, via Access Control Board → Governance
+  Detail): assign the intended profile (e.g. General Operator for
+  Manufacturing+SBAIO) and verify in Effective Preview that operator view
+  tokens appear before saving; per-app profiles cannot all apply to one
+  user at once, and no Hospitality operator profile exists in the catalog.
+  The governance form exposes no `operator_views` field (transitional CSV).
+- **Ledger canonical routes**: registered `/apps/manufacturing/ledger`
+  (+add/reconcile/report/export GET, add/rebuild/repair POST) reusing exact
+  handlers incl. their differing auth (`requireAdmin` vs app access);
+  aliases retained as redirects/shared POST closures. Views, menu, and
+  widget registry canonicalized. `app/Core/Actions/actions.php`
+  `target_url => /ledger` deliberately left (Core lock; alias redirect
+  covers it). Verified live: canonical renders, alias redirects.
+- **Demand Dashboard always-zero KPIs (bug)**: the summary query aliased a
+  column `AS delayed` — DELAYED is a MySQL reserved word, so the query
+  syntax-errored and the catch block zeroed every KPI; the risk query also
+  selected `parts_name/parts_number` without joining `products` (same bug
+  class as Coverage). Both fixed (backticked alias, LEFT JOIN). Live now:
+  OPEN ORDERS 10 / DELAYED 10 with risk rows rendered, agreeing with
+  Coverage/Daily Orders.
+- **Handoffs scope note (no change made)**: `fetchWaitingForQc` and siblings
+  receive the selected `$date` but never filter by it — board KPIs are
+  all-dates backlog (8 waiting-for-QC in demo data) while the page header
+  shows the selected date. Portal/Workboard KPIs are today-scoped (now
+  labelled). Whether Handoffs should date-filter or be relabelled
+  "all open backlog" is a Dev/Owner semantics decision (M3 lane active).

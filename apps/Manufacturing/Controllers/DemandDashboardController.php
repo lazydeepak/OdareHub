@@ -46,7 +46,7 @@ final class DemandDashboardController
                         COALESCE(ROUND(AVG(COALESCE(coverage_pct, 0)), 2), 0) AS coverage_pct,
                         COALESCE(SUM(COALESCE(shortage_qty, 0)), 0) AS shortage_qty,
                         COALESCE(SUM(CASE WHEN {$dueDateExpr} IS NOT NULL AND DATE({$dueDateExpr}) = CURDATE() THEN 1 ELSE 0 END), 0) AS due_today,
-                        COALESCE(SUM(CASE WHEN {$dueDateExpr} IS NOT NULL AND DATE({$dueDateExpr}) < CURDATE() THEN 1 ELSE 0 END), 0) AS delayed,
+                        COALESCE(SUM(CASE WHEN {$dueDateExpr} IS NOT NULL AND DATE({$dueDateExpr}) < CURDATE() THEN 1 ELSE 0 END), 0) AS `delayed`,
                         COALESCE(SUM(CASE
                             WHEN qty > 0 AND (
                                 COALESCE(shortage_qty, 0) / NULLIF(qty, 0) >= 0.50
@@ -67,18 +67,19 @@ final class DemandDashboardController
 
                 $riskRows = DB::fetchAll(
                     "SELECT
-                        id,
-                        order_date,
-                        required_date,
-                        customer_name,
-                        parts_name,
-                        parts_number,
-                        qty,
-                        COALESCE(coverage_pct, 0) AS coverage_pct,
-                        COALESCE(shortage_qty, 0) AS shortage_qty
+                        daily_orders.id,
+                        daily_orders.order_date,
+                        daily_orders.required_date,
+                        daily_orders.customer_name,
+                        p.parts_name,
+                        p.parts_number,
+                        daily_orders.qty,
+                        COALESCE(daily_orders.coverage_pct, 0) AS coverage_pct,
+                        COALESCE(daily_orders.shortage_qty, 0) AS shortage_qty
                      FROM daily_orders
-                     WHERE LOWER(COALESCE(status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
-                     ORDER BY COALESCE(shortage_qty, 0) DESC, COALESCE(required_date, order_date) ASC, id ASC
+                     LEFT JOIN products p ON p.id = daily_orders.product_id
+                     WHERE LOWER(COALESCE(daily_orders.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
+                     ORDER BY COALESCE(daily_orders.shortage_qty, 0) DESC, COALESCE(daily_orders.required_date, daily_orders.order_date) ASC, daily_orders.id ASC
                     LIMIT 10"
                 );
             }
