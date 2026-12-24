@@ -97,3 +97,36 @@ organization isolation, unavailable-authority states and no plan mutation.
 - M3-AC6: IPM-036/043/044A regressions and architecture gates pass unchanged.
 
 **Dependencies:** Procurement cross-app read admission for Manufacturing (Owner decision); BOM released-version selection policy; unit authority (kg vs pcs) per material.
+
+## M4B2 investigation — workforce capacity (read-only)
+
+**Existing SBAIO authorities found:**
+
+| Concern | Authority | Evidence |
+|---|---|---|
+| Personnel master | SBAIO Staff module (`sbaio_staff`) | `apps/SBAIO/modules/Staff/install.php`, `Controllers/StaffController.php` |
+| Shifts / templates | SBAIO Schedules (`sbaio_schedule_templates`) | `apps/SBAIO/modules/Schedules/install.php` |
+| Assignments | SBAIO schedule assignments (`sbaio_schedule_assignments`) | `apps/SBAIO/modules/Schedules/install.php` |
+| Attendance | SBAIO Attendance (`sbaio_attendance_daily`) | `apps/SBAIO/modules/Attendance/install.php` |
+| Skills | No skill authority found in SBAIO modules (no skill tables/services) | repository search 2026-12-24 |
+
+**Smallest practical M4B2 contract (proposed, not implemented):**
+
+- A read-only SBAIO-owned `StaffingEvidenceReadService` seam returning, per
+  Manufacturing machine/process and date window: assigned personnel ids,
+  shift windows, attendance-derived presence, and explicit `unavailable`
+  reasons when evidence is absent. Manufacturing consumes it read-only.
+- Variable ratios are evidence, not arithmetic: 1 worker : up to 3 machines
+  is supported when assignment rows link one person to several machines;
+  2 workers : 1 machine only when assignment rows (or a recorded
+  `operators_per_machine` assumption) state it. No fractional staffing is
+  invented and no ratio is inferred from headcount alone.
+- Skills remain `unavailable` until an SBAIO skill authority exists.
+
+**Authority gaps requiring Owner decisions:**
+
+1. SBAIO→Manufacturing cross-app read admission for personnel evidence.
+2. Skill taxonomy ownership (SBAIO vs Manufacturing process).
+3. Concurrent-machine assignment semantics (one worker, simultaneous
+   machines vs sequential coverage) and shift-window timezone.
+4. Whether attendance authorizes planning evidence or is HR-only.

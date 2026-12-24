@@ -9,6 +9,7 @@ use App\Core\DB;
 use App\Core\EntityContext;
 use Plugins\InjectionMolding\Services\MoldMachineCompatibilityEvidenceService;
 use Plugins\InjectionMolding\Services\MoldMaterialContextService;
+use Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Plugins\Machines\Services\MachineAvailabilityReadService;
 use Plugins\Machines\Services\MachineEvidenceReadService;
@@ -26,6 +27,7 @@ require_once $readinessRoot . '/apps/Manufacturing/modules/Machines/Services/Mac
 require_once $readinessRoot . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
 require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
+require_once $readinessRoot . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProductionRequirementCalculator.php';
 
 /**
  * ProductionPlans-owned, read-only readiness projection.
@@ -134,6 +136,7 @@ final class ProductionPlanReadinessProjectionService
             $machineEvidence
         );
         $packet['resources']['material_live_estimate'] = self::liveMaterialEstimate($plan, $liveIdentity, $context);
+        $packet['resources']['production_capacity_live'] = self::liveCapacityEstimate($plan, $liveIdentity, $assumptionSnapshot);
 
         return $packet;
     }
@@ -692,6 +695,11 @@ final class ProductionPlanReadinessProjectionService
                 (array)($feasibility['operational_reasons'] ?? [])
             ))),
             'operational_feasibility' => (string)($feasibility['operational_feasibility'] ?? 'unresolved'),
+            'labor' => self::laborEvidence(
+                is_array($requirement['labor'] ?? null) ? $requirement['labor'] : [],
+                is_array($requirement['assumptions'] ?? null) ? $requirement['assumptions'] : [],
+                $time['total_production_hours'] ?? null
+            ),
         ];
     }
 
@@ -742,6 +750,115 @@ final class ProductionPlanReadinessProjectionService
             'window' => is_array($availability['window'] ?? null) ? $availability['window'] : [],
             'semantics' => 'operational_evidence_only',
             'safety_certified' => false,
+        ];
+    }
+
+    /**
+     * Live capacity/workforce estimate for the current planned quantity,
+     * recomputed through the established IPM-035 calculator using the
+     * recorded snapshot assumptions. Separately labeled; never persisted.
+     *
+     * @param array<string,mixed> $plan
+     * @param array<string,mixed> $liveIdentity
+     * @param array<string,mixed>|null $assumptions
+     * @return array<string,mixed>
+     */
+    private static function liveCapacityEstimate(array $plan, array $liveIdentity, ?array $assumptions): array
+    {
+        $unavailable = static fn (string $reason): array => [
+            'state' => 'unavailable',
+            'reason' => $reason,
+            'semantics' => 'live_capacity_estimate_only',
+            'safety_certified' => false,
+            'calculation' => null,
+            'labor' => null,
+        ];
+
+        $liveRevision = is_array($liveIdentity['revision'] ?? null) ? $liveIdentity['revision'] : null;
+        $liveMold = is_array($liveIdentity['mold'] ?? null) ? $liveIdentity['mold'] : null;
+        $identityMatches = $liveRevision !== null
+            && self::sameId($liveRevision['organization_id'] ?? null, $plan['organization_id'] ?? null)
+            && self::sameId($liveRevision['product_id'] ?? null, $plan['product_id'] ?? null)
+            && self::sameId($liveRevision['mold_id'] ?? null, $plan['mold_id'] ?? null)
+            && self::sameId($liveRevision['revision_id'] ?? null, $plan['mold_revision_id'] ?? null)
+            && ($liveMold === null || self::sameId($liveMold['product_id'] ?? null, $plan['product_id'] ?? null));
+        if (!$identityMatches) {
+            return $unavailable($liveRevision === null
+                ? 'pinned_revision_evidence_unavailable'
+                : 'pinned_revision_identity_mismatch');
+        }
+        if (strtolower(trim((string)($liveRevision['status'] ?? ''))) !== 'released') {
+            return $unavailable('revision_not_released');
+        }
+
+        $calculation = MoldProductionRequirementCalculator::calculate(
+            $liveRevision,
+            $plan['planned_qty'] ?? null,
+            is_array($assumptions) ? $assumptions : [],
+            null
+        );
+        if (($calculation['status'] ?? '') === 'invalid') {
+            return $unavailable('live_capacity_inputs_invalid');
+        }
+        $quantity = is_array($calculation['quantity'] ?? null) ? $calculation['quantity'] : [];
+        $time = is_array($calculation['time'] ?? null) ? $calculation['time'] : [];
+        $capacity = is_array($calculation['capacity'] ?? null) ? $calculation['capacity'] : [];
+        $calculated = ($calculation['status'] ?? '') === 'calculated';
+
+        return [
+            'state' => $calculated ? 'available' : 'incomplete',
+            'reason' => $calculated ? 'live_capacity_estimate' : 'live_capacity_inputs_incomplete',
+            'semantics' => 'live_capacity_estimate_only',
+            'safety_certified' => false,
+            'calculation' => [
+                'theoretical_output_per_hour' => $capacity['theoretical_output_per_hour'] ?? null,
+                'expected_good_output_per_hour' => $capacity['expected_good_output_per_hour'] ?? null,
+                'effective_output_per_hour' => $capacity['effective_output_per_hour'] ?? null,
+                'required_cycles' => $quantity['required_cycles'] ?? null,
+                'planned_good_positions' => $quantity['planned_good_positions'] ?? null,
+                'running_hours' => $time['theoretical_running_hours'] ?? null,
+                'setup_hours' => $time['setup_hours'] ?? null,
+                'changeover_hours' => $time['changeover_hours'] ?? null,
+                'total_hours' => $time['total_production_hours'] ?? null,
+                'running_hours_with_yield' => $time['theoretical_running_hours_with_yield'] ?? null,
+                'total_hours_with_yield' => $time['total_production_hours_with_yield'] ?? null,
+                'target_good_parts' => $quantity['required_good_parts'] ?? null,
+            ],
+            'assumptions_applied' => (array)($calculation['assumptions'] ?? []),
+            'missing' => (array)($calculation['missing'] ?? []),
+            'labor' => self::laborEvidence(
+                is_array($calculation['labor'] ?? null) ? $calculation['labor'] : [],
+                is_array($assumptions) ? $assumptions : [],
+                $time['total_production_hours'] ?? null
+            ),
+        ];
+    }
+
+    /**
+     * Workforce requirement from explicitly recorded assumptions only.
+     * Requirement evidence never asserts workforce availability.
+     *
+     * @param array<string,mixed> $labor
+     * @param array<string,mixed> $assumptions
+     * @return array<string,mixed>
+     */
+    private static function laborEvidence(array $labor, array $assumptions, mixed $totalHours): array
+    {
+        $operators = $assumptions['operators_per_machine'] ?? ($labor['required_staff_per_machine_shift'] ?? null);
+        $operatorHours = $labor['required_operator_hours'] ?? null;
+        if ($operatorHours === null && $operators !== null && $totalHours !== null && is_numeric($operators) && is_numeric($totalHours)) {
+            $operatorHours = round((float)$totalHours * (float)$operators, 4);
+        }
+
+        return [
+            'state' => $operatorHours !== null ? 'recorded' : 'unavailable',
+            'reason' => $operatorHours !== null
+                ? 'recorded_staffing_assumption_applied'
+                : 'staffing_assumption_not_recorded',
+            'operators_per_machine' => $operators !== null && is_numeric($operators) ? (int)$operators : null,
+            'required_operator_hours' => $operatorHours,
+            'availability' => 'unavailable',
+            'availability_reason' => 'staff_hours_not_authorized',
         ];
     }
 
@@ -857,6 +974,7 @@ final class ProductionPlanReadinessProjectionService
                 'material_requirements' => ['state' => 'unavailable'],
                 'material_live_estimate' => ['state' => 'unavailable'],
                 'production_capacity' => ['state' => 'unavailable'],
+                'production_capacity_live' => ['state' => 'unavailable'],
                 'inventory' => ['state' => 'unavailable'],
                 'staffing' => ['state' => 'unavailable'],
             ],

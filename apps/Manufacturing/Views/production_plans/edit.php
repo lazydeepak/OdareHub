@@ -161,8 +161,28 @@ $readinessValue = static function (mixed $value): string {
 				<dt><?= e(t('module.production_plans.readiness.capacity_catalog')) ?></dt><dd><?= $readinessValue($capacity['catalog_capacity_per_hour'] ?? null) ?></dd>
 				<dt><?= e(t('module.production_plans.readiness.capacity_margin')) ?></dt><dd><?= $readinessValue($capacityMargin['state'] ?? null) ?><?= ($capacityMargin['margin_hours'] ?? null) !== null ? ' (' . e((string)$capacityMargin['margin_hours']) . ')' : '' ?></dd>
 				<dt><?= e(t('module.production_plans.readiness.capacity_missing')) ?></dt><dd><?= e(implode(', ', array_map(static fn (mixed $v): string => (string)$v, (array)($capacity['missing'] ?? [])))) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.workforce_operators')) ?></dt><dd><?= $readinessValue(($capacity['labor']['operators_per_machine'] ?? null) !== null ? (string)$capacity['labor']['operators_per_machine'] : null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.workforce_operator_hours')) ?></dt><dd><?= $readinessValue($capacity['labor']['required_operator_hours'] ?? null) ?></dd>
 			</dl>
 			<p class="muted"><?= e(t('module.production_plans.readiness.capacity_note')) ?></p>
+		</div>
+		<?php $capacityLive = is_array($readinessResources['production_capacity_live'] ?? null) ? $readinessResources['production_capacity_live'] : []; ?>
+		<?php $capacityLiveCalc = is_array($capacityLive['calculation'] ?? null) ? $capacityLive['calculation'] : []; ?>
+		<?php $capacityLiveLabor = is_array($capacityLive['labor'] ?? null) ? $capacityLive['labor'] : []; ?>
+		<div class="pp-readiness-block">
+			<h4><?= e(t('module.production_plans.readiness.capacity_live_title')) ?></h4>
+			<dl class="pp-readiness-list">
+				<dt><?= e(t('module.production_plans.readiness.state_label')) ?></dt><dd><?= $readinessState($capacityLive['state'] ?? 'unavailable') ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.material_target')) ?></dt><dd><?= $readinessValue($capacityLiveCalc['target_good_parts'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_cycles')) ?></dt><dd><?= $readinessValue($capacityLiveCalc['required_cycles'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_per_hour')) ?></dt><dd><?= $readinessValue($capacityLiveCalc['theoretical_output_per_hour'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_total_hours')) ?></dt><dd><?= $readinessValue($capacityLiveCalc['total_hours'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_setup_hours')) ?></dt><dd><?= $readinessValue($capacityLiveCalc['setup_hours'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.capacity_changeover_hours')) ?></dt><dd><?= $readinessValue($capacityLiveCalc['changeover_hours'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.workforce_operators')) ?></dt><dd><?= $readinessValue($capacityLiveLabor['operators_per_machine'] ?? null) ?></dd>
+				<dt><?= e(t('module.production_plans.readiness.workforce_operator_hours')) ?></dt><dd><?= $readinessValue($capacityLiveLabor['required_operator_hours'] ?? null) ?></dd>
+			</dl>
+			<p class="muted"><?= e(t('module.production_plans.readiness.capacity_live_note')) ?></p>
 		</div>
 		<div class="pp-readiness-release">
 			<strong><?= e(t('module.production_plans.readiness.release_authority')) ?></strong>

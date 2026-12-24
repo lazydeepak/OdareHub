@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M4B1 (current-quantity capacity and workforce requirements)
+
+- Added a separately labeled live capacity lane recomputed through the established IPM-035 calculator for the current planned quantity using recorded snapshot assumptions: cycles, output rates, running/setup/changeover/total hours (yield-adjusted separate), with historical pin-time capacity unchanged beside it. Verified target 25 -> 13 cycles / 1.7167 h historical vs target 50 -> 25 cycles / 1.9167 h live under identical assumptions.
+- Workforce requirement is computed only from recorded staffing assumptions (`operators_per_machine`): historical 3.4334 and live 3.8334 operator-hours at 2 operators qualified exactly; without an assumption the lane is unavailable with a null value. Workforce availability stays `unavailable`/`staff_hours_not_authorized` and independent of machine availability, compatibility and feasibility states.
+- Missing assumptions and mismatched/unreleased pinned identities fail closed. No business records are mutated by planning reads.
+- M4B2 read-only investigation recorded in the LP reconciliation document: SBAIO Staff/Schedules/Attendance authorities exist; no skill authority; smallest contract is an SBAIO-owned read-only staffing evidence seam where 1:n and n:1 ratios come only from assignment rows or recorded assumptions.
+- Governed `leader-plan-intake`: 148 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK] (baseline counts reconciled for concurrent canonical-route commits only); full architecture gates PASS; layout PASS; diff --check PASS. Concurrent work and untracked artifacts preserved.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M4A (machine capacity evidence)
 
 - Added a `production_capacity` lane to the readiness packet from the pinned IPM-035 calculation: theoretical/good/effective output per hour, required cycles and planned positions, running/setup/changeover/total hours (with yield-adjusted totals kept separate), missing inputs and unresolved operational reasons. Capacity margin is emitted only from an explicitly recorded available-machine-hours assumption (surplus/deficit scenario); catalog `capacity_per_hour` stays a separate labeled lane.

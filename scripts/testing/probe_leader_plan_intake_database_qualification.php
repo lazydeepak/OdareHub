@@ -946,6 +946,45 @@ $check(str_contains($editViewSource ?? '', 'production_capacity') || str_contain
 $editViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php');
 $check(str_contains($editViewSource, 'material_live_estimate') && str_contains($editViewSource, 'material_historical_title'),
     'edit view renders both historical and live material blocks');
+
+// M4B1: current-quantity capacity and workforce requirement.
+$liveCapacity = (array)($changedReadiness['resources']['production_capacity_live'] ?? []);
+$liveCalc = (array)($liveCapacity['calculation'] ?? []);
+$check(($liveCapacity['state'] ?? '') === 'available'
+    && ($liveCalc['required_cycles'] ?? null) === 25
+    && ($liveCalc['total_hours'] ?? null) == 1.9167
+    && ($liveCalc['target_good_parts'] ?? null) == 50.0,
+    'live capacity recomputes cycles and machine hours for the current quantity',
+    json_encode($liveCapacity, JSON_UNESCAPED_SLASHES));
+$historicalCapacity = (array)($changedReadiness['resources']['production_capacity'] ?? []);
+$check(($historicalCapacity['required_cycles'] ?? null) === 13
+    && ($historicalCapacity['total_hours'] ?? null) == 1.7167,
+    'historical capacity stays pinned to the recorded target');
+$check(($liveCapacity['labor']['state'] ?? '') === 'unavailable'
+    && array_key_exists('required_operator_hours', (array)($liveCapacity['labor'] ?? [])) && $liveCapacity['labor']['required_operator_hours'] === null,
+    'workforce requirement stays unavailable without a recorded staffing assumption');
+$workforceRevision = \Plugins\InjectionMolding\Services\MoldRevisionReadService::findByRevisionId($revisionMaterial, $moldA1, $context);
+$workforceAssumptions = ['operators_per_machine' => 2, 'shift_duration_hours' => 8, 'available_machine_hours' => 5];
+$workforceCalc = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate($workforceRevision ?? [], '25', $workforceAssumptions, null);
+$workforcePinned = \Plugins\ProductionPlans\Services\InjectionMoldingPlanAdmissionService::buildPinnedFields(
+    $workforceRevision ?? [], $context, $workforceAssumptions, $workforceCalc
+);
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, ipm_revision_released_at, ipm_revision_released_by_user_id, ipm_contract_version, ipm_engineering_snapshot, ipm_assumptions_snapshot, ipm_calculation_snapshot, planned_qty, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productA, $orgA, $workforcePinned['mold_revision_id'], $workforcePinned['mold_id'], $workforcePinned['mold_revision_no'], $workforcePinned['ipm_revision_released_at'], $workforcePinned['ipm_revision_released_by_user_id'], $workforcePinned['ipm_contract_version'], $workforcePinned['ipm_engineering_snapshot'], $workforcePinned['ipm_assumptions_snapshot'], $workforcePinned['ipm_calculation_snapshot'], '50.00', 'Planned']
+);
+$workforcePlanId = (int)DB::conn()->insert_id;
+$workforceReadiness = ProductionPlanReadinessProjectionService::build($workforcePlanId, $context);
+$check(($workforceReadiness['resources']['production_capacity']['labor']['required_operator_hours'] ?? null) == 3.4334,
+    'historical operator-hours use the recorded two-operator assumption');
+$check(($workforceReadiness['resources']['production_capacity_live']['labor']['required_operator_hours'] ?? null) == 3.8334
+    && ($workforceReadiness['resources']['production_capacity_live']['calculation']['required_cycles'] ?? null) === 25,
+    'live operator-hours recompute for the current quantity at two operators');
+$check(($workforceReadiness['resources']['production_capacity_live']['labor']['availability'] ?? '') === 'unavailable',
+    'workforce requirement never asserts workforce availability');
+$check(($mismatchReadiness['resources']['production_capacity_live']['state'] ?? '') === 'unavailable',
+    'live capacity fails closed for a mismatched pinned identity');
 $check(($productComparison['shortage_observation']['state'] ?? '') === 'incomplete'
     && ($productComparison['shortage_observation']['uncalculated_count'] ?? 0) === 1,
     'mixed recalculation coverage keeps shortage incomplete, never silently complete');
