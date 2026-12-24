@@ -4,9 +4,9 @@ $tt = static function (string $key): string {
   return t($key);
 };
 ?>
-<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('edit')) ?> QC Plan #<?= (int)$row['id'] ?></h2><a class="btn" href="/qc-plans"><?= e(t('back_to_list')) ?></a></div></div>
+<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('edit')) ?> QC Plan #<?= (int)$row['id'] ?></h2><a class="btn" href="/apps/manufacturing/qc-plans"><?= e(t('back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
-<div class="card"><form method="post" action="/qc-plans/edit" class="row qc-edit-form u-style-45ee13f2f2"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+<div class="card"><form method="post" action="/apps/manufacturing/qc-plans/edit" class="row qc-edit-form u-style-45ee13f2f2"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
 <div class="qc-date-field"><label class="muted u-style-98847c28df">Plan Date *</label><input class="input" type="date" name="plan_date" required value="<?= e((string)$row['plan_date']) ?>"></div>
 <div class="qc-date-field"><label class="muted u-style-98847c28df">Required Date</label><input class="input" type="date" name="required_date" value="<?= e((string)($row['required_date'] ?? '')) ?>"></div>
 <div class="qc-select-field"><label class="muted u-style-98847c28df"><?= e(t('part')) ?> *</label><select name="product_id" required><?php foreach ($products as $p): ?><option value="<?= (int)$p['id'] ?>" <?= ((int)$row['product_id'] === (int)$p['id']) ? 'selected' : '' ?>><?= e((string)$p['parts_name']) ?> (<?= e((string)$p['parts_number']) ?>)</option><?php endforeach; ?></select></div>
@@ -21,7 +21,7 @@ $tt = static function (string $key): string {
 <div class="qc-text-field"><label class="muted u-style-98847c28df"> <?= e($tt('q_c_plans.approved_by_label')) ?> </label><input class="input" type="text" name="approved_by" placeholder="Authority name" value="<?= e((string)($row['approved_by'] ?? '')) ?>"></div>
 <div class="qc-text-field"><label class="muted u-style-98847c28df">Assigned to</label><input class="input" type="text" name="assigned_to" placeholder="Name or email" value="<?= e((string)($row['assigned_to'] ?? '')) ?>"></div>
 <div class="qc-notes-field"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($row['notes'] ?? '')) ?></textarea></div>
-<div class="row qc-form-actions u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('update_qc_plan')) ?></button><a class="btn" href="/qc-plans"><?= e(t('cancel')) ?></a></div>
+<div class="row qc-form-actions u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('update_qc_plan')) ?></button><a class="btn" href="/apps/manufacturing/qc-plans"><?= e(t('cancel')) ?></a></div>
 </form></div>
 <script>
   (function() {

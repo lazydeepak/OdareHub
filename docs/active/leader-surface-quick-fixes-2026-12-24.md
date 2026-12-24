@@ -401,6 +401,16 @@ Dev-active files touched):
   (`/apps/manufacturing`) is today-scoped cross-stage counts only; a
   coverage-by-department view needs agreed per-department sources (Dev M3
   lane), not invented percentages.
+- QCPlans canonical routes (2026-12-25): the module was alias-only
+  (`/qc-plans*`); registered canonical `/apps/manufacturing/qc-plans`
+  (+add/edit/print-pdf/report/export GET, add/edit/delete POST) reusing the
+  exact handlers, aliases retained as redirects/shared POST closures; QCPlans
+  views and the QC leader Planning tab canonicalized. Verified live
+  (canonical renders, alias redirects). Dispatch leader dashboard load time
+  was also timed: service queries are sub-ms in CLI and in-page fetches take
+  1–4s server-side across leader boards (dispatch 2.6s after warm-up) — the
+  earlier >15s browser navigation timeout was cold first-hit overhead, not
+  query cost; no performance change made.
 - Department leader tab navigation (2026-12-25): Dispatch, QC, and Assembly
   leader surfaces gained the same Today/Planning/Demand/Resources/Alerts/
   Reports tab pattern (`mfg.workspace.tab_*` keys en/ja/ne), anchored to

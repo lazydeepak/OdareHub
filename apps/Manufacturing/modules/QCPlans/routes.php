@@ -7,62 +7,96 @@ use Plugins\QCPlans\Controllers\QCPlansController;
 
 require_once __DIR__ . '/Controllers/QCPlansController.php';
 
-$router->get('/qc-plans', function() use ($view) {
+$renderQcPlansIndex = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     QCPlansController::index($view);
     return null;
+};
+$router->get('/apps/manufacturing/qc-plans', $renderQcPlansIndex);
+$router->get('/qc-plans', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-plans' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/qc-plans/add', function() use ($view) {
+$renderQcPlanAdd = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     QCPlansController::addForm($view);
     return null;
+};
+$router->get('/apps/manufacturing/qc-plans/add', $renderQcPlanAdd);
+$router->get('/qc-plans/add', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-plans/add' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->post('/qc-plans/add', function() {
+$createQcPlan = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     QCPlansController::create($_POST);
-    header('Location: /qc-plans');
+    header('Location: /apps/manufacturing/qc-plans');
     exit;
-});
+};
+$router->post('/apps/manufacturing/qc-plans/add', $createQcPlan);
+$router->post('/qc-plans/add', $createQcPlan); // compatibility alias for existing forms; canonical route above
 
-$router->get('/qc-plans/edit', function() use ($view) {
+$renderQcPlanEdit = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     QCPlansController::editForm($view, (int)($_GET['id'] ?? 0));
     return null;
+};
+$router->get('/apps/manufacturing/qc-plans/edit', $renderQcPlanEdit);
+$router->get('/qc-plans/edit', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-plans/edit' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->post('/qc-plans/edit', function() {
+$updateQcPlan = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     QCPlansController::update($_POST);
-    header('Location: /qc-plans');
+    header('Location: /apps/manufacturing/qc-plans');
     exit;
-});
+};
+$router->post('/apps/manufacturing/qc-plans/edit', $updateQcPlan);
+$router->post('/qc-plans/edit', $updateQcPlan); // compatibility alias for existing forms; canonical route above
 
-$router->post('/qc-plans/delete', function() {
+$deleteQcPlan = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     QCPlansController::delete((int)($_POST['id'] ?? 0));
-    header('Location: /qc-plans');
+    header('Location: /apps/manufacturing/qc-plans');
     exit;
-});
+};
+$router->post('/apps/manufacturing/qc-plans/delete', $deleteQcPlan);
+$router->post('/qc-plans/delete', $deleteQcPlan); // compatibility alias for existing forms; canonical route above
 
-$router->get('/qc-plans/print-pdf', function() {
+$renderQcPlanPrintPdf = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     QCPlansController::printRangePdf($_GET);
     return null;
+};
+$router->get('/apps/manufacturing/qc-plans/print-pdf', $renderQcPlanPrintPdf);
+$router->get('/qc-plans/print-pdf', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-plans/print-pdf' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/qc-plans/report', function() use ($view) {
+$renderQcPlanReport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
 
@@ -75,9 +109,16 @@ $router->get('/qc-plans/report', function() use ($view) {
 
     $view->render('QCPlans::report.php', ['report' => $report]);
     return null;
+};
+$router->get('/apps/manufacturing/qc-plans/report', $renderQcPlanReport);
+$router->get('/qc-plans/report', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-plans/report' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/qc-plans/export', function() use ($view) {
+$renderQcPlanExport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
 
@@ -90,4 +131,11 @@ $router->get('/qc-plans/export', function() use ($view) {
 
     $view->render('QCPlans::export.php', ['report' => $report]);
     return null;
+};
+$router->get('/apps/manufacturing/qc-plans/export', $renderQcPlanExport);
+$router->get('/qc-plans/export', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/qc-plans/export' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });

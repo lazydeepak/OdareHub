@@ -4,9 +4,9 @@ $tt = static function (string $key): string {
   return t($key);
 };
 ?>
-<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('add_qc_plan')) ?></h2><a class="btn" href="/qc-plans"><?= e(t('back_to_list')) ?></a></div></div>
+<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('add_qc_plan')) ?></h2><a class="btn" href="/apps/manufacturing/qc-plans"><?= e(t('back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
-<div class="card"><form method="post" action="/qc-plans/add" class="row qc-add-form u-style-45ee13f2f2"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+<div class="card"><form method="post" action="/apps/manufacturing/qc-plans/add" class="row qc-add-form u-style-45ee13f2f2"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
 <div class="qc-date-field"><label class="muted u-style-98847c28df">Plan Date *</label><input class="input" type="date" name="plan_date" required value="<?= e((string)($old['plan_date'] ?? '')) ?>"></div>
 <div class="qc-date-field"><label class="muted u-style-98847c28df">Required Date</label><input class="input" type="date" name="required_date" value="<?= e((string)($old['required_date'] ?? '')) ?>"></div>
 <div class="qc-select-field"><label class="muted u-style-98847c28df"><?= e(t('part')) ?> *</label><select name="product_id" required><option value=""><?= e(t('select_part')) ?></option><?php foreach ($products as $p): ?><option value="<?= (int)$p['id'] ?>" <?= ((int)($old['product_id'] ?? 0) === (int)$p['id']) ? 'selected' : '' ?>><?= e((string)$p['parts_name']) ?> (<?= e((string)$p['parts_number']) ?>)</option><?php endforeach; ?></select></div>
@@ -21,7 +21,7 @@ $tt = static function (string $key): string {
 <input type="hidden" name="status" value="System Generated">
 <input type="hidden" name="verified_by" value="<?= e((string)($old['verified_by'] ?? '')) ?>">
 <input type="hidden" name="approved_by" value="<?= e((string)($old['approved_by'] ?? '')) ?>">
-<div class="row qc-form-actions u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_qc_plan')) ?></button><a class="btn" href="/qc-plans"><?= e(t('cancel')) ?></a></div>
+<div class="row qc-form-actions u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_qc_plan')) ?></button><a class="btn" href="/apps/manufacturing/qc-plans"><?= e(t('cancel')) ?></a></div>
 </form></div>
 <script>
   (function() {

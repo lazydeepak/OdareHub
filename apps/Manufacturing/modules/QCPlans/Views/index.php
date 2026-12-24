@@ -12,7 +12,7 @@ $tt = static function (string $key): string {
       <div class="muted u-style-96ad6099e2">Workflow: System Generated -> QC Verification/Adjustment -> Higher Authority Approval</div>
     </div>
     <div class="module-header-actions">
-      <form method="get" action="/qc-plans/print-pdf" target="_blank" class="control-row qc-print-form">
+      <form method="get" action="/apps/manufacturing/qc-plans/print-pdf" target="_blank" class="control-row qc-print-form">
         <label class="control-field-compact qc-print-form-field">
           <span class="control-label">From</span>
           <input class="input" type="date" name="from_date" value="<?= e((string)($print_from_date ?? '')) ?>">
@@ -23,15 +23,15 @@ $tt = static function (string $key): string {
         </label>
         <button class="btn" type="submit"> <?= e($tt('common.print_action')) ?> </button>
       </form>
-      <a class="btn" href="/qc-plans/export"><?= e(t('common.export')) ?></a>
-      <a class="btn ok" href="/qc-plans/add"><?= e(t('module.qc_plans.add')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-plans/export"><?= e(t('common.export')) ?></a>
+      <a class="btn ok" href="/apps/manufacturing/qc-plans/add"><?= e(t('module.qc_plans.add')) ?></a>
     </div>
   </div>
 </div>
 <?php if (!empty($flash ?? '')): ?><div class="card notice-ok"><?= e((string)$flash) ?></div><?php endif; ?>
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 <div class="card">
-  <form method="get" action="/qc-plans" class="control-row qc-filter-row">
+  <form method="get" action="/apps/manufacturing/qc-plans" class="control-row qc-filter-row">
     <label class="control-field-compact qc-filter-date">
       <span class="control-label"><?= e(t('module.qc_plans.plan_date')) ?></span>
       <input class="input" type="date" name="plan_date" value="<?= e((string)$plan_date) ?>">
@@ -58,7 +58,7 @@ $tt = static function (string $key): string {
     </label>
     <div class="control-actions qc-filter-actions">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/qc-plans"><?= e(t('common.reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-plans"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </div>
@@ -101,8 +101,8 @@ $tt = static function (string $key): string {
             <td data-label="<?= e(t('common.actions')) ?>">
               <div class="control-actions qc-table-actions">
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$r['product_id'] ?>">Part 360</a>
-                <a class="btn" href="/qc-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a>
-                <form method="post" action="/qc-plans/delete" onsubmit="return confirm('<?= e(t('module.qc_plans.delete_confirm')) ?>');">
+                <a class="btn" href="/apps/manufacturing/qc-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a>
+                <form method="post" action="/apps/manufacturing/qc-plans/delete" onsubmit="return confirm('<?= e(t('module.qc_plans.delete_confirm')) ?>');">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                   <button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button>

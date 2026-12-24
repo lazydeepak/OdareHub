@@ -77,7 +77,7 @@ if (is_array($report)) {
       <div class="muted">Module-owned QC plan workload, priority mix, and upcoming schedule.</div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/qc-plans">&larr; QC Plans</a>
+      <a class="btn" href="/apps/manufacturing/qc-plans">&larr; QC Plans</a>
     </div>
   </div>
 </div>
@@ -89,7 +89,7 @@ if (is_array($report)) {
         <div class="ui-block"><strong> <?= e($tt('q_c_plans.report_key_label')) ?> </strong> <?= e((string)($report['report_key'] ?? '-')) ?></div>
         <div class="muted"><strong>Owner:</strong> <?= e((string)($report['owner'] ?? 'module')) ?> &middot; <strong>Scope:</strong> <?= e((string)($report['scope'] ?? '-')) ?></div>
       </div>
-      <div class="ui-block"><a class="btn" href="/qc-plans/export"> <?= e($tt('q_c_plans.open_link')) ?> </a></div>
+      <div class="ui-block"><a class="btn" href="/apps/manufacturing/qc-plans/export"> <?= e($tt('q_c_plans.open_link')) ?> </a></div>
     </div>
   <?php else: ?>
     <p class="muted u-style-1169661891"> <?= e($tt('q_c_plans.report_unavailable_message')) ?> </p>
@@ -148,7 +148,7 @@ if (is_array($report)) {
       <tbody>
         <?php foreach ($upcoming as $r): ?>
           <tr>
-            <td><a href="/qc-plans/<?= (int)$r['id'] ?>">#<?= (int)$r['id'] ?></a></td>
+            <td><a href="/apps/manufacturing/qc-plans/<?= (int)$r['id'] ?>">#<?= (int)$r['id'] ?></a></td>
             <td><?= e((string)$r['plan_date']) ?></td>
             <td><?= e((string)($r['required_date'] ?? '')) ?></td>
             <td><?= e((string)($r['parts_number'] ?? '')) ?> &middot; <span class="muted"><?= e((string)($r['parts_name'] ?? '')) ?></span></td>

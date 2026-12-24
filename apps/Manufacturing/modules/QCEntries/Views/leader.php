@@ -38,15 +38,15 @@ function qc_priority_badge(string $priority): string {
       <div class="u-style-de88cb98f9">
         <span class="qc-pill"><?= e(t('common.date')) ?>: <?= e($date) ?><?= $date === $today ? ' (' . e(t('ops.qc_leader.today')) . ')' : '' ?></span>
         <a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('nav.qc_entries')) ?></a>
-        <a class="btn" href="/qc-plans"><?= e(t('nav.qc_plans')) ?></a>
+        <a class="btn" href="/apps/manufacturing/qc-plans"><?= e(t('nav.qc_plans')) ?></a>
       </div>
     </div>
     <div class="u-style-3de8f987ba">
       <a class="btn" href="/ops/approval-inbox?module=qc_entry"><?= e(t('action.open_approval_inbox')) ?></a>
       <a class="btn" href="/apps/manufacturing/qc-entries/add"><?= e(t('ops.qc_leader.start_qc_entry')) ?></a>
-      <a class="btn" href="/qc-plans/add"><?= e(t('ops.qc_leader.add_qc_plan')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-plans/add"><?= e(t('ops.qc_leader.add_qc_plan')) ?></a>
       <a class="btn" href="#run-now"><?= e(t('mfg.workspace.tab_today')) ?></a>
-      <a class="btn" href="/qc-plans"><?= e(t('mfg.workspace.tab_planning')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-plans"><?= e(t('mfg.workspace.tab_planning')) ?></a>
       <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('mfg.workspace.tab_demand')) ?></a>
       <a class="btn" href="#sla-risk"><?= e(t('mfg.workspace.tab_resources')) ?></a>
       <a class="btn" href="#failed-recheck"><?= e(t('mfg.workspace.tab_alerts')) ?></a>

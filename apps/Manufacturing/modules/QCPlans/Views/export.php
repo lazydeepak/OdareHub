@@ -15,7 +15,7 @@ $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveRe
       <div class="muted"> <?= e($tt('q_c_plans.export_description')) ?> </div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/qc-plans">&larr; QC Plans</a>
+      <a class="btn" href="/apps/manufacturing/qc-plans">&larr; QC Plans</a>
     </div>
   </div>
 </div>
