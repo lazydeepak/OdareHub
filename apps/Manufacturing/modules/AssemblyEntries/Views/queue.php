@@ -53,11 +53,17 @@ $nextRow = $rows[1] ?? null;
       <?php foreach ($headerLinks as $link): ?>
         <a class="btn" href="<?= e((string)($link['url'] ?? '#')) ?>"><?= e((string)($link['label'] ?? '')) ?></a>
       <?php endforeach; ?>
+      <a class="btn" href="#execution-focus"><?= e((string)t('mfg.workspace.tab_today')) ?></a>
+      <a class="btn" href="/apps/manufacturing/assembly-plans"><?= e((string)t('mfg.workspace.tab_planning')) ?></a>
+      <a class="btn" href="/apps/manufacturing/demands"><?= e((string)t('mfg.workspace.tab_demand')) ?></a>
+      <a class="btn" href="/apps/manufacturing/coverage"><?= e((string)t('mfg.workspace.tab_resources')) ?></a>
+      <a class="btn" href="/apps/manufacturing/handoffs"><?= e((string)t('mfg.workspace.tab_alerts')) ?></a>
+      <a class="btn" href="/apps/manufacturing/assembly-queue/report"><?= e((string)t('mfg.workspace.tab_reports')) ?></a>
     </div>
   </div>
 </div>
 
-<div class="card">
+<div class="card" id="execution-focus">
   <div class="section-head"><h2><?= e((string)t('mfg.asm.focus.title')) ?></h2></div>
   <div class="coverage-kpi-grid">
     <div class="coverage-kpi">

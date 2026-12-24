@@ -37,14 +37,20 @@ function qc_priority_badge(string $priority): string {
       <div class="qc-sub"><?= e(t('ops.qc_leader.subtitle')) ?></div>
       <div class="u-style-de88cb98f9">
         <span class="qc-pill"><?= e(t('common.date')) ?>: <?= e($date) ?><?= $date === $today ? ' (' . e(t('ops.qc_leader.today')) . ')' : '' ?></span>
-        <a class="btn" href="/qc-entries"><?= e(t('nav.qc_entries')) ?></a>
+        <a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('nav.qc_entries')) ?></a>
         <a class="btn" href="/qc-plans"><?= e(t('nav.qc_plans')) ?></a>
       </div>
     </div>
     <div class="u-style-3de8f987ba">
       <a class="btn" href="/ops/approval-inbox?module=qc_entry"><?= e(t('action.open_approval_inbox')) ?></a>
-      <a class="btn" href="/qc-entries/add"><?= e(t('ops.qc_leader.start_qc_entry')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-entries/add"><?= e(t('ops.qc_leader.start_qc_entry')) ?></a>
       <a class="btn" href="/qc-plans/add"><?= e(t('ops.qc_leader.add_qc_plan')) ?></a>
+      <a class="btn" href="#run-now"><?= e(t('mfg.workspace.tab_today')) ?></a>
+      <a class="btn" href="/qc-plans"><?= e(t('mfg.workspace.tab_planning')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('mfg.workspace.tab_demand')) ?></a>
+      <a class="btn" href="#sla-risk"><?= e(t('mfg.workspace.tab_resources')) ?></a>
+      <a class="btn" href="#failed-recheck"><?= e(t('mfg.workspace.tab_alerts')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-entries/report"><?= e(t('mfg.workspace.tab_reports')) ?></a>
     </div>
   </div>
 
@@ -124,11 +130,11 @@ function qc_priority_badge(string $priority): string {
           <div class="u-style-f64978436d">
             <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
             <?php if ($openEntryId > 0): ?>
-              <a class="btn" href="/qc-entries/edit?id=<?= $openEntryId ?>"><?= e(t('ops.qc_leader.open_qc_entry')) ?></a>
-              <a class="btn" href="/qc-entries/edit?id=<?= $openEntryId ?>"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
+              <a class="btn" href="/apps/manufacturing/qc-entries/edit?id=<?= $openEntryId ?>"><?= e(t('ops.qc_leader.open_qc_entry')) ?></a>
+              <a class="btn" href="/apps/manufacturing/qc-entries/edit?id=<?= $openEntryId ?>"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
             <?php else: ?>
-              <a class="btn" href="/qc-entries/add?qc_plan_id=<?= (int)$row['id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&status=Open"><?= e(t('ops.qc_leader.open_qc_entry')) ?></a>
-              <a class="btn" href="/qc-entries/add?qc_plan_id=<?= (int)$row['id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&status=Closed"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
+              <a class="btn" href="/apps/manufacturing/qc-entries/add?qc_plan_id=<?= (int)$row['id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&status=Open"><?= e(t('ops.qc_leader.open_qc_entry')) ?></a>
+              <a class="btn" href="/apps/manufacturing/qc-entries/add?qc_plan_id=<?= (int)$row['id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&status=Closed"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
             <?php endif; ?>
             <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
           </div>
@@ -160,7 +166,7 @@ function qc_priority_badge(string $priority): string {
           </thead>
           <tbody>
             <?php foreach ($pendingQc as $row): ?>
-            <tr class="qc-clickable-row" tabindex="0" role="link" aria-label="Open QC entry form" onclick="window.location='/qc-entries/add?production_entry_id=<?= (int)$row['production_entry_id'] ?>&product_id=<?= (int)$row['product_id'] ?>&status=Open'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location='/qc-entries/add?production_entry_id=<?= (int)$row['production_entry_id'] ?>&product_id=<?= (int)$row['product_id'] ?>&status=Open';}">
+            <tr class="qc-clickable-row" tabindex="0" role="link" aria-label="Open QC entry form" onclick="window.location='/apps/manufacturing/qc-entries/add?production_entry_id=<?= (int)$row['production_entry_id'] ?>&product_id=<?= (int)$row['product_id'] ?>&status=Open'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location='/apps/manufacturing/qc-entries/add?production_entry_id=<?= (int)$row['production_entry_id'] ?>&product_id=<?= (int)$row['product_id'] ?>&status=Open';}">
               <td>#<?= (int)$row['production_entry_id'] ?> <span class="muted"><?= e((string)$row['production_date']) ?></span></td>
               <td><?= e((string)$row['parts_name']) ?> <span class="muted"><?= e((string)$row['parts_number']) ?></span></td>
               <td><?= e(number_format((float)$row['good_qty'], 2, '.', ',')) ?></td>
@@ -202,8 +208,8 @@ function qc_priority_badge(string $priority): string {
               <td><?= e((string)$row['status']) ?></td>
               <td>
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
-                <a class="btn" href="/qc-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
-                <a class="btn" href="/qc-entries/add?product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&production_entry_id=<?= (int)($row['production_entry_id'] ?? 0) ?>&qc_type=Recheck&status=Recheck"><?= e(t('ops.qc_leader.recheck')) ?></a>
+                <a class="btn" href="/apps/manufacturing/qc-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
+                <a class="btn" href="/apps/manufacturing/qc-entries/add?product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&production_entry_id=<?= (int)($row['production_entry_id'] ?? 0) ?>&qc_type=Recheck&status=Recheck"><?= e(t('ops.qc_leader.recheck')) ?></a>
                 <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
               </td>
             </tr>
@@ -267,7 +273,7 @@ function qc_priority_badge(string $priority): string {
               <td>#<?= (int)$row['qc_entry_id'] ?></td>
               <td><?= e((string)$row['parts_name']) ?> <span class="muted"><?= e((string)$row['parts_number']) ?></span></td>
               <td class="u-style-568b1a9ea1"><?= e(number_format((float)$row['ready_qty'], 2, '.', ',')) ?></td>
-              <td><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><a class="btn" href="/dispatch-entries/add?qc_entry_id=<?= (int)$row['qc_entry_id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.qc_leader.release_to_dispatch')) ?></a></td>
+              <td><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><a class="btn" href="/apps/manufacturing/dispatch-entries/add?qc_entry_id=<?= (int)$row['qc_entry_id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.qc_leader.release_to_dispatch')) ?></a></td>
             </tr>
             <?php endforeach; ?>
           </tbody>

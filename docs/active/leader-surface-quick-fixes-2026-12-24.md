@@ -401,6 +401,17 @@ Dev-active files touched):
   (`/apps/manufacturing`) is today-scoped cross-stage counts only; a
   coverage-by-department view needs agreed per-department sources (Dev M3
   lane), not invented percentages.
+- Department leader tab navigation (2026-12-25): Dispatch, QC, and Assembly
+  leader surfaces gained the same Today/Planning/Demand/Resources/Alerts/
+  Reports tab pattern (`mfg.workspace.tab_*` keys en/ja/ne), anchored to
+  existing sections (ids added where missing) and linking to canonical
+  department surfaces; their remaining alias hrefs (Dispatch add/edit,
+  daily-orders/360; QC add/edit incl. row onclick, dispatch release) were
+  also canonicalized. QC Planning tab still points at alias-only `/qc-plans`
+  (no canonical route registered for QCPlans yet). Note: the Dispatch
+  leader dashboard itself takes >15s to load on the demo DB (pre-existing
+  service cost, verified by fetch timing) — browser navigation times out
+  there, worth a performance pass separately.
 - Portal completion slice (2026-12-25): header navigation gained Production
   Workspace (leader workboard), Handoff Board, and Approval Inbox links, and
   the KPI row now carries the today-scope note

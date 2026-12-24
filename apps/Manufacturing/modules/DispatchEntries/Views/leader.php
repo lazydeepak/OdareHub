@@ -20,13 +20,19 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
       <div class="dl-sub"><?= e(t('ops.dispatch_leader.subtitle')) ?></div>
       <div class="u-style-de88cb98f9">
         <span class="dl-pill"><?= e(t('common.date')) ?>: <?= e($date) ?><?= $date === $today ? ' (' . e(t('ops.dispatch_leader.today')) . ')' : '' ?></span>
-        <a class="btn" href="/dispatch-entries"><?= e(t('nav.dispatch_entries')) ?></a>
+        <a class="btn" href="/apps/manufacturing/dispatch-entries"><?= e(t('nav.dispatch_entries')) ?></a>
       </div>
     </div>
     <div class="u-style-a66baa435c">
       <a class="btn" href="/ops/approval-inbox?module=dispatch_entry"><?= e(t('action.open_approval_inbox')) ?></a>
-      <a class="btn" href="/dispatch-entries/add?dispatch_date=<?= urlencode($date) ?>&dispatch_status=Ready"><?= e(t('ops.dispatch_leader.create_ready_dispatch')) ?></a>
-      <a class="btn" href="/dispatch-entries/add?dispatch_date=<?= urlencode($date) ?>&dispatch_status=Hold&status_reason=<?= urlencode((string)t('ops.dispatch_leader.reason_capacity_hold')) ?>"><?= e(t('ops.dispatch_leader.create_hold')) ?></a>
+      <a class="btn" href="/apps/manufacturing/dispatch-entries/add?dispatch_date=<?= urlencode($date) ?>&dispatch_status=Ready"><?= e(t('ops.dispatch_leader.create_ready_dispatch')) ?></a>
+      <a class="btn" href="/apps/manufacturing/dispatch-entries/add?dispatch_date=<?= urlencode($date) ?>&dispatch_status=Hold&status_reason=<?= urlencode((string)t('ops.dispatch_leader.reason_capacity_hold')) ?>"><?= e(t('ops.dispatch_leader.create_hold')) ?></a>
+      <a class="btn" href="#ready-now"><?= e(t('mfg.workspace.tab_today')) ?></a>
+      <a class="btn" href="/apps/manufacturing/dispatch-ops"><?= e(t('mfg.workspace.tab_planning')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('mfg.workspace.tab_demand')) ?></a>
+      <a class="btn" href="#release-candidates"><?= e(t('mfg.workspace.tab_resources')) ?></a>
+      <a class="btn" href="#blocked-hold"><?= e(t('mfg.workspace.tab_alerts')) ?></a>
+      <a class="btn" href="/apps/manufacturing/dispatch-entries/report"><?= e(t('mfg.workspace.tab_reports')) ?></a>
     </div>
   </div>
 
@@ -73,8 +79,8 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
           </div>
           <div class="u-style-3620e10451">
             <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
-            <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
-            <a class="btn" href="/dispatch-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.dispatch_leader.open_dispatch_entry')) ?></a>
+            <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
+            <a class="btn" href="/apps/manufacturing/dispatch-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.dispatch_leader.open_dispatch_entry')) ?></a>
             <?php $approvalState = strtolower(trim((string)($row['approval_status'] ?? 'draft'))); ?>
             <?php if ($approvalState !== 'approved'): ?>
               <?php if (in_array($approvalState, ['draft', 'reopened', 'rejected'], true)): ?>
@@ -147,8 +153,8 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
               <td><?= e((string)$row['blocker_hint']) ?></td>
               <td>
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
-                <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
-                <a class="btn" href="/dispatch-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.dispatch_leader.open_dispatch_entry')) ?></a>
+                <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
+                <a class="btn" href="/apps/manufacturing/dispatch-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.dispatch_leader.open_dispatch_entry')) ?></a>
                 <form class="u-style-db3f546b2b" method="post" action="/apps/manufacturing/dispatch-entries/transition">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
@@ -204,7 +210,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                   <input type="hidden" name="failure_fallback" value="/apps/manufacturing/dispatch-ops">
                   <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.release_balance')) ?></button>
                 </form>
-                <a class="btn" href="/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
+                <a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
               </td>
             </tr>
           <?php endforeach; ?>
@@ -243,8 +249,8 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
             <td><?= e((string)$row['dispatch_status']) ?></td>
             <td>
               <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
-              <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
-              <a class="btn" href="/dispatch-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.dispatch_leader.open_dispatch_entry')) ?></a>
+              <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
+              <a class="btn" href="/apps/manufacturing/dispatch-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.dispatch_leader.open_dispatch_entry')) ?></a>
               <a class="btn" href="/apps/manufacturing/production-queue?date=<?= urlencode($date) ?>"><?= e(t('ops.dispatch_leader.follow_up_production')) ?></a>
             </td>
           </tr>
@@ -309,7 +315,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
               <td class="u-style-568b1a9ea1"><?= e(number_format((float)$row['releasable_qty'], 2, '.', ',')) ?></td>
               <td>
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
-                <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
+                <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
                 <form class="u-style-1a036411e6" method="post" action="/apps/manufacturing/dispatch-entries/start-draft">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="product_id" value="<?= (int)$row['product_id'] ?>">
