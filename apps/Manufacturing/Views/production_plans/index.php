@@ -26,6 +26,38 @@ $statusLabelMap = [
 </div>
 <?php if (!empty($flash ?? '')): ?><div class="card notice-ok"><?= e((string)$flash) ?></div><?php endif; ?>
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
+<?php $comparison = is_array($planning_comparison ?? null) ? $planning_comparison : []; ?>
+<?php $comparisonRows = is_array($comparison['rows'] ?? null) ? $comparison['rows'] : []; ?>
+<?php if (($comparison['state'] ?? '') === 'available' && $comparisonRows !== []): ?>
+<div class="card">
+  <div class="module-header">
+    <div class="module-header-info">
+      <h2 class="u-style-1169661891"><?= e(t('module.production_plans.comparison.title')) ?></h2>
+      <div class="muted"><?= e(t('module.production_plans.comparison.subtitle')) ?></div>
+      <?php if (($comparison['complete'] ?? true) === false): ?><div class="muted"><?= e(t('module.production_plans.follow_up.incomplete')) ?></div><?php endif; ?>
+    </div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th><?= e(t('common.part')) ?></th><th><?= e(t('module.production_plans.comparison.open_demand')) ?></th><th><?= e(t('module.production_plans.comparison.stock')) ?></th><th><?= e(t('module.production_plans.comparison.shortage')) ?></th><th><?= e(t('module.production_plans.comparison.planned')) ?></th><th><?= e(t('module.production_plans.comparison.posted')) ?></th><th><?= e(t('module.production_plans.comparison.urgency')) ?></th></tr></thead><tbody>
+  <?php foreach ($comparisonRows as $comparisonRow): ?>
+    <?php $demand = (array)($comparisonRow['open_order_demand'] ?? []); ?>
+    <?php $stock = (array)($comparisonRow['stock_observation'] ?? []); ?>
+    <?php $shortage = (array)($comparisonRow['shortage_observation'] ?? []); ?>
+    <?php $planned = (array)($comparisonRow['planned_supply_intention'] ?? []); ?>
+    <?php $posted = (array)($comparisonRow['posted_actual'] ?? []); ?>
+    <?php $urgency = (array)($comparisonRow['urgency'] ?? []); ?>
+    <tr>
+      <td><?= e((string)($comparisonRow['product_name'] ?? '')) ?> <span class="muted">(<?= e((string)($comparisonRow['product_number'] ?? '')) ?>)</span></td>
+      <td><?= ($demand['state'] ?? '') === 'recorded' ? e((string)$demand['value']) : e(t('module.production_plans.comparison.unavailable')) ?></td>
+      <td><?= ($stock['state'] ?? '') === 'recorded' ? e((string)$stock['value']) : e(t('module.production_plans.comparison.unavailable')) ?><?php if (($stock['state'] ?? '') === 'recorded' && ($stock['observed_at'] ?? null) !== null): ?> <span class="muted">(<?= e((string)$stock['observed_at']) ?>)</span><?php endif; ?></td>
+      <td><?= ($shortage['state'] ?? '') === 'recorded' ? e((string)$shortage['value']) : e(t('module.production_plans.comparison.unavailable')) ?></td>
+      <td><?= ($planned['state'] ?? '') === 'recorded' ? e((string)$planned['value']) : e((string)($planned['value'] ?? '')) ?></td>
+      <td><?= ($posted['state'] ?? '') === 'recorded' ? e((string)$posted['value']) : e((string)($posted['value'] ?? '')) ?></td>
+      <td><?= e((string)($urgency['earliest_required_date'] ?? '')) ?><?php if (($urgency['state'] ?? '') !== ''): ?> <span class="muted"><?= e(t('module.production_plans.comparison.urgency.' . (string)$urgency['state'])) ?></span><?php endif; ?></td>
+    </tr>
+  <?php endforeach; ?>
+  </tbody></table></div>
+</div>
+<?php endif; ?>
 <?php $followUp = is_array($follow_up ?? null) ? $follow_up : []; ?>
 <?php $followUpRows = is_array($followUp['rows'] ?? null) ? $followUp['rows'] : []; ?>
 <?php if (($followUp['state'] ?? '') === 'available' && ($followUpRows !== [] || ($followUp['complete'] ?? true) === false)): ?>

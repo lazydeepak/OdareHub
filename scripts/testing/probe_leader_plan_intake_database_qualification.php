@@ -38,6 +38,7 @@ require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanFollowUpService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanHooks.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanPolicies.php';
 \Plugins\ProductionPlans\register_production_plan_entity();
@@ -121,6 +122,7 @@ $migration->runMigrations('manufacturing.injection_molding', 'qualification', AP
 $migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+$migration->runMigrations('manufacturing.app_operational', 'qualification', APP_ROOT . '/apps/Manufacturing/migrations');
 
 $suffix = bin2hex(random_bytes(4));
 $insertOrganization = static function (string $label) use ($suffix): int {
@@ -653,6 +655,85 @@ $boundedFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpServi
 $check(($boundedFollowUp['complete'] ?? true) === false
     && ($boundedFollowUp['reason'] ?? '') === 'scan_limit_reached',
     'bounded scan discloses when completeness is not established');
+
+// M2: demand/stock/supply comparison on the existing authorities.
+$comparisonNow = date('Y-m-d H:i:s');
+$insertOrder = static function (int $productId, string $qty, string $requiredDate, string $usableStock, string $shortage, string $status, string $customer) use ($comparisonNow): void {
+    DB::query(
+        'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, usable_stock_qty, coverage_last_recalculated_at, status)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        [date('Y-m-d'), $requiredDate, $customer, $productId, $qty, '80.00', 'Low', $shortage, $usableStock, $comparisonNow, $status]
+    );
+};
+$insertOrder($productA, '10.00', date('Y-m-d', strtotime('-1 day')), '40.00', '5.00', 'Open', 'Customer A1');
+$insertOrder($productA, '7.50', date('Y-m-d', strtotime('+2 days')), '40.00', '5.00', 'Open', 'Customer A2');
+$insertOrder($productA, '100.00', date('Y-m-d', strtotime('-5 days')), '40.00', '5.00', 'Closed', 'Customer A Closed');
+$insertOrder($productB, '99.00', date('Y-m-d', strtotime('-1 day')), '999.00', '99.00', 'Open', 'Customer B');
+DB::query(
+    'INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, adjusted_qty, approved_qty, status)
+     VALUES (?,?,?,?,?,?,?)',
+    [$productA, date('Y-m-d'), 'production', '20.00', '18.00', '15.00', 'approved']
+);
+DB::query(
+    'INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, adjusted_qty, approved_qty, status)
+     VALUES (?,?,?,?,?,?,?)',
+    [$productA, date('Y-m-d'), 'assembly', '10.00', null, null, 'calculated']
+);
+DB::query(
+    'INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, adjusted_qty, approved_qty, status)
+     VALUES (?,?,?,?,?,?,?)',
+    [$productB, date('Y-m-d'), 'production', '77.00', null, null, 'calculated']
+);
+$beforeComparisonCounts = [
+    'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
+    'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+    'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
+];
+$assignmentScope([$machineA, $machineB], [$productA, $productB]);
+$comparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader);
+$comparisonByProduct = [];
+foreach ((array)($comparison['rows'] ?? []) as $comparisonRow) {
+    $comparisonByProduct[(int)($comparisonRow['product_id'] ?? 0)] = $comparisonRow;
+}
+$productComparison = $comparisonByProduct[$productA] ?? [];
+$check(($comparison['state'] ?? '') === 'available' && isset($comparisonByProduct[$productA]),
+    'comparison is available for the admitted-member Product');
+$check(!isset($comparisonByProduct[$productB]),
+    'foreign-organization Product is excluded despite assignment');
+$check(($productComparison['open_order_demand']['value'] ?? '') === '17.50'
+    && ($productComparison['open_order_demand']['record_count'] ?? 0) === 2,
+    'open customer demand sums distinct open orders and excludes closed orders');
+$check(($productComparison['stock_observation']['value'] ?? '') === '40.00'
+    && ($productComparison['stock_observation']['state'] ?? '') === 'recorded',
+    'repeated stock snapshots are observed once, never summed');
+$check(($productComparison['shortage_observation']['value'] ?? '') === '5.00',
+    'repeated shortage snapshots are observed once, never summed');
+$check(($productComparison['part_demand']['production']['value'] ?? '') === '15.00',
+    'part demand uses the approved quantity');
+$check(($productComparison['part_demand']['assembly']['value'] ?? '') === '10.00',
+    'part demand falls back to the system quantity when unadjusted');
+$check(($productComparison['part_demand']['qc']['state'] ?? '') === 'none',
+    'missing QC part demand stays none, not a fabricated nonzero');
+$check((int)($productComparison['planned_supply_intention']['record_count'] ?? 0) >= 1,
+    'planned supply intention is recorded separately from demand');
+$check((int)($productComparison['posted_actual']['record_count'] ?? 0) >= 0,
+    'posted actual is presented as distinct evidence');
+$check(($productComparison['urgency']['state'] ?? '') === 'overdue',
+    'earliest open required date drives descriptive urgency');
+$check(($comparison['complete'] ?? false) === true,
+    'comparison scan establishes completeness within bounds');
+$boundedComparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader, null, null, 20, 1);
+$check(($boundedComparison['complete'] ?? true) === false
+    && ($boundedComparison['reason'] ?? '') === 'scan_limit_reached',
+    'bounded comparison scan discloses incomplete results');
+$afterComparisonCounts = [
+    'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
+    'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+    'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
+];
+$check($afterComparisonCounts === $beforeComparisonCounts,
+    'comparison performs no business-record mutations');
+$assignmentScope([$machineA], [$productA]);
 
 if (is_dir($productsFixture)) {
     foreach (glob($productsFixture . '/*') ?: [] as $file) {

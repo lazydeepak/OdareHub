@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M2 (demand-and-supply comparison)
+
+- Added `ProductionPlanningComparisonService` (read-only, bounded) and rendered the demand/supply comparison panel on the existing Production Plans workspace. It composes: distinct open daily orders by Product and required date; recorded stock/shortage snapshots as observed maxima (never summed); `mfg_part_demands` production/assembly/QC effective quantities (approved ?? adjusted ?? system); planned supply intentions and posted actuals as separate evidence; descriptive due-date urgency. Missing evidence is `none`/`unavailable`, never zero; no net coverage, buffer policy, priority weight or feasibility is computed.
+- Data authorities: `daily_orders`, `mfg_part_demands`, `production_plans`, Posted `production_entries`; organization admission via membership evidence, assignment scope via the Platform context. The mutating coverage recalculation service is not invoked.
+- Governed `leader-plan-intake`: 114 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. Covers two-organization isolation with genuine B records assigned, closed-order/date-window handling, no repeated-snapshot summing, no plan/actual double counting, bounded-scan disclosure and no business-record mutations.
+- IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; operator authorization 44/44; operator recording 56/56; processing scope 35/35. PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 follow-up queue completeness correction
 
 - Replaced the fixed pre-fetch (`LIMIT limit*3`) with deterministic keyset paging over the admitted rows (200-row batches, 2000-row default scan bound). Actionable plans are no longer hidden behind older irrelevant records; the result reports `complete`, `truncated` and `scanned`, and an incomplete bounded scan is disclosed in the panel and as `scan_limit_reached`.
