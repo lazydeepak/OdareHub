@@ -359,6 +359,23 @@ canonical actions, Production Plans index shows 0 alias links in `<main>`.
   never loads the Base plugin bootstrap that would. Added both requires next
   to the existing diagnostics require. Verified: snapshot state `ready`,
   5 cards rendered on /admin/admin.
+- **QC create status select + canonical entry routes**: the QC add form's
+  free-text status is now a Draft/Open select (the only values
+  `QCEntriesController::create` accepts — everything else was already
+  coerced to Open), posts to the new canonical
+  `/apps/manufacturing/qc-entries/add`, and `start-draft` gained canonical
+  POST registration with Order360 actions updated to it. Verified live
+  (select renders; canonical/alias POSTs both 419 without CSRF).
+- **Dark-mode follow-up**: flipping the theme through the product endpoint
+  (`POST /u/{user}/theme/apply`) works for rendering, but persistence
+  returned `session_fallback` — `OperatorPreferencesService::saveAll`
+  inserts into `operator_preferences`, which is absent from this demo DB
+  schema (same schema-gap family as missing `operator_tasks`). Apps-surface
+  dark sampling stayed light because DB pref read stays light; operator
+  surface glass panels have no solid ancestor background (47/47 sampled
+  elements skipped even in real dark). Dark contrast therefore remains
+  unverified outside the always-dark floor display (fixed, passing).
+  Theme flipped back to light afterward; session override is per-session.
 - Operator dashboard dark contrast remains **unverified**: forcing
   `data-theme=dark` on `<html>` does not switch the operator shell's text
   tokens (its theme variables are not driven by that attribute alone, and
