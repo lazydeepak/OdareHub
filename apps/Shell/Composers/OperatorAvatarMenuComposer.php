@@ -45,7 +45,8 @@ final class OperatorAvatarMenuComposer
 
             <!-- Quick links -->
             <div class="avatar-section">
-                <a href="<?php echo htmlspecialchars((string)($data['notifications_url'] ?? '/u/' . rawurlencode((string)($data['username'] ?? '')) . '/notifications')); ?>" class="avatar-quicklink">
+                <?php $avatarNotifUrl = (string)($data['notifications_url'] ?? '/u/' . rawurlencode((string)($data['username'] ?? '')) . '/notifications'); if ($avatarNotifUrl !== ''): ?>
+                <a href="<?php echo htmlspecialchars($avatarNotifUrl); ?>" class="avatar-quicklink">
                     <span class="avatar-quicklink-icon">
                         <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a5 5 0 0 0-5 5v2.17l-.71 1.42A1 1 0 0 0 3.18 11H6a2 2 0 0 0 4 0h2.82a1 1 0 0 0 .89-1.45L13 8.17V6a5 5 0 0 0-5-5z"/></svg>
                     </span>
@@ -55,7 +56,9 @@ final class OperatorAvatarMenuComposer
                     <?php endif; ?>
                     <span class="avatar-quicklink-arrow">&#8250;</span>
                 </a>
-                <a href="<?php echo htmlspecialchars((string)($data['messages_url'] ?? '/u/' . rawurlencode((string)($data['username'] ?? '')) . '/messages')); ?>" class="avatar-quicklink">
+                <?php endif; ?>
+                <?php $avatarMsgUrl = (string)($data['messages_url'] ?? '/u/' . rawurlencode((string)($data['username'] ?? '')) . '/messages'); if ($avatarMsgUrl !== ''): ?>
+                <a href="<?php echo htmlspecialchars($avatarMsgUrl); ?>" class="avatar-quicklink">
                     <span class="avatar-quicklink-icon">
                         <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3A1.5 1.5 0 0 0 0 4.5v8A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 14.5 3zm.94 1h11.12L8 8.79 1.44 4zM1 5.67l6.13 4.27a1.5 1.5 0 0 0 1.74 0L15 5.67V12.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5z"/></svg>
                     </span>
@@ -65,6 +68,7 @@ final class OperatorAvatarMenuComposer
                     <?php endif; ?>
                     <span class="avatar-quicklink-arrow">&#8250;</span>
                 </a>
+                <?php endif; ?>
                 <a href="<?php echo htmlspecialchars((string)($data['my_account_url'] ?? '')); ?>" class="avatar-quicklink">
                     <span class="avatar-quicklink-icon">
                         <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5zM3.75 5a4.25 4.25 0 1 1 8.5 0 4.25 4.25 0 0 1-8.5 0z"/><path d="M8 9.25c-2.59 0-4.74 1.88-5.16 4.35a.5.5 0 0 0 .49.6h9.34a.5.5 0 0 0 .49-.6c-.42-2.47-2.57-4.35-5.16-4.35z"/></svg>

@@ -81,18 +81,22 @@ final class OperatorHeaderComposer
             <div class="topbar-spacer" aria-hidden="true"></div>
 
             <div class="topbar-actions topbar-right header-right">
-                <a href="<?php echo htmlspecialchars((string)($data['notifications_url'] ?? ('/u/' . rawurlencode((string)($data['username'] ?? '')) . '/notifications'))); ?>" class="btn icon-btn header-status-btn header-notification-btn notif-bell-btn" aria-label="<?php echo htmlspecialchars($i18n['notifications']); ?>" title="<?php echo htmlspecialchars($i18n['notifications']); ?>">
+                <?php $notifUrl = (string)($data['notifications_url'] ?? ('/u/' . rawurlencode((string)($data['username'] ?? '')) . '/notifications')); if ($notifUrl !== ''): ?>
+                <a href="<?php echo htmlspecialchars($notifUrl); ?>" class="btn icon-btn header-status-btn header-notification-btn notif-bell-btn" aria-label="<?php echo htmlspecialchars($i18n['notifications']); ?>" title="<?php echo htmlspecialchars($i18n['notifications']); ?>">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a5 5 0 0 0-5 5v2.586l-.707.707A1 1 0 0 0 3 11h10a1 1 0 0 0 .707-1.707L13 8.586V6A5 5 0 0 0 8 1zM6.5 13a1.5 1.5 0 0 0 3 0H6.5z"></path></svg>
                     <?php if ((int)($data['notifications_count'] ?? 0) > 0): ?>
                         <span class="notif-bell-badge"><?php echo (int)($data['notifications_count'] ?? 0); ?></span>
                     <?php endif; ?>
                 </a>
-                <a href="<?php echo htmlspecialchars((string)($data['messages_url'] ?? ('/u/' . rawurlencode((string)($data['username'] ?? '')) . '/messages'))); ?>" class="btn icon-btn header-status-btn header-message-btn notif-bell-btn" aria-label="<?php echo htmlspecialchars($i18n['message']); ?>" title="<?php echo htmlspecialchars($i18n['message']); ?>">
+                <?php endif; ?>
+                <?php $msgUrl = (string)($data['messages_url'] ?? ('/u/' . rawurlencode((string)($data['username'] ?? '')) . '/messages')); if ($msgUrl !== ''): ?>
+                <a href="<?php echo htmlspecialchars($msgUrl); ?>" class="btn icon-btn header-status-btn header-message-btn notif-bell-btn" aria-label="<?php echo htmlspecialchars($i18n['message']); ?>" title="<?php echo htmlspecialchars($i18n['message']); ?>">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"></rect><path d="M3.5 5L8 8.3L12.5 5"></path></svg>
                     <?php if ((int)($data['messages_count'] ?? 0) > 0): ?>
                         <span class="notif-bell-badge"><?php echo (int)($data['messages_count'] ?? 0); ?></span>
                     <?php endif; ?>
                 </a>
+                <?php endif; ?>
                 <button type="button" class="btn icon-btn header-avatar" id="headerAvatarButton" aria-label="<?php echo htmlspecialchars($i18n['profile']); ?>" title="<?php echo htmlspecialchars($i18n['profile']); ?>">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5zM3.75 5a4.25 4.25 0 1 1 8.5 0 4.25 4.25 0 0 1-8.5 0z"></path><path d="M8 9.25c-2.59 0-4.74 1.88-5.16 4.35a.5.5 0 0 0 .49.6h9.34a.5.5 0 0 0 .49-.6c-.42-2.47-2.57-4.35-5.16-4.35z"></path></svg>
                 </button>

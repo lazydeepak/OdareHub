@@ -114,6 +114,25 @@ final class OperatorSurfaceComposer
         $this->contextualSidebar = $this->sidebarService->getContextualSidebar();
     }
 
+    /**
+     * Resolved operator view tokens for this surface (consumer-derived set
+     * passed by OperatorLayerService). Mirrors the route gate in
+     * apps/Shell/routes.php so dashboard chrome never emits links to views
+     * the gate would bounce back to the dashboard.
+     *
+     * @return array<int,string>
+     */
+    private function resolvedOperatorViewKeys(): array
+    {
+        $csv = (string)($this->context['resolved_operator_view_keys'] ?? $this->context['operator_views'] ?? '');
+        return OperatorLayerSidebarService::normalizeOperatorViews($csv);
+    }
+
+    private function operatorViewAllowed(string $token): bool
+    {
+        return in_array(strtolower(trim($token)), $this->resolvedOperatorViewKeys(), true);
+    }
+
     private function operatorUrl(string $viewPath, array $query = []): string
     {
         $url = '/u/' . rawurlencode($this->username) . '/' . ltrim($viewPath, '/');
@@ -529,7 +548,7 @@ final class OperatorSurfaceComposer
                                     $this->tr('operator.home.hospitality.inhouse', 'In-house stays: {count}', ['count' => (string)$hospitalityCounts['inhouse']]),
                                     $this->tr('operator.home.hospitality.attention', 'Rooms needing attention: {count}', ['count' => (string)$attentionCount]),
                                 ],
-                                'url' => $this->operatorUrl('hospitality'),
+                                'url' => $this->operatorViewAllowed('hospitality') ? $this->operatorUrl('hospitality') : '',
                             ];
                         }
                     } catch (\Throwable) {
@@ -679,6 +698,14 @@ final class OperatorSurfaceComposer
                 $this->username,
                 $this->context['operator_route_access_resolver'] ?? null
             );
+            if (!$this->operatorViewAllowed('processing') && is_array($workProcessSummary['lanes'] ?? null)) {
+                foreach ($workProcessSummary['lanes'] as &$lane) {
+                    if (is_array($lane)) {
+                        $lane['destination'] = '';
+                    }
+                }
+                unset($lane);
+            }
         }
 
         return [
@@ -1690,8 +1717,8 @@ final class OperatorSurfaceComposer
                 'refresh_seconds' => $refreshSeconds,
                 'home_url' => '/u/' . urlencode($this->username) . '/dashboard',
                 'my_account_url' => '/u/' . urlencode($this->username) . '/account',
-                'notifications_url' => '/u/' . urlencode($this->username) . '/notifications',
-                'messages_url' => '/u/' . urlencode($this->username) . '/messages',
+                'notifications_url' => $this->operatorViewAllowed('notifications') ? '/u/' . urlencode($this->username) . '/notifications' : '',
+                'messages_url' => $this->operatorViewAllowed('messages') ? '/u/' . urlencode($this->username) . '/messages' : '',
                 'user_email' => (string)($this->context['user_email'] ?? 'operator'),
                 'company_name' => trim((string)($this->context['company_name'] ?? 'IPM Local')),
                 'company_logo' => trim((string)($this->context['company_logo'] ?? '')),
@@ -1994,6 +2021,7 @@ final class OperatorSurfaceComposer
         'company_logo'  => (string)($data['company_logo'] ?? ''),
         'assigned_apps' => (array)($data['assigned_apps'] ?? []),
         'current_focus' => trim((string)(($data['current_query'] ?? [])['focus'] ?? '')),
+        'operator_views' => (string)($this->context['resolved_operator_view_keys'] ?? $this->context['operator_views'] ?? ''),
     ]);
     // Keep instance alive — renderBottomNav() called before </body>
     ?>

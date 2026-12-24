@@ -209,6 +209,13 @@ HTML;
         $username = $this->getUsername();
         $u = rawurlencode($username);
         $currentFocus = strtolower(trim((string)$this->getContext('current_focus', 'dashboard')));
+        // Mirror the operator route gate: when the caller supplies the
+        // resolved view-token set, never emit Work Entry navigation it would
+        // bounce back to the dashboard. Legacy callers without the key keep
+        // the previous unconditional tab.
+        $operatorViewsCsv = $this->getContext('operator_views', null);
+        $workEntryAllowed = $operatorViewsCsv === null
+            || in_array('work-entry', OperatorLayerSidebarService::normalizeOperatorViews((string)$operatorViewsCsv), true);
 
         $iconSvg = static function (string $name): string {
             $icons = [
@@ -237,13 +244,15 @@ HTML;
                 'href'    => "/u/{$u}/dashboard",
                 'focuses' => ['dashboard', 'critical', 'recent', ''],
             ],
-            [
+        ];
+        if ($workEntryAllowed) {
+            $leftTabs[] = [
                 'label'   => $this->tr('operator.bottom_nav.work_entry', 'Work Entry'),
                 'icon'    => 'work_entry',
                 'href'    => "/u/{$u}/work-entry",
                 'focuses' => ['work-entry'],
-            ],
-        ];
+            ];
+        }
 
         // Right nav tabs stay stable across operator workspaces.
         $rightTabs = [
@@ -261,10 +270,11 @@ HTML;
             ],
         ];
 
-        $workEntryActions = [
-            ['icon' => 'work_entry', 'label' => $this->tr('operator.bottom_nav.action.work_entry', 'Log Work Entry'), 'href' => "/u/{$u}/work-entry?action=update"],
-            ['icon' => 'account',    'label' => $this->tr('operator.bottom_nav.action.account',    'Account'),        'href' => "/u/{$u}/account"],
-        ];
+        $workEntryActions = [];
+        if ($workEntryAllowed) {
+            $workEntryActions[] = ['icon' => 'work_entry', 'label' => $this->tr('operator.bottom_nav.action.work_entry', 'Log Work Entry'), 'href' => "/u/{$u}/work-entry?action=update"];
+        }
+        $workEntryActions[] = ['icon' => 'account', 'label' => $this->tr('operator.bottom_nav.action.account', 'Account'), 'href' => "/u/{$u}/account"];
         $actionSets = array_replace(
             [
                 'work-entry' => $workEntryActions,

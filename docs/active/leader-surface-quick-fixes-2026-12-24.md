@@ -122,6 +122,54 @@ forms; (3) one KPI/date-scope source with visible scope labels on every
 queue; (4) canonicalize primary links; (5) leader-shaped `/u` navigation
 with working sub-pages.
 
+## Operator workspace walkthrough (2026-12-24, read-only, as `admin`)
+
+All 19 sidebar/dashboard `/u/admin/*` URLs walked in the inbuilt browser.
+Only two render: `dashboard` and `account` (My Account: profile, password
+policy checklist, security, session — fully working). The other 17 —
+`work-entry`, `data-exchange`, `recent`, `tasks`, `notifications`,
+`messages`, `preferences`, `processing`, `sbaio` (+ attendance/timecards/
+payroll/leave/staff/schedules/tasks/customers tabs), and `hospitality` —
+302-redirect to the dashboard. No raw keys and no console errors on any
+page (realtime server running).
+
+Mechanism: `apps/Shell/routes.php:443-459` gates GET operator views on
+`ResolvedExperienceConsumerService::operatorViews()` tokens from
+`user_dashboard_assignments` (with `dashboard`/`account` always allowed via
+`OperatorLayerSidebarService::OPERATOR_VIEW_ALLOW_ALWAYS`); the sidebar is
+composed separately by `OperatorLayerSidebarService` defaults and still
+emits all 17 links this profile's tokens reject. So the sidebar advertises
+pages the gate refuses — for this `admin` profile. Real operator personas
+with differing profile tokens may behave differently; unverified here.
+Dashboard itself unchanged: "Assigned work temporarily unavailable"
+(OH-AUTO1-097 containment), Assembly/QC lanes at 0 with both actions
+labelled "Open Processing".
+
+Fix options (Owner decision): filter sidebar emission by the same resolved
+tokens (Shell), and/or grant the intended view tokens through Workspace
+Profile/`operator_views` governed data so the linked views actually load.
+
+### Fix applied (same day, uncommitted at time of writing)
+
+Sidebar/dashboard emission now mirrors the route gate's resolved token set:
+`OperatorLayerSidebarService::getMainSidebar` gates My Tasks items, Account
+section items (notifications/messages/preferences), and contributed-section
+items through the existing `$canSeeView` token check (previously only the
+Operations fallback used it); `OperatorSurfaceComposer` gates header
+notification/message URLs, the hospitality tile URL, and work/process lane
+destinations via a new `resolvedOperatorViewKeys()` helper (consumer CSV →
+`normalizeOperatorViews`, always including dashboard/account);
+`OperatorHeaderComposer`/`OperatorAvatarMenuComposer` render their
+bell/message buttons only when a URL is present;
+`OperatorLayerWrapperComposer` bottom nav omits Work Entry tab/action when
+the supplied token set lacks `work-entry` (legacy callers without the key
+keep previous behaviour). Verified live as `admin`: the only `/u/admin/*`
+hrefs left on the dashboard are `dashboard` and `account`; bottom nav reads
+Home/Scan/Account. Probes PASS: worker dashboard 42/42, responsive
+navigation 51/51, extracted composers 51/51; migration-debt gate PASS.
+Granting tokens so the gated views actually load remains a governed
+Workspace Profile data decision (Owner/Studio), unchanged by this fix.
+
 ## Audit fixes applied (2026-12-24 continuation, Owner "ok go on")
 
 1. **Workboard context prefill** (`modules/Machines/Views/leader.php`):

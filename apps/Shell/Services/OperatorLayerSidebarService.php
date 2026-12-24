@@ -260,30 +260,65 @@ final class OperatorLayerSidebarService
         ];
 
         // ── My Tasks section ────────────────────────────────────────────────
-        // Work Entry and Recent Activity are always available.
+        // Every item is gated by the same resolved view tokens the operator
+        // route gate enforces (see $canSeeView above), so the sidebar never
+        // emits a link that immediately redirects back to the dashboard.
         // Critical Items and Shift Handoff are manufacturing-related — shown only when assigned.
-        $myTaskItems = [
-            ['icon' => '📝', 'label' => $this->tr('operator.sidebar.work_entry', 'Work Entry'), 'route' => '/u/{user}/work-entry', 'badge' => null],
-            ['icon' => '📥', 'label' => $this->tr('operator.sidebar.data_exchange', 'Data Exchange'), 'route' => '/u/{user}/data-exchange', 'badge' => null],
-        ];
+        $myTaskItems = [];
+        if ($canSeeView('work-entry')) {
+            $myTaskItems[] = ['icon' => '📝', 'label' => $this->tr('operator.sidebar.work_entry', 'Work Entry'), 'route' => '/u/{user}/work-entry', 'badge' => null];
+        }
+        if ($canSeeView('data-exchange')) {
+            $myTaskItems[] = ['icon' => '📥', 'label' => $this->tr('operator.sidebar.data_exchange', 'Data Exchange'), 'route' => '/u/{user}/data-exchange', 'badge' => null];
+        }
         if ($hasMfg && $canSeeView('critical')) {
             $myTaskItems[] = ['icon' => '🔥', 'label' => $this->tr('operator.sidebar.critical_items', 'Critical Items'), 'route' => '/u/{user}/critical', 'badge' => $this->countCriticalItems()];
         }
-        $myTaskItems[] = ['icon' => '⏱️', 'label' => $this->tr('operator.sidebar.recent_activity', 'Recent Activity'), 'route' => '/u/{user}/recent', 'badge' => null];
+        if ($canSeeView('recent')) {
+            $myTaskItems[] = ['icon' => '⏱️', 'label' => $this->tr('operator.sidebar.recent_activity', 'Recent Activity'), 'route' => '/u/{user}/recent', 'badge' => null];
+        }
         if ($hasMfg && $canSeeView('handoff')) {
             $myTaskItems[] = ['icon' => '🔁', 'label' => $this->tr('operator.sidebar.shift_handoff', 'Shift Handoff'), 'route' => '/u/{user}/handoff', 'badge' => $this->countUnackedHandoffs()];
         }
-        $myTaskItems[] = ['icon' => '✅', 'label' => $this->tr('operator.sidebar.tasks', 'My Tasks'), 'route' => '/u/{user}/tasks', 'badge' => $this->countOpenTasks()];
-        $sections[] = [
-            'title' => $this->tr('operator.sidebar.my_tasks', 'My Tasks'),
-            'items' => $myTaskItems,
-        ];
+        if ($canSeeView('tasks')) {
+            $myTaskItems[] = ['icon' => '✅', 'label' => $this->tr('operator.sidebar.tasks', 'My Tasks'), 'route' => '/u/{user}/tasks', 'badge' => $this->countOpenTasks()];
+        }
+        if ($myTaskItems !== []) {
+            $sections[] = [
+                'title' => $this->tr('operator.sidebar.my_tasks', 'My Tasks'),
+                'items' => $myTaskItems,
+            ];
+        }
 
         // ── Operations and app-owned sections ───────────────────────────────
         // First load app/module-owned operator sidebar contributions dynamically.
         $contributedSections = OperatorSurfaceContributionRegistry::sidebarSections($this->context);
         foreach ($contributedSections as $section) {
-            $sections[] = $section;
+            if (!is_array($section)) {
+                continue;
+            }
+            $visibleItems = [];
+            foreach ((array)($section['items'] ?? []) as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $route = trim((string)($item['route'] ?? ''));
+                if ($route === '') {
+                    $visibleItems[] = $item;
+                    continue;
+                }
+                $path = trim((string)(parse_url($route, PHP_URL_PATH) ?? ''));
+                $relative = str_starts_with($path, '/u/{user}/') ? substr($path, strlen('/u/{user}/')) : $path;
+                $token = strtolower(trim(explode('/', trim($relative, '/'))[0] ?? ''));
+                $token = self::OPERATOR_VIEW_ALIASES[$token] ?? $token;
+                if ($token === '' || $canSeeView($token)) {
+                    $visibleItems[] = $item;
+                }
+            }
+            if ($visibleItems !== []) {
+                $section['items'] = $visibleItems;
+                $sections[] = $section;
+            }
         }
 
         // Backward-compatible fallback for manufacturing Operations while apps migrate.
@@ -333,15 +368,25 @@ final class OperatorLayerSidebarService
             }
         }
 
-        // ── Account section (always visible) ────────────────────────────────
+        // ── Account section ─────────────────────────────────────────────────
+        // Account itself is always addressable; Notifications/Messages/
+        // Preferences are emitted only when the resolved token set (the same
+        // set the route gate enforces) contains them.
+        $accountItems = [
+            ['icon' => '👤', 'label' => $this->tr('operator.sidebar.account', 'Account'), 'route' => '/u/{user}/account', 'badge' => null],
+        ];
+        if ($canSeeView('notifications')) {
+            $accountItems[] = ['icon' => '🔔', 'label' => $this->tr('operator.sidebar.notifications', 'Notifications'), 'route' => '/u/{user}/notifications', 'badge' => (int)($this->context['notifications_count'] ?? 0)];
+        }
+        if ($canSeeView('messages')) {
+            $accountItems[] = ['icon' => '✉️', 'label' => $this->tr('operator.sidebar.messages', 'Messages'), 'route' => '/u/{user}/messages', 'badge' => (int)($this->context['messages_count'] ?? 0)];
+        }
+        if ($canSeeView('preferences')) {
+            $accountItems[] = ['icon' => '⚙️', 'label' => $this->tr('operator.sidebar.preferences', 'Preferences'), 'route' => '/u/{user}/preferences', 'badge' => null];
+        }
         $sections[] = [
             'title' => $this->tr('operator.sidebar.account', 'Account'),
-            'items' => [
-                ['icon' => '👤', 'label' => $this->tr('operator.sidebar.account',       'Account'),       'route' => '/u/{user}/account',        'badge' => null],
-                ['icon' => '🔔', 'label' => $this->tr('operator.sidebar.notifications', 'Notifications'), 'route' => '/u/{user}/notifications', 'badge' => (int)($this->context['notifications_count'] ?? 0)],
-                ['icon' => '✉️', 'label' => $this->tr('operator.sidebar.messages',      'Messages'),      'route' => '/u/{user}/messages',      'badge' => (int)($this->context['messages_count'] ?? 0)],
-                ['icon' => '⚙️', 'label' => $this->tr('operator.sidebar.preferences',   'Preferences'),   'route' => '/u/{user}/preferences',   'badge' => null],
-            ],
+            'items' => $accountItems,
         ];
 
         return [
