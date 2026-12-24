@@ -130,3 +130,26 @@ organization isolation, unavailable-authority states and no plan mutation.
 3. Concurrent-machine assignment semantics (one worker, simultaneous
    machines vs sequential coverage) and shift-window timezone.
 4. Whether attendance authorizes planning evidence or is HR-only.
+
+## M5A future-demand coverage investigation
+
+Existing dated evidence can support a trustworthy coverage assessment without
+double counting, if each quantity keeps its own authority:
+
+| Lane | Authority | Rule |
+|---|---|---|
+| Confirmed recorded shortage | `daily_orders.shortage_qty` (per-order, recalculated rows only) | Sum over open recalculated orders; uncalculated rows make it incomplete |
+| Demand by date | `daily_orders` required dates + `mfg_part_demands` | Bucketed overdue / in-window / later / undated (M2) |
+| Planned supply intention | `production_plans.planned_qty` | Intention only; never added to demand or actuals |
+| Posted supply | Posted `production_entries.good_qty` | Actuals only; never added to plans |
+| QC / Assembly demand | `mfg_part_demands` types | Effective approved ?? adjusted ?? system |
+| Projected coverage | Derived | Only under explicit recorded assumptions (available hours, staffing); otherwise `cannot be determined` |
+
+**Smallest trustworthy next increment (M5B):** an `unsupported_future_demand`
+recommendation kind in the existing recommendation service — for each Product,
+compare overdue + in-window demand buckets against recorded shortage evidence
+and planned intentions, emitting `attention` when recorded shortage covers the
+bucket and `investigation` when coverage evidence is incomplete. Notification
+to assigned leaders reuses the existing notification service surface only after
+the alert contract (LP-R10) is agreed; replanning (LP-R08) remains a separate
+human-decision workflow.

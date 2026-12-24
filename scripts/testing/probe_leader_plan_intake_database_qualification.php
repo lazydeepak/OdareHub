@@ -39,6 +39,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/Pr
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanFollowUpService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningRecommendationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanHooks.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanPolicies.php';
@@ -994,6 +995,60 @@ $check(($comparisonByProduct[$productUncalculated]['shortage_observation']['stat
     'never-calculated shortage is unavailable, not a fabricated zero');
 $check($afterComparisonCounts === $beforeComparisonCounts,
     'comparison performs no business-record mutations');
+$assignmentScope([$machineA], [$productA]);
+
+// M5A: explainable recommendations from existing evidence lanes.
+$revisionIncompatibleM5 = $insertRevision($moldA1, $orgA, 7, 'released', $leaderId, ['min_clamp_ton_required' => '500.00']);
+$planIncompatibleM5 = ProductionOperationService::createOperatorPlan($planInput([
+    'mold_id' => $moldA1, 'mold_revision_id' => $revisionIncompatibleM5,
+]), $leader);
+$deficitAssumptions = ['operators_per_machine' => 2, 'shift_duration_hours' => 8, 'available_machine_hours' => 1.0];
+$deficitCalc = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate($workforceRevision ?? [], '25', $deficitAssumptions, null);
+$deficitPinned = \Plugins\ProductionPlans\Services\InjectionMoldingPlanAdmissionService::buildPinnedFields(
+    $workforceRevision ?? [], $context, $deficitAssumptions, $deficitCalc
+);
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, ipm_revision_released_at, ipm_revision_released_by_user_id, ipm_contract_version, ipm_engineering_snapshot, ipm_assumptions_snapshot, ipm_calculation_snapshot, planned_qty, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productA, $orgA, $deficitPinned['mold_revision_id'], $deficitPinned['mold_id'], $deficitPinned['mold_revision_no'], $deficitPinned['ipm_revision_released_at'], $deficitPinned['ipm_revision_released_by_user_id'], $deficitPinned['ipm_contract_version'], $deficitPinned['ipm_engineering_snapshot'], $deficitPinned['ipm_assumptions_snapshot'], $deficitPinned['ipm_calculation_snapshot'], '50.00', 'Planned']
+);
+$planDeficitM5 = (int)DB::conn()->insert_id;
+$assignmentScope([$machineA, $machineDown], [$productA]);
+$beforeRecommendationCounts = [
+    'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+    'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
+];
+$recommendations = \Plugins\ProductionPlans\Services\ProductionPlanningRecommendationService::forUser($leader);
+$recommendationKinds = array_map(static fn (array $row): string => (string)($row['kind'] ?? ''), (array)($recommendations['rows'] ?? []));
+$recommendationsByPlan = [];
+foreach ((array)($recommendations['rows'] ?? []) as $recommendationRow) {
+    $recommendationsByPlan[(int)($recommendationRow['plan_id'] ?? 0)][] = $recommendationRow;
+}
+$check(($recommendations['state'] ?? '') === 'available',
+    'recommendations are available for the admitted leader');
+$check(in_array('overdue_demand', $recommendationKinds, true),
+    'overdue recorded demand produces an evidence-linked recommendation');
+$check(in_array('recorded_shortage', $recommendationKinds, true),
+    'recorded shortage on open orders produces a recommendation');
+$check(count(array_filter((array)($recommendations['rows'] ?? []), static fn (array $row): bool => (int)($row['product_id'] ?? 0) === $productB)) === 0,
+    'foreign-organization Product produces no recommendation');
+$downKinds = array_map(static fn (array $row): string => (string)$row['kind'], $recommendationsByPlan[$planDownCapacity] ?? []);
+$check(in_array('machine_disruption', $downKinds, true),
+    'down machine with open intervention produces a disruption recommendation');
+$incompatibleKinds = array_map(static fn (array $row): string => (string)$row['kind'], $recommendationsByPlan[$planIncompatibleM5] ?? []);
+$check(in_array('machine_incompatibility', $incompatibleKinds, true),
+    'represented incompatibility produces a critical recommendation');
+$deficitKinds = array_map(static fn (array $row): string => (string)$row['kind'], $recommendationsByPlan[$planDeficitM5] ?? []);
+$check(in_array('capacity_deficit', $deficitKinds, true),
+    'live margin deficit under a recorded assumption produces a recommendation');
+$check(in_array('missing_evidence', $recommendationKinds, true),
+    'unknown evidence produces investigation recommendations, not critical conclusions');
+$afterRecommendationCounts = [
+    'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+    'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
+];
+$check($afterRecommendationCounts === $beforeRecommendationCounts,
+    'recommendation reads perform no business-record mutations');
 $assignmentScope([$machineA], [$productA]);
 
 if (is_dir($productsFixture)) {

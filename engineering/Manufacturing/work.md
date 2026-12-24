@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH changed-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M5A (explainable recommendations)
+
+- Integrity correction: removed the `laborEvidence()` local multiplication fallback. Operator-hours now come only from the IPM-035 calculator; unresolved calculator results (e.g. missing shift duration) are preserved with their reason. Live capacity margins are exposed only from calculator scenario assumptions.
+- Added `ProductionPlanningRecommendationService` composing the existing comparison, follow-up and readiness lanes into explainable, evidence-linked recommendations (recorded shortage, overdue demand, stock conflict, follow-up review, machine disruption, machine incompatibility, capacity deficit, missing evidence), each with reason, evidence, uncertainty and a link to an existing authorized surface. Unknown evidence yields investigation items, never critical conclusions. Rendered as a bounded panel on the existing Production Plans workspace (en/ja/ne); no new dashboard, optimizer, notification subsystem or automatic decision.
+- Future-demand coverage investigation recorded in the LP reconciliation document: smallest trustworthy next increment is an `unsupported_future_demand` recommendation kind (M5B), with notification/replanning kept separate.
+- Governed `leader-plan-intake`: 157 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. Qualified shortage/overdue/disruption/incompatibility/deficit/missing-evidence recommendations, foreign-organization exclusion, severity/kind ordering within bounds, and zero business-record mutations.
+- IPM-044A qualification 65/65; IPM-036 25/25; IPM-043 50/50; IPM-044A contract 59/59; material closeout 33/33; operator authorization 44/44; operator recording 56/56. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS. Concurrent work preserved.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M4B1 (current-quantity capacity and workforce requirements)
 
 - Added a separately labeled live capacity lane recomputed through the established IPM-035 calculator for the current planned quantity using recorded snapshot assumptions: cycles, output rates, running/setup/changeover/total hours (yield-adjusted separate), with historical pin-time capacity unchanged beside it. Verified target 25 -> 13 cycles / 1.7167 h historical vs target 50 -> 25 cycles / 1.9167 h live under identical assumptions.

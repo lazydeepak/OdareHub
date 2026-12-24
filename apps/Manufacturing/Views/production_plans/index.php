@@ -59,6 +59,28 @@ $statusLabelMap = [
   </tbody></table></div>
 </div>
 <?php endif; ?>
+<?php $recommendations = is_array($recommendations ?? null) ? $recommendations : []; ?>
+<?php $recommendationRows = is_array($recommendations['rows'] ?? null) ? $recommendations['rows'] : []; ?>
+<?php if (($recommendations['state'] ?? '') === 'available' && $recommendationRows !== []): ?>
+<div class="card">
+  <div class="module-header">
+    <div class="module-header-info">
+      <h2 class="u-style-1169661891"><?= e(t('module.production_plans.recommendations.title')) ?></h2>
+      <div class="muted"><?= e(t('module.production_plans.recommendations.subtitle')) ?></div>
+      <?php if (($recommendations['complete'] ?? true) === false): ?><div class="muted"><?= e(t('module.production_plans.follow_up.incomplete')) ?></div><?php endif; ?>
+    </div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th><?= e(t('module.production_plans.recommendations.severity')) ?></th><th><?= e(t('module.production_plans.recommendations.recommendation')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
+  <?php foreach ($recommendationRows as $recommendationRow): ?>
+    <tr>
+      <td><?= e(t('module.production_plans.recommendations.severity.' . (string)($recommendationRow['severity'] ?? ''))) ?></td>
+      <td><strong><?= e(t((string)($recommendationRow['title_key'] ?? ''))) ?></strong><br><span class="muted"><?= e((string)($recommendationRow['reason'] ?? '')) ?> · <?= e((string)($recommendationRow['uncertainty'] ?? '')) ?></span></td>
+      <td><a class="btn" href="<?= e((string)(($recommendationRow['next_action'] ?? [])['url'] ?? '')) ?>"><?= e(t('module.production_plans.recommendations.review')) ?></a></td>
+    </tr>
+  <?php endforeach; ?>
+  </tbody></table></div>
+</div>
+<?php endif; ?>
 <?php $followUp = is_array($follow_up ?? null) ? $follow_up : []; ?>
 <?php $followUpRows = is_array($followUp['rows'] ?? null) ? $followUp['rows'] : []; ?>
 <?php if (($followUp['state'] ?? '') === 'available' && ($followUpRows !== [] || ($followUp['complete'] ?? true) === false)): ?>

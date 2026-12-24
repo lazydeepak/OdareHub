@@ -13,6 +13,7 @@ require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/Organizati
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanFollowUpService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningRecommendationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 
@@ -36,6 +37,7 @@ use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
 use Plugins\ProductionPlans\Services\ProductionPlanFollowUpService;
 use Plugins\ProductionPlans\Services\ProductionPlanningComparisonService;
+use Plugins\ProductionPlans\Services\ProductionPlanningRecommendationService;
 use Plugins\Products\Services\ProductOrganizationScope;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Apps\Platform\Services\OrganizationMembershipContext;
@@ -102,6 +104,7 @@ final class ProductionPlansController
             'plan_date' => $planDate,
             'follow_up' => ProductionPlanFollowUpService::forUser(Auth::user()),
             'planning_comparison' => ProductionPlanningComparisonService::forUser(Auth::user()),
+            'recommendations' => ProductionPlanningRecommendationService::forUser(Auth::user()),
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
         ]);

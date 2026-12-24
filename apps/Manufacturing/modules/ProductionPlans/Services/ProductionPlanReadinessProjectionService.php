@@ -823,6 +823,8 @@ final class ProductionPlanReadinessProjectionService
                 'running_hours_with_yield' => $time['theoretical_running_hours_with_yield'] ?? null,
                 'total_hours_with_yield' => $time['total_production_hours_with_yield'] ?? null,
                 'target_good_parts' => $quantity['required_good_parts'] ?? null,
+                'margin_hours' => $capacity['capacity_margin_hours'] ?? null,
+                'margin_state' => $capacity['capacity_margin_state'] ?? null,
             ],
             'assumptions_applied' => (array)($calculation['assumptions'] ?? []),
             'missing' => (array)($calculation['missing'] ?? []),
@@ -845,16 +847,18 @@ final class ProductionPlanReadinessProjectionService
     private static function laborEvidence(array $labor, array $assumptions, mixed $totalHours): array
     {
         $operators = $assumptions['operators_per_machine'] ?? ($labor['required_staff_per_machine_shift'] ?? null);
+        // Operator-hours come only from the IPM-035 calculator. When its
+        // required inputs (e.g. shift duration) are absent it reports
+        // unresolved, and that unresolved result is preserved verbatim
+        // instead of being bypassed by local multiplication.
         $operatorHours = $labor['required_operator_hours'] ?? null;
-        if ($operatorHours === null && $operators !== null && $totalHours !== null && is_numeric($operators) && is_numeric($totalHours)) {
-            $operatorHours = round((float)$totalHours * (float)$operators, 4);
-        }
+        $unresolvedReason = (string)($labor['reasons'][0] ?? '');
 
         return [
             'state' => $operatorHours !== null ? 'recorded' : 'unavailable',
             'reason' => $operatorHours !== null
                 ? 'recorded_staffing_assumption_applied'
-                : 'staffing_assumption_not_recorded',
+                : ($unresolvedReason !== '' ? $unresolvedReason : 'staffing_assumption_not_recorded'),
             'operators_per_machine' => $operators !== null && is_numeric($operators) ? (int)$operators : null,
             'required_operator_hours' => $operatorHours,
             'availability' => 'unavailable',
