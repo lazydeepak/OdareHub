@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M5B (date-driven demand risk)
+
+- Comparison now distinguishes timely vs late production intentions per demand bucket (overdue / in-window cutoffs from required dates), excludes cancelled and terminal (completed/closed) plans from intention evidence, and keeps undated demand explicitly without a timely cutoff. Recorded shortage is never netted against intentions because CoverageService already incorporates qualifying plans.
+- Recommendations gained `unsupported_demand` (timely intentions below bucket demand) and `replanning_review` (intentions scheduled after the required date) kinds with evidence, cutoff dates and uncertainty. The panel now renders product/plan identity, dates and evidence summaries (en/ja/ne) and discloses incomplete scans even when no recommendations exist.
+- Candidate scan corrected: terminal plans excluded, duplicate exclusions applied before the effective limit, and failed/truncated scans disclosed via `complete=false`.
+- Critical-alert and controlled-replanning contract proposed in the LP reconciliation document (recipient resolution, severity, deduplication, acknowledgment/resolution, escalation, revalidation, attributable workflow decisions). No persisted notifications or new decision authority implemented.
+- Governed `leader-plan-intake`: 162 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH changed-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M5A (explainable recommendations)
 
 - Integrity correction: removed the `laborEvidence()` local multiplication fallback. Operator-hours now come only from the IPM-035 calculator; unresolved calculator results (e.g. missing shift duration) are preserved with their reason. Live capacity margins are exposed only from calculator scenario assumptions.

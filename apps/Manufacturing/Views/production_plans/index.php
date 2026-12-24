@@ -61,7 +61,7 @@ $statusLabelMap = [
 <?php endif; ?>
 <?php $recommendations = is_array($recommendations ?? null) ? $recommendations : []; ?>
 <?php $recommendationRows = is_array($recommendations['rows'] ?? null) ? $recommendations['rows'] : []; ?>
-<?php if (($recommendations['state'] ?? '') === 'available' && $recommendationRows !== []): ?>
+<?php if (($recommendations['state'] ?? '') === 'available' && ($recommendationRows !== [] || ($recommendations['complete'] ?? true) === false)): ?>
 <div class="card">
   <div class="module-header">
     <div class="module-header-info">
@@ -74,7 +74,11 @@ $statusLabelMap = [
   <?php foreach ($recommendationRows as $recommendationRow): ?>
     <tr>
       <td><?= e(t('module.production_plans.recommendations.severity.' . (string)($recommendationRow['severity'] ?? ''))) ?></td>
-      <td><strong><?= e(t((string)($recommendationRow['title_key'] ?? ''))) ?></strong><br><span class="muted"><?= e((string)($recommendationRow['reason'] ?? '')) ?> · <?= e((string)($recommendationRow['uncertainty'] ?? '')) ?></span></td>
+      <td><strong><?= e(t((string)($recommendationRow['title_key'] ?? ''))) ?></strong>
+        <?php if ((string)($recommendationRow['product_label'] ?? '') !== ''): ?><br><?= e((string)$recommendationRow['product_label']) ?><?php endif; ?>
+        <?php if ((int)($recommendationRow['plan_id'] ?? 0) > 0): ?> <span class="muted">#<?= (int)$recommendationRow['plan_id'] ?><?php if ((string)($recommendationRow['plan_date'] ?? '') !== ''): ?> · <?= e((string)$recommendationRow['plan_date']) ?><?php endif; ?></span><?php endif; ?>
+        <br><span class="muted"><?= e((string)($recommendationRow['evidence_summary'] ?? '')) ?></span>
+        <br><span class="muted"><?= e((string)($recommendationRow['reason'] ?? '')) ?> · <?= e((string)($recommendationRow['uncertainty'] ?? '')) ?></span></td>
       <td><a class="btn" href="<?= e((string)(($recommendationRow['next_action'] ?? [])['url'] ?? '')) ?>"><?= e(t('module.production_plans.recommendations.review')) ?></a></td>
     </tr>
   <?php endforeach; ?>

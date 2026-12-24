@@ -153,3 +153,43 @@ bucket and `investigation` when coverage evidence is incomplete. Notification
 to assigned leaders reuses the existing notification service surface only after
 the alert contract (LP-R10) is agreed; replanning (LP-R08) remains a separate
 human-decision workflow.
+
+## M5B critical-alert and controlled-replanning contract (proposal only)
+
+**Recipient resolution:** assigned leaders are resolved from the existing
+assignment scope (machine/Product scope + organization membership) for the
+affected Product/plan. No new notification subsystem: delivery reuses the
+existing Base notification surface, and undeliverable recipients fail closed
+to the leader workspace panel only.
+
+**Alert lifecycle (proposed states, not implemented):**
+`raised -> acknowledged -> resolved | escalated`. Severity mirrors the
+recommendation severities (critical / attention / investigation); unknown
+evidence can only raise `investigation`.
+
+**Duplicate suppression:** one open alert per (kind, plan_id or product_id,
+evidence fingerprint). Re-raising with identical evidence updates
+`last_seen_at` instead of creating a duplicate.
+
+**Acknowledgment / resolution:** acknowledgment records actor and timestamp
+through the existing audit-log mechanism; resolution requires the underlying
+evidence to clear (shortage recalculated to zero, disruption closed,
+incompatibility superseded) or an authorized override with a recorded reason.
+
+**Escalation:** unacknowledged critical alerts escalate to `manufacturing_approval`
+/ app-admin holders after an Owner-agreed window; escalation never changes
+plan state.
+
+**Controlled replanning:** a replanning recommendation may link to existing
+plan edit/transition surfaces only. Applying a change revalidates identity,
+organization, assignment scope and workflow authority at submit time
+(existing `WorkflowTransitionEngine`), records the decision through the
+existing workflow/audit events, and keeps final authority with the
+responsible authorized person or higher authority (LP-R11).
+
+**LP status after M5B:** LP-R07 partial (explainable recommendations with
+constraints, no optimizer), LP-R08 partial (replanning review options
+surfaced; application remains human workflow), LP-R10 partial (risk kinds
+surfaced in-workspace; persisted alerts pending this contract), LP-R11
+partial (decisions remain in existing workflow; recommendation-to-decision
+traceability pending the alert contract).

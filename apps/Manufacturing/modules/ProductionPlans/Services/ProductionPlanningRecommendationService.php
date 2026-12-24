@@ -45,6 +45,8 @@ final class ProductionPlanningRecommendationService
         'machine_incompatibility' => 'module.production_plans.recommendations.kind.machine_incompatibility',
         'capacity_deficit' => 'module.production_plans.recommendations.kind.capacity_deficit',
         'missing_evidence' => 'module.production_plans.recommendations.kind.missing_evidence',
+        'unsupported_demand' => 'module.production_plans.recommendations.kind.unsupported_demand',
+        'replanning_review' => 'module.production_plans.recommendations.kind.replanning_review',
     ];
 
     private const SEVERITY_RANK = ['critical' => 0, 'attention' => 1, 'investigation' => 2];
@@ -117,6 +119,57 @@ final class ProductionPlanningRecommendationService
             }
         }
 
+        foreach ((array)($comparison['rows'] ?? []) as $productRow) {
+            $productId = (int)($productRow['product_id'] ?? 0);
+            foreach (['overdue', 'in_window'] as $bucket) {
+                $demandBucket = (array)($productRow['demand_buckets'][$bucket] ?? []);
+                if (($demandBucket['state'] ?? '') !== 'recorded' || ($demandBucket['value'] ?? null) === null) {
+                    continue;
+                }
+                $demandValue = (float)$demandBucket['value'];
+                if ($demandValue <= 0) {
+                    continue;
+                }
+                $timely = (array)($productRow['timely_intentions'][$bucket] ?? []);
+                $late = (array)($productRow['late_intentions'][$bucket] ?? []);
+                $timelyValue = ($timely['state'] ?? '') === 'recorded' ? (float)($timely['value'] ?? 0) : 0.0;
+                $cutoff = (string)($timely['cutoff'] ?? '');
+                if ($timelyValue < $demandValue) {
+                    $rows[] = self::row(
+                        'unsupported_demand',
+                        $bucket === 'overdue' ? 'critical' : 'attention',
+                        'timely_intentions_below_demand',
+                        [
+                            'bucket' => $bucket,
+                            'demand_qty' => (string)$demandBucket['value'],
+                            'timely_planned_qty' => $timelyValue > 0 ? (string)($timely['value'] ?? '0.00') : '0.00',
+                            'cutoff_date' => $cutoff,
+                        ],
+                        null,
+                        $productId,
+                        'planned_intentions_are_not_guaranteed_supply',
+                        '/apps/manufacturing/production-plans'
+                    );
+                }
+                if (($late['state'] ?? '') === 'recorded' && (float)($late['value'] ?? 0) > 0) {
+                    $rows[] = self::row(
+                        'replanning_review',
+                        'attention',
+                        'production_intentions_after_required_date',
+                        [
+                            'bucket' => $bucket,
+                            'late_planned_qty' => (string)$late['value'],
+                            'cutoff_date' => $cutoff,
+                        ],
+                        null,
+                        $productId,
+                        'options_require_authorized_human_decision',
+                        '/apps/manufacturing/production-plans'
+                    );
+                }
+            }
+        }
+
         $contexts = [];
         $followRows = (array)($followUp['rows'] ?? []);
         // The follow-up queue surfaces workflow-attention plans; disruption
@@ -127,7 +180,11 @@ final class ProductionPlanningRecommendationService
         foreach ($followRows as $followRow) {
             $seenPlanIds[(int)($followRow['id'] ?? 0)] = true;
         }
-        foreach (self::recentCandidatePlanIds($user, $limit, $seenPlanIds) as $candidateId) {
+        [$candidateIds, $candidateScanFailed] = self::recentCandidatePlanIds($user, $limit, $seenPlanIds);
+        if ($candidateScanFailed) {
+            $complete = false;
+        }
+        foreach ($candidateIds as $candidateId) {
             $followRows[] = ['id' => $candidateId, 'actions' => []];
         }
         foreach ($followRows as $followRow) {
@@ -227,8 +284,30 @@ final class ProductionPlanningRecommendationService
         $kindRank = [
             'recorded_shortage' => 0, 'overdue_demand' => 0, 'stock_conflict' => 1,
             'machine_disruption' => 0, 'machine_incompatibility' => 0, 'capacity_deficit' => 1,
-            'followup_review' => 2, 'missing_evidence' => 3,
+            'followup_review' => 2, 'unsupported_demand' => 1, 'replanning_review' => 1, 'missing_evidence' => 3,
         ];
+        $productLabels = [];
+        foreach ((array)($comparison['rows'] ?? []) as $productRow) {
+            $productLabels[(int)($productRow['product_id'] ?? 0)] = trim((string)($productRow['product_name'] ?? '') . ' (' . (string)($productRow['product_number'] ?? '') . ')');
+        }
+        $followLabels = [];
+        foreach ((array)($followUp['rows'] ?? []) as $followRow) {
+            $followLabels[(int)($followRow['id'] ?? 0)] = [
+                trim((string)($followRow['product_name'] ?? '') . ' (' . (string)($followRow['product_number'] ?? '') . ')'),
+                (string)($followRow['plan_date'] ?? ''),
+            ];
+        }
+        foreach ($rows as &$recommendationRow) {
+            $planIdForLabel = (int)($recommendationRow['plan_id'] ?? 0);
+            if ($planIdForLabel > 0 && isset($followLabels[$planIdForLabel])) {
+                $recommendationRow['product_label'] = $followLabels[$planIdForLabel][0];
+                $recommendationRow['plan_date'] = $followLabels[$planIdForLabel][1];
+            } elseif ((int)($recommendationRow['product_id'] ?? 0) > 0) {
+                $recommendationRow['product_label'] = $productLabels[(int)$recommendationRow['product_id']] ?? '';
+            }
+        }
+        unset($recommendationRow);
+
         usort($rows, static function (array $left, array $right) use ($kindRank): int {
             $rank = (self::SEVERITY_RANK[$left['severity']] ?? 9) <=> (self::SEVERITY_RANK[$right['severity']] ?? 9);
             if ($rank !== 0) {
@@ -262,14 +341,14 @@ final class ProductionPlanningRecommendationService
      * assignment scope as the plans index.
      *
      * @param array<int,bool> $exclude
-     * @return array<int,int>
+     * @return array{0:array<int,int>,1:bool}
      */
     private static function recentCandidatePlanIds(array $user, int $limit, array $exclude): array
     {
         try {
             $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($user);
             if (!is_array($scope) || ($scope['denied'] ?? false)) {
-                return [];
+                return [[], false];
             }
             $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
             $organization = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
@@ -282,12 +361,13 @@ final class ProductionPlanningRecommendationService
                 "SELECT pp.id FROM production_plans pp
                  WHERE pp.organization_id IS NOT NULL
                    AND {$partSql} AND {$machineSql} AND {$organization['sql']}
+                   AND LOWER(COALESCE(pp.status,'')) NOT IN ('cancelled','canceled','completed','closed')
                  ORDER BY pp.plan_date DESC, pp.id DESC
-                 LIMIT " . $limit,
+                 LIMIT " . ($limit + count($exclude)),
                 array_merge($partParams, $machineParams, $organization['params'])
             );
         } catch (\Throwable) {
-            return [];
+            return [[], true];
         }
         $ids = [];
         foreach ($rows as $row) {
@@ -295,9 +375,12 @@ final class ProductionPlanningRecommendationService
             if ($id > 0 && !isset($exclude[$id])) {
                 $ids[] = $id;
                 $exclude[$id] = true;
+                if (count($ids) >= $limit) {
+                    break;
+                }
             }
         }
-        return $ids;
+        return [$ids, false];
     }
 
     /** @return array{0:string,1:array<int,int>} */
@@ -326,12 +409,18 @@ final class ProductionPlanningRecommendationService
         string $uncertainty,
         string $url
     ): array {
+        $summaryParts = [];
+        foreach ($evidence as $evidenceKey => $evidenceValue) {
+            $summaryParts[] = $evidenceKey . '=' . (is_array($evidenceValue) ? implode(',', array_map(static fn (mixed $v): string => (string)$v, $evidenceValue)) : (string)$evidenceValue);
+        }
+
         return [
             'kind' => $kind,
             'title_key' => self::TITLES[$kind] ?? '',
             'severity' => $severity,
             'reason' => $reason,
             'evidence' => $evidence,
+            'evidence_summary' => implode(' · ', $summaryParts),
             'plan_id' => $planId,
             'product_id' => $productId,
             'uncertainty' => $uncertainty,

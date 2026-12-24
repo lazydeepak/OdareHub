@@ -782,8 +782,8 @@ $check(($productComparison['demand_buckets']['overdue']['value'] ?? '') === '10.
 $check(array_key_exists('value', (array)($productComparison['part_demand']['qc'] ?? [])) && $productComparison['part_demand']['qc']['value'] === null,
     'missing QC demand is null evidence, not a verified zero');
 $expectedPlannedCount = (int)(DB::fetchOne(
-    "SELECT COUNT(*) AS c FROM production_plans pp INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id = pp.organization_id WHERE pp.product_id=? AND pp.organization_id=? AND pp.machine_id IN (?,?) AND pp.plan_date BETWEEN ? AND ? AND LOWER(pp.status) NOT IN ('cancelled')",
-    [$productA, $orgA, $machineA, $machineB, date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]
+    "SELECT COUNT(*) AS c FROM production_plans pp INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id = pp.organization_id WHERE pp.product_id=? AND pp.organization_id=? AND pp.machine_id IN (?,?) AND LOWER(pp.status) NOT IN ('cancelled','completed','closed')",
+    [$productA, $orgA, $machineA, $machineB]
 )['c'] ?? 0);
 $check(($productComparison['planned_supply_intention']['record_count'] ?? -1) === $expectedPlannedCount,
     'planned intentions respect machine assignment scope and organization parity');
@@ -1047,6 +1047,42 @@ $afterRecommendationCounts = [
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
     'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
 ];
+$check(in_array('unsupported_demand', $recommendationKinds, true),
+    'timely intentions below recorded demand produce an unsupported-demand recommendation');
+$check(in_array('replanning_review', $recommendationKinds, true),
+    'intentions scheduled after the required date produce a replanning review');
+$timelyOverdue = (array)($productComparison['timely_intentions']['overdue'] ?? []);
+$lateOverdue = (array)($productComparison['late_intentions']['overdue'] ?? []);
+$check(($timelyOverdue['cutoff'] ?? '') === date('Y-m-d', strtotime('-1 day'))
+    && ($lateOverdue['state'] ?? '') === 'recorded',
+    'timely and late intentions are separated by the required-date cutoff');
+$terminalPlanBefore = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
+$plannedBeforeTerminal = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader);
+$plannedBeforeTerminalValue = '';
+foreach ((array)($plannedBeforeTerminal['rows'] ?? []) as $candidateRow) {
+    if ((int)($candidateRow['product_id'] ?? 0) === $productA) {
+        $plannedBeforeTerminalValue = (string)($candidateRow['planned_supply_intention']['value'] ?? '');
+        break;
+    }
+}
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status)
+     VALUES (?,?,?,?,?,?)',
+    [date('Y-m-d'), $machineA, $productA, $orgA, '999.00', 'Completed']
+);
+$terminalPlanId = (int)DB::conn()->insert_id;
+$afterTerminal = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader);
+$afterTerminalRow = [];
+foreach ((array)($afterTerminal['rows'] ?? []) as $candidateRow) {
+    if ((int)($candidateRow['product_id'] ?? 0) === $productA) {
+        $afterTerminalRow = $candidateRow;
+        break;
+    }
+}
+$check(($afterTerminalRow['planned_supply_intention']['value'] ?? '') === $plannedBeforeTerminalValue,
+    'terminal completed plans do not count as timely intentions');
+$check($terminalPlanBefore + 1 === (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+    'terminal fixture persisted only by the probe setup');
 $check($afterRecommendationCounts === $beforeRecommendationCounts,
     'recommendation reads perform no business-record mutations');
 $assignmentScope([$machineA], [$productA]);

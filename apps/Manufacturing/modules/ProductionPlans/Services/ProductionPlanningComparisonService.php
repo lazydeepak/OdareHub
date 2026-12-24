@@ -116,6 +116,17 @@ final class ProductionPlanningComparisonService
                     'coverage_observation' => ['state' => 'unavailable', 'reason' => 'no_open_order', 'value' => null, 'unit' => 'pct', 'source' => 'daily_orders', 'required_date' => null],
                     'part_demand' => ['production' => self::emptyComponent('mfg_part_demands'), 'assembly' => self::emptyComponent('mfg_part_demands'), 'qc' => self::emptyComponent('mfg_part_demands')],
                     'planned_supply_intention' => self::emptyComponent('production_plans'),
+                    'timely_intentions' => [
+                        'overdue' => self::emptyComponent('production_plans'),
+                        'in_window' => self::emptyComponent('production_plans'),
+                        'later' => self::emptyComponent('production_plans'),
+                        'undated' => self::emptyComponent('production_plans'),
+                    ],
+                    'late_intentions' => [
+                        'overdue' => self::emptyComponent('production_plans'),
+                        'in_window' => self::emptyComponent('production_plans'),
+                        'later' => self::emptyComponent('production_plans'),
+                    ],
                     'posted_actual' => self::emptyComponent('production_entries'),
                     'urgency' => ['state' => 'unavailable', 'reason' => 'no_open_order', 'earliest_required_date' => null],
                 ];
@@ -146,6 +157,7 @@ final class ProductionPlanningComparisonService
             }
             $scanned += count($orderRows);
             $stockCandidates = [];
+            $bucketMaxDate = [];
             $hasClosedOrders = [];
             $shortageTotals = [];
             $shortageCounts = [];
@@ -176,6 +188,10 @@ final class ProductionPlanningComparisonService
                 $bucketComponent['value'] = self::decimalAdd((string)($bucketComponent['value'] ?? '0.00'), $qty);
                 $bucketComponent['record_count']++;
                 unset($bucketComponent);
+                $bucketDate = self::validDate($orderRow['required_date'] ?? null);
+                if ($bucketDate !== null && (!isset($bucketMaxDate[$productId][$bucket]) || $bucketDate > $bucketMaxDate[$productId][$bucket])) {
+                    $bucketMaxDate[$productId][$bucket] = $bucketDate;
+                }
 
                 // Uncalculated orders carry default-zero shortage values that
                 // would understate real shortage; they are never summed.
@@ -325,36 +341,66 @@ final class ProductionPlanningComparisonService
                 unset($component);
             }
 
-            // Planned supply intention (machine scope + exact org parity).
+            // Planned supply intentions: dated, non-terminal intentions only.
+            // Completed/closed plans are fulfilled history (their actuals live
+            // in the posted lane), cancelled plans are excluded entirely.
             $planRows = DB::fetchAll(
-                "SELECT pp.product_id, pp.planned_qty
+                "SELECT pp.product_id, pp.planned_qty, pp.plan_date, pp.status
                  FROM production_plans pp
                  INNER JOIN products p ON p.id = pp.product_id AND p.organization_id = pp.organization_id
                  INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id = pp.organization_id
                  WHERE pp.product_id IN ({$productPlaceholders})
                    AND {$machineSql}
                    AND pp.organization_id IN ({$organizationPlaceholders})
-                   AND pp.plan_date BETWEEN ? AND ?
-                   AND LOWER(COALESCE(pp.status,'')) NOT IN ('cancelled','canceled')
+                   AND LOWER(COALESCE(pp.status,'')) NOT IN ('cancelled','canceled','completed','closed')
+                 ORDER BY pp.plan_date ASC, pp.id ASC
                  LIMIT " . ($scanLimit + 1),
-                array_merge($productIds, $machineParams, $memberOrganizationIds, [$from, $to])
+                array_merge($productIds, $machineParams, $memberOrganizationIds)
             );
             if (count($planRows) > $scanLimit) {
                 $complete = false;
                 $planRows = array_slice($planRows, 0, $scanLimit);
             }
             $scanned += count($planRows);
+            $plansByProduct = [];
             foreach ($planRows as $planRow) {
                 $productId = (int)$planRow['product_id'];
                 if (!isset($productsById[$productId])) {
                     continue;
                 }
+                $plansByProduct[$productId][] = $planRow;
                 $component = &$productsById[$productId]['planned_supply_intention'];
                 $component['state'] = 'recorded';
                 $component['value'] = self::decimalAdd((string)($component['value'] ?? '0.00'), (string)($planRow['planned_qty'] ?? '0'));
                 $component['record_count']++;
                 unset($component);
             }
+            foreach ($productsById as $productId => &$product) {
+                foreach (['overdue', 'in_window', 'later'] as $bucket) {
+                    $cutoff = $bucketMaxDate[$productId][$bucket] ?? null;
+                    if ($cutoff === null) {
+                        continue;
+                    }
+                    $product['timely_intentions'][$bucket]['cutoff'] = $cutoff;
+                    $product['late_intentions'][$bucket]['cutoff'] = $cutoff;
+                    foreach ($plansByProduct[$productId] ?? [] as $planRow) {
+                        $planDate = self::validDate($planRow['plan_date'] ?? null);
+                        if ($planDate === null) {
+                            continue;
+                        }
+                        $target = $planDate <= $cutoff ? 'timely_intentions' : 'late_intentions';
+                        $component = &$product[$target][$bucket];
+                        $component['state'] = 'recorded';
+                        $component['value'] = self::decimalAdd((string)($component['value'] ?? '0.00'), (string)($planRow['planned_qty'] ?? '0'));
+                        $component['record_count']++;
+                        unset($component);
+                    }
+                }
+                if (($product['demand_buckets']['undated']['state'] ?? '') === 'recorded') {
+                    $product['timely_intentions']['undated']['reason'] = 'undated_demand_has_no_timely_cutoff';
+                }
+            }
+            unset($product);
 
             // Posted actuals (machine scope + exact org parity; distinct).
             $entryRows = DB::fetchAll(

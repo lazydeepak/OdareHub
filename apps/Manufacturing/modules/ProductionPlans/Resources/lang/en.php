@@ -118,6 +118,8 @@ return [
     'module.production_plans.readiness.capacity_live_note' => 'Recomputed for the current planned quantity from recorded assumptions. Workforce requirement is not workforce availability.',
     'module.production_plans.readiness.workforce_operators' => 'Operators per machine (recorded)',
     'module.production_plans.readiness.workforce_operator_hours' => 'Required operator-hours',
+    'module.production_plans.recommendations.kind.unsupported_demand' => 'Timely production intentions below demand',
+    'module.production_plans.recommendations.kind.replanning_review' => 'Production intentions scheduled after the required date',
     'module.production_plans.recommendations.title' => 'Planning recommendations',
     'module.production_plans.recommendations.subtitle' => 'Explainable decision support from recorded evidence. Recommendations are not confirmed feasible plans; final decisions stay with authorized personnel.',
     'module.production_plans.recommendations.severity' => 'Severity',

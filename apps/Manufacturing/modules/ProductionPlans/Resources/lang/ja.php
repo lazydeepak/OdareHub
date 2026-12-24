@@ -71,6 +71,8 @@ return [
     'module.production_plans.readiness.capacity_live_note' => '記録済み前提を用い、現在の計画数量で再計算したものです。作業者所要量は作業者の可用性を意味しません。',
     'module.production_plans.readiness.workforce_operators' => '機械あたり作業者数（記録済み）',
     'module.production_plans.readiness.workforce_operator_hours' => '所要作業者時間',
+    'module.production_plans.recommendations.kind.unsupported_demand' => '所要日までに間に合う生産計画が需要を下回っています',
+    'module.production_plans.recommendations.kind.replanning_review' => '生産計画が必要日の後に予定されています',
     'module.production_plans.recommendations.title' => '計画推奨',
     'module.production_plans.recommendations.subtitle' => '記録済み証拠に基づく説明可能な意思決定支援です。推奨は実現可能な生産計画の確認ではありません。最終決定は権限者の責任です。',
     'module.production_plans.recommendations.severity' => '重要度',

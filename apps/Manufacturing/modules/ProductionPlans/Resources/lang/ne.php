@@ -71,6 +71,8 @@ return [
     'module.production_plans.readiness.capacity_live_note' => 'रेकर्ड गरिएको अनुमानहरूबाट हालको योजनाबद्ध मात्राका लागि पुनः गणना गरिएको। कार्यबल आवश्यकता कार्यबल उपलब्धता होइन।',
     'module.production_plans.readiness.workforce_operators' => 'प्रति मेसिन अपरेटरहरू (रेकर्ड गरिएको)',
     'module.production_plans.readiness.workforce_operator_hours' => 'आवश्यक अपरेटर-घण्टा',
+    'module.production_plans.recommendations.kind.unsupported_demand' => 'समयमै उत्पादन योजनाहरू मागभन्दा कम छन्',
+    'module.production_plans.recommendations.kind.replanning_review' => 'उत्पादन योजनाहरू आवश्यक मिति पछि निर्धारित छन्',
     'module.production_plans.recommendations.title' => 'योजना सिफारिसहरू',
     'module.production_plans.recommendations.subtitle' => 'रेकर्ड गरिएको प्रमाणबाट व्याख्यायोग्य निर्णय समर्थन। सिफारिसहरू पुष्टि गरिएको सम्भाव्य उत्पादन योजना होइनन्; अन्तिम निर्णयहरू अधिकृत व्यक्तिहरूकै हुन्छन्।',
     'module.production_plans.recommendations.severity' => 'गम्भीरता',
