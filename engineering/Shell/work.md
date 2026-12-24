@@ -1,5 +1,34 @@
 # Shell — Work
 
+## 2026-12-25 — Operator navigation token gating + realtime-over-HTTPS repair
+
+- Operator sidebar/dashboard emission now mirrors the route gate's resolved
+  view tokens: `OperatorLayerSidebarService` gates My Tasks, Account-section
+  (notifications/messages/preferences), and contributed-section items through
+  the existing `$canSeeView` check; `OperatorSurfaceComposer` gates header
+  notification/message URLs, the hospitality tile URL, and work/process lane
+  destinations; header/avatar bell+message buttons render only with a URL;
+  bottom-nav Work Entry is omitted when its token is absent (legacy callers
+  without the key unchanged). For the `admin` profile the dashboard now links
+  only to `dashboard`+`account` — the 17 previously emitted-but-redirecting
+  links are gone. Probes: worker dashboard 42/42, responsive navigation
+  51/51, extracted composers 51/51.
+- Operator realtime works over HTTPS end-to-end for the first time: nginx
+  TLS-terminating `/operator/` proxy to the plain-ws worker (environment),
+  `ob_start()` first in `bin/operator-realtime-server` (banner echo poisoned
+  CLI `session_start()`), `OPERATOR_REALTIME_SESSION_SAVE_PATH` alignment
+  (CLI vs FPM session directories), and a narrow `Plugins\Base\Services\`
+  autoloader in the worker. Browser-verified connected with zero console
+  errors. Known limits: worker is unsupervised (dies with its shell),
+  in-memory cache fallback (no Redis), and the ServBay vhost regenerates on
+  site edits (proxy block must be re-added if overwritten).
+- Cross-ref: admin-home platform snapshot restored by Base service loading
+  (see brief); demo-operator profile experiment shows a profile pin alone
+  does not grant operator views (empty profile nav sections; diagnostics
+  baselines) — Platform/Owner decision pending. Evidence:
+  `docs/active/leader-surface-quick-fixes-2026-12-24.md`,
+  `docs/active/authenticated-runtime-ui-audit-2026-12-25.md`.
+
 ## 2026-12-21 — OH-SHELL-QC-DEFECT-REPLAY-01 work-entry defect replay protection
 
 - Added purpose-scoped single-use tokens to the shared `QcSubmissionTokenService` (`inspection` and `work_entry_defect`); defect tokens cannot authorize inspection submissions or vice versa, and wrong-purpose attempts leave the token intact.

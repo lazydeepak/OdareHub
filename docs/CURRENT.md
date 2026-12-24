@@ -26,6 +26,19 @@ development has resumed on the Shell worker surface; OH-AUTO1-096 is the
 completed scope-safe work/process summary milestone and OH-AUTO1-097 is the
 completed restricted-scope My Work containment milestone.
 
+2026-12-25 usability pass (see `docs/active/leader-surface-quick-fixes-2026-12-24.md`
+and `docs/active/authenticated-runtime-ui-audit-2026-12-25.md`): canonical
+`/apps/manufacturing/...` routes completed for Dispatch, QC, ProductionEntries,
+Ledger, and QCPlans entries (aliases retained); operator navigation emission is
+now gated by the same resolved view tokens as the route gate (no more
+dead-link bounces); operator realtime works over HTTPS via an nginx TLS proxy
+plus worker session/autoload fixes; authenticated contrast audit is clean on
+14/15 sampled pages (floor-display muted token brightened to pass AA;
+Studio tool descriptions fixed). Open: granting operator view tokens needs a
+Workspace Profile/diagnostics-baseline decision (a profile pin alone yields
+only dashboard/account), dark-mode/small-viewport authenticated passes remain
+unverified, and KPI scope unification sits with the Manufacturing M3/M4 lane.
+
 The active Manufacturing/IPM lifecycle implementation is complete through
 IPM-043. IPM-044A is implemented at source level: organization-admitted
 machine and Product–Machine evidence, explicit-snapshot compatibility, and a
