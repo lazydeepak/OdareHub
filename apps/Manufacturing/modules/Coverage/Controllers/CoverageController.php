@@ -74,24 +74,25 @@ final class CoverageController
 
                 $rows = DB::fetchAll(
                     "SELECT
-                        id,
-                        order_date,
-                        required_date,
-                        customer_name,
-                        parts_name,
-                        parts_number,
-                        qty,
-                        COALESCE(coverage_pct, 0) AS coverage_pct,
-                        COALESCE(shortage_qty, 0) AS shortage_qty,
-                        COALESCE(coverage_status, 'Low') AS coverage_status,
+                        daily_orders.id,
+                        daily_orders.order_date,
+                        daily_orders.required_date,
+                        daily_orders.customer_name,
+                        p.parts_name,
+                        p.parts_number,
+                        daily_orders.qty,
+                        COALESCE(daily_orders.coverage_pct, 0) AS coverage_pct,
+                        COALESCE(daily_orders.shortage_qty, 0) AS shortage_qty,
+                        COALESCE(daily_orders.coverage_status, 'Low') AS coverage_status,
                         {$availableStockExpr} AS available_stock_qty,
                         {$plannedSupplyExpr} AS planned_supply_qty,
                         {$usableSupplyExpr} AS usable_supply_qty,
-                        GREATEST(qty - COALESCE(shortage_qty, 0), 0) AS net_coverage_qty,
-                        GREATEST(COALESCE(shortage_qty, 0), 0) AS net_shortage_qty
+                        GREATEST(daily_orders.qty - COALESCE(daily_orders.shortage_qty, 0), 0) AS net_coverage_qty,
+                        GREATEST(COALESCE(daily_orders.shortage_qty, 0), 0) AS net_shortage_qty
                      FROM daily_orders
-                     WHERE LOWER(COALESCE(status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
-                     ORDER BY COALESCE(shortage_qty, 0) DESC, order_date ASC, id ASC
+                     LEFT JOIN products p ON p.id = daily_orders.product_id
+                     WHERE LOWER(COALESCE(daily_orders.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
+                     ORDER BY COALESCE(daily_orders.shortage_qty, 0) DESC, daily_orders.order_date ASC, daily_orders.id ASC
                      LIMIT 120"
                 );
 
@@ -152,7 +153,7 @@ final class CoverageController
             $row['coverage_classification'] = $classification;
 
             $actionLinks = [
-                ['label' => 'Open Order 360', 'url' => '/daily-orders/360?id=' . (int)($row['id'] ?? 0)],
+                ['label' => 'Open Order 360', 'url' => '/apps/manufacturing/daily-orders/360?id=' . (int)($row['id'] ?? 0)],
             ];
             if ($classification === 'Critical' || $classification === 'Low') {
                 $actionLinks[] = ['label' => 'Open Production Queue', 'url' => '/apps/manufacturing/production-queue'];

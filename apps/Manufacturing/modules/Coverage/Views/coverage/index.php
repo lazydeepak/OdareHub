@@ -128,7 +128,7 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
           }
         ?>
         <tr class="<?= e($rowClass) ?>" data-row="coverage" data-required-date="<?= e($requiredDate) ?>" data-order-date="<?= e($orderDate) ?>">
-          <td><a href="/daily-orders/360?id=<?= $orderId ?>">#<?= $orderId ?></a></td>
+          <td><a href="/apps/manufacturing/daily-orders/360?id=<?= $orderId ?>">#<?= $orderId ?></a></td>
           <td><?= e((string)($row['order_date'] ?? '')) ?></td>
           <td><?= e((string)($row['required_date'] ?? '')) ?></td>
           <td><?= e((string)($row['customer_name'] ?? '')) ?></td>
