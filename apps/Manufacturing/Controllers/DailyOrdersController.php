@@ -199,6 +199,8 @@ final class DailyOrdersController
                 $orderDate = self::normalizeDate($orderDate);
                 $requiredDate = self::normalizeDate($requiredDate);
                 $dispatchDeadline = self::normalizeDate($dispatchDeadline);
+                $requiredDate = $requiredDate === '' ? null : $requiredDate;
+                $dispatchDeadline = $dispatchDeadline === '' ? null : $dispatchDeadline;
                 $customer = trim($customer);
                 $qty = self::parseFloat($qtyRaw);
 
@@ -505,11 +507,11 @@ final class DailyOrdersController
     {
         return [
             'order_date' => trim((string)($input['order_date'] ?? '')),
-            'required_date' => trim((string)($input['required_date'] ?? '')),
+            'required_date' => (($v = trim((string)($input['required_date'] ?? ''))) === '' ? null : $v),
             'customer_name' => trim((string)($input['customer_name'] ?? '')),
             'product_id' => (int)($input['product_id'] ?? 0),
             'qty' => (float)($input['qty'] ?? 0),
-            'dispatch_deadline' => trim((string)($input['dispatch_deadline'] ?? '')),
+            'dispatch_deadline' => (($v = trim((string)($input['dispatch_deadline'] ?? ''))) === '' ? null : $v),
             'status' => trim((string)($input['status'] ?? 'Open')),
             'notes' => trim((string)($input['notes'] ?? '')),
         ];

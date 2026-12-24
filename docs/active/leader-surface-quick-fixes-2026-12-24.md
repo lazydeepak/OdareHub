@@ -422,6 +422,28 @@ Dev-active files touched):
   leader dashboard itself takes >15s to load on the demo DB (pre-existing
   service cost, verified by fetch timing) — browser navigation times out
   there, worth a performance pass separately.
+- **Demo-data feeding test (2026-12-25, Owner-authorized)**: created a
+  today-dated Daily Order and Production Plan through the real UI routes.
+  Found and fixed a crash: leaving optional `required_date`/
+  `dispatch_deadline` blank inserted `''` into DATE/DATETIME columns under
+  strict mode → HTTP 500 on every such create (and CSV import row).
+  `DailyOrdersController` sanitize + import now map empty optional dates to
+  NULL. Verified end-to-end: Demand Dashboard moves to OPEN 11 / DUE TODAY 1
+  / DELAYED 10, workboard Produced-vs-Planned denominator becomes 10.00.
+- **Demo operator experiment**: created `demooperator`
+  (demo.operator@odarehub.local, Active/Ready, password set locally for the
+  caused-by-UI temp-password flow), pinned Effective Workspace Profile =
+  General Operator (assigned manufacturing,sbaio; preview confirms
+  `general_operator` + Manufacturing Operator per-app role). Result: the
+  demo operator's dashboard sidebar honestly shows only Dashboard/Account
+  (token gating works), the scope-safe Assembly lane shows 1 authorized
+  record, but **all 17 sub-pages still redirect to dashboard** and Assigned
+  Work remains unavailable — diagnostics-resolved tokens for this profile
+  yield only the always-allowed set (profile `nav_sections_json` is empty
+  in the DB; baselines are code-side). Granting working operator views
+  needs the diagnostics baseline/profile-content decision (Platform/Dev),
+  not just a profile pin. Demo account left in place for Owner testing
+  (disable in User Control when done).
 - Portal completion slice (2026-12-25): header navigation gained Production
   Workspace (leader workboard), Handoff Board, and Approval Inbox links, and
   the KPI row now carries the today-scope note
