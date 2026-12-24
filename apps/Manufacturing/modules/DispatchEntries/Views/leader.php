@@ -78,7 +78,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
             <?php $approvalState = strtolower(trim((string)($row['approval_status'] ?? 'draft'))); ?>
             <?php if ($approvalState !== 'approved'): ?>
               <?php if (in_array($approvalState, ['draft', 'reopened', 'rejected'], true)): ?>
-                <form class="u-style-b42afad1cb" method="post" action="/dispatch-entries/approval-action">
+                <form class="u-style-b42afad1cb" method="post" action="/apps/manufacturing/dispatch-entries/approval-action">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                   <input type="hidden" name="action" value="submit">
@@ -87,7 +87,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                   <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.submit_for_approval')) ?></button>
                 </form>
               <?php endif; ?>
-              <form class="u-style-b42afad1cb" method="post" action="/dispatch-entries/approval-action">
+              <form class="u-style-b42afad1cb" method="post" action="/apps/manufacturing/dispatch-entries/approval-action">
                 <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                 <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                 <input type="hidden" name="action" value="approve">
@@ -96,7 +96,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                 <button class="btn ok" type="submit"><?= e(t('ops.approval_inbox.action_approve')) ?></button>
               </form>
             <?php else: ?>
-              <form class="u-style-b42afad1cb" method="post" action="/dispatch-entries/transition">
+              <form class="u-style-b42afad1cb" method="post" action="/apps/manufacturing/dispatch-entries/transition">
                 <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                 <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                 <input type="hidden" name="target_status" value="Dispatched">
@@ -105,7 +105,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                 <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.mark_dispatched')) ?></button>
               </form>
             <?php endif; ?>
-            <form class="u-style-b42afad1cb" method="post" action="/dispatch-entries/transition">
+            <form class="u-style-b42afad1cb" method="post" action="/apps/manufacturing/dispatch-entries/transition">
               <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
               <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
               <input type="hidden" name="target_status" value="Hold">
@@ -149,7 +149,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
                 <?php if ((int)($row['daily_order_id'] ?? 0) > 0): ?><a class="btn" href="/daily-orders/360?id=<?= (int)$row['daily_order_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><?php endif; ?>
                 <a class="btn" href="/dispatch-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.dispatch_leader.open_dispatch_entry')) ?></a>
-                <form class="u-style-db3f546b2b" method="post" action="/dispatch-entries/transition">
+                <form class="u-style-db3f546b2b" method="post" action="/apps/manufacturing/dispatch-entries/transition">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                   <input type="hidden" name="target_status" value="Ready">

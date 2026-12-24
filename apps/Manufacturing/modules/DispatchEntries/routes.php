@@ -98,7 +98,7 @@ $deleteDispatchEntry = function() {
 $router->post('/apps/manufacturing/dispatch-entries/delete', $deleteDispatchEntry);
 $router->post('/dispatch-entries/delete', $deleteDispatchEntry); // compatibility alias for existing forms; canonical route above
 
-$router->post('/dispatch-entries/quick-status', function() {
+$quickStatusDispatchEntry = function() {
     acl_require('dispatch_entries.quick_status', '/dispatch-entries/leader');
     $user = Auth::user();
 
@@ -112,16 +112,20 @@ $router->post('/dispatch-entries/quick-status', function() {
         $user
     );
     return null;
-});
+};
+$router->post('/apps/manufacturing/dispatch-entries/quick-status', $quickStatusDispatchEntry);
+$router->post('/dispatch-entries/quick-status', $quickStatusDispatchEntry); // compatibility alias for existing forms; canonical route above
 
-$router->post('/dispatch-entries/transition', function() {
+$transitionDispatchEntry = function() {
     acl_require('dispatch_entries.transition', '/dispatch-entries/leader');
     $user = Auth::user();
 
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     DispatchEntriesController::transition($_POST, $user);
     return null;
-});
+};
+$router->post('/apps/manufacturing/dispatch-entries/transition', $transitionDispatchEntry);
+$router->post('/dispatch-entries/transition', $transitionDispatchEntry); // compatibility alias for existing forms; canonical route above
 
 $router->post('/apps/manufacturing/dispatch-entries/release', function() {
     acl_require('dispatch_entries.transition', '/apps/manufacturing/dispatch-entries');
@@ -132,7 +136,7 @@ $router->post('/apps/manufacturing/dispatch-entries/release', function() {
     return null;
 });
 
-$router->post('/dispatch-entries/approval-action', function() {
+$dispatchEntryApprovalAction = function() {
     acl_require_any([
         'workflow.dispatch_entry.submit',
         'workflow.dispatch_entry.approve',
@@ -145,7 +149,9 @@ $router->post('/dispatch-entries/approval-action', function() {
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     DispatchEntriesController::approvalAction($_POST, $user);
     return null;
-});
+};
+$router->post('/apps/manufacturing/dispatch-entries/approval-action', $dispatchEntryApprovalAction);
+$router->post('/dispatch-entries/approval-action', $dispatchEntryApprovalAction); // compatibility alias for existing forms; canonical route above
 
 $renderDispatchPrintPdf = function() {
     Auth::requireAppAccess('manufacturing');

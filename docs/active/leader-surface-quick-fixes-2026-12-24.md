@@ -210,3 +210,15 @@ canonical Dispatch add renders with canonical form action, alias
 organization-scope response, identical via alias redirect), PE edit form
 canonical/alias parity (both land on the same controller redirect for the
 IPM-linked demo entry). No submissions made.
+
+## Canonical POST registration batch (2026-12-24 continuation 2)
+
+Registered canonical POST routes with alias retained (shared closures):
+DispatchEntries `quick-status`, `transition`, `approval-action`;
+ProductionEntries `lifecycle`, `disposition`. Canonicalized form actions in
+DispatchEntries edit/leader views and ProductionEntries edit view, plus the
+remaining Production Plans index links (Dev chain parked since 12:29; only
+the 3 hrefs in that file touched). Verified: `php -l` clean; migration-debt
+gate PASS; browser parity — canonical and alias POSTs both return 419
+(CSRF rejection before any controller mutation), Dispatch edit forms post
+canonical actions, Production Plans index shows 0 alias links in `<main>`.

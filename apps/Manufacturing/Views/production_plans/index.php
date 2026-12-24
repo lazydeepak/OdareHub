@@ -19,8 +19,8 @@ $statusLabelMap = [
       <div class="muted"><?= e(t('module.production_plans.subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/production-plans/print-next-two-weeks-pdf" target="_blank" rel="noopener"><?= e(t('module.production_plans.print')) ?></a>
-      <a class="btn ok" href="/production-plans/add"><?= e(t('module.production_plans.add')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-plans/print-next-two-weeks-pdf" target="_blank" rel="noopener"><?= e(t('module.production_plans.print')) ?></a>
+      <a class="btn ok" href="/apps/manufacturing/production-plans/add"><?= e(t('module.production_plans.add')) ?></a>
     </div>
   </div>
 </div>
@@ -117,7 +117,7 @@ $statusLabelMap = [
     </label>
     <div class="control-actions">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/production-plans"><?= e(t('common.reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </div>

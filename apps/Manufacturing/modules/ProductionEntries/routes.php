@@ -69,16 +69,18 @@ $updateProductionEntry = function() {
 $router->post('/apps/manufacturing/production-entries/edit', $updateProductionEntry);
 $router->post('/production-entries/edit', $updateProductionEntry); // compatibility alias for existing forms; canonical route above
 
-$router->post('/production-entries/lifecycle', function() {
+$productionEntryLifecycle = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     ProductionEntriesController::lifecycleAction($_POST);
-    header('Location: /production-entries');
+    header('Location: /apps/manufacturing/production-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/production-entries/lifecycle', $productionEntryLifecycle);
+$router->post('/production-entries/lifecycle', $productionEntryLifecycle); // compatibility alias for existing forms; canonical route above
 
-$router->post('/production-entries/disposition', function() {
+$productionEntryDisposition = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -88,7 +90,9 @@ $router->post('/production-entries/disposition', function() {
         return null;
     }
     ProductionEntriesController::recordDisposition($_POST);
-});
+};
+$router->post('/apps/manufacturing/production-entries/disposition', $productionEntryDisposition);
+$router->post('/production-entries/disposition', $productionEntryDisposition); // compatibility alias for existing forms; canonical route above
 
 $deleteProductionEntry = function() {
     Auth::requireAppAccess('manufacturing');

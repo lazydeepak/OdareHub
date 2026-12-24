@@ -156,7 +156,7 @@ $dispositionLabel = static function (string $value): string {
   <?php if (!$dispositionAvailable): ?>
     <div class="muted"><?= e(t('production_entries.disposition.unavailable')) ?></div>
   <?php elseif ($canRecordDisposition): ?>
-    <form method="post" action="/production-entries/disposition" class="row">
+    <form method="post" action="/apps/manufacturing/production-entries/disposition" class="row">
       <input type="hidden" name="csrf" value="<?= e((string)($csrf ?? '')) ?>">
       <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
       <div><label class="muted"><?= e(t('production_entries.disposition.quantity')) ?></label><input class="input" type="number" name="quantity" min="0.0001" step="0.0001" required></div>
@@ -176,7 +176,7 @@ $dispositionLabel = static function (string $value): string {
   <div class="control-row">
   <?php foreach ((array)$status_options as $targetStatus): ?>
     <?php $lifecycleActionLabelKey = 'production_entries.lifecycle_action_' . strtolower((string)$targetStatus); ?>
-    <form method="post" action="/production-entries/lifecycle" onsubmit="return confirm('<?= e(str_replace(['{from}', '{to}'], [(string)$row['status'], (string)$targetStatus], t('production_entries.lifecycle_confirm'))) ?>')">
+    <form method="post" action="/apps/manufacturing/production-entries/lifecycle" onsubmit="return confirm('<?= e(str_replace(['{from}', '{to}'], [(string)$row['status'], (string)$targetStatus], t('production_entries.lifecycle_confirm'))) ?>')">
       <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
       <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
       <input type="hidden" name="expected_status" value="<?= e((string)$row['status']) ?>">
