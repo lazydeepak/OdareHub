@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M3A (material requirement estimates)
+
+- Revision-pinned admission now computes a material requirement estimate through the established `MoldMaterialContextService` (InjectionMolding-owned calculator) at pin time and stores it in the immutable calculation snapshot. Calculated mappings pin gross/net/virgin/regrind with unit and mode; unmapped, unavailable or ineffective mappings stay `unresolved` with a specific reason and never block admission. Readiness exposes the estimate descriptively (`material_estimate_only`, `safety_certified=false`); release stays unauthorized.
+- Before (previous admission/comparison services): 123 passed, 5 failed on the new assertions (estimate absent; mixed/never-calculated shortage silently complete). After: `leader-plan-intake` 128/128; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0.
+- Uncalculated-shortage safeguard: shortage sums only recalculated open orders; mixed coverage is `incomplete`, fully uncalculated shortage is `unavailable` with a null value.
+- Reconciled pre-existing PHPStan baseline count drift from the concurrent canonical-route commits (Dispatch router 18->30, ProductionEntries 16->24, QC 21->22). The full architecture gate runner fails only on the concurrent uncommitted Shell composer WIP (`operator_views` in OperatorLayerWrapperComposer); with that WIP temporarily held, gates PASS. Concurrent Shell/UI work was preserved untouched.
+- Regressions: IPM-044A qualification 65/65; IPM-044A contract 59/59; IPM-043 50/50; IPM-036 25/25; material closeout probe 33/33; operator authorization 44/44; operator recording 56/56; processing scope 35/35. PHPStan [OK]; layout PASS; diff --check PASS.
+- M3B (stock/PO lanes) remains authority-dependent; M4 capacity follows M3A. No ACL, schema, Core, inventory mutation or purchasing automation.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 M2 final integrity closeout
 
 - Coverage evidence now requires a recalculation timestamp: never-calculated orders report `coverage_never_calculated`; untimestamped stock reports `observation_timestamp_missing`.

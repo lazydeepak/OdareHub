@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionPlans\Services;
@@ -6,12 +7,14 @@ namespace Plugins\ProductionPlans\Services;
 use App\Core\Auth;
 use App\Core\EntityContext;
 use Apps\Platform\Services\OrganizationMembershipContext;
+use Plugins\InjectionMolding\Services\MoldMaterialContextService;
 use Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProductionRequirementCalculator.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/RevisionAdmissionException.php';
 
@@ -91,11 +94,65 @@ final class InjectionMoldingPlanAdmissionService
             throw new RevisionAdmissionException('IPM-035 calculation inputs are invalid.');
         }
 
+        $materialRequirement = self::materialRequirementEstimate($revision, $context, $data['planned_qty'] ?? null);
+
         try {
-            return self::buildPinnedFields($revision, $context, $assumptions, $calculation);
+            return self::buildPinnedFields($revision, $context, $assumptions, $calculation, $materialRequirement);
         } catch (\InvalidArgumentException | \RuntimeException $e) {
             throw new RevisionAdmissionException($e->getMessage(), 0, $e);
         }
+    }
+
+    /**
+     * Material requirement estimate from the established InjectionMolding
+     * material calculator. Read-only: no inventory is consulted or mutated,
+     * and an unavailable mapping never blocks plan admission.
+     *
+     * @param array<string,mixed> $revision
+     * @return array<string,mixed>
+     */
+    private static function materialRequirementEstimate(array $revision, OrganizationMembershipContext $context, mixed $plannedQty): array
+    {
+        $canonical = [
+            'status' => 'unresolved',
+            'reason' => 'material_master_and_inventory_authority_not_integrated',
+        ];
+        try {
+            $mold = [
+                'product_id' => (int)($revision['product_id'] ?? 0),
+                'organization_id' => (int)($revision['organization_id'] ?? 0),
+            ];
+            $materialContext = MoldMaterialContextService::forRevision($mold, $revision, $context, $plannedQty);
+        } catch (\Throwable) {
+            return $canonical;
+        }
+        $calculation = is_array($materialContext['calculation'] ?? null) ? $materialContext['calculation'] : [];
+        if (($calculation['status'] ?? '') !== 'calculated') {
+            $mappingStatus = (string)($materialContext['mapping_status'] ?? '');
+            $reason = match ($mappingStatus) {
+                'not_configured' => 'material_mapping_not_configured',
+                'unavailable' => 'material_mapping_unavailable',
+                'ineffective' => 'material_mapping_ineffective',
+                default => 'material_master_and_inventory_authority_not_integrated',
+            };
+            if ($reason === 'material_master_and_inventory_authority_not_integrated'
+                && ($calculation['reasons'][0] ?? '') !== '') {
+                $reason = (string)$calculation['reasons'][0];
+            }
+            return ['status' => 'unresolved', 'reason' => $reason];
+        }
+
+        return [
+            'status' => 'calculated',
+            'reason' => 'revision_pinned_material_estimate',
+            'gross_material' => $calculation['gross_material'] ?? null,
+            'net_material' => $calculation['net_material'] ?? null,
+            'virgin_material' => $calculation['virgin_material'] ?? null,
+            'regrind_material' => $calculation['regrind_material'] ?? null,
+            'unit' => $calculation['unit'] ?? null,
+            'mode' => $calculation['mode'] ?? null,
+            'target_good_parts' => $calculation['target_good_parts'] ?? null,
+        ];
     }
 
     /**
@@ -110,7 +167,8 @@ final class InjectionMoldingPlanAdmissionService
         array $revision,
         OrganizationMembershipContext $context,
         array $assumptions,
-        array $calculation
+        array $calculation,
+        ?array $materialRequirement = null
     ): array {
         $revisionId = self::positiveId($revision['revision_id'] ?? null);
         $moldId = self::positiveId($revision['mold_id'] ?? null);
@@ -147,7 +205,7 @@ final class InjectionMoldingPlanAdmissionService
             $calculationSnapshot = json_encode([
                 'contract_version' => self::CONTRACT_VERSION,
                 'production_requirement' => $calculation,
-                'material_requirement' => [
+                'material_requirement' => $materialRequirement ?? [
                     'status' => 'unresolved',
                     'reason' => 'material_master_and_inventory_authority_not_integrated',
                 ],

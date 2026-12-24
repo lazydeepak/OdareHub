@@ -39,6 +39,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/Pr
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanFollowUpService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanHooks.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/ProductionPlanPolicies.php';
 \Plugins\ProductionPlans\register_production_plan_entity();
@@ -123,6 +124,8 @@ $migration->runMigrations('manufacturing.production_plans', 'qualification', APP
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
 $migration->runMigrations('manufacturing.app_operational', 'qualification', APP_ROOT . '/apps/Manufacturing/migrations');
+$migration->runMigrations('manufacturing.bom', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Bom/migrations');
+\Plugins\MaterialManagement\Services\MaterialSchemaService::ensureSchema();
 
 $suffix = bin2hex(random_bytes(4));
 $insertOrganization = static function (string $label) use ($suffix): int {
@@ -253,6 +256,29 @@ $moldA2 = $insertMold($productA2, $orgA, 'LEADER-MOLD-A2');
 $revisionReleased = $insertRevision($moldA1, $orgA, 1, 'released', $leaderId);
 $revisionDraft = $insertRevision($moldA1, $orgA, 2, 'draft', $leaderId);
 $revisionA2 = $insertRevision($moldA2, $orgA, 1, 'released', $leaderId);
+DB::query(
+    'INSERT INTO materials (material_number, material_name, uom, is_active) VALUES (?,?,?,1)',
+    ['M3A-MAT-' . $suffix, 'M3A Qualification Material', 'kg']
+);
+$materialIdM3A = (int)DB::conn()->insert_id;
+DB::query(
+    'INSERT INTO part_material_map (product_id, material_id, qty_per_part, uom, scrap_pct, is_active)
+     VALUES (?,?,?,?,?,1)',
+    [$productA, $materialIdM3A, '0.0200', 'kg', '0.00']
+);
+$materialMappingM3A = (int)DB::conn()->insert_id;
+$revisionMaterial = $insertRevision($moldA1, $orgA, 6, 'released', $leaderId, [
+    'setup_duration_sec' => '30.50',
+    'mold_changeover_duration_sec' => '20.25',
+]);
+DB::query(
+    'UPDATE ipm_mold_revisions
+     SET effective_cavity_count=2, expected_process_loss_pct=2.5000, part_weight_g=20.0000,
+         runner_sprue_weight_g=8.0000, material_mapping_id=?, material_loss_mode=\'combined\',
+         material_regrind_ratio_pct=20.0000, effective_from=\'2026-01-01\'
+     WHERE revision_id=?',
+    [$materialMappingM3A, $revisionMaterial]
+);
 
 $assignmentScope = static function (array $machineIds, array $partIds): void {
     $GLOBALS['leaderPlanContext'] = [
@@ -801,6 +827,37 @@ $check(number_format((float)($productComparison['posted_actual']['value'] ?? '0'
 $check(($comparisonByProduct[$productHistorical]['stock_observation']['reason'] ?? '') === 'only_closed_order_evidence'
     && ($comparisonByProduct[$productHistorical]['open_order_demand']['state'] ?? '') === 'none',
     'closed-only history does not establish current stock or demand');
+// M3A: revision-pinned material estimate through the established calculator.
+$materialPlanId = ProductionOperationService::createOperatorPlan($planInput([
+    'mold_id' => $moldA1,
+    'mold_revision_id' => $revisionMaterial,
+    'planned_qty' => '25.00',
+]), $leader);
+$materialPlan = DB::fetchOne('SELECT ipm_calculation_snapshot FROM production_plans WHERE id=? LIMIT 1', [$materialPlanId]);
+$materialSnapshot = json_decode((string)($materialPlan['ipm_calculation_snapshot'] ?? ''), true);
+$materialRequirement = is_array($materialSnapshot['material_requirement'] ?? null) ? $materialSnapshot['material_requirement'] : [];
+$check(($materialRequirement['status'] ?? '') === 'calculated'
+    && ($materialRequirement['reason'] ?? '') === 'revision_pinned_material_estimate',
+    'pinned admission stores a calculated material estimate');
+$check(($materialRequirement['gross_material'] ?? '') === '0.5330'
+    && ($materialRequirement['unit'] ?? '') === 'kg',
+    'material estimate matches the established calculator arithmetic',
+    json_encode($materialRequirement, JSON_UNESCAPED_SLASHES));
+$materialReadiness = ProductionPlanReadinessProjectionService::build($materialPlanId, $context);
+$materialLane = (array)($materialReadiness['resources']['material_requirements'] ?? []);
+$check(($materialLane['state'] ?? '') === 'historical_evidence'
+    && ($materialLane['estimate']['gross_material'] ?? '') === '0.5330'
+    && ($materialLane['semantics'] ?? '') === 'material_estimate_only',
+    'readiness exposes the pinned estimate descriptively');
+$check(($materialReadiness['release']['state'] ?? '') === 'not_authorized',
+    'material estimate never establishes release authority');
+$check(($productComparison['shortage_observation']['state'] ?? '') === 'incomplete'
+    && ($productComparison['shortage_observation']['uncalculated_count'] ?? 0) === 1,
+    'mixed recalculation coverage keeps shortage incomplete, never silently complete');
+$check(($comparisonByProduct[$productUncalculated]['shortage_observation']['state'] ?? '') === 'unavailable'
+    && array_key_exists('value', (array)$comparisonByProduct[$productUncalculated]['shortage_observation'])
+    && $comparisonByProduct[$productUncalculated]['shortage_observation']['value'] === null,
+    'never-calculated shortage is unavailable, not a fabricated zero');
 $check($afterComparisonCounts === $beforeComparisonCounts,
     'comparison performs no business-record mutations');
 $assignmentScope([$machineA], [$productA]);

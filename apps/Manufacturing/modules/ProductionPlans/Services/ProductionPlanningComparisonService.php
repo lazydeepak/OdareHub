@@ -150,6 +150,8 @@ final class ProductionPlanningComparisonService
             $shortageTotals = [];
             $shortageCounts = [];
             $shortageObservedAt = [];
+            $shortageCalculatedCounts = [];
+            $shortageUncalculatedCounts = [];
             $coverageRecorded = [];
             foreach ($orderRows as $orderRow) {
                 $productId = (int)$orderRow['product_id'];
@@ -175,12 +177,19 @@ final class ProductionPlanningComparisonService
                 $bucketComponent['record_count']++;
                 unset($bucketComponent);
 
-                $shortageTotals[$productId] = self::decimalAdd($shortageTotals[$productId] ?? '0.00', (string)($orderRow['shortage_qty'] ?? '0'));
-                $shortageCounts[$productId] = ($shortageCounts[$productId] ?? 0) + 1;
+                // Uncalculated orders carry default-zero shortage values that
+                // would understate real shortage; they are never summed.
                 $observedAt = trim((string)($orderRow['coverage_last_recalculated_at'] ?? ''));
-                if ($observedAt !== '' && (!isset($shortageObservedAt[$productId]) || $observedAt > $shortageObservedAt[$productId])) {
-                    $shortageObservedAt[$productId] = $observedAt;
+                if ($observedAt !== '') {
+                    $shortageTotals[$productId] = self::decimalAdd($shortageTotals[$productId] ?? '0.00', (string)($orderRow['shortage_qty'] ?? '0'));
+                    $shortageCalculatedCounts[$productId] = ($shortageCalculatedCounts[$productId] ?? 0) + 1;
+                    if (!isset($shortageObservedAt[$productId]) || $observedAt > $shortageObservedAt[$productId]) {
+                        $shortageObservedAt[$productId] = $observedAt;
+                    }
+                } else {
+                    $shortageUncalculatedCounts[$productId] = ($shortageUncalculatedCounts[$productId] ?? 0) + 1;
                 }
+                $shortageCounts[$productId] = ($shortageCounts[$productId] ?? 0) + 1;
 
                 $requiredDate = self::validDate($orderRow['required_date'] ?? null);
                 $earliest = $productsById[$productId]['urgency']['earliest_required_date'];
@@ -218,15 +227,30 @@ final class ProductionPlanningComparisonService
                 }
             }
             foreach ($productsById as $productId => &$product) {
+                $uncalculated = $shortageUncalculatedCounts[$productId] ?? 0;
                 if (isset($shortageTotals[$productId])) {
                     $product['shortage_observation'] = [
-                        'state' => 'recorded',
-                        'reason' => 'per_order_shortage_sum',
+                        'state' => $uncalculated > 0 ? 'incomplete' : 'recorded',
+                        'reason' => $uncalculated > 0 ? 'shortage_partially_calculated' : 'per_order_shortage_sum',
                         'value' => $shortageTotals[$productId],
                         'unit' => 'pcs',
                         'source' => 'daily_orders',
                         'observed_at' => $shortageObservedAt[$productId] ?? null,
                         'record_count' => $shortageCounts[$productId] ?? 0,
+                        'calculated_count' => $shortageCalculatedCounts[$productId] ?? 0,
+                        'uncalculated_count' => $uncalculated,
+                    ];
+                } elseif ($uncalculated > 0) {
+                    $product['shortage_observation'] = [
+                        'state' => 'unavailable',
+                        'reason' => 'coverage_never_calculated',
+                        'value' => null,
+                        'unit' => 'pcs',
+                        'source' => 'daily_orders',
+                        'observed_at' => null,
+                        'record_count' => $shortageCounts[$productId] ?? 0,
+                        'calculated_count' => 0,
+                        'uncalculated_count' => $uncalculated,
                     ];
                 }
 

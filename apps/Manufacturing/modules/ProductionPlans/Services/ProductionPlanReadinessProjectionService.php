@@ -332,6 +332,23 @@ final class ProductionPlanReadinessProjectionService
                 'reason' => 'historical_material_requirement_not_recorded',
             ];
         }
+        if ((string)($material['status'] ?? '') === 'calculated') {
+            return [
+                'state' => 'historical_evidence',
+                'reason' => (string)($material['reason'] ?? 'revision_pinned_material_estimate'),
+                'semantics' => 'material_estimate_only',
+                'estimate' => [
+                    'gross_material' => $material['gross_material'] ?? null,
+                    'net_material' => $material['net_material'] ?? null,
+                    'virgin_material' => $material['virgin_material'] ?? null,
+                    'regrind_material' => $material['regrind_material'] ?? null,
+                    'unit' => $material['unit'] ?? null,
+                    'mode' => $material['mode'] ?? null,
+                    'target_good_parts' => $material['target_good_parts'] ?? null,
+                ],
+            ];
+        }
+
         return [
             'state' => (string)($material['status'] ?? '') === 'unresolved'
                 ? 'unresolved'
