@@ -74,14 +74,16 @@ $router->post('/dispatch-entries/edit', function() {
     exit;
 });
 
-$router->post('/dispatch-entries/delete', function() {
+$deleteDispatchEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     DispatchEntriesController::delete((int)($_POST['id'] ?? 0));
-    header('Location: /dispatch-entries');
+    header('Location: /apps/manufacturing/dispatch-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/dispatch-entries/delete', $deleteDispatchEntry);
+$router->post('/dispatch-entries/delete', $deleteDispatchEntry); // compatibility alias for existing forms; canonical route above
 
 $router->post('/dispatch-entries/quick-status', function() {
     acl_require('dispatch_entries.quick_status', '/dispatch-entries/leader');
@@ -132,18 +134,32 @@ $router->post('/dispatch-entries/approval-action', function() {
     return null;
 });
 
-$router->get('/dispatch-entries/print-pdf', function() {
+$renderDispatchPrintPdf = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     DispatchEntriesController::printPdf((int)($_GET['id'] ?? 0), false);
     return null;
+};
+$router->get('/apps/manufacturing/dispatch-entries/print-pdf', $renderDispatchPrintPdf);
+$router->get('/dispatch-entries/print-pdf', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/dispatch-entries/print-pdf' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/dispatch-entries/download-pdf', function() {
+$renderDispatchDownloadPdf = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     DispatchEntriesController::printPdf((int)($_GET['id'] ?? 0), true);
     return null;
+};
+$router->get('/apps/manufacturing/dispatch-entries/download-pdf', $renderDispatchDownloadPdf);
+$router->get('/dispatch-entries/download-pdf', function() { // compatibility alias redirect to canonical
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/dispatch-entries/download-pdf' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
 $router->get('/dispatch-entries/report', function() use ($view) {

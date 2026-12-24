@@ -62,9 +62,9 @@ function ml_risk_badge(string $risk): string {
     </div>
     <div class="u-style-3de8f987ba">
       <a class="btn" href="/ops/approval-inbox?module=production_plan"><?= e(t('action.open_approval_inbox')) ?></a>
-      <a class="btn" href="/production-entries/add"><?= e(t('ops.machine_leader.start_update_output')) ?></a>
-      <a class="btn" href="/qc-entries/add"><?= e(t('ops.machine_leader.send_to_qc')) ?></a>
-      <a class="btn" href="/production-plans/add"><?= e(t('ops.machine_leader.add_plan')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries/add?quick_update=1&amp;redirect=/apps/manufacturing/production-workboard"><?= e(t('ops.machine_leader.start_update_output')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-entries/add"><?= e(t('ops.machine_leader.send_to_qc')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-plans/add"><?= e(t('ops.machine_leader.add_plan')) ?></a>
     </div>
   </div>
 
@@ -105,7 +105,7 @@ function ml_risk_badge(string $risk): string {
 <?php $ownership_board = is_array($dashboard['ownership_board'] ?? null) ? $dashboard['ownership_board'] : []; $ownership_board_title = 'Ownership Workboard'; require APP_ROOT . '/public/views/partials/ownership_workboard.php'; ?>
 
 <section class="card">
-  <form method="get" action="/manufacturing/production-workboard" class="ml-filter-row">
+  <form method="get" action="/apps/manufacturing/production-workboard" class="ml-filter-row">
     <div class="ui-block">
       <label class="muted u-style-d765493d8f"><?= e(t('common.date')) ?></label>
       <input class="input" type="date" name="date" value="<?= e($date) ?>">
@@ -172,9 +172,9 @@ function ml_risk_badge(string $risk): string {
             <div class="ml-meta u-style-fe7b4979fe"><?= e((string)$row['parts_number']) ?> | Done <?= e(number_format((float)$row['good_qty'], 2, '.', ',')) ?> / Plan <?= e(number_format((float)$row['planned_qty'], 2, '.', ',')) ?> | Balance <?= e(number_format((float)$row['remaining_qty'], 2, '.', ',')) ?></div>
             <div class="u-style-f64978436d">
               <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
-              <a class="btn" href="/production-entries/add?product_id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.machine_leader.update_output')) ?></a>
-              <a class="btn" href="/production-entries?machine_id=<?= (int)$row['machine_id'] ?>&production_date=<?= urlencode((string)$row['plan_date']) ?>"><?= e(t('ops.machine_leader.open_entries')) ?></a>
-              <a class="btn" href="/production-plans/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.machine_leader.open_plan')) ?></a>
+              <a class="btn" href="/apps/manufacturing/production-entries/add?production_plan_id=<?= (int)$row['id'] ?>&amp;machine_id=<?= (int)$row['machine_id'] ?>&amp;product_id=<?= (int)$row['product_id'] ?>&amp;production_date=<?= urlencode((string)$row['plan_date']) ?>&amp;quick_update=1&amp;redirect=/apps/manufacturing/production-workboard"><?= e(t('ops.machine_leader.update_output')) ?></a>
+              <a class="btn" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$row['machine_id'] ?>&amp;production_date=<?= urlencode((string)$row['plan_date']) ?>"><?= e(t('ops.machine_leader.open_entries')) ?></a>
+              <a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.machine_leader.open_plan')) ?></a>
             </div>
           </li>
         <?php endforeach; ?>
@@ -211,7 +211,7 @@ function ml_risk_badge(string $risk): string {
               <td><?= e((string)$row['parts_name']) ?> <span class="muted"><?= e((string)$row['parts_number']) ?></span></td>
               <td class="ml-mono"><?= e(number_format((float)$row['remaining_qty'], 2, '.', ',')) ?></td>
               <td><span class="ml-risk <?= ml_risk_badge((string)$row['risk_level']) ?>"><?= e(strtoupper((string)$row['risk_level'])) ?></span></td>
-              <td><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><a class="btn" href="/production-plans/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.machine_leader.open_plan')) ?></a></td>
+              <td><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.machine_leader.open_plan')) ?></a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
@@ -285,7 +285,7 @@ function ml_risk_badge(string $risk): string {
             <td class="ml-mono"><?= e(number_format((float)$row['remaining_qty'], 2, '.', ',')) ?></td>
             <td><span class="ml-risk <?= ml_risk_badge((string)$row['risk_level']) ?>"><?= e(strtoupper((string)$row['risk_level'])) ?></span></td>
             <td>
-              <a class="btn" href="/production-entries?machine_id=<?= (int)$row['machine_id'] ?>&production_date=<?= urlencode((string)$row['plan_date']) ?>"><?= e(t('ops.machine_leader.entries')) ?></a>
+              <a class="btn" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$row['machine_id'] ?>&production_date=<?= urlencode((string)$row['plan_date']) ?>"><?= e(t('ops.machine_leader.entries')) ?></a>
             </td>
           </tr>
         <?php endforeach; ?>
@@ -321,7 +321,7 @@ function ml_risk_badge(string $risk): string {
               <td class="ml-mono"><?= e(number_format((float)$row['good_qty'], 2, '.', ',')) ?></td>
               <td class="ml-mono"><?= e(number_format((float)$row['qc_checked_qty'], 2, '.', ',')) ?></td>
               <td class="ml-mono u-style-4104211b5c"><?= e(number_format((float)$row['pending_qc_qty'], 2, '.', ',')) ?></td>
-              <td><a class="btn" href="/qc-entries?status=Open"><?= e(t('ops.machine_leader.open_qc_screen')) ?></a></td>
+              <td><a class="btn" href="/apps/manufacturing/qc-entries?status=Open"><?= e(t('ops.machine_leader.open_qc_screen')) ?></a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>
@@ -355,7 +355,7 @@ function ml_risk_badge(string $risk): string {
               <td class="ml-mono"><?= e(number_format((float)$row['min_coverage_pct'], 2, '.', ',')) ?>%</td>
               <td class="ml-mono"><?= e(number_format((float)$row['demand_shortage_qty'], 2, '.', ',')) ?></td>
               <td><span class="ml-risk <?= ml_risk_badge((string)$row['risk_level']) ?>"><?= e(strtoupper((string)$row['risk_level'])) ?></span></td>
-              <td><a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('nav.daily_orders')) ?></a></td>
+              <td><a class="btn" href="/apps/manufacturing/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('nav.daily_orders')) ?></a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>

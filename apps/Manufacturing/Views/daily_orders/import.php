@@ -7,7 +7,7 @@
       <h2 class="u-style-1169661891"><?= e(t('module.daily_orders.import_title')) ?></h2>
       <div class="muted"><?= e(t('module.daily_orders.import_subtitle')) ?></div>
     </div>
-    <a class="btn" href="/daily-orders"><?= e(t('module.daily_orders.back_to_orders')) ?></a>
+    <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('module.daily_orders.back_to_orders')) ?></a>
   </div>
 </div>
 

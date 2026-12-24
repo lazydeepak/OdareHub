@@ -8,8 +8,8 @@
       <div class="muted"><?= e(t('module.daily_orders.subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/daily-orders/import"><?= e(t('module.daily_orders.import')) ?></a>
-      <a class="btn ok" href="/daily-orders/add"><?= e(t('module.daily_orders.add')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders/import"><?= e(t('module.daily_orders.import')) ?></a>
+      <a class="btn ok" href="/apps/manufacturing/daily-orders/add"><?= e(t('module.daily_orders.add')) ?></a>
     </div>
   </div>
 </div>
@@ -37,7 +37,7 @@
     </label>
     <div class="control-actions">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/daily-orders"><?= e(t('common.reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </div>
@@ -53,7 +53,7 @@
 <td><?= e((string)$r['coverage_pct']) ?> (<?= e((string)$r['coverage_status']) ?>)</td>
 <td><?= e((string)$r['shortage_qty']) ?></td>
 <td><?= e((string)$r['status']) ?></td>
-<td><div class="control-actions"><a class="btn" href="/daily-orders/360?id=<?= (int)$r['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
+<td><div class="control-actions"><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$r['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/apps/manufacturing/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
 </tr>
 <?php endforeach; ?>
 <?php if (empty($rows)): ?><tr><td colspan="9" class="muted"><?= e(t('module.daily_orders.none')) ?></td></tr><?php endif; ?>

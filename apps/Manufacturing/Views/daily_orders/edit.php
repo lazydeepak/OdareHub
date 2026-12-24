@@ -4,7 +4,7 @@
 $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : [];
 $error = isset($error) ? (string)$error : '';
 ?>
-<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('module.daily_orders.update')) ?> #<?= (int)$row['id'] ?></h2><div class="row"><a class="btn" href="/daily-orders/360?id=<?= (int)$row['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/daily-orders"><?= e(t('common.back_to_list')) ?></a></div></div></div>
+<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('module.daily_orders.update')) ?> #<?= (int)$row['id'] ?></h2><div class="row"><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$row['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('common.back_to_list')) ?></a></div></div></div>
 <?php if ($error !== ''): ?><div class="card dsp-flash-err"><?= e($error) ?></div><?php endif; ?>
 <?php $ownership_title = t('module.daily_orders.operational_ownership'); require APP_ROOT . '/public/views/partials/ownership_summary.php'; ?>
 <div class="card">
@@ -26,7 +26,7 @@ $error = isset($error) ? (string)$error : '';
 <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"><?= e(t('module.daily_orders.dispatch_deadline')) ?></label><input class="input" type="datetime-local" name="dispatch_deadline" value="<?= e((string)($row['dispatch_deadline'] ?? '')) ?>"></div>
 <div class="u-style-eb62184e30"><label class="muted u-style-98847c28df"><?= e(t('common.status')) ?></label><input class="input" name="status" value="<?= e((string)$row['status']) ?>"></div>
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($row['notes'] ?? '')) ?></textarea></div>
-<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.daily_orders.update')) ?></button><a class="btn" href="/daily-orders"><?= e(t('common.cancel')) ?></a></div>
+<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.daily_orders.update')) ?></button><a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('common.cancel')) ?></a></div>
 </form></div>
 <div class="card">
 <h3 class="u-style-d462248a40"><?= e(t('module.daily_orders.activity_timeline')) ?></h3>

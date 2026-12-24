@@ -102,14 +102,16 @@ $router->post('/qc-entries/approval-action', function() { // compatibility alias
     return null;
 });
 
-$router->post('/qc-entries/delete', function() {
+$deleteQcEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     QCEntriesController::delete((int)($_POST['id'] ?? 0));
-    header('Location: /qc-entries');
+    header('Location: /apps/manufacturing/qc-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/qc-entries/delete', $deleteQcEntry);
+$router->post('/qc-entries/delete', $deleteQcEntry); // compatibility alias for existing forms; canonical route above
 
 $renderQcReport = function() use ($view) {
     Auth::requireAppAccess('manufacturing');

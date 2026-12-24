@@ -156,7 +156,7 @@ $slaBadge = static function (string $level): string {
           <td><span class="crb-badge <?= e($slaBadge((string)($row['sla_level'] ?? 'ok'))) ?>"><?= e((string)($row['sla_label'] ?? t('ops.cross_role_handoff.within_sla'))) ?></span></td>
           <td>
             <a class="btn" href="<?= e((string)($row['next_action'] ?? '#')) ?>"><?= e((string)($row['action_label'] ?? t('common.open'))) ?></a>
-            <a class="btn" href="/daily-orders/360?id=<?= (int)($row['daily_order_id'] ?? 0) ?>"><?= e((string)t('ops.cross_role_handoff.open_order_360')) ?></a>
+            <a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)($row['daily_order_id'] ?? 0) ?>"><?= e((string)t('ops.cross_role_handoff.open_order_360')) ?></a>
           </td>
         </tr>
       <?php endforeach; ?>

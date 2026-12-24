@@ -60,7 +60,7 @@ $assemblyWaiting = (int)($assembly['pending_rows'] ?? 0);
 </div>
 
 <div class="card">
-  <div class="section-head"><h2><?= e((string)t('mfg.portal.action.qc_queue')) ?></h2></div>
+  <div class="section-head"><h2><?= e((string)t('mfg.portal.action.qc_queue')) ?> <span class="muted">(<?= e(t('common.today')) ?>)</span></h2></div>
   <div class="table-wrap">
     <table>
       <thead>
@@ -88,7 +88,7 @@ $assemblyWaiting = (int)($assembly['pending_rows'] ?? 0);
 </div>
 
 <div class="card">
-  <div class="section-head"><h2><?= e((string)t('mfg.portal.action.assembly_queue')) ?></h2></div>
+  <div class="section-head"><h2><?= e((string)t('mfg.portal.action.assembly_queue')) ?> <span class="muted">(<?= e(t('common.today')) ?>)</span></h2></div>
   <div class="table-wrap">
     <table>
       <thead>

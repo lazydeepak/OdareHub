@@ -1,0 +1,185 @@
+# Leader Surface Quick Fixes — 2026-12-24
+
+Master Worker session. Approved batch: Owner "ok go on" (2026-12-24) for the
+previously enumerated safe fixes (raw i18n keys, Susankhya leftover, realtime
+start, empty-table investigation). No routes changed.
+
+## Fixes applied (uncommitted in shared worktree)
+
+1. **Missing locale keys** — law: UI text must be localization-driven, never raw keys.
+   Owner: Core locale catalogs. Added `common.export` and
+   `common.no_results_found` to `app/Locale/{en,ja,ne}.php` (values match
+   existing `sbaio.common.export` / `nav.*_no_matches` phrasing).
+   Views already called these keys (Manufacturing QC/Dispatch/Plans/
+   ProductionEntries export buttons; Shell admin dashboard/workspace_prep).
+   **Core touched: YES — limited to 2 translation keys × 3 files**, under the
+   Owner's explicit batch approval above.
+2. **Susankhya Studio brand leftover** — law: one brand identity (`OdareHub`).
+   Owner: Studio app. `apps/Studio/manifest.json` name, `navigation.php`
+   label, and `HostSurfaceContributionService` fallbacks now say
+   `OdareHub Studio` (en catalog already did; ja/ne fall back to the code
+   default). The `window['SusankhyaOS.ShellOverlay']` JS alias is intentional
+   rebrand-compat (asserted by `apps/Shell/Tests/probe_rebrand_compat_layer.php`)
+   and was left unchanged. Platform release identity (`Susankhya ERP` in
+   `LocalReleaseChannelBuilderService`) left unchanged — signed-artifact
+   identity, separate Owner decision.
+3. **Coverage Shortage Priorities always empty (bug)** — law: dashboard must
+   not contradict its own KPIs. Owner: Manufacturing Coverage module.
+   `CoverageController` rows query selected `parts_name`/`parts_number`
+   without joining `products` (those columns live on `products`, per
+   `001_daily_orders.sql`); the SQL threw, the catch block emptied `$rows`
+   while the summary query survived. Fixed with
+   `LEFT JOIN products p ON p.id = daily_orders.product_id` and qualified
+   columns. File untouched since Sep 2026 (`f8dd0d41`).
+
+## Environment (no code)
+
+- Operator realtime server started via `scripts/runtime/start_operator_realtime.sh`
+  (PID 37565, listening `127.0.0.1:8001`, plain `ws://` handshake verified 101 +
+  auth rejection for a bogus token). Residual: the HTTPS operator page demands
+  `wss://…:8001` (Shell composer sets `useSecure` from `location.protocol`)
+  while the server is plain ws — needs ServBay nginx TLS termination/proxy on
+  the same origin if realtime-over-HTTPS is required. Operator dashboard
+  recheck after start showed no console errors in the sampled window.
+
+## Investigated, deliberately not changed
+
+- **Handoffs Ownership Overview empty**: source is `handoff_tracking`
+  (`HandoffEngine::activeOverview`); demo DB has no tracking rows, while
+  bottleneck KPIs derive from stage entries. Different sources, confusing
+  labels — KPI-source unification is Dev/M3 territory, not patched here.
+- **Manufacturing Portal QC/Assembly queues empty**: `DemandExecutionController`
+  scopes both queues to today only (`qcDemandRows($today, $today)`); demo
+  demands are Dec 17–22. Same class of label/scope confusion as above.
+- **`composer cs-check:changed` flags all 6 touched PHP files**: diffs are
+  pre-existing whole-file style (e.g. blank line after `<?php` in legacy
+  locale files). Edited regions themselves are clean; mass-reformatting was
+  intentionally not done.
+
+## Validation
+
+- `php -l` clean on all 6 changed PHP files; manifest JSON parses, name = `OdareHub Studio`.
+- Browser (inbuilt, authenticated as `admin`): Coverage page now renders 10
+  priority rows (`#10 2026-12-21 … Critical`, no “No coverage records found”);
+  QC Entries shows `Export` (no raw `common.export`); `/admin/admin` shows
+  `No results found` and no `Susankhya` text anywhere on the page.
+- `grep "Susankhya Studio"` under `apps/Studio`: no matches.
+- Realtime: `lsof` shows PID 37565 on 8001; curl upgrade → `101` + unauthorized.
+
+## Completion record
+
+- Routes updated/removed: none
+- Compatibility aliases retained: unchanged (`/machines/leader` → canonical workboard, etc.)
+- Cleanup performed: none needed
+- Core touched: YES, limited as item 1 above (Owner-approved batch)
+- View kinds / widget types / placement zones / interaction profiles: unchanged
+  (no contribution-contract changes; Coverage bug fix is query-only)
+
+## Usability audit continuation (2026-12-24, read-only, authenticated as `admin`)
+
+Browser walkthrough of 16 pages + 5 create forms + workboard action path.
+
+Verified good: topbar search (grouped Machines/Parts/Orders/Plans/Entries with
+status badges, keyboard combobox); no horizontal overflow at 598px viewport;
+apps-page buttons ≥42px; computed contrast passes AA (headings 15.25:1, muted
+13px text 5.61:1); Approval Inbox empty groups explain themselves; Dispatch
+create form states its Draft-first governance. Post-fix sweep: no raw i18n
+keys and no `Susankhya` text on any walked page. Lighthouse unavailable in
+this desktop build (`browser.unsupported`), so no Lighthouse scores claimed.
+
+P1 — context loss in the core loop: workboard "Update Output" passes only
+`product_id`; "Send to QC" passes nothing. Machine, plan, date, shift must be
+re-selected from long unsearched selects (products capped at LIMIT 1000).
+P1 — create forms expose system-owned fields: Production Plan (`coverage_pct`,
+`shortage_qty`, `auto_created`, `added_by`, free-text `plan_type`/
+`reference_doctype`, status selectable to Completed at creation); free-text
+`status` on QC/Dispatch/DailyOrder creates; QC pass/fail optional with no
+checked-sum hint.
+P1 — same questions, different numbers (unchanged from initial walk): QC
+waiting 0 vs 8, open orders 0 vs 10; Portal queues today-scoped without a
+visible scope label while Production Queue defaults to today (0 plans) beside
+a workboard showing 10 delayed jobs.
+P2 — alias URLs are the primary links (workboard main: 35 alias links),
+contrary to the Manufacturing canonical-route rule; alias behaviour is also
+inconsistent (Dispatch add renders at the alias URL, Plans/QC redirect).
+P2 — form overload: Production Entry has 17 fields with manual
+duration/setup/changeover/downtime/cycles, required `rejected_qty`, a leaked
+organization filter (+ duplicate hidden org field) and a duplicated heading;
+no progressive disclosure, defaults, help text, or placeholders observed.
+P2 — findability: `/u` sidebar (admin profile) has no Manufacturing entries;
+`/u/{user}/production|tasks|notifications` redirect to the dashboard;
+50-item flat Manufacturing sidebar mixes operations/reports/exports with
+inconsistent naming.
+P3 — duplicate Back/Cancel buttons; selects render long raw codes;
+Assembly page carries stray "No QC workload rows" copy; operator chart has
+no text alternative (axis dump in extracted text); summary lane actions
+repeat "Open Processing" wording.
+
+Recommended order: (1) prefill entry/QC forms from workboard context and
+remove derived fields from create forms (Draft-only creation, per the
+Dispatch pattern); (2) progressive disclosure + sane defaults on entry
+forms; (3) one KPI/date-scope source with visible scope labels on every
+queue; (4) canonicalize primary links; (5) leader-shaped `/u` navigation
+with working sub-pages.
+
+## Audit fixes applied (2026-12-24 continuation, Owner "ok go on")
+
+1. **Workboard context prefill** (`modules/Machines/Views/leader.php`):
+   Run-Now "Update Output" now links to the canonical production-entries add
+   form with `production_plan_id`, `machine_id`, `product_id`,
+   `production_date`, `quick_update=1` and a safe return redirect (form
+   controllers already supported these GET params). Verified live: plan-linked
+   form opens with machine/product/date prefilled, org filter hidden, and the
+   quick variant shows only `machine_id`/`product_id`/`produced_qty`.
+   Header Start/Update also uses `quick_update=1`. All other leader links
+   canonicalized to `/apps/manufacturing/...` (filter form action included).
+2. **Derived fields removed from create forms**: app-level
+   `Views/production_plans/add.php` — hand-typed `coverage_pct`,
+   `shortage_qty`, `auto_created` removed; status is now a hidden `Planned`
+   (sanitize default; workflow service decides real state); `added_by` shown
+   only to privileged editors (server normalizes from the acting user).
+   `Views/daily_orders/add.php` — free-text status replaced by hidden `Open`
+   (sanitize default). Both forms' actions canonicalized to their verified
+   canonical POST routes. Verified live by field inventory (GET only; no
+   submissions made to the installed DB). Note: module-level duplicate
+   `add.php` files under `modules/*/Views/` are legacy copies not served by
+   the canonical routes — edits there were reverted; served files are the
+   app-level `Views/...` ones.
+3. **Canonical primary links** (GET hrefs only, verified canonical routes;
+   POST actions untouched): daily-orders index/order_360/edit/import,
+   handoffs, Coverage view + action links, QCEntries index (+GET filter
+   action), DispatchEntries index (reset/edit + GET filter action),
+   production_plans/edit. Verified live: zero alias links remain in `<main>`
+   on daily-orders/qc-entries/coverage; Portal queue headings now read
+   “QC Queue (Today)” / “Assembly Queue (Today)” (`common.today`).
+   Deliberately NOT canonicalized (alias-only GET routes today — registering
+   canonical routes is separate route work): DispatchEntries add/export/
+   print-pdf/download-pdf/report, ProductionEntries edit/export/report.
+   `Views/production_plans/index.php` links also left untouched (Dev's
+   active file today).
+4. **Not done / blocked by design**: (a) KPI unification (QC-waiting 0 vs 8,
+   open-orders 0 vs 10) — needs one agreed source per number: Dev/M3 design
+   territory; Portal "(Today)" labels make its scope explicit meanwhile.
+   (b) Leader `/u` navigation — per the experience-composition plan, operator
+   nav is shaped by Workspace Profile `nav_sections` through the resolved-
+   experience bridge; Shell must not hardcode app links. The `admin` profile
+   has no Manufacturing section; a production-leader profile change is
+   governed data (Workspace Profile/Studio), not a Shell code patch.
+   (c) QC free-text status — needs the module's allowed-state list first.
+
+## Gates and routes (2026-12-24 commit prep)
+
+- `check_deployment_readiness.sh` PASS with `ARCHITECTURE_GATE_ALLOW_CORE=1`
+  (Owner-approved exception for the two Core locale keys; without the env var
+  the core-lock and localization-boundary gates fail by design on `app/`).
+- Migration-debt gate initially flagged the two index lines whose remaining
+  alias emissions (delete POST actions, Dispatch print-pdf) sat on lines this
+  change touched. Fixed by registering canonical routes in the owning modules
+  (`POST /apps/manufacturing/qc-entries/delete`,
+  `POST /apps/manufacturing/dispatch-entries/delete`,
+  `GET /apps/manufacturing/dispatch-entries/print-pdf`,
+  `GET /apps/manufacturing/dispatch-entries/download-pdf`) with the alias
+  routes retained as compatibility redirects/forms; views now post/link
+  canonical. Gate re-run: PASS.
+- Routes updated/removed: none removed. Routes added: the four canonical
+  routes above. Compatibility aliases retained: all pre-existing aliases.
