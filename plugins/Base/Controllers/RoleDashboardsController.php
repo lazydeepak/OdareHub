@@ -17,6 +17,8 @@ use Plugins\Base\Services\ResolvedExperienceDiagnosticsService;
 use Plugins\Base\Services\UserDashboardAssignmentService;
 
 require_once __DIR__ . '/../Services/ResolvedExperienceDiagnosticsService.php';
+require_once __DIR__ . '/../Services/AdminSurfaceNavigationService.php';
+require_once __DIR__ . '/../Services/NotificationService.php';
 
 final class RoleDashboardsController
 {
