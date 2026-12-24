@@ -39,22 +39,26 @@ $router->get('/qc-entries/add', function() { // compatibility alias redirect to 
     exit;
 });
 
-$router->post('/qc-entries/start-draft', function() {
+$startQcDraft = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     QCEntriesController::createDraft($_POST);
     return null;
-});
+};
+$router->post('/apps/manufacturing/qc-entries/start-draft', $startQcDraft);
+$router->post('/qc-entries/start-draft', $startQcDraft); // compatibility alias for existing forms; canonical route above
 
-$router->post('/qc-entries/add', function() {
+$createQcEntry = function() {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     QCEntriesController::create($_POST);
-    header('Location: /qc-entries');
+    header('Location: /apps/manufacturing/qc-entries');
     exit;
-});
+};
+$router->post('/apps/manufacturing/qc-entries/add', $createQcEntry);
+$router->post('/qc-entries/add', $createQcEntry); // compatibility alias for existing forms; canonical route above
 
 $router->get('/qc-entries/edit', function() use ($view) {
     Auth::requireAppAccess('manufacturing');

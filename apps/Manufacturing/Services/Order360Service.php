@@ -384,7 +384,7 @@ final class Order360Service
         if ((bool)($workflowState['awaiting_qc'] ?? false)) {
             $actions[] = [
                 'label' => 'Create QC Draft',
-                'url' => '/qc-entries/start-draft',
+                'url' => '/apps/manufacturing/qc-entries/start-draft',
                 'method' => 'post',
                 'roles' => ['admin', 'qc'],
                 'intent' => 'Open QC gate and capture validation for this order.',

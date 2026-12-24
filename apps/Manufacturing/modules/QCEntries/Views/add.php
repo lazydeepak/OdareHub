@@ -1,10 +1,10 @@
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
-<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('module.qc_entries.add')) ?></h2><a class="btn" href="/qc-entries"><?= e(t('common.back_to_list')) ?></a></div></div>
+<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('module.qc_entries.add')) ?></h2><a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('common.back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
 <?php if (!empty($linked_context_failed)): ?>
 <div class="card"><div class="notice-err"><?= e(t('qc_entries.plan_reference_invalid')) ?></div><div class="control-actions"><a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('common.cancel')) ?></a></div></div>
 <?php else: ?>
-<div class="card"><form method="post" action="/qc-entries/add" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+<div class="card"><form method="post" action="/apps/manufacturing/qc-entries/add" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
 <input type="hidden" name="submission_token" value="<?= e((string)($submission_token ?? '')) ?>">
 <input type="hidden" name="production_entry_id" value="<?= e((string)($old['production_entry_id'] ?? '')) ?>"><input type="hidden" name="organization_id" value="<?= e((string)($old['organization_id'] ?? '')) ?>">
 <div class="u-style-c4bb1f9ef6"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.qc_plan_optional')) ?></label><select name="qc_plan_id"><option value="0"><?= e(t('ops.qc_dispatch_edit.none')) ?></option><?php foreach ($qc_plans as $q): ?><option value="<?= (int)$q['id'] ?>" <?= ((int)($old['qc_plan_id'] ?? 0) === (int)$q['id']) ? 'selected' : '' ?>>#<?= (int)$q['id'] ?> <?= e((string)$q['plan_date']) ?> (<?= e((string)$q['planned_qty']) ?>)</option><?php endforeach; ?></select></div>
@@ -25,9 +25,9 @@
 <div class="u-style-ead6a4fcdb"><label class="muted u-style-98847c28df"><?= e(t('module.qc_entries.checked_qty')) ?> *</label><input class="input" type="number" step="0.01" name="checked_qty" required value="<?= e((string)($old['checked_qty'] ?? '')) ?>"></div>
 <div class="u-style-ead6a4fcdb"><label class="muted u-style-98847c28df"><?= e(t('module.qc_entries.pass_qty')) ?></label><input class="input" type="number" step="0.01" name="pass_qty" value="<?= e((string)($old['pass_qty'] ?? '0')) ?>"></div>
 <div class="u-style-ead6a4fcdb"><label class="muted u-style-98847c28df"><?= e(t('module.qc_entries.fail_qty')) ?></label><input class="input" type="number" step="0.01" name="fail_qty" value="<?= e((string)($old['fail_qty'] ?? '0')) ?>"></div>
-<div class="u-style-ead6a4fcdb"><label class="muted u-style-98847c28df"><?= e(t('common.status')) ?></label><input class="input" name="status" value="<?= e((string)($old['status'] ?? 'Open')) ?>"></div>
+<div class="u-style-ead6a4fcdb"><label class="muted u-style-98847c28df"><?= e(t('common.status')) ?></label><select class="input" name="status"><option value="Open" <?= ((string)($old['status'] ?? 'Open') === 'Open') ? 'selected' : '' ?>><?= e(t('common.open')) ?></option><option value="Draft" <?= ((string)($old['status'] ?? 'Open') === 'Draft') ? 'selected' : '' ?>><?= e(t('ops.approval_inbox.status_draft')) ?></option></select></div>
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('common.remarks')) ?></label><textarea name="remarks"><?= e((string)($old['remarks'] ?? '')) ?></textarea></div>
-<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.qc_entries.save')) ?></button><a class="btn" href="/qc-entries"><?= e(t('common.cancel')) ?></a></div>
+<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.qc_entries.save')) ?></button><a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('common.cancel')) ?></a></div>
 </form></div>
 <?php endif; ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
