@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionPlans\Services;
@@ -15,16 +16,21 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/Pr
  * Dependencies: ProductionPlanRecordAdmissionService, Platform assignment context.
  * Key Side Effects: none (SELECT only).
  *
- * Quantity rules (no double counting):
- * - Daily-order `qty` rows are distinct orders and may be summed.
- * - `usable_stock_qty`, `coverage_pct` and `shortage_qty` on daily_orders are
- *   Product-level snapshots repeated on every row: the observed value is their
- *   maximum, never a sum.
- * - Planned quantities are supply intentions; posted actuals are distinct
- *   evidence and are never added to demand or to plans.
+ * Quantity rules (derived from CoverageService persistence semantics):
+ * - Daily-order `qty` rows are distinct orders and may be summed, bucketed
+ *   by required date (overdue / planning window / later / undated).
+ * - `usable_stock_qty` is a Product-level snapshot repeated on every open
+ *   order: exactly one distinct observed value is required; conflicting
+ *   values are reported as conflicted, never resolved by summation. Only
+ *   timestamped open-order observations count; closed-only evidence is
+ *   historical and does not establish current stock.
+ * - `shortage_qty` and `coverage_pct` are per-order allocations: shortage
+ *   sums over open orders; coverage is reported for the earliest open order.
  * - Part demand (mfg_part_demands) is one row per Product/date/type; the
  *   effective quantity is approved ?? adjusted ?? system.
- * - Missing evidence is reported as unavailable/none, never silently zero.
+ * - Planned quantities are supply intentions; posted actuals are distinct
+ *   evidence and are never added to demand or to plans.
+ * - Missing evidence is unavailable/none (value null), never verified zero.
  * No net coverage, feasibility, buffer policy or priority weight is computed.
  */
 final class ProductionPlanningComparisonService
@@ -58,7 +64,7 @@ final class ProductionPlanningComparisonService
 
         $scope = self::assignmentScope($user);
         if ($scope === null) {
-            return self::outcome('unavailable', 'assignment_scope_unavailable');
+            return self::outcome('unavailable', 'assignment_scope_unavailable', $from, $to);
         }
         if ($scope['denied']) {
             return self::outcome('available', '', $from, $to);
@@ -99,8 +105,15 @@ final class ProductionPlanningComparisonService
                     'product_number' => (string)($product['parts_number'] ?? ''),
                     'organization_id' => (int)$product['organization_id'],
                     'open_order_demand' => self::emptyComponent('daily_orders'),
-                    'stock_observation' => ['state' => 'unavailable', 'reason' => 'no_stock_observation', 'value' => null, 'unit' => 'pcs', 'source' => 'daily_orders', 'observed_at' => null],
-                    'shortage_observation' => ['state' => 'unavailable', 'reason' => 'no_shortage_observation', 'value' => null, 'unit' => 'pcs', 'source' => 'daily_orders', 'observed_at' => null],
+                    'demand_buckets' => [
+                        'overdue' => self::emptyComponent('daily_orders'),
+                        'in_window' => self::emptyComponent('daily_orders'),
+                        'later' => self::emptyComponent('daily_orders'),
+                        'undated' => self::emptyComponent('daily_orders'),
+                    ],
+                    'stock_observation' => ['state' => 'unavailable', 'reason' => 'no_stock_observation', 'value' => null, 'values' => [], 'unit' => 'pcs', 'source' => 'daily_orders', 'observed_at' => null],
+                    'shortage_observation' => ['state' => 'unavailable', 'reason' => 'no_shortage_observation', 'value' => null, 'unit' => 'pcs', 'source' => 'daily_orders', 'observed_at' => null, 'record_count' => 0],
+                    'coverage_observation' => ['state' => 'unavailable', 'reason' => 'no_open_order', 'value' => null, 'unit' => 'pct', 'source' => 'daily_orders', 'required_date' => null],
                     'part_demand' => ['production' => self::emptyComponent('mfg_part_demands'), 'assembly' => self::emptyComponent('mfg_part_demands'), 'qc' => self::emptyComponent('mfg_part_demands')],
                     'planned_supply_intention' => self::emptyComponent('production_plans'),
                     'posted_actual' => self::emptyComponent('production_entries'),
@@ -108,20 +121,22 @@ final class ProductionPlanningComparisonService
                 ];
             }
             if ($productIds === []) {
-                return self::outcome('available', '', $from, $to, $productsById, $complete, $scanned);
+                return self::outcome('available', '', $from, $to, [], $complete, $scanned);
             }
             $productPlaceholders = implode(',', array_fill(0, count($productIds), '?'));
+            [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
+            [$entryMachineSql, $entryMachineParams] = self::scopeFilter('pe', 'machine_id', $scope['machine_ids']);
 
-            // Customer orders: distinct rows may be summed; snapshot columns
-            // (stock/coverage/shortage) take the observed maximum instead.
+            // Daily orders: distinct rows may be summed by bucket; stock is
+            // an observed snapshot; shortage/coverage are per-order.
             $orderRows = DB::fetchAll(
-                "SELECT d.product_id, d.qty, d.required_date, d.usable_stock_qty,
+                "SELECT d.id, d.product_id, d.qty, d.required_date, d.usable_stock_qty,
                         d.coverage_pct, d.shortage_qty, d.coverage_last_recalculated_at, d.status
                  FROM daily_orders d
                  INNER JOIN products p ON p.id = d.product_id
                  WHERE d.product_id IN ({$productPlaceholders})
                    AND p.organization_id IN ({$organizationPlaceholders})
-                 ORDER BY d.required_date ASC, d.id ASC
+                 ORDER BY d.required_date IS NULL ASC, d.required_date ASC, d.id ASC
                  LIMIT " . ($scanLimit + 1),
                 array_merge($productIds, $memberOrganizationIds)
             );
@@ -130,6 +145,11 @@ final class ProductionPlanningComparisonService
                 $orderRows = array_slice($orderRows, 0, $scanLimit);
             }
             $scanned += count($orderRows);
+            $stockCandidates = [];
+            $hasClosedOrders = [];
+            $shortageTotals = [];
+            $shortageCounts = [];
+            $shortageObservedAt = [];
             foreach ($orderRows as $orderRow) {
                 $productId = (int)$orderRow['product_id'];
                 if (!isset($productsById[$productId])) {
@@ -137,23 +157,104 @@ final class ProductionPlanningComparisonService
                 }
                 $status = strtolower(trim((string)($orderRow['status'] ?? '')));
                 $closed = in_array($status, ['closed', 'completed', 'cancelled', 'canceled'], true);
-                self::observeStock($productsById[$productId], $orderRow);
                 if ($closed) {
+                    $hasClosedOrders[$productId] = true;
                     continue;
                 }
+                $qty = (string)($orderRow['qty'] ?? '0');
+                $bucket = self::demandBucket($orderRow['required_date'] ?? null, $from, $to);
                 $component = &$productsById[$productId]['open_order_demand'];
                 $component['state'] = 'recorded';
-                $component['value'] = self::decimalAdd((string)$component['value'], (string)($orderRow['qty'] ?? '0'));
+                $component['value'] = self::decimalAdd((string)($component['value'] ?? '0.00'), $qty);
                 $component['record_count']++;
-                $requiredDate = trim((string)($orderRow['required_date'] ?? ''));
-                if ($requiredDate !== '' && self::validDate($requiredDate) !== null) {
-                    $current = $productsById[$productId]['urgency']['earliest_required_date'];
-                    if ($current === null || $requiredDate < $current) {
-                        $productsById[$productId]['urgency']['earliest_required_date'] = $requiredDate;
-                    }
-                }
                 unset($component);
+                $bucketComponent = &$productsById[$productId]['demand_buckets'][$bucket];
+                $bucketComponent['state'] = 'recorded';
+                $bucketComponent['value'] = self::decimalAdd((string)($bucketComponent['value'] ?? '0.00'), $qty);
+                $bucketComponent['record_count']++;
+                unset($bucketComponent);
+
+                $shortageTotals[$productId] = self::decimalAdd($shortageTotals[$productId] ?? '0.00', (string)($orderRow['shortage_qty'] ?? '0'));
+                $shortageCounts[$productId] = ($shortageCounts[$productId] ?? 0) + 1;
+                $observedAt = trim((string)($orderRow['coverage_last_recalculated_at'] ?? ''));
+                if ($observedAt !== '' && (!isset($shortageObservedAt[$productId]) || $observedAt > $shortageObservedAt[$productId])) {
+                    $shortageObservedAt[$productId] = $observedAt;
+                }
+
+                $requiredDate = self::validDate($orderRow['required_date'] ?? null);
+                $earliest = $productsById[$productId]['urgency']['earliest_required_date'];
+                if ($requiredDate !== null && ($earliest === null || $requiredDate < $earliest)) {
+                    $productsById[$productId]['urgency']['earliest_required_date'] = $requiredDate;
+                    $productsById[$productId]['coverage_observation'] = [
+                        'state' => 'recorded',
+                        'reason' => 'earliest_open_order_coverage',
+                        'value' => self::decimalText((string)($orderRow['coverage_pct'] ?? '0')),
+                        'unit' => 'pct',
+                        'source' => 'daily_orders',
+                        'required_date' => $requiredDate,
+                        'order_id' => (int)($orderRow['id'] ?? 0),
+                    ];
+                }
+                $stock = $orderRow['usable_stock_qty'] ?? null;
+                if ($stock !== null && is_numeric((string)$stock)) {
+                    $stockCandidates[$productId][] = [
+                        'value' => self::decimalText((string)$stock),
+                        'observed_at' => $observedAt === '' ? null : $observedAt,
+                    ];
+                }
             }
+            foreach ($productsById as $productId => &$product) {
+                if (isset($shortageTotals[$productId])) {
+                    $product['shortage_observation'] = [
+                        'state' => 'recorded',
+                        'reason' => 'per_order_shortage_sum',
+                        'value' => $shortageTotals[$productId],
+                        'unit' => 'pcs',
+                        'source' => 'daily_orders',
+                        'observed_at' => $shortageObservedAt[$productId] ?? null,
+                        'record_count' => $shortageCounts[$productId] ?? 0,
+                    ];
+                }
+
+                $candidates = $stockCandidates[$productId] ?? [];
+                if ($candidates === []) {
+                    if (!empty($hasClosedOrders[$productId])) {
+                        $product['stock_observation']['reason'] = 'only_closed_order_evidence';
+                    }
+                    continue;
+                }
+                $timestamped = array_values(array_filter($candidates, static fn (array $c): bool => $c['observed_at'] !== null));
+                if ($timestamped === []) {
+                    $product['stock_observation']['reason'] = 'observation_timestamp_missing';
+                    continue;
+                }
+                $distinct = array_values(array_unique(array_map(static fn (array $c): string => $c['value'], $timestamped)));
+                sort($distinct, SORT_STRING);
+                $latestObservedAt = max(array_map(static fn (array $c): string => (string)$c['observed_at'], $timestamped));
+                $product['stock_observation']['observed_at'] = $latestObservedAt;
+                if (count($distinct) > 1) {
+                    $product['stock_observation'] = [
+                        'state' => 'conflicted',
+                        'reason' => 'conflicting_stock_observations',
+                        'value' => null,
+                        'values' => $distinct,
+                        'unit' => 'pcs',
+                        'source' => 'daily_orders',
+                        'observed_at' => $latestObservedAt,
+                    ];
+                } else {
+                    $product['stock_observation'] = [
+                        'state' => 'recorded',
+                        'reason' => 'open_order_snapshot_agreement',
+                        'value' => $distinct[0],
+                        'values' => $distinct,
+                        'unit' => 'pcs',
+                        'source' => 'daily_orders',
+                        'observed_at' => $latestObservedAt,
+                    ];
+                }
+            }
+            unset($product);
 
             // Part demand: one authoritative row per Product/date/type.
             $demandRows = DB::fetchAll(
@@ -181,21 +282,23 @@ final class ProductionPlanningComparisonService
                 $effective = $demandRow['approved_qty'] ?? $demandRow['adjusted_qty'] ?? $demandRow['system_qty'];
                 $component = &$productsById[$productId]['part_demand'][$type];
                 $component['state'] = 'recorded';
-                $component['value'] = self::decimalAdd((string)$component['value'], (string)($effective ?? '0'));
+                $component['value'] = self::decimalAdd((string)($component['value'] ?? '0.00'), (string)($effective ?? '0'));
                 $component['record_count']++;
                 unset($component);
             }
 
-            // Planned supply intention (never demand, never actuals).
+            // Planned supply intention (machine scope + exact org parity).
             $planRows = DB::fetchAll(
                 "SELECT pp.product_id, pp.planned_qty
                  FROM production_plans pp
+                 INNER JOIN products p ON p.id = pp.product_id AND p.organization_id = pp.organization_id
                  WHERE pp.product_id IN ({$productPlaceholders})
+                   AND {$machineSql}
                    AND pp.organization_id IN ({$organizationPlaceholders})
                    AND pp.plan_date BETWEEN ? AND ?
                    AND LOWER(COALESCE(pp.status,'')) NOT IN ('cancelled','canceled')
                  LIMIT " . ($scanLimit + 1),
-                array_merge($productIds, $memberOrganizationIds, [$from, $to])
+                array_merge($productIds, $machineParams, $memberOrganizationIds, [$from, $to])
             );
             if (count($planRows) > $scanLimit) {
                 $complete = false;
@@ -209,21 +312,23 @@ final class ProductionPlanningComparisonService
                 }
                 $component = &$productsById[$productId]['planned_supply_intention'];
                 $component['state'] = 'recorded';
-                $component['value'] = self::decimalAdd((string)$component['value'], (string)($planRow['planned_qty'] ?? '0'));
+                $component['value'] = self::decimalAdd((string)($component['value'] ?? '0.00'), (string)($planRow['planned_qty'] ?? '0'));
                 $component['record_count']++;
                 unset($component);
             }
 
-            // Posted actuals (distinct evidence; never added to plans).
+            // Posted actuals (machine scope + exact org parity; distinct).
             $entryRows = DB::fetchAll(
                 "SELECT pe.product_id, pe.good_qty
                  FROM production_entries pe
+                 INNER JOIN products p ON p.id = pe.product_id AND p.organization_id = pe.organization_id
                  WHERE pe.product_id IN ({$productPlaceholders})
+                   AND {$entryMachineSql}
                    AND pe.organization_id IN ({$organizationPlaceholders})
                    AND pe.production_date BETWEEN ? AND ?
                    AND pe.status = 'Posted'
                  LIMIT " . ($scanLimit + 1),
-                array_merge($productIds, $memberOrganizationIds, [$from, $to])
+                array_merge($productIds, $entryMachineParams, $memberOrganizationIds, [$from, $to])
             );
             if (count($entryRows) > $scanLimit) {
                 $complete = false;
@@ -237,7 +342,7 @@ final class ProductionPlanningComparisonService
                 }
                 $component = &$productsById[$productId]['posted_actual'];
                 $component['state'] = 'recorded';
-                $component['value'] = self::decimalAdd((string)$component['value'], (string)($entryRow['good_qty'] ?? '0'));
+                $component['value'] = self::decimalAdd((string)($component['value'] ?? '0.00'), (string)($entryRow['good_qty'] ?? '0'));
                 $component['record_count']++;
                 unset($component);
             }
@@ -249,10 +354,15 @@ final class ProductionPlanningComparisonService
             $earliest = $product['urgency']['earliest_required_date'];
             if ($earliest !== null) {
                 $product['urgency'] = [
-                    'state' => $earliest < $today ? 'overdue' : ($earliest === $today ? 'due_today' : 'future'),
+                    'state' => $earliest < $from ? 'overdue' : ($earliest <= $to ? 'future' : 'future'),
                     'reason' => 'descriptive_due_date_comparison',
                     'earliest_required_date' => $earliest,
                 ];
+                if ($earliest === $from) {
+                    $product['urgency']['state'] = 'due_today';
+                } elseif ($earliest < $from) {
+                    $product['urgency']['state'] = 'overdue';
+                }
             }
         }
         unset($product);
@@ -265,44 +375,22 @@ final class ProductionPlanningComparisonService
         return self::outcome('available', $complete ? '' : 'scan_limit_reached', $from, $to, $rows, $complete, $scanned);
     }
 
-    /** @param array<string,mixed> $product */
-    private static function observeStock(array &$product, array $orderRow): void
+    private static function demandBucket(mixed $requiredDate, string $from, string $to): string
     {
-        $observedAt = trim((string)($orderRow['coverage_last_recalculated_at'] ?? ''));
-        $stock = $orderRow['usable_stock_qty'] ?? null;
-        if ($stock !== null && is_numeric((string)$stock)) {
-            $current = $product['stock_observation']['value'];
-            if ($current === null || (float)$stock > (float)$current) {
-                $product['stock_observation'] = [
-                    'state' => 'recorded',
-                    'reason' => 'daily_order_snapshot_maximum',
-                    'value' => self::decimalText((string)$stock),
-                    'unit' => 'pcs',
-                    'source' => 'daily_orders',
-                    'observed_at' => $observedAt === '' ? null : $observedAt,
-                ];
-            }
+        $date = self::validDate($requiredDate);
+        if ($date === null) {
+            return 'undated';
         }
-        $shortage = $orderRow['shortage_qty'] ?? null;
-        if ($shortage !== null && is_numeric((string)$shortage)) {
-            $current = $product['shortage_observation']['value'];
-            if ($current === null || (float)$shortage > (float)$current) {
-                $product['shortage_observation'] = [
-                    'state' => 'recorded',
-                    'reason' => 'daily_order_snapshot_maximum',
-                    'value' => self::decimalText((string)$shortage),
-                    'unit' => 'pcs',
-                    'source' => 'daily_orders',
-                    'observed_at' => $observedAt === '' ? null : $observedAt,
-                ];
-            }
+        if ($date < $from) {
+            return 'overdue';
         }
+        return $date <= $to ? 'in_window' : 'later';
     }
 
     /** @return array<string,mixed> */
     private static function emptyComponent(string $source): array
     {
-        return ['state' => 'none', 'reason' => 'no_rows_in_window', 'value' => '0.00', 'unit' => 'pcs', 'source' => $source, 'record_count' => 0];
+        return ['state' => 'none', 'reason' => 'no_rows_in_window', 'value' => null, 'unit' => 'pcs', 'source' => $source, 'record_count' => 0];
     }
 
     /** @return array<string,mixed> */

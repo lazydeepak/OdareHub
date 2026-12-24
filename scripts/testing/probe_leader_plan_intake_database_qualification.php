@@ -561,12 +561,15 @@ $check($secondPinned > 0 && $secondPinned !== $pinnedPlanId,
 // Foreign-organization disclosure and status authorization. Both
 // organizations' genuine records are assigned, so only organization
 // admission can explain the exclusion.
+
+
 $assignmentScope([$machineA, $machineB], [$productA, $productB]);
 DB::query(
     'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status)
      VALUES (?,?,?,?,?,?)',
     [date('Y-m-d'), $machineB, $productB, $orgB, '7.00', 'Planned']
 );
+$assignmentScope([$machineA, $machineB], [$productA, $productB]);
 $foreignPlanId = (int)DB::conn()->insert_id;
 $discoveryFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $discoveryIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($discoveryFocus['queue_rows'] ?? []));
@@ -684,12 +687,22 @@ DB::query(
      VALUES (?,?,?,?,?,?,?)',
     [$productB, date('Y-m-d'), 'production', '77.00', null, null, 'calculated']
 );
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+    ['Leader intake Conflict Product', 'LP-CONFLICT-' . $suffix, $orgA]);
+$productConflict = (int)DB::conn()->insert_id;
+$insertOrder($productConflict, '1.00', date('Y-m-d'), '30.00', '0.00', 'Open', 'Conflict 1');
+$insertOrder($productConflict, '2.00', date('Y-m-d'), '31.00', '0.00', 'Open', 'Conflict 2');
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+    ['Leader intake Historical Product', 'LP-HIST-' . $suffix, $orgA]);
+$productHistorical = (int)DB::conn()->insert_id;
+$insertOrder($productHistorical, '4.00', date('Y-m-d', strtotime('-3 days')), '25.00', '4.00', 'Closed', 'Historical only');
+
 $beforeComparisonCounts = [
     'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
     'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
 ];
-$assignmentScope([$machineA, $machineB], [$productA, $productB]);
+$assignmentScope([$machineA, $machineB], [$productA, $productB, $productConflict, $productHistorical]);
 $comparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader);
 $comparisonByProduct = [];
 foreach ((array)($comparison['rows'] ?? []) as $comparisonRow) {
@@ -706,8 +719,20 @@ $check(($productComparison['open_order_demand']['value'] ?? '') === '17.50'
 $check(($productComparison['stock_observation']['value'] ?? '') === '40.00'
     && ($productComparison['stock_observation']['state'] ?? '') === 'recorded',
     'repeated stock snapshots are observed once, never summed');
-$check(($productComparison['shortage_observation']['value'] ?? '') === '5.00',
-    'repeated shortage snapshots are observed once, never summed');
+$check(($productComparison['shortage_observation']['value'] ?? '') === '10.00',
+    'per-order shortage sums open orders only and excludes closed orders');
+$check(($productComparison['demand_buckets']['overdue']['value'] ?? '') === '10.00'
+    && ($productComparison['demand_buckets']['in_window']['value'] ?? '') === '7.50'
+    && ($productComparison['demand_buckets']['later']['value'] ?? null) === null,
+    'demand is separated into overdue, planning-window and later buckets');
+$check(array_key_exists('value', (array)($productComparison['part_demand']['qc'] ?? [])) && $productComparison['part_demand']['qc']['value'] === null,
+    'missing QC demand is null evidence, not a verified zero');
+$expectedPlannedCount = (int)(DB::fetchOne(
+    "SELECT COUNT(*) AS c FROM production_plans WHERE product_id=? AND organization_id=? AND machine_id IN (?,?) AND plan_date BETWEEN ? AND ? AND LOWER(status) NOT IN ('cancelled')",
+    [$productA, $orgA, $machineA, $machineB, date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]
+)['c'] ?? 0);
+$check(($productComparison['planned_supply_intention']['record_count'] ?? -1) === $expectedPlannedCount,
+    'planned intentions respect machine assignment scope and organization parity');
 $check(($productComparison['part_demand']['production']['value'] ?? '') === '15.00',
     'part demand uses the approved quantity');
 $check(($productComparison['part_demand']['assembly']['value'] ?? '') === '10.00',
@@ -731,6 +756,13 @@ $afterComparisonCounts = [
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
     'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
 ];
+$check(($comparisonByProduct[$productConflict]['stock_observation']['state'] ?? '') === 'conflicted'
+    && array_key_exists('value', (array)$comparisonByProduct[$productConflict]['stock_observation']) && $comparisonByProduct[$productConflict]['stock_observation']['value'] === null
+    && count((array)($comparisonByProduct[$productConflict]['stock_observation']['values'] ?? [])) === 2,
+    'conflicting stock observations are reported, never resolved to a fabricated value');
+$check(($comparisonByProduct[$productHistorical]['stock_observation']['reason'] ?? '') === 'only_closed_order_evidence'
+    && ($comparisonByProduct[$productHistorical]['open_order_demand']['state'] ?? '') === 'none',
+    'closed-only history does not establish current stock or demand');
 $check($afterComparisonCounts === $beforeComparisonCounts,
     'comparison performs no business-record mutations');
 $assignmentScope([$machineA], [$productA]);

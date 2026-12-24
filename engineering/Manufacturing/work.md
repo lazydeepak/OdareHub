@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 M2 comparison integrity correction
+
+- Corrected per-order shortage/coverage semantics from actual CoverageService persistence: `shortage_qty` sums over open orders only; `coverage_pct` is reported for the earliest open order. Stock snapshots from open orders must agree on one timestamped value; conflicting observations are `conflicted` with a null value, missing timestamps are unavailable, and closed-only history does not establish current stock.
+- Enforced machine assignment scope and exact organization parity on planned/posted queries. Demand is separated into overdue / planning-window / later / undated buckets, and missing lanes carry `value: null`, distinct from recorded sums. The panel displays production/assembly/QC part demand with units, timestamps and completeness.
+- Before (previous service, new assertions): 113 passed, 6 failed (per-order shortage, buckets, null-evidence, machine-scope/parity, conflict, historical). After: 119 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; REGRESSION RESULTS suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; changed-file PHP-CS-Fixer clean; full architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M2 (demand-and-supply comparison)
 
 - Added `ProductionPlanningComparisonService` (read-only, bounded) and rendered the demand/supply comparison panel on the existing Production Plans workspace. It composes: distinct open daily orders by Product and required date; recorded stock/shortage snapshots as observed maxima (never summed); `mfg_part_demands` production/assembly/QC effective quantities (approved ?? adjusted ?? system); planned supply intentions and posted actuals as separate evidence; descriptive due-date urgency. Missing evidence is `none`/`unavailable`, never zero; no net coverage, buffer policy, priority weight or feasibility is computed.
