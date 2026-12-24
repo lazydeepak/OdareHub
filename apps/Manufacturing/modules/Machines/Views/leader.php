@@ -65,6 +65,12 @@ function ml_risk_badge(string $risk): string {
       <a class="btn" href="/apps/manufacturing/production-entries/add?quick_update=1&amp;redirect=/apps/manufacturing/production-workboard"><?= e(t('ops.machine_leader.start_update_output')) ?></a>
       <a class="btn" href="/apps/manufacturing/qc-entries/add"><?= e(t('ops.machine_leader.send_to_qc')) ?></a>
       <a class="btn" href="/apps/manufacturing/production-plans/add"><?= e(t('ops.machine_leader.add_plan')) ?></a>
+      <a class="btn" href="#run-now"><?= e(t('ops.machine_leader.tab_today')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('ops.machine_leader.tab_planning')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('ops.machine_leader.tab_demand')) ?></a>
+      <a class="btn" href="#resources"><?= e(t('ops.machine_leader.tab_resources')) ?></a>
+      <a class="btn" href="#shift-alerts"><?= e(t('ops.machine_leader.tab_alerts')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries/report"><?= e(t('ops.machine_leader.tab_reports')) ?></a>
     </div>
   </div>
 
@@ -132,11 +138,11 @@ function ml_risk_badge(string $risk): string {
     </div>
     <div class="u-style-49cd09213e">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/manufacturing/production-workboard"><?= e(t('common.reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-workboard"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 
-  <div class="ml-machine-list">
+  <div class="ml-machine-list" id="resources">
     <?php if (empty($assignedMachines)): ?>
       <span class="ml-empty"><?= e(t('ops.machine_leader.no_active_machines')) ?></span>
     <?php else: ?>
@@ -220,7 +226,7 @@ function ml_risk_badge(string $risk): string {
     <?php endif; ?>
   </div>
 
-  <div class="card">
+  <div class="card" id="shift-alerts">
     <div class="ml-section-title">
       <h2 class="u-style-d462248a40"><?= e(t('ops.machine_leader.shift_alerts')) ?></h2>
       <span class="ml-pill"><?= e(t('ops.machine_leader.intervention_queue')) ?></span>

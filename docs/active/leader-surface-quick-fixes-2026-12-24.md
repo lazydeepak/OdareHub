@@ -376,6 +376,32 @@ canonical actions, Production Plans index shows 0 alias links in `<main>`.
   elements skipped even in real dark). Dark contrast therefore remains
   unverified outside the always-dark floor display (fixed, passing).
   Theme flipped back to light afterward; session override is per-session.
+## Manufacturing workspace vision mapping (2026-12-25)
+
+Owner vision (interactive planning/coordination workspaces per department,
+Management workspace above leaders, LP-R01…R12) mapped against current
+surfaces — detailed evidence in
+`docs/architecture/leader-planning-workspace-requirements-reconciliation.md`
+(9 Partial, R06 workforce + R07 recommendations Missing, R09
+authority-dependent). Implemented slice this round (presentation only, no
+Dev-active files touched):
+
+- **Production workboard workspace tabs** (Today/Planning/Demand/Resources/
+  Alerts/Reports) in the hero action row, anchoring to the existing
+  Run Now / assigned-machines / Shift Alerts sections (ids added where
+  missing) and linking Planning→production-plans, Demand→daily-orders,
+  Reports→production-entries/report. New `ops.machine_leader.tab_*` keys
+  (en/ja/ne Core locales, approved-exception pattern).
+- Create-plan feasibility preview (vision §2) remains Dev's lane: the
+  readiness projection already renders on the *edit* page
+  (`Views/production_plans/edit.php` readiness packet); the *create* page
+  shows no mold/material/capacity evidence yet, and its service files are
+  under active M3/M4 development — coordinate before extending.
+- Management workspace (vision §4) still has no single surface: Portal
+  (`/apps/manufacturing`) is today-scoped cross-stage counts only; a
+  coverage-by-department view needs agreed per-department sources (Dev M3
+  lane), not invented percentages.
+
 - Operator dashboard dark contrast remains **unverified**: forcing
   `data-theme=dark` on `<html>` does not switch the operator shell's text
   tokens (its theme variables are not driven by that attribute alone, and
