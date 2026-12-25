@@ -40,6 +40,29 @@ spl_autoload_register(static function (string $class): void {
 use App\Core\DB;
 use App\Services\AppMigrationService;
 
+if (($argv[1] ?? '') === 'order360worker') {
+    $workerUserId = (int)($argv[2] ?? 0);
+    $workerOrderId = (int)($argv[3] ?? 0);
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = $workerUserId;
+    $layoutDir = APP_ROOT . '/public/views/layouts';
+    if (!is_dir($layoutDir)) {
+        mkdir($layoutDir, 0700, true);
+    }
+    file_put_contents($layoutDir . '/admin-wrapper-open.php', "<?php // probe-staged layout stub\n");
+    file_put_contents($layoutDir . '/admin-wrapper-close.php', "<?php // probe-staged layout stub\n");
+    register_shutdown_function(static function (): void {
+        echo 'WORKER_FLASH ' . json_encode(['err' => $_SESSION['daily_orders_flash_err'] ?? $_SESSION['flash_err'] ?? null]) . "\n";
+    });
+    require_once APP_ROOT . '/apps/Platform/bootstrap.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Controllers/DailyOrdersController.php';
+    $workerView = new \App\Core\View(APP_ROOT . '/public/views');
+    $workerView->addNamespace('DailyOrders', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views');
+    \Plugins\DailyOrders\Controllers\DailyOrdersController::order360($workerView, $workerOrderId);
+    echo "WORKER_RETURNED\n";
+    exit(0);
+}
 if (($argv[1] ?? '') === 'queueworker') {
     $workerUserId = (int)($argv[2] ?? 0);
     $workerGet = json_decode((string)base64_decode((string)($argv[3] ?? ''), true), true);
@@ -152,6 +175,21 @@ $migration->runMigrations('manufacturing.production_plans', 'qualification', APP
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 $migration->runMigrations('manufacturing.pre_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PreOrders/migrations');
+$migration->runMigrations('manufacturing.qc_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCPlans/migrations');
+$migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
+$migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
+foreach (['003_handoff_tracking.sql', '007_workflow_runtime_tables.sql'] as $baseFile) {
+    $baseSql = (string)file_get_contents(APP_ROOT . '/plugins/Base/migrations/' . $baseFile);
+    foreach (array_filter(array_map('trim', explode(';', $baseSql))) as $stmt) {
+        if (preg_match('/^(CREATE TABLE|ALTER TABLE|CREATE INDEX|INSERT)/i', $stmt)) {
+            try {
+                DB::query($stmt);
+            } catch (Throwable $e) {
+                echo "base fixture note {$baseFile}: {$e->getMessage()}\n";
+            }
+        }
+    }
+}
 
 $suffix = bin2hex(random_bytes(4));
 $insertOrganization = static function (string $label) use ($suffix): int {
@@ -535,6 +573,54 @@ $check(!str_contains($queueForeignMachine, 'OrgSel Beta Part') && !str_contains(
 $check((int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0) === $plansBeforeQueue,
     'queueboard renders mutate no plans');
 $countsBefore['plans'] = $plansBeforeQueue;
+
+// Order360 strict admission (service boundary + controller render).
+require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Services/Order360Service.php';
+$admittedOrder360 = static function (int $orderId): ?array {
+    $ref = new ReflectionMethod(\Plugins\DailyOrders\Services\Order360Service::class, 'admittedOrder');
+    $row = $ref->invoke(null, $orderId);
+    return is_array($row) ? $row : null;
+};
+$build360 = static function (int $orderId): ?array {
+    $payload = \Plugins\DailyOrders\Services\Order360Service::build($orderId);
+    return is_array($payload) ? $payload : null;
+};
+
+$actAs($userA);
+$check($admittedOrder360($orderA) !== null, 'order360 admission: A order admitted');
+$check($admittedOrder360($orderB) === null, 'order360 admission: foreign B denied');
+$check($admittedOrder360($orderNull) === null, 'order360 admission: NULL-owned denied (strict)');
+$check($admittedOrder360($orderOrphan) === null, 'order360 admission: orphaned denied');
+$check($build360($orderA) !== null, 'order360 build: admitted payload built');
+$check($build360($orderB) === null, 'order360 build: direct service invocation denied for foreign');
+
+$actAs($userNone);
+$check($admittedOrder360($orderA) === null, 'order360 admission: no-membership denied fail-closed');
+$check($build360($orderA) === null, 'order360 build: no-membership denied');
+
+$spawn360 = static function (int $userId, int $orderId): array {
+    $envAll = [];
+    foreach (array_merge(getenv() ?: [], $_ENV) as $k => $v) {
+        if (is_scalar($v)) {
+            $envAll[(string)$k] = (string)$v;
+        }
+    }
+    $pipes = [];
+    $process = proc_open([PHP_BINARY, __FILE__, 'order360worker', (string)$userId, (string)$orderId], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $envAll);
+    if (!is_resource($process)) {
+        return ['exit' => -1, 'out' => '', 'err' => 'spawn failed'];
+    }
+    $out = (string)stream_get_contents($pipes[1]);
+    $err = (string)stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    return ['exit' => proc_close($process), 'out' => $out, 'err' => $err];
+};
+$denied360 = $spawn360($userA, $orderB);
+$check(!str_contains($denied360['out'], 'OrgSel Customer Beta') && str_contains($denied360['out'], 'Daily order not found'),
+    'order360 denial worker leaks no foreign customer data', substr($denied360['out'], 0, 140));
+$allowed360 = $spawn360($userA, $orderA);
+$check(str_contains($allowed360['out'], 'OrgSel Customer Alpha'), 'order360 admitted worker renders own customer', substr($allowed360['out'], 0, 140));
 
 $countsAfter = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
