@@ -236,3 +236,15 @@ no-mutation); leader-plan-intake 188/188; pure IPM-036 25/25; PHPStan [OK];
 architecture PASS; layout PASS. Coverage-denied activation for admins remains
 unexpressible under current defaults (Slice 1 limitation, decision-consistency
 asserted instead). Acceptance pending Planner review; browser verification outstanding.
+
+## Slice 2 final review corrections (2026-12-25)
+
+Response-state semantics tightened at final review: missing/invalid membership
+evidence (state != ok) now returns unavailable/membership_evidence_unavailable
+with zero records in forAdmittedOrganizations (previously collapsed into
+available-empty); legitimately empty membership remains available-empty. View
+shows unavailable text instead of an empty-success table when comparison
+state != available. Coverage-denied activation for admins remains unverified
+(account-class defaults limitation; decision-consistency asserted).
+Slice 2 recorded implemented + database-qualified; complete R12 NOT
+technically accepted; browser verification outstanding; Owner pending.
