@@ -984,3 +984,31 @@ different-product concurrency completes). Regressions: per-product 8/8,
 global 9/9, org-selector 71/71, leader 188/188, posting 6/6, PHPStan [OK],
 gates PASS. Residual: global rebuild vs writers (no product locks on
 global path) remains documented risk. Not pushed; acceptance pending.
+
+## Writer-locking final review + global interaction (2026-12-25)
+
+Participation contract: explicit flag from verified transactional sync
+callers only (production/QC/dispatch wrappers). Server-side detection was
+measured unreliable (@@autocommit stays 1 in-tx; innodb_trx privilege-gated
+and lazy) — documented in LedgerMutationService docblock as caller-trusted
+opt-in; misuse from an autocommit caller degrades to per-statement commits
+(writes still atomic per statement, caller rollback cannot undo) — recorded
+limitation, no silent broadening (default remains own-transaction).
+Behavioral equivalence vs previous syncs: same source modules/types/refs,
+same signed quantities; balances now maintained incrementally in-lock
+(previous post-insert full recalc repaired drift — with replace semantics
+plus retained recalc in production/QC syncs, chain behavior preserved;
+dispatch already used in-lock validate+recalc). Audit events unchanged
+(production logEvent payload preserved incl. balance_after from result).
+Global rebuild interaction (read-only): reset=true tx does NOT lock product
+rows en masse, so synchronized writers (now product-locked) can interleave:
+their inserts during global delete/reinsert window survive (new rows not in
+delete scope) but balance_after computed from pre/post snapshots can break
+chain until next recalc; global recalc at end fixes balances for rows it
+reads last. Correct serialization requires ordered per-product locking
+chunked global path (each product: lock -> rebuild -> commit) or maintenance
+exclusion — separate design slice, not implemented. Bootstrap reset=false
+exists-skip remains idempotent and unaffected.
+Evidence: writer probe expanded 8/8 (standalone commit + replay idempotency
+added); regressions per-product 8/8, global 9/9, org-selector 71/71,
+leader 188/188, posting 6/6, PHPStan [OK], gates PASS.
