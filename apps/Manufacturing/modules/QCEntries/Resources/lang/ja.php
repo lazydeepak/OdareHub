@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'module.qc_entries.status.draft' => '下書き',
+    'module.qc_entries.status.open' => 'オープン',
+    'module.qc_entries.status.closed' => '完了',
+    'module.qc_entries.status.recheck' => '再検査',
     'module.qc_entries.last_activity' => '最終アクティビティ',
     'app.manufacturing.qc_entries.index.table.title' => '',
     'app.manufacturing.qc_entries.index.table.display_name' => '',

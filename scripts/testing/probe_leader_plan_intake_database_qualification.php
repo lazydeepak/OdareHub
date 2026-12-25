@@ -970,6 +970,9 @@ $check(str_contains($plansIndexSource, "'InProgress'") && !str_contains($plansIn
 $entriesIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/index.php');
 $check(!str_contains($entriesIndexSource, '<th>Last Activity</th>') && !str_contains($entriesIndexSource, '>Part 360</a>'),
     'production entries index labels are localized');
+$qcIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/index.php');
+$check(str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
+    'qc entries status filter enumerates stored statuses');
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F16 QC status filter select
+
+- QC entries index used a free-text status filter; it is now a select over stored values (Draft/Open/Closed/Recheck) with localized labels (en/ja/ne), preserving the current selection.
+- Governed `leader-plan-intake`: 176 passed, 0 failed; suites=7 failed=0. QC approval integrity 59/59. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F15 production-entries index labels and status filter
 
 - Production Entries index hardcoded "Last Activity" and "Part 360" labels and a free-text status filter. Header and actor fallback now use localized keys; status is a select over stored values (Draft/Posted) with localized labels (en/ja/ne), preserving the current filter value.

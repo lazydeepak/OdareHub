@@ -1,5 +1,9 @@
 <?php
 return [
+    'module.qc_entries.status.draft' => 'Draft',
+    'module.qc_entries.status.open' => 'Open',
+    'module.qc_entries.status.closed' => 'Closed',
+    'module.qc_entries.status.recheck' => 'Recheck',
     'module.qc_entries.last_activity' => 'Last Activity',
     'app.manufacturing.qc_entries.index.table.display_name' => 'Manufacturing QC Entries',
     'app.manufacturing.qc_entries.index.table.title' => 'QC Entries',

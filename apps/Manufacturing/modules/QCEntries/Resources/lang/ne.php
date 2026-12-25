@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'module.qc_entries.status.draft' => 'मस्यौदा',
+    'module.qc_entries.status.open' => 'खुला',
+    'module.qc_entries.status.closed' => 'बन्द',
+    'module.qc_entries.status.recheck' => 'पुनः जाँच',
     'module.qc_entries.last_activity' => 'पछिल्लो गतिविधि',
     'app.manufacturing.qc_entries.index.table.title' => '',
     'app.manufacturing.qc_entries.index.table.display_name' => '',
