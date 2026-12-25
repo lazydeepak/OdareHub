@@ -57,3 +57,24 @@ flash + DB state are the authoritative observations.
 Service suite preserved: leader-plan-intake 188/188 (previous run).
 LP-P0 criteria now measured at both service and HTTP layers; acceptance
 remains pending Planner review.
+
+## Publication + disposition (2026-12-25)
+
+Chain 030f57cf -> 52e48f19 -> 8a2dd892 published fast-forward
+(192b0f53..8a2dd892, remote readback verified). Gate re-runs: lp-p0-route-adapter
+exit 0 (10/10), leader-plan-intake exit 0 (188/188), PHPStan [OK], architecture
+PASS, layout PASS, progress ok. All recorded LP-P0 criteria measured at service
+and HTTP layers. CLI header() warnings are harness artifacts only: in CLI the
+header is a no-op and output had started (worker diagnostics); session flash is
+written before the exit and captured at shutdown, and DB state (zero/one plan
+rows) independently confirms outcomes — redirect/session semantics not in doubt.
+Recommendation: verified sub-scope for LP-P0 acceptance criteria; technical
+acceptance requires Planner review (no Worker self-acceptance); Owner pending.
+
+## Technical acceptance (Planner, 2026-12-25)
+
+Planner decision: `OH-LP-P0-ACCEPTANCE` technically accepted for its recorded,
+verified criteria. Basis: explicit Planner decision relayed 2026-12-25T13:14:27Z
+on evidence service 188/188 PASS + HTTP route-adapter 10/10 PASS under governed
+disposable safeguards, published at 8a2dd892. Register: technical state
+`accepted`, by `Planner`; Owner acceptance remains `pending`; not fully accepted.
