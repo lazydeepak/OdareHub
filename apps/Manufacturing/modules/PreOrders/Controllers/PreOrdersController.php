@@ -6,7 +6,12 @@ namespace Plugins\PreOrders\Controllers;
 use App\Core\DB;
 use App\Core\View;
 use Plugins\Coverage\Services\CoverageService;
+use Plugins\DailyOrders\Services\DailyOrderReportService;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use ZipArchive;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Services/DailyOrderReportService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 final class PreOrdersController
 {
@@ -17,11 +22,12 @@ final class PreOrdersController
         $q = trim((string)($_GET['q'] ?? ''));
         $priority = trim((string)($_GET['priority'] ?? ''));
 
+        $orgPredicate = self::strictMembershipPredicate('p.organization_id');
         $sql = "SELECT pord.*, p.parts_name, p.parts_number
                 FROM pre_orders pord
                 INNER JOIN products p ON p.id = pord.product_id
-                WHERE 1=1";
-        $params = [];
+                WHERE 1=1 AND {$orgPredicate['sql']}";
+        $params = $orgPredicate['params'];
 
         if ($q !== '') {
             $sql .= " AND (p.parts_name LIKE ? OR p.parts_number LIKE ? OR pord.forecast_type LIKE ?)";
@@ -243,7 +249,7 @@ final class PreOrdersController
             header('Location: /pre-orders');
             exit;
         }
-        $row = DB::fetchOne('SELECT * FROM pre_orders WHERE id=? LIMIT 1', [$id]);
+        $row = self::admittedPreOrder($id);
         if (!$row) {
             self::flash('err', 'Pre order not found.');
             header('Location: /pre-orders');
@@ -310,7 +316,52 @@ final class PreOrdersController
 
     private static function products(): array
     {
-        return DB::fetchAll('SELECT id, parts_name, parts_number FROM products WHERE is_active=1 ORDER BY parts_name ASC LIMIT 1000');
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        return DB::fetchAll(
+            "SELECT id, parts_name, parts_number FROM products WHERE is_active=1 AND {$predicate['sql']} ORDER BY parts_name ASC LIMIT 1000",
+            $predicate['params']
+        );
+    }
+
+    /**
+     * Strict admitted-organization predicate for PreOrder record reads:
+     * forecast quantities/notes carry no legacy NULL-owned allowance.
+     *
+     * @return array{sql:string,params:array<int,int>}
+     */
+    private static function strictMembershipPredicate(string $column): array
+    {
+        $memberships = DailyOrderReportService::eligibleMembershipsForCurrentUser();
+        $ids = [];
+        if (($memberships['state'] ?? '') === 'ok') {
+            foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+                $candidateId = (int)$candidate;
+                if ($candidateId > 0) {
+                    $ids[$candidateId] = $candidateId;
+                }
+            }
+        }
+        $ids = array_values($ids);
+        if ($ids === []) {
+            return ['sql' => '1=0', 'params' => []];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        return ['sql' => $column . ' IN (' . $placeholders . ')', 'params' => $ids];
+    }
+
+    private static function admittedPreOrder(int $id): ?array
+    {
+        $predicate = self::strictMembershipPredicate('p.organization_id');
+        $row = DB::fetchOne(
+            "SELECT pord.* FROM pre_orders pord INNER JOIN products p ON p.id = pord.product_id WHERE pord.id = ? AND {$predicate['sql']} LIMIT 1",
+            array_merge([$id], $predicate['params'])
+        );
+        return is_array($row) ? $row : null;
     }
 
     /**
