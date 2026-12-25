@@ -8,6 +8,10 @@ $assemblySummary = (array)($summary['assembly'] ?? []);
 $qcRows = isset($qcRows) && is_array($qcRows) ? $qcRows : [];
 $assemblyRows = isset($assemblyRows) && is_array($assemblyRows) ? $assemblyRows : [];
 $organizationNames = isset($organizationNames) && is_array($organizationNames) ? $organizationNames : [];
+$componentAccess = isset($componentAccess) && is_array($componentAccess) ? $componentAccess : [];
+$summaryAllowed = ($componentAccess['summary'] ?? false) === true;
+$qcAllowed = ($componentAccess['qc'] ?? false) === true;
+$assemblyAllowed = ($componentAccess['assembly'] ?? false) === true;
 ?>
 
 <div class="card">
@@ -26,6 +30,7 @@ $organizationNames = isset($organizationNames) && is_array($organizationNames) ?
   <?php elseif ($state === 'unavailable'): ?>
   <div class="muted"><?= e((string)t('module.production_plans.management_unavailable')) ?></div>
   <?php else: ?>
+  <?php if ($summaryAllowed): ?>
   <div class="stat-grid">
     <div class="stat-box">
       <div class="stat-box-label"><?= e((string)t('mfg.portal.state.dispatch_ready_qty')) ?></div>
@@ -48,7 +53,11 @@ $organizationNames = isset($organizationNames) && is_array($organizationNames) ?
       <div class="stat-box-value"><?= e((string)($prod['system_qty'] ?? 0)) ?></div>
     </div>
   </div>
+  <?php else: ?>
+  <div class="muted"><?= e((string)t('module.production_plans.management_denied')) ?></div>
+  <?php endif; ?>
 
+  <?php if ($qcAllowed): ?>
   <div class="card">
     <div class="section-head"><h2><?= e((string)t('mfg.portal.action.qc_queue')) ?> <span class="muted">(<?= e((string)t('common.today')) ?>)</span></h2></div>
     <div class="table-wrap">
@@ -74,7 +83,11 @@ $organizationNames = isset($organizationNames) && is_array($organizationNames) ?
       </table>
     </div>
   </div>
+  <?php else: ?>
+  <div class="muted"><?= e((string)t('module.production_plans.management_denied')) ?></div>
+  <?php endif; ?>
 
+  <?php if ($assemblyAllowed): ?>
   <div class="card">
     <div class="section-head"><h2><?= e((string)t('mfg.portal.action.assembly_queue')) ?> <span class="muted">(<?= e((string)t('common.today')) ?>)</span></h2></div>
     <div class="table-wrap">
@@ -100,6 +113,9 @@ $organizationNames = isset($organizationNames) && is_array($organizationNames) ?
       </table>
     </div>
   </div>
+  <?php else: ?>
+  <div class="muted"><?= e((string)t('module.production_plans.management_denied')) ?></div>
+  <?php endif; ?>
   <?php endif; ?>
 </div>
 

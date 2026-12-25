@@ -43,6 +43,7 @@ use App\Core\DB;
 use App\Core\View;
 use App\Services\AppMigrationService;
 
+require_once APP_ROOT . '/apps/Platform/bootstrap.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/AssemblyPlanService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/StageTransitionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/DemandExecutionService.php';
@@ -114,6 +115,26 @@ $makeUser = static function (string $label, string $authorityRole, array $orgIds
 $leaderId = $makeUser('leader', 'app_user', [$orgA]);
 $adminNoneId = $makeUser('adminnone', 'platform_admin', []);
 $adminAId = $makeUser('admina', 'app_admin', [$orgA]);
+$orgC = $insertOrganization('RC', 'R12 Org Gamma');
+$adminCId = $makeUser('adminc', 'platform_admin', [$orgC]);
+$adminMixedId = $makeUser('adminmixed', 'app_admin', [$orgA]);
+if (class_exists('Plugins\\Base\\Services\\UserDashboardAssignmentService')) {
+    \Plugins\Base\Services\UserDashboardAssignmentService::ensureSchema();
+} else {
+    require_once APP_ROOT . '/plugins/Base/Services/UserDashboardAssignmentService.php';
+    \Plugins\Base\Services\UserDashboardAssignmentService::ensureSchema();
+}
+DB::query(
+    "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, assigned_apps, module_visibility) VALUES (?,?,?,?,?,?)",
+    [$adminMixedId, 'qc_leader', 'app_admin', 'manufacturing', 'manufacturing', 'qc,production']
+);
+DB::query(
+    "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, assigned_apps, module_visibility) VALUES (?,?,?,?,?,?)",
+    [$adminAId, 'app_admin', 'app_admin', 'manufacturing', 'manufacturing', 'qc,assembly,production,dispatch']
+);
+DB::query(
+    "INSERT INTO core_apps (app_key, app_name, version, app_type, status, install_path, manifest_json) VALUES ('manufacturing','Manufacturing','1.0.0','business','enabled','apps/Manufacturing','{}') ON DUPLICATE KEY UPDATE status='enabled'"
+);
 
 $actAs = static function (int $userId): void {
     $_SESSION = [];
@@ -135,6 +156,12 @@ $insertProduct = static function (?int $organizationId, string $label, float $de
 };
 $productA = $insertProduct($orgA, 'R12 Alpha Widget', 10.0);
 $productB = $insertProduct($orgB, 'R12 Beta Widget', 20.0);
+// Assembly-only product in org A (no QC demand): proves per-component denial leaks nothing.
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, requires_ipm_qc, requires_assembly) VALUES (?,?,?,0,1)',
+    ['R12 AssemblyOnly Part', 'ASM-' . $suffix, $orgA]);
+$productAsmOnly = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, status) VALUES (?,?,?,?,?)',
+    [$productAsmOnly, $date, 'assembly', 33.0, 'calculated']);
 
 // The isolated source root does not stage public/, and the real admin
 // wrapper pulls full platform chrome (notifications, menus) outside this
@@ -174,8 +201,47 @@ $check(str_contains($availableOut, 'R12 Alpha Widget'), 'admitted admin sees org
 $check(!str_contains($availableOut, 'R12 Beta Widget'), 'admitted admin never sees foreign org B product');
 $check(str_contains($availableOut, 'R12 Org Alpha') && !str_contains($availableOut, 'R12 Org Beta'), 'scope note lists only admitted organizations');
 
-$planCount = static fn (): int => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
-$check($planCount() === 0, 'read-only composition creates no plans (no mutation)', (string)$planCount());
+foreach (['/apps/manufacturing', '/manufacturing/qc-demand-queue', '/manufacturing/assembly-demand-queue'] as $diagPath) {
+    $actAs($adminAId);
+    $diagUser = \App\Core\Auth::user();
+    echo 'DIAG adminA ' . $diagPath . '=' . json_encode(platform_user_access_policy_contract()->routeAccessDecision(is_array($diagUser) ? $diagUser : [], $diagPath, 'GET')) . "\n";
+}
+foreach (['/manufacturing/qc-demand-queue', '/manufacturing/assembly-demand-queue'] as $diagPath) {
+    $actAs($adminMixedId);
+    $diagUser = \App\Core\Auth::user();
+    $diagCtx2 = platform_user_context_contract()->resolveUserContext(is_array($diagUser) ? $diagUser : []);
+    echo 'DIAG adminMixed ' . $diagPath . '=' . json_encode(platform_user_access_policy_contract()->routeAccessDecision(is_array($diagUser) ? $diagUser : [], $diagPath, 'GET'))
+        . ' mods=' . json_encode($diagCtx2['module_visibility'] ?? null) . "\n";
+}
+
+$mixedOut = $renderManagement($adminMixedId);
+$check(str_contains($mixedOut, 'R12 Alpha Widget'), 'mixed permissions: QC component still available', substr($mixedOut, 0, 160));
+// Contract limitation (recorded in brief): account-class defaults union-merge
+// every module for admin actors, so a module-restricted admin fixture cannot
+// be expressed through user_dashboard_assignments alone. Assert visibility
+// therefore matches the policy decision exactly (no silent divergence).
+$actAs($adminMixedId);
+$mixedUser = \App\Core\Auth::user();
+$assemblyDecision = platform_user_access_policy_contract()->routeAccessDecision(is_array($mixedUser) ? $mixedUser : [], '/manufacturing/assembly-demand-queue', 'GET');
+$assemblyAllowed = ($assemblyDecision['allowed'] ?? false) === true;
+$check(str_contains($mixedOut, 'R12 AssemblyOnly Part') === $assemblyAllowed,
+    'assembly visibility matches routeAccessDecision exactly', json_encode($assemblyDecision));
+
+$emptyOut = $renderManagement($adminCId);
+$check(str_contains($emptyOut, 'No records for today'), 'admitted org with no data renders empty (not unavailable)', substr($emptyOut, 0, 160));
+$check(!str_contains($emptyOut, 'R12 Alpha Widget'), 'empty org render exposes no foreign records');
+
+$tableCounts = static function (): array {
+    $counts = [];
+    foreach (['daily_orders', 'production_plans', 'production_entries', 'dispatch_entries', 'mfg_part_demands'] as $table) {
+        $counts[$table] = (int)(DB::fetchOne("SELECT COUNT(*) AS c FROM {$table}")['c'] ?? 0);
+    }
+    return $counts;
+};
+$countsBefore = $tableCounts();
+$renderManagement($adminAId);
+$countsAfter = $tableCounts();
+$check($countsBefore === $countsAfter, 'read-only composition mutates no business records', json_encode([$countsBefore, $countsAfter]));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

@@ -43,6 +43,7 @@ final class DemandExecutionController
         $qcRows = [];
         $assemblyRows = [];
         $organizationNames = [];
+        $componentAccess = ['summary' => false, 'qc' => false, 'assembly' => false];
 
         if ($isAdmin) {
             $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
@@ -61,10 +62,33 @@ final class DemandExecutionController
                 $state = 'unavailable';
             } else {
                 $state = 'available';
-                $summary = DemandExecutionService::pressureSummary('', '');
+                // Per-component permission: reuse the same route-access
+                // decision the queue routes themselves enforce. A denied
+                // component is never queried, so no rows or counts leak.
+                $decisionFor = static function (string $path) use ($user): bool {
+                    if (!function_exists('platform_user_access_policy_contract')) {
+                        return false;
+                    }
+                    $decision = platform_user_access_policy_contract()->routeAccessDecision($user, $path, 'GET');
+                    return ($decision['allowed'] ?? false) === true;
+                };
+                $componentAccess = [
+                    'summary' => $decisionFor('/apps/manufacturing'),
+                    // Legacy ACL decision keys (not link emissions): the policy
+                    // maps module gates by these canonical legacy route keys.
+                    'qc' => $decisionFor('/manufacturing/qc-demand-queue'), // legacy decision key
+                    'assembly' => $decisionFor('/manufacturing/assembly-demand-queue'), // legacy decision key
+                ];
                 $today = date('Y-m-d');
-                $qcRows = array_slice(DemandExecutionService::qcDemandRows($today, $today), 0, 8);
-                $assemblyRows = array_slice(DemandExecutionService::assemblyDemandRows($today, $today), 0, 8);
+                if ($componentAccess['summary']) {
+                    $summary = DemandExecutionService::pressureSummary('', '');
+                }
+                if ($componentAccess['qc']) {
+                    $qcRows = array_slice(DemandExecutionService::qcDemandRows($today, $today), 0, 8);
+                }
+                if ($componentAccess['assembly']) {
+                    $assemblyRows = array_slice(DemandExecutionService::assemblyDemandRows($today, $today), 0, 8);
+                }
                 $placeholders = implode(',', array_fill(0, count($organizationIds), '?'));
                 foreach (DB::fetchAll("SELECT company_name FROM org_companies WHERE id IN ({$placeholders})", $organizationIds) as $orgRow) {
                     $name = trim((string)($orgRow['company_name'] ?? ''));
@@ -81,6 +105,7 @@ final class DemandExecutionController
             'qcRows' => $qcRows,
             'assemblyRows' => $assemblyRows,
             'organizationNames' => $organizationNames,
+            'componentAccess' => $componentAccess,
         ]);
     }
 
