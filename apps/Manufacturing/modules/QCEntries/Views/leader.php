@@ -209,6 +209,24 @@ function qc_priority_badge(string $priority): string {
               <td>
                 <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
                 <a class="btn" href="/apps/manufacturing/qc-entries/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
+                <?php $qcApprovalState = strtolower(trim((string)($row['approval_status'] ?? 'draft'))); ?>
+                <?php if ($qcApprovalState === 'pending approval'): ?>
+                <form class="u-style-b42afad1cb" method="post" action="/apps/manufacturing/qc-entries/approval-action">
+                  <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+                  <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                  <input type="hidden" name="action" value="approve">
+                  <input type="hidden" name="redirect" value="/apps/manufacturing/qc-workboard">
+                  <button class="btn ok" type="submit"><?= e(t('ops.approval_inbox.action_approve')) ?></button>
+                </form>
+                <form class="u-style-b42afad1cb" method="post" action="/apps/manufacturing/qc-entries/approval-action">
+                  <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+                  <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                  <input type="hidden" name="action" value="reject">
+                  <input type="hidden" name="redirect" value="/apps/manufacturing/qc-workboard">
+                  <input class="input mfg-minw-150" name="reason" required placeholder="<?= e(t('common.reason')) ?>">
+                  <button class="btn danger" type="submit"><?= e(t('ops.approval_inbox.action_reject')) ?></button>
+                </form>
+                <?php endif; ?>
                 <a class="btn" href="/apps/manufacturing/qc-entries/add?product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&production_entry_id=<?= (int)($row['production_entry_id'] ?? 0) ?>&qc_type=Recheck&status=Recheck"><?= e(t('ops.qc_leader.recheck')) ?></a>
                 <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
               </td>

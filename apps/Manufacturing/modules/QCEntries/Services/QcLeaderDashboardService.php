@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QCEntries\Services;
@@ -20,8 +21,8 @@ final class QcLeaderDashboardService
         $priority = trim((string)($input['priority'] ?? ''));
         $ctx = platform_user_context_contract()->resolveUserContext($user);
         $scope = (array)($ctx['scope'] ?? []);
-        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
-        $taskTypes = array_values(array_filter(array_map(static fn(string $v): string => strtolower(trim($v)), (array)($scope['task_types'] ?? [])), static fn(string $v): bool => $v !== ''));
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
+        $taskTypes = array_values(array_filter(array_map(static fn (string $v): string => strtolower(trim($v)), (array)($scope['task_types'] ?? [])), static fn (string $v): bool => $v !== ''));
         $allowQcTasks = empty($taskTypes)
             || in_array('qc', $taskTypes, true)
             || in_array('qc_check', $taskTypes, true)
@@ -178,7 +179,7 @@ final class QcLeaderDashboardService
         }
         unset($row);
 
-        return array_values(array_filter($rows, static function(array $r): bool {
+        return array_values(array_filter($rows, static function (array $r): bool {
             return (float)($r['remaining_qty'] ?? 0) > 0 || (int)($r['open_entry_count'] ?? 0) > 0;
         }));
     }
@@ -224,7 +225,7 @@ final class QcLeaderDashboardService
                             {$partScopeSql}
             ORDER BY is_overdue DESC, pe.production_date ASC, pe.id ASC
             LIMIT 200",
-                        $params
+            $params
         );
     }
 
@@ -245,6 +246,7 @@ final class QcLeaderDashboardService
                 q.pass_qty,
                 q.fail_qty,
                 q.status,
+                q.approval_status,
                 q.remarks,
                 q.updated_at,
                 p.parts_name,
@@ -263,7 +265,7 @@ final class QcLeaderDashboardService
                             {$partScopeSql}
             ORDER BY stale DESC, q.fail_qty DESC, q.id DESC
             LIMIT 200",
-                        $params
+            $params
         );
     }
 

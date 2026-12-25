@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Machines\Services;
@@ -26,9 +27,9 @@ final class MachineLeaderDashboardService
 
         $ctx = platform_user_context_contract()->resolveUserContext($user);
         $scope = (array)($ctx['scope'] ?? []);
-        $scopeMachineIds = array_values(array_filter(array_map('intval', (array)($scope['machine_ids'] ?? [])), static fn(int $v): bool => $v > 0));
-        $scopePartIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
-        $taskTypes = array_values(array_filter(array_map(static fn(string $v): string => strtolower(trim($v)), (array)($scope['task_types'] ?? [])), static fn(string $v): bool => $v !== ''));
+        $scopeMachineIds = array_values(array_filter(array_map('intval', (array)($scope['machine_ids'] ?? [])), static fn (int $v): bool => $v > 0));
+        $scopePartIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
+        $taskTypes = array_values(array_filter(array_map(static fn (string $v): string => strtolower(trim($v)), (array)($scope['task_types'] ?? [])), static fn (string $v): bool => $v !== ''));
         $allowProductionTasks = empty($taskTypes)
             || in_array('production', $taskTypes, true)
             || in_array('production_execution', $taskTypes, true)
@@ -53,14 +54,14 @@ final class MachineLeaderDashboardService
         }
 
         $scopedMachines = self::fetchScopedMachines($date, $machineId, $section, $email, $scopeMachineIds);
-        $machineIds = array_values(array_map(static fn(array $m): int => (int)$m['id'], $scopedMachines));
+        $machineIds = array_values(array_map(static fn (array $m): int => (int)$m['id'], $scopedMachines));
 
         $allMachines = DB::fetchAll(
             'SELECT id, machine_no, machine_name, section FROM machines WHERE is_active=1 ORDER BY machine_no ASC LIMIT 1000'
         );
         $filterMachines = $scopeMachineIds === []
             ? $allMachines
-            : array_values(array_filter($allMachines, static fn(array $machine): bool => in_array((int)($machine['id'] ?? 0), $scopeMachineIds, true)));
+            : array_values(array_filter($allMachines, static fn (array $machine): bool => in_array((int)($machine['id'] ?? 0), $scopeMachineIds, true)));
         $sections = self::extractSections($filterMachines);
 
         $rows = [];
@@ -90,7 +91,7 @@ final class MachineLeaderDashboardService
         $todayProducedQty = 0.0;
 
         foreach ($groupedByMachine as $mid => $machineRows) {
-            usort($machineRows, static function(array $a, array $b): int {
+            usort($machineRows, static function (array $a, array $b): int {
                 $dateCmp = strcmp((string)$a['plan_date'], (string)$b['plan_date']);
                 if ($dateCmp !== 0) {
                     return $dateCmp;
@@ -129,8 +130,8 @@ final class MachineLeaderDashboardService
             }
         }
 
-        usort($runNow, static fn(array $a, array $b): int => strcmp((string)$a['machine_no'], (string)$b['machine_no']));
-        usort($nextQueue, static function(array $a, array $b): int {
+        usort($runNow, static fn (array $a, array $b): int => strcmp((string)$a['machine_no'], (string)$b['machine_no']));
+        usort($nextQueue, static function (array $a, array $b): int {
             $dateCmp = strcmp((string)$a['plan_date'], (string)$b['plan_date']);
             if ($dateCmp !== 0) {
                 return $dateCmp;
@@ -141,15 +142,15 @@ final class MachineLeaderDashboardService
             }
             return ((int)$a['sequence_no']) <=> ((int)$b['sequence_no']);
         });
-        usort($delayedJobs, static function(array $a, array $b): int {
+        usort($delayedJobs, static function (array $a, array $b): int {
             $dateCmp = strcmp((string)$a['plan_date'], (string)$b['plan_date']);
             if ($dateCmp !== 0) {
                 return $dateCmp;
             }
             return strcmp((string)$a['machine_no'], (string)$b['machine_no']);
         });
-        usort($waitingQc, static fn(array $a, array $b): int => ((float)$b['pending_qc_qty']) <=> ((float)$a['pending_qc_qty']));
-        usort($riskJobs, static function(array $a, array $b): int {
+        usort($waitingQc, static fn (array $a, array $b): int => ((float)$b['pending_qc_qty']) <=> ((float)$a['pending_qc_qty']));
+        usort($riskJobs, static function (array $a, array $b): int {
             $rank = ['high' => 3, 'medium' => 2, 'low' => 1];
             $ar = $rank[(string)$a['risk_level']] ?? 0;
             $br = $rank[(string)$b['risk_level']] ?? 0;
@@ -453,6 +454,7 @@ final class MachineLeaderDashboardService
                 pp.plan_date,
                 pp.sequence_no,
                 pp.status,
+                pp.approval_status,
                 pp.planned_qty,
                 pp.machine_id,
                 pp.product_id,

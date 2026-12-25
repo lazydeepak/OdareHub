@@ -30,7 +30,7 @@
 | F2 | P1 | /u create form listed all molds/revisions flat across Products, inviting mismatched pairs that the server then rejects | `apps/Shell/Views/operator/production.php` | **Corrected:** options grouped by Product (`optgroup`) |
 | F3 | P1 | Comparison/recommendations panels vanished when empty — indistinguishable from "no risk" vs broken | `apps/Manufacturing/Views/production_plans/index.php` | **Corrected:** explicit localized empty states |
 | F4 | P1 | Assembly approve/execution-approve and all QC-plan mutations guarded only by app access, weaker than leader scope elsewhere | `modules/AssemblyPlans/routes.php`, `modules/QCPlans/routes.php` | Reported; aligning guards is an authorization change for Owner agreement |
-| F5 | P2 | Production/QC leader workboards are drill-link lists; only Dispatch has inline workflow actions | `modules/*/Views/leader.php` | Enhancement queue (reuse follow-up patterns) |
+| F5 | P2 | Production/QC leader workboards are drill-link lists; only Dispatch has inline workflow actions | `modules/*/Views/leader.php` | **Corrected:** Production rows expose the authorized submit action; QC failed-queue rows expose approve/reject (reason required) — both POST to the existing canonical approval-action routes, which revalidate authority |
 | F6 | P2 | Role-dashboard cards partially actionable (tile actions exist for key cards only) | `TileActionResolverService` | Enhancement queue |
 | F7 | P3 | Legacy alias links remain in some leader views (302-canonicalized) | Routes verified | Cosmetic; canonicalization continues in concurrent work |
 

@@ -181,6 +181,16 @@ function ml_risk_badge(string $risk): string {
               <a class="btn" href="/apps/manufacturing/production-entries/add?production_plan_id=<?= (int)$row['id'] ?>&amp;machine_id=<?= (int)$row['machine_id'] ?>&amp;product_id=<?= (int)$row['product_id'] ?>&amp;production_date=<?= urlencode((string)$row['plan_date']) ?>&amp;quick_update=1&amp;redirect=/apps/manufacturing/production-workboard"><?= e(t('ops.machine_leader.update_output')) ?></a>
               <a class="btn" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$row['machine_id'] ?>&amp;production_date=<?= urlencode((string)$row['plan_date']) ?>"><?= e(t('ops.machine_leader.open_entries')) ?></a>
               <a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.machine_leader.open_plan')) ?></a>
+              <?php if (in_array(strtolower(trim((string)($row['approval_status'] ?? 'draft'))), ['draft', 'reopened', 'rejected'], true)): ?>
+              <form class="u-style-b42afad1cb" method="post" action="/apps/manufacturing/production-plans/approval-action">
+                <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+                <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                <input type="hidden" name="action" value="submit">
+                <input type="hidden" name="redirect" value="/apps/manufacturing/production-workboard">
+                <input type="hidden" name="note" value="<?= e(t('production_plans.submit_note_action')) ?>">
+                <button class="btn" type="submit"><?= e(t('production_plans.submit_for_approval_action')) ?></button>
+              </form>
+              <?php endif; ?>
             </div>
           </li>
         <?php endforeach; ?>

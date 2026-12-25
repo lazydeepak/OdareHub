@@ -953,6 +953,12 @@ $check(substr_count($operatorViewSource, '<optgroup') >= 2,
 $plansIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/index.php');
 $check(str_contains($plansIndexSource, 'comparison.empty') && str_contains($plansIndexSource, 'recommendations.empty'),
     'plans workspace renders explicit empty states instead of vanishing panels');
+$machineLeaderSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Machines/Views/leader.php');
+$check(str_contains($machineLeaderSource, '/apps/manufacturing/production-plans/approval-action'),
+    'production workboard exposes the authorized submit action inline');
+$qcLeaderSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/leader.php');
+$check(str_contains($qcLeaderSource, '/apps/manufacturing/qc-entries/approval-action'),
+    'qc workboard exposes approve and reject actions inline');
 
 // M4B1: current-quantity capacity and workforce requirement.
 $liveCapacity = (array)($changedReadiness['resources']['production_capacity_live'] ?? []);

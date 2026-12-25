@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F5 inline workboard actions
+
+- Production workboard run-now rows now expose the authorized submit action inline (canonical `production-plans/approval-action`, CSRF, redirect back to the workboard), shown only for draft/reopened/rejected approval states; `approval_status` is selected by the dashboard service.
+- QC workboard failed-queue rows now expose inline approve/reject actions (canonical `qc-entries/approval-action`, reason required for reject) for pending-approval entries, mirroring Dispatch. Route-level ACL/engine validation remains authoritative.
+- Governed `leader-plan-intake`: 166 passed, 0 failed (structural workboard assertions added); SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. Machine workboard filters 24/24; machine scope projection 27/27; operator QC approval 48/48; QC approval integrity 59/59; operator authorization 44/44. IPM-044A qualification 65/65. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 audit and first corrections
 
 - Completed the role-based usability audit in `docs/architecture/leader-workspace-usability-audit.md`: workspace inventory (production/assembly/QC/dispatch leader + operator + management), journey outcomes, and prioritized findings F1-F7 with evidence.
