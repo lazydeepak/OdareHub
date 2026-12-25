@@ -620,3 +620,26 @@ Evidence: governed probe 63/63 PASS (admission reflection, direct build
 denials, worker denial render leaks nothing, admitted render intact);
 regressions leader 188/188, mutation suites PASS, PHPStan [OK], gates PASS.
 HTTP/browser rendering unverified (worker CLI). Not pushed.
+
+## Order360 publication + QCPlans index findings (2026-12-25)
+
+Order360 chain published fast-forward 3cae7b17..30e4203f (readback verified;
+gate re-runs: org-selector 63/63, leader-plan 188/188, PHPStan [OK], gates PASS).
+Service admission + CLI worker rendering verified; real HTTP/browser rendering
+NOT independently verified. Parent acceptance pending.
+QCPlans index contract (read-only): qc_plans has NO organization_id column;
+ownership derives only via product_id -> products.organization_id. Two
+unfiltered query sites: index() (WHERE 1=1 + priority/status/date filters,
+LIMIT 350, renders q.* incl. planned_qty/estimated minutes/priority/status/
+notes/dates + product identities) and printRangePdf() (date-range SELECT,
+same fields into PDF). No totals/pagination counts beyond the row set.
+Policy analysis: QC plan rows are planning records analogous to
+production_plans, whose documented index contract is legacy-aware
+(admitted orgs + NULL-owned). Recommended smallest correction: legacy-aware
+predicate on p.organization_id (alias-parameterized helper already supports
+it) at BOTH query sites; NULL-owned-product plans remain visible under that
+inherited policy (explicit limitation, same Owner disposition as QueueBoard).
+Strict variant (no NULL) would diverge from plans-index contract — Owner
+decision only if stricter QC-plan visibility is desired. Qualification:
+governed index-render + PDF-source cases (A/AB/none exact sets, filters
+within scope, no-mutation). Not implemented this round.
