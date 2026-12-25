@@ -1,5 +1,8 @@
 <?php
 return [
+    'module.assembly_plans.status.calculated' => 'गणना गरिएको',
+    'module.assembly_plans.status.adjusted' => 'समायोजित',
+    'module.assembly_plans.status.approved' => 'स्वीकृत',
     'assembly_plans.title' => 'असेम्बली योजना',
     'assembly_plans.report' => 'असेम्बली योजना रिपोर्ट',
     'assembly_plans.export' => 'असेम्बली योजना निर्यात',

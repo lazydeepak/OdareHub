@@ -1,5 +1,8 @@
 <?php
 return [
+    'module.assembly_plans.status.calculated' => '算出済み',
+    'module.assembly_plans.status.adjusted' => '調整済み',
+    'module.assembly_plans.status.approved' => '承認済み',
     'assembly_plans.title' => '組立計画',
     'assembly_plans.report' => '組立計画レポート',
     'assembly_plans.export' => '組立計画エクスポート',

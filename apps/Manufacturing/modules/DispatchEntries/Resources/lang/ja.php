@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'module.dispatch_entries.last_activity' => '最終アクティビティ',
+    'module.dispatch_entries.dispatch_status.draft' => '下書き',
+    'module.dispatch_entries.dispatch_status.ready' => '準備完了',
+    'module.dispatch_entries.dispatch_status.partial' => '部分出荷',
+    'module.dispatch_entries.dispatch_status.hold' => '保留',
+    'module.dispatch_entries.dispatch_status.blocked' => 'ブロック',
+    'module.dispatch_entries.dispatch_status.dispatched' => '出荷済み',
+    'module.dispatch_entries.dispatch_status.cancelled' => 'キャンセル',
     'app.manufacturing.dispatch_entries.index.table.title' => '',
     'app.manufacturing.dispatch_entries.index.table.display_name' => '',
     'dispatch_entries.release_title' => '条件付き出荷リリース',

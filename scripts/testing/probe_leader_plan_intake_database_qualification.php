@@ -976,6 +976,13 @@ $check(str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
 $dailyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views/index.php');
 $check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancelled']"),
     'daily orders status filter enumerates stored statuses');
+$assemblyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/index.php');
+$dispatchIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/index.php');
+$check(!str_contains($assemblyIndexSource, '>Date</label>') && !str_contains($assemblyIndexSource, '>All</option>'),
+    'assembly plans filter labels are localized');
+$check(str_contains($dispatchIndexSource, "['Draft', 'Ready', 'Partial', 'Hold', 'Blocked', 'Dispatched', 'Cancelled']")
+    && !str_contains($dispatchIndexSource, '<th>Last Activity</th>'),
+    'dispatch status filter enumerates stored statuses and headers are localized');
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');

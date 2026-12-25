@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'module.dispatch_entries.last_activity' => 'पछिल्लो गतिविधि',
+    'module.dispatch_entries.dispatch_status.draft' => 'मस्यौदा',
+    'module.dispatch_entries.dispatch_status.ready' => 'तयार',
+    'module.dispatch_entries.dispatch_status.partial' => 'आंशिक',
+    'module.dispatch_entries.dispatch_status.hold' => 'रोकिएको',
+    'module.dispatch_entries.dispatch_status.blocked' => 'अवरुद्ध',
+    'module.dispatch_entries.dispatch_status.dispatched' => 'पठाइएको',
+    'module.dispatch_entries.dispatch_status.cancelled' => 'रद्द',
     'app.manufacturing.dispatch_entries.index.table.title' => '',
     'app.manufacturing.dispatch_entries.index.table.display_name' => '',
     'dispatch_entries.release_title' => 'सशर्त डिस्प्याच रिलिज',

@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F18 assembly/dispatch index labels and status selects
+
+- Assembly Plans index hardcoded Date/Status/All/Part labels and unlocalized status text; now localized with stored-value labels (calculated/adjusted/approved) in en/ja/ne.
+- Dispatch Entries index used a free-text dispatch_status filter plus hardcoded "Last Activity" and "System"; status is now a select over stored values (Draft/Ready/Partial/Hold/Blocked/Dispatched/Cancelled) with localized labels, and headers/fallbacks are localized.
+- Governed `leader-plan-intake`: 179 passed, 0 failed; suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F17 daily-orders status select
 
 - Daily Orders index used a free-text status filter; it is now a select over stored values (Open/Closed/Completed/Cancelled, matching CoverageService closed-status semantics) with localized labels (en/ja/ne).

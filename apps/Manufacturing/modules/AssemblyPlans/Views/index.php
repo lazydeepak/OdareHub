@@ -29,20 +29,20 @@ $tt = static function (string $key): string {
 <div class="card">
   <form method="get" action="/apps/manufacturing/assembly-plans" class="row u-style-a4c06ee61b">
     <div class="u-style-94253f99ba">
-      <label class="muted u-style-98847c28df">Date</label>
+      <label class="muted u-style-98847c28df"><?= e(t('common.date')) ?></label>
       <input class="input" type="date" name="date" value="<?= e((string)($date ?? '')) ?>">
     </div>
     <div class="u-style-94253f99ba">
-      <label class="muted u-style-98847c28df">Status</label>
+      <label class="muted u-style-98847c28df"><?= e(t('common.status')) ?></label>
       <select name="status">
-        <option value="">All</option>
+        <option value=""><?= e(t('common.all')) ?></option>
         <?php foreach (['calculated', 'adjusted', 'approved'] as $s): ?>
-          <option value="<?= e($s) ?>" <?= ((string)($status ?? '') === $s) ? 'selected' : '' ?>><?= e(ucfirst($s)) ?></option>
+          <option value="<?= e($s) ?>" <?= ((string)($status ?? '') === $s) ? 'selected' : '' ?>><?= e(t('module.assembly_plans.status.' . $s)) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
     <div class="u-style-571a77ba57">
-      <label class="muted u-style-98847c28df">Part</label>
+      <label class="muted u-style-98847c28df"><?= e(t('common.part')) ?></label>
       <select name="product_id">
         <option value="0">All parts</option>
         <?php foreach (($products ?? []) as $p): ?>

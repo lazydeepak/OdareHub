@@ -1,5 +1,8 @@
 <?php
 return [
+    'module.assembly_plans.status.calculated' => 'Calculated',
+    'module.assembly_plans.status.adjusted' => 'Adjusted',
+    'module.assembly_plans.status.approved' => 'Approved',
     'app.manufacturing.assembly_plans.index.table.display_name' => 'Manufacturing Assembly Plans',
     'app.manufacturing.assembly_plans.index.table.title' => 'Assembly Plans',
     'assembly_plans.admin_approve_action' => 'Admin Approve',

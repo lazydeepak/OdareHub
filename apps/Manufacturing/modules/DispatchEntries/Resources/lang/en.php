@@ -1,5 +1,13 @@
 <?php
 return [
+    'module.dispatch_entries.last_activity' => 'Last Activity',
+    'module.dispatch_entries.dispatch_status.draft' => 'Draft',
+    'module.dispatch_entries.dispatch_status.ready' => 'Ready',
+    'module.dispatch_entries.dispatch_status.partial' => 'Partial',
+    'module.dispatch_entries.dispatch_status.hold' => 'Hold',
+    'module.dispatch_entries.dispatch_status.blocked' => 'Blocked',
+    'module.dispatch_entries.dispatch_status.dispatched' => 'Dispatched',
+    'module.dispatch_entries.dispatch_status.cancelled' => 'Cancelled',
     'app.manufacturing.dispatch_entries.index.table.display_name' => 'Manufacturing Dispatch Entries',
     'app.manufacturing.dispatch_entries.index.table.title' => 'Dispatch Entries',
     'common.status_label' => 'Status',
