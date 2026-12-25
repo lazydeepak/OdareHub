@@ -1065,14 +1065,15 @@ jobs:
     scope_out: []
   acceptance:
     criteria:
-      - F2-F26 usability batches delivered with governed disposable evidence (leader-plan-intake 187 checks)
-      - Organization isolation, assignment scope and workflow authority preserved in all corrections
-      - PHPStan, architecture gates, layout and diff checks pass per batch
+      - 'Brief objective (docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md, Workspace Inventory): every discovered leader workspace inventoried with roles and implementation status. Measure: inventory rows vs routes/services in repo. Expected: production, assembly, QC and dispatch leader surfaces plus operator layer each mapped.'
+      - 'Brief validation (Verification measures): OH_TEST_ONLY=leader-plan-intake bash scripts/testing/run_business_integrity_regression.sh passes. Measure: governed disposable qualification count. Expected: SUITE PASS with cleanup=true and installed_service_preserved=true.'
+      - 'Brief validation (Verification measures): vendor/bin/phpstan analyse --no-progress passes with no errors. Expected: [OK] No errors.'
+      - 'Brief validation (Verification measures): organization isolation and assignment scope hold in all corrections. Measure: two-organization governed fixtures. Expected: foreign records undisclosed despite assignment; no business-record mutation from reads.'
     technical:
       mode: planner_required
       state: pending
       by: null
-    verification: measured
+    verification: legacy_unmeasured
     owner:
       state: pending
       by: null
