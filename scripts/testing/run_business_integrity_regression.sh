@@ -298,6 +298,9 @@ case "${OH_TEST_ONLY:-}" in
     part360-admission)
         run_disposable_probe "part360-admission" "OH_IPM" "scripts/testing/probe_part360_admission_database.php"
         ;;
+    ledger-rebuild-atomicity)
+        run_disposable_probe "ledger-rebuild-atomicity" "OH_IPM" "scripts/testing/probe_ledger_rebuild_atomicity_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
