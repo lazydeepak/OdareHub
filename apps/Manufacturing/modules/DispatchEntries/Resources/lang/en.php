@@ -1,5 +1,10 @@
 <?php
 return [
+    'module.dispatch_entries.report_entry_column' => 'Entry #',
+    'module.dispatch_entries.mode_column' => 'Mode',
+    'module.dispatch_entries.source_column' => 'Source',
+    'module.dispatch_entries.qty_column' => 'Qty',
+    'module.dispatch_entries.cases_column' => 'Cases',
     'module.dispatch_entries.last_activity' => 'Last Activity',
     'module.dispatch_entries.dispatch_status.draft' => 'Draft',
     'module.dispatch_entries.dispatch_status.ready' => 'Ready',

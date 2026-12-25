@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'module.dispatch_entries.report_entry_column' => '記録 #',
+    'module.dispatch_entries.mode_column' => 'モード',
+    'module.dispatch_entries.source_column' => 'ソース',
+    'module.dispatch_entries.qty_column' => '数量',
+    'module.dispatch_entries.cases_column' => 'ケース',
     'module.dispatch_entries.last_activity' => '最終アクティビティ',
     'module.dispatch_entries.dispatch_status.draft' => '下書き',
     'module.dispatch_entries.dispatch_status.ready' => '準備完了',

@@ -979,6 +979,18 @@ $check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancell
 $assemblyIndexSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/index.php');
 $assemblyDetailSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
 $entriesEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/edit.php');
+$reportViewsClean = true;
+foreach ([
+    APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/report.php',
+] as $reportView) {
+    $reportSource = (string)file_get_contents($reportView);
+    if (preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $reportSource) === 1) {
+        $reportViewsClean = false;
+    }
+}
+$check($reportViewsClean, 'leader report table headers are localized');
 $check(!str_contains($assemblyIndexSource2, '<th>Plan Date</th>')
     && !str_contains($assemblyDetailSource2, '<th>When</th>')
     && !str_contains($entriesEditSource, '>Activity Timeline</h3>'),

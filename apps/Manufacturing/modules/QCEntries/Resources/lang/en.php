@@ -1,5 +1,12 @@
 <?php
 return [
+    'q_c_entries.report_entry_column' => 'Entry #',
+    'q_c_entries.report_date_column' => 'Date',
+    'q_c_entries.report_part_column' => 'Part',
+    'q_c_entries.report_type_column' => 'Type',
+    'q_c_entries.report_workflow_column' => 'Workflow',
+    'q_c_entries.report_approval_column' => 'Approval',
+    'q_c_entries.report_attribution_column' => 'Attribution',
     'module.qc_entries.status.draft' => 'Draft',
     'module.qc_entries.status.open' => 'Open',
     'module.qc_entries.status.closed' => 'Closed',

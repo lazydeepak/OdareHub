@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F21 report header localization
+
+- Assembly Entries, QC Entries and Dispatch Entries report tables hardcoded English headers (Entry #, Date, Part, Type, Workflow, Approval, Attribution, Destination, Mode, Source, Qty, Cases, Planned). All now use localized module keys (en/ja/ne); existing keys reused where present.
+- Governed `leader-plan-intake`: 182 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F20 assembly/entry timeline localization
 
 - Assembly Plans index/detail and Production Entries edit timeline hardcoded English headers (dates, quantities, stages, timeline columns) now use localized module keys (en/ja/ne); actor fallbacks use the localized system label.

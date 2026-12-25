@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'module.dispatch_entries.report_entry_column' => 'प्रविष्टि #',
+    'module.dispatch_entries.mode_column' => 'मोड',
+    'module.dispatch_entries.source_column' => 'स्रोत',
+    'module.dispatch_entries.qty_column' => 'मात्रा',
+    'module.dispatch_entries.cases_column' => 'केसहरू',
     'module.dispatch_entries.last_activity' => 'पछिल्लो गतिविधि',
     'module.dispatch_entries.dispatch_status.draft' => 'मस्यौदा',
     'module.dispatch_entries.dispatch_status.ready' => 'तयार',

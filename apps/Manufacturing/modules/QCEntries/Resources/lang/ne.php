@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'q_c_entries.report_entry_column' => 'प्रविष्टि #',
+    'q_c_entries.report_date_column' => 'मिति',
+    'q_c_entries.report_part_column' => 'पार्ट',
+    'q_c_entries.report_type_column' => 'प्रकार',
+    'q_c_entries.report_workflow_column' => 'वर्कफ्लो',
+    'q_c_entries.report_approval_column' => 'स्वीकृति',
+    'q_c_entries.report_attribution_column' => 'एट्रिब्युसन',
     'module.qc_entries.status.draft' => 'मस्यौदा',
     'module.qc_entries.status.open' => 'खुला',
     'module.qc_entries.status.closed' => 'बन्द',

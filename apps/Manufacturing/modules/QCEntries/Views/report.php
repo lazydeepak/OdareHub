@@ -177,7 +177,7 @@ $reportQuery = http_build_query([
   <?php if (!$recent): ?><p class="muted u-style-1169661891"><?= e($tt('q_c_entries.report_empty')) ?></p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Entry #</th><th>Date</th><th>Part</th><th>Type</th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_checked_qty')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_passed_qty')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_failed_qty')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_unclassified_qty')) ?></th><th><?= e($tt('common.status_label')) ?></th><th>Workflow</th><th>Approval</th><th><?= e($tt('q_c_entries.report_quality_state_label')) ?></th><th>Attribution</th></tr></thead>
+      <thead><tr><th><?= e($tt('q_c_entries.report_entry_column')) ?></th><th><?= e($tt('q_c_entries.report_date_column')) ?></th><th><?= e($tt('q_c_entries.report_part_column')) ?></th><th><?= e($tt('q_c_entries.report_type_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_checked_qty')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_passed_qty')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_failed_qty')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_unclassified_qty')) ?></th><th><?= e($tt('common.status_label')) ?></th><th><?= e($tt('q_c_entries.report_workflow_column')) ?></th><th><?= e($tt('q_c_entries.report_approval_column')) ?></th><th><?= e($tt('q_c_entries.report_quality_state_label')) ?></th><th><?= e($tt('q_c_entries.report_attribution_column')) ?></th></tr></thead>
       <tbody>
         <?php foreach ($recent as $r): ?>
           <tr>

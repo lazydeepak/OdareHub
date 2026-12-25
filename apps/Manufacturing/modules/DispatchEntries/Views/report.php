@@ -158,7 +158,7 @@ if (is_array($report)) {
     <p class="muted u-style-1169661891">No upcoming dispatch entries in the next 14 days.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Entry #</th><th>Date</th><th>Part</th><th>Destination</th><th>Mode</th><th>Source</th><th class="u-style-54c2afb7ba">Qty</th><th class="u-style-54c2afb7ba">Cases</th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
+      <thead><tr><th><?= e($tt('module.dispatch_entries.report_entry_column')) ?></th><th><?= e($tt('common.date')) ?></th><th><?= e($tt('common.part')) ?></th><th><?= e($tt('module.dispatch_entries.destination')) ?></th><th><?= e($tt('module.dispatch_entries.mode_column')) ?></th><th><?= e($tt('module.dispatch_entries.source_column')) ?></th><th class="u-style-54c2afb7ba"> <?= e($tt('module.dispatch_entries.qty_column')) ?> </th><th class="u-style-54c2afb7ba"> <?= e($tt('module.dispatch_entries.cases_column')) ?> </th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
       <tbody>
         <?php foreach ($upcoming as $r): ?>
           <tr>

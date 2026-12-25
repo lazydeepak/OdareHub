@@ -1,5 +1,8 @@
 <?php
 return [
+    'assembly_entries.date_column' => 'मिति',
+    'assembly_entries.part_column' => 'पार्ट',
+    'assembly_entries.planned_column' => 'योजनाबद्ध',
     'assembly_entries.title' => 'असेम्बली प्रविष्टिहरू',
     'assembly_entries.queue' => 'असेम्बली क्यू',
     'assembly_entries.report' => 'असेम्बली कार्यान्वयन रिपोर्ट',

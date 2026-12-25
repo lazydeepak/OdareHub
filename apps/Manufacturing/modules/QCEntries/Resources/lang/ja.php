@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'q_c_entries.report_entry_column' => '記録 #',
+    'q_c_entries.report_date_column' => '日付',
+    'q_c_entries.report_part_column' => '部品',
+    'q_c_entries.report_type_column' => '種別',
+    'q_c_entries.report_workflow_column' => 'ワークフロー',
+    'q_c_entries.report_approval_column' => '承認',
+    'q_c_entries.report_attribution_column' => '帰属',
     'module.qc_entries.status.draft' => '下書き',
     'module.qc_entries.status.open' => 'オープン',
     'module.qc_entries.status.closed' => '完了',

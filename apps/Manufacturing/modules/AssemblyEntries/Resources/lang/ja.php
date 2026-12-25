@@ -1,5 +1,8 @@
 <?php
 return [
+    'assembly_entries.date_column' => '日付',
+    'assembly_entries.part_column' => '部品',
+    'assembly_entries.planned_column' => '計画',
     'assembly_entries.title' => '組立実績',
     'assembly_entries.queue' => '組立キュー',
     'assembly_entries.report' => '組立実績レポート',

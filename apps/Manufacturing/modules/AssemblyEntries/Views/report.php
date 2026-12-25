@@ -97,7 +97,7 @@ if (is_array($report)) {
   <?php if (!$recent): ?><p class="muted u-style-1169661891">No recent entries recorded.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>#</th><th>Date</th><th>Part</th><th class="u-style-54c2afb7ba">Planned</th><th class="u-style-54c2afb7ba"> <?= e($tt('assembly_entries.completed_column')) ?> </th><th class="u-style-54c2afb7ba"> <?= e($tt('assembly_entries.rejected_column')) ?> </th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
+      <thead><tr><th>#</th><th><?= e($tt('assembly_entries.date_column')) ?></th><th><?= e($tt('assembly_entries.part_column')) ?></th><th class="u-style-54c2afb7ba"> <?= e($tt('assembly_entries.planned_column')) ?> </th><th class="u-style-54c2afb7ba"> <?= e($tt('assembly_entries.completed_column')) ?> </th><th class="u-style-54c2afb7ba"> <?= e($tt('assembly_entries.rejected_column')) ?> </th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
       <tbody>
         <?php foreach ($recent as $r): ?>
           <tr>
