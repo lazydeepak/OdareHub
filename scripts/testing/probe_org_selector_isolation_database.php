@@ -40,6 +40,29 @@ spl_autoload_register(static function (string $class): void {
 use App\Core\DB;
 use App\Services\AppMigrationService;
 
+if (($argv[1] ?? '') === 'preeditworker') {
+    $workerUserId = (int)($argv[2] ?? 0);
+    $workerOrderId = (int)($argv[3] ?? 0);
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = $workerUserId;
+    $layoutDir = APP_ROOT . '/public/views/layouts';
+    if (!is_dir($layoutDir)) {
+        mkdir($layoutDir, 0700, true);
+    }
+    file_put_contents($layoutDir . '/admin-wrapper-open.php', "<?php // probe-staged layout stub\n");
+    file_put_contents($layoutDir . '/admin-wrapper-close.php', "<?php // probe-staged layout stub\n");
+    register_shutdown_function(static function (): void {
+        echo 'WORKER_FLASH ' . json_encode($_SESSION['pre_orders_flash_err'] ?? $_SESSION['flash_err'] ?? null) . "\n";
+    });
+    require_once APP_ROOT . '/apps/Platform/bootstrap.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/PreOrders/Controllers/PreOrdersController.php';
+    $workerView = new \App\Core\View(APP_ROOT . '/public/views');
+    $workerView->addNamespace('PreOrders', APP_ROOT . '/apps/Manufacturing/modules/PreOrders/Views');
+    \Plugins\PreOrders\Controllers\PreOrdersController::editForm($workerView, $workerOrderId);
+    echo "WORKER_RETURNED\n";
+    exit(3);
+}
 if (($argv[1] ?? '') === 'editworker') {
     $workerUserId = (int)($argv[2] ?? 0);
     $workerOrderId = (int)($argv[3] ?? 0);
@@ -107,6 +130,7 @@ $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . 
 $migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
+$migration->runMigrations('manufacturing.pre_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PreOrders/migrations');
 
 $suffix = bin2hex(random_bytes(4));
 $insertOrganization = static function (string $label) use ($suffix): int {
@@ -357,6 +381,81 @@ $deniedRender = $spawnEditWorker($userA, $orderB);
 $check(!str_contains($deniedRender['out'], 'OrgSel Customer Beta'), 'editForm denial worker leaks no foreign customer data', substr($deniedRender['out'], 0, 120));
 $allowedRender = $spawnEditWorker($userA, $orderA);
 $check(str_contains($allowedRender['out'], 'OrgSel Customer Alpha'), 'editForm admitted worker renders own customer', substr($allowedRender['out'], 0, 120));
+
+// PreOrders fixtures + read-surface cases.
+$insertPreOrder = static function (int $productId, string $notes): int {
+    DB::query(
+        'INSERT INTO pre_orders (product_id, forecast_type, planning_priority, planned_qty, balance_qty, required_date, notes) VALUES (?,?,?,?,?,?,?)',
+        [$productId, 'Forecast', 'Normal', 10, 10, date('Y-m-d'), $notes]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$preA = $insertPreOrder($pA, 'OrgSel Pre Alpha Note');
+$preB = $insertPreOrder($pB, 'OrgSel Pre Beta Note');
+$preNull = $insertPreOrder($pNull, 'OrgSel Pre Legacy Note');
+$preOrphan = $insertPreOrder(999999, 'OrgSel Pre Orphan Note');
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/PreOrders/Controllers/PreOrdersController.php';
+$callPreHelper = static function (string $method, array $args = []): mixed {
+    $ref = new ReflectionMethod(\Plugins\PreOrders\Controllers\PreOrdersController::class, $method);
+    return $ref->invoke(null, ...$args);
+};
+$renderPreIndex = static function (int $userId, array $get = []) use ($actAs): string {
+    $actAs($userId);
+    $_GET = $get;
+    $view = new \App\Core\View(APP_ROOT . '/public/views');
+    $view->addNamespace('PreOrders', APP_ROOT . '/apps/Manufacturing/modules/PreOrders/Views');
+    ob_start();
+    try {
+        \Plugins\PreOrders\Controllers\PreOrdersController::index($view);
+    } catch (Throwable $e) {
+        ob_end_clean();
+        return 'RENDER_ERROR: ' . $e->getMessage();
+    }
+    return (string)ob_get_clean();
+};
+
+$actAs($userA);
+$preProductsA = $callPreHelper('products');
+$preProductIdsA = array_map(static fn (array $r): int => (int)$r['id'], is_array($preProductsA) ? $preProductsA : []);
+$check($idsOf($preProductIdsA) === $expected([$pA, $pNull]), 'preorders: A-only products = admitted A + legacy NULL', $idsOf($preProductIdsA));
+$check($callPreHelper('admittedPreOrder', [$preA]) !== null, 'preorders edit admission: A order admitted');
+$check($callPreHelper('admittedPreOrder', [$preB]) === null, 'preorders edit admission: foreign B denied');
+$check($callPreHelper('admittedPreOrder', [$preNull]) === null, 'preorders edit admission: NULL-owned denied (strict)');
+$check($callPreHelper('admittedPreOrder', [$preOrphan]) === null, 'preorders edit admission: orphaned denied');
+
+$indexPreA = $renderPreIndex($userA);
+$check(str_contains($indexPreA, 'OrgSel Alpha Part') && !str_contains($indexPreA, 'OrgSel Beta Part')
+    && !str_contains($indexPreA, 'OrgSel Legacy Part'),
+    'preorders index: A user sees admitted only (foreign/NULL/orphan absent)', substr($indexPreA, 0, 120));
+
+$spawnPreWorker = static function (int $userId, int $orderId): array {
+    $envAll = [];
+    foreach (array_merge(getenv() ?: [], $_ENV) as $k => $v) {
+        if (is_scalar($v)) {
+            $envAll[(string)$k] = (string)$v;
+        }
+    }
+    $pipes = [];
+    $process = proc_open([PHP_BINARY, __FILE__, 'preeditworker', (string)$userId, (string)$orderId], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $envAll);
+    if (!is_resource($process)) {
+        return ['exit' => -1, 'out' => '', 'err' => 'spawn failed'];
+    }
+    $out = (string)stream_get_contents($pipes[1]);
+    $err = (string)stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    return ['exit' => proc_close($process), 'out' => $out, 'err' => $err];
+};
+$preDenied = $spawnPreWorker($userA, $preB);
+$check(!str_contains($preDenied['out'], 'OrgSel Pre Beta Note'), 'preorders editForm denial worker leaks no foreign notes', substr($preDenied['out'], 0, 120));
+$preAllowed = $spawnPreWorker($userA, $preA);
+$check(str_contains($preAllowed['out'], 'OrgSel Pre Alpha Note'), 'preorders editForm admitted worker renders own record', substr($preAllowed['out'], 0, 120));
+
+$actAs($userNone);
+$indexPreNone = $renderPreIndex($userNone);
+$check(!str_contains($indexPreNone, 'OrgSel Alpha Part') && !str_contains($indexPreNone, 'OrgSel Beta Part'), 'preorders index: no membership yields zero records');
+$check($callPreHelper('admittedPreOrder', [$preA]) === null, 'preorders edit admission: no-membership denied fail-closed');
 
 $countsAfter = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
