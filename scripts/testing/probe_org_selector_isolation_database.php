@@ -176,6 +176,21 @@ $actAs($userA);
 $check($idsOf($callModuleHelper('products')) === $expected([$pA, $pNull]), 'module controller: A-only products = admitted A + legacy NULL', $idsOf($callModuleHelper('products')));
 $check($idsOf($callModuleHelper('machines')) === $expected([$mA, $mNull]), 'module controller: A-only machines = admitted A + legacy NULL', $idsOf($callModuleHelper('machines')));
 
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php';
+$callEntryHelper = static function (string $method): array {
+    $ref = new ReflectionMethod(\Plugins\ProductionEntries\Controllers\ProductionEntriesController::class, $method);
+    $rows = $ref->invoke(null);
+    return array_map(static fn (array $r): int => (int)$r['id'], is_array($rows) ? $rows : []);
+};
+$check($idsOf($callEntryHelper('products')) === $expected([$pA, $pNull]), 'production entries: A-only products = admitted A + legacy NULL', $idsOf($callEntryHelper('products')));
+$check($idsOf($callEntryHelper('machines')) === $expected([$mA, $mNull]), 'production entries: A-only machines = admitted A + legacy NULL', $idsOf($callEntryHelper('machines')));
+$actAs($userNone);
+$check($idsOf($callEntryHelper('products')) === $expected([$pNull]) && $idsOf($callEntryHelper('machines')) === $expected([$mNull]),
+    'production entries: no membership fails closed to legacy NULL only');
+$entrySource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php');
+$check(substr_count($entrySource, 'self::machines()') >= 3 && substr_count($entrySource, 'self::products()') >= 2,
+    'production entries: index/add/edit/report selector paths use corrected helpers');
+
 $controllerSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Controllers/ProductionPlansController.php');
 $check(substr_count($controllerSource, 'self::machines()') >= 3 && substr_count($controllerSource, 'self::products()') >= 2,
     'index/add/edit selector paths all use the corrected helpers');
