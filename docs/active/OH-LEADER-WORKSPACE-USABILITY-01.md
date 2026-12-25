@@ -354,3 +354,20 @@ controller-path cases + regressions (188 suite, posting 6/6).
 Authority: OWNER-DEC-20261225T120016Z-01 covers (non-major, non-Core,
 narrowing; no shared EntityStore change). Implementation NOT started;
 awaits Planner agreement on this verified contract.
+
+## DailyOrders mutation isolation implemented (2026-12-25, local candidates)
+
+DBDailyOrderGateway update/delete now enforce atomic conditional admission:
+EXISTS(product org IN recomputed admitted ids) inside the mutation statement;
+non-ok/empty evidence -> 1=0; zero affected rows disambiguated via post-check
+(admitted no-op -> success; not admitted -> RuntimeException, after-hooks
+skipped, zero DB side effects). EntityStore double gateway update handled
+(second call unchanged-value admitted). Isolation measured REPEATABLE-READ.
+Evidence: governed probe dailyorders-mutation-isolation 13/13 PASS — same-org
+update/delete succeed; foreign/NULL/orphan/no-membership denied byte-identical
+via DIRECT DailyOrderService calls (bypass-proof); unchanged-value success
+distinguished; status policy preserved; completion-ordered reassignment ->
+post-reassignment update denied unchanged; simultaneous pair never torn
+(update denied after reassignment committed first in that round).
+Regressions: org-selector 35/35, leader-plan-intake 188/188, PHPStan [OK],
+architecture/layout PASS. CSV import scoping remains separate. Not pushed.
