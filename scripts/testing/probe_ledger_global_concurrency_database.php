@@ -163,6 +163,7 @@ $chainState = static function (int $productId): array {
     }
     return [$ok, $balance, count($rows)];
 };
+$idsOf = static fn (array $rows): array => array_map(static fn (array $r): int => (int)$r['id'], $rows);
 $sourceCounts = static function (int $productId): array {
     $rows = DB::fetchAll("SELECT source_module, source_id, movement_type, COUNT(*) AS c FROM stock_ledger_entries WHERE product_id=? AND source_module IN ('ProductionEntries','DispatchEntries','QCEntries','QRCode') GROUP BY source_module, source_id, movement_type", [$productId]) ?: [];
     $out = [];
@@ -254,15 +255,26 @@ $r2 = $finish($w2);
 $check($r1['exit'] === 0 && $r2['exit'] === 0, 'dual global rebuilds: both complete without deadlock', json_encode([$r1, $r2]));
 $assertChain('dual global: final chain consistent (27)', 27);
 
-// 7. Rollback with waiting writer: forced insert failure inside global tx.
-DB::query("CREATE TRIGGER trg_glob_conc_fail BEFORE INSERT ON stock_ledger_entries FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced global failure'");
+// 7. Rollback with waiting writer: scoped fault (only global's pe2 reinsert
+// fails) -> global rolls back; waiting manual writer then proceeds alone.
+$allSyncedRows = static fn (): array => DB::fetchAll("SELECT id FROM stock_ledger_entries WHERE source_module IN ('ProductionEntries','DispatchEntries','QCEntries','QRCode') ORDER BY id ASC") ?: [];
+$preRollbackIds = $idsOf($allSyncedRows());
+DB::query("CREATE TRIGGER trg_glob_conc_fail BEFORE INSERT ON stock_ledger_entries FOR EACH ROW IF NEW.source_module = 'ProductionEntries' AND NEW.source_id = {$pe2} THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced global pe2 failure'; END IF");
 $wG = $spawn(['global-rebuild', (string)$userId]);
-$wS = $spawn(['sync-prod', (string)$userId, (string)$pe1, (string)$productA, '10']);
+usleep(300000);
+$waitStarted = microtime(true);
+$wS = $spawn(['manual-post', (string)$userId, (string)$productA]);
 $rS = $finish($wS);
+$waitElapsed = microtime(true) - $waitStarted;
 $rG = $finish($wG);
 DB::query('DROP TRIGGER IF EXISTS trg_glob_conc_fail');
-$check(str_contains($rG['out'], 'WORKER_ERROR'), 'forced global failure surfaces as error (rolled back)', json_encode([$rG, $rS]));
-$assertChain('rollback with waiting writer: chain consistent, writer serialized (27)', 27);
+$check(str_contains($rG['out'], 'WORKER_ERROR') && str_contains($rS['out'], 'WORKER_MANUAL_OK'),
+    'scoped fault: global rolls back, waiting writer then commits successfully',
+    json_encode([$rG['out'], $rS['out'], $waitElapsed]));
+$check($idsOf($allSyncedRows()) === $preRollbackIds,
+    'rollback restored original synced row ids before writer proceeded', json_encode([$idsOf($allSyncedRows()), $preRollbackIds]));
+$assertChain('rollback with waiting writer: chain consistent (29 = 27 restored + manual 2)', 29);
+echo 'DIAG lock_wait_timeout=' . json_encode(DB::fetchOne('SELECT @@innodb_lock_wait_timeout AS t')) . ' writer_wait_seconds=' . $waitElapsed . "\n";
 
 // 8. Phantom new product during global rebuild, healed by bootstrap pass.
 $wG = $spawn(['global-rebuild', (string)$userId]);
@@ -274,6 +286,22 @@ $rG = $finish($wG);
 [$phantomOk, $phantomBal, $phantomN] = $chainState($productPhantom);
 $check($phantomOk && abs($phantomBal - 9.0) < 0.001 && $phantomN === 1,
     'phantom product: bootstrap pass heals missing synced row, chain consistent (9)', json_encode([$phantomOk, $phantomBal, $phantomN]));
+
+// 9. Phantom source for an already-locked product (new production entry
+// created + synced while global rebuild runs): either global snapshot
+// includes it and writer replaces idempotently, or writer lands after
+// commit — final chain consistent + exactly one synced row for the source.
+$pePhantomLocked = $insertEntry($productA, 13.0);
+$wG = $spawn(['global-rebuild', (string)$userId]);
+$wS = $spawn(['sync-prod', (string)$userId, (string)$pePhantomLocked, (string)$productA, '13']);
+$rG = $finish($wG);
+$rS = $finish($wS);
+$phantomRows = DB::fetchAll("SELECT id FROM stock_ledger_entries WHERE source_module='ProductionEntries' AND source_id=?", [$pePhantomLocked]) ?: [];
+$check($rG['exit'] === 0 && $rS['exit'] === 0 && count($phantomRows) === 1,
+    'phantom source on locked product: exactly one synced row after both complete',
+    json_encode([$rG['out'], $rS['out'], count($phantomRows),
+        DB::fetchAll("SELECT id, qty_delta, balance_after, created_at FROM stock_ledger_entries WHERE source_module='ProductionEntries' AND source_id=? ORDER BY id ASC", [$pePhantomLocked])]));
+$assertChain('phantom source: final chain consistent (42 = 29 + new source 13)', 42);
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
