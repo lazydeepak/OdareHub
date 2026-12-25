@@ -247,3 +247,26 @@ architecture PASS, layout PASS, progress ok.
   (product-org join, fail-closed) in editForm fetch + update/delete paths,
   governed probe (foreign edit/update/delete denied, admitted intact,
   no-mutation on denial). CSV import map scoping remains separate candidate.
+
+## DailyOrders edit-form read admission + mutation design (2026-12-25, local)
+
+Read correction implemented: DailyOrdersController::admittedDailyOrder()
+strict product-org admission (DailyOrderReportService eligibility; non-ok or
+empty -> null; INNER JOIN products; NULL-owned/orphaned excluded) now backs
+editForm() — denied ids render the same not-found flash as missing records
+(no existence leak). Evidence: governed probe 35/35 PASS incl. worker-process
+editForm denial (flash "Daily order not found.", no customer data) and admitted
+render; leader-plan-intake 188/188; PHPStan [OK]; gates PASS.
+Mutation-path design (NOT implemented, authority: OWNER-DEC-20261225T120016Z-01
+covers non-major narrowing corrections; Planner agreement required):
+- Boundary: DailyOrderService::update/delete (service-level, cannot be
+  bypassed by direct service callers) verifying strict product-org admission
+  for the target record before delegating to EntityStore; controller keeps
+  route/CSRF gates. EntityStore policies remain status-only (unchanged).
+- Race: admission read precedes store update by id; residual TOCTOU window is
+  a concurrent product organization reassignment (admin operation) — accepted
+  residual or close by re-checking inside DailyOrderService immediately before
+  store call (smallest: service does both admission reads itself).
+- Denial: RuntimeException/flash not-found pattern, zero mutations
+  (probe: foreign update/delete attempts leave row byte-identical).
+CSV import map scoping remains separate candidate. Acceptance pending; not pushed.
