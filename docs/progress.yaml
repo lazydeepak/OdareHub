@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Org-selector correction published (34c0076a, probe 11/11). Next selector triage candidate is ProductionEntriesController helpers (highest caller count); NULL-owned policy decision remains with Owner. Acceptance pending.
+  next_action: QCPlans selectors published (b6db0a0e, probe 22/22). Next is DailyOrders index/filter isolation (customer-data list page) under same parent; import-map scoping is a separate sub-slice. Acceptance pending.
   provenance:
     derived_from: []
   extensions:

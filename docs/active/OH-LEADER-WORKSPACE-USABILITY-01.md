@@ -181,3 +181,23 @@ sets incl. customer names, orphan excluded, inactive excluded, multi-table
 no-mutation); leader-plan-intake 188/188; PHPStan [OK]; gates PASS.
 Remaining candidates: DailyOrdersController, PreOrdersController,
 QueueBoardService machines. Acceptance pending; not pushed.
+
+## Publication + DailyOrders triage (2026-12-25)
+
+QCPlans chain published fast-forward de500c9d..b6db0a0e (remote readback verified).
+Callers are interactive selectors only (add/edit forms); productionEntries()
+change is same disclosure class (quantities) and does not alter QC eligibility
+validation or historical resolution (sanitize/admission paths untouched).
+DailyOrdersController findings (read-only, routed via Routes/daily_orders.php):
+1. index() query has NO organization predicate: all orgs' daily_orders rows
+   incl. customer_name, quantities, coverage — list-page disclosure, higher
+   severity than dropdowns. Routed index/add/edit/create/update/delete/order360.
+2. products() helper (~550) unfiltered selector (same pattern as fixed slices).
+3. buildProductLookupMaps() (~792) loads ALL products for CSV import
+   resolution — foreign product matching possible; scoping it changes import
+   resolution behavior (unresolvable rows must error, not silently link).
+4. Report/export already admission-scoped (resolveReportAdmission).
+Proposed next slice (bounded): strict admitted-org predicate on index()
+(p.organization_id IN admitted, non-ok/empty -> 1=0; no NULL legacy for
+customer data, per DailyOrderReportService precedent) + products() legacy-aware
+predicate; import-map scoping as separate sub-slice with error-surfacing design.
