@@ -409,6 +409,8 @@ final class QCEntriesController
 
         $status = trim((string)($_GET['status'] ?? ''));
         $qcType = trim((string)($_GET['qc_type'] ?? ''));
+        $productId = filter_var($_GET['product_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $productId = $productId === false ? 0 : (int)$productId;
 
         $sql = "SELECT q.*, p.parts_name, p.parts_number
                 FROM qc_entries q
@@ -424,6 +426,10 @@ final class QCEntriesController
             $sql .= ' AND q.qc_type = ?';
             $params[] = $qcType;
         }
+        if ($productId > 0) {
+            $sql .= ' AND q.product_id = ?';
+            $params[] = $productId;
+        }
 
         $sql .= ' ORDER BY q.id DESC LIMIT 350';
 
@@ -436,6 +442,7 @@ final class QCEntriesController
             'audit_summary' => $auditSummary,
             'status' => $status,
             'qc_type' => $qcType,
+            'product_id' => $productId,
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
         ]);

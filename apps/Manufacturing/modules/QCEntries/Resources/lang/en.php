@@ -1,5 +1,6 @@
 <?php
 return [
+    'module.qc_entries.last_activity' => 'Last Activity',
     'app.manufacturing.qc_entries.index.table.display_name' => 'Manufacturing QC Entries',
     'app.manufacturing.qc_entries.index.table.title' => 'QC Entries',
     'common.open_action' => 'Open',

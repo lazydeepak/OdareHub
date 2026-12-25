@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F13 waiting-QC context and localized header
+
+- Production workboard waiting-QC rows linked to the generic QC entries list; the link now carries the row's Product context, the QC entries index accepts a validated `product_id` filter, and the filter form preserves it as a hidden field.
+- QC entries index hardcoded "Last Activity" header localized (`module.qc_entries.last_activity`, en/ja/ne).
+- Governed `leader-plan-intake`: 173 passed, 0 failed; suites=7 failed=0. IPM-044A qualification 65/65; QC approval integrity 59/59. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F12 direct plan links from delayed rows
 
 - Production workboard delayed-jobs rows linked only to the entries list; leaders had to search for the plan. Rows now also link directly to the canonical plan edit surface (`ops.machine_leader.open_plan`), preserving the identified-record journey.
