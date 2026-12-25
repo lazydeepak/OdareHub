@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Ledger investigation published (platform-admin policy decision pending; rebuild atomicity separate candidate). Next eligible is Part360 foreign-product detail admission at the service boundary; QCPlans NULL policy still awaiting Owner.
+  next_action: Part360 foreign-product admission published (797fe781, expanded probe 10/10). Next eligible is Ledger rebuild atomicity (transaction-only, policy-independent) or Owner decisions (NULL-owned visibility family; platform-admin Ledger scope). Acceptance pending.
   provenance:
     derived_from: []
   extensions:
