@@ -889,3 +889,17 @@ ensureSchema() — proposed tx must use a DDL-free internal variant (same
 pattern as per-product fix) or the CREATE TABLE implicit commit silently
 breaks atomicity. Coverage recalc remains controller-sequenced after
 maintenance returns (outside proposed tx, existing behavior).
+
+## Global rebuild atomicity implemented (2026-12-25, local candidates)
+
+rebuildFromSources(reset=true) now runs delete+reinserts+global balance
+recalculation in one transaction (DDL-free internal recalc extracted;
+ensureSchema stays pre-tx; rollback on any failure, exception propagated).
+reset=false bootstrap path unchanged (exists-skip idempotent, autocommit).
+Evidence: governed probe ledger-global-rebuild-atomicity 9/9 PASS (reset
+success counts deleted=5/production=3/dispatch=1/qc=1, manual preserved;
+insert-failure and balance-failure rollbacks restore original ids; retry
+consistent; reset=false inserts only missing then zero-insert idempotent);
+per-product regression 8/8; leader-plan 188/188; PHPStan [OK]; gates PASS.
+Residual: posting/QC synced writers still lack product lock (separate slice);
+platform-admin org scope still Owner policy. Not pushed; acceptance pending.
