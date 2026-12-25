@@ -666,3 +666,16 @@ filter confinement are implementable under either option and are NOT blocked.
 Worker recommendation: A (strict) — QC quantities/notes are operational data
 already treated strictly on the portal QC surface. Implementation awaits
 this decision; no policy invented by Worker.
+
+## QCPlans interim foreign-owned exclusion (2026-12-25, local candidates)
+
+Both QCPlansController query sites (index + printRangePdf source) now apply
+the legacy-aware indexOrganizationPredicate on p.organization_id: admitted-org
+rows + pre-existing NULL-owned visibility; foreign-owned excluded; non-ok/
+empty evidence -> legacy-only. This is INTERIM foreign-owned exclusion only —
+NULL-owned disposition remains the open Owner decision (options A strict /
+B legacy recorded; worker recommendation A stands). Evidence: governed probe
+71/71 PASS (index worker renders exact sets incl. foreign-machine-filter,
+status/priority confinement, NULL interim visibility, no-mutation; PDF
+predicate structural equivalence — PDF rendering itself not exercised);
+leader-plan 188/188; PHPStan [OK]; gates PASS. Not pushed; acceptance pending.
