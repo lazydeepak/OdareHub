@@ -1,5 +1,7 @@
 <?php
+
 return [
+    'machines.delayed_scope_note' => 'Scope: delayed plans in the ±7 day window around the selected date, within your machine/part assignment.',
     'machines.section_column' => 'Section',
     'machines.count_column' => 'Count',
     'machines.no_column' => 'No.',

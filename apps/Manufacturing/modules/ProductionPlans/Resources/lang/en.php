@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'mfg.kpi_scope.production' => 'Scope: open plans and entries in your machine/part assignment; all dates except today figures.',
+    'mfg.kpi_scope.assembly' => 'Scope: open assembly demands and stage readiness in your part assignment; all dates.',
+    'mfg.kpi_scope.qc' => 'Scope: QC demands and stage readiness in your part assignment; all dates.',
+    'mfg.kpi_scope.dispatch' => 'Scope: dispatch entries by completion status in your part assignment; all dates.',
     'module.production_plans.pdf_title' => 'Production Plan',
     'module.production_plans.pdf_field' => 'Field',
     'module.production_plans.pdf_value' => 'Value',

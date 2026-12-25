@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'module.qc_entries.pending_scope_note' => 'दायरा: राम्रो मात्रा अझै जाँच नभएका उत्पादन प्रविष्टिहरू (सोही दिनका जाँच घटाइएको), सबै मितिहरू, तपाईंको पार्ट असाइनमेन्टभित्र।',
     'q_c_entries.report_count_column' => 'सङ्ख्या',
     'module.qc_entries.timeline_title' => 'गतिविधि इतिहास',
     'module.qc_entries.timeline_type' => 'प्रकार',

@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-25 — OH-KPI-SCOPE-UNIFICATION disclosure slice (database-free)
+
+- Added localized scope notes to the four Manufacturing leader-dashboard payloads (date basis, record type, assignment visibility), rendered guarded under the role-dashboard subtitle; QC pending and production delayed sections carry equivalent notes. No query or authorization change; other dashboards unchanged (guarded render).
+- SECURITY FINDING (recorded, unresolved): portal/QC/Assembly demand queries join products without organization predicate and mfg_part_demands has no organization column, so any manufacturing-assigned user can see other organizations' product names/quantities on portal and queue surfaces. Query-level tightening needs an agreed org-admission contract + governed DB verification (disposable authorization pending).
+- Database-free verification: probe_kpi_scope_disclosure 10/10 exit 0; PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS; progress check ok. No MySQL executed.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F27 report Count header localization
 
 - Assembly Entries, Dispatch Entries and QC Entries report tables hardcoded "Count" headers (5 total). All now use localized module keys (en/ja/ne, parity verified). Table structure, queries, sorting and authorization unchanged; the unrouted duplicate ProductionPlans index was not modified.

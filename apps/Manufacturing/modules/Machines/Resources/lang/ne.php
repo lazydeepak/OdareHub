@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'machines.delayed_scope_note' => 'दायरा: छानिएको मितिको वरिपरि ±7 दिने विन्डोभित्रका ढिलो योजनाहरू, तपाईंको मेसिन/पार्ट असाइनमेन्टभित्र।',
     'machines.section_column' => 'सेक्सन',
     'machines.count_column' => 'सङ्ख्या',
     'machines.no_column' => 'नं.',

@@ -1,5 +1,7 @@
 <?php
+
 return [
+    'module.qc_entries.pending_scope_note' => 'Scope: production entries whose good quantity is not yet checked (same-day checks netted), all dates, within your part assignment.',
     'q_c_entries.report_count_column' => 'Count',
     'module.qc_entries.timeline_title' => 'Activity Timeline',
     'module.qc_entries.timeline_type' => 'Type',

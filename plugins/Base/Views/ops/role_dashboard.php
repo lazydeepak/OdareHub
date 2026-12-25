@@ -135,6 +135,9 @@ $platformModeClass = in_array($platformMode, ['production', 'development', 'demo
   <?php if ((string)($dashboard['subtitle'] ?? '') !== ''): ?>
   <div class="muted u-style-ea76e76842"><?= e((string)$dashboard['subtitle']) ?></div>
   <?php endif; ?>
+  <?php if ((string)($dashboard['scope_note'] ?? '') !== ''): ?>
+  <div class="muted u-style-ea76e76842"><?= e((string)$dashboard['scope_note']) ?></div>
+  <?php endif; ?>
 
 </section>
 

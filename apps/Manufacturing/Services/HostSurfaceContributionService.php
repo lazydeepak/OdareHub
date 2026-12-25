@@ -757,6 +757,7 @@ final class HostSurfaceContributionService
         return [
             'title' => t('admin.dashboard_role.production_leader'),
             'subtitle' => t('admin.dashboard_role.production_leader_subtitle'),
+            'scope_note' => t('mfg.kpi_scope.production'),
             'cards' => [
                 ['key' => 'assigned_machines', 'label' => t('admin.dashboard_role.assigned_machines'), 'value' => $assignedMachines, 'tone' => 'info'],
                 ['key' => 'assigned_parts', 'label' => t('admin.dashboard_role.assigned_parts'), 'value' => $assignedParts, 'tone' => 'info'],
@@ -807,6 +808,7 @@ final class HostSurfaceContributionService
         return [
             'title' => t('admin.dashboard_role.assembly_leader'),
             'subtitle' => t('admin.dashboard_role.assembly_leader_subtitle'),
+            'scope_note' => t('mfg.kpi_scope.assembly'),
             'cards' => [
                 ['key' => 'assembly_demand_workload', 'label' => t('admin.dashboard_role.assembly_demand_workload'), 'value' => $openAssembly, 'tone' => 'warn'],
                 ['key' => 'assembly_ready_releases', 'label' => t('admin.dashboard_role.assembly_ready_releases'), 'value' => $readyAssembly, 'tone' => 'info', 'mini_action' => ['url' => '/apps/manufacturing/assembly-queue', 'label' => t('common.review')]],
@@ -850,6 +852,7 @@ final class HostSurfaceContributionService
         return [
             'title' => t('admin.dashboard_role.qc_leader'),
             'subtitle' => t('admin.dashboard_role.qc_leader_subtitle'),
+            'scope_note' => t('mfg.kpi_scope.qc'),
             'cards' => [
                 ['key' => 'qc_required_workload', 'label' => t('admin.dashboard_role.qc_required_workload'), 'value' => $qcWork, 'tone' => 'warn'],
                 ['key' => 'failed_qty', 'label' => t('admin.dashboard_role.failed_qty'), 'value' => number_format($qcFailed, 2, '.', ','), 'tone' => $qcFailed > 0 ? 'danger' : 'ok'],
@@ -894,6 +897,7 @@ final class HostSurfaceContributionService
         return [
             'title' => t('admin.dashboard_role.dispatch_leader'),
             'subtitle' => t('admin.dashboard_role.dispatch_leader_subtitle'),
+            'scope_note' => t('mfg.kpi_scope.dispatch'),
             'cards' => [
                 ['key' => 'ready_to_pack', 'label' => t('admin.dashboard_role.ready_to_pack'), 'value' => $readyToPack, 'tone' => 'info'],
                 ['key' => 'packed_pending_complete', 'label' => t('admin.dashboard_role.packed_pending_complete'), 'value' => $packedPending, 'tone' => 'warn'],

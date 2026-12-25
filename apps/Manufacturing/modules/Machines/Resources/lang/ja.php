@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'machines.delayed_scope_note' => '範囲：選択日の前後±7日ウィンドウ内の遅延計画。割り当ての機械／部品範囲内。',
     'machines.section_column' => 'セクション',
     'machines.count_column' => '件数',
     'machines.no_column' => '番号',

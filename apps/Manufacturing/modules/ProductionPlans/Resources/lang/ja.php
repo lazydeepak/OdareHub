@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'mfg.kpi_scope.production' => '範囲：割り当ての機械／部品における未完了計画と実績。本日分を除き全期間。',
+    'mfg.kpi_scope.assembly' => '範囲：割り当ての部品における未完了組立需要と工程準備。全期間。',
+    'mfg.kpi_scope.qc' => '範囲：割り当ての部品におけるQC需要と工程準備。全期間。',
+    'mfg.kpi_scope.dispatch' => '範囲：割り当ての部品における完了状態別の出荷伝票。全期間。',
     'module.production_plans.pdf_title' => '生産計画',
     'module.production_plans.pdf_field' => '項目',
     'module.production_plans.pdf_value' => '値',

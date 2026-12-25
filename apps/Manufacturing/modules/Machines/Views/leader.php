@@ -273,6 +273,7 @@ function ml_risk_badge(string $risk): string {
 </section>
 
 <section class="card" id="delayed-jobs">
+    <div class="muted"><?= e(t('machines.delayed_scope_note')) ?></div>
   <h2 class="u-style-d462248a40"><?= e(t('ops.machine_leader.blocked_or_delayed_jobs')) ?></h2>
   <?php if (empty($delayedJobs)): ?>
     <div class="ml-empty"><?= e(t('ops.machine_leader.no_delayed_jobs_found')) ?></div>

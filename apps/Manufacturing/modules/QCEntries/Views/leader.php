@@ -148,6 +148,7 @@ function qc_priority_badge(string $priority): string {
   <div class="card">
     <div class="qc-section-head">
       <h2 class="u-style-d462248a40"><?= e(t('ops.qc_leader.pending_qc')) ?></h2>
+      <div class="muted"><?= e(t('module.qc_entries.pending_scope_note')) ?></div>
       <span class="qc-pill"><?= e(t('ops.qc_leader.output_waiting_checks')) ?></span>
     </div>
     <?php if (empty($pendingQc)): ?>

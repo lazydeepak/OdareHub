@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'module.qc_entries.pending_scope_note' => '範囲：良品数量が未検査の生産実績（同日検査を差引く）、全期間、割り当ての部品範囲内。',
     'q_c_entries.report_count_column' => '件数',
     'module.qc_entries.timeline_title' => 'アクティビティ履歴',
     'module.qc_entries.timeline_type' => '種別',
