@@ -927,3 +927,39 @@ sync method (callers already transactional; lock order product-first matches
 rebuild paths; deadlock-free vs per-product rebuild). Global rebuild remains
 exposed until writers lock — recommend writer-lock slice next, then global
 rebuild lock strategy review. Not implemented this round.
+
+## Writer lock-order investigation (2026-12-25, read-only)
+
+Callers/locks before sync (all inside caller-owned transactions):
+- Production update: plan FOR UPDATE -> entry FOR UPDATE -> sync.
+  RecordingService::recordLinkedEntry: entry lock -> plan lock (pre-existing
+  reverse order between paths; product lock taken last in both cases).
+- QC approval paths: qc_entry FOR UPDATE -> sync (service copies likewise
+  entry->plan where applicable).
+- Dispatch: dispatch_entry FOR UPDATE -> sync (release executor tx).
+Rebuild paths: per-product rebuild locks product FIRST (only lock before
+ledger rows); postEntry locks product first; global rebuild locks nothing
+explicitly (row locks from DELETE/INSERTs as executed).
+Option A (product lock first inside each sync method) is deadlock-safe:
+writers acquire product LAST (after plan/entry), rebuilds acquire product
+FIRST and never need plan/entry locks — no cycle (rebuild holder never
+waits on writer-held plan/entry; writer waits only on product holder which
+proceeds independently). Option B (lock earlier in callers) inverts existing
+plan->entry order consistency and expands surface — rejected. Option C
+(advisory/global serialization) unjustified complexity — rejected.
+DDL hazard FOUND: AuditLogService::logEvent() calls ensureSchema()
+(CREATE TABLE) — ProductionEntryRecordingService::syncLedgerForEntry calls
+logEvent AFTER its INSERT inside caller transactions => implicit commit
+mid-transaction (pre-existing atomicity hole on posting path). QC sync has
+no audit call. Design must hoist audit schema init before caller tx begins
+(ProductionEntriesController update already calls ensureSchema pre-tx;
+recordLinkedEntry line 59 also pre-tx) and verify per caller.
+Qualification design: lock-held rebuild-vs-sync pairs per writer (3),
+sync-vs-sync same product, different-product non-blocking timing, duplicate
+source prevention unchanged, rollback on sync failure incl. audit-DDL path,
+deadlock probe (concurrent pairs, assert no deadlock errors / bounded waits).
+Global rebuild interaction: writers locking product do not block global
+delete/insert sequence; global-vs-writer chain hazard remains residual
+until global path also locks per-product (chunked design) — separate slice.
+Authority: 120016 covers Option A (narrowing, no semantics change to writers'
+business logic beyond serialization); implementation NOT started.
