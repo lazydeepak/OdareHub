@@ -176,7 +176,7 @@ SQL
         OH_EXACT_REPO="$REPO" OH_EXACT_APP_ROOT="$app_root" OH_EXACT_DB_PID="$pid" OH_EXACT_DB_SOCKET="$socket" OH_EXACT_DB_DATADIR="$data" OH_EXACT_DB_RESOURCE_ROOT="$root" OH_EXACT_DB_PORT="$port" OH_EXACT_DB_NAME="$db" OH_EXACT_DB_USER="$user" "$PHP_BIN" "$app_root/$probe"
         rc=$?
     elif [ "$prefix" = "OH_IPM" ]; then
-        OH_IPM_REPO="$REPO" OH_IPM_APP_ROOT="$app_root" OH_IPM_DB_PID="$pid" OH_IPM_DB_SOCKET="$socket" OH_IPM_DB_DATADIR="$data" OH_IPM_DB_RESOURCE_ROOT="$root" OH_IPM_DB_PORT="$port" OH_IPM_DB_NAME="$db" OH_IPM_DB_USER="$user" "$PHP_BIN" "$app_root/$probe"
+        OH_IPM_REPO="$REPO" OH_IPM_APP_ROOT="$app_root" OH_IPM_DB_PID="$pid" OH_IPM_DB_SOCKET="$socket" OH_IPM_DB_DATADIR="$data" OH_IPM_DB_RESOURCE_ROOT="$root" OH_IPM_DB_PORT="$port" OH_IPM_DB_NAME="$db" OH_IPM_DB_USER="$user" "$PHP_BIN" "$app_root/$probe" ${4:+"$4"}
         rc=$?
     else
         OH_MFG_REPO="$REPO" OH_MFG_APP_ROOT="$app_root" OH_MFG_DB_PID="$pid" OH_MFG_DB_SOCKET="$socket" OH_MFG_DB_DATADIR="$data" OH_MFG_DB_RESOURCE_ROOT="$root" OH_MFG_DB_PORT="$port" OH_MFG_DB_NAME="$db" OH_MFG_DB_USER="$user" "$PHP_BIN" "$app_root/$probe"
@@ -309,6 +309,13 @@ case "${OH_TEST_ONLY:-}" in
         ;;
     ledger-global-concurrency)
         run_disposable_probe "ledger-global-concurrency" "OH_IPM" "scripts/testing/probe_ledger_global_concurrency_database.php"
+        ;;
+    ledger-scale)
+        run_disposable_probe "ledger-scale" "OH_IPM" "scripts/testing/probe_ledger_scale_database.php"
+        ;;
+    ledger-schema-variants)
+        run_disposable_probe "ledger-schema-variants-a" "OH_IPM" "scripts/testing/probe_ledger_schema_variants_database.php" "a"
+        run_disposable_probe "ledger-schema-variants-b" "OH_IPM" "scripts/testing/probe_ledger_schema_variants_database.php" "b"
         ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
