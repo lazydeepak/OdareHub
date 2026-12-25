@@ -277,6 +277,9 @@ case "${OH_TEST_ONLY:-}" in
     lp-p0-route-adapter)
         run_disposable_probe "lp-p0-route-adapter" "OH_IPM" "scripts/testing/probe_lp_p0_route_adapter_database.php"
         ;;
+    r12-management-workspace)
+        run_disposable_probe "r12-management-workspace" "OH_IPM" "scripts/testing/probe_r12_management_workspace_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
