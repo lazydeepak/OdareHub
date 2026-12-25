@@ -201,3 +201,24 @@ Proposed next slice (bounded): strict admitted-org predicate on index()
 (p.organization_id IN admitted, non-ok/empty -> 1=0; no NULL legacy for
 customer data, per DailyOrderReportService precedent) + products() legacy-aware
 predicate; import-map scoping as separate sub-slice with error-surfacing design.
+
+## DailyOrders read-path correction (2026-12-25, local candidates)
+
+Agreement recorded under OWNER-DEC-20261225T120016Z-01. Index query now applies
+strict admitted-org predicate (DailyOrderReportService eligibility; non-ok or
+empty -> 1=0) through the existing products join — governs rows, search,
+filters and the single-query result set (no separate totals exist in index).
+products() selector uses the legacy-aware predicate (admitted + NULL-owned).
+Evidence: governed probe 28/28 PASS (index renders via real controller+view:
+A sees Alpha only, A+B union, no-membership zero records, search q=Beta cannot
+recover foreign customer, NULL/orphan excluded; selector legacy policy;
+multi-table no-mutation); leader-plan-intake 188/188; PHPStan [OK]; gates PASS.
+Follow-up findings (read-only, not fixed here):
+- editForm fetches daily_orders by id with no org predicate (foreign order
+  row rendering to any app user who supplies the id) — record-level read
+  admission needed; update/delete delegate to DailyOrderService/EntityStore
+  with EntityContext (admission depth unverified in this round).
+- CSV import buildProductLookupMaps() loads ALL products; resolveProductId
+  can link imported orders to foreign products. Proposed separate sub-slice:
+  scope maps to admitted orgs, unresolved rows skipped with reason.
+Acceptance pending Planner review; not pushed.
