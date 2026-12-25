@@ -192,3 +192,33 @@ for Manufacturing qualification (posting blocker sentence in docs/progress.yaml)
   clarification. Surfaces outside the six-path inventory (e.g. productionDemandMapByDate
   consumers) are unverified here, not asserted safe. Job remains proposed /
   legacy_unmeasured; technical and Owner acceptance pending.
+
+## P1 behavioral qualification design (designed 2026-12-25, NOT executed)
+
+Entry point once authorized: existing governed runner
+`scripts/testing/run_business_integrity_regression.sh` (isolated disposable mysqld,
+OH_TEST_* attestation envs, teardown/disposal built in) with a new selector
+`p1-demand-org-isolation` running a DB-backed probe beside
+`scripts/testing/probe_leader_plan_intake_database_qualification.php`. Fixtures: two
+organizations (A,B) with products (incl. one NULL-owned and one deleted/orphan),
+mfg_part_demands of type qc/assembly/production, dispatch_entries across
+ready/draft/third-party; actors: A-only member, A+B member, memberless user.
+Auth context via the runner's existing session/user fixtures.
+
+| # | Criterion | Expected | Measurement |
+|---|---|---|---|
+| 1 | A-only actor, qc/assembly demand rows | only org-A products | qcDemandRows/assemblyDemandRows product org set == {A} |
+| 2 | Demand totals (pressureSummary) | foreign excluded | sumDemandByType sums == A-only fixture totals |
+| 3 | Dispatch ready/draft/third-party totals | foreign excluded per bucket | pressureSummary dispatch_* == A-only fixture totals |
+| 4 | Multi-org (A+B) member | only {A,B} | rows/totals exclude org C fixture |
+| 5 | No membership / invalid evidence | zero rows & quantities | empty arrays; all sums 0 |
+| 6 | NULL-owned + orphaned products | excluded everywhere | absent from rows and all totals |
+| 7 | Same-org legitimate results | intact | totals equal pre-isolation A-only baseline |
+
+Authorization verdict (2026-12-25): OWNER-DEC-20261225T120019Z-01 explicitly approves
+QC ownership-migration qualification in a disposable DB and publication; its general
+clause covers work "currently presented" at 2026-12-22 via mutual agreement. The P1
+isolation qualification was discovered 2026-12-25 and was not part of that presented
+queue, so explicit coverage is **not established**. The pending Owner clarification
+remains required before execution; attestation/environment prerequisites under 120019
+are additionally Owner-held.
