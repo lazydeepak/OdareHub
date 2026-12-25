@@ -1,5 +1,7 @@
 <?php
 return [
+    'production_entries.status.draft' => 'Draft',
+    'production_entries.status.posted' => 'Posted',
     'add_production_entry' => 'Record actual production output and keep ledger-backed stock in sync.',
     'app.manufacturing.production_entries.index.table.display_name' => 'Manufacturing Production Entries',
     'app.manufacturing.production_entries.index.table.title' => 'Production Entries',

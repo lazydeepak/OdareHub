@@ -967,6 +967,9 @@ $check(substr_count($machineLeaderSource, 'production-plans/edit?id=') >= 3,
     'workboard sections link rows directly to their plans');
 $check(str_contains($plansIndexSource, "'InProgress'") && !str_contains($plansIndexSource, "'In Progress', 'Completed'"),
     'plans status filter uses stored status values');
+$entriesIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/index.php');
+$check(!str_contains($entriesIndexSource, '<th>Last Activity</th>') && !str_contains($entriesIndexSource, '>Part 360</a>'),
+    'production entries index labels are localized');
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');

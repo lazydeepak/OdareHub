@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'production_entries.status.draft' => 'मस्यौदा',
+    'production_entries.status.posted' => 'पोस्ट गरिएको',
     'app.manufacturing.production_entries.index.table.title' => '',
     'app.manufacturing.production_entries.index.table.display_name' => '',
     'production_entries.ipm_reference_title' => 'इन्जेक्सन मोल्डिङ योजना सन्दर्भ',

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F15 production-entries index labels and status filter
+
+- Production Entries index hardcoded "Last Activity" and "Part 360" labels and a free-text status filter. Header and actor fallback now use localized keys; status is a select over stored values (Draft/Posted) with localized labels (en/ja/ne), preserving the current filter value.
+- Governed `leader-plan-intake`: 175 passed, 0 failed; suites=7 failed=0. Operator recording 56/56. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F14 plans status filter values
 
 - The production plans index filter offered "In Progress"/"On Hold", which never match stored `InProgress` status (and missed `Closed`), so filtering by in-progress plans silently returned nothing. Filter values now match stored statuses (Draft/Planned/InProgress/Completed/Closed/Cancelled) with localized labels; the legacy label mapping is retained for historical rows.

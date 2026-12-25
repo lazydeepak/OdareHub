@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'production_entries.status.draft' => '下書き',
+    'production_entries.status.posted' => '投稿済み',
     'app.manufacturing.production_entries.index.table.title' => '',
     'app.manufacturing.production_entries.index.table.display_name' => '',
     'production_entries.ipm_reference_title' => '射出成形計画参照',
