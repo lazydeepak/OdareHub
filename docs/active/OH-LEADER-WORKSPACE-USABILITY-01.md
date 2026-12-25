@@ -164,3 +164,20 @@ all — customer identities potentially more sensitive than part names; needs a
 product-join org predicate (daily_orders has product_id, no org column) as its
 own bounded slice. Proposed next: QCPlans products() fix + probe extension;
 dailyOrders() as separate sub-slice with join predicate design.
+
+## QCPlans selector correction (2026-12-25, local candidates)
+
+Ownership analysis: products() shares the products.organization_id contract
+(same legacy-aware predicate). dailyOrders() has no org column; ownership
+flows daily_orders.product_id -> products.organization_id (precedent:
+DailyOrderReportService strict p.organization_id=? with INNER JOIN, no NULL
+legacy). Customer/order identity therefore uses a STRICT admitted-org
+predicate (non-ok/empty -> 1=0; orphaned product rows excluded by INNER JOIN;
+NULL-owned product orders excluded) — deliberately stricter than product
+identity visibility, inventing no customer-data rights. productionEntries()
+(in same controller, id/date/qty only) received the same strict predicate on
+its own organization_id. Evidence: governed probe 22/22 PASS (A/AB/none exact
+sets incl. customer names, orphan excluded, inactive excluded, multi-table
+no-mutation); leader-plan-intake 188/188; PHPStan [OK]; gates PASS.
+Remaining candidates: DailyOrdersController, PreOrdersController,
+QueueBoardService machines. Acceptance pending; not pushed.
