@@ -385,3 +385,23 @@ before reassignment — linearizable ordering, never torn. Final probe 18/18.
 Regressions: org-selector 35/35, leader-plan-intake 188/188, posting 6/6,
 PHPStan [OK], architecture/layout PASS. No production change this round
 (gateway contract from 29a2edde stands). Publication pending Planner review.
+
+## Publication + CSV import exposure (2026-12-25)
+
+DailyOrders mutation chain published fast-forward 77a0386b..b306e5e7
+(local = remote = b306e5e731b07d3ddaf011536fc0e67e5db41ce2 readback verified;
+gate re-run: mutation probe 18/18 exit 0). Recorded limitation:
+delete-versus-reassignment contention was NOT independently measured
+(lock-held experiment covered update only; delete covered functionally and
+completion-ordered update denial). Sub-slice recorded verified; parent
+acceptance pending.
+CSV import exposure (read-only): buildProductLookupMaps() loads ALL products
+(no org/active filter; collisions last-wins across orgs) and
+resolveProductId() can link imported rows to foreign products by
+id/number/name; importUpload inserts inside a transaction with per-row skip
+reasons. Foreign product existence is oracleable via skip/success outcomes.
+Proposed smallest correction: scope maps to strictly admitted organizations
+(DailyOrderReportService eligibility; non-ok/empty -> empty maps -> all rows
+skipped), NULL-owned/foreign unresolved rows skipped with reason (existing
+collectReason path); no import behavior change beyond resolution scope.
+Not implemented this round.
