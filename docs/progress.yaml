@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Org-selector isolation corrected and qualified locally (probe 11/11; both plan controllers); remaining queue is gated items (browser verification, M3B/M4B2) plus recorded follow-up selector helpers in other controllers. Acceptance pending.
+  next_action: Org-selector correction published (34c0076a, probe 11/11). Next selector triage candidate is ProductionEntriesController helpers (highest caller count); NULL-owned policy decision remains with Owner. Acceptance pending.
   provenance:
     derived_from: []
   extensions:

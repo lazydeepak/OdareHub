@@ -116,3 +116,18 @@ bounded assignment (recorded, not fixed here): QCPlansController,
 DailyOrdersController, ProductionEntriesController products()/machines(),
 PreOrdersController, QueueBoardService machines list — same disclosure class,
 follow-up candidates. Acceptance pending Planner review; not pushed.
+
+## Final review + publication (2026-12-25)
+
+Chain 7c7521b5..34c0076a published fast-forward (remote readback verified).
+NULL-owned policy: established by ProductionPlanRecordAdmissionService
+docblock ("legacy rows keep existing visibility; fails closed to legacy-only")
+and reconciliation PASS row — inherited documented policy, unchanged by this
+correction; disclosure strictly reduced vs baseline (foreign-owned excluded,
+NULL-owned identical). Whether NULL-owned identities should require membership
+remains an explicit Owner policy decision (recorded here; not changed).
+Route coverage: app-level controller is the routed production path
+(Routes/production_plans.php index/add/edit); module-controller helpers are
+presently unrouted (module routes use report/export only) — corrected as
+defense-in-depth, reachability unverified. HTTP form rendering unverified
+(browser outstanding). Parent job not accepted.
