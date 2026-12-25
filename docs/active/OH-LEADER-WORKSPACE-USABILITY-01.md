@@ -54,3 +54,7 @@ Audit QC and Dispatch leader views; inspect services and controllers for data fl
 - Authenticated browser journey verification (Owner-held).
 - M4B2 staffing-evidence seam, M3B stock/purchasing (authority-dependent).
 - LP-R12 Management Workspace composition.
+
+## F27 evidence (2026-12-24)
+
+- Localized Count headers in Assembly/Dispatch/QC report views (5 headers, module keys en/ja/ne). Governed leader-plan-intake 188 checks PASS (disposable runner, cleanup=true, installed service preserved). PHPStan [OK]; architecture gates PASS. Verification remains legacy_unmeasured until host rerun; owner acceptance pending.

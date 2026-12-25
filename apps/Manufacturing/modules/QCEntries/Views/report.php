@@ -155,7 +155,7 @@ $reportQuery = http_build_query([
       <h4 class="u-style-ad7f18b19e"> <?= e($tt('q_c_entries.report_by_type_title')) ?> </h4>
       <?php if (!$byType): ?><p class="muted"><?= e($tt('q_c_entries.report_empty')) ?></p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('q_c_entries.report_type_label')) ?></th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('q_c_entries.report_type_label')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byType as $typeLabel => $typeCount): ?>
             <tr><td><?= e((string)$typeLabel) ?></td><td class="u-style-54c2afb7ba"><?= (int)$typeCount ?></td></tr>
           <?php endforeach; ?>
@@ -164,7 +164,7 @@ $reportQuery = http_build_query([
     </div>
     <div class="u-style-a58e8b24d9">
       <h4 class="u-style-ad7f18b19e"> <?= e($tt('q_c_entries.report_by_state_title')) ?> </h4>
-        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('q_c_entries.report_quality_state_label')) ?></th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('q_c_entries.report_quality_state_label')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_entries.report_count_column')) ?></th></tr></thead><tbody>
           <tr><td><?= e($tt('q_c_entries.report_state_approved')) ?></td><td class="u-style-54c2afb7ba"><?= (int)($byQualityState['approved'] ?? 0) ?></td></tr>
           <tr><td><?= e($tt('q_c_entries.report_state_not_final')) ?></td><td class="u-style-54c2afb7ba"><?= (int)($byQualityState['not_final'] ?? 0) ?></td></tr>
         </tbody></table></div>

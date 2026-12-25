@@ -1,5 +1,6 @@
 <?php
 return [
+    'module.dispatch_entries.count_column' => 'Count',
     'module.dispatch_entries.timeline_title' => 'Activity Timeline',
     'module.dispatch_entries.timeline_type' => 'Type',
     'module.dispatch_entries.timeline_state' => 'State',

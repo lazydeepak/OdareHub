@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'q_c_entries.report_count_column' => 'सङ्ख्या',
     'module.qc_entries.timeline_title' => 'गतिविधि इतिहास',
     'module.qc_entries.timeline_type' => 'प्रकार',
     'module.qc_entries.timeline_state' => 'स्थिति',

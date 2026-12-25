@@ -1,5 +1,6 @@
 <?php
 return [
+    'assembly_entries.count_column' => 'Count',
     'assembly_entries.date_column' => 'Date',
     'assembly_entries.part_column' => 'Part',
     'assembly_entries.planned_column' => 'Planned',

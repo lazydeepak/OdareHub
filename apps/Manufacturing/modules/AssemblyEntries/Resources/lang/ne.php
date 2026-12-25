@@ -1,5 +1,6 @@
 <?php
 return [
+    'assembly_entries.count_column' => 'सङ्ख्या',
     'assembly_entries.date_column' => 'मिति',
     'assembly_entries.part_column' => 'पार्ट',
     'assembly_entries.planned_column' => 'योजनाबद्ध',

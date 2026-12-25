@@ -131,7 +131,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e"> <?= e($tt('dispatch_entries.dispatch_status_title')) ?> </h4>
       <?php if (!$byStatus): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba"><?= e($tt('module.dispatch_entries.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byStatus as $r): ?>
             <tr><td><?= e((string)$r['status']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -142,7 +142,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e"> <?= e($tt('dispatch_entries.completion_status_title')) ?> </h4>
       <?php if (!$byCompletion): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba"><?= e($tt('module.dispatch_entries.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byCompletion as $r): ?>
             <tr><td><?= e((string)$r['status']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>

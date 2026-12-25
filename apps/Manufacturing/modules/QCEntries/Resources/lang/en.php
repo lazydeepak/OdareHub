@@ -1,5 +1,6 @@
 <?php
 return [
+    'q_c_entries.report_count_column' => 'Count',
     'module.qc_entries.timeline_title' => 'Activity Timeline',
     'module.qc_entries.timeline_type' => 'Type',
     'module.qc_entries.timeline_state' => 'State',

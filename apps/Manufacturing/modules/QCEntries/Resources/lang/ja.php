@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'q_c_entries.report_count_column' => '件数',
     'module.qc_entries.timeline_title' => 'アクティビティ履歴',
     'module.qc_entries.timeline_type' => '種別',
     'module.qc_entries.timeline_state' => '状態',

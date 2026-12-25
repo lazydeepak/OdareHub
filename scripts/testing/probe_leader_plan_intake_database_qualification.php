@@ -1007,6 +1007,17 @@ foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Views/m
     }
 }
 $check($materialViewsClean, 'material workspace table headers are localized');
+$reportCountClean = true;
+foreach ([
+    APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/report.php',
+] as $countReportView) {
+    if (preg_match('/<th[^>]*>Count<\/th>/', (string)file_get_contents($countReportView)) === 1) {
+        $reportCountClean = false;
+    }
+}
+$check($reportCountClean, 'assembly/dispatch/QC report Count headers are localized');
 $check(!str_contains($assemblyDetailSource3, '<th>Reason / Note</th>')
     && !str_contains($dispatchEditSource, '>Activity Timeline</h3>')
     && !str_contains($qcEditSource, '<th>Changes</th>'),

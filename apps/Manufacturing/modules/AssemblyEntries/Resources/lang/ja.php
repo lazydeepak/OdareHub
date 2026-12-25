@@ -1,5 +1,6 @@
 <?php
 return [
+    'assembly_entries.count_column' => '件数',
     'assembly_entries.date_column' => '日付',
     'assembly_entries.part_column' => '部品',
     'assembly_entries.planned_column' => '計画',

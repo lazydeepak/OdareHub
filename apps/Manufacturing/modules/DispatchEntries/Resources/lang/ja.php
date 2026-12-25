@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'module.dispatch_entries.count_column' => '件数',
     'module.dispatch_entries.timeline_title' => 'アクティビティ履歴',
     'module.dispatch_entries.timeline_type' => '種別',
     'module.dispatch_entries.timeline_state' => '状態',

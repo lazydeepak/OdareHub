@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'module.dispatch_entries.count_column' => 'सङ्ख्या',
     'module.dispatch_entries.timeline_title' => 'गतिविधि इतिहास',
     'module.dispatch_entries.timeline_type' => 'प्रकार',
     'module.dispatch_entries.timeline_state' => 'स्थिति',

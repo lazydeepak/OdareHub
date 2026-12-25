@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F27 report Count header localization
+
+- Assembly Entries, Dispatch Entries and QC Entries report tables hardcoded "Count" headers (5 total). All now use localized module keys (en/ja/ne, parity verified). Table structure, queries, sorting and authorization unchanged; the unrouted duplicate ProductionPlans index was not modified.
+- Governed `leader-plan-intake`: 188 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F26 completion correction
 
 - The initial F26 commit missed remaining headers in material detail/orders/planning views and duplicated three pre-existing lang keys. All remaining headers are now localized and duplicate keys removed (first occurrence kept).
