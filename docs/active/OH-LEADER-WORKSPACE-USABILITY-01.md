@@ -760,3 +760,18 @@ foreign exclusion in buildInternal — fetch product org first; foreign-owned
 pending Owner policy (same open decision family as QCPlans). Governed probe:
 foreign product build==null, admitted payload intact, NULL interim visible,
 direct service call denied.
+
+## Part360 foreign-product admission (2026-12-25, local candidates)
+
+Agreement recorded under OWNER-DEC-20261225T120016Z-01. Callers verified:
+ProductsController::part360 (routed detail), machine-assignment path, and
+OperatorPartDetailContributionService — all session-user contexts, all funnel
+through Part360Service::buildInternal. Admission added there (earliest common
+boundary, direct callers covered): organization-owned product requires
+positive admitted membership (recomputed server-side); foreign -> null
+(indistinguishable from nonexistent); NULL-owned preserved interim pending
+Owner policy. Mold scoping untouched. Evidence: governed probe
+part360-admission 7/7 PASS (admitted payload intact, foreign==nonexistent
+null, A+B admits B, no-membership denied owned, NULL interim, no-mutation);
+org-selector 71/71, leader-plan 188/188, PHPStan [OK], gates PASS.
+HTTP/browser rendering unverified (service-level evidence). Not pushed.
