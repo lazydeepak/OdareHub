@@ -371,3 +371,17 @@ post-reassignment update denied unchanged; simultaneous pair never torn
 (update denied after reassignment committed first in that round).
 Regressions: org-selector 35/35, leader-plan-intake 188/188, PHPStan [OK],
 architecture/layout PASS. CSV import scoping remains separate. Not pushed.
+
+## Mutation final qualification (2026-12-25, local candidates)
+
+Delete-path cases added (same-org delete succeeds; foreign/NULL/orphan/
+no-membership delete denied, rows intact). Contention experiment: reassignment
+transaction holds order+product FOR UPDATE locks, changes product org A->B
+uncommitted, signals readiness; admitted-A attacker update then runs and is
+DENIED after lock wait (qty unchanged 5.00, product org=B) — authorization is
+evaluated against current committed ownership, not a stale snapshot, under
+REPEATABLE-READ. Simultaneous pair round: update fully applied (66/RaceWin)
+before reassignment — linearizable ordering, never torn. Final probe 18/18.
+Regressions: org-selector 35/35, leader-plan-intake 188/188, posting 6/6,
+PHPStan [OK], architecture/layout PASS. No production change this round
+(gateway contract from 29a2edde stands). Publication pending Planner review.

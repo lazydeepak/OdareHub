@@ -56,6 +56,28 @@ $actAs = static function (int $userId): void {
 };
 
 $mode = (string)($argv[1] ?? 'parent');
+if ($mode === 'worker-reassign-tx') {
+    // Hold order+product locks, reassign product org inside tx, wait for
+    // release marker, then commit. Parent runs attacker update meanwhile.
+    $orderId = (int)$argv[2];
+    $productId = (int)$argv[3];
+    $orgId = (int)$argv[4];
+    $readyMarker = (string)$argv[5];
+    $releaseMarker = (string)$argv[6];
+    $conn = DB::conn();
+    $conn->begin_transaction();
+    DB::fetchOne('SELECT id FROM daily_orders WHERE id=? FOR UPDATE', [$orderId]);
+    DB::fetchOne('SELECT id FROM products WHERE id=? FOR UPDATE', [$productId]);
+    DB::query('UPDATE products SET organization_id=? WHERE id=?', [$orgId, $productId]);
+    file_put_contents($readyMarker, 'ready');
+    $deadline = time() + 30;
+    while (!file_exists($releaseMarker) && time() < $deadline) {
+        usleep(100000);
+    }
+    $conn->commit();
+    echo "WORKER_REASSIGN_TX_OK\n";
+    exit(0);
+}
 if ($mode === 'worker-update' || $mode === 'worker-delete' || $mode === 'worker-reassign') {
     $actAs((int)($argv[2] ?? 0));
     $user = \App\Core\Auth::user();
@@ -204,6 +226,17 @@ $check($r['ok'] === false && $orderRow($orderB) === $beforeB, 'foreign update de
 $r = $serviceDelete($userA, $orderB);
 $check($r['ok'] === false && $orderRow($orderB) === $beforeB, 'foreign delete denied, row intact', json_encode($r));
 
+$orderDelA = $insertOrder($productA, 3.0);
+$r = $serviceDelete($userA, $orderDelA);
+$check($r['ok'] === true && $orderRow($orderDelA) === null, 'same-org delete succeeds and removes exactly that order', json_encode($r));
+
+$r = $serviceDelete($userA, $orderNull);
+$check($r['ok'] === false && $orderRow($orderNull) !== null, 'NULL-owned order delete denied', json_encode($r));
+$r = $serviceDelete($userA, $orderOrphan);
+$check($r['ok'] === false && $orderRow($orderOrphan) !== null, 'orphaned order delete denied', json_encode($r));
+$r = $serviceDelete($userNone, $orderA2);
+$check($r['ok'] === false && $orderRow($orderA2) !== null, 'no-membership delete denied fail-closed', json_encode($r));
+
 $r = $serviceUpdate($userA, $orderNull, 1.0, 'Hijacked');
 $check($r['ok'] === false, 'NULL-owned product order update denied (strict)', json_encode($r));
 $r = $serviceUpdate($userA, $orderOrphan, 1.0, 'Hijacked');
@@ -261,10 +294,34 @@ $fullyOld = (float)($finalRow['qty'] ?? 0) === 5.0 && ($finalRow['customer_name'
 $fullyNew = (float)($finalRow['qty'] ?? 0) === 66.0 && ($finalRow['customer_name'] ?? '') === 'RaceWin';
 $check($fullyOld || $fullyNew, 'simultaneous reassign-vs-update: final row never torn', json_encode([$ru, $rr, $finalRow]));
 
+// Contention experiment: reassignment tx holds order+product locks and
+// changes product org A->B (uncommitted); admitted-A attacker update runs
+// concurrently. Authorization must be evaluated against committed ownership
+// at/after the serialization point — update must NOT succeed on stale org.
+$orderRaceTx = $insertOrder($productA, 5.0);
+$readyMarker = APP_ROOT . '/storage/mutiso-ready-' . $suffix . '.txt';
+$releaseMarker = APP_ROOT . '/storage/mutiso-release-' . $suffix . '.txt';
+$wReassign = $spawn(['worker-reassign-tx', (string)$orderRaceTx, (string)$productA, (string)$orgB, $readyMarker, $releaseMarker]);
+$deadline = time() + 30;
+while (!file_exists($readyMarker) && time() < $deadline) {
+    usleep(100000);
+}
+$wAttack = $spawn(['worker-update', (string)$userA, (string)$orderRaceTx, '88', 'RaceTxWin']);
+$attackResult = $finish($wAttack);
+file_put_contents($releaseMarker, 'go');
+$reassignResult = $finish($wReassign);
+$raceTxRow = $orderRow($orderRaceTx);
+$raceTxProductOrg = (int)(DB::fetchOne('SELECT organization_id FROM products WHERE id=?', [$productA])['organization_id'] ?? 0);
+$attackSucceeded = str_contains($attackResult['out'], 'WORKER_UPDATE_OK');
+$check($attackSucceeded === false && (float)($raceTxRow['qty'] ?? 0) === 5.0 && $raceTxProductOrg === $orgB,
+    'lock-held reassignment: concurrent admitted-A update denied on current ownership (no stale snapshot authorization)',
+    json_encode([$attackResult, $reassignResult, $raceTxRow['qty'] ?? null, $raceTxProductOrg]));
+DB::query('UPDATE products SET organization_id=? WHERE id=?', [$orgA, $productA]);
+
 $countsAfter = [
     'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
 ];
-$check($countsAfter['orders'] === 8, 'denied operations created/deleted no orders beyond fixtures', json_encode($countsAfter));
+$check($countsAfter['orders'] === 9, 'denied operations created/deleted no orders beyond fixtures', json_encode($countsAfter));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
