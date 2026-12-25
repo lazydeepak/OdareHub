@@ -547,3 +547,21 @@ governed probe preorders-import-isolation 16/16 PASS; regressions mutation
 20/20, org-selector 45/45, DailyOrders import 16/16, leader 188/188,
 PHPStan [OK], gates PASS. Full HTTP multipart not exercised (CLI boundary
 recorded verbatim from DailyOrders slice). Not pushed; acceptance pending.
+
+## CSV publication + QueueBoard survey (2026-12-25)
+
+CSV import chain published fast-forward d3b70559..bdd4c9e4 (readback verified;
+gate re-run import probe 16/16, mutation 20/20, leader 188/188, PHPStan [OK],
+gates PASS). uniq_parts_number verified GLOBAL (Products 001 UNIQUE KEY).
+Limitations: HTTP multipart not exercised (CLI is_uploaded_file boundary);
+browser import outstanding. Sub-slice database-qualified; parent pending.
+QueueBoard survey (read-only): QueueBoardService::render (routed via
+/apps/manufacturing/production-queue and production-plans/queue fallback)
+applies NO organization predicate — cond is date/machine only. Rows disclose
+all orgs' plan quantities, produced/rejected/good aggregates, product
+model/cycle, notes. machines() selector list unfiltered (identities).
+Action links (add/edit) target separately-admitted surfaces. Smallest
+correction: legacy-aware indexOrganizationPredicate with existing pp alias
+on the rows query (identical contract to plans index, the same table) +
+selector predicate on machines list; governed probe (A/AB/none exact sets,
+totals match admitted rows, no-mutation). Proposed as next bounded job.
