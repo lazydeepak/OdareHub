@@ -251,6 +251,52 @@ $actAs($userNone);
 $check($callQcHelper('dailyOrders') === [] && $callQcHelper('productionEntries') === [], 'qcplans: no membership fails closed (orders+entries empty)');
 $check($idsOf($rowIds($callQcHelper('products'))) === $expected([$pNull]), 'qcplans: no membership products = legacy NULL only (documented policy)');
 
+require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Controllers/DailyOrdersController.php';
+$layoutDir = APP_ROOT . '/public/views/layouts';
+if (!is_dir($layoutDir)) {
+    mkdir($layoutDir, 0700, true);
+}
+file_put_contents($layoutDir . '/admin-wrapper-open.php', "<?php // probe-staged layout stub\n");
+file_put_contents($layoutDir . '/admin-wrapper-close.php', "<?php // probe-staged layout stub\n");
+$renderDailyIndex = static function (int $userId, array $get = []) use ($actAs): string {
+    $actAs($userId);
+    $_GET = $get;
+    $view = new \App\Core\View(APP_ROOT . '/public/views');
+    $view->addNamespace('DailyOrders', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views');
+    ob_start();
+    try {
+        \Plugins\DailyOrders\Controllers\DailyOrdersController::index($view);
+    } catch (Throwable $e) {
+        ob_end_clean();
+        return 'RENDER_ERROR: ' . $e->getMessage();
+    }
+    return (string)ob_get_clean();
+};
+$callDailyProducts = static function (): array {
+    $ref = new ReflectionMethod(\Plugins\DailyOrders\Controllers\DailyOrdersController::class, 'products');
+    $rows = $ref->invoke(null);
+    return array_map(static fn (array $r): int => (int)($r['id'] ?? 0), is_array($rows) ? $rows : []);
+};
+
+$actAs($userA);
+$check($idsOf($callDailyProducts()) === $expected([$pA, $pNull]), 'dailyorders: A-only products = admitted A + legacy NULL', $idsOf($callDailyProducts()));
+$indexA = $renderDailyIndex($userA);
+$check(str_contains($indexA, 'OrgSel Customer Alpha'), 'dailyorders index: A user sees A customer', substr($indexA, 0, 120));
+$check(!str_contains($indexA, 'OrgSel Customer Beta') && !str_contains($indexA, 'OrgSel Customer Legacy') && !str_contains($indexA, 'OrgSel Customer Orphan'),
+    'dailyorders index: foreign/NULL-owned/orphan customers absent for A user');
+
+$actAs($userAB);
+$indexAB = $renderDailyIndex($userAB);
+$check(str_contains($indexAB, 'OrgSel Customer Alpha') && str_contains($indexAB, 'OrgSel Customer Beta')
+    && !str_contains($indexAB, 'OrgSel Customer Legacy') && !str_contains($indexAB, 'OrgSel Customer Orphan'),
+    'dailyorders index: A+B sees admitted union only (strict, no NULL/orphan)');
+
+$indexNone = $renderDailyIndex($userNone);
+$check(!str_contains($indexNone, 'OrgSel Customer'), 'dailyorders index: no membership yields zero customer records');
+
+$indexSearch = $renderDailyIndex($userA, ['q' => 'Beta']);
+$check(!str_contains($indexSearch, 'OrgSel Customer Beta'), 'dailyorders search cannot recover foreign customer identity');
+
 $countsAfter = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
     'machines' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM machines')['c'] ?? 0),
