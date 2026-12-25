@@ -250,3 +250,14 @@ A+B membership sees {A,B} (qc 30.0, ready 3.0, third-party 7.0; C excluded); no-
 actor receives zero rows and zero quantities. Disposable instance torn down; installed
 MySQL (pid 1683) preserved. Technical acceptance remains pending Planner review of this
 measured evidence; no lifecycle promotion claimed.
+
+## P1 acceptance recommendation (2026-12-25)
+
+Independent evidence review at publication gate: probe calls published services
+(qcDemandRows/assemblyDemandRows/pressureSummary), fixtures isolate A/B/C +
+NULL-owned + orphan with real membership evidence and session switching; the 7
+checks bundle all six paths and all matrix criteria by exact-equality assertions.
+Evidence sufficient for **verified sub-scope: P1 organization-isolation security
+qualification** (published at 26bd92d9). Parent job OH-KPI-SCOPE-UNIFICATION is
+NOT technically accepted overall (non-security KPI criteria remain); lifecycle
+stays proposed/active with owner acceptance pending.

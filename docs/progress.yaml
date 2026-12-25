@@ -1120,7 +1120,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: P1 behavioral qualification measured PASS under governed disposable runner (evidence in job brief; candidate pending Planner review). Next is OH-MFG-POSTING-AUTHORITY-01 concurrency/rollback qualification under the same authorization.
+  next_action: P1 security sub-scope behaviorally verified and published (26bd92d9; parent KPI job not accepted). Next is OH-MFG-POSTING-AUTHORITY-01 concurrency/rollback qualification under OWNER-DEC-20261225T124536Z-01.
   provenance:
     derived_from: []
   extensions: {}
