@@ -643,3 +643,26 @@ Strict variant (no NULL) would diverge from plans-index contract — Owner
 decision only if stricter QC-plan visibility is desired. Qualification:
 governed index-render + PDF-source cases (A/AB/none exact sets, filters
 within scope, no-mutation). Not implemented this round.
+
+## QCPlans index/PDF policy determination (2026-12-25, no implementation)
+
+Evidence: indexOrganizationPredicate's legacy-aware contract is scoped by
+its owning service (ProductionPlans record admission, OH-MFG-RECORD-AUTH-01)
+to production_plans records; no canonical record settles NULL-owned-product
+visibility for qc_plans. QC precedents conflict: portal QC demand queue is
+STRICT membership (P1, NULL-owned excluded); QC leader dashboard is
+assignment-scoped (part scope, no legacy org clause). qc_plans has no
+organization_id column — ownership only via product; orphans already
+excluded by INNER JOIN at both query sites (index + printRangePdf).
+Routes: index and print-pdf both gated by requireRouteAccess('/qc-plans');
+no additional export permission exists. Filters (priority/status/date)
+AND onto the same query; LIMIT 350; no separate totals.
+EXACT OWNER DECISION REQUIRED: for QCPlans index+PDF rows whose product is
+NULL-owned, choose (A) strict: exclude entirely (consistent with P1 QC queue
+and DailyOrders customer-data strictness), or (B) legacy-aware: visible to
+any authenticated app user (consistent with production-plans index).
+Foreign-owned exclusion, orphan exclusion, fail-closed empty evidence, and
+filter confinement are implementable under either option and are NOT blocked.
+Worker recommendation: A (strict) — QC quantities/notes are operational data
+already treated strictly on the portal QC surface. Implementation awaits
+this decision; no policy invented by Worker.
