@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120008Z-01",
+  "kind": "standing_permission",
+  "title": "2026-12-12 \u2014 Standing Owner directive and permission boundary",
+  "owner_statement": "2026-12-12 \u2014 Standing Owner directive and permission boundary\n\nOwner direct instruction in Planner conversation: \u201cset your own rules to follow the responsibility, so I won't need to remind u. you should update record while talking to me or worker milestones, jobs: queues and priorities decisions authority and permissions owner wishes etc: pending discussion for future development bugs/errors/.... record\u201d. Adopt standing Planner-side record maintenance, without repeated reminders; use existing Drive documents, verify writes, preserve history and report failures. [Planner Operating Rules v0.2 section 7](https://drive.google.com/open?id=1IpAAB3b7rGY6I67LkY75kLwqNpdSYWKu). The scope is Planner Drive documentation, not repository editing, engineering execution, protected actions, or sharing changes. Other draft instructions are not blanket-approved. The responsibility split is recorded in the [Worker handoff](https://github.com/lazydeepak/OdareHub/blob/fdb95a561af4d238d6c02ec4c2520975ccd214cc/docs/active/planner-record-handoff-2026-12-12.md).",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-12",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:08Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-12 \u2014 Standing Owner directive and permission boundary"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-12",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

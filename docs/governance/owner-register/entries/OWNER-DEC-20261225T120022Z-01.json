@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120022Z-01",
+  "kind": "decision",
+  "title": "2026-12-24 JST \u2014 Owner requests technical-debt job",
+  "owner_statement": "2026-12-24 JST \u2014 Owner requests technical-debt job\n\nOwner: \u201cadd one job to fix the technical debts\u201d. Add exactly one bounded job OH-ARCH-TECH-DEBT-01 to existing Development Queue, proposed P1 maintenance/MISC classification, with read-only evidence/ranking then jointly agreed targeted remediation, not a blanket refactor, feature, or authority expansion. Preserve active DEV work and existing architecture, boundaries, contracts, protected-operation safeguards and standing scoped Git publication authorization. Planner selects prioritization/classification; Worker proposes scope based on evidence. Coordinate with MISC and REV before activation.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-24",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:22Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-24 JST \u2014 Owner requests technical-debt job"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-24",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

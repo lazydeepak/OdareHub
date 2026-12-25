@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120024Z-01",
+  "kind": "decision",
+  "title": "2026-12-24 JST \u2014 Owner extends Leader Workspace: critical alerts, uncovered future demand and human decision",
+  "owner_statement": "2026-12-24 JST \u2014 Owner extends Leader Workspace: critical alerts, uncovered future demand and human decision\n\nOwner explicitly requests alerts to assigned leaders for critical situations where production pressure cannot safely be satisfied, demand is not supported by current production or future plans (including later dates), recommendations for plan-change options, and final decision by the responsible person or higher authority than the role. Register LP-R10 and LP-R11 in Roadmap; extend prior LP-R07/08 without replacing requirements. No automatic plan change, approval, release, resource allocation, purchase or safety override; higher authority must have applicable record scope and cannot override physical safety requirements. Alerts use actual evidence, assigned scope, forecast/disclosure boundaries; severity, escalation, receiver/channel, acknowledgment and resolution semantics to be agreed with Worker using existing mechanisms. No new ACL, schema, runtime, notification pipeline or protected-operation authorization implied. Keep current execution assignment intact.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-24",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:24Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-24 JST \u2014 Owner extends Leader Workspace: critical alerts, uncovered future demand and human decision"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-24",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

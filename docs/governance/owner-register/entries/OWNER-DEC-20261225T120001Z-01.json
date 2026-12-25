@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120001Z-01",
+  "kind": "approval",
+  "title": "2026-12-18 JST \u2014 Owner authorized dispatch conditional release",
+  "owner_statement": "2026-12-18 JST \u2014 Owner authorized dispatch conditional release\n\nOWNER AUTHORIZED \u2014 Owner replied 'aiuthorized' to explicit proposal to proceed with dispatch release policy after explanation: authorized dispatch personnel Draft\u2192Ready; Posted production and required QC; Ready no reservation or physical shipment; stock availability revalidated before execution; physical dispatch/completion separately authorized. This follows the nine release-policy recommendations and is release-only approval. Release OH-MFG-DISPATCH-MUTATION-01 solely for child OH-MFG-DISPATCH-RELEASE-01, DEV. Explicit capability + ACL + anchored organization and applicable scope, conditional clearance, required QC already admitted, suspension/revocation with reason, historical Ready not grandfathered; no ledger/stock change, allocation, execution, completion, DailyOrder, protected operations or schema/deploy authority. Keep historical release evidence distinct; use existing trusted audit/transition evidence with atomic transaction; timestamp/status alone insufficient. Re-clear legacy Ready/eligible unexecuted suspended records only via explicit action, no partial/executed history rewriting. Scoped Draft QC selector/edit admission if necessary, no disclosure or silent unlink; do not broaden QC mutation authority. Block bypasses, preserve unrelated fulfillment contracts; if impossible under release-only constraints report exact dependency rather than expand. Independent remote baseline 633cdef1. Worker authorized bounded implementation and database-free behavioral/regression/isolated checks; no commit/push before review.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-18",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:01Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-18 JST \u2014 Owner authorized dispatch conditional release"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-18",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

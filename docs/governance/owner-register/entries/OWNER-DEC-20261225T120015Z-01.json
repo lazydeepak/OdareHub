@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120015Z-01",
+  "kind": "approval",
+  "title": "2026-12-21 JST \u2014 Owner approval of pending list",
+  "owner_statement": "2026-12-21 JST \u2014 Owner approval of pending list\n\nOwner replied \u201call approved\u201d to the nine-item permission list. Approves QC progress ownership table and manual legacy handling, qc_operations management access, scoped authenticated qualification, physical dispatch work with inventory consolidation, SBAIO D-01\u2013D-04 decisions, generated-domain design, credential review, publication of the reported 38 commits to main, and approval-aware tracking work. Exact policy mappings and live environments/credentials still require applicable concrete decisions and evidence; approval does not select unspecified policy values or authorize uncontrolled DB/deployment actions. Sequence QC ownership source implementation first.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-21",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:15Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-21 JST \u2014 Owner approval of pending list"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-21",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

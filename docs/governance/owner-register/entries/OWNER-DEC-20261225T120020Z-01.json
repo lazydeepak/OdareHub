@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120020Z-01",
+  "kind": "decision",
+  "title": "2026-12-23 JST \u2014 Owner approves IPM-045 proposed decisions",
+  "owner_statement": "2026-12-23 JST \u2014 Owner approves IPM-045 proposed decisions\n\nOwner explicitly confirmed: \u201cbut i approved them all in bold\u201d, referring to the immediately preceding IPM-045 five-decision proposal. Record as approved for the bounded Machines-owned read-only evidence contract: (1) plan date plus runtime, unresolved when runtime absent; organization/application timezone; (2) 24-hour stale observation threshold, unresolved thereafter; (3) planning may consume leader-owned operational state read-only as evidence only; (4) defer planned maintenance, read existing open interventions only; (5) approve the proposed three-state vocabulary and mapping at its stated observed-instant boundary. Running/idle/setup may be classified as available for observed-instant operational evidence only, never as free capacity, assignability, reservation or a planned-window availability guarantee. A future window remains unresolved unless actual authoritative interval evidence establishes otherwise; do not invent an exact start from date/runtime if not represented. Unknown/stale unresolved, down/maintenance or open blocking intervention unavailable within the stated evidence boundary, inaccessible machines fail closed. Preserve safety_certified=false and release=not_authorized. No ACL, schema, new maintenance/scheduling/allocation/release authority, live database or deployment approval. This supersedes prior HOLD for these specific policy choices only; technical agreement and current P0 completion/overlap sequencing still apply. Source: explicit Owner DEV-5 clarification, 2026-12-23 JST.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-23",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:20Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-23 JST \u2014 Owner approves IPM-045 proposed decisions"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-23",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

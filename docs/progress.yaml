@@ -292,7 +292,7 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: null
+    ref: OWNER-DEC-20261225T120006Z-01
     text: null
     scope_in: []
     scope_out: []
@@ -312,11 +312,9 @@ jobs:
     history: null
     decisions: []
   conversation: null
-  blockers:
-  - reason: Decision-gated pending Owner posting decision.
-    owner: owner
-    release_condition: Owner decision recorded
-  next_action: Decision-gated pending Owner posting decision.
+  blockers: []
+  next_action: Owner approved posting authority 2026-12-17 (see owner-register entry); confirm exact scope/evidence
+    in entry before activation. Owner acceptance of completion still pending.
   provenance:
     derived_from: []
   extensions: {}

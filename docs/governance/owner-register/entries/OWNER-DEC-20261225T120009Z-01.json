@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120009Z-01",
+  "kind": "decision",
+  "title": "OH-GOV-AGENT-SETUP-001 \u2014 Owner adoption decision",
+  "owner_statement": "OH-GOV-AGENT-SETUP-001 \u2014 Owner adoption decision\n\nOwner approval in the current OdareHub Planner conversation, following section 3 of the Planner review of the Worker candidate (2026-12-03 Japan time). Exact approval: \u201cApproved all recommended decisions in section 3. Proceed with the scoped Worker instruction installation, safe Git delivery, Drive reconciliation and behavioral qualification.\u201d\n\n- Adopt the reviewed consolidated `docs/worker-operating-guide.md` as Worker-facing collaboration authority, subordinate to existing engineering contracts. Add a startup link at the top of root `AGENTS.md`; retain existing startup rules. Shared Drive guidance will reference the verified repository revision; other drafts are not blanket-approved.\n- Preserve the untracked communication note unchanged; narrowly reconcile competing local instruction pointers without incorporating unrelated edits or rewriting historical evidence. Defer historical archive, terminology cleanup, and SBAIO historical citation annotation unless separately agreed.\n- Temporary isolated checkout permitted for verification only; authorize scoped verified commit and non-force publication to `origin/main`. Preserve actual Worker checkout, other worktrees, stash and unrelated changes. Stop on unsafe integration. Preserve existing compliance requirement and record scoped setup evidence without including unrelated historical changes.\n- Behavioral qualification and Drive reconciliation authorized; no application/runtime/DB/Core/Auth/ACL/relay configuration changes or session rebinding authorized. Master Worker deferred.\n- Candidate SHA-256 (UTF-8, LF, final newline): `b21efb6cafb230c1b21c1c9c12d111c1bbd36a1041d35a49dacbbe7d605d58a6`. Baseline `43111ce1b146fd91fd9e857e2fea359fb62814a7`. Published delivery verified and accepted for documentation scope only: [b493ade105be3bd0fee8eb21627834db6677f93e](https://github.com/lazydeepak/OdareHub/commit/b493ade105be3bd0fee8eb21627834db6677f93e); independent guide hash matches the approved candidate. Worker reports effective local guide/router installed via unstaged changes, local main behind by one commit and clean index after refused fast-forward. No permission to disturb unrelated edits. Fresh-conversation behavior and checkout parity remain pending. Canonical collaboration reference: [Owner-adopted Worker Operating Guide](https://github.com/lazydeepak/OdareHub/blob/b493ade105be3bd0fee8eb21627834db6677f93e/docs/worker-operating-guide.md).",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-03",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:09Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "OH-GOV-AGENT-SETUP-001 \u2014 Owner adoption decision"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-03",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

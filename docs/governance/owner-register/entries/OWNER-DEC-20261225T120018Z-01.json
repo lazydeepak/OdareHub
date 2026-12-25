@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120018Z-01",
+  "kind": "decision",
+  "title": "2026-12-22 JST \u2014 Owner directive: continuous publication and goal-centric Worker collaboration",
+  "owner_statement": "2026-12-22 JST \u2014 Owner directive: continuous publication and goal-centric Worker collaboration\n\nOwner: \u201cPush gardai janu paryo\nWorker saga jobs list sync garnu paryo regularly\nKam garaune bhanda ni discussion garnu paryo goal centric\nAnd agreement anusar implement gardai janu paryo hai\u201d.\nInterpretation: Planner and Worker regularly reconcile existing jobs, claims, milestones, dependencies and evidence; discuss outcomes and Worker-proposed methods before mutually agreeing scoped implementation. Publish verified integration-safe agreed work incrementally to canonical origin/main without repeated routine per-commit/push approvals. This also releases ordinary publication authorization for the existing unpublished batch where scope is authorized and cumulative integration checks succeed; it does not approve blind publication of unreviewed, protected or out-of-scope changes. Preserve Git safety, unrelated edits and no-force rules; stop on real conflicts or unmet gates. No new Core, schema execution, live database, activation, credential or deployment authority. IPM remains first priority. Source: Owner DEV-5 exchange, 2026-12-22 JST.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-22",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:18Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-22 JST \u2014 Owner directive: continuous publication and goal-centric Worker collaboration"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-22",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

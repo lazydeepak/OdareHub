@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120012Z-01",
+  "kind": "decision",
+  "title": "2026-12-20 JST \u2014 Owner clarification: optional goal prefix",
+  "owner_statement": "2026-12-20 JST \u2014 Owner clarification: optional goal prefix\n\nWorker prompts use one actionable structured writing block. The `/goal <clear, measurable outcome>` prefix is optional. Use it as the first token only when goal-seeking behavior is desired. Without it, use the same TASK, CONTEXT, SCOPE, CONSTRAINTS, VERIFICATION, REPORT sections as a normal prompt. Preserve assignment identity, scope, authorization and delivery evidence during recovery. Owner discussions and Worker reports remain ordinary conversation. This rule changes prompt guidance only and grants no engineering or relay-runtime authority.\nThis supersedes the mandatory prefix in the 2026-12-17 decision; historical text retained.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-20",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:12Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-20 JST \u2014 Owner clarification: optional goal prefix"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-20",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

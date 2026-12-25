@@ -84,3 +84,8 @@ seed sources. Imported here:
   files only; they are completed/superseded evidence, not forward jobs.
 - Verification: `python3 scripts/progress_tool.py check` ok after
   regeneration; CURRENT.md regenerated from the updated register.
+
+
+## Owner register (2026-12-25, later)
+
+Created `docs/governance/owner-register/` (schema `relay-owner-register-entry/v1`, Bot pattern) with 24 entries imported from the archived Drive DECISION_REGISTER — only records that record an Owner decision/approval/direction (proposals, challenges, and pending-decision records were excluded and remain only in the archive). Live link: `OH-MFG-POSTING-AUTHORITY-01` now references its approval entry and its decision blocker was removed (see register). Validation: `scripts/progress_tool.py check` includes owner-register structure/scope/cross-reference checks.

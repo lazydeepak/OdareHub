@@ -18,7 +18,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Promotable now (dependency-satisfied, documented order)
 
-- (none)
+- **OH-MFG-POSTING-AUTHORITY-01** — ProductionEntry review/posting implementation
 
 ## Blocked
 

@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120003Z-01",
+  "kind": "decision",
+  "title": "2026-12-18 JST \u2014 Owner direction \u2014 unblock baseline geometry expectation",
+  "owner_statement": "2026-12-18 JST \u2014 Owner direction \u2014 unblock baseline geometry expectation\n\nOwner asks if outdated expectation may be updated, followed by \u201cthen\u201d after Planner recommends correcting stale test and rerunning verification. Interpret as approval of narrow test expectation reconciliation for intentional operator breakpoint 860px, conditional on existing approved geometry contract and no other-slot conflict. No approval of runtime CSS redesign, global breakpoint changes (admin 720px distinct), removal/weakening of gates, protected changes or deployment. Draft publication still requires its verified exact candidate.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-18",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:03Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-18 JST \u2014 Owner direction \u2014 unblock baseline geometry expectation"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-18",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

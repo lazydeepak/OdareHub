@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120017Z-01",
+  "kind": "decision",
+  "title": "Owner direction \u2014 IPM priority",
+  "owner_statement": "Owner direction \u2014 IPM priority\n\nOwner said \u201cprioritize injection plastic molding and related works\u201d. Elevate IPM functional workflow work in the queue. This priority does not grant Core, schema, live database, activation or deployment authority beyond existing approvals.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-12",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:17Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "Owner direction \u2014 IPM priority"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-12",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

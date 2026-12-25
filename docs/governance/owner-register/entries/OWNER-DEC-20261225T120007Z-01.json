@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120007Z-01",
+  "kind": "decision",
+  "title": "2026-12-16 \u2014 Owner HOLD procedure",
+  "owner_statement": "2026-12-16 \u2014 Owner HOLD procedure\n\nOwner explicitly directed discussion and recording of urgency, held job/requirement, reason/evidence, release condition and decision-maker, then continuation with the next unblocked job; remain idle only if no eligible work exists and state queue condition. Effective for Planner/Reviewer relay interactions. See [Planner Operating Rules \u00a78](https://drive.google.com/open?id=1IpAAB3b7rGY6I67LkY75kLwqNpdSYWKu), [Relay protocol](https://drive.google.com/open?id=1e3tMbBdGiXSgQR6yefYBNjhVQ3kBiB1h) and [Development Queue HOLD disposition](https://drive.google.com/open?id=1DdZvfUIV5dzx1ur0ncVyIXT0PDMnAHWr). The earlier scoped Procurement disposable authorization was explicitly approved and delivery is recorded; it does not grant Manufacturing qualification, product changes or new runtime authorization. Reviewer remains review-only; no new engineering authority, repository change or relay runtime/parser modification.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-16",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:07Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-16 \u2014 Owner HOLD procedure"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-16",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

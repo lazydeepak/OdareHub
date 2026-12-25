@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120014Z-01",
+  "kind": "approval",
+  "title": "2026-12-21 JST \u2014 Generated route ownership approval",
+  "owner_statement": "2026-12-21 JST \u2014 Generated route ownership approval\n\nOwner instruction \u201capproved\u201d selects bounded generated-module route registration migration. Move registration to Studio only; preserve existing definitions, URLs, authorization, enablement, behavior and approved transitional bridges. No generated-domain redesign, schema, Core, ACL, push or deployment approval.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-21",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:14Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-21 JST \u2014 Generated route ownership approval"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-21",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

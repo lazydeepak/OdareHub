@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120025Z-01",
+  "kind": "decision",
+  "title": "2026-12-24 JST \u2014 Owner requires higher-authority Manufacturing Management Workspace",
+  "owner_statement": "2026-12-24 JST \u2014 Owner requires higher-authority Manufacturing Management Workspace\n\nOwner asks for workspace for roles higher than leaders: change plans/priorities, view coverage and analysis, and related management functions. Register LP-R12. Planner proposes Manufacturing Management Workspace as product name, cross-department coverage/analysis, scenario comparisons, exception/approval decisions, resource coordination and attributable decision history as elaboration, not an already-approved ACL or allocation policy. Connect to departmental leader workspaces and existing admin/approval/demand/reporting seams. Use actual authorization, organization/record scope, lifecycle and safety constraints; higher title alone not sufficient. No Core, ACL, schema, purchase/stock mutation, release, or production authority inferred; current P0 remains active.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-24",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:25Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-24 JST \u2014 Owner requires higher-authority Manufacturing Management Workspace"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-24",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

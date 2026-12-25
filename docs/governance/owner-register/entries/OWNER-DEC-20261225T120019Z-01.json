@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120019Z-01",
+  "kind": "approval",
+  "title": "2026-12-22 JST \u2014 Owner resolves currently pending approvals",
+  "owner_statement": "2026-12-22 JST \u2014 Owner resolves currently pending approvals\n\nOwner: \u201cPending approval xa bhane sabai approved hai\u201d. Applies to the currently presented DEV-5 queue and outstanding DEV-4 decision package, not unknown future scopes.\n- Approve QC ownership migration qualification (004_qc_progress_entry_ownership.sql) in a verified controlled disposable database, including recorded two-connection/negative-case procedure. Owner approval no longer a blocker; establish actual environment identity, OH_IPM_* or applicable runner attestation, isolation, backup/disposal and qualification prerequisites before execution. No production migration authorized.\n- Resolve the final DEV-4 QC management recommendation in favor of retaining qc_leader-only effective management. No speculative mapping to qc_coordination; reconcile earlier qc_operations discussion against actual existing policy, roles and exact approved mapping before any expansion. This does not deny legitimate recording permissions.\n- Approve publication of the reported 55 local commits and incremental ordinary future delivery to origin/main after scope/integration/gate/remote ancestry checks, with non-force push and independent readback. No blind push or history rewrite.\n- Approve proceeding with other currently presented queued work and existing P1\u2013P9 directions (IPM qualification, material/inventory, dispatch, tracking, reporting, generated-domain discussion, SBAIO policy discussion, scoped authenticated qualification and other retained work) through Worker-led proposals and mutual agreement; no repeated approval request for same known bounded requirement. Undefined business policy values, cross-owner contracts, exact environments and other prerequisites still require evidence and resolution, not automatic execution. Production apply, unrelated Core changes, destructive Git operations and sensitive-data exposure are not part of the presented pending list.\nNo claim that tests, migration, publication or implementation have occurred. Source: Owner DEV-5 exchange, 2026-12-22 JST; preceding DEV-4 final recommendations 2026-12-21.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-22",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:19Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-22 JST \u2014 Owner resolves currently pending approvals"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-22",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120004Z-01",
+  "kind": "approval",
+  "title": "2026-12-17 JST \u2014 OWNER APPROVED \u2014 Draft dispatch preparation",
+  "owner_statement": "2026-12-17 JST \u2014 OWNER APPROVED \u2014 Draft dispatch preparation\n\nOwner replied \u201cyes all\u201d to five recommendations: (1) explicitly authorized dispatch personnel; (2) preparation after recorded production even before posting; (3) authorized organization and assigned production records only; (4) Draft preparation does not release stock, actual dispatch separate; (5) independently assigned permissions may coexist on one person. Adopt these as Draft-only business policy. Exact technical agreement: app-owned `manufacturing.dispatch.preparation.draft` plus existing ACL, proven locked entry ownership and applicable scope; optional relations only independently admitted and consistent, not Product-only order ownership; no lifecycle status/fulfillment effect outside Draft, no automatic release or allocation. Worker proposal accepted subject to safeguards: no implicit latest-row editing or equality-based dedup; real supported submission identity if available, no schema grant. Release OH-MFG-DISPATCH-MUTATION-01 only for OH-MFG-DISPATCH-PREP-DRAFT-01; no approval of release/physical dispatch/completion authority, completion_status remapping, order ownership inference, reserved operations or production deployment.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-17",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:04Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-17 JST \u2014 OWNER APPROVED \u2014 Draft dispatch preparation"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-17",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

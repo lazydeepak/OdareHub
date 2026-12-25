@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120006Z-01",
+  "kind": "approval",
+  "title": "2026-12-17 JST \u2014 Owner APPROVED: ProductionEntry review and posting authority (OH-MFG-POSTING-AUTHORITY-01)",
+  "owner_statement": "2026-12-17 JST \u2014 Owner APPROVED: ProductionEntry review and posting authority (OH-MFG-POSTING-AUTHORITY-01)\n\nOwner explicitly replied \u201cApproved\u201d to Planner recommendation section 2 in this conversation. Approved model: assigned operator records production; authorized leader/supervisor reviews Draft\u2192Open; explicitly authorized posting personnel post Open\u2192Posted; authorized reviewer cancels Draft; authorized posting personnel cancel Open; Posted records cannot be modified through ordinary editing. Recording, review and posting are independently assignable capabilities; one person may hold multiple explicitly granted capabilities (small-factory support). Every action must respect organization and applicable assignment scope; administrative app access alone does not grant posting authority. Posting does not automatically approve QC or release dispatch. Approved business policy supersedes the pending posting-authority decision only. No decision on deletion/retention, automatic dispatch release, allocation, legacy ownership, permission framework changes, Core/Auth/ACL protected edits, database/migrations/activation/deployment. Worker to reconcile policy with existing authority mechanisms, propose exact capability/route/action and scope mapping, reuse shared transactional lifecycle executor, fail-closed legacy/ambiguous contexts, and secure all existing administrative transition paths. Any new app-owned capability declarations must comply with current contracts; protected changes/new frameworks require separate approval. Technical design agreement before implementation. Highest priority DEV; no duplicate assignments. Remote main independently verified e47ef2e68145299f6a9c69f4d38e4305e5c1b328.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-17",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:06Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-17 JST \u2014 Owner APPROVED: ProductionEntry review and posting authority (OH-MFG-POSTING-AUTHORITY-01)"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-17",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

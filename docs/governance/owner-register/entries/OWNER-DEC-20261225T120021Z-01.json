@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120021Z-01",
+  "kind": "decision",
+  "title": "2026-12-24 JST \u2014 Owner reaffirmation: normal Worker prompts",
+  "owner_statement": "2026-12-24 JST \u2014 Owner reaffirmation: normal Worker prompts\n\nOwner instruction: \u201cdrop the rule for /goal type for prompt\u201d. Omit the `/goal` prefix by default in OdareHub Worker prompts; use the plain measurable outcome and existing TASK, CONTEXT, SCOPE, CONSTRAINTS, VERIFICATION, REPORT structure in a single writing block. Use `/goal` only if explicitly requested by the Owner. This overrides any residual mandatory-prefix instruction and is consistent with the 2026-12-20 optional-prefix clarification. No change to relay runtime/parser, engineering authority, or active assignment.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-24",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:21Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-24 JST \u2014 Owner reaffirmation: normal Worker prompts"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-24",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

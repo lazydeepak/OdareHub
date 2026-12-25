@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120011Z-01",
+  "kind": "decision",
+  "title": "2026-12-18 JST \u2014 Owner request \u2014 user guidance",
+  "owner_statement": "2026-12-18 JST \u2014 Owner request \u2014 user guidance\n\nOwner requested a user guide, a plan for later on-screen instructions, and suggested development jobs with REV Worker. Guide audience and initial workflow are proposed for evidence-based discussion. On-screen implementation is deferred. No protected operations or implementation approval implied.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-18",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:11Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-18 JST \u2014 Owner request \u2014 user guidance"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-18",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

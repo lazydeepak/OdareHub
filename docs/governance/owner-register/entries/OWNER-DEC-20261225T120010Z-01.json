@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120010Z-01",
+  "kind": "approval",
+  "title": "2026-12-17 JST \u2014 Owner-approved Worker prompt format",
+  "owner_statement": "2026-12-17 JST \u2014 Owner-approved Worker prompt format\n\nEvery Worker-directed prompt must be emitted in one structured writing block whose content starts exactly with `/goal <clear, measurable outcome>` (the slash is the first character; no leading whitespace, heading, `NEXT`, Markdown fence or commentary). `/goal` is a real first-token command trigger; an occurrence later in the prompt does not trigger goal seeking. Use an achievable outcome consistent with the authorized task, including read-only investigation or review when applicable. The required section order is TASK, CONTEXT, SCOPE, CONSTRAINTS, VERIFICATION, REPORT. The previous NEXT/END_NEXT envelope is superseded for newly emitted Worker prompts, including recovery; recovery preserves assignment identity, scope and delivery protections. An intentionally legacy prompt without first-token `/goal` is a normal prompt and does not trigger goal seeking. Owner discussions and Worker reports are unchanged. This is an Owner-approved prompt-format change, not authorization to alter the relay parser, bind/restart sessions, implement, commit or bypass HOLDs.\n\nEffective immediately from the next Worker prompt; documented in the [Relay Communication Protocol](https://drive.google.com/open?id=1e3tMbBdGiXSgQR6yefYBNjhVQ3kBiB1h), Instruction Index, Planner Operating Rules, Planner Prompt Engineering Guide, Shared Prompt Engineering Rules and illustrative Planner examples. No implementation assignment, new engineering authority, repository or relay runtime changes approved by this directive.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-17",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:10Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-17 JST \u2014 Owner-approved Worker prompt format"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-17",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

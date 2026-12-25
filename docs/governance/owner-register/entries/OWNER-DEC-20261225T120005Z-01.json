@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120005Z-01",
+  "kind": "decision",
+  "title": "2026-12-17 JST \u2014 Owner reaffirms IPM focus; next decision proposal",
+  "owner_statement": "2026-12-17 JST \u2014 Owner reaffirms IPM focus; next decision proposal\n\nOwner direction: \u201ccurrent focus is manufacturing specifically injection plastics manufacturing things\u201d; asks Planner to discuss decisions with Owner, choose best next work and get Worker working. Preserve IPM-028 workflow priority; do not infer policy or protected-operation authorization. Planner recommends bounded dispatch preparation next following production posting source delivery: separately authorize assigned dispatch/preparation personnel to create Draft only, exact admitted upstream ProductionEntry/plan org + applicable assignment and Product parity, no release/stock movement/QC approval/automatic allocation, preserve release as separately authorized. Existing OH-MFG-DISPATCH-MUTATION-01 / OH-AUTO4-MFG-002 decision gate remains pending Owner response; Worker to propose implementation via existing scope, transactional executor, idempotency/audit contracts. Alternatives: prioritize material preparation/inventory authority or machine scheduling/readiness; policy decisions remain separate. No new assignment or reserved operation authorized by this entry.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-17",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:05Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-17 JST \u2014 Owner reaffirms IPM focus; next decision proposal"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-17",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

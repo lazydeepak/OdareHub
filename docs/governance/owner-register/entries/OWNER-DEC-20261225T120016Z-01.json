@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120016Z-01",
+  "kind": "decision",
+  "title": "Owner directive \u2014 Planner/Worker autonomy",
+  "owner_statement": "Owner directive \u2014 Planner/Worker autonomy\n\nOwner: \u201cremember if not major architecture change or core change, don't ask me. you and worker discuss and make agreement to decide\u201d. Routine implementation decisions are delegated to Planner/Worker agreement. Major architecture, Core and separately protected operations remain governed by applicable authorization.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-12",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:16Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "Owner directive \u2014 Planner/Worker autonomy"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-12",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}

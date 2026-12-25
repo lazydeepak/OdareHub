@@ -1,0 +1,38 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261225T120013Z-01",
+  "kind": "decision",
+  "title": "2026-12-21 JST \u2014 Studio analytics ownership",
+  "owner_statement": "2026-12-21 JST \u2014 Studio analytics ownership\n\nOwner instruction \u201capproved\u201d selects Option A of OH-ARCH-PLATFORM-STUDIO-BOUNDARY-DESIGN-01. Authorizes bounded Studio route/view ownership migration and /ops compatibility redirects with disabled-state handling. No Core/Auth/ACL, schema, new permission, push or deployment approval. Other Owner decisions remain open.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-21",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:00:13Z",
+  "provenance": {
+    "type": "drive_document",
+    "reference": "Google Drive dev/OdareHub/planning/DECISION_REGISTER.md \u2014 imported 2026-12-25 into repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "2026-12-21 JST \u2014 Studio analytics ownership"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": []
+  },
+  "constraints": [],
+  "valid_from": "2026-12-21",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null
+}
