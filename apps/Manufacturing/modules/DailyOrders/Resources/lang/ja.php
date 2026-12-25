@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'module.daily_orders.status.open' => 'オープン',
+    'module.daily_orders.status.closed' => '完了',
+    'module.daily_orders.status.completed' => '完了',
+    'module.daily_orders.status.cancelled' => 'キャンセル',
     'app.manufacturing.daily_orders.index.table.title' => '日次注文',
     'app.manufacturing.daily_orders.index.table.display_name' => '製造 日次注文',
     'module.daily_orders.qc_reference_caveat' => '注文への参照は記録値であり、生産実績との完全な紐付けを証明するものではありません。',

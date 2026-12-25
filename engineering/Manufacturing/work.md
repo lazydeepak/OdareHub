@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F17 daily-orders status select
+
+- Daily Orders index used a free-text status filter; it is now a select over stored values (Open/Closed/Completed/Cancelled, matching CoverageService closed-status semantics) with localized labels (en/ja/ne).
+- Governed `leader-plan-intake`: 177 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F16 QC status filter select
 
 - QC entries index used a free-text status filter; it is now a select over stored values (Draft/Open/Closed/Recheck) with localized labels (en/ja/ne), preserving the current selection.

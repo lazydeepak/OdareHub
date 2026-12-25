@@ -1,5 +1,9 @@
 <?php
 return [
+    'module.daily_orders.status.open' => 'Open',
+    'module.daily_orders.status.closed' => 'Closed',
+    'module.daily_orders.status.completed' => 'Completed',
+    'module.daily_orders.status.cancelled' => 'Cancelled',
     'add_daily_order' => 'Add Daily Order',
     'app.manufacturing.daily_orders.index.table.display_name' => 'Manufacturing Daily Orders',
     'app.manufacturing.daily_orders.index.table.title' => 'Daily Orders',

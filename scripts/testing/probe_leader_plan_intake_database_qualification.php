@@ -973,6 +973,9 @@ $check(!str_contains($entriesIndexSource, '<th>Last Activity</th>') && !str_cont
 $qcIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/index.php');
 $check(str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
     'qc entries status filter enumerates stored statuses');
+$dailyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views/index.php');
+$check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancelled']"),
+    'daily orders status filter enumerates stored statuses');
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');

@@ -28,7 +28,12 @@ $tt = static function (string $key): string {
     </label>
     <label class="module-filter-field">
       <span class="module-filter-label"><?= e(t('common.status')) ?></span>
-      <input class="input" name="status" value="<?= e((string)$status) ?>" placeholder="<?= e(t('module.daily_orders.status_placeholder')) ?>">
+      <select class="input" name="status">
+        <option value=""<?= (string)$status === '' ? ' selected' : '' ?>><?= e(t('common.all')) ?></option>
+        <?php foreach (['Open', 'Closed', 'Completed', 'Cancelled'] as $statusOption): ?>
+          <option value="<?= e($statusOption) ?>"<?= (string)$status === $statusOption ? ' selected' : '' ?>><?= e(t('module.daily_orders.status.' . strtolower($statusOption))) ?></option>
+        <?php endforeach; ?>
+      </select>
     </label>
     <label class="module-filter-field">
       <span class="module-filter-label"><?= e(t('common.date_range_from')) ?></span>

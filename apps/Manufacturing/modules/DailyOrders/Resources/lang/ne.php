@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'module.daily_orders.status.open' => 'खुला',
+    'module.daily_orders.status.closed' => 'बन्द',
+    'module.daily_orders.status.completed' => 'सम्पन्न',
+    'module.daily_orders.status.cancelled' => 'रद्द',
     'app.manufacturing.daily_orders.index.table.title' => 'दैनिक अर्डरहरू',
     'app.manufacturing.daily_orders.index.table.display_name' => 'निर्माण दैनिक अर्डरहरू',
     'module.daily_orders.qc_reference_caveat' => 'अर्डर सन्दर्भ रेकर्ड गरिएको हो; यो उत्पादन प्रविष्टिसँग ठ्याक्कै जोडिएको प्रमाण होइन।',
