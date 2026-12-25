@@ -34,7 +34,8 @@ final class LedgerMutationService
         ?callable $ledgerReader = null,
         ?callable $writer = null,
         ?callable $afterWrite = null,
-        ?callable $deleter = null
+        ?callable $deleter = null,
+        bool $participateInTransaction = false
     ): array {
         $movementType = strtoupper(trim($movementType));
         $sourceModule = trim($sourceModule);
@@ -54,11 +55,22 @@ final class LedgerMutationService
         };
 
         $transactionOpen = false;
+        // Caller-owned transaction participation is EXPLICIT: synchronized
+        // writers whose callers already hold a transaction on this
+        // connection pass participateInTransaction=true so this mutation
+        // joins it instead of beginning/committing its own — beginning a
+        // nested transaction would implicitly commit the caller's work.
+        // Server-side detection is unreliable here (@@autocommit stays 1
+        // inside an explicit transaction; innodb_trx is privilege-gated
+        // and lazily populated), so callers declare participation.
+        $participating = $participateInTransaction;
         try {
-            if (!$db->begin_transaction()) {
-                throw new \RuntimeException('Could not begin the ledger mutation transaction.');
+            if (!$participating) {
+                if (!$db->begin_transaction()) {
+                    throw new \RuntimeException('Could not begin the ledger mutation transaction.');
+                }
+                $transactionOpen = true;
             }
-            $transactionOpen = true;
 
             if (!$lockProduct($productId)) {
                 throw new \RuntimeException('Ledger Product was not found.');
@@ -68,9 +80,10 @@ final class LedgerMutationService
             $balance = (float)($ledger['balance'] ?? 0);
             $existing = is_array($ledger['existing'] ?? null) ? $ledger['existing'] : null;
             if (is_array($existing) && !$replace) {
-                if (!$db->commit()) {
+                if (!$participating && !$db->commit()) {
                     throw new \RuntimeException('Could not commit the ledger mutation transaction.');
                 }
+                $transactionOpen = false;
                 return [
                     'posted' => false,
                     'replayed' => true,
@@ -104,7 +117,7 @@ final class LedgerMutationService
                 $afterWrite();
             }
 
-            if (!$db->commit()) {
+            if (!$participating && !$db->commit()) {
                 throw new \RuntimeException('Could not commit the ledger mutation transaction.');
             }
             $transactionOpen = false;

@@ -16,6 +16,7 @@ use Plugins\Workflow\Services\WorkflowPolicy;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowTransitionEngine.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowPolicy.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowGovernance.php';
@@ -380,19 +381,32 @@ final class QcEntryRecordingService
             return false;
         }
 
-        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-        $qtyDelta = -abs($failQty);
-        $balanceAfter = $currentBalance + $qtyDelta;
-
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, 'PRODUCTION_OUT', $qtyDelta, $balanceAfter, 'QC-' . $entryId, 'QCEntries', $entryId, $remarks]
+        // Delegates to the serialized LedgerMutationService (product-row
+        // lock, in-lock balance, idempotent source identity, replace
+        // semantics); participates in the caller's transaction when one
+        // is open.
+        $result = \Plugins\Ledger\Services\LedgerMutationService::post(
+            $productId,
+            'PRODUCTION_OUT',
+            -abs($failQty),
+            'QC-' . $entryId,
+            'QCEntries',
+            $entryId,
+            $remarks,
+            null,
+            true,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true
         );
 
         self::recalculateBalancesForProduct($productId);
 
-        return true;
+        return ($result['posted'] ?? false) || ($result['replayed'] ?? false);
     }
 
     public static function hasLedgerTable(): bool
@@ -406,7 +420,7 @@ final class QcEntryRecordingService
             return;
         }
 
-        $rows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC', [$productId]);
+        $rows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE', [$productId]);
 
         $balance = 0.0;
         foreach ($rows as $ledgerRow) {

@@ -1295,7 +1295,7 @@ final class QCEntriesController
             return;
         }
 
-        $rows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC', [$productId]);
+        $rows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE', [$productId]);
 
         $balance = 0.0;
         foreach ($rows as $ledgerRow) {

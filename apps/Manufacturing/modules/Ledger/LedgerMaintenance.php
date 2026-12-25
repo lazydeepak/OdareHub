@@ -185,7 +185,7 @@ final class LedgerMaintenance
                 continue;
             }
             $balance = 0.0;
-            $ledgerRows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC', [$productId]);
+            $ledgerRows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE', [$productId]);
             foreach ($ledgerRows as $ledgerRow) {
                 $balance += (float)($ledgerRow['qty_delta'] ?? 0);
                 DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
@@ -312,7 +312,7 @@ final class LedgerMaintenance
         }
 
         $balance = 0.0;
-        $ledgerRows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC', [$productId]);
+        $ledgerRows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE', [$productId]);
         foreach ($ledgerRows as $ledgerRow) {
             $balance += (float)($ledgerRow['qty_delta'] ?? 0);
             DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);

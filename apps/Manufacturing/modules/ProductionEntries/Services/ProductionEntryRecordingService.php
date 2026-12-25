@@ -13,6 +13,7 @@ use Plugins\ProductionEntries\ProductionEntryService;
 use Plugins\Products\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 require_once __DIR__ . '/ProductionEntryPlanReferenceService.php';
 require_once __DIR__ . '/ProductionEntrySubmissionIdentityService.php';
 
@@ -312,17 +313,31 @@ final class ProductionEntryRecordingService
      */
     public static function syncLedgerForEntry(int $entryId, int $productId, float $goodQty, string $notes): bool
     {
+        // Delegates to the serialized LedgerMutationService (product-row
+        // lock, in-lock balance, idempotent source identity, replace
+        // semantics); participates in the caller's transaction when one
+        // is open.
         if (!self::hasLedgerTable() || $productId <= 0 || $goodQty <= 0) {
             return false;
         }
 
-        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-        $balanceAfter = $currentBalance + $goodQty;
-
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, 'PRODUCTION_IN', $goodQty, $balanceAfter, 'PE-' . $entryId, 'ProductionEntries', $entryId, $notes]
+        $result = \Plugins\Ledger\Services\LedgerMutationService::post(
+            $productId,
+            'PRODUCTION_IN',
+            $goodQty,
+            'PE-' . $entryId,
+            'ProductionEntries',
+            $entryId,
+            $notes,
+            null,
+            true,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true
         );
 
         AuditLogService::logEvent(
@@ -338,15 +353,17 @@ final class ProductionEntryRecordingService
                 'metadata' => [
                     'product_id' => $productId,
                     'qty_delta' => $goodQty,
-                    'balance_after' => $balanceAfter,
+                    'balance_after' => (float)($result['balance_after'] ?? 0),
                     'movement_type' => 'PRODUCTION_IN',
                 ],
             ]
         );
 
+        // Replace-by-delete+insert moves the row to the chain tail; rebuild
+        // running balances so balance_after stays sequential (as before).
         self::recalculateBalancesForProduct($productId);
 
-        return true;
+        return ($result['posted'] ?? false) || ($result['replayed'] ?? false);
     }
 
     public static function hasLedgerTable(): bool
@@ -361,7 +378,7 @@ final class ProductionEntryRecordingService
         }
 
         $rows = DB::fetchAll(
-            'SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC',
+            'SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE',
             [$productId]
         );
 
