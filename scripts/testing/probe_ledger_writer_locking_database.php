@@ -97,6 +97,7 @@ if ($mode !== 'parent') {
             $productId = (int)$argv[3];
             $readyMarker = (string)$argv[4];
             $releaseMarker = (string)$argv[5];
+            \Plugins\Ledger\LedgerMaintenance::ensureSchema(); // hoisted pre-tx (caller convention)
             $conn = DB::conn();
             $conn->begin_transaction();
             DB::fetchOne('SELECT id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$productId]);

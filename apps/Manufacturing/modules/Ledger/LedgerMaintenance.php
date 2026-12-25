@@ -8,8 +8,14 @@ use App\Core\DB;
 
 final class LedgerMaintenance
 {
+    private static bool $schemaEnsured = false;
+
     public static function ensureSchema(): void
     {
+        if (self::$schemaEnsured) {
+            return;
+        }
+
         DB::query("CREATE TABLE IF NOT EXISTS stock_ledger_entries (
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	product_id INT NOT NULL,
@@ -27,6 +33,8 @@ final class LedgerMaintenance
 	KEY idx_stock_ledger_movement (movement_type),
 	KEY idx_stock_ledger_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+        self::$schemaEnsured = true;
     }
 
     public static function rebuildFromSources(bool $resetSyncedEntries = false): array
@@ -195,7 +203,7 @@ final class LedgerMaintenance
                 continue;
             }
             $balance = 0.0;
-            $ledgerRows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE', [$productId]);
+            $ledgerRows = self::fetchLedgerRowsForRecalc($productId);
             foreach ($ledgerRows as $ledgerRow) {
                 $balance += (float)($ledgerRow['qty_delta'] ?? 0);
                 DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
@@ -304,6 +312,70 @@ final class LedgerMaintenance
         }
     }
 
+    private static function fetchLedgerRowsForRecalc(int $productId): array
+    {
+        // Current-read fetch without product-index gap locks. Plain reads
+        // can use a snapshot established before the caller's product lock
+        // was acquired (measured stale/missing rows after a concurrent
+        // rebuild), while range locking reads on
+        // idx_stock_ledger_product deadlocked cross-product writers
+        // (measured: gap locks vs insert intentions). Instead take this
+        // product's snapshot ids, then fetch by primary key with NOWAIT
+        // + bounded retry: snapshot ids still existing, plus a
+        // primary-key range scan from the smallest snapshot id (rows
+        // committed after the snapshot have monotonic auto-increment
+        // ids above every snapshot id, so the range catches exactly
+        // those; a max-id watermark would be contaminated by this
+        // transaction's own inserts and hide interleaved rows).
+        // Fetches repeat until the id set is stable (union across
+        // rounds): a concurrent rebuild committing or recalculating
+        // during the first round can transiently hide its row from a
+        // locking range read (measured empty reads). Recalculation
+        // runs under the product lock, so same-product rows cannot be
+        // deleted mid-fetch and the union is safe.
+        $snapshotIds = array_map(static fn (array $r): int => (int)$r['id'], DB::fetchAll('SELECT id FROM stock_ledger_entries WHERE product_id=?', [$productId]) ?: []);
+        $rangeFloor = $snapshotIds !== [] ? min($snapshotIds) : 0;
+        $lastError = new \RuntimeException('Lock wait timeout during balance recalculation.');
+        for ($attempt = 0; $attempt < 100; $attempt++) {
+            try {
+                $byId = [];
+                $previousCount = -1;
+                for ($round = 0; $round < 3; $round++) {
+                    if ($snapshotIds !== []) {
+                        $placeholders = implode(',', array_fill(0, count($snapshotIds), '?'));
+                        foreach (DB::fetchAll("SELECT id, product_id, qty_delta, created_at FROM stock_ledger_entries WHERE id IN ({$placeholders}) ORDER BY id ASC FOR UPDATE NOWAIT", $snapshotIds) ?: [] as $row) {
+                            if ((int)($row['product_id'] ?? 0) === $productId) {
+                                $byId[(int)$row['id']] = $row;
+                            }
+                        }
+                    }
+                    foreach (DB::fetchAll('SELECT id, product_id, qty_delta, created_at FROM stock_ledger_entries FORCE INDEX (PRIMARY) WHERE id >= ? AND product_id=? ORDER BY id ASC FOR UPDATE NOWAIT', [$rangeFloor, $productId]) ?: [] as $row) {
+                        $byId[(int)$row['id']] = $row;
+                    }
+                    if (count($byId) === $previousCount) {
+                        break;
+                    }
+                    $previousCount = count($byId);
+                    usleep(25000);
+                }
+                $rows = array_values($byId);
+                usort($rows, static fn (array $a, array $b): int => [(string)($a['created_at'] ?? ''), (int)$a['id']] <=> [(string)($b['created_at'] ?? ''), (int)$b['id']]);
+                return $rows;
+            } catch (\Throwable $e) {
+                $message = $e->getMessage();
+                if (!str_contains($message, 'NOWAIT')
+                    && !str_contains($message, 'could not be acquired immediately')
+                    && !str_contains($message, 'Lock wait timeout')
+                    && !str_contains($message, 'Deadlock found')) {
+                    throw $e;
+                }
+                $lastError = $e;
+                usleep(50000);
+            }
+        }
+        throw $lastError;
+    }
+
     public static function recalculateBalancesForProduct(int $productId): void
     {
         self::ensureSchema();
@@ -322,7 +394,7 @@ final class LedgerMaintenance
         }
 
         $balance = 0.0;
-        $ledgerRows = DB::fetchAll('SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE', [$productId]);
+        $ledgerRows = self::fetchLedgerRowsForRecalc($productId);
         foreach ($ledgerRows as $ledgerRow) {
             $balance += (float)($ledgerRow['qty_delta'] ?? 0);
             DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
