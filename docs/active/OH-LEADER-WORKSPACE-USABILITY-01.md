@@ -531,3 +531,19 @@ denied after lock wait, row intact (id 10), coverage timestamp unchanged;
 delete-before-reassignment ordering consistent. Probe now 20/20.
 Mutation chain published fast-forward abe4b28e..HEAD (readback verified).
 Sub-slice recorded database-qualified; parent acceptance pending.
+
+## PreOrders CSV import isolation (2026-12-25, local candidates)
+
+Import contract traced: route app-access -> importUpload (is_uploaded_file,
+ext check, row cap) -> headers (forecast_type+planned_qty required; product
+via product_id/parts_number/parts_name) -> buildProductLookupMaps ->
+resolveProductId (ID -> number -> name) -> transactional inserts with
+per-row generic skip reasons. Structure mirrors DailyOrders; differences:
+required fields forecast_type/planned_qty (no customer_name), inserts into
+pre_orders, coverage recalc after commit. Fix: maps scoped to strictly
+admitted organizations (DailyOrderReportService eligibility, fail-closed
+empty); ambiguous names excluded; numbers DB-unique exact. Evidence:
+governed probe preorders-import-isolation 16/16 PASS; regressions mutation
+20/20, org-selector 45/45, DailyOrders import 16/16, leader 188/188,
+PHPStan [OK], gates PASS. Full HTTP multipart not exercised (CLI boundary
+recorded verbatim from DailyOrders slice). Not pushed; acceptance pending.
