@@ -1101,3 +1101,59 @@ writer-locking 8/8, org-selector 71/71, leader 188/188, posting 6/6.
 Residuals: phantom NEW products (bootstrap-healed, measured); writer/user
 lock-wait under long global rebuilds bounded by 50s timeout (unmeasured
 duration risk); platform-admin scope Owner policy. Not pushed.
+
+## Publication + post-publication correction (2026-12-25)
+
+Six-commit chain over remote baseline `7f76cc78` published fast-forward to
+`7d091adc` (verified HEAD == origin/main == ls-remote): `7b2d145a` +
+`bcdce60f` + `4bdca332` (first serialization candidate), superseded/corrected
+by `002d3703` + `068c8447` + `7d091adc` (locking-read existence checks +
+19-assertion probe). Combined diff is one coherent implementation (single
+ordered product-lock scan + locking existence checks); no duplicated locking.
+A gate re-run then exposed a flake (17/19): phantom-source duplication and
+stale writer balances. Root cause measured: participating writers' plain
+consistent reads can use an RR snapshot established before the product lock
+was acquired, so a concurrent global/per-product rebuild committing during
+the lock wait stayed invisible (duplicate source row, understated balance,
+stale recalc). Blocking range locking reads deadlocked independent-product
+writers (gap locks vs insert intentions, measured).
+
+Correction (this change set): `LedgerMutationService` default reader and all
+six `fetchLedgerRowsForRecalc` copies now use primary-key two-step current
+reads (snapshot ids still existing + PK range scan from the smallest
+snapshot id; monotonic auto-increment ids place post-snapshot rows above
+every snapshot id, and a max-id watermark was measured contaminated by the
+writer's own inserts), `FOR UPDATE NOWAIT` with bounded retry (100 x 50ms),
+repeat-fetch union until the id set is stable (max 3 rounds, 25ms; measured
+transient empty range reads under concurrent rebuild recalculation), and
+PK delete on replace for the default deleter. `LedgerMaintenance::ensureSchema`
+gained the static once-per-process guard mirroring `AuditLogService`; writer
+probe rebuild fixture hoists its schema check pre-transaction. No global
+locking, controller authorization, return values, schema, Core/Auth, or
+organization-policy changes.
+
+Qualification (governed disposable DB, runner cleanup each run): global
+concurrency 19/19 (3 consecutive runs + final), writer-locking 8/8 (6
+consecutive runs + final), global atomicity 9/9, per-product atomicity 8/8,
+org-selector 71/71, leader-plan-intake 188/188, posting concurrency 6/6,
+Ledger mutation unit probe 19/19, PHPStan [OK], php-cs-fixer clean on changed
+files, architecture gates PASS, layout PASS, progress check ok. Lock-wait:
+`@@innodb_lock_wait_timeout=50`; waiting-writer measured 0.149s against a
+short disposable global transaction — production-scale durations unmeasured
+and not extrapolated.
+
+Residuals: phantom-new-product window (bootstrap-healed, measured); PK range
+scan starts at the product's smallest snapshot id (perf residual on large
+ledgers); manual `LedgerController::postEntry` still hand-rolls its own
+transaction/SUM instead of delegating to `LedgerMutationService` (measured
+passing under product lock in probes; routing through the service is a
+separate follow-up candidate); pre-existing duplicate ledger rows (legacy)
+need a global rebuild to clean (PK replace-delete removes one copy);
+platform-admin Ledger org scope and NULL-owned visibility remain Owner
+policy. Participation-API assessment (read-only, not implemented): the only
+production `post()` callers are the production/QC/dispatch sync paths, all
+passing `participate=true` positionally from caller-owned transactions; a
+`postInTransaction()` split would rename the same caller-trust assumption
+(cellers could still misuse it from autocommit contexts) with only marginal
+default-safety gain, so the explicit flag plus existing docblock/probes are
+retained. Job stays active; technical and Owner acceptance pending.

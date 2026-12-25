@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Synchronized-writer locking published (742a788c, probe 8/8). Residuals - global rebuild vs writers (separate chunked-locking design), NULL-owned Owner policy, platform-admin Ledger scope. Acceptance pending.
+  next_action: Global ledger serialization published (7d091adc over 7f76cc78) with post-publication snapshot-race correction (PK two-step current reads, NOWAIT retry, repeat-fetch union; global concurrency 19/19, writer-locking 8/8). Residuals - phantom-new-product window (bootstrap-healed), PK range-scan perf, manual postEntry service routing candidate, NULL-owned Owner policy, platform-admin Ledger scope. Acceptance pending.
   provenance:
     derived_from: []
   extensions:
