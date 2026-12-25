@@ -386,7 +386,10 @@ jobs:
     history: null
     decisions: []
   conversation: null
-  blockers: []
+  blockers:
+    - reason: 'Disposable-database execution authorization unresolved: OWNER-DEC-20261225T120019Z-01 explicitly permits controlled disposable qualification for QC migration, but posting-specific coverage is not established. Required Owner clarification: Does the existing authorization permit governed disposable-MySQL concurrency and rollback qualification of the approved Manufacturing posting executor, subject to the existing isolation and cleanup safeguards?'
+      owner: owner
+      release_condition: 'Owner clarification recorded in the owner register'
   next_action: Owner approved posting authority 2026-12-17 (see owner-register entry); confirm exact scope/evidence
     in entry before activation. Owner acceptance of completion still pending.
   provenance:
@@ -1705,7 +1708,11 @@ jobs:
     scope_in: []
     scope_out: []
   acceptance:
-    criteria: []
+    criteria:
+      - 'Brief Validation: php -l clean on all changed PHP files. Measure: php -l on changed files. Expected: no syntax errors.'
+      - 'Brief Validation: manifest JSON parses with OdareHub Studio brand name and no Susankhya Studio text under apps/Studio. Measure: grep/readback. Expected: name OdareHub Studio; zero matches.'
+      - 'Brief Validation: Coverage page renders priority rows (no No coverage records found empty state) after products join fix. Measure: authenticated browser walkthrough (historical claim; host rerun pending). Expected: rows render.'
+      - 'Brief Validation: no raw i18n keys and no console errors on walked leader pages. Measure: browser walkthrough (historical claim; host rerun pending). Expected: zero raw keys/CDATA errors.'
     technical:
       mode: planner_required
       state: pending
@@ -1721,7 +1728,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: Delivered fixes verified in HEAD (locale keys, Studio brand, coverage join, sidebar token gating f12e5dfc); remaining brief P1s (workboard context prefill already partly landed ea41c468, derived fields on create forms, KPI scope labels) and HTTPS realtime residual tracked at brief lines 80-120. Host rerun pending; verification stays legacy_unmeasured.
   provenance:
     derived_from: []
   extensions:
@@ -2152,7 +2159,10 @@ jobs:
     scope_in: []
     scope_out: []
   acceptance:
-    criteria: []
+    criteria:
+      - 'Brief (MILESTONE_QUEUE 2026-12-24 M2 corrective priority): comparison quantity integrity. Measure: php apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm036_revision_integration.php (pure snapshot subset) plus governed leader-plan-intake DB assertions. Expected: pinned identity/snapshots exact; DB assertions require governed disposable rerun (unmeasured here).'
+      - 'Brief (M2 scope): organization and assignment scope hold. Measure: governed two-organization fixtures in leader-plan-intake. Expected: foreign records undisclosed despite assignment (DB-backed; unmeasured in this DB-free run).'
+      - 'Brief (M2 scope): bounded retrieval with disclosed completeness and no business-record mutation. Measure: governed leader-plan-intake before/after counts. Expected: incomplete scans disclosed; counts unchanged (DB-backed; unmeasured in this DB-free run).'
     technical:
       mode: planner_required
       state: pending

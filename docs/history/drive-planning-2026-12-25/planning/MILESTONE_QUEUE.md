@@ -59,3 +59,13 @@ M4B1 2ce17f5c bounded delivered, 148/148 reported. M5A next: existing scoped lea
 
 ## 2026-12-25 JST — M5B active
 M5A f2eb2442 bounded advisory source delivery. M5B date-aligned visible demand versus plan intentions, partial/unknown explicit, later horizons and candidate completeness, actual reason/evidence/action display. Existing CoverageService shortage already considers all-date valid plans; no net forecast or double subtraction. Alert delivery, final decision tracking and management workspace remain upcoming on authorized evidence. M3B/M4B2 held, MISC and LP-R09 separate.
+
+
+## 2026-12-25 — M2 database-free verification rerun (host measurement)
+
+Commands (no MySQL started, no migrations, no business DB access):
+- `php apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm043_readiness_projection.php` → 50 passed, 0 failed (exit 0)
+- `php apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm036_revision_integration.php` → 25 passed, 0 failed (exit 0)
+- `php apps/Manufacturing/modules/ProductionPlans/Tests/probe_ipm044a_contract.php` → 59 passed, 0 failed (exit 0)
+
+Classification: pure snapshot/projection subset PASS. DB-backed M2 assertions (exact quantities, two-organization isolation, bounded-scan disclosure, no-mutation counts in governed leader-plan-intake) remain **unmeasured** in this run. Job lifecycle unchanged (claimed; verification legacy_unmeasured; owner acceptance pending). Posting qualification remains blocked pending the Owner clarification recorded in the register.
