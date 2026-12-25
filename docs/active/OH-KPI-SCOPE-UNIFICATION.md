@@ -222,3 +222,18 @@ isolation qualification was discovered 2026-12-25 and was not part of that prese
 queue, so explicit coverage is **not established**. The pending Owner clarification
 remains required before execution; attestation/environment prerequisites under 120019
 are additionally Owner-held.
+
+## Owner authorization & qualification execution (2026-12-25)
+
+Owner decisions recorded in the canonical register:
+`OWNER-DEC-20261225T124536Z-01` (governed disposable-MySQL qualification authorized for
+P1 isolation, posting concurrency/rollback, LP-P0 route-adapter, LP-M2 integrity;
+disposable only, isolation/attestation/cleanup mandatory; no production DB/migrations/
+deployment), `-02` (LP-R12 actor model A), `-03` (dispatch mutation deferred).
+Register validated (`progress_tool check` ok) before execution.
+Runner safeguards verified from source: disposable mysqld in mktemp 700 root, random
+port/db/user/pass, loopback bind, DisposableDbTestConfigurationGuard +
+DisposableDbExecutionAuthorizer before SQL, isolated source-root manifest + config-hash
+integrity checks, shutdown/cleanup with installed-service preservation. Selector:
+`OH_TEST_ONLY=p1-demand-org-isolation` via
+`scripts/testing/run_business_integrity_regression.sh`.

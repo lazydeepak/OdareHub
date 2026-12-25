@@ -1,0 +1,47 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "kind": "decision",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-25",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:45:36Z",
+  "provenance": {
+    "type": "repository_decision",
+    "reference": "Owner decision relayed via Planner DEV packet 2026-12-25T12:45:36Z; recorded in repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "governed disposable-MySQL qualification of approved Manufacturing workflows under isolation/attestation/cleanup safeguards"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "production database",
+      "schema migrations",
+      "deployment",
+      "production data mutation"
+    ]
+  },
+  "constraints": [
+    "disposable database only",
+    "isolation attestation cleanup safeguards mandatory",
+    "stop if any safeguard missing or uncertain"
+  ],
+  "valid_from": "2026-12-25",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null,
+  "id": "OWNER-DEC-20261225T124536Z-01",
+  "title": "2026-12-25 — Owner authorizes governed disposable-MySQL qualification (P1 isolation, posting concurrency/rollback, LP-P0 route-adapter, LP-M2 integrity)",
+  "owner_statement": "Owner explicitly authorized governed disposable-MySQL qualification for: (1) P1 organization isolation (six published demand/dispatch query paths), (2) Manufacturing posting concurrency/rollback, (3) LP-P0 route-adapter, (4) LP-M2 integrity. Conditions: disposable database only, established isolation, attestation and cleanup safeguards mandatory. No production database, migrations or deployment authorized by this decision. Source: Owner decision relayed 2026-12-25T12:45:36Z."
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "kind": "decision",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-25",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:45:36Z",
+  "provenance": {
+    "type": "repository_decision",
+    "reference": "Owner decision relayed via Planner DEV packet 2026-12-25T12:45:36Z; recorded in repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "dispatch mutation remains deferred (no implementation)"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "dispatch mutation implementation"
+    ]
+  },
+  "constraints": [
+    "blocker retained until later Owner decision"
+  ],
+  "valid_from": "2026-12-25",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null,
+  "id": "OWNER-DEC-20261225T124536Z-03",
+  "title": "2026-12-25 — Owner defers dispatch mutation contract",
+  "owner_statement": "Dispatch mutation remains deferred. Do not implement OH-MFG-DISPATCH-MUTATION-01 until a later Owner decision records the seven-point contract. Existing blocker retained. Source: Owner decision relayed 2026-12-25T12:45:36Z."
+}

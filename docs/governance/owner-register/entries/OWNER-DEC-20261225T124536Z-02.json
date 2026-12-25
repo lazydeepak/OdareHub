@@ -1,0 +1,47 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "kind": "decision",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-25",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-25T12:45:36Z",
+  "provenance": {
+    "type": "repository_decision",
+    "reference": "Owner decision relayed via Planner DEV packet 2026-12-25T12:45:36Z; recorded in repo owner register",
+    "verification": "repository_decision"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "LP-R12 read-only management composition for existing admin actor within admitted organizations"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "new management role/profile",
+      "inferred cross-module permission",
+      "mutation authority",
+      "automatic planning/allocation/approval"
+    ]
+  },
+  "constraints": [
+    "per-component permission enforcement mandatory",
+    "admitted organizations only",
+    "fail closed on unavailable evidence"
+  ],
+  "valid_from": "2026-12-25",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml"
+  ],
+  "runtime_reference": null,
+  "id": "OWNER-DEC-20261225T124536Z-02",
+  "title": "2026-12-25 — Owner selects LP-R12 actor model A: existing admin + admitted organizations, organization-wide read scope",
+  "owner_statement": "Owner selected LP-R12 actor model A: existing admin actor (platform_admin/app_admin) restricted to admitted organizations, organization-wide read scope, with mandatory per-component permission enforcement. No inferred cross-module permission, no new management role, no mutation authority. Scope semantics: organization-wide for admitted organizations (not assignment-union). Source: Owner decision relayed 2026-12-25T12:45:36Z."
+}
