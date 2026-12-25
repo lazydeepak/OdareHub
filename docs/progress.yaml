@@ -387,7 +387,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Disposable authorization recorded (OWNER-DEC-20261225T124536Z-01); upstream generation concurrency/rollback measured PASS (11/11 + transaction suite) but posting-executor race UNMEASURED - smallest probe proposed in docs/active/OH-MFG-POSTING-AUTHORITY-01.md. Acceptance pending Planner review.
+  next_action: DEFECT reproduced - lifecycle-only transitions TypeError on uninitialized submittedReference (ProductionEntriesController); one-line fix proposed in job brief awaiting Planner agreement, then re-run manufacturing-posting-concurrency. Acceptance pending.
     in entry before activation. Owner acceptance of completion still pending.
   provenance:
     derived_from: []

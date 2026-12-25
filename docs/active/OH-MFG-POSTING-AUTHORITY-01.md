@@ -48,3 +48,45 @@ reproduces a defect, stop and report with reproduction before any fix.
 Register blocker (disposable authorization) released by `124536Z-01` and removed;
 job remains `proposed`, verification `legacy_unmeasured`, technical/owner pending
 until Planner reviews this evidence and the proposed posting probe is measured.
+
+## DEFECT REPRODUCED (2026-12-25): lifecycle-only transitions always fail
+
+New governed probe `probe_posting_concurrency_database.php` (selector
+`manufacturing-posting-concurrency`) races the real production entry point
+`ProductionEntriesController::lifecycleAction(Open->Posted)` with independent
+workers. Result: entry stays Open; worker flash evidence:
+`Lifecycle action failed: ProductionEntryPlanReferenceService::assertReferenceImmutable():
+Argument #1 ($data) must be of type array, null given`.
+
+Root cause (source-proven): in `executeEntryUpdate()` lifecycleOnly branch
+(ProductionEntriesController.php ~line 694-712), `$submittedReference` is never
+initialized before the reference-field foreach. The production lifecycle form
+(Views/edit.php) posts only csrf/id/expected_status/target_status and
+`lifecycleAction()` forwards only id/lifecycle_expected_status/
+lifecycle_target_status, so no reference field is ever present, the variable
+stays null, and PHP throws TypeError before any ledger/audit work. The catch
+rolls back and redirects with failure. **Every lifecycle-only transition
+(Open->Posted, Draft->Open, cancels) is therefore broken at HEAD** via the
+real route (`routes.php:76` passes $_POST to lifecycleAction).
+
+Transaction boundary affected: the whole executeEntryUpdate transaction
+(begin -> FOR UPDATE -> authority -> ledger delete/sync -> audit -> commit);
+failure occurs after lock/authority but before ledger sync, so no partial
+effects were observed (entry Open, zero ledger rows) — rollback machinery
+itself behaved, but posting can never succeed through this path.
+
+Minimal correction proposal (one line, owner: ProductionEntries module):
+initialize `$submittedReference = [];` immediately before the reference-field
+foreach in the lifecycleOnly branch. No behavior change for linked entries
+(assertReferenceImmutable still compares submitted reference fields when
+present; empty submission = no reference tampering to compare).
+
+Authorization assessment: production-code fix is outside this qualification
+assignment's "stop and report" instruction; requires Planner agreement.
+The new probe is committed as failing evidence (selector is standalone-only;
+default suite unaffected). Rollback-arm result from the defect run is void
+(the attempt never reached the ledger boundary) and must be re-measured
+after the fix.
+
+Acceptance remains pending; posting concurrency/rollback = FAIL (defect),
+not PASS.
