@@ -295,6 +295,9 @@ case "${OH_TEST_ONLY:-}" in
     preorders-import-isolation)
         run_disposable_probe "preorders-import-isolation" "OH_IPM" "scripts/testing/probe_preorders_import_isolation_database.php"
         ;;
+    part360-admission)
+        run_disposable_probe "part360-admission" "OH_IPM" "scripts/testing/probe_part360_admission_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
