@@ -12,6 +12,7 @@ use Plugins\DailyOrders\Services\DailyOrderReportService;
 use Plugins\DailyOrders\DailyOrderService;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\Products\Services\ProductOrganizationScope;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use ZipArchive;
 
@@ -20,6 +21,7 @@ require_once __DIR__ . '/../Services/DailyOrderReportService.php';
 require_once __DIR__ . '/../DailyOrderService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 final class DailyOrdersController
 {
@@ -34,11 +36,29 @@ final class DailyOrdersController
         $fromDate = trim((string)($_GET['from_date'] ?? ''));
         $toDate = trim((string)($_GET['to_date'] ?? ''));
 
+        // Strict admitted-organization scope (customer/order data has no
+        // legacy NULL-owned allowance; precedent: DailyOrderReportService).
+        // Missing/malformed/empty membership evidence fails closed (1=0).
+        $memberships = DailyOrderReportService::eligibleMembershipsForCurrentUser();
+        $memberOrganizationIds = [];
+        if (($memberships['state'] ?? '') === 'ok') {
+            foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+                $candidateId = (int)$candidate;
+                if ($candidateId > 0) {
+                    $memberOrganizationIds[$candidateId] = $candidateId;
+                }
+            }
+        }
+        $memberOrganizationIds = array_values($memberOrganizationIds);
+        $organizationPredicate = $memberOrganizationIds === []
+            ? '1=0'
+            : 'p.organization_id IN (' . implode(',', array_fill(0, count($memberOrganizationIds), '?')) . ')';
+
         $sql = "SELECT d.*, p.parts_name, p.parts_number
                 FROM daily_orders d
                 INNER JOIN products p ON p.id = d.product_id
-                WHERE 1=1";
-        $params = [];
+                WHERE 1=1 AND {$organizationPredicate}";
+        $params = $memberOrganizationIds;
 
         if ($q !== '') {
             $sql .= " AND (d.customer_name LIKE ? OR p.parts_name LIKE ? OR p.parts_number LIKE ?)";
@@ -547,7 +567,16 @@ final class DailyOrdersController
 
     private static function products(): array
     {
-        return DB::fetchAll('SELECT id, parts_name, parts_number FROM products WHERE is_active=1 ORDER BY parts_name ASC LIMIT 1000');
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        return DB::fetchAll(
+            "SELECT id, parts_name, parts_number FROM products WHERE is_active=1 AND {$predicate['sql']} ORDER BY parts_name ASC LIMIT 1000",
+            $predicate['params']
+        );
     }
 
     private static function sanitize(array $input): array
