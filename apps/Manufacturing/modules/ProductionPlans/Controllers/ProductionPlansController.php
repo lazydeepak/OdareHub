@@ -16,8 +16,10 @@ use Plugins\Workflow\Services\WorkflowGovernance;
 use Plugins\Workflow\Services\WorkflowPolicy;
 use Plugins\Workflow\Services\WorkflowTransitionEngine;
 use Plugins\ProductionPlans\ProductionPlanService;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 
 require_once __DIR__ . '/../ProductionPlanService.php';
+require_once __DIR__ . '/../Services/ProductionPlanRecordAdmissionService.php';
 
 final class ProductionPlansController
 {
@@ -438,12 +440,30 @@ final class ProductionPlansController
 
     private static function products(): array
     {
-        return DB::fetchAll('SELECT id, parts_name, parts_number FROM products WHERE is_active=1 ORDER BY parts_name ASC LIMIT 1000');
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        return DB::fetchAll(
+            "SELECT id, parts_name, parts_number FROM products WHERE is_active=1 AND {$predicate['sql']} ORDER BY parts_name ASC LIMIT 1000",
+            $predicate['params']
+        );
     }
 
     private static function machines(): array
     {
-        return DB::fetchAll('SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 ORDER BY machine_no ASC LIMIT 1000');
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        return DB::fetchAll(
+            "SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 AND {$predicate['sql']} ORDER BY machine_no ASC LIMIT 1000",
+            $predicate['params']
+        );
     }
 
     private static function sanitize(array $input): array

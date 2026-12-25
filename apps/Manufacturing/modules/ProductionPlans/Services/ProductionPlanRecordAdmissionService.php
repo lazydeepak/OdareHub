@@ -207,9 +207,10 @@ final class ProductionPlanRecordAdmissionService
      * @param array<int,mixed> $eligibleIds
      * @return array{sql:string,params:array<int,int>}
      */
-    public static function indexOrganizationPredicate(string $state, array $eligibleIds): array
+    public static function indexOrganizationPredicate(string $state, array $eligibleIds, string $alias = 'pp'): array
     {
-        $legacyPart = '(pp.organization_id IS NULL)';
+        $column = ($alias !== '' ? $alias . '.' : '') . 'organization_id';
+        $legacyPart = '(' . $column . ' IS NULL)';
         $ids = [];
         if ($state === 'ok') {
             foreach ($eligibleIds as $candidate) {
@@ -229,7 +230,7 @@ final class ProductionPlanRecordAdmissionService
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
 
         return [
-            'sql' => '(' . $legacyPart . ' OR pp.organization_id IN (' . $placeholders . '))',
+            'sql' => '(' . $legacyPart . ' OR ' . $column . ' IN (' . $placeholders . '))',
             'params' => $ids,
         ];
     }
