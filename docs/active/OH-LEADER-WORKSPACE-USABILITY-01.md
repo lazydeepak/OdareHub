@@ -963,3 +963,24 @@ delete/insert sequence; global-vs-writer chain hazard remains residual
 until global path also locks per-product (chunked design) — separate slice.
 Authority: 120016 covers Option A (narrowing, no semantics change to writers'
 business logic beyond serialization); implementation NOT started.
+
+## Synchronized-writer locking implemented (2026-12-25, local candidates)
+
+Design: LedgerMutationService gained explicit caller-transaction
+participation (flag from verified transactional callers; server-side
+detection proved unreliable: @@autocommit stays 1 in-tx, innodb_trx is
+privilege-gated/lazy). Production and QC sync methods now delegate to
+LedgerMutationService::post (product lock, in-lock balance, idempotent
+replace) preserving audit/recalc semantics; dispatch already delegated
+and now participates explicitly (its nested-begin implicit-commit hazard
+is closed). All balance-recalc SELECTs converted to locking reads
+(FOR UPDATE) — snapshot recalc after lock-wait reassignment was measured
+to recompute stale balances (QC case: stored 12 vs correct 7).
+Evidence: governed probe ledger-writer-locking 6/6 PASS (lock-held
+production/QC/dispatch vs rebuild serialized with consistent chains
+15/7/6; duplicate-source replace idempotent; caller rollback leaves no
+row incl. audit (hoisted ensureSchema, no implicit-commit split);
+different-product concurrency completes). Regressions: per-product 8/8,
+global 9/9, org-selector 71/71, leader 188/188, posting 6/6, PHPStan [OK],
+gates PASS. Residual: global rebuild vs writers (no product locks on
+global path) remains documented risk. Not pushed; acceptance pending.
