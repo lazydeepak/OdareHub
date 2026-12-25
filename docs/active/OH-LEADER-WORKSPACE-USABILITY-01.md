@@ -131,3 +131,18 @@ Route coverage: app-level controller is the routed production path
 presently unrouted (module routes use report/export only) — corrected as
 defense-in-depth, reachability unverified. HTTP form rendering unverified
 (browser outstanding). Parent job not accepted.
+
+## Production Entries selector correction (2026-12-25, local candidates)
+
+Inventory: single routed module controller (Plugins\ProductionEntries);
+helpers products()/machines() feed index (146-147), edit (473-474),
+confined/report paths (1337, 1585, 1599). productsByOrganization and
+productsForProductionScope/productsByIds already org/scope-scoped (unchanged).
+Fix: same indexOrganizationPredicate (alias '') applied to both helpers;
+admitted active + legacy NULL-owned only; posting/lifecycle/ledger untouched.
+Evidence: org-selector-isolation probe 15/15 PASS (both plan controllers +
+production entries, A/AB/none exact sets, inactive excluded, no-mutation);
+manufacturing-posting-concurrency 6/6 PASS; posting authority 81/81;
+PHPStan [OK]; architecture/layout PASS. Remaining identical-pattern helpers:
+QCPlans, DailyOrders, PreOrders controllers + QueueBoardService machines —
+next triage candidates. Acceptance pending Planner review; not pushed.
