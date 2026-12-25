@@ -95,3 +95,26 @@ Governed probe `r12-management-workspace`: 8/8 PASS (denied/unavailable leak
 nothing; admin A sees A product + org name, never B; zero plans created).
 Authenticated-browser verification remains outstanding (Owner-held env).
 Baseline counts bumped for execution.php $router/$view (11->12, 4->5) only.
+
+## Security review corrections (2026-12-25)
+
+Per-component authorization matrix (exact predicates):
+- Route: Auth::requireAppAccess('manufacturing') (execution.php management route).
+- Controller: authority_role in {platform_admin, app_admin} else denied (no queries run).
+- Membership: eligibleMembershipsForCurrentUser ok+non-empty else unavailable (no queries run).
+- Summary component: routeAccessDecision('/apps/manufacturing') allowed.
+- QC component: routeAccessDecision('/manufacturing/qc-demand-queue') allowed (legacy ACL decision key; module gate in policy).
+- Assembly component: routeAccessDecision('/manufacturing/assembly-demand-queue') allowed.
+Denied components are never queried (service not called), so rows/counts/identifiers cannot leak. Decision function absent -> fail-closed false.
+Probe extended to 12 assertions: mixed-permission fixture proved a contract
+limitation — account-class defaults union-merge every module for admin actors,
+so module-restricted admins are not expressible via assignments; visibility is
+asserted to match routeAccessDecision exactly. Empty-vs-unavailable and
+multi-table no-mutation (daily_orders/production_plans/production_entries/
+dispatch_entries/mfg_part_demands counts) also measured.
+PHPStan baseline: counts 11->12 ($router) and 4->5 ($view) solely from the one
+new route registration using the same inherited-scope variables; same
+diagnostics, no new error suppressed. Migration-debt gate: legacy decision-key
+literals annotated (ACL keys, not link emissions) per gate allowlist.
+OWNER DECISION still open: whether admins should be module-restrictable
+(defaults union currently grants all modules) — no new permission model built.
