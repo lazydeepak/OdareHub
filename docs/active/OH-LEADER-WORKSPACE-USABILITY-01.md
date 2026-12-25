@@ -270,3 +270,38 @@ covers non-major narrowing corrections; Planner agreement required):
 - Denial: RuntimeException/flash not-found pattern, zero mutations
   (probe: foreign update/delete attempts leave row byte-identical).
 CSV import map scoping remains separate candidate. Acceptance pending; not pushed.
+
+## Publication + mutation enforcement design (2026-12-25)
+
+Edit-form read chain published fast-forward 4acb3242..77a0386b (readback verified);
+gate re-runs: org-selector 35/35, leader-plan-intake 188/188, posting authority
+81/81, PHPStan [OK], architecture/layout PASS, progress ok.
+Authority assessment: OWNER-DEC-20261225T120016Z-01 delegates routine non-major,
+non-Core implementation to Planner/Worker agreement. The proposed update/delete
+correction changes no permission model, no EntityStore semantics for other
+entities, and only narrows DailyOrders mutations to admitted organizations —
+assessed within 120016 scope, subject to Planner agreement (not self-authorized
+implementation this round).
+Transactional options evaluated:
+A. Service tx + FOR UPDATE locks (order, then product): race-safe but requires
+   coordinating EntityStore's own update inside a manually held transaction;
+   hook ordering (before_update runs pre-gateway) makes lock scope awkward.
+B. Conditional SQL in DBDailyOrderGateway::update/delete (RECOMMENDED):
+   `... WHERE id=? AND EXISTS (SELECT 1 FROM products p WHERE p.id =
+   daily_orders.product_id AND p.organization_id IN (admitted...))`, admitted
+   ids recomputed in-gateway via DailyOrderReportService eligibility
+   (non-ok/empty -> 1=0); affected_rows==0 -> deny. Single-statement atomicity
+   = race-safe against concurrent product-org reassignment; no tx coordination;
+   direct service callers cannot bypass (gateway is the only write path).
+   Caveat: gateway update() currently returns affected>0 bool which EntityStore
+   ignores — denial must surface as exception/no-write verified by row check.
+   Note EntityStore calls gateway->update twice (pre/post hooks) — predicate
+   applies idempotently to both.
+C. Policy-only (canEdit org check): TOCTOU between policy read and gateway
+   write — rejected as not race-safe.
+No external callers of DailyOrderService::update/delete outside the module
+controller were found. Qualification plan for the approved slice: governed
+direct-service cases (same-org update OK; foreign update/delete denied with
+byte-identical row; NULL/orphan denied; no-membership denied; concurrent
+reassignment pair asserting no torn state) + controller-path cases + regressions.
+Implementation NOT started; awaits Planner agreement.
