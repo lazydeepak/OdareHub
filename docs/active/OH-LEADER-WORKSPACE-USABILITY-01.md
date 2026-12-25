@@ -421,3 +421,29 @@ no-membership empty maps, zero records created); regressions org-selector
 35/35, mutation 18/18, leader-plan-intake 188/188; PHPStan [OK]; gates PASS.
 Full upload mechanics (is_uploaded_file) not exercisable in CLI probe;
 resolution contract is the measured boundary. Not pushed.
+
+## CSV publication + PreOrders/QueueBoard survey (2026-12-25)
+
+CSV import chain published fast-forward 7787e3f1..a814388e (readback verified;
+gate re-run import probe 16/16 exit 0). uniq_parts_number verified global:
+UNIQUE KEY (parts_number) in Products 001 migration — number resolution exact.
+Limitations preserved: full HTTP multipart not exercised (is_uploaded_file
+CLI-incompatible); browser import outstanding; resolution contract measured.
+Slice recorded database-qualified; parent acceptance pending.
+
+PreOrders survey (read-only, routed via modules/PreOrders/routes.php):
+- index(): SELECT pord.* JOIN products WHERE 1=1 — all orgs' pre-orders
+  (forecast_type, quantities, required_date, notes) + product identities.
+- products() (~311): unfiltered active selector (add/edit forms).
+- editForm fetch by id unfiltered; update/delete are DIRECT controller SQL
+  (UPDATE/DELETE ... WHERE id=?) with no service/gateway layer and no org
+  predicate — cross-org mutation source-indicated (app-access+CSRF gates only).
+- Import: buildProductLookupMaps (~632) + resolveProductId (~663) mirror the
+  DailyOrders pre-fix pattern (all products, last-wins collisions).
+QueueBoardService: machines selector list unfiltered (machine identities in
+board view); plan rows query carries a $cond scope (verify in implementation
+round); production_entries aggregate joined by machine/product/date.
+Recommended next bounded job: PreOrders read+mutation isolation mirroring the
+DailyOrders sequence — (1) index strict predicate + products() legacy predicate
++ editForm admission, (2) import maps scoping, (3) update/delete conditional
+SQL admission. Each governed-probe verified, local commits.
