@@ -80,3 +80,21 @@ Governed disposable execution for F27 verification was performed under standing 
 - Added localized scope notes to the four Manufacturing leader-dashboard payloads (date basis + record type + assignment visibility), rendered guarded under the dashboard subtitle; QC pending section and production delayed section carry equivalent scope notes. No query, authorization or data change.
 - Security finding recorded (unresolved, requires Owner/Planner decision): portal and QC/Assembly queue demand queries (`DemandExecutionService::qcDemandRows/assemblyDemandRows`, portal at `DemandExecutionController::dashboard` lines 36-37) join products without organization predicate, and `mfg_part_demands` carries no organization column. Any manufacturing-assigned user can therefore see other organizations' product names and demand quantities on portal/queue surfaces. Severity: cross-organization commercial-data disclosure (product identities + quantities). Untouched in this presentation-only slice; query-level tightening needs an agreed org-admission contract (product organization membership filter) with governed DB verification.
 - Verification (database-free): scripts/testing/probe_kpi_scope_disclosure.php 10/10; PHPStan/gates/layout/diff recorded in commit. No DB execution.
+
+## Organization-selection defect (2026-12-25, source-proven, unimplemented)
+
+`ProductionPlansController::products()` (~line 828) and `machines()` (~833)
+list ALL active products/machines with no organization predicate. Callers:
+plans index filter (line 101), add form (157-158), edit form (382-383).
+Any manufacturing-assigned user therefore sees foreign organizations' product
+names/numbers and machine names/nos in selector dropdowns — same disclosure
+class as the fixed P1 portal issue, lesser payload (identities only, no
+quantities). The plans index rows themselves are correctly membership-filtered
+(indexOrganizationPredicate, line 84-90); only the selector helpers leak.
+Proposed smallest correction: apply the same indexOrganizationPredicate
+(membership state + eligible ids) to both helpers' organization_id column —
+reuses existing contract, preserves documented legacy NULL-owned policy of
+the index. Verification: governed DB probe (foreign selector exclusion +
+same-org intact + legacy NULL-owned behavior measured) before publication.
+Selected as next eligible job under this parent (BACKLOG retained candidate
+"organization-selection usability"); implementation awaits Planner agreement.
