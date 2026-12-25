@@ -117,3 +117,26 @@ remained Open with no partial effects. Retry arm remains blocked by defect 2.
 
 Status: concurrency FAIL (defect 2), rollback boundary reached but full
 qualification pending fix 2 agreement. Worker PASS is not claimed.
+
+## Defect 2 correction + requalification PASS (2026-12-25)
+
+Contract confirmed: syncLedgerForEntry(string $notes); production_entries.notes
+nullable; service caller at RecordingService:152 already casts (string).
+Correction (controller:782 only): `(string)($data['notes'] ?? '')`.
+Governed run `OH_TEST_ONLY=manufacturing-posting-concurrency`: exit 0,
+**SUITE PASS, probe 6 passed / 0 failed**, cleanup=true, installed preserved,
+authorizer 24 checks PASS.
+- Race: entry Posted; exactly 1 ledger row qty 5. Loser worker flash
+  `Production entry state changed; reload before continuing` — provably
+  serialized at the row lock + expected-status check (contention evidence,
+  not mere simultaneous process creation). Winner exit path returned (3).
+- Rollback: flash `Unknown column 'source_module'` from deleteLedgerForEntry
+  proves the injected failure reached the ledger boundary inside the
+  transaction; entry remained Open. Restored schema retry: Posted, exactly
+  1 ledger row qty 7.
+Regressions: probe_posting_authority 81/81; PHPStan [OK]; architecture PASS;
+layout PASS. Pre-existing failures unchanged (probe_entry_lifecycle_action
+30/2 and probe_entry_update_integrity 31/2 — identical counts with and
+without these corrections; recorded, not introduced here).
+Both defects corrected locally; technical acceptance pending Planner review.
+Publication withheld this round.

@@ -387,7 +387,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Fix 1 applied locally (submittedReference init under OWNER-DEC-20261225T120016Z-01); second null-safety defect at syncLedgerForEntry notes arg blocks posting - bounded cast proposed in job brief awaiting Planner agreement, then re-run manufacturing-posting-concurrency. Acceptance pending.
+  next_action: Both lifecycle null-safety defects corrected locally and posting requalified PASS under governed runner (race exactly-one, rollback at ledger boundary, retry succeeds); candidates pending Planner publication review. LP-P0 route-adapter is next. Acceptance pending.
     in entry before activation. Owner acceptance of completion still pending.
   provenance:
     derived_from: []
