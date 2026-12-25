@@ -1012,3 +1012,58 @@ exists-skip remains idempotent and unaffected.
 Evidence: writer probe expanded 8/8 (standalone commit + replay idempotency
 added); regressions per-product 8/8, global 9/9, org-selector 71/71,
 leader 188/188, posting 6/6, PHPStan [OK], gates PASS.
+
+## Global rebuild concurrency design (2026-12-25, read-only)
+
+Current reset=true tx: DELETE synced rows (row locks) -> per-source INSERT
+loops (consistent reads) -> internal recalc. Writers (posting/QC/dispatch
+via LedgerMutationService) lock product row, then read SUM + insert + recalc.
+Hazards vs global tx (no product locks held):
+- Writer insert committed during global tx: row survives DELETE (inserted
+  after delete statement), invisible to global recalc snapshot -> stale
+  balance_after breaks chain for that product until next recalc/rebuild.
+- Duplicate source rows: writer inserts source row; global loop's exists-
+  check (reset=false only) or reinsert (reset=true) can duplicate it —
+  no unique key on (source_module, source_id, movement_type) verified.
+- Phantom sources created after loop reads are missed until next bootstrap
+  heal (reset=false exists-skip inserts them) — acceptable, documented.
+Alternatives:
+A. Ordered product locking inside global tx: after BEGIN, SELECT id FROM
+   products ORDER BY id ASC FOR UPDATE (all products), THEN delete/loops/
+   recalc. Writers serialize on product lock; ascending order + writers
+   lock single product last (after entry locks) => no cycle (global waits
+   only on short writer txs; writers never hold products global needs
+   earlier in ascending order while holding later ones... writer holds ONE
+   product lock; global ascending scan waits for it, writer completes
+   without needing global-held locks except ledger rows deleted by global
+   BEFORE product lock — order matters: product locks MUST precede DELETE
+   or deadlock cycle opens: global(delete locks ledger) -> wants product;
+   writer holds product -> recalc UPDATEs ledger rows (blocked) = cycle).
+   Phantom new products (created after lock scan) unserialized — residual,
+   healed by bootstrap; document.
+B. Maintenance exclusion (advisory GET_LOCK): writers must check/participate
+   — all synchronized writers funnel through LedgerMutationService::post,
+   so a SHARED lock check there + EXCLUSIVE lock in global rebuild is
+   feasible centrally; manual postEntry path must also participate.
+   Coarser (blocks ALL products' writers incl. unrelated) vs A per-product.
+C. Chunked per-product global (iterate products via atomic rebuildForProduct):
+   resumable, per-product consistent on failure; changes counts/return shape
+   and loses single all-or-nothing global atomicity; bootstrap unchanged.
+Recommendation: A (ordered product locking before DELETE, inside existing
+tx) — smallest change, preserves counts/semantics, deadlock-safe by lock
+ordering; phantom-new-product residual documented; B as fallback if lock
+duration (all products for full rebuild) proves operationally unacceptable.
+Participation API risk: flag is public on post(); only three verified
+transactional callers exist (production/QC/dispatch syncs) + tests.
+Exposure: future autocommit caller passing true loses atomicity silently
+(per-statement commits, lock released per statement) — same failure mode as
+pre-fix writers, no worse. Safer API: separate postInTransaction() entry
+point so participation is unmissable at call sites; refactor proposed for
+implementation slice, behavior unchanged. Authority: A and the API split are
+non-major/non-Core narrowing changes under 120016; no Owner decision needed
+unless maintenance-exclusion semantics (B) are chosen instead.
+Qualification plan (governed): lock-held global vs each writer (3 pairs,
+completion-ordered + lock-held), dual global rebuilds, writer-before/after
+tx-start, phantom new product during rebuild (documented residual assert),
+failure rollback with waiting writers, chain+source completeness invariants,
+bootstrap reset=false regression (zero inserts second boot).
