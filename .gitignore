@@ -1,2 +1,5 @@
 .phpunit.cache/
 .php-cs-fixer.cache
+# Relay Beacon conversation archive: raw bodies local only, index tracked.
+.relay-beacon/conversations/*.jsonl
+.relay-beacon/conversations/**/*.jsonl

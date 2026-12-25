@@ -1,0 +1,27 @@
+schema: relay-beacon/manifest@v1
+project: odarehub
+purpose: >-
+  Adapter map for Relay Beacon managed project development (adopted
+  2026-12-25 by documentation correction). Canonical register:
+  docs/progress.yaml; docs/CURRENT.md is generated. Native OdareHub
+  documentation is pointed to, never moved or duplicated.
+register: docs/progress.yaml
+current_view: docs/CURRENT.md
+decisions: engineering/<owner>/<workspace>/decisions.md (native, per-owner)
+history: docs/active/ (live briefs) and docs/history/ (records/archives)
+conversations:
+  directory: .relay-beacon/conversations
+  index: .relay-beacon/conversations/index.yaml
+  raw_in_git: false
+  started_at: "2026-12-25"
+native_sources:
+  - path: docs/BACKLOG.md
+    role: confirmed future-work queue (register seed source; retained as native detail)
+  - path: docs/active/
+    role: live task briefs (each file is a job record until migrated on touch)
+  - path: engineering/<owner>/<workspace>/
+    role: owner-area overview/rules/work/decisions (unchanged, authoritative for area detail)
+  - path: docs/architecture/
+    role: contracts, plans, decisions, audits (unchanged)
+  - path: docs/history/native-current-2026-12-25.md
+    role: archived pre-v1 native CURRENT router (evidence; superseded as working file by generated CURRENT.md)

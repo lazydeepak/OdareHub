@@ -18,7 +18,7 @@ Before making meaningful changes in this repository, read:
    - `work.md`
    - `decisions.md`
 
-Do not use this file as a generic memory dump. Keep durable project status in `docs/CURRENT.md`, active task context in `docs/active/`, future work in `docs/BACKLOG.md`, owner-specific state in `engineering/`, and historical records in existing architecture/runtime/audit documentation.
+Do not use this file as a generic memory dump. Keep durable project status in `docs/progress.yaml` (Relay Beacon progress format v1; generated view: `docs/CURRENT.md` — do not hand-edit it; the pre-v1 native router is archived at `docs/history/native-current-2026-12-25.md`), active task context in `docs/active/`, future work in `docs/BACKLOG.md` (seed source for the register), owner-specific state in `engineering/`, and historical records in existing architecture/runtime/audit documentation.
 
 You MUST read this file before making any changes.
 
@@ -513,6 +513,27 @@ Every task must end with the checklist items from the blank template at
 evidence in the active task brief (`docs/active/`) or owner `work.md`
 (`engineering/<owner>/work.md`); do not append new entries to the retired
 root `AGENT-COMPLIANCE-CHECKLIST.md` log.
+
+---
+
+## Relay Beacon Managed Development
+
+This repository is managed through Relay Beacon progress format v1
+(`docs/progress.yaml`, schema `relay-beacon/progress@v1`; adapter map:
+`.relay-beacon/manifest.yaml`). `docs/CURRENT.md` is a generated view —
+regenerate with `python3 scripts/progress_tool.py generate` after register
+edits, and validate with `python3 scripts/progress_tool.py check` (requires
+PyYAML). Start from CURRENT plus your active job record; update the
+register and the job's evidence record with verification measures before
+reporting complete. Nothing is fully accepted until the Owner accepts it;
+independent jobs may be promoted around Owner-acceptance waits, dependent
+jobs wait at their recorded dependency level. Agents fill roles (Planner,
+Worker, Reviewer, Verifier, Master, Host) — role is an assignment, never
+inferred from agent type or connection. Raw conversation archive:
+`.relay-beacon/conversations/` (Beacon-owned, bodies gitignored, index
+committed). Native systems remain authoritative for their detail:
+`docs/BACKLOG.md`, `docs/active/`, `engineering/<owner>/`, and
+`docs/architecture/` are pointed to by the manifest, not replaced.
 
 ---
 

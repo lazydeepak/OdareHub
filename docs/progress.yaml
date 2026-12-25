@@ -1,0 +1,1875 @@
+schema: relay-beacon/progress@v1
+updated_at: '2026-12-25'
+project:
+  id: odarehub
+  name: OdareHub OS
+canonical_view: docs/CURRENT.md
+migrated_from:
+  schema: native OdareHub documentation (CURRENT/BACKLOG/active)
+  source_commit: null
+  migrated_at: '2026-12-25'
+autonomy:
+  planner_participation: on_demand
+  standing_authorization: null
+  acceptance_backlog_limit: null
+current_assignment:
+  id: OH-SHELL-SURFACE
+  title: Shell operator surface and 2026-12-25 usability pass
+next_priority:
+  id: OH-PROC-MUTATION-AUTHORITY-01
+  state: proposed
+  reason: First decision-gated cross-domain queue item in native BACKLOG (Owner decision needed).
+slot_assignments: {}
+milestones:
+- id: OH-AUTO1-FOUNDATION
+  title: Disposable release/update foundation (OH-AUTO1)
+  outcome: Disposable release/update foundation complete through OH-AUTO1-080; production installation/update/apply
+    remain unauthorized
+  status: technically_accepted
+  priority:
+    value: null
+    set_by: documented_order
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  next_action: Production installation/update/apply remain unauthorized (separate Owner decision).
+  records:
+    record: docs/CURRENT.md
+    history: null
+    decisions: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: auto_on_verify
+      state: accepted
+      by: legacy_inherited
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  extensions:
+    migration: pre-v1-2026-12-25
+- id: OH-SHELL-SURFACE
+  title: Shell operator surface and 2026-12-25 usability pass
+  outcome: Operator/admin surfaces usable; canonical manufacturing routes, navigation gating, realtime,
+    contrast clean; open token/dark-mode/KPI decisions resolved
+  status: active
+  priority:
+    value: null
+    set_by: documented_order
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  next_action: Resolve open items from native CURRENT 2026-12-25 usability pass on next touch.
+  records:
+    record: docs/CURRENT.md
+    history: null
+    decisions: []
+  extensions:
+    migration: pre-v1-2026-12-25
+- id: OH-IPM-LIFECYCLE
+  title: Manufacturing/IPM lifecycle implementation
+  outcome: IPM lifecycle through IPM-044A with governed acceptance; attestation-gated qualification complete
+  status: active
+  priority:
+    value: null
+    set_by: documented_order
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  next_action: Owner-controlled OH_IPM_* attestation gates governed disposable acceptance.
+  records:
+    record: docs/CURRENT.md
+    history: null
+    decisions: []
+  extensions:
+    migration: pre-v1-2026-12-25
+jobs:
+- id: OH-OPS-BUSINESS-CONTINUITY-01
+  milestone: null
+  title: Bounded read-only demand-to-request continuity on administrative Demand Workspace
+  objective: Bounded read-only demand-to-request continuity on administrative Demand Workspace
+  status: technically_accepted
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: accepted
+      by: legacy_inherited
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Delivered with integrity closeout (4e5bede); Owner acceptance pending.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-OPS-WORKSPACE-INTEGRATION-01
+  milestone: null
+  title: Operational home tiles and workspace integration closeout
+  objective: Operational home tiles and workspace integration closeout
+  status: technically_accepted
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: accepted
+      by: legacy_inherited
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Delivered per BACKLOG reconciliation; Owner acceptance pending.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-PROC-REPORT-01
+  milestone: null
+  title: Procurement reporting, trace, and integrity closeouts
+  objective: Procurement reporting, trace, and integrity closeouts
+  status: technically_accepted
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: accepted
+      by: legacy_inherited
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Delivered per BACKLOG reconciliation (through c05c200); Owner acceptance pending.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-PROC-MUTATION-AUTHORITY-01
+  milestone: null
+  title: Record-level organization predicate and per-action actor mapping for Procurement mutations
+  objective: Record-level organization predicate and per-action actor mapping for Procurement mutations
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: 'Decision-gated: mutation authority not resolved (tenant source resolved by OH-AUTO4-PROC-006,
+      mutation authority not).'
+    owner: owner
+    release_condition: Owner decision recorded
+  next_action: 'Decision-gated: mutation authority not resolved (tenant source resolved by OH-AUTO4-PROC-006,
+    mutation authority not).'
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-MFG-POSTING-AUTHORITY-01
+  milestone: null
+  title: ProductionEntry review/posting implementation
+  objective: ProductionEntry review/posting implementation
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: Decision-gated pending Owner posting decision.
+    owner: owner
+    release_condition: Owner decision recorded
+  next_action: Decision-gated pending Owner posting decision.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-MFG-DISPATCH-MUTATION-01
+  milestone: null
+  title: Confined dispatch recording and lifecycle
+  objective: Confined dispatch recording and lifecycle
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
+    owner: owner
+    release_condition: Owner decision recorded
+  next_action: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-MFG-TRACKING-SEMANTICS-01
+  milestone: null
+  title: Governance-aware handoff tracking semantics
+  objective: Governance-aware handoff tracking semantics
+  status: deferred
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Deferred candidate per BACKLOG reconciliation 2026-12-15; re-verify on next touch.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-DASHBOARD-WIDGETS
+  milestone: null
+  title: Finalize widget-based dashboard system
+  objective: Finalize widget-based dashboard system
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Re-verify against CURRENT on next touch (roadmap item seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    stale_review:
+      reviewed_at: '2026-12-25'
+      basis: Seeded from BACKLOG Product Roadmap; completion state not re-verified at seed time.
+- id: ROADMAP-REMOVE-COCKPIT-PAGES
+  milestone: null
+  title: Remove cockpit-style pages
+  objective: Remove cockpit-style pages
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Re-verify against CURRENT on next touch (roadmap item seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    stale_review:
+      reviewed_at: '2026-12-25'
+      basis: Seeded from BACKLOG Product Roadmap; completion state not re-verified at seed time.
+- id: ROADMAP-NORMALIZE-ROUTES
+  milestone: null
+  title: Normalize routing between /manufacturing and /apps/manufacturing
+  objective: Normalize routing between /manufacturing and /apps/manufacturing
+  status: technically_accepted
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: accepted
+      by: legacy_inherited
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Canonical /apps/manufacturing routes completed 2026-12-25 per native CURRENT (aliases retained);
+    Owner acceptance pending.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-ME-COMMAND-CENTER
+  milestone: null
+  title: Clean /me into a true command center
+  objective: Clean /me into a true command center
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Re-verify against CURRENT on next touch (roadmap item seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    stale_review:
+      reviewed_at: '2026-12-25'
+      basis: Seeded from BACKLOG Product Roadmap; completion state not re-verified at seed time.
+- id: ROADMAP-WORKER-UI
+  milestone: OH-SHELL-SURFACE
+  title: Build worker-perspective UI surfaces
+  objective: Build worker-perspective UI surfaces
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Operator layer under /u/{username} is the active direction per native CURRENT; re-verify
+    scope on next touch.
+  provenance:
+    derived_from: []
+  extensions:
+    stale_review:
+      reviewed_at: '2026-12-25'
+      basis: Seeded from BACKLOG Product Roadmap; operator surface partially delivered per CURRENT.
+- id: ROADMAP-APP-PACKAGING-ZIP
+  milestone: null
+  title: App packaging through ZIP install/export (mid-term)
+  objective: App packaging through ZIP install/export (mid-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-MIGRATION-RUNNER
+  milestone: null
+  title: Migration runner and schema sync improvements (mid-term)
+  objective: Migration runner and schema sync improvements (mid-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-WIDGET-REGISTRY
+  milestone: null
+  title: Plugin widget registry (mid-term)
+  objective: Plugin widget registry (mid-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-API-LAYER
+  milestone: null
+  title: API layer for integrations (mid-term)
+  objective: API layer for integrations (mid-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-MARKETPLACE
+  milestone: null
+  title: Marketplace for apps/plugins (long-term)
+  objective: Marketplace for apps/plugins (long-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-MULTI-TENANT
+  milestone: null
+  title: Multi-tenant deployment support (long-term)
+  objective: Multi-tenant deployment support (long-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-ANALYTICS
+  milestone: null
+  title: Advanced analytics and forecasting (long-term)
+  objective: Advanced analytics and forecasting (long-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: ROADMAP-MOBILE-FIRST
+  milestone: null
+  title: Mobile-first dashboards (long-term)
+  objective: Mobile-first dashboards (long-term)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Roadmap candidate from BACKLOG Product Roadmap; needs Owner prioritization before ready.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-IPM-ATTESTATION
+  milestone: OH-IPM-LIFECYCLE
+  title: Owner-controlled OH_IPM_* attestation for governed disposable acceptance
+  objective: Owner-controlled OH_IPM_* attestation for governed disposable acceptance
+  status: blocked
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: Missing owner-controlled OH_IPM_* attestation
+    owner: owner
+    release_condition: Attestation evidence supplied
+  next_action: Owner supplies OH_IPM_* attestation evidence; governed disposable application acceptance
+    remains blocked until then.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-OPERATOR-TOKEN-GRANT
+  milestone: OH-SHELL-SURFACE
+  title: Operator view-token granting decision (Workspace Profile/diagnostics baseline)
+  objective: Operator view-token granting decision (Workspace Profile/diagnostics baseline)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: Workspace Profile/diagnostics-baseline decision pending
+    owner: owner
+    release_condition: Decision recorded
+  next_action: 'Owner decision: profile pin alone yields only dashboard/account; granting tokens needs
+    Workspace Profile/diagnostics-baseline decision.'
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-DARKMODE-SMALL-VIEWPORT-AUDIT
+  milestone: OH-SHELL-SURFACE
+  title: Dark-mode and small-viewport authenticated UI passes
+  objective: Dark-mode and small-viewport authenticated UI passes
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Explicit dark-mode and 375/320px authenticated passes remain unverified (light setup-surface
+    audit stands for that surface only).
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-KPI-SCOPE-UNIFICATION
+  milestone: OH-SHELL-SURFACE
+  title: KPI scope unification with Manufacturing M3/M4 lane
+  objective: KPI scope unification with Manufacturing M3/M4 lane
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: null
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Coordinate with Manufacturing M3/M4 lane per native CURRENT.
+  provenance:
+    derived_from: []
+  extensions: {}
+- id: OH-LEADER-WORKSPACE-USABILITY-01
+  milestone: null
+  title: OH-LEADER-WORKSPACE-USABILITY-01
+  objective: OH-LEADER-WORKSPACE-USABILITY-01
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+- id: authenticated-runtime-ui-audit-2026-12-25
+  milestone: OH-SHELL-SURFACE
+  title: Authenticated-Runtime UI Audit — 2026-12-25
+  objective: Authenticated-Runtime UI Audit — 2026-12-25
+  status: active
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/authenticated-runtime-ui-audit-2026-12-25.md
+    history: docs/active/authenticated-runtime-ui-audit-2026-12-25.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/authenticated-runtime-ui-audit-2026-12-25.md
+- id: future-architecture-ground-state-prep
+  milestone: null
+  title: Future Architecture Planning — Ground-State Preparation
+  objective: Future Architecture Planning — Ground-State Preparation
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/future-architecture-ground-state-prep.md
+    history: docs/active/future-architecture-ground-state-prep.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/future-architecture-ground-state-prep.md
+- id: future-architecture-planning-manufacturing-phase3-evidence
+  milestone: null
+  title: Manufacturing Phase 3 Evidence — BOM / Product Identity / Revision
+  objective: Manufacturing Phase 3 Evidence — BOM / Product Identity / Revision
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/future-architecture-planning-manufacturing-phase3-evidence.md
+    history: docs/active/future-architecture-planning-manufacturing-phase3-evidence.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/future-architecture-planning-manufacturing-phase3-evidence.md
+- id: future-architecture-workstream-a
+  milestone: null
+  title: Future Architecture Workstream A — Identity, Context, Time, Governance
+  objective: Future Architecture Workstream A — Identity, Context, Time, Governance
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/future-architecture-workstream-a.md
+    history: docs/active/future-architecture-workstream-a.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/future-architecture-workstream-a.md
+- id: future-architecture-workstream-b
+  milestone: null
+  title: Future Architecture Workstream B — Domain Ownership, Extensions, Evolution
+  objective: Future Architecture Workstream B — Domain Ownership, Extensions, Evolution
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/future-architecture-workstream-b.md
+    history: docs/active/future-architecture-workstream-b.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/future-architecture-workstream-b.md
+- id: future-architecture-workstream-c
+  milestone: null
+  title: Future Architecture Workstream C — Transactions, Integrity, Failure
+  objective: Future Architecture Workstream C — Transactions, Integrity, Failure
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/future-architecture-workstream-c.md
+    history: docs/active/future-architecture-workstream-c.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/future-architecture-workstream-c.md
+- id: future-architecture-workstream-d
+  milestone: null
+  title: Future Architecture Workstream D — Composition, UX, Search, Scale, Operability
+  objective: Future Architecture Workstream D — Composition, UX, Search, Scale, Operability
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/future-architecture-workstream-d.md
+    history: docs/active/future-architecture-workstream-d.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/future-architecture-workstream-d.md
+- id: handoff-dev-followups-2026-12-18
+  milestone: null
+  title: Handoff to Dev — Follow-up Jobs
+  objective: Handoff to Dev — Follow-up Jobs
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/handoff-dev-followups-2026-12-18.md
+    history: docs/active/handoff-dev-followups-2026-12-18.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/handoff-dev-followups-2026-12-18.md
+- id: handoff-planner-quality-tracks-2026-12-19
+  milestone: null
+  title: Planner Handoff — Code Quality Tracks (Architecture, Comments/Indexing, Large-File Refactoring)
+  objective: Planner Handoff — Code Quality Tracks (Architecture, Comments/Indexing, Large-File Refactoring)
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/handoff-planner-quality-tracks-2026-12-19.md
+    history: docs/active/handoff-planner-quality-tracks-2026-12-19.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/handoff-planner-quality-tracks-2026-12-19.md
+- id: hospitality-app-foundation
+  milestone: null
+  title: Hospitality App Foundation
+  objective: Hospitality App Foundation
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/hospitality-app-foundation.md
+    history: docs/active/hospitality-app-foundation.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/hospitality-app-foundation.md
+- id: hospitality-operator-actions-plan
+  milestone: null
+  title: 'Hospitality Operator Actions Plan - Slice 1: Housekeeping Status Update'
+  objective: 'Hospitality Operator Actions Plan - Slice 1: Housekeeping Status Update'
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/hospitality-operator-actions-plan.md
+    history: docs/active/hospitality-operator-actions-plan.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/hospitality-operator-actions-plan.md
+- id: hospitality-operator-composition-plan
+  milestone: null
+  title: Hospitality Operator / Workspace Composition Plan
+  objective: Hospitality Operator / Workspace Composition Plan
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/hospitality-operator-composition-plan.md
+    history: docs/active/hospitality-operator-composition-plan.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/hospitality-operator-composition-plan.md
+- id: hospitality-readiness
+  milestone: null
+  title: Hospitality Suite Readiness
+  objective: Hospitality Suite Readiness
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/hospitality-readiness.md
+    history: docs/active/hospitality-readiness.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/hospitality-readiness.md
+- id: leader-surface-quick-fixes-2026-12-24
+  milestone: OH-SHELL-SURFACE
+  title: Leader Surface Quick Fixes — 2026-12-24
+  objective: Leader Surface Quick Fixes — 2026-12-24
+  status: active
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/leader-surface-quick-fixes-2026-12-24.md
+    history: docs/active/leader-surface-quick-fixes-2026-12-24.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/leader-surface-quick-fixes-2026-12-24.md
+- id: metadata-documentation-reconciliation
+  milestone: null
+  title: Milestone — Metadata / Documentation Reconciliation
+  objective: Milestone — Metadata / Documentation Reconciliation
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/metadata-documentation-reconciliation.md
+    history: docs/active/metadata-documentation-reconciliation.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/metadata-documentation-reconciliation.md
+- id: OH-AUTO2-ASSIGNMENT-REGISTRY
+  milestone: null
+  title: OH-AUTO2 Assignment Registry
+  objective: OH-AUTO2 Assignment Registry
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/oh-auto2-assignment-registry.md
+    history: docs/active/oh-auto2-assignment-registry.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/oh-auto2-assignment-registry.md
+- id: owner-hold-authenticated-runtime-verification
+  milestone: OH-SHELL-SURFACE
+  title: Owner HOLD — Authenticated-Runtime UI Verification
+  objective: Owner HOLD — Authenticated-Runtime UI Verification
+  status: technically_accepted
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: accepted
+      by: legacy_inherited
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/owner-hold-authenticated-runtime-verification.md
+    history: docs/active/owner-hold-authenticated-runtime-verification.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/owner-hold-authenticated-runtime-verification.md
+- id: planner-record-handoff-2026-12-12
+  milestone: null
+  title: Planner Record Handoff — 2026-12-12
+  objective: Planner Record Handoff — 2026-12-12
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/planner-record-handoff-2026-12-12.md
+    history: docs/active/planner-record-handoff-2026-12-12.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/planner-record-handoff-2026-12-12.md
+- id: planner-worker-partnership-flow
+  milestone: null
+  title: Planner–Worker Partnership & Always-Working Flow
+  objective: Planner–Worker Partnership & Always-Working Flow
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/planner-worker-partnership-flow.md
+    history: docs/active/planner-worker-partnership-flow.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/planner-worker-partnership-flow.md
+- id: shell-composer-extraction-handoff-2026-12-17
+  milestone: null
+  title: Shell Composer Extraction Handoff
+  objective: Shell Composer Extraction Handoff
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/active/shell-composer-extraction-handoff-2026-12-17.md
+    history: docs/active/shell-composer-extraction-handoff-2026-12-17.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  provenance:
+    derived_from: []
+  extensions:
+    migration: pre-v1-2026-12-25
+    native:
+      source_file: docs/active/shell-composer-extraction-handoff-2026-12-17.md
+blockers:
+- id: OH-IPM-ATTESTATION
+  owner: Owner
+  reason: Governed disposable acceptance blocked by missing owner-controlled OH_IPM_* attestation (native
+    CURRENT).
+  next_action: Owner supplies attestation evidence.
+pending_owner_decisions: []
+resolved_owner_decisions: []
+technical_debt: []
+decisions: []
+extensions:
+  native_current_archive: docs/history/native-current-2026-12-25.md
+  native_sources:
+  - docs/BACKLOG.md
+  - docs/active/
+  - engineering/<owner>/<workspace>/work.md
+  - docs/architecture/
