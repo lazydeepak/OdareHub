@@ -76,7 +76,65 @@ final class ProductionPlanningComparisonService
             return self::outcome('available', '', $from, $to);
         }
 
-        [$partSql, $partParams] = self::scopeFilter('p', 'id', $scope['part_ids']);
+        return self::buildComparison($scope['part_ids'], $scope['machine_ids'], $memberOrganizationIds, $from, $to, $limit, $scanLimit);
+    }
+
+    /**
+     * Organization-wide comparison for existing admins (LP-R12 Model A).
+     * Independently verified here (not controller-only): admin authority,
+     * coverage component permission, and positive organization membership
+     * recomputed server-side. Assignment scope is intentionally not applied;
+     * membership remains the hard boundary. Leader forUser() is unchanged.
+     *
+     * @return array<string,mixed>
+     */
+    public static function forAdmittedOrganizations(
+        ?array $user = null,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+        int $limit = self::DEFAULT_LIMIT,
+        int $scanLimit = self::DEFAULT_SCAN_LIMIT
+    ): array {
+        $user = $user ?? Auth::user();
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            return self::outcome('unavailable', 'authenticated_identity_required');
+        }
+        $authorityRole = strtolower(trim((string)($user['authority_role'] ?? '')));
+        if (!in_array($authorityRole, ['platform_admin', 'app_admin'], true)) {
+            return self::outcome('unavailable', 'admin_required');
+        }
+        if (!function_exists('platform_user_access_policy_contract')) {
+            return self::outcome('unavailable', 'coverage_permission_unavailable');
+        }
+        $decision = platform_user_access_policy_contract()->routeAccessDecision($user, '/manufacturing/coverage', 'GET'); // legacy ACL decision key
+        if (($decision['allowed'] ?? false) !== true) {
+            return self::outcome('unavailable', 'coverage_permission_denied');
+        }
+        $limit = max(1, min(self::MAX_LIMIT, $limit));
+        $scanLimit = max(1, min(self::DEFAULT_SCAN_LIMIT, $scanLimit));
+        $today = date('Y-m-d');
+        $from = self::validDate($fromDate) ?? $today;
+        $to = self::validDate($toDate) ?? date('Y-m-d', strtotime($today . ' +30 days'));
+        if ($to < $from) {
+            [$from, $to] = [$to, $from];
+        }
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $memberOrganizationIds = $memberships['state'] === 'ok' ? $memberships['ids'] : [];
+        if ($memberOrganizationIds === []) {
+            return self::outcome('available', '', $from, $to);
+        }
+        return self::buildComparison([], [], $memberOrganizationIds, $from, $to, $limit, $scanLimit);
+    }
+
+    /**
+     * @param array<int,int> $partIds
+     * @param array<int,int> $machineIds
+     * @param array<int,int> $memberOrganizationIds
+     * @return array<string,mixed>
+     */
+    private static function buildComparison(array $partIds, array $machineIds, array $memberOrganizationIds, string $from, string $to, int $limit, int $scanLimit): array
+    {
+        [$partSql, $partParams] = self::scopeFilter('p', 'id', $partIds);
         $organizationPlaceholders = implode(',', array_fill(0, count($memberOrganizationIds), '?'));
 
         $complete = true;
@@ -135,8 +193,8 @@ final class ProductionPlanningComparisonService
                 return self::outcome('available', '', $from, $to, [], $complete, $scanned);
             }
             $productPlaceholders = implode(',', array_fill(0, count($productIds), '?'));
-            [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
-            [$entryMachineSql, $entryMachineParams] = self::scopeFilter('pe', 'machine_id', $scope['machine_ids']);
+            [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $machineIds);
+            [$entryMachineSql, $entryMachineParams] = self::scopeFilter('pe', 'machine_id', $machineIds);
 
             // Daily orders: distinct rows may be summed by bucket; stock is
             // an observed snapshot; shortage/coverage are per-order.

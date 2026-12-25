@@ -14,6 +14,7 @@ use Apps\Manufacturing\Services\StageTransitionService;
 use Plugins\MaterialManagement\Services\MaterialAccessService;
 use Plugins\MaterialManagement\Services\MaterialManagementService;
 use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+use Plugins\ProductionPlans\Services\ProductionPlanningComparisonService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
@@ -43,7 +44,8 @@ final class DemandExecutionController
         $qcRows = [];
         $assemblyRows = [];
         $organizationNames = [];
-        $componentAccess = ['summary' => false, 'qc' => false, 'assembly' => false];
+        $componentAccess = ['summary' => false, 'qc' => false, 'assembly' => false, 'comparison' => false];
+        $comparison = [];
 
         if ($isAdmin) {
             $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
@@ -78,6 +80,7 @@ final class DemandExecutionController
                     // maps module gates by these canonical legacy route keys.
                     'qc' => $decisionFor('/manufacturing/qc-demand-queue'), // legacy decision key
                     'assembly' => $decisionFor('/manufacturing/assembly-demand-queue'), // legacy decision key
+                    'comparison' => $decisionFor('/manufacturing/coverage'), // legacy decision key
                 ];
                 $today = date('Y-m-d');
                 if ($componentAccess['summary']) {
@@ -88,6 +91,9 @@ final class DemandExecutionController
                 }
                 if ($componentAccess['assembly']) {
                     $assemblyRows = array_slice(DemandExecutionService::assemblyDemandRows($today, $today), 0, 8);
+                }
+                if ($componentAccess['comparison']) {
+                    $comparison = ProductionPlanningComparisonService::forAdmittedOrganizations($user);
                 }
                 $placeholders = implode(',', array_fill(0, count($organizationIds), '?'));
                 foreach (DB::fetchAll("SELECT company_name FROM org_companies WHERE id IN ({$placeholders})", $organizationIds) as $orgRow) {
@@ -106,6 +112,7 @@ final class DemandExecutionController
             'assemblyRows' => $assemblyRows,
             'organizationNames' => $organizationNames,
             'componentAccess' => $componentAccess,
+            'comparison' => $comparison,
         ]);
     }
 
