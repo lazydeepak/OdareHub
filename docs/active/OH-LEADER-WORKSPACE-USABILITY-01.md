@@ -1067,3 +1067,21 @@ completion-ordered + lock-held), dual global rebuilds, writer-before/after
 tx-start, phantom new product during rebuild (documented residual assert),
 failure rollback with waiting writers, chain+source completeness invariants,
 bootstrap reset=false regression (zero inserts second boot).
+
+## Global rebuild serialization implemented (2026-12-25, local candidates)
+
+Invariance proof (source): lock set covers every product any synchronized
+writer can lock (writers require existing product row); ordered ascending
+lock acquisition before DELETE/source reads serializes covered products;
+phantom products created after the scan are healed by bootstrap exists-skip
++ recalc (measured). Implementation: SELECT id FROM products ORDER BY id
+FOR UPDATE immediately after BEGIN in rebuildFromSources(reset=true), before
+global DELETE. reset=false unchanged.
+Evidence: governed probe ledger-global-concurrency 16/16 PASS (writer-first
+and global-first orderings, simultaneous production/QC/dispatch/manual
+pairs, dual global rebuilds, rollback with waiting writer, phantom heal);
+regressions global 9/9, per-product 8/8, writer-locking 8/8, org-selector
+71/71, leader 188/188, posting 6/6, PHPStan [OK], gates PASS.
+Residual: phantom-new-product window during global tx (documented, healed);
+writer lock-wait timeouts under long global rebuilds not measured.
+Not pushed; acceptance pending.
