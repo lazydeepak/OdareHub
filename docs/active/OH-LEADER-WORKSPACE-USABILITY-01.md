@@ -703,3 +703,32 @@ Remaining inventory (bounded survey):
 Recommended next bounded job: Ledger read+mutation isolation (index strict
 predicate on product org; repairProduct/create admission), mirroring the
 DailyOrders gateway pattern; then Part360 dataset scoping.
+
+## Ledger boundary investigation (2026-12-25, read-only)
+
+Routes (modules/Ledger/routes.php): index/add/reconcile/repair/rebuild/create
+all gated by Auth::requireAdmin() = platform_admin only (+ site-owner lock);
+report/export use requireAppAccess + ModuleReportRegistryService (admission
+inside report service unverified this round). Correction to prior survey:
+Ledger is NOT reachable by ordinary app users — actor class is platform_admin.
+Confirmed source facts:
+- index/reconcile queries have no organization predicate: all-org product
+  balances, ledger entries (qty_delta/balance_after/reference/notes), and
+  variance aggregates (production/dispatch/QC sums per product) disclosed to
+  any platform_admin regardless of admitted memberships.
+- repairProduct(productId): LedgerMaintenance::rebuildForProduct DELETEs all
+  synced entries for the product and rebuilds from source documents +
+  coverage recalc; callable for ANY product id, no admission. No transaction
+  visible in rebuild (delete-then-insert sequence; partial-failure window).
+- create(): postEntry arbitrary movement adjustments to any product_id.
+- rebuild(): rebuildFromSources(true) resets ALL synced entries globally +
+  recalculateAllOpenOrders.
+- No external callers of LedgerMaintenance found outside the module.
+Authority assessment: consequential stock/financial maintenance semantics for
+platform_admin actors. Whether platform_admin is global-by-design or
+admitted-org-scoped (Model A) is an Owner policy decision; 120016 routine
+delegation does NOT clearly cover redefining platform-admin maintenance scope.
+EXACT OWNER DECISION REQUIRED: "Should platform_admin Ledger surfaces be
+scoped to admitted organizations (index/reconcile reads + repair/create/
+rebuild mutations), or remain global maintenance surfaces?" Options relate to
+read slice vs mutation slice sequencing. No Ledger implementation started.
