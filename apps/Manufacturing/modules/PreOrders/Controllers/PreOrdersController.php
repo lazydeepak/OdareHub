@@ -264,6 +264,34 @@ final class PreOrdersController
         ]);
     }
 
+    /**
+     * Positively admitted organization ids for the current actor (strict).
+     *
+     * @return array<int,int>
+     */
+    private static function admittedOrganizationIds(): array
+    {
+        $memberships = DailyOrderReportService::eligibleMembershipsForCurrentUser();
+        $ids = [];
+        if (($memberships['state'] ?? '') === 'ok') {
+            foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+                $candidateId = (int)$candidate;
+                if ($candidateId > 0) {
+                    $ids[$candidateId] = $candidateId;
+                }
+            }
+        }
+        return array_values($ids);
+    }
+
+    private static function isAdmittedOrganizationId(?int $organizationId): bool
+    {
+        if ($organizationId === null || $organizationId <= 0) {
+            return false;
+        }
+        return in_array($organizationId, self::admittedOrganizationIds(), true);
+    }
+
     public static function update(array $input): void
     {
         $id = (int)($input['id'] ?? 0);
@@ -275,23 +303,71 @@ final class PreOrdersController
             exit;
         }
 
-        $existing = DB::fetchOne('SELECT product_id FROM pre_orders WHERE id=? LIMIT 1', [$id]);
-        if (!$existing) {
-            self::flash('err', 'Pre order not found.');
+        $conn = DB::conn();
+        if (!$conn->begin_transaction()) {
+            self::flash('err', 'Update failed: could not begin transaction.');
             header('Location: /pre-orders');
             exit;
         }
-        $oldProductId = (int)($existing['product_id'] ?? 0);
+        $transactionOpen = true;
+        try {
+            $existing = self::admittedPreOrderLocked($id);
+            if (!$existing) {
+                $conn->rollback();
+                $transactionOpen = false;
+                self::flash('err', 'Pre order not found.');
+                header('Location: /pre-orders');
+                exit;
+            }
+            $oldProductId = (int)($existing['product_id'] ?? 0);
 
-        DB::query(
-            'UPDATE pre_orders SET forecast_type=?, planning_priority=?, product_id=?, planned_qty=?, balance_qty=?, required_date=?, notes=?, updated_at=NOW() WHERE id=?',
-            [
-                $data['forecast_type'], $data['planning_priority'], $data['product_id'], $data['planned_qty'],
-                $data['balance_qty'], $data['required_date'], $data['notes'], $id
-            ]
-        );
+            $targetRow = DB::fetchOne('SELECT organization_id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$data['product_id']]);
+            $targetOrgId = is_array($targetRow) ? ($targetRow['organization_id'] ?? null) : null;
+            if (!self::isAdmittedOrganizationId($targetOrgId !== null ? (int)$targetOrgId : null)) {
+                $conn->rollback();
+                $transactionOpen = false;
+                self::flash('err', 'Pre order not found.');
+                header('Location: /pre-orders');
+                exit;
+            }
 
-        self::recalculateCoverage([$oldProductId, $data['product_id']]);
+            $predicate = self::strictMembershipPredicate('p.organization_id');
+            DB::query(
+                "UPDATE pre_orders SET forecast_type=?, planning_priority=?, product_id=?, planned_qty=?, balance_qty=?, required_date=?, notes=?, updated_at=NOW() WHERE id=? AND EXISTS (SELECT 1 FROM products p WHERE p.id = pre_orders.product_id AND {$predicate['sql']})",
+                array_merge(
+                    [
+                        $data['forecast_type'], $data['planning_priority'], $data['product_id'], $data['planned_qty'],
+                        $data['balance_qty'], $data['required_date'], $data['notes'], $id
+                    ],
+                    $predicate['params']
+                )
+            );
+
+            if (((int)($conn->affected_rows ?? 0)) === 0 && !self::isCurrentlyAdmitted($id)) {
+                $conn->rollback();
+                $transactionOpen = false;
+                self::flash('err', 'Pre order not found.');
+                header('Location: /pre-orders');
+                exit;
+            }
+
+            CoverageService::recalculateForProducts([$oldProductId, $data['product_id']]);
+
+            if (!$conn->commit()) {
+                throw new \RuntimeException('Could not commit the pre-order update transaction.');
+            }
+            $transactionOpen = false;
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $conn->rollback();
+                } catch (\Throwable) {
+                }
+            }
+            self::flash('err', 'Update failed: ' . $e->getMessage());
+            header('Location: /pre-orders');
+            exit;
+        }
 
         self::flash('ok', 'Pre order updated.');
     }
@@ -303,14 +379,51 @@ final class PreOrdersController
             return;
         }
 
-        $existing = DB::fetchOne('SELECT product_id FROM pre_orders WHERE id=? LIMIT 1', [$id]);
-        if (!$existing) {
-            self::flash('err', 'Pre order not found.');
+        $conn = DB::conn();
+        if (!$conn->begin_transaction()) {
+            self::flash('err', 'Delete failed: could not begin transaction.');
+            return;
+        }
+        $transactionOpen = true;
+        try {
+            $existing = self::admittedPreOrderLocked($id);
+            if (!$existing) {
+                $conn->rollback();
+                $transactionOpen = false;
+                self::flash('err', 'Pre order not found.');
+                return;
+            }
+
+            $predicate = self::strictMembershipPredicate('p.organization_id');
+            DB::query(
+                "DELETE FROM pre_orders WHERE id=? AND EXISTS (SELECT 1 FROM products p WHERE p.id = pre_orders.product_id AND {$predicate['sql']}) LIMIT 1",
+                array_merge([$id], $predicate['params'])
+            );
+
+            if (((int)($conn->affected_rows ?? 0)) === 0) {
+                $conn->rollback();
+                $transactionOpen = false;
+                self::flash('err', 'Pre order not found.');
+                return;
+            }
+
+            CoverageService::recalculateForProducts([(int)($existing['product_id'] ?? 0)]);
+
+            if (!$conn->commit()) {
+                throw new \RuntimeException('Could not commit the pre-order delete transaction.');
+            }
+            $transactionOpen = false;
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $conn->rollback();
+                } catch (\Throwable) {
+                }
+            }
+            self::flash('err', 'Delete failed: ' . $e->getMessage());
             return;
         }
 
-        DB::query('DELETE FROM pre_orders WHERE id=? LIMIT 1', [$id]);
-        self::recalculateCoverage([(int)($existing['product_id'] ?? 0)]);
         self::flash('ok', 'Pre order deleted.');
     }
 
@@ -352,6 +465,37 @@ final class PreOrdersController
         }
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         return ['sql' => $column . ' IN (' . $placeholders . ')', 'params' => $ids];
+    }
+
+    /**
+     * Current-read admission recheck for zero-affected-row disambiguation:
+     * locking reads (FOR UPDATE) see the latest committed product ownership,
+     * unlike the transaction snapshot used by admittedPreOrder().
+     */
+    private static function isCurrentlyAdmitted(int $id): bool
+    {
+        $predicate = self::strictMembershipPredicate('p.organization_id');
+        $row = DB::fetchOne(
+            "SELECT pord.id FROM pre_orders pord INNER JOIN products p ON p.id = pord.product_id WHERE pord.id = ? AND {$predicate['sql']} LIMIT 1 FOR UPDATE OF pord, p",
+            array_merge([$id], $predicate['params'])
+        );
+        return is_array($row);
+    }
+
+    /**
+     * Locking-read admission inside an open transaction: locks the order
+     * and product rows (in that order) so a concurrent product-organization
+     * reassignment cannot commit between admission and mutation. Returns
+     * the order row only when its current product ownership is admitted.
+     */
+    private static function admittedPreOrderLocked(int $id): ?array
+    {
+        $predicate = self::strictMembershipPredicate('p.organization_id');
+        $row = DB::fetchOne(
+            "SELECT pord.* FROM pre_orders pord INNER JOIN products p ON p.id = pord.product_id WHERE pord.id = ? AND {$predicate['sql']} LIMIT 1 FOR UPDATE OF pord, p",
+            array_merge([$id], $predicate['params'])
+        );
+        return is_array($row) ? $row : null;
     }
 
     private static function admittedPreOrder(int $id): ?array
