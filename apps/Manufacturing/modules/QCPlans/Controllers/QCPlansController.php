@@ -41,11 +41,20 @@ final class QCPlansController
             $printToDate = $tmp;
         }
 
+        // Interim foreign-owned exclusion: legacy-aware predicate (admitted
+        // organizations + existing NULL-owned visibility preserved; strict
+        // NULL-owned disposition remains an open Owner decision).
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $organizationPredicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            'p'
+        );
         $sql = "SELECT q.*, p.parts_name, p.parts_number
                 FROM qc_plans q
                 INNER JOIN products p ON p.id = q.product_id
-                WHERE 1=1";
-        $params = [];
+                WHERE 1=1 AND {$organizationPredicate['sql']}";
+        $params = $organizationPredicate['params'];
 
         if ($priority !== '') {
             $sql .= ' AND q.priority = ?';
@@ -95,13 +104,19 @@ final class QCPlansController
         }
 
         try {
+            $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            $organizationPredicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+                (string)($memberships['state'] ?? ''),
+                (array)($memberships['ids'] ?? []),
+                'p'
+            );
             $rows = DB::fetchAll(
-                'SELECT q.*, p.parts_name, p.parts_number
+                "SELECT q.*, p.parts_name, p.parts_number
                  FROM qc_plans q
                  INNER JOIN products p ON p.id = q.product_id
-                 WHERE q.plan_date >= ? AND q.plan_date <= ?
-                 ORDER BY q.plan_date ASC, q.priority ASC, q.id ASC',
-                [$fromDate, $toDate]
+                 WHERE q.plan_date >= ? AND q.plan_date <= ? AND {$organizationPredicate['sql']}
+                 ORDER BY q.plan_date ASC, q.priority ASC, q.id ASC",
+                array_merge([$fromDate, $toDate], $organizationPredicate['params'])
             );
 
             $html = self::renderPdfTemplate('QCPlans::pdf_qc_plans_range.php', [
