@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Part360 foreign-product admission published (797fe781, expanded probe 10/10). Next eligible is Ledger rebuild atomicity (transaction-only, policy-independent) or Owner decisions (NULL-owned visibility family; platform-admin Ledger scope). Acceptance pending.
+  next_action: Global Ledger reset-rebuild atomicity published (2a9e0cee, probe 9/9). Next eligible is synchronized-writer product locking (posting/QC/dispatch sync paths); Owner decisions remain (NULL-owned family, platform-admin Ledger scope). Acceptance pending.
   provenance:
     derived_from: []
   extensions:

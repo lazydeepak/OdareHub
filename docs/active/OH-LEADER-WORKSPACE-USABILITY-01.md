@@ -903,3 +903,27 @@ consistent; reset=false inserts only missing then zero-insert idempotent);
 per-product regression 8/8; leader-plan 188/188; PHPStan [OK]; gates PASS.
 Residual: posting/QC synced writers still lack product lock (separate slice);
 platform-admin org scope still Owner policy. Not pushed; acceptance pending.
+
+## Global rebuild publication + writer concurrency investigation (2026-12-25)
+
+Global atomicity chain published fast-forward d903fc63..2a9e0cee (readback
+verified; re-runs: global 9/9, per-product 8/8, org-selector 71/71, leader
+188/188, posting 6/6, PHPStan [OK], gates PASS). Nine-criterion reconciliation:
+(1) seeded fixtures, (2) reset=true counts, (3) rebuild+manual preserved,
+(4) insert-fault rollback ids, (5) balance-fault rollback ids, (6) retry
+consistent, (7) reset=false missing-only insert, (8) reset=false idempotent,
+(9) unrelated+manual intact — all present in probe source (9 $check calls).
+Writer concurrency (read-only): three synchronized writers share the pattern
+SUM-read -> INSERT(balance_after) -> per-product recalc, none locking the
+product row: ProductionEntryRecordingService::syncLedgerForEntry (callers in
+controller txs), QcEntryRecordingService::syncLedgerForEntry (QC approval
+txs), DispatchEntriesController private copy (release executor tx).
+Vs per-product rebuild (product lock held): writer can commit a synced insert
+after rebuild recalc snapshot -> stale balance_after breaks chain (source-
+confirmed hazard class; measured earlier for manual postEntry, now serialized
+only for that path). Vs global rebuild: no product locks on either side.
+Smallest alignment: product-row FOR UPDATE as first statement inside each
+sync method (callers already transactional; lock order product-first matches
+rebuild paths; deadlock-free vs per-product rebuild). Global rebuild remains
+exposed until writers lock — recommend writer-lock slice next, then global
+rebuild lock strategy review. Not implemented this round.
