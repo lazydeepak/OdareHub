@@ -61,7 +61,7 @@ function ml_risk_badge(string $risk): string {
       </div>
     </div>
     <div class="u-style-3de8f987ba">
-      <a class="btn" href="/ops/approval-inbox?module=production_plan"><?= e(t('action.open_approval_inbox')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('ops.machine_leader.tab_planning')) ?></a>
       <a class="btn" href="/apps/manufacturing/production-entries/add?quick_update=1&amp;redirect=/apps/manufacturing/production-workboard"><?= e(t('ops.machine_leader.start_update_output')) ?></a>
       <a class="btn" href="/apps/manufacturing/qc-entries/add"><?= e(t('ops.machine_leader.send_to_qc')) ?></a>
       <a class="btn" href="/apps/manufacturing/production-plans/add"><?= e(t('ops.machine_leader.add_plan')) ?></a>

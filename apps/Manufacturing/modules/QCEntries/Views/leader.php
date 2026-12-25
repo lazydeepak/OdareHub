@@ -42,7 +42,7 @@ function qc_priority_badge(string $priority): string {
       </div>
     </div>
     <div class="u-style-3de8f987ba">
-      <a class="btn" href="/ops/approval-inbox?module=qc_entry"><?= e(t('action.open_approval_inbox')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('nav.qc_entries')) ?></a>
       <a class="btn" href="/apps/manufacturing/qc-entries/add"><?= e(t('ops.qc_leader.start_qc_entry')) ?></a>
       <a class="btn" href="/apps/manufacturing/qc-plans/add"><?= e(t('ops.qc_leader.add_qc_plan')) ?></a>
       <a class="btn" href="#run-now"><?= e(t('mfg.workspace.tab_today')) ?></a>

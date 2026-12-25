@@ -24,7 +24,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
       </div>
     </div>
     <div class="u-style-a66baa435c">
-      <a class="btn" href="/ops/approval-inbox?module=dispatch_entry"><?= e(t('action.open_approval_inbox')) ?></a>
+      <a class="btn" href="/apps/manufacturing/dispatch-entries"><?= e(t('nav.dispatch_entries')) ?></a>
       <a class="btn" href="/apps/manufacturing/dispatch-entries/add?dispatch_date=<?= urlencode($date) ?>&dispatch_status=Ready"><?= e(t('ops.dispatch_leader.create_ready_dispatch')) ?></a>
       <a class="btn" href="/apps/manufacturing/dispatch-entries/add?dispatch_date=<?= urlencode($date) ?>&dispatch_status=Hold&status_reason=<?= urlencode((string)t('ops.dispatch_leader.reason_capacity_hold')) ?>"><?= e(t('ops.dispatch_leader.create_hold')) ?></a>
       <a class="btn" href="#ready-now"><?= e(t('mfg.workspace.tab_today')) ?></a>
