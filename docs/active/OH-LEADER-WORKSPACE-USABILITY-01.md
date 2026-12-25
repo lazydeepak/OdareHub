@@ -405,3 +405,19 @@ Proposed smallest correction: scope maps to strictly admitted organizations
 skipped), NULL-owned/foreign unresolved rows skipped with reason (existing
 collectReason path); no import behavior change beyond resolution scope.
 Not implemented this round.
+
+## CSV import resolution isolation (2026-12-25, local candidates)
+
+buildProductLookupMaps() now scopes to strictly admitted organizations
+(DailyOrderReportService eligibility; non-ok/empty -> empty maps, every row
+skipped via existing generic reason — foreign vs nonexistent
+indistinguishable). Ambiguity: parts_number is DB-unique (uniq_parts_number),
+so number resolution is exact; duplicate parts_NAME within/across admitted
+orgs is excluded from the name map (never guessed) — direct ID still resolves.
+Evidence: governed probe dailyorders-import-isolation 16/16 PASS (admitted
+ID/number/name resolution, foreign ID/number/name denied incl. explicit-ID
+bypass attempt, NULL/orphan denied, cross-org duplicate name ambiguous,
+no-membership empty maps, zero records created); regressions org-selector
+35/35, mutation 18/18, leader-plan-intake 188/188; PHPStan [OK]; gates PASS.
+Full upload mechanics (is_uploaded_file) not exercisable in CLI probe;
+resolution contract is the measured boundary. Not pushed.
