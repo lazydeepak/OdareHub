@@ -60,3 +60,27 @@ OdareHub development later on 2026-12-25; the worktree's untracked files
 (.DS_Store files, a `.php.backup`, untracked `oh-auto3-*` architecture
 docs, `document/`, a PDF) and the modified runtime log were left
 untouched by this documentation update.
+
+## Drive dev-export import (2026-12-25, later same day)
+
+The Owner supplied the full Google Drive `dev` export
+(`dev-20261225T055129Z-1-001.zip`), which contains Planner-maintained
+OdareHub planning/instructions/knowledge records beyond the repo-native
+seed sources. Imported here:
+
+- Archived verbatim (Markdown) under
+  `docs/history/drive-planning-2026-12-25/` (40 files) plus 4 docx
+  documents converted to Markdown text (formatting/media not preserved).
+  These are frozen evidence; the register governs current state.
+- Live records added to `docs/progress.yaml` (45 → 51 jobs, 3 → 4
+  milestones): `OH-MFG-INVENTORY-MUTATION-01` (blocked, Owner M1
+  approval), `OH-MFG-DISPATCH-EXECUTE-01` (blocked NO-GO, depends on it),
+  `OH-MFG-DISPATCH-RELEASE-01` (technically_accepted source),
+  milestone `OH-LEADER-PLANNING-WORKSPACES` with `OH-LP-P0-ACCEPTANCE`
+  and `OH-LP-M2-INTEGRITY-CORRECTION` (claimed) and
+  `OH-LP-R10-R12-REQUIREMENTS` (proposed).
+- ~86 additional historical IDs referenced in Drive narratives
+  (OH-ARCH-*, OH-AUTO1/2/4 sub-items, etc.) are preserved in the archived
+  files only; they are completed/superseded evidence, not forward jobs.
+- Verification: `python3 scripts/progress_tool.py check` ok after
+  regeneration; CURRENT.md regenerated from the updated register.

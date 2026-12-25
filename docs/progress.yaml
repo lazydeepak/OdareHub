@@ -93,6 +93,39 @@ milestones:
     decisions: []
   extensions:
     migration: pre-v1-2026-12-25
+- id: OH-LEADER-PLANNING-WORKSPACES
+  title: Interactive Manufacturing Leader Planning Workspaces (LP-R01–LP-R12, M1–M6)
+  outcome: Leader planning workspaces M1–M6 accepted end-to-end including LP-R10/11 alerts/escalation
+    and LP-R12 management workspace within actual record scope
+  status: active
+  priority:
+    value: null
+    set_by: user
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  next_action: P0 acceptance first, then M2 integrity correction; M3/M4 dependency priorities before M5
+    recommendations/alerts. No production deployment or inferred ACL/schema/inventory/staffing/purchase
+    authority.
+  records:
+    record: docs/history/drive-planning-2026-12-25/planning/MILESTONE_QUEUE.md
+    history: docs/history/drive-planning-2026-12-25/planning/MILESTONE_QUEUE.md
+    decisions: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  extensions:
+    migration: drive-import-2026-12-25
 jobs:
 - id: OH-OPS-BUSINESS-CONTINUITY-01
   milestone: null
@@ -1043,15 +1076,16 @@ jobs:
       state: pending
       by: null
   verify_commands:
-    - OH_TEST_ONLY=leader-plan-intake bash scripts/testing/run_business_integrity_regression.sh
-    - vendor/bin/phpstan analyse --no-progress --memory-limit=2G
+  - OH_TEST_ONLY=leader-plan-intake bash scripts/testing/run_business_integrity_regression.sh
+  - vendor/bin/phpstan analyse --no-progress --memory-limit=2G
   records:
     record: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     decisions: []
   conversation: null
   blockers: []
-  next_action: Continue F-batch queue in the job record; authenticated browser verification and authority-dependent M3B/M4B2 remain gated.
+  next_action: Continue F-batch queue in the job record; authenticated browser verification and authority-dependent
+    M3B/M4B2 remain gated.
   provenance:
     derived_from: []
   extensions:
@@ -1858,6 +1892,255 @@ jobs:
     migration: pre-v1-2026-12-25
     native:
       source_file: docs/active/shell-composer-extraction-handoff-2026-12-17.md
+- id: OH-MFG-INVENTORY-MUTATION-01
+  milestone: OH-IPM-LIFECYCLE
+  title: Inventory mutation architecture (M1 ledger owner service / Product serialization)
+  objective: Inventory mutation architecture (M1 ledger owner service / Product serialization)
+  status: blocked
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    history: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
+    owner: owner
+    release_condition: Explicit limited Owner authorization for M1
+  next_action: Planner recommends conditional M1 only (owner module, caller-owned transaction, current
+    read after common lock, exact idempotency conflict rejection, deterministic lock ordering verified
+    before integration). M2-M4 need separate cross-owner approvals. HOLD pending Owner M1 approval.
+  provenance:
+    derived_from: []
+  extensions:
+    migration: drive-import-2026-12-25
+- id: OH-MFG-DISPATCH-EXECUTE-01
+  milestone: OH-IPM-LIFECYCLE
+  title: Physical dispatch execution (exactly-once posting)
+  objective: Physical dispatch execution (exactly-once posting)
+  status: blocked
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+  - id: OH-MFG-INVENTORY-MUTATION-01
+    min_level: technically_accepted
+    kind: hard
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    history: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: Inventory ownership prerequisite unmet (all competing writers participating, idempotency/ownership
+      + concurrency evidence required)
+    owner: owner
+    release_condition: Owner approves inventory mutation design and applicable cross-owner changes
+  next_action: 'NO-GO/HOLD: no authoritative common stock mutation serialization across writer families
+    yet; unsafe single-writer assumption rejected. Design discussion only until prerequisite lands.'
+  provenance:
+    derived_from: []
+  extensions:
+    migration: drive-import-2026-12-25
+- id: OH-MFG-DISPATCH-RELEASE-01
+  milestone: OH-IPM-LIFECYCLE
+  title: Atomic dispatch release (conditional, lock-before-write boundaries)
+  objective: Atomic dispatch release (conditional, lock-before-write boundaries)
+  status: technically_accepted
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: accepted
+      by: legacy_inherited
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    history: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Source accepted at database-free boundary (cc2dc3ec); DB/browser qualification and REV
+    remain pending; downstream physical-execution holds unchanged.
+  provenance:
+    derived_from: []
+  extensions:
+    migration: drive-import-2026-12-25
+- id: OH-LP-P0-ACCEPTANCE
+  milestone: OH-LEADER-PLANNING-WORKSPACES
+  title: Leader Planning P0 exact acceptance + published follow-up review (M1)
+  objective: Leader Planning P0 exact acceptance + published follow-up review (M1)
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    history: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: First in LP sequence per Drive MILESTONE_QUEUE 2026-12-24; continue same assignment, no
+    new concurrent execution.
+  provenance:
+    derived_from: []
+  extensions:
+    migration: drive-import-2026-12-25
+- id: OH-LP-M2-INTEGRITY-CORRECTION
+  milestone: OH-LEADER-PLANNING-WORKSPACES
+  title: Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
+  objective: Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/history/drive-planning-2026-12-25/planning/MILESTONE_QUEUE.md
+    history: docs/history/drive-planning-2026-12-25/planning/MILESTONE_QUEUE.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'M2 corrective priority: first comparison published (7ac90ad1); bounded integrity correction
+    required before comparison drives replanning. M3/M4 evidence are dependency priorities before M5.'
+  provenance:
+    derived_from: []
+  extensions:
+    migration: drive-import-2026-12-25
+- id: OH-LP-R10-R12-REQUIREMENTS
+  milestone: OH-LEADER-PLANNING-WORKSPACES
+  title: LP-R10/R11 assigned-leader alerts + LP-R12 higher-authority Management Workspace requirements
+  objective: LP-R10/R11 assigned-leader alerts + LP-R12 higher-authority Management Workspace requirements
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria: []
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands: []
+  records:
+    record: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    history: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    decisions: []
+  conversation: null
+  blockers:
+  - reason: Sequenced after P0/M2; urgency/severity routing and evidence to be agreed
+    owner: owner
+    release_condition: LP acceptance criteria agreed per milestone
+  next_action: Owner-required inclusions in M2/M4/M5/M6 acceptance (alerts/escalation, plan-change recommendations
+    with responsible-person final decision; management workspace within actual record scope). Worker must
+    establish role authority/surfaces first; no inferred ACL/override.
+  provenance:
+    derived_from: []
+  extensions:
+    migration: drive-import-2026-12-25
 blockers:
 - id: OH-IPM-ATTESTATION
   owner: Owner

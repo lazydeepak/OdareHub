@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 45 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 5 · active: 3 · ready: 0 · proposed: 35 · blocked: 1
+- Jobs: 51 · fully_accepted: 0 · claimed: 2 · verified: 0 · technically_accepted: 6 · active: 3 · ready: 0 · proposed: 36 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -23,6 +23,8 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 ## Blocked
 
 - **OH-IPM-ATTESTATION** — Owner supplies OH_IPM_* attestation evidence; governed disposable application acceptance remains blocked until then.
+- **OH-MFG-INVENTORY-MUTATION-01** — Planner recommends conditional M1 only (owner module, caller-owned transaction, current read after common lock, exact idempotency conflict rejection, determinis
+- **OH-MFG-DISPATCH-EXECUTE-01** — NO-GO/HOLD: no authoritative common stock mutation serialization across writer families yet; unsafe single-writer assumption rejected. Design discussion only un
 
 ## Awaiting Owner acceptance (not fully accepted)
 
@@ -31,12 +33,16 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-PROC-REPORT-01** (technically_accepted) — Procurement reporting, trace, and integrity closeouts
 - **ROADMAP-NORMALIZE-ROUTES** (technically_accepted) — Normalize routing between /manufacturing and /apps/manufacturing
 - **owner-hold-authenticated-runtime-verification** (technically_accepted) — Owner HOLD — Authenticated-Runtime UI Verification
+- **OH-MFG-DISPATCH-RELEASE-01** (technically_accepted) — Atomic dispatch release (conditional, lock-before-write boundaries)
+- **OH-LP-P0-ACCEPTANCE** (claimed) — Leader Planning P0 exact acceptance + published follow-up review (M1)
+- **OH-LP-M2-INTEGRITY-CORRECTION** (claimed) — Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
 
 ## Milestones
 
 - **OH-AUTO1-FOUNDATION** (technically_accepted) — Disposable release/update foundation (OH-AUTO1)
 - **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/8
-- **OH-IPM-LIFECYCLE** (active) — Manufacturing/IPM lifecycle implementation · fully accepted 0/1
+- **OH-IPM-LIFECYCLE** (active) — Manufacturing/IPM lifecycle implementation · fully accepted 0/4
+- **OH-LEADER-PLANNING-WORKSPACES** (active) — Interactive Manufacturing Leader Planning Workspaces (LP-R01–LP-R12, M1–M6) · fully accepted 0/3
 
 Updated from register updated_at: 2026-12-25. Full record: docs/progress.yaml.
 Worker duty: update the register + job history with verification measures before reporting complete.
