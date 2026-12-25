@@ -689,6 +689,7 @@ final class ProductionEntriesController
                     'rejection_reason' => $existing['rejection_reason'] ?? null,
                     'exception_notes' => $existing['exception_notes'] ?? null,
                 ];
+                $submittedReference = [];
                 foreach ([
                     'production_plan_id',
                     'organization_id',
