@@ -679,3 +679,27 @@ B legacy recorded; worker recommendation A stands). Evidence: governed probe
 status/priority confinement, NULL interim visibility, no-mutation; PDF
 predicate structural equivalence — PDF rendering itself not exercised);
 leader-plan 188/188; PHPStan [OK]; gates PASS. Not pushed; acceptance pending.
+
+## QCPlans interim publication + remaining inventory (2026-12-25)
+
+QCPlans interim chain published fast-forward 5beb2e1d..4a991a6a (readback
+verified; gate re-runs org-selector 71/71, leader-plan 188/188, PHPStan [OK],
+gates PASS). Distinctions preserved: HTML index worker-render qualified;
+PDF source predicate structural only (actual PDF bytes unverified); HTTP/
+browser unverified; NULL-owned QC visibility unresolved Owner decision
+(A strict recommended / B legacy). Not complete QCPlans isolation.
+Remaining inventory (bounded survey):
+- LedgerController: index/reconcile queries unfiltered (all-org balances +
+  entries with product identities); repairProduct(productId) mutation by id
+  (rebuilds ledger + coverage recalc) gated only by app access — HIGHEST
+  remaining risk (read balances + cross-org mutation by guessed ID).
+- Part360Service::build datasets: org-scoped mold projection only; other
+  datasets (daily/pre-orders/plans/entries/QC) intentionally unscoped per
+  docblock pending separate boundaries — foreign aggregates via product
+  detail pages source-indicated.
+- ProductionQueueReportService: explicitly org-selected strict — covered.
+- ProductionEntries index: admission-aware by design (org-selection +
+  exact-plan admission) — documented contract, not a finding.
+Recommended next bounded job: Ledger read+mutation isolation (index strict
+predicate on product org; repairProduct/create admission), mirroring the
+DailyOrders gateway pattern; then Part360 dataset scoping.
