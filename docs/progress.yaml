@@ -126,7 +126,81 @@ milestones:
       by: null
   extensions:
     migration: drive-import-2026-12-25
+- id: OH-ARCH-RESTRUCTURE
+  title: Architecture restructure convergence (Charter v1 strangler, P0-P7)
+  outcome: 'Tree converged to Charter v1 owner map in gated phases: hygiene, Deptrac enforcement, plugins/Base extraction, Studio bridge retirement, experience convergence, approved Core diet, probe consolidation; no big-bang rewrite and no reference-app restructuring for its own sake'
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  depends_on: []
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  next_action: Owner accepts restructure plan OH-ARCH-PLAN-01 and decides D1-D4 before any execution phase is registered.
+  records:
+    record: docs/architecture/oh-restructure-convergence-plan-2026-12-25.md
+    history: null
+    decisions: []
+  extensions: {}
 jobs:
+- id: OH-ARCH-PLAN-01
+  milestone: OH-ARCH-RESTRUCTURE
+  title: OdareHub restructure convergence plan (owner map + phased ledger)
+  objective: Read-only restructure plan mapping every owner layer to its canonical home and ledgering
+    phased convergence P0-P7 with owner, approval, and validation per phase; no code moves
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: 'Owner instruction 2026-12-25: "ok go on" approving the read-only restructure plan (owner map +
+      phased ledger) proposed after the tooling/restructure audit. Planning and registration only; execution
+      phases P1-P7 require separate Owner authorization.'
+    scope_in:
+      - docs/architecture/oh-restructure-convergence-plan-2026-12-25.md
+      - docs/progress.yaml
+      - docs/CURRENT.md (generated via scripts/progress_tool.py generate)
+    scope_out:
+      - All code moves and deletions (P1-P7)
+      - Core changes (P6 requires separate explicit approval)
+      - Manufacturing M3/M4 lane files
+      - Schema changes
+  acceptance:
+    criteria:
+      - 'Plan doc exists with owner-map rows for Core, Shell, Platform library, Platform app, each business app, Shared, Studio, Plugins, System Tools, Generated output. Measure: section 3 table row count vs top-level directories in repo. Expected: every top-level source directory mapped exactly once.'
+      - 'Phased ledger P0-P7 each states owner layer, Core approval flag, validation command/exit criteria, and blocker. Measure: section 5 rows carry all four fields. Expected: 8/8 phases complete.'
+      - 'Current-state inventory quantified from repo, not estimates. Measure: find/wc/git ls-files counts (vendor tracked files, gate scripts, probe scripts, per-app PHP lines). Expected: figures in section 2 reproducible within rounding of the recorded commands.'
+      - 'Register validates and generated view lists the job. Measure: python3 scripts/progress_tool.py check exits 0 and docs/CURRENT.md regenerated. Expected: check-progress ok; OH-ARCH-PLAN-01 present in CURRENT.'
+      - 'Zero code change. Measure: git diff --name-only for the change. Expected: only the plan doc, docs/progress.yaml, and generated docs/CURRENT.md.'
+    technical:
+      mode: auto_on_verify
+      state: pending
+      by: null
+    verification: null
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+    - python3 scripts/progress_tool.py check
+    - test -f docs/architecture/oh-restructure-convergence-plan-2026-12-25.md
+  records:
+    record: docs/architecture/oh-restructure-convergence-plan-2026-12-25.md
+    history: docs/architecture/oh-restructure-convergence-plan-2026-12-25.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: Owner reviews plan and decides D1-D4 (plan section 3); on acceptance register the P1 hygiene
+    job. No execution phase starts without separate authorization.
+  provenance:
+    derived_from: []
+  extensions: {}
 - id: OH-OPS-BUSINESS-CONTINUITY-01
   milestone: null
   title: Bounded read-only demand-to-request continuity on administrative Demand Workspace
