@@ -1085,3 +1085,19 @@ regressions global 9/9, per-product 8/8, writer-locking 8/8, org-selector
 Residual: phantom-new-product window during global tx (documented, healed);
 writer lock-wait timeouts under long global rebuilds not measured.
 Not pushed; acceptance pending.
+
+## Final qualification corrections (2026-12-25, local candidates)
+
+Rollback-contention retest corrected: fault trigger scoped to global's pe2
+reinsert only (writer insert unaffected); waiting manual writer proceeded
+after global rollback and committed (+2, chain 29); lock-wait measured
+(writer waited ~0.14s for short global tx; @@innodb_lock_wait_timeout=50).
+Phantom-source race measured a real duplicate: global exists-check snapshot
+reads missed a concurrently committed writer row, duplicating the source.
+Fixed by converting rebuildFromSources existence checks to locking reads
+(FOR UPDATE current reads) — retest: exactly one synced row, chain 42.
+All 19 concurrency assertions pass; regressions global 9/9, per-product 8/8,
+writer-locking 8/8, org-selector 71/71, leader 188/188, posting 6/6.
+Residuals: phantom NEW products (bootstrap-healed, measured); writer/user
+lock-wait under long global rebuilds bounded by 50s timeout (unmeasured
+duration risk); platform-admin scope Owner policy. Not pushed.
