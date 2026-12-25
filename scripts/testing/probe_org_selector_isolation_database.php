@@ -40,6 +40,31 @@ spl_autoload_register(static function (string $class): void {
 use App\Core\DB;
 use App\Services\AppMigrationService;
 
+if (($argv[1] ?? '') === 'editworker') {
+    $workerUserId = (int)($argv[2] ?? 0);
+    $workerOrderId = (int)($argv[3] ?? 0);
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = $workerUserId;
+    $layoutDir = APP_ROOT . '/public/views/layouts';
+    if (!is_dir($layoutDir)) {
+        mkdir($layoutDir, 0700, true);
+    }
+    file_put_contents($layoutDir . '/admin-wrapper-open.php', "<?php // probe-staged layout stub\n");
+    file_put_contents($layoutDir . '/admin-wrapper-close.php', "<?php // probe-staged layout stub\n");
+    register_shutdown_function(static function (): void {
+        echo 'WORKER_FLASH ' . json_encode($_SESSION['daily_orders_flash_err'] ?? $_SESSION['flash_err'] ?? null) . "\n";
+        echo 'WORKER_SESSION_KEYS ' . json_encode(array_keys($_SESSION)) . "\n";
+    });
+    require_once APP_ROOT . '/apps/Platform/bootstrap.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Controllers/DailyOrdersController.php';
+    $workerView = new \App\Core\View(APP_ROOT . '/public/views');
+    $workerView->addNamespace('DailyOrders', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views');
+    \Plugins\DailyOrders\Controllers\DailyOrdersController::editForm($workerView, $workerOrderId);
+    echo "WORKER_RETURNED\n";
+    exit(3);
+}
+
 require_once APP_ROOT . '/apps/Manufacturing/Controllers/ProductionPlansController.php';
 
 $passed = 0;
@@ -296,6 +321,42 @@ $check(!str_contains($indexNone, 'OrgSel Customer'), 'dailyorders index: no memb
 
 $indexSearch = $renderDailyIndex($userA, ['q' => 'Beta']);
 $check(!str_contains($indexSearch, 'OrgSel Customer Beta'), 'dailyorders search cannot recover foreign customer identity');
+
+$admittedOrder = static function (int $orderId) use ($actAs): ?array {
+    $ref = new ReflectionMethod(\Plugins\DailyOrders\Controllers\DailyOrdersController::class, 'admittedDailyOrder');
+    $row = $ref->invoke(null, $orderId);
+    return is_array($row) ? $row : null;
+};
+$actAs($userA);
+$check($admittedOrder($orderA) !== null, 'edit admission: A user admitted to own-org order');
+$check($admittedOrder($orderB) === null, 'edit admission: foreign B order denied');
+$check($admittedOrder($orderNull) === null, 'edit admission: NULL-owned product order denied');
+$check($admittedOrder($orderOrphan) === null, 'edit admission: orphaned order denied');
+$actAs($userNone);
+$check($admittedOrder($orderA) === null, 'edit admission: no-membership denied fail-closed');
+
+$spawnEditWorker = static function (int $userId, int $orderId): array {
+    $envAll = [];
+    foreach (array_merge(getenv() ?: [], $_ENV) as $k => $v) {
+        if (is_scalar($v)) {
+            $envAll[(string)$k] = (string)$v;
+        }
+    }
+    $pipes = [];
+    $process = proc_open([PHP_BINARY, __FILE__, 'editworker', (string)$userId, (string)$orderId], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $envAll);
+    if (!is_resource($process)) {
+        return ['exit' => -1, 'out' => '', 'err' => 'spawn failed'];
+    }
+    $out = (string)stream_get_contents($pipes[1]);
+    $err = (string)stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    return ['exit' => proc_close($process), 'out' => $out, 'err' => $err];
+};
+$deniedRender = $spawnEditWorker($userA, $orderB);
+$check(!str_contains($deniedRender['out'], 'OrgSel Customer Beta'), 'editForm denial worker leaks no foreign customer data', substr($deniedRender['out'], 0, 120));
+$allowedRender = $spawnEditWorker($userA, $orderA);
+$check(str_contains($allowedRender['out'], 'OrgSel Customer Alpha'), 'editForm admitted worker renders own customer', substr($allowedRender['out'], 0, 120));
 
 $countsAfter = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
