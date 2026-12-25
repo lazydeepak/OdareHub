@@ -307,6 +307,9 @@ case "${OH_TEST_ONLY:-}" in
     ledger-writer-locking)
         run_disposable_probe "ledger-writer-locking" "OH_IPM" "scripts/testing/probe_ledger_writer_locking_database.php"
         ;;
+    ledger-global-concurrency)
+        run_disposable_probe "ledger-global-concurrency" "OH_IPM" "scripts/testing/probe_ledger_global_concurrency_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
