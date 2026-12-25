@@ -1064,12 +1064,15 @@ jobs:
     scope_in: []
     scope_out: []
   acceptance:
-    criteria: []
+    criteria:
+      - F2-F26 usability batches delivered with governed disposable evidence (leader-plan-intake 187 checks)
+      - Organization isolation, assignment scope and workflow authority preserved in all corrections
+      - PHPStan, architecture gates, layout and diff checks pass per batch
     technical:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
