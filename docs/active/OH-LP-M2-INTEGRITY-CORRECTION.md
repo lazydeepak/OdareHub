@@ -31,3 +31,20 @@ disposable only). Criteria are the three brief-sourced measures recorded in
 No production defect reproduced; no production code changed. LP-P0 technical
 acceptance recorded separately (`accepted` by Planner, published `2cf17fad`);
 this job's acceptance remains pending Planner review.
+
+## Publication + disposition (2026-12-25)
+
+4159dafa published fast-forward (2cf17fad..4159dafa, remote readback verified).
+Independent mapping: direct M2 evidence = comparison section (32 assertions,
+lines 693+ of probe) + pure IPM-036 subset (25). No-mutation is measured, not
+assumed: before/after COUNTs on daily_orders/production_plans/production_entries
+asserted equal ("comparison performs no business-record mutations").
+Recorded as verified qualification evidence; technical acceptance state
+unchanged this round (Planner review), Owner pending.
+
+## Technical acceptance (Planner, 2026-12-25)
+
+Planner decision: `OH-LP-M2-INTEGRITY-CORRECTION` technically accepted on
+independently reviewed evidence (pure 25/25; 32 direct comparison assertions;
+supporting admission tests; governed disposable safeguards). Register:
+technical `accepted` by `Planner`; Owner acceptance `pending`; not fully accepted.

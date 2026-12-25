@@ -2160,8 +2160,8 @@ jobs:
       - 'Brief (M2 scope): bounded retrieval with disclosed completeness and no business-record mutation. Measure: governed leader-plan-intake before/after counts. Expected: incomplete scans disclosed; counts unchanged (DB-backed; unmeasured in this DB-free run).'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -2173,7 +2173,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: M2 criteria measured PASS (pure probe 25/25; governed DB 188/188 incl. comparison integrity section); evidence in docs/active/OH-LP-M2-INTEGRITY-CORRECTION.md pending Planner review. No production defect found.
+  next_action: Technical acceptance recorded by Planner (2026-12-25) on 25/25 pure + 32 direct comparison assertions; Owner acceptance pending. Next is LP-R12 slice 1.
   provenance:
     derived_from: []
   extensions:
