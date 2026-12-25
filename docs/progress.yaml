@@ -386,11 +386,8 @@ jobs:
     history: null
     decisions: []
   conversation: null
-  blockers:
-    - reason: 'Disposable-database execution authorization unresolved: OWNER-DEC-20261225T120019Z-01 explicitly permits controlled disposable qualification for QC migration, but posting-specific coverage is not established. Required Owner clarification: Does the existing authorization permit governed disposable-MySQL concurrency and rollback qualification of the approved Manufacturing posting executor, subject to the existing isolation and cleanup safeguards?'
-      owner: owner
-      release_condition: 'Owner clarification recorded in the owner register'
-  next_action: Owner approved posting authority 2026-12-17 (see owner-register entry); confirm exact scope/evidence
+  blockers: []
+  next_action: Disposable authorization recorded (OWNER-DEC-20261225T124536Z-01); upstream generation concurrency/rollback measured PASS (11/11 + transaction suite) but posting-executor race UNMEASURED - smallest probe proposed in docs/active/OH-MFG-POSTING-AUTHORITY-01.md. Acceptance pending Planner review.
     in entry before activation. Owner acceptance of completion still pending.
   provenance:
     derived_from: []
