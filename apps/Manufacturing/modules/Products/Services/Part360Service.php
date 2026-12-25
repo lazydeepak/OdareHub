@@ -6,6 +6,7 @@ namespace Plugins\Products\Services;
 use App\Core\DB;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\MaterialManagement\Services\MaterialSchemaService;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 
 require_once APP_ROOT . '/app/Core/helpers.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
@@ -13,6 +14,7 @@ require_once __DIR__ . '/PartEngineeringSchemaService.php';
 require_once __DIR__ . '/PartExecutionRouteResolver.php';
 require_once __DIR__ . '/PartMoldScopedReadService.php';
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 final class Part360Service
 {
@@ -95,6 +97,27 @@ final class Part360Service
 
         if (!$product) {
             return null;
+        }
+
+        // Interim foreign-owned exclusion at the common service boundary:
+        // organization-owned products require positive admitted membership;
+        // NULL-owned products retain existing visibility pending the open
+        // Owner policy decision. Foreign and nonexistent are both null.
+        $productOrganizationId = $product['organization_id'] ?? null;
+        if ($productOrganizationId !== null) {
+            $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            $admittedIds = [];
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+                    $candidateId = (int)$candidate;
+                    if ($candidateId > 0) {
+                        $admittedIds[$candidateId] = $candidateId;
+                    }
+                }
+            }
+            if (!in_array((int)$productOrganizationId, $admittedIds, true)) {
+                return null;
+            }
         }
 
         $today = date('Y-m-d');
