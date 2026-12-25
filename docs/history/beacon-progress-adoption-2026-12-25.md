@@ -45,3 +45,18 @@ moved or duplicated.
   `stale_review` where status was not re-verified at seed time.
 - Runtime enforcement (host prompting/promotion, conversation recording)
   is Beacon product work; this adoption is documentation + validation only.
+
+## Post-adoption reconciliation (2026-12-25, dev stopped by Owner)
+
+Parallel OdareHub work after adoption (`eeb2748d` F26 localization,
+`01efc6e1` register evidence update) already exercised the format
+correctly: `OH-LEADER-WORKSPACE-USABILITY-01` moved proposed → active with
+descriptive title/objective, real `verify_commands`, evidence appended to
+its brief, and `docs/CURRENT.md` regenerated. Counts at that point:
+45 jobs (5 technically_accepted, 3 active, 1 blocked, 1 deferred,
+35 proposed). This addendum assigns that job to milestone
+`OH-SHELL-SURFACE` (it was seeded with `milestone: null`). Owner stopped
+OdareHub development later on 2026-12-25; the worktree's untracked files
+(.DS_Store files, a `.php.backup`, untracked `oh-auto3-*` architecture
+docs, `document/`, a PDF) and the modified runtime log were left
+untouched by this documentation update.

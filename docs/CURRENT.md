@@ -35,7 +35,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 ## Milestones
 
 - **OH-AUTO1-FOUNDATION** (technically_accepted) — Disposable release/update foundation (OH-AUTO1)
-- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/7
+- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/8
 - **OH-IPM-LIFECYCLE** (active) — Manufacturing/IPM lifecycle implementation · fully accepted 0/1
 
 Updated from register updated_at: 2026-12-25. Full record: docs/progress.yaml.

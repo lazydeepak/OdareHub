@@ -1017,7 +1017,7 @@ jobs:
     derived_from: []
   extensions: {}
 - id: OH-LEADER-WORKSPACE-USABILITY-01
-  milestone: null
+  milestone: OH-SHELL-SURFACE
   title: Role-based leader workspace usability audit and corrections
   objective: Leader workspaces usable end-to-end for authorized daily operations
   status: active
