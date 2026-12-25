@@ -2132,8 +2132,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: LP-P0 criteria verified at service and HTTP layers and published (8a2dd892); technical acceptance pending Planner review, Owner pending. Next is LP-M2 integrity qualification.
-    new concurrent execution.
+  next_action: Technical acceptance recorded by Planner (2026-12-25) on service 188/188 + HTTP 10/10 evidence and published (2cf17fad); Owner acceptance pending.
   provenance:
     derived_from: []
   extensions:
@@ -2174,8 +2173,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'M2 corrective priority: first comparison published (7ac90ad1); bounded integrity correction
-    required before comparison drives replanning. M3/M4 evidence are dependency priorities before M5.'
+  next_action: M2 criteria measured PASS (pure probe 25/25; governed DB 188/188 incl. comparison integrity section); evidence in docs/active/OH-LP-M2-INTEGRITY-CORRECTION.md pending Planner review. No production defect found.
   provenance:
     derived_from: []
   extensions:
