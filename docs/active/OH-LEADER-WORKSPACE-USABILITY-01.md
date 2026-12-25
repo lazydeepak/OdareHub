@@ -565,3 +565,17 @@ correction: legacy-aware indexOrganizationPredicate with existing pp alias
 on the rows query (identical contract to plans index, the same table) +
 selector predicate on machines list; governed probe (A/AB/none exact sets,
 totals match admitted rows, no-mutation). Proposed as next bounded job.
+
+## QueueBoard organization isolation (2026-12-25, local candidates)
+
+QueueBoardService::render now applies the legacy-aware
+indexOrganizationPredicate (pp alias, identical contract to plans index) to
+the shared rows query — governing rows, PHP-loop totals, and both routed
+entry points (production-queue + production-plans/queue fallback) — and to
+the machines selector (alias ''). Foreign-machine filter values cannot
+bypass row admission (predicate applies regardless of machine_id input).
+Evidence: governed probe 53/53 PASS (worker renders of the real queue view:
+A sees Alpha+Legacy, AB union, no-membership legacy-only, foreign machine
+filter yields no foreign rows, no plan mutation); leader-plan 188/188;
+PHPStan [OK]; gates PASS. HTTP/browser rendering unverified (worker CLI).
+Not pushed; acceptance pending.
