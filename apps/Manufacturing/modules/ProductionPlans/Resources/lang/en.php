@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'module.production_plans.pdf_title' => 'Production Plan',
+    'module.production_plans.pdf_field' => 'Field',
+    'module.production_plans.pdf_value' => 'Value',
+    'module.production_plans.pdf_part_product' => 'Part / Product',
+    'module.production_plans.pdf_part_number' => 'Part Number',
+    'module.production_plans.pdf_planned_qty' => 'Planned Qty',
+    'module.production_plans.pdf_runtime_hours' => 'Runtime (hrs)',
+    'module.production_plans.pdf_coverage_pct' => 'Coverage %',
+    'module.production_plans.pdf_shortage_qty' => 'Shortage Qty',
+    'module.production_plans.pdf_created_at' => 'Created At',
+    'module.production_plans.pdf_updated_at' => 'Updated At',
     'module.production_plans.status.closed' => 'Closed',
     'add_production_plan' => 'Add Production Plan',
     'app.manufacturing.production_plans.index.table.display_name' => 'Manufacturing Production Plans',

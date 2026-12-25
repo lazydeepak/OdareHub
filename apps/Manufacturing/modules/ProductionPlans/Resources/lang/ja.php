@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'module.production_plans.pdf_title' => '生産計画',
+    'module.production_plans.pdf_field' => '項目',
+    'module.production_plans.pdf_value' => '値',
+    'module.production_plans.pdf_part_product' => '部品／製品',
+    'module.production_plans.pdf_part_number' => '部品番号',
+    'module.production_plans.pdf_planned_qty' => '計画数量',
+    'module.production_plans.pdf_runtime_hours' => '実行時間（時間）',
+    'module.production_plans.pdf_coverage_pct' => 'カバレッジ%',
+    'module.production_plans.pdf_shortage_qty' => '不足数量',
+    'module.production_plans.pdf_created_at' => '作成日時',
+    'module.production_plans.pdf_updated_at' => '更新日時',
     'module.production_plans.status.closed' => 'クローズ',
     'app.manufacturing.production_plans.index.table.title' => '',
     'app.manufacturing.production_plans.index.table.display_name' => '',

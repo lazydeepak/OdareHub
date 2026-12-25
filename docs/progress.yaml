@@ -1163,7 +1163,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: F28 verified already-localized in HEAD (2026-12-25, DB-free); remaining queue is gated items (browser verification, M3B/M4B2) plus PDF/print header localization as the next DB-free slice.
+  next_action: F29 PDF/print localization delivered locally (candidate pending review); remaining queue is gated items (browser verification, M3B/M4B2, LP-R12).
   provenance:
     derived_from: []
   extensions:

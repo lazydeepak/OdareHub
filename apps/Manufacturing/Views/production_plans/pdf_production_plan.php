@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Production Plan</title>
+    <title><?= e(t('module.production_plans.pdf_title')) ?></title>
     <style>:root {
   /* Centralized print palette (values preserved exactly). */
   --print-333: #333;
@@ -56,13 +56,13 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Field</th>
-                        <th>Value</th>
+                        <th><?= e(t('module.production_plans.pdf_field')) ?></th>
+                        <th><?= e(t('module.production_plans.pdf_value')) ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <th>Added by</th>
+                        <th><?= e(t('production_plans.added_by_column')) ?></th>
                         <td><?= e((string)($row['added_by'] ?? '-')) ?></td>
                     </tr>
                 </tbody>
@@ -92,7 +92,7 @@
 </head>
 <body>
 <div class="page">
-    <h1>Production Plan</h1>
+    <h1><?= e(t('module.production_plans.pdf_title')) ?></h1>
     
     <div class="header-row">
         <div class="header-item">
@@ -116,14 +116,14 @@
     <table>
         <thead>
             <tr>
-                <th>Machine</th>
-                <th>Part / Product</th>
-                <th>Part Number</th>
-                <th>Planned Qty</th>
-                <th>Sequence</th>
-                <th>Runtime (hrs)</th>
-                <th>Coverage %</th>
-                <th>Shortage Qty</th>
+                <th><?= e(t('common.machine')) ?></th>
+                <th><?= e(t('module.production_plans.pdf_part_product')) ?></th>
+                <th><?= e(t('module.production_plans.pdf_part_number')) ?></th>
+                <th><?= e(t('module.production_plans.pdf_planned_qty')) ?></th>
+                <th><?= e(t('common.sequence')) ?></th>
+                <th><?= e(t('module.production_plans.pdf_runtime_hours')) ?></th>
+                <th><?= e(t('module.production_plans.pdf_coverage_pct')) ?></th>
+                <th><?= e(t('module.production_plans.pdf_shortage_qty')) ?></th>
             </tr>
         </thead>
         <tbody>
@@ -143,33 +143,33 @@
     <table>
         <thead>
             <tr>
-                <th>Field</th>
-                <th>Value</th>
+                <th><?= e(t('module.production_plans.pdf_field')) ?></th>
+                <th><?= e(t('module.production_plans.pdf_value')) ?></th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td>Auto Created</td>
-                <td><?= (int)$row['auto_created'] === 1 ? 'Yes' : 'No' ?></td>
+                <td><?= e(t('production_plans.auto_created_label')) ?></td>
+                <td><?= (int)$row['auto_created'] === 1 ? e(t('common.yes')) : e(t('common.no')) ?></td>
             </tr>
             <tr>
-                <td>Reference Doctype</td>
+                <td><?= e(t('module.production_plans.reference_doctype')) ?></td>
                 <td><?= e((string)($row['reference_doctype'] ?? '—')) ?></td>
             </tr>
             <tr>
-                <td>Reference Name</td>
+                <td><?= e(t('module.production_plans.reference_name')) ?></td>
                 <td><?= e((string)($row['reference_name'] ?? '—')) ?></td>
             </tr>
             <tr>
-                <td>Notes</td>
+                <td><?= e(t('notes')) ?></td>
                 <td><?= nl2br(e((string)($row['notes'] ?? '—'))) ?></td>
             </tr>
             <tr>
-                <td>Created At</td>
+                <td><?= e(t('module.production_plans.pdf_created_at')) ?></td>
                 <td><?= e((string)$row['created_at']) ?></td>
             </tr>
             <tr>
-                <td>Updated At</td>
+                <td><?= e(t('module.production_plans.pdf_updated_at')) ?></td>
                 <td><?= e((string)($row['updated_at'] ?? '—')) ?></td>
             </tr>
         </tbody>

@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'module.production_plans.pdf_title' => 'उत्पादन योजना',
+    'module.production_plans.pdf_field' => 'क्षेत्र',
+    'module.production_plans.pdf_value' => 'मान',
+    'module.production_plans.pdf_part_product' => 'पार्ट / उत्पादन',
+    'module.production_plans.pdf_part_number' => 'पार्ट नम्बर',
+    'module.production_plans.pdf_planned_qty' => 'योजनाबद्ध मात्रा',
+    'module.production_plans.pdf_runtime_hours' => 'रनटाइम (घण्टा)',
+    'module.production_plans.pdf_coverage_pct' => 'कभरेज %',
+    'module.production_plans.pdf_shortage_qty' => 'अभाव मात्रा',
+    'module.production_plans.pdf_created_at' => 'सिर्जना गरिएको',
+    'module.production_plans.pdf_updated_at' => 'अपडेट गरिएको',
     'module.production_plans.status.closed' => 'बन्द',
     'app.manufacturing.production_plans.index.table.title' => '',
     'app.manufacturing.production_plans.index.table.display_name' => '',

@@ -68,3 +68,9 @@ Governed disposable execution for F27 verification was performed under standing 
 - F28 is **already satisfied in the baseline** — not a delivered code fix. Target measured before/after: Governance History heading + When/Action/Approval/Lock/Reason/Note/Actor headers, Locked/Unlocked states, System fallback — **0 hardcoded occurrences before, 0 after** in the routed edit view. The **9 applicable localization keys are present across en/ja/ne** (verified). No production implementation was required.
 - Database-free static verification passed (grep counts, key parity, php -l, PHPStan/gates). **No new database-backed qualification claimed**; a structural probe assertion was initially added and then removed as redundant (behavior pre-existed), so the suite count is unchanged.
 - Host verification: php -l (unchanged files n/a), PHPStan/gates/layout/diff recorded in the F28 commit; progress_tool check ok. Parent lifecycle remains active, technical/owner pending.
+
+## F29 evidence (2026-12-25, database-free)
+
+- Baseline: pdf_production_plan.php had 21 hardcoded label occurrences (title, h1, 13 th, 6 td field labels, Yes/No); print_next_two_weeks.php and pdf_next_two_weeks.php headers were already localized (0 hardcoded, unchanged).
+- After: 0 hardcoded targeted labels in pdf_production_plan.php; new module.production_plans.pdf_* keys in en/ja/ne (parity verified). Layout, queries and PDF rendering path unchanged.
+- Verification (database-free): scripts/testing/probe_f29_pdf_localization.php 8/8 exit 0; PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS; progress_tool check ok. No governed DB runner executed in this round; parent lifecycle remains active, verification legacy_unmeasured, owner pending.
