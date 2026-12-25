@@ -68,14 +68,14 @@ $materialIdFilter = (int)($materialIdFilter ?? 0);
     <table>
       <thead>
         <tr>
-          <th>Part</th>
-          <th>Material</th>
-          <th>Qty / Part</th>
-          <th>UOM</th>
+          <th><?= e($tt('common.part')) ?></th>
+          <th><?= e($tt('material_management.material_column')) ?></th>
+          <th><?= e($tt('material_management.qty_per_part_column')) ?></th>
+          <th><?= e($tt('material_management.uom_column')) ?></th>
           <th>Scrap %</th>
           <th>Seq.</th>
-          <th>Effective From</th>
-          <th>Type</th>
+          <th><?= e($tt('material_management.effective_from_column')) ?></th>
+          <th><?= e($tt('material_management.type_column')) ?></th>
         </tr>
       </thead>
       <tbody>

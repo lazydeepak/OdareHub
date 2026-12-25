@@ -42,10 +42,10 @@ $occupancyBar = static function (float $pct): string {
     <table>
       <thead>
         <tr>
-          <th>Material</th>
-          <th>Location</th>
-          <th>Current Qty</th>
-          <th>Max Capacity</th>
+          <th><?= e($tt('material_management.material_column')) ?></th>
+          <th><?= e($tt('material_management.location_column')) ?></th>
+          <th><?= e($tt('material_management.current_qty_column')) ?></th>
+          <th><?= e($tt('material_management.max_capacity_column')) ?></th>
           <th>Occupancy %</th>
           <th>Proj. Qty 30d</th>
           <th>Proj. Occupancy %</th>

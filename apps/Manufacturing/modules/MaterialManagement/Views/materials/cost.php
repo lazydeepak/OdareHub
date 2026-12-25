@@ -50,14 +50,14 @@ foreach ($costRows as $row) {
     <table>
       <thead>
         <tr>
-          <th>Material</th>
-          <th>UOM</th>
-          <th>Standard Cost</th>
-          <th>On Hand Qty</th>
-          <th>Stock Value</th>
+          <th><?= e($tt('material_management.material_column')) ?></th>
+          <th><?= e($tt('material_management.uom_column')) ?></th>
+          <th><?= e($tt('material_management.standard_cost_column')) ?></th>
+          <th><?= e($tt('material_management.on_hand_qty_column')) ?></th>
+          <th><?= e($tt('material_management.stock_value_column')) ?></th>
           <th> <?= e($tt('material_management.open_order_qty_column')) ?> </th>
-          <th>Exposure Value</th>
-          <th>Action</th>
+          <th><?= e($tt('material_management.exposure_value_column')) ?></th>
+          <th><?= e($tt('common.action')) ?></th>
         </tr>
       </thead>
       <tbody>

@@ -200,12 +200,12 @@ $ledgerDeltaClass = static function (float $delta): string {
     <table>
       <thead>
         <tr>
-          <th>Order ID</th>
-          <th>Planned Qty</th>
-          <th>Received Qty</th>
-          <th>Remaining Qty</th>
+          <th><?= e($tt('material_management.order_id_column')) ?></th>
+          <th><?= e($tt('material_management.planned_qty_column')) ?></th>
+          <th><?= e($tt('material_management.received_qty_column')) ?></th>
+          <th><?= e($tt('material_management.remaining_qty_column')) ?></th>
           <th>Expected Date</th>
-          <th>Status</th>
+          <th><?= e($tt('material_management.status_column')) ?></th>
         </tr>
       </thead>
       <tbody>
@@ -247,11 +247,11 @@ $ledgerDeltaClass = static function (float $delta): string {
     <table>
       <thead>
         <tr>
-          <th>Part</th>
+          <th><?= e($tt('common.part')) ?></th>
           <th>Qty per Part</th>
-          <th>UOM</th>
+          <th><?= e($tt('material_management.uom_column')) ?></th>
           <th>Scrap %</th>
-          <th>Effective From</th>
+          <th><?= e($tt('material_management.effective_from_column')) ?></th>
         </tr>
       </thead>
       <tbody>

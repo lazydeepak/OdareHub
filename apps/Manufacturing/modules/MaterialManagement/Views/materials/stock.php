@@ -65,15 +65,15 @@ $statusClass = static function (string $status): string {
       <table>
         <thead>
           <tr>
-            <th>Material</th>
-            <th>On Hand</th>
-            <th>Reserved</th>
-            <th>Available</th>
-            <th>Incoming</th>
-            <th>Unit</th>
-            <th>Location</th>
-            <th>Status</th>
-            <th>Action</th>
+            <th><?= e($tt('material_management.material_column')) ?></th>
+            <th><?= e($tt('material_management.on_hand_column')) ?></th>
+            <th><?= e($tt('material_management.reserved_column')) ?></th>
+            <th><?= e($tt('material_management.available_column')) ?></th>
+            <th><?= e($tt('material_management.incoming_column')) ?></th>
+            <th><?= e($tt('material_management.unit_column')) ?></th>
+            <th><?= e($tt('material_management.location_column')) ?></th>
+            <th><?= e($tt('material_management.status_column')) ?></th>
+            <th><?= e($tt('common.action')) ?></th>
           </tr>
         </thead>
         <tbody>

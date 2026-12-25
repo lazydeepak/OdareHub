@@ -106,17 +106,17 @@ foreach ($coverageRows as $row) {
     <table>
       <thead>
         <tr>
-          <th>Material</th>
-          <th>On Hand</th>
-          <th>Safety Stock</th>
+          <th><?= e($tt('material_management.material_column')) ?></th>
+          <th><?= e($tt('material_management.on_hand_column')) ?></th>
+          <th><?= e($tt('material_management.safety_stock_column')) ?></th>
           <th>Demand 30d</th>
           <th> <?= e($tt('material_management.confirmed_in_30d_column')) ?> </th>
           <th>Net Need 30d</th>
-          <th>Shortage Qty</th>
+          <th><?= e($tt('material_management.shortage_qty_column')) ?></th>
           <th>Coverage %</th>
-          <th>Inbound</th>
-          <th>Status</th>
-          <th>Action Required</th>
+          <th><?= e($tt('material_management.inbound_column')) ?></th>
+          <th><?= e($tt('material_management.status_column')) ?></th>
+          <th><?= e($tt('material_management.action_required_column')) ?></th>
         </tr>
       </thead>
       <tbody>

@@ -30,17 +30,17 @@ $statusBadge = static function (bool $active): string {
     <table>
       <thead>
         <tr>
-          <th>Material</th>
-          <th>Code</th>
-          <th>Type</th>
-          <th>Supplier</th>
-          <th>UOM</th>
-          <th>Safety Stock</th>
-          <th>Reorder Point</th>
-          <th>Max Stock</th>
-          <th>Std Cost</th>
-          <th>Status</th>
-          <th>Action</th>
+          <th><?= e($tt('material_management.material_column')) ?></th>
+          <th><?= e($tt('material_management.code_column')) ?></th>
+          <th><?= e($tt('material_management.type_column')) ?></th>
+          <th><?= e($tt('material_management.supplier_column')) ?></th>
+          <th><?= e($tt('material_management.uom_column')) ?></th>
+          <th><?= e($tt('material_management.safety_stock_column')) ?></th>
+          <th><?= e($tt('material_management.reorder_point_column')) ?></th>
+          <th><?= e($tt('material_management.max_stock_column')) ?></th>
+          <th><?= e($tt('material_management.std_cost_column')) ?></th>
+          <th><?= e($tt('material_management.status_column')) ?></th>
+          <th><?= e($tt('common.action')) ?></th>
         </tr>
       </thead>
       <tbody>

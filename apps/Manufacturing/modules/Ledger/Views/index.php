@@ -57,7 +57,7 @@
     <table>
       <thead>
         <tr>
-          <th>Part</th>
+          <th><?= e(t('common.part')) ?></th>
           <th><?= e(t('part_number')) ?></th>
           <th><?= e(t('balance')) ?></th>
           <th><?= e(t('last_movement')) ?></th>
@@ -88,7 +88,7 @@
       <thead>
         <tr>
           <th>ID</th>
-          <th>Part</th>
+          <th><?= e(t('common.part')) ?></th>
           <th><?= e(t('movement')) ?></th>
           <th><?= e(t('qty_delta')) ?></th>
           <th><?= e(t('balance_after')) ?></th>

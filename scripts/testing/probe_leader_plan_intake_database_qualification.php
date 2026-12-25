@@ -999,6 +999,14 @@ $check($materialReportClean, 'material and QC plan report headers are localized'
 $part360Source = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Products/Views/part_360.php');
 $check(preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $part360Source) !== 1,
     'part 360 table headers are localized');
+$materialViewsClean = true;
+foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Views/materials/*.php') ?: [] as $materialViewPath) {
+    if (preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', (string)file_get_contents($materialViewPath)) === 1) {
+        $materialViewsClean = false;
+        break;
+    }
+}
+$check($materialViewsClean, 'material workspace table headers are localized');
 $check(!str_contains($assemblyDetailSource3, '<th>Reason / Note</th>')
     && !str_contains($dispatchEditSource, '>Activity Timeline</h3>')
     && !str_contains($qcEditSource, '<th>Changes</th>'),
