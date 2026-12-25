@@ -976,6 +976,13 @@ $check(str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
 $dailyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views/index.php');
 $check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancelled']"),
     'daily orders status filter enumerates stored statuses');
+$assemblyIndexSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/index.php');
+$assemblyDetailSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
+$entriesEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/edit.php');
+$check(!str_contains($assemblyIndexSource2, '<th>Plan Date</th>')
+    && !str_contains($assemblyDetailSource2, '<th>When</th>')
+    && !str_contains($entriesEditSource, '>Activity Timeline</h3>'),
+    'assembly and production-entry timeline headers are localized');
 $assemblyDetailSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
 $qcPlansIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Views/index.php');
 $check(!str_contains($assemblyDetailSource, '>Part 360</a>') && !str_contains($qcPlansIndexSource, '>Part 360</a>'),

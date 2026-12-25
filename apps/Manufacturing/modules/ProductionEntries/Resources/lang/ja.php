@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'production_entries.timeline_title' => 'アクティビティ履歴',
+    'production_entries.timeline_when' => '日時',
+    'production_entries.timeline_type' => '種別',
+    'production_entries.timeline_reason' => '理由／備考',
+    'production_entries.timeline_changes' => '変更',
+    'production_entries.timeline_actor' => '担当者',
     'production_entries.status.draft' => '下書き',
     'production_entries.status.posted' => '投稿済み',
     'app.manufacturing.production_entries.index.table.title' => '',

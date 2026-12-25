@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F20 assembly/entry timeline localization
+
+- Assembly Plans index/detail and Production Entries edit timeline hardcoded English headers (dates, quantities, stages, timeline columns) now use localized module keys (en/ja/ne); actor fallbacks use the localized system label.
+- Governed `leader-plan-intake`: 181 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F19 remaining hardcoded leader labels
 
 - Assembly plan detail, QC plans index and Product edit hardcoded "Part 360" link text; Assembly Plans index hardcoded "Last Activity" header. All now use localized keys. An unrouted legacy duplicate ProductionPlans module index view was identified and left untouched.

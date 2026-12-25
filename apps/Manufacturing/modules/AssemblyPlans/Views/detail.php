@@ -63,13 +63,13 @@ $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : 
     <table>
       <thead>
         <tr>
-          <th>When</th>
-          <th>Action</th>
-          <th>Type</th>
+          <th><?= e(t('module.assembly_plans.when_column')) ?></th>
+          <th><?= e(t('common.action')) ?></th>
+          <th><?= e(t('module.assembly_plans.type_column')) ?></th>
           <th> <?= e($tt('assembly_plans.state_column')) ?> </th>
           <th>Reason / Note</th>
-          <th>Changes</th>
-          <th>Actor</th>
+          <th><?= e(t('module.assembly_plans.changes_column')) ?></th>
+          <th><?= e(t('module.assembly_plans.actor_column')) ?></th>
         </tr>
       </thead>
       <tbody>
@@ -89,7 +89,7 @@ $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : 
               -
             <?php endif; ?>
           </td>
-          <td><?= e((string)($event['actor_label'] ?? 'System')) ?></td>
+          <td><?= e((string)($event['actor_label'] ?? t('common.system'))) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -194,16 +194,16 @@ $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : 
     <table>
       <thead>
         <tr>
-          <th>ID</th>
-          <th>Date</th>
-          <th>Planned</th>
+          <th><?= e(t('common.id')) ?></th>
+          <th><?= e(t('common.date')) ?></th>
+          <th><?= e(t('module.assembly_plans.planned_column')) ?></th>
           <th> <?= e($tt('assembly_plans.completed_column')) ?> </th>
           <th> <?= e($tt('assembly_plans.rejected_column')) ?> </th>
           <th> <?= e($tt('common.status_label')) ?> </th>
           <th> <?= e($tt('assembly_plans.completed_by_column')) ?> </th>
           <th> <?= e($tt('assembly_plans.approved_by_column')) ?> </th>
-          <th>Note</th>
-          <th>Action</th>
+          <th><?= e(t('module.assembly_plans.note_column')) ?></th>
+          <th><?= e(t('common.action')) ?></th>
         </tr>
       </thead>
       <tbody>
@@ -245,7 +245,7 @@ $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : 
       <h4 class="u-style-d60e50b0d3">Daily Orders</h4>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>ID</th><th>Order Date</th><th>Required</th><th>Qty</th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
+          <thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('module.assembly_plans.order_date_column')) ?></th><th><?= e(t('module.assembly_plans.required_column')) ?></th><th><?= e(t('module.assembly_plans.qty_column')) ?></th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
           <tbody>
           <?php foreach ($dailyOrders as $d): ?>
             <tr>
@@ -268,7 +268,7 @@ $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : 
       <h4 class="u-style-d60e50b0d3">Pre Orders</h4>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>ID</th><th>Required</th><th>Planned</th><th>Balance</th><th>Priority</th></tr></thead>
+          <thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('module.assembly_plans.required_column')) ?></th><th><?= e(t('module.assembly_plans.planned_column')) ?></th><th><?= e(t('module.assembly_plans.balance_column')) ?></th><th><?= e(t('module.assembly_plans.priority_column')) ?></th></tr></thead>
           <tbody>
           <?php foreach ($preOrders as $p): ?>
             <tr>

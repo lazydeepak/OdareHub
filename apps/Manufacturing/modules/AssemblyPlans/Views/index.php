@@ -68,16 +68,16 @@ $tt = static function (string $key): string {
     <table>
       <thead>
         <tr>
-          <th>Plan Date</th>
-          <th>Part</th>
-          <th>Source Demand</th>
-          <th>System Assembly Demand</th>
-          <th>Adjusted Qty</th>
+          <th><?= e(t('module.assembly_plans.plan_date_column')) ?></th>
+          <th><?= e(t('common.part')) ?></th>
+          <th><?= e(t('module.assembly_plans.source_demand_column')) ?></th>
+          <th><?= e(t('module.assembly_plans.system_demand_column')) ?></th>
+          <th><?= e(t('module.assembly_plans.adjusted_qty_column')) ?></th>
           <th> <?= e($tt('assembly_plans.approved_qty_column')) ?> </th>
           <th> <?= e($tt('assembly_plans.completed_qty_column')) ?> </th>
-          <th>Remaining Qty</th>
-          <th>Status</th>
-          <th>Next Stage</th>
+          <th><?= e(t('module.assembly_plans.remaining_qty_column')) ?></th>
+          <th><?= e(t('common.status')) ?></th>
+          <th><?= e(t('module.assembly_plans.next_stage_column')) ?></th>
           <th>Dispatch Readiness</th>
           <th><?= e(t('module.production_plans.last_activity')) ?></th>
           <th>Notes</th>
@@ -131,7 +131,7 @@ $tt = static function (string $key): string {
           <td>
             <?php if (!empty($summary)): ?>
               <div class="ui-block"><?= e((string)($summary['action'] ?? '')) ?></div>
-              <div class="muted u-style-3995822e95"><?= e((string)($summary['actor'] ?? 'System')) ?> @ <?= e((string)($summary['at'] ?? '')) ?></div>
+              <div class="muted u-style-3995822e95"><?= e((string)($summary['actor'] ?? t('common.system'))) ?> @ <?= e((string)($summary['at'] ?? '')) ?></div>
             <?php else: ?>
               <span class="muted">-</span>
             <?php endif; ?>

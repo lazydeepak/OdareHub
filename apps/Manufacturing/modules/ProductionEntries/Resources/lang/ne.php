@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'production_entries.timeline_title' => 'गतिविधि इतिहास',
+    'production_entries.timeline_when' => 'समय',
+    'production_entries.timeline_type' => 'प्रकार',
+    'production_entries.timeline_reason' => 'कारण / टिप्पणी',
+    'production_entries.timeline_changes' => 'परिवर्तनहरू',
+    'production_entries.timeline_actor' => 'कर्ता',
     'production_entries.status.draft' => 'मस्यौदा',
     'production_entries.status.posted' => 'पोस्ट गरिएको',
     'app.manufacturing.production_entries.index.table.title' => '',

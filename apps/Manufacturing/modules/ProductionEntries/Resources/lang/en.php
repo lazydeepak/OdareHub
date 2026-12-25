@@ -1,5 +1,11 @@
 <?php
 return [
+    'production_entries.timeline_title' => 'Activity Timeline',
+    'production_entries.timeline_when' => 'When',
+    'production_entries.timeline_type' => 'Type',
+    'production_entries.timeline_reason' => 'Reason / Note',
+    'production_entries.timeline_changes' => 'Changes',
+    'production_entries.timeline_actor' => 'Actor',
     'production_entries.status.draft' => 'Draft',
     'production_entries.status.posted' => 'Posted',
     'add_production_entry' => 'Record actual production output and keep ledger-backed stock in sync.',
