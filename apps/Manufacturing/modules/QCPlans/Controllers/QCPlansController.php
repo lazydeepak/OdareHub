@@ -8,6 +8,9 @@ use App\Core\PackageManager;
 use App\Core\PdfService;
 use App\Core\View;
 use App\Services\ExportHistoryService;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 final class QCPlansController
 {
@@ -262,17 +265,62 @@ final class QCPlansController
 
     private static function products(): array
     {
-        return DB::fetchAll('SELECT id, parts_name, parts_number FROM products WHERE is_active=1 ORDER BY parts_name ASC LIMIT 1000');
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        return DB::fetchAll(
+            "SELECT id, parts_name, parts_number FROM products WHERE is_active=1 AND {$predicate['sql']} ORDER BY parts_name ASC LIMIT 1000",
+            $predicate['params']
+        );
+    }
+
+    /**
+     * Strict admitted-organization predicate for order/quantity selectors.
+     * Unlike product identity selectors, customer/order and production
+     * quantity visibility has no legacy NULL-owned allowance (precedent:
+     * DailyOrderReportService scopes strictly by product organization).
+     *
+     * @return array{sql:string,params:array<int,int>}
+     */
+    private static function strictMembershipPredicate(string $column): array
+    {
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $ids = [];
+        if (($memberships['state'] ?? '') === 'ok') {
+            foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+                $id = (int)$candidate;
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+        $ids = array_values($ids);
+        if ($ids === []) {
+            return ['sql' => '1=0', 'params' => []];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        return ['sql' => $column . ' IN (' . $placeholders . ')', 'params' => $ids];
     }
 
     private static function dailyOrders(): array
     {
-        return DB::fetchAll('SELECT id, customer_name, order_date FROM daily_orders ORDER BY id DESC LIMIT 300');
+        $predicate = self::strictMembershipPredicate('p.organization_id');
+        return DB::fetchAll(
+            "SELECT d.id, d.customer_name, d.order_date FROM daily_orders d INNER JOIN products p ON p.id = d.product_id WHERE {$predicate['sql']} ORDER BY d.id DESC LIMIT 300",
+            $predicate['params']
+        );
     }
 
     private static function productionEntries(): array
     {
-        return DB::fetchAll('SELECT id, production_date, good_qty FROM production_entries ORDER BY id DESC LIMIT 300');
+        $predicate = self::strictMembershipPredicate('pe.organization_id');
+        return DB::fetchAll(
+            "SELECT pe.id, pe.production_date, pe.good_qty FROM production_entries pe WHERE {$predicate['sql']} ORDER BY pe.id DESC LIMIT 300",
+            $predicate['params']
+        );
     }
 
     private static function sanitize(array $input): array
