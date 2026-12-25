@@ -75,8 +75,8 @@ $tt = static function (string $key): string {
           <th><?= e(t('common.est_minutes')) ?></th>
           <th><?= e(t('common.priority')) ?></th>
           <th><?= e(t('common.status')) ?></th>
-          <th>Assigned to</th>
-          <th>Verified by</th>
+          <th><?= e(t('module.qc_plans.assigned_to_column')) ?></th>
+          <th><?= e(t('module.qc_plans.verified_by_column')) ?></th>
           <th> <?= e($tt('q_c_plans.approved_by_column')) ?> </th>
           <th><?= e(t('common.actions')) ?></th>
         </tr>

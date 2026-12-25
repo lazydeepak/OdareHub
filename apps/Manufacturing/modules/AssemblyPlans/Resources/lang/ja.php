@@ -1,5 +1,8 @@
 <?php
 return [
+    'module.assembly_plans.reason_column' => '理由／備考',
+    'module.assembly_plans.dispatch_readiness_column' => '出荷準備',
+    'module.assembly_plans.notes_column' => '備考',
     'module.assembly_plans.plan_date_column' => '計画日',
     'module.assembly_plans.source_demand_column' => '需要元',
     'module.assembly_plans.system_demand_column' => 'システム組立需要',

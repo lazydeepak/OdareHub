@@ -78,10 +78,10 @@ $tt = static function (string $key): string {
           <th><?= e(t('module.assembly_plans.remaining_qty_column')) ?></th>
           <th><?= e(t('common.status')) ?></th>
           <th><?= e(t('module.assembly_plans.next_stage_column')) ?></th>
-          <th>Dispatch Readiness</th>
+          <th><?= e(t('module.assembly_plans.dispatch_readiness_column')) ?></th>
           <th><?= e(t('module.production_plans.last_activity')) ?></th>
-          <th>Notes</th>
-          <th>Action</th>
+          <th><?= e(t('module.assembly_plans.notes_column')) ?></th>
+          <th><?= e(t('common.action')) ?></th>
         </tr>
       </thead>
       <tbody>

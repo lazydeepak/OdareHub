@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'module.qc_entries.timeline_title' => 'गतिविधि इतिहास',
+    'module.qc_entries.timeline_type' => 'प्रकार',
+    'module.qc_entries.timeline_state' => 'स्थिति',
+    'module.qc_entries.timeline_changes' => 'परिवर्तनहरू',
     'q_c_entries.report_entry_column' => 'प्रविष्टि #',
     'q_c_entries.report_date_column' => 'मिति',
     'q_c_entries.report_part_column' => 'पार्ट',

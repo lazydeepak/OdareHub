@@ -1,5 +1,9 @@
 <?php
 return [
+    'module.dispatch_entries.timeline_title' => 'Activity Timeline',
+    'module.dispatch_entries.timeline_type' => 'Type',
+    'module.dispatch_entries.timeline_state' => 'State',
+    'module.dispatch_entries.timeline_changes' => 'Changes',
     'module.dispatch_entries.report_entry_column' => 'Entry #',
     'module.dispatch_entries.mode_column' => 'Mode',
     'module.dispatch_entries.source_column' => 'Source',

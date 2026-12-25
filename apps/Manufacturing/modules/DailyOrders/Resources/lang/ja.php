@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'module.daily_orders.open_demand_column' => '未充足需要',
+    'module.daily_orders.usable_supply_column' => '利用可能供給',
+    'module.daily_orders.plan_supply_column' => '計画供給',
+    'module.daily_orders.qc_pass_column' => 'QC合格',
+    'module.daily_orders.dispatched_column' => '出荷済み',
+    'module.daily_orders.forecast_pressure_column' => '予測圧力',
+    'module.daily_orders.last_recalc_column' => '最終再計算',
     'module.daily_orders.status.open' => 'オープン',
     'module.daily_orders.status.closed' => '完了',
     'module.daily_orders.status.completed' => '完了',

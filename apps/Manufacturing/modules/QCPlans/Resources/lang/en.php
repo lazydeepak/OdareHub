@@ -1,5 +1,7 @@
 <?php
 return [
+    'module.qc_plans.assigned_to_column' => 'Assigned to',
+    'module.qc_plans.verified_by_column' => 'Verified by',
     'add_qc_plan' => 'Add QC Plan',
     'app.manufacturing.qc_plans.index.table.display_name' => 'Manufacturing QC Plans',
     'app.manufacturing.qc_plans.index.table.title' => 'QC Plans',

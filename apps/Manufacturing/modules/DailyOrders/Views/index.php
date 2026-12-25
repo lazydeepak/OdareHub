@@ -50,7 +50,7 @@ $tt = static function (string $key): string {
   </form>
 </div>
 
-<div class="card"><div class="table-wrap"><table><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('module.daily_orders.order_date')) ?></th><th><?= e(t('common.customer')) ?></th><th><?= e(t('common.part')) ?></th><th><?= e(t('common.qty')) ?></th><th>Open Demand</th><th>Usable Supply</th><th>Plan Supply</th><th>QC Pass</th><th>Dispatched</th><th><?= e(t('common.coverage')) ?></th><th><?= e(t('common.shortage')) ?></th><th>Forecast Pressure</th><th>Last Recalc</th><th><?= e(t('common.status')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
+<div class="card"><div class="table-wrap"><table><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('module.daily_orders.order_date')) ?></th><th><?= e(t('common.customer')) ?></th><th><?= e(t('common.part')) ?></th><th><?= e(t('common.qty')) ?></th><th><?= e(t('module.daily_orders.open_demand_column')) ?></th><th><?= e(t('module.daily_orders.usable_supply_column')) ?></th><th><?= e(t('module.daily_orders.plan_supply_column')) ?></th><th><?= e(t('module.daily_orders.qc_pass_column')) ?></th><th><?= e(t('module.daily_orders.dispatched_column')) ?></th><th><?= e(t('common.coverage')) ?></th><th><?= e(t('common.shortage')) ?></th><th><?= e(t('module.daily_orders.forecast_pressure_column')) ?></th><th><?= e(t('module.daily_orders.last_recalc_column')) ?></th><th><?= e(t('common.status')) ?></th><th><?= e(t('common.actions')) ?></th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?>
 <tr>
 <td><?= (int)$r['id'] ?></td>

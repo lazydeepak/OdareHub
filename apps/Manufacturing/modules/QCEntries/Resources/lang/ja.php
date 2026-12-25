@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'module.qc_entries.timeline_title' => 'アクティビティ履歴',
+    'module.qc_entries.timeline_type' => '種別',
+    'module.qc_entries.timeline_state' => '状態',
+    'module.qc_entries.timeline_changes' => '変更',
     'q_c_entries.report_entry_column' => '記録 #',
     'q_c_entries.report_date_column' => '日付',
     'q_c_entries.report_part_column' => '部品',

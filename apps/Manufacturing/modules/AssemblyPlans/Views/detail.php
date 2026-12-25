@@ -67,7 +67,7 @@ $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : 
           <th><?= e(t('common.action')) ?></th>
           <th><?= e(t('module.assembly_plans.type_column')) ?></th>
           <th> <?= e($tt('assembly_plans.state_column')) ?> </th>
-          <th>Reason / Note</th>
+          <th><?= e(t('module.assembly_plans.reason_column')) ?></th>
           <th><?= e(t('module.assembly_plans.changes_column')) ?></th>
           <th><?= e(t('module.assembly_plans.actor_column')) ?></th>
         </tr>

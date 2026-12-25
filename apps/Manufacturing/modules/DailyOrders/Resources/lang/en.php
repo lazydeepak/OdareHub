@@ -1,5 +1,12 @@
 <?php
 return [
+    'module.daily_orders.open_demand_column' => 'Open Demand',
+    'module.daily_orders.usable_supply_column' => 'Usable Supply',
+    'module.daily_orders.plan_supply_column' => 'Plan Supply',
+    'module.daily_orders.qc_pass_column' => 'QC Pass',
+    'module.daily_orders.dispatched_column' => 'Dispatched',
+    'module.daily_orders.forecast_pressure_column' => 'Forecast Pressure',
+    'module.daily_orders.last_recalc_column' => 'Last Recalc',
     'module.daily_orders.status.open' => 'Open',
     'module.daily_orders.status.closed' => 'Closed',
     'module.daily_orders.status.completed' => 'Completed',

@@ -1,5 +1,8 @@
 <?php
 return [
+    'module.assembly_plans.reason_column' => 'Reason / Note',
+    'module.assembly_plans.dispatch_readiness_column' => 'Dispatch Readiness',
+    'module.assembly_plans.notes_column' => 'Notes',
     'module.assembly_plans.plan_date_column' => 'Plan Date',
     'module.assembly_plans.source_demand_column' => 'Source Demand',
     'module.assembly_plans.system_demand_column' => 'System Assembly Demand',

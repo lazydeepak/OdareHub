@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'module.daily_orders.open_demand_column' => 'खुला माग',
+    'module.daily_orders.usable_supply_column' => 'उपयोग योग्य आपूर्ति',
+    'module.daily_orders.plan_supply_column' => 'योजना आपूर्ति',
+    'module.daily_orders.qc_pass_column' => 'QC पास',
+    'module.daily_orders.dispatched_column' => 'पठाइएको',
+    'module.daily_orders.forecast_pressure_column' => 'पूर्वानुमान दबाब',
+    'module.daily_orders.last_recalc_column' => 'पछिल्लो पुनः गणना',
     'module.daily_orders.status.open' => 'खुला',
     'module.daily_orders.status.closed' => 'बन्द',
     'module.daily_orders.status.completed' => 'सम्पन्न',

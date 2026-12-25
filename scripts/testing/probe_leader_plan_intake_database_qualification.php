@@ -976,6 +976,13 @@ $check(str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
 $dailyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views/index.php');
 $check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancelled']"),
     'daily orders status filter enumerates stored statuses');
+$assemblyDetailSource3 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
+$dispatchEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/edit.php');
+$qcEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/edit.php');
+$check(!str_contains($assemblyDetailSource3, '<th>Reason / Note</th>')
+    && !str_contains($dispatchEditSource, '>Activity Timeline</h3>')
+    && !str_contains($qcEditSource, '<th>Changes</th>'),
+    'assembly and entry timeline headers are localized');
 $assemblyIndexSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/index.php');
 $assemblyDetailSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
 $entriesEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/edit.php');

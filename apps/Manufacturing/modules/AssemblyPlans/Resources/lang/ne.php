@@ -1,5 +1,8 @@
 <?php
 return [
+    'module.assembly_plans.reason_column' => 'कारण / टिप्पणी',
+    'module.assembly_plans.dispatch_readiness_column' => 'डिस्पाच तयारी',
+    'module.assembly_plans.notes_column' => 'टिप्पणीहरू',
     'module.assembly_plans.plan_date_column' => 'योजनाबद्ध मिति',
     'module.assembly_plans.source_demand_column' => 'स्रोत माग',
     'module.assembly_plans.system_demand_column' => 'प्रणाली एसेम्बली माग',

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'module.dispatch_entries.timeline_title' => 'アクティビティ履歴',
+    'module.dispatch_entries.timeline_type' => '種別',
+    'module.dispatch_entries.timeline_state' => '状態',
+    'module.dispatch_entries.timeline_changes' => '変更',
     'module.dispatch_entries.report_entry_column' => '記録 #',
     'module.dispatch_entries.mode_column' => 'モード',
     'module.dispatch_entries.source_column' => 'ソース',

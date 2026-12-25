@@ -1,5 +1,9 @@
 <?php
 return [
+    'module.qc_entries.timeline_title' => 'Activity Timeline',
+    'module.qc_entries.timeline_type' => 'Type',
+    'module.qc_entries.timeline_state' => 'State',
+    'module.qc_entries.timeline_changes' => 'Changes',
     'q_c_entries.report_entry_column' => 'Entry #',
     'q_c_entries.report_date_column' => 'Date',
     'q_c_entries.report_part_column' => 'Part',
