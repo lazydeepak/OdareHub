@@ -40,6 +40,26 @@ spl_autoload_register(static function (string $class): void {
 use App\Core\DB;
 use App\Services\AppMigrationService;
 
+if (($argv[1] ?? '') === 'qcindexworker') {
+    $workerUserId = (int)($argv[2] ?? 0);
+    $workerGet = json_decode((string)base64_decode((string)($argv[3] ?? ''), true), true);
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = $workerUserId;
+    $_GET = is_array($workerGet) ? $workerGet : [];
+    $layoutDir = APP_ROOT . '/public/views/layouts';
+    if (!is_dir($layoutDir)) {
+        mkdir($layoutDir, 0700, true);
+    }
+    file_put_contents($layoutDir . '/admin-wrapper-open.php', "<?php // probe-staged layout stub\n");
+    file_put_contents($layoutDir . '/admin-wrapper-close.php', "<?php // probe-staged layout stub\n");
+    require_once APP_ROOT . '/apps/Platform/bootstrap.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Controllers/QCPlansController.php';
+    $workerView = new \App\Core\View(APP_ROOT . '/public/views');
+    $workerView->addNamespace('QCPlans', APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Views');
+    \Plugins\QCPlans\Controllers\QCPlansController::index($workerView);
+    exit(0);
+}
 if (($argv[1] ?? '') === 'order360worker') {
     $workerUserId = (int)($argv[2] ?? 0);
     $workerOrderId = (int)($argv[3] ?? 0);
@@ -621,6 +641,65 @@ $check(!str_contains($denied360['out'], 'OrgSel Customer Beta') && str_contains(
     'order360 denial worker leaks no foreign customer data', substr($denied360['out'], 0, 140));
 $allowed360 = $spawn360($userA, $orderA);
 $check(str_contains($allowed360['out'], 'OrgSel Customer Alpha'), 'order360 admitted worker renders own customer', substr($allowed360['out'], 0, 140));
+
+// QCPlans index interim foreign-owned exclusion (NULL policy undecided).
+$insertQcPlan = static function (int $productId, float $qty, string $notes): int {
+    DB::query(
+        'INSERT INTO qc_plans (plan_date, required_date, product_id, planned_qty, estimated_time_minutes, priority, status, notes) VALUES (?,?,?,?,?,?,?,?)',
+        [date('Y-m-d'), date('Y-m-d'), $productId, $qty, 30, 'Normal', 'Open', $notes]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$qcPlanA = $insertQcPlan($pA, 111.0, 'OrgSel QC Alpha Note');
+$qcPlanB = $insertQcPlan($pB, 222.0, 'OrgSel QC Beta Note');
+$qcPlanNull = $insertQcPlan($pNull, 333.0, 'OrgSel QC Legacy Note');
+$qcPlanOrphan = $insertQcPlan(999999, 444.0, 'OrgSel QC Orphan Note');
+$qcPlansBefore = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM qc_plans')['c'] ?? 0);
+
+$renderQcIndex = static function (int $userId, array $get = []): string {
+    $envAll = [];
+    foreach (array_merge(getenv() ?: [], $_ENV) as $k => $v) {
+        if (is_scalar($v)) {
+            $envAll[(string)$k] = (string)$v;
+        }
+    }
+    $spec = base64_encode((string)json_encode($get));
+    $pipes = [];
+    $process = proc_open([PHP_BINARY, __FILE__, 'qcindexworker', (string)$userId, $spec], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $envAll);
+    if (!is_resource($process)) {
+        return 'RENDER_ERROR: spawn failed';
+    }
+    $out = (string)stream_get_contents($pipes[1]);
+    $err = (string)stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $exit = proc_close($process);
+    return $exit === 0 ? $out : 'RENDER_ERROR exit=' . $exit . ' ' . $err . ' ' . $out;
+};
+
+$qcIndexA = $renderQcIndex($userA);
+$check(str_contains($qcIndexA, 'OrgSel Alpha Part'), 'qcplans index: A user sees admitted plan row', substr($qcIndexA, 0, 140));
+$check(!str_contains($qcIndexA, 'OrgSel Beta Part') && !str_contains($qcIndexA, '222'),
+    'qcplans index: foreign/orphan plans absent for A user');
+$check(str_contains($qcIndexA, 'OrgSel Legacy Part'), 'qcplans index: NULL-owned plan retains interim legacy visibility');
+
+$qcIndexAB = $renderQcIndex($userAB);
+$check(str_contains($qcIndexAB, 'OrgSel Beta Part'), 'qcplans index: A+B sees admitted union');
+
+$qcIndexNone = $renderQcIndex($userNone);
+$check(!str_contains($qcIndexNone, 'OrgSel Alpha Part') && !str_contains($qcIndexNone, 'OrgSel Beta Part')
+    && str_contains($qcIndexNone, 'OrgSel Legacy Part'),
+    'qcplans index: no membership sees no owned rows (legacy NULL only)');
+
+$qcIndexFilter = $renderQcIndex($userA, ['status' => 'Open', 'priority' => 'Normal']);
+$check(!str_contains($qcIndexFilter, 'OrgSel Beta Part'), 'qcplans index: status/priority filters cannot bypass admission');
+
+$check((int)(DB::fetchOne('SELECT COUNT(*) AS c FROM qc_plans')['c'] ?? 0) === $qcPlansBefore,
+    'qcplans index renders mutate no QC plans');
+
+$qcSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Controllers/QCPlansController.php');
+$check(substr_count($qcSource, 'indexOrganizationPredicate') >= 3,
+    'qcplans: index and PDF-source queries both use the organization predicate');
 
 $countsAfter = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
