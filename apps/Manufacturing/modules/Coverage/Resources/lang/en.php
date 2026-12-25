@@ -1,5 +1,12 @@
 <?php
 return [
+    'coverage.order_column' => 'Order',
+    'coverage.customer_column' => 'Customer',
+    'coverage.part_column' => 'Part',
+    'coverage.required_column' => 'Required',
+    'coverage.qty_column' => 'Qty',
+    'coverage.shortage_column' => 'Shortage',
+    'coverage.coverage_pct_column' => 'Cov %',
     'app.manufacturing.coverage.index.kpi.display_name' => 'Manufacturing Coverage Analytics',
     'app.manufacturing.coverage.index.kpi.title' => 'Manufacturing Coverage',
     'common.status_label' => 'Status',

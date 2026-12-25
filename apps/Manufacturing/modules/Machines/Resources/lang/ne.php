@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'machines.section_column' => 'सेक्सन',
+    'machines.count_column' => 'सङ्ख्या',
+    'machines.no_column' => 'नं.',
+    'machines.name_column' => 'नाम',
+    'machines.group_column' => 'समूह',
+    'machines.type_column' => 'प्रकार',
+    'machines.capacity_per_hour_column' => 'क्षमता/घण्टा',
     'machines.done_label' => 'सम्पन्न',
     'machines.balance_label' => 'बाँकी',
     'machines.plan_column' => 'योजना',

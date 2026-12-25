@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'machines.section_column' => 'セクション',
+    'machines.count_column' => '件数',
+    'machines.no_column' => '番号',
+    'machines.name_column' => '名前',
+    'machines.group_column' => 'グループ',
+    'machines.type_column' => '種別',
+    'machines.capacity_per_hour_column' => '能力／時間',
     'machines.done_label' => '完了',
     'machines.balance_label' => '残量',
     'machines.plan_column' => '計画',

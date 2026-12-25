@@ -90,7 +90,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">By Forecast Type</h4>
       <?php if (!$byType): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('pre_orders.type_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('pre_orders.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byType as $r): ?>
             <tr><td><?= e((string)$r['forecast_type']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -101,7 +101,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">By Priority</h4>
       <?php if (!$byPriority): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Priority</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('pre_orders.priority_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('pre_orders.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byPriority as $r): ?>
             <tr><td><?= e((string)$r['planning_priority']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -116,7 +116,7 @@ if (is_array($report)) {
   <?php if (!$recent): ?><p class="muted u-style-1169661891">No pre-orders recorded.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>#</th><th>Required</th><th>Part</th><th>Type</th><th>Priority</th><th class="u-style-54c2afb7ba">Planned</th><th class="u-style-54c2afb7ba">Balance</th></tr></thead>
+      <thead><tr><th>#</th><th><?= e($tt('pre_orders.required_column')) ?></th><th><?= e($tt('pre_orders.part_column')) ?></th><th><?= e($tt('pre_orders.type_column')) ?></th><th><?= e($tt('pre_orders.priority_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('pre_orders.planned_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('pre_orders.balance_column')) ?></th></tr></thead>
       <tbody>
         <?php foreach ($recent as $r): ?>
           <tr>

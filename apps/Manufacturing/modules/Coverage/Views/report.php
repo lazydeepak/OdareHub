@@ -144,7 +144,7 @@ if (is_array($report)) {
     <p class="muted u-style-1169661891">No orders at critical shortage or below 25% coverage.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Order</th><th>Customer</th><th>Part</th><th>Required</th><th class="u-style-54c2afb7ba">Qty</th><th class="u-style-54c2afb7ba">Shortage</th><th class="u-style-54c2afb7ba">Cov %</th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
+      <thead><tr><th><?= e($tt('coverage.order_column')) ?></th><th><?= e($tt('coverage.customer_column')) ?></th><th><?= e($tt('coverage.part_column')) ?></th><th><?= e($tt('coverage.required_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('coverage.qty_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('coverage.shortage_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('coverage.coverage_pct_column')) ?></th><th> <?= e($tt('common.status_label')) ?> </th></tr></thead>
       <tbody>
         <?php foreach ($hotlist as $r): ?>
           <tr>

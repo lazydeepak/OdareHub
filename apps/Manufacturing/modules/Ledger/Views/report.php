@@ -100,7 +100,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">By Movement Type</h4>
       <?php if (!$byType): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th class="u-style-54c2afb7ba">Count</th><th class="u-style-54c2afb7ba">Net Qty</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('ledger.type_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('ledger.count_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('ledger.net_qty_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byType as $r): ?>
             <tr><td><?= e((string)$r['movement_type']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td><td class="u-style-54c2afb7ba"><?= number_format((float)$r['net_qty']) ?></td></tr>
           <?php endforeach; ?>
@@ -111,7 +111,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">By Reference</h4>
       <?php if (!$byRef): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Reference</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('ledger.reference_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('ledger.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byRef as $r): ?>
             <tr><td><?= e((string)$r['reference_type']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -126,7 +126,7 @@ if (is_array($report)) {
   <?php if (!$recent): ?><p class="muted u-style-1169661891">No recent ledger movements.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>#</th><th>When</th><th>Material</th><th>Type</th><th>Reference</th><th class="u-style-54c2afb7ba">Qty &Delta;</th><th class="u-style-54c2afb7ba">Reserved &Delta;</th></tr></thead>
+      <thead><tr><th>#</th><th><?= e($tt('ledger.when_column')) ?></th><th><?= e($tt('ledger.material_column')) ?></th><th><?= e($tt('ledger.type_column')) ?></th><th><?= e($tt('ledger.reference_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('ledger.qty_delta_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('ledger.reserved_delta_column')) ?></th></tr></thead>
       <tbody>
         <?php foreach ($recent as $r): ?>
           <tr>

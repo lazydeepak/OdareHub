@@ -979,6 +979,20 @@ $check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancell
 $assemblyDetailSource3 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
 $dispatchEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/edit.php');
 $qcEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/edit.php');
+$reportViewsClean = true;
+foreach ([
+    APP_ROOT . '/apps/Manufacturing/modules/Ledger/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/Machines/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/PreOrders/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/Products/Views/report.php',
+    APP_ROOT . '/apps/Manufacturing/modules/Coverage/Views/report.php',
+] as $reportViewPath) {
+    if (preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', (string)file_get_contents($reportViewPath)) === 1) {
+        $reportViewsClean = false;
+    }
+}
+$check($reportViewsClean, 'module report table headers are localized');
 $check(!str_contains($assemblyDetailSource3, '<th>Reason / Note</th>')
     && !str_contains($dispatchEditSource, '>Activity Timeline</h3>')
     && !str_contains($qcEditSource, '<th>Changes</th>'),

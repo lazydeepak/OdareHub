@@ -1,5 +1,16 @@
 <?php
 return [
+    'products.mode_column' => 'Mode',
+    'products.count_column' => 'Count',
+    'products.part_number_column' => 'Part #',
+    'products.name_column' => 'Name',
+    'products.model_column' => 'Model',
+    'products.producer_column' => 'Producer',
+    'products.supply_column' => 'Supply',
+    'products.fulfillment_column' => 'Fulfillment',
+    'products.cycle_column' => 'Cycle',
+    'products.qc_column' => 'QC',
+    'products.asm_column' => 'Asm',
     'app.manufacturing.products.index.table.display_name' => 'Manufacturing Parts Master',
     'app.manufacturing.products.index.table.title' => 'Parts Master',
     'common.cancel_action' => 'Cancel',

@@ -97,7 +97,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">Supply Mode</h4>
       <?php if (!$bySupply): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Mode</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('products.mode_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('products.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($bySupply as $r): ?>
             <tr><td><?= e((string)$r['supply_mode']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -108,7 +108,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">Fulfillment Mode</h4>
       <?php if (!$byFulfill): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Mode</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('products.mode_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('products.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byFulfill as $r): ?>
             <tr><td><?= e((string)$r['fulfillment_mode']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -124,7 +124,7 @@ if (is_array($report)) {
     <p class="muted u-style-1169661891">No products registered.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Part #</th><th>Name</th><th>Model</th><th>Producer</th><th>Supply</th><th>Fulfillment</th><th class="u-style-54c2afb7ba">Cycle</th><th>QC</th><th>Asm</th><th> <?= e($tt('products.active_column')) ?> </th></tr></thead>
+      <thead><tr><th><?= e($tt('products.part_number_column')) ?></th><th><?= e($tt('products.name_column')) ?></th><th><?= e($tt('products.model_column')) ?></th><th><?= e($tt('products.producer_column')) ?></th><th><?= e($tt('products.supply_column')) ?></th><th><?= e($tt('products.fulfillment_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('products.cycle_column')) ?></th><th><?= e($tt('products.qc_column')) ?></th><th><?= e($tt('products.asm_column')) ?></th><th> <?= e($tt('products.active_column')) ?> </th></tr></thead>
       <tbody>
         <?php foreach ($recent as $r): ?>
           <tr>

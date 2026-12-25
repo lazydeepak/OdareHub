@@ -1,5 +1,12 @@
 <?php
 return [
+    'machines.section_column' => 'Section',
+    'machines.count_column' => 'Count',
+    'machines.no_column' => 'No.',
+    'machines.name_column' => 'Name',
+    'machines.group_column' => 'Group',
+    'machines.type_column' => 'Type',
+    'machines.capacity_per_hour_column' => 'Capacity/hr',
     'machines.done_label' => 'Done',
     'machines.balance_label' => 'Balance',
     'machines.plan_column' => 'Plan',

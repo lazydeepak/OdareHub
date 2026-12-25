@@ -3,6 +3,13 @@
 declare(strict_types=1);
 
 return [
+    'coverage.order_column' => '注文',
+    'coverage.customer_column' => '顧客',
+    'coverage.part_column' => '部品',
+    'coverage.required_column' => '所要日',
+    'coverage.qty_column' => '数量',
+    'coverage.shortage_column' => '不足量',
+    'coverage.coverage_pct_column' => 'カバレッジ%',
     'app.manufacturing.coverage.index.kpi.title' => '製造カバレッジ',
     'app.manufacturing.coverage.index.kpi.display_name' => '製造カバレッジ分析',
     'common.status_label' => '状態',

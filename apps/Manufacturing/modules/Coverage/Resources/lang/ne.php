@@ -3,6 +3,13 @@
 declare(strict_types=1);
 
 return [
+    'coverage.order_column' => 'अर्डर',
+    'coverage.customer_column' => 'ग्राहक',
+    'coverage.part_column' => 'पार्ट',
+    'coverage.required_column' => 'आवश्यक',
+    'coverage.qty_column' => 'मात्रा',
+    'coverage.shortage_column' => 'अभाव',
+    'coverage.coverage_pct_column' => 'कभरेज %',
     'app.manufacturing.coverage.index.kpi.title' => 'उत्पादन कवरेज',
     'app.manufacturing.coverage.index.kpi.display_name' => 'उत्पादन कवरेज विश्लेषण',
     'common.status_label' => 'स्थिति',

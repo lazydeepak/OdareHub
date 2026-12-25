@@ -1,5 +1,9 @@
 <?php
 return [
+    'part_machine_map.part_column' => 'Part',
+    'part_machine_map.machine_column' => 'Machine',
+    'part_machine_map.machines_column' => 'Machines',
+    'part_machine_map.parts_column' => 'Parts',
     'active' => 'Active',
     'add_part_machine_mapping' => 'Add Part Machine Mapping',
     'app.manufacturing.part_machine_map.index.table.display_name' => 'Manufacturing Part-Machine Map',

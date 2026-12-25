@@ -97,7 +97,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">Top Parts (mappings)</h4>
       <?php if (!$perProduct): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Part</th><th class="u-style-54c2afb7ba">Machines</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('part_machine_map.part_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('part_machine_map.machines_column')) ?></th></tr></thead><tbody>
           <?php foreach ($perProduct as $r): ?>
             <tr><td><?= e((string)$r['parts_number']) ?> &middot; <span class="muted"><?= e((string)$r['parts_name']) ?></span></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -108,7 +108,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">Top Machines (mappings)</h4>
       <?php if (!$perMachine): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Machine</th><th class="u-style-54c2afb7ba">Parts</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('part_machine_map.machine_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('part_machine_map.parts_column')) ?></th></tr></thead><tbody>
           <?php foreach ($perMachine as $r): ?>
             <tr><td><?= e((string)$r['machine_no']) ?> &middot; <span class="muted"><?= e((string)$r['machine_name']) ?></span></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -123,7 +123,7 @@ if (is_array($report)) {
   <?php if (!$rows): ?><p class="muted u-style-1169661891">No mappings registered.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Part</th><th>Machine</th><th> <?= e($tt('part_machine_map.active_message')) ?> </th></tr></thead>
+      <thead><tr><th><?= e($tt('part_machine_map.part_column')) ?></th><th><?= e($tt('part_machine_map.machine_column')) ?></th><th> <?= e($tt('part_machine_map.active_message')) ?> </th></tr></thead>
       <tbody>
         <?php foreach ($rows as $r): ?>
           <tr>

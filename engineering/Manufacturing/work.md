@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F23 module report header localization
+
+- Ledger, Machines, PartMachineMap, PreOrders, Products and Coverage report tables hardcoded English headers; all now use localized module keys (en/ja/ne).
+- Governed `leader-plan-intake`: 184 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F22 remaining leader header localization
 
 - Assembly Plans detail/index, Dispatch/QC entry edit timelines, Daily Orders index and QC Plans index headers were localized (en/ja/ne module keys) instead of hardcoded English.

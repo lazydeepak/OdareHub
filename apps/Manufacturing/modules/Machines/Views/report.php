@@ -71,7 +71,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e"> <?= e($tt('machines.by_status_title')) ?> </h4>
       <?php if (!$byStatus): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba"><?= e($tt('machines.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byStatus as $r): ?>
             <tr><td><?= e((string)$r['status']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -82,7 +82,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">By Section</h4>
       <?php if (!$bySection): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Section</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('machines.section_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('machines.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($bySection as $r): ?>
             <tr><td><?= e((string)$r['section']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -98,7 +98,7 @@ if (is_array($report)) {
     <p class="muted u-style-1169661891">No machines registered.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>No.</th><th>Name</th><th>Section</th><th>Group</th><th>Type</th><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba">Capacity/hr</th><th> <?= e($tt('machines.active_message')) ?> </th></tr></thead>
+      <thead><tr><th><?= e($tt('machines.no_column')) ?></th><th><?= e($tt('machines.name_column')) ?></th><th><?= e($tt('machines.section_column')) ?></th><th><?= e($tt('machines.group_column')) ?></th><th><?= e($tt('machines.type_column')) ?></th><th> <?= e($tt('common.status_label')) ?> </th><th class="u-style-54c2afb7ba"><?= e($tt('machines.capacity_per_hour_column')) ?></th><th> <?= e($tt('machines.active_message')) ?> </th></tr></thead>
       <tbody>
         <?php foreach ($rows as $r): ?>
           <tr>

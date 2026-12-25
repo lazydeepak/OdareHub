@@ -1,5 +1,13 @@
 <?php
 return [
+    'ledger.type_column' => 'Type',
+    'ledger.count_column' => 'Count',
+    'ledger.reference_column' => 'Reference',
+    'ledger.when_column' => 'When',
+    'ledger.material_column' => 'Material',
+    'ledger.net_qty_column' => 'Net Qty',
+    'ledger.qty_delta_column' => 'Qty Δ',
+    'ledger.reserved_delta_column' => 'Reserved Δ',
     'add_stock_entry' => 'Add Stock Entry',
     'add_stock_ledger_entry' => 'Add Stock Ledger Entry',
     'all_parts' => 'All Parts',

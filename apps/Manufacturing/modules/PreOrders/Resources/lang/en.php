@@ -1,5 +1,12 @@
 <?php
 return [
+    'pre_orders.type_column' => 'Type',
+    'pre_orders.count_column' => 'Count',
+    'pre_orders.priority_column' => 'Priority',
+    'pre_orders.required_column' => 'Required',
+    'pre_orders.part_column' => 'Part',
+    'pre_orders.planned_column' => 'Planned',
+    'pre_orders.balance_column' => 'Balance',
     'add_pre_order' => 'Add Pre Order',
     'app.manufacturing.pre_orders.index.table.display_name' => 'Manufacturing Pre Orders',
     'app.manufacturing.pre_orders.index.table.title' => 'Pre Orders',
