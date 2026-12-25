@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Global Ledger reset-rebuild atomicity published (2a9e0cee, probe 9/9). Next eligible is synchronized-writer product locking (posting/QC/dispatch sync paths); Owner decisions remain (NULL-owned family, platform-admin Ledger scope). Acceptance pending.
+  next_action: Synchronized-writer locking published (742a788c, probe 8/8). Residuals - global rebuild vs writers (separate chunked-locking design), NULL-owned Owner policy, platform-admin Ledger scope. Acceptance pending.
   provenance:
     derived_from: []
   extensions:
