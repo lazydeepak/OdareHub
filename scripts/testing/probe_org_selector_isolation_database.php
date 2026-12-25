@@ -80,6 +80,8 @@ foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql'
 $migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 $migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
+$migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+$migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 
 $suffix = bin2hex(random_bytes(4));
 $insertOrganization = static function (string $label) use ($suffix): int {
@@ -143,10 +145,35 @@ $expected = static function (array $ids): string {
     return implode(',', $ids);
 };
 
+// QCPlans fixtures: orders + entries per organization (incl. orphan product).
+$insertOrder = static function (int $productId, string $customer) use ($suffix): int {
+    DB::query(
+        'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, usable_stock_qty, coverage_last_recalculated_at, status) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        [date('Y-m-d'), date('Y-m-d'), $customer, $productId, '5.00', '80.00', 'Low', '1.00', '4.00', date('Y-m-d H:i:s'), 'Open']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$orderA = $insertOrder($pA, 'OrgSel Customer Alpha');
+$orderB = $insertOrder($pB, 'OrgSel Customer Beta');
+$orderNull = $insertOrder($pNull, 'OrgSel Customer Legacy');
+$orderOrphan = $insertOrder(999999, 'OrgSel Customer Orphan');
+$insertEntry = static function (?int $organizationId, int $productId, float $qty): int {
+    DB::query(
+        'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, organization_id) VALUES (?,?,?,?,?,?,?,?,?)',
+        [date('Y-m-d'), 'Day', 1, $productId, $qty, 0, $qty, 'Open', $organizationId]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$entryA = $insertEntry($orgA, $pA, 3.0);
+$entryB = $insertEntry($orgB, $pB, 4.0);
+$entryNull = $insertEntry(null, $pNull, 5.0);
+
 $countsBefore = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
     'machines' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM machines')['c'] ?? 0),
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+    'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
+    'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
 ];
 
 $actAs($userA);
@@ -195,10 +222,41 @@ $controllerSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Co
 $check(substr_count($controllerSource, 'self::machines()') >= 3 && substr_count($controllerSource, 'self::products()') >= 2,
     'index/add/edit selector paths all use the corrected helpers');
 
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Controllers/QCPlansController.php';
+$callQcHelper = static function (string $method): array {
+    $ref = new ReflectionMethod(\Plugins\QCPlans\Controllers\QCPlansController::class, $method);
+    $rows = $ref->invoke(null);
+    return is_array($rows) ? $rows : [];
+};
+$namesOf = static function (array $rows, string $key): string {
+    $names = array_map(static fn (array $r): string => (string)($r[$key] ?? ''), $rows);
+    sort($names);
+    return implode('|', $names);
+};
+
+$rowIds = static function (array $rows): array {
+    return array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $rows);
+};
+
+$actAs($userA);
+$check($idsOf($rowIds($callQcHelper('products'))) === $expected([$pA, $pNull]), 'qcplans: A-only products = admitted A + legacy NULL', $idsOf($rowIds($callQcHelper('products'))));
+$check($namesOf($callQcHelper('dailyOrders'), 'customer_name') === 'OrgSel Customer Alpha', 'qcplans: A-only orders strictly admitted org (no NULL/orphan)', $namesOf($callQcHelper('dailyOrders'), 'customer_name'));
+$check($idsOf($rowIds($callQcHelper('productionEntries'))) === $expected([$entryA]), 'qcplans: A-only entries strictly admitted org', $idsOf($rowIds($callQcHelper('productionEntries'))));
+
+$actAs($userAB);
+$check($namesOf($callQcHelper('dailyOrders'), 'customer_name') === 'OrgSel Customer Alpha|OrgSel Customer Beta', 'qcplans: A+B orders = admitted union only', $namesOf($callQcHelper('dailyOrders'), 'customer_name'));
+$check($idsOf($rowIds($callQcHelper('productionEntries'))) === $expected([$entryA, $entryB]), 'qcplans: A+B entries = admitted union only', $idsOf($rowIds($callQcHelper('productionEntries'))));
+
+$actAs($userNone);
+$check($callQcHelper('dailyOrders') === [] && $callQcHelper('productionEntries') === [], 'qcplans: no membership fails closed (orders+entries empty)');
+$check($idsOf($rowIds($callQcHelper('products'))) === $expected([$pNull]), 'qcplans: no membership products = legacy NULL only (documented policy)');
+
 $countsAfter = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
     'machines' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM machines')['c'] ?? 0),
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+    'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
+    'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
 ];
 $check($countsBefore === $countsAfter, 'selector reads mutate no business records', json_encode([$countsBefore, $countsAfter]));
 
