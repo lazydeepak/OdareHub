@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: QCPlans selectors published (b6db0a0e, probe 22/22). Next is DailyOrders index/filter isolation (customer-data list page) under same parent; import-map scoping is a separate sub-slice. Acceptance pending.
+  next_action: Ledger investigation published (platform-admin policy decision pending; rebuild atomicity separate candidate). Next eligible is Part360 foreign-product detail admission at the service boundary; QCPlans NULL policy still awaiting Owner.
   provenance:
     derived_from: []
   extensions:

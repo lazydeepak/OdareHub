@@ -732,3 +732,31 @@ EXACT OWNER DECISION REQUIRED: "Should platform_admin Ledger surfaces be
 scoped to admitted organizations (index/reconcile reads + repair/create/
 rebuild mutations), or remain global maintenance surfaces?" Options relate to
 read slice vs mutation slice sequencing. No Ledger implementation started.
+
+## Ledger closeout + Part360 investigation (2026-12-25, read-only)
+
+Ledger investigation record published (e807ff4f). Two distinct issues:
+(1) POLICY (Owner-blocked): platform_admin-only gates confirmed
+(Auth::requireAdmin = platform_admin); global vs admitted-org maintenance
+scope is the pending Owner decision — NOT classified as confirmed vuln.
+(2) INTEGRITY (independent of org policy): LedgerMaintenance::rebuildForProduct
+performs DELETE + per-source INSERTs with NO transaction anywhere in the file
+(grep: no begin/commit) — partial-rebuild window on failure is source-proven;
+atomicity correction (wrap rebuild in tx) is separable and org-independent.
+Part360 findings (source-verified):
+- Callers: ProductsController::part360 (route detail), machine-assignment
+  path (498), OperatorPartDetailContributionService — all funnel into
+  Part360Service::buildInternal; product fetched by id with NO org admission
+  (mold context only scopes mold projection, per docblock).
+- For a foreign product, ALL datasets (daily/pre-orders, plans, entries, QC)
+  are that product's org data => cross-org aggregate disclosure by guessed ID.
+- For an admitted product, datasets are inherently same-org (records keyed by
+  product) — no intra-product leakage; orphaned product => payload null.
+- NULL-owned product: visible today (consistent with legacy selector policy);
+  its order/customer datasets make strict-vs-legacy a distinct disposition.
+Recommended smallest correction (next job, proposed): service-level interim
+foreign exclusion in buildInternal — fetch product org first; foreign-owned
+=> null (indistinguishable from nonexistent); NULL-owned preserved interim
+pending Owner policy (same open decision family as QCPlans). Governed probe:
+foreign product build==null, admitted payload intact, NULL interim visible,
+direct service call denied.
