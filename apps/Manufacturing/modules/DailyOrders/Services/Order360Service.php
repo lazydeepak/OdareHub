@@ -6,6 +6,7 @@ namespace Plugins\DailyOrders\Services;
 use App\Core\DB;
 
 require_once APP_ROOT . '/app/Core/helpers.php';
+require_once __DIR__ . '/DailyOrderReportService.php';
 
 final class Order360Service
 {
@@ -22,14 +23,34 @@ final class Order360Service
     /**
      * @return array<string,mixed>|null
      */
-    public static function build(int $dailyOrderId): ?array
+    /**
+     * Strict record admission for Order360 reads: the order's product
+     * organization must be positively admitted for the current actor.
+     * Foreign, NULL-owned and orphaned orders fail closed (null) before
+     * any related data is fetched.
+     */
+    public static function admittedOrder(int $dailyOrderId): ?array
     {
         if ($dailyOrderId <= 0) {
             return null;
         }
-
+        $memberships = DailyOrderReportService::eligibleMembershipsForCurrentUser();
+        if (($memberships['state'] ?? '') !== 'ok') {
+            return null;
+        }
+        $organizationIds = [];
+        foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+            $candidateId = (int)$candidate;
+            if ($candidateId > 0) {
+                $organizationIds[$candidateId] = $candidateId;
+            }
+        }
+        if ($organizationIds === []) {
+            return null;
+        }
+        $placeholders = implode(',', array_fill(0, count($organizationIds), '?'));
         $order = DB::fetchOne(
-            "SELECT d.*, p.parts_name, p.parts_number,
+            "SELECT d.*, p.parts_name, p.parts_number, p.organization_id,
                     COALESCE(NULLIF(TRIM(p.supply_mode), ''), 'in_house') AS supply_mode,
                     COALESCE(NULLIF(TRIM(p.fulfillment_mode), ''), 'via_ipm') AS fulfillment_mode,
                     CASE WHEN p.requires_ipm_qc IS NULL THEN 1 ELSE p.requires_ipm_qc END AS requires_ipm_qc,
@@ -37,9 +58,19 @@ final class Order360Service
                     CASE WHEN p.stocked_at_ipm IS NULL THEN 1 ELSE p.stocked_at_ipm END AS stocked_at_ipm
              FROM daily_orders d
              INNER JOIN products p ON p.id = d.product_id
-             WHERE d.id = ? LIMIT 1",
-            [$dailyOrderId]
+             WHERE d.id = ? AND p.organization_id IN ({$placeholders}) LIMIT 1",
+            array_merge([$dailyOrderId], $organizationIds)
         );
+        return is_array($order) ? $order : null;
+    }
+
+    public static function build(int $dailyOrderId): ?array
+    {
+        if ($dailyOrderId <= 0) {
+            return null;
+        }
+
+        $order = self::admittedOrder($dailyOrderId);
 
         if (!$order) {
             return null;

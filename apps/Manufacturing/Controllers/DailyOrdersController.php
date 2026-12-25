@@ -371,7 +371,6 @@ final class DailyOrdersController
 
     public static function order360(View $view, int $id): void
     {
-        HandoffEngine::syncDailyOrder($id);
         if ($id <= 0) {
             self::flash('err', 'Invalid daily order id.');
             header('Location: /daily-orders');
@@ -384,6 +383,10 @@ final class DailyOrdersController
             header('Location: /daily-orders');
             exit;
         }
+
+        // Admitted payload only: handoff sync writes tracking state and
+        // must never run for foreign or nonexistent records.
+        HandoffEngine::syncDailyOrder($id);
 
         $order = (array)($payload['order'] ?? []);
         $user = \App\Core\Auth::user();
