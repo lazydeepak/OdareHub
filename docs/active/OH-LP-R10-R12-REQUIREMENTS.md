@@ -1,0 +1,79 @@
+# OH-LP-R10-R12-REQUIREMENTS — R12 Management Workspace Contract (design only)
+
+Recorded 2026-12-25. Status: read-only technical design; **implementation not authorized**.
+R10–R12 criteria are **not** collectively accepted (several depend on Owner decisions /
+unavailable environments). P1 behavioral qualification remains pending (see
+`OH-KPI-SCOPE-UNIFICATION.md`).
+
+## Agreed in principle
+
+- R12 is initially a read-only composition of existing authorized capabilities.
+- No automatic planning, allocation, approval or mutation.
+- Organization/record admission enforced at source; empty/unavailable evidence fails closed.
+- Existing workflows remain the only mutation paths.
+
+## Provisional (not agreed)
+
+- R10 alert persistence, acknowledgment, duplicate suppression, escalation timing/delivery.
+- R11 recommendation-to-decision persistence.
+- All notification delivery semantics.
+
+## Management actor / capability matrix (source-verified 2026-12-25)
+
+Existing operational roles in Manufacturing contribution
+(`HostSurfaceContributionService::getOperatorDashboardPayload`): `production_leader`,
+`assembly_leader`, `qc_leader`, `dispatch_leader`. **No manager operational role exists.**
+`plugins/Base/Controllers/RoleDashboardsController` selects exactly one operational role
+per dashboard from the Platform user-context (`operational_role` + assignment `scope`:
+machine_ids/part_ids/task_types). Authority roles `platform_admin`/`app_admin` exist at
+the Shell layer but carry no Manufacturing assignment scope by themselves.
+
+| R12 component | Source (existing) | Permission today | Org/record admission today | Candidate actor |
+|---|---|---|---|---|
+| Cross-department coverage | `ProductionPlanningComparisonService` + daily_orders shortage lane | app access manufacturing | org membership admission (eligibleMemberships) + part scope in leader payloads | App admin w/ org admission (unverified) |
+| Demand/shortage evidence | `DemandExecutionService` (portal/queues) | app/module route access | P1 predicates published, **not behaviorally qualified** | Same caveat |
+| Production-plan status | `ProductionPlanRecordAdmissionService` index/read | plan read admission | fail-closed org admission; legacy-only on non-ok | Same caveat |
+| QC / assembly readiness | stage readiness + leader dashboards | module visibility (leader profiles) | part-assignment scope | Leader of that dept only today |
+| Dispatch status | `DispatchLeaderDashboardService`; portal aggregates | module visibility; app access (portal) | part scope (workboard); org predicate (portal, structural) | Dispatch leader today |
+| Governance exceptions | approval inbox / workflow | `manufacturing_approval`/app-admin holders (existing) | record scope per workflow | Existing approvers |
+
+Title alone grants nothing (`OWNER-DEC-20261225T120025Z-01`). A combined view cannot be
+authorized by role name; it needs (a) a defined operational profile or explicit
+app_admin-based authority, and (b) scope-union semantics across departments.
+
+## Minimal composition options
+
+- **A. Compose existing role-dashboard contributions:** the four builders consume a
+  single-role `$scope`; no scope-union exists. Without source changes a combined view
+  would be either empty (fail-closed, useless) or scope-bypassing (unsafe). **Rejected
+  as-is.**
+- **B. Thin management read model** over existing services, applying per-component
+  permission + org-admission predicates (same helper pattern as P1) and an explicitly
+  agreed assignment-scope union. Safe, but requires the Owner role/scope decision first.
+
+**Recommendation: no implementation until the Owner resolves the role/ACL decision.**
+`OWNER-DEC-20261225T120016Z-01` autonomy does not cover inventing a new operational
+profile or cross-department scope semantics; `120025` reserves exactly that.
+
+Exact Owner decision: *"Which existing actor may see the combined read-only Management
+Workspace — (1) platform_admin/app_admin with org admission only, (2) a new Manufacturing
+management operational profile with multi-department assignment scope, or (3) existing
+department leaders seeing only their own department (status quo)? And should assignment
+scope union across departments, or org admission alone govern the combined view?
+(yes/no per option; no new ACL inferred.)"*
+
+## Refined R12 acceptance criteria (not accepted; for agreement)
+
+Database-free structural: per-component admission predicates present; denied actor gets
+empty/denied state; no mutation affordances; provenance/date-scope labels present
+(reuse KPI scope-note pattern); regression probe + PHPStan/gates green.
+Governed DB (pending clarification): two-org isolation per component; NULL-owned
+exclusion; same-org baseline parity. Authenticated browser (Owner-held env): manager
+journey renders all permitted components, denied components absent, empty states correct.
+
+## Release conditions
+
+(1) Owner role/scope decision above; (2) Planner–Worker agreement on criteria;
+(3) smallest slice then eligible: Option B read-only composition for the decided actor,
+per-component predicates, structural probe — publication via normal gates; behavioral
+qualification after disposable clarification.
