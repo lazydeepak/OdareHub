@@ -237,3 +237,16 @@ DisposableDbExecutionAuthorizer before SQL, isolated source-root manifest + conf
 integrity checks, shutdown/cleanup with installed-service preservation. Selector:
 `OH_TEST_ONLY=p1-demand-org-isolation` via
 `scripts/testing/run_business_integrity_regression.sh`.
+
+## P1 behavioral qualification evidence (2026-12-25, governed disposable)
+
+Command: `OH_TEST_ONLY=p1-demand-org-isolation bash scripts/testing/run_business_integrity_regression.sh`
+Result: **SUITE PASS p1-demand-org-isolation, cleanup=true, installed_service_preserved=true;
+probe 7 passed, 0 failed; REGRESSION RESULTS suites=7 failed=0.**
+Authorizer: 24 checks PASS; configuration guard PASS.
+Measured: A-only qc/assembly rows == org A product only; demand totals == 10.0 per type
+(B=20/C=30/NULL=40/orphan=50 excluded); dispatch ready/blocked/third-party == 1/2/3 (A only);
+A+B membership sees {A,B} (qc 30.0, ready 3.0, third-party 7.0; C excluded); no-membership
+actor receives zero rows and zero quantities. Disposable instance torn down; installed
+MySQL (pid 1683) preserved. Technical acceptance remains pending Planner review of this
+measured evidence; no lifecycle promotion claimed.

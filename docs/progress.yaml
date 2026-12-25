@@ -1120,7 +1120,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Owner authorized governed disposable qualification (OWNER-DEC-20261225T124536Z-01); P1 two-organization execution in progress via selector p1-demand-org-isolation. Job not technically accepted until measured evidence reviewed.
+  next_action: P1 behavioral qualification measured PASS under governed disposable runner (evidence in job brief; candidate pending Planner review). Next is OH-MFG-POSTING-AUTHORITY-01 concurrency/rollback qualification under the same authorization.
   provenance:
     derived_from: []
   extensions: {}
