@@ -132,3 +132,58 @@ through current assignments — explicit design issue, no ACL change made.
 routeAccessDecision is the existing authoritative mechanism reused per
 component; the workspace grants nothing beyond source surfaces (admin gate +
 membership + per-component decisions are strictly narrower than portal access).
+
+## Slice 2 design: organization-wide comparison component (2026-12-25, proposal only)
+
+Existing contract analysis (source-verified):
+- `ProductionPlanningComparisonService::forUser` admission = assignmentScope
+  (platform context machine_ids/part_ids; `-1` sentinel -> denied-empty;
+  missing contract/invalid -> unavailable) THEN membership filter
+  (eligibleMembershipsForCurrentUser; empty -> available-empty, fail-closed).
+- `scopeFilter` with empty ids returns `1=1`: an actor with NO assignment
+  rows is therefore already organization-wide within admitted organizations.
+  Machine/part filters only narrow when assignment rows exist. Products query
+  additionally requires `organization_id IN (memberships)`; daily_orders join
+  repeats the org predicate; NULL-owned products never match; orphan demands
+  (deleted product) cannot join. Calculation logic (buckets, stock snapshot
+  conflict/closed-only, per-order shortage, null-vs-zero lanes) is shared
+  verbatim with leader workflows — no duplicate query logic needed.
+- Callers today: ProductionPlansController (leader view), RecommendationService.
+  Removing assignment filtering globally would be unsafe (leader confinement);
+  Slice 2 must NOT change forUser semantics for leaders.
+
+Proposed Slice 2 (smallest safe contract, NO service change):
+- Controller adds `comparison` component to managementWorkspace, gated by
+  existing routeAccessDecision('/manufacturing/coverage') (per-component
+  permission seam from Slice 1 review). Denied -> component denied text,
+  service never called.
+- When allowed: `ProductionPlanningComparisonService::forUser($adminUser)`
+  with the actor's real (possibly empty) assignment scope — empty scope is
+  the org-wide admitted read; non-empty scope narrows exactly as today.
+  Membership remains the hard boundary inside the service.
+- View renders rows (product, open demand, overdue/in-window buckets, stock
+  state/value, shortage) with existing localized keys + scope-note pattern;
+  empty rows -> empty text; state != available -> unavailable text with reason
+  code hidden (no internal detail leak beyond existing outcome reasons).
+- Bounded: existing limit/scanLimit parameters + `complete` disclosure reused.
+
+Threat/verification matrix (proposed measures, governed probe extension):
+| Actor/case | Expected | Measure |
+|---|---|---|
+| Admin, 1 admitted org, no assignment | org-wide A rows only | forUser rows product org set == {A} |
+| Admin, multiple admitted orgs | union of admitted only | rows-totals exclude C fixture |
+| Admin, no membership | available-empty, zero rows | state available + rows [] |
+| Non-admin | workspace denied (existing) | Slice 1 probe case |
+| Missing coverage permission | comparison denied text, service not called (no counts leak) | decision fixture if expressible; else decision-consistency assertion (known admin-defaults limitation) |
+| Foreign org records | absent everywhere | exact set equality |
+| NULL-owned / orphaned products | excluded | fixture rows absent |
+| Incomplete scan | complete=false disclosed | small scanLimit fixture |
+| No assignment scope | org-wide admitted read (not error) | admin with zero scope rows |
+| Read-only | counts unchanged across business tables | before/after COUNTs |
+
+Authority: fits OWNER-DEC-20261225T124536Z-02 (Model A) + 120016 (non-major,
+non-Core, read-only composition reusing existing service). No additional Owner
+decision required IF the coverage decision key is accepted as the component
+permission; assigning a different permission key would be a permission-model
+decision for the Owner. Admin module-restrictability limitation from Slice 1
+carries over unchanged. Implementation NOT started; awaits Planner agreement.
