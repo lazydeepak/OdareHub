@@ -41,100 +41,126 @@ final class LedgerMaintenance
             'deleted' => 0,
         ];
 
-        if ($resetSyncedEntries) {
-            $deleted = DB::query("DELETE FROM stock_ledger_entries WHERE source_module IN ('ProductionEntries', 'DispatchEntries', 'QCEntries', 'QRCode')");
-            if ($deleted !== false) {
-                $counts['deleted'] = (int)DB::conn()->affected_rows;
+        $transactional = $resetSyncedEntries;
+        $conn = null;
+        if ($transactional) {
+            $conn = DB::conn();
+            if (!$conn->begin_transaction()) {
+                throw new \RuntimeException('Could not begin ledger rebuild transaction.');
             }
         }
+        try {
 
-        if (DB::fetchOne("SHOW TABLES LIKE 'production_entries'") !== null) {
-            $entries = DB::fetchAll("SELECT id, product_id, good_qty, notes FROM production_entries ORDER BY id ASC");
-            foreach ($entries as $entry) {
-                $entryId = (int)($entry['id'] ?? 0);
-                $productId = (int)($entry['product_id'] ?? 0);
-                $goodQty = (float)($entry['good_qty'] ?? 0);
-                if ($entryId <= 0 || $productId <= 0 || $goodQty <= 0) {
-                    continue;
+            if ($resetSyncedEntries) {
+                $deleted = DB::query("DELETE FROM stock_ledger_entries WHERE source_module IN ('ProductionEntries', 'DispatchEntries', 'QCEntries', 'QRCode')");
+                if ($deleted !== false) {
+                    $counts['deleted'] = (int)DB::conn()->affected_rows;
                 }
-                $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['ProductionEntries', $entryId, 'PRODUCTION_IN']);
-                if ($exists) {
-                    continue;
-                }
-                DB::query(
-                    'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-                    [$productId, 'PRODUCTION_IN', $goodQty, 0, 'PE-' . $entryId, 'ProductionEntries', $entryId, (string)($entry['notes'] ?? '')]
-                );
-                $counts['production']++;
             }
-        }
 
-        if (DB::fetchOne("SHOW TABLES LIKE 'dispatch_entries'") !== null) {
-            $entries = DB::fetchAll("SELECT id, product_id, dispatchable_qty, remarks FROM dispatch_entries ORDER BY id ASC");
-            foreach ($entries as $entry) {
-                $entryId = (int)($entry['id'] ?? 0);
-                $productId = (int)($entry['product_id'] ?? 0);
-                $dispatchQty = (float)($entry['dispatchable_qty'] ?? 0);
-                if ($entryId <= 0 || $productId <= 0 || $dispatchQty <= 0) {
-                    continue;
+            if (DB::fetchOne("SHOW TABLES LIKE 'production_entries'") !== null) {
+                $entries = DB::fetchAll("SELECT id, product_id, good_qty, notes FROM production_entries ORDER BY id ASC");
+                foreach ($entries as $entry) {
+                    $entryId = (int)($entry['id'] ?? 0);
+                    $productId = (int)($entry['product_id'] ?? 0);
+                    $goodQty = (float)($entry['good_qty'] ?? 0);
+                    if ($entryId <= 0 || $productId <= 0 || $goodQty <= 0) {
+                        continue;
+                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['ProductionEntries', $entryId, 'PRODUCTION_IN']);
+                    if ($exists) {
+                        continue;
+                    }
+                    DB::query(
+                        'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
+                        [$productId, 'PRODUCTION_IN', $goodQty, 0, 'PE-' . $entryId, 'ProductionEntries', $entryId, (string)($entry['notes'] ?? '')]
+                    );
+                    $counts['production']++;
                 }
-                $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['DispatchEntries', $entryId, 'DISPATCH_OUT']);
-                if ($exists) {
-                    continue;
-                }
-                DB::query(
-                    'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-                    [$productId, 'DISPATCH_OUT', -abs($dispatchQty), 0, 'DE-' . $entryId, 'DispatchEntries', $entryId, (string)($entry['remarks'] ?? '')]
-                );
-                $counts['dispatch']++;
             }
-        }
 
-        if (DB::fetchOne("SHOW TABLES LIKE 'qr_stock_updates'") !== null) {
-            $entries = DB::fetchAll("SELECT id, product_id, movement_type, qty, reference_no, notes FROM qr_stock_updates ORDER BY id ASC");
-            foreach ($entries as $entry) {
-                $entryId = (int)($entry['id'] ?? 0);
-                $productId = (int)($entry['product_id'] ?? 0);
-                $movementType = (string)($entry['movement_type'] ?? 'ADJUST');
-                $qty = (float)($entry['qty'] ?? 0);
-                if ($entryId <= 0 || $productId <= 0 || $qty <= 0) {
-                    continue;
+            if (DB::fetchOne("SHOW TABLES LIKE 'dispatch_entries'") !== null) {
+                $entries = DB::fetchAll("SELECT id, product_id, dispatchable_qty, remarks FROM dispatch_entries ORDER BY id ASC");
+                foreach ($entries as $entry) {
+                    $entryId = (int)($entry['id'] ?? 0);
+                    $productId = (int)($entry['product_id'] ?? 0);
+                    $dispatchQty = (float)($entry['dispatchable_qty'] ?? 0);
+                    if ($entryId <= 0 || $productId <= 0 || $dispatchQty <= 0) {
+                        continue;
+                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['DispatchEntries', $entryId, 'DISPATCH_OUT']);
+                    if ($exists) {
+                        continue;
+                    }
+                    DB::query(
+                        'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
+                        [$productId, 'DISPATCH_OUT', -abs($dispatchQty), 0, 'DE-' . $entryId, 'DispatchEntries', $entryId, (string)($entry['remarks'] ?? '')]
+                    );
+                    $counts['dispatch']++;
                 }
-                $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['QRCode', $entryId, $movementType]);
-                if ($exists) {
-                    continue;
-                }
-                $delta = $movementType === 'OUT' ? -abs($qty) : ($movementType === 'IN' ? abs($qty) : $qty);
-                DB::query(
-                    'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-                    [$productId, $movementType, $delta, 0, (string)($entry['reference_no'] ?? ''), 'QRCode', $entryId, (string)($entry['notes'] ?? '')]
-                );
-                $counts['qr']++;
             }
-        }
 
-        if (DB::fetchOne("SHOW TABLES LIKE 'qc_entries'") !== null) {
-            $entries = DB::fetchAll("SELECT id, product_id, fail_qty, remarks FROM qc_entries ORDER BY id ASC");
-            foreach ($entries as $entry) {
-                $entryId = (int)($entry['id'] ?? 0);
-                $productId = (int)($entry['product_id'] ?? 0);
-                $failQty = (float)($entry['fail_qty'] ?? 0);
-                if ($entryId <= 0 || $productId <= 0 || $failQty <= 0) {
-                    continue;
+            if (DB::fetchOne("SHOW TABLES LIKE 'qr_stock_updates'") !== null) {
+                $entries = DB::fetchAll("SELECT id, product_id, movement_type, qty, reference_no, notes FROM qr_stock_updates ORDER BY id ASC");
+                foreach ($entries as $entry) {
+                    $entryId = (int)($entry['id'] ?? 0);
+                    $productId = (int)($entry['product_id'] ?? 0);
+                    $movementType = (string)($entry['movement_type'] ?? 'ADJUST');
+                    $qty = (float)($entry['qty'] ?? 0);
+                    if ($entryId <= 0 || $productId <= 0 || $qty <= 0) {
+                        continue;
+                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['QRCode', $entryId, $movementType]);
+                    if ($exists) {
+                        continue;
+                    }
+                    $delta = $movementType === 'OUT' ? -abs($qty) : ($movementType === 'IN' ? abs($qty) : $qty);
+                    DB::query(
+                        'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
+                        [$productId, $movementType, $delta, 0, (string)($entry['reference_no'] ?? ''), 'QRCode', $entryId, (string)($entry['notes'] ?? '')]
+                    );
+                    $counts['qr']++;
                 }
-                $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['QCEntries', $entryId, 'PRODUCTION_OUT']);
-                if ($exists) {
-                    continue;
-                }
-                DB::query(
-                    'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-                    [$productId, 'PRODUCTION_OUT', -abs($failQty), 0, 'QC-' . $entryId, 'QCEntries', $entryId, (string)($entry['remarks'] ?? '')]
-                );
-                $counts['qc']++;
             }
-        }
 
-        self::recalculateBalances();
+            if (DB::fetchOne("SHOW TABLES LIKE 'qc_entries'") !== null) {
+                $entries = DB::fetchAll("SELECT id, product_id, fail_qty, remarks FROM qc_entries ORDER BY id ASC");
+                foreach ($entries as $entry) {
+                    $entryId = (int)($entry['id'] ?? 0);
+                    $productId = (int)($entry['product_id'] ?? 0);
+                    $failQty = (float)($entry['fail_qty'] ?? 0);
+                    if ($entryId <= 0 || $productId <= 0 || $failQty <= 0) {
+                        continue;
+                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1', ['QCEntries', $entryId, 'PRODUCTION_OUT']);
+                    if ($exists) {
+                        continue;
+                    }
+                    DB::query(
+                        'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
+                        [$productId, 'PRODUCTION_OUT', -abs($failQty), 0, 'QC-' . $entryId, 'QCEntries', $entryId, (string)($entry['remarks'] ?? '')]
+                    );
+                    $counts['qc']++;
+                }
+            }
+
+            if ($transactional) {
+                self::recalculateBalancesInternal();
+                if (!$conn->commit()) {
+                    throw new \RuntimeException('Could not commit ledger rebuild transaction.');
+                }
+            } else {
+                self::recalculateBalances();
+            }
+        } catch (\Throwable $e) {
+            if ($transactional) {
+                try {
+                    $conn->rollback();
+                } catch (\Throwable) {
+                }
+            }
+            throw $e;
+        }
 
         return $counts;
     }
@@ -143,6 +169,15 @@ final class LedgerMaintenance
     {
         self::ensureSchema();
 
+        self::recalculateBalancesInternal();
+    }
+
+    /**
+     * Balance recomputation without schema DDL: safe inside an open
+     * transaction (ensureSchema's CREATE TABLE would implicitly commit).
+     */
+    private static function recalculateBalancesInternal(): void
+    {
         $productRows = DB::fetchAll('SELECT DISTINCT product_id FROM stock_ledger_entries ORDER BY product_id ASC');
         foreach ($productRows as $productRow) {
             $productId = (int)($productRow['product_id'] ?? 0);
