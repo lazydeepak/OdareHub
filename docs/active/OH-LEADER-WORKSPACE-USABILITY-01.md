@@ -795,3 +795,21 @@ no locking coordination in maintenance code. Transaction-only correction
 (wrap rebuilds in tx + rollback) is independent of the platform-admin
 org-scope policy decision; authority for that integrity slice is 120016
 (non-major, no semantics change to scope), implementation not started.
+
+## Ledger rebuild atomicity implemented (2026-12-25, local candidates)
+
+rebuildForProduct now runs delete+reinserts+balance recomputation in one
+transaction (rollback restores original synced rows on any failure).
+Two measured hazards shaped the design: (1) ensureSchema() DDL inside
+recalculateBalancesForProduct implicitly committed the transaction —
+extracted DDL-free internal recalculation for the rebuild path;
+(2) concurrent manual postEntry during rebuild broke the balance_after
+chain — both paths now serialize on the product row lock (FOR UPDATE)
+inside their transactions. Global rebuildFromSources intentionally
+unchanged this slice (documented residual: global reset/rebuild remains
+non-transactional; platform-admin scope policy still open).
+Evidence: governed probe ledger-rebuild-atomicity 8/8 PASS (fault injection
+at delete/reinsert/balance boundaries restores original ids; repeated
+rebuild consistent; concurrent rebuild-vs-post serialized, chain balance
+34 = 25+7+2); regressions org-selector 71/71, leader 188/188, posting 6/6;
+PHPStan [OK]; gates PASS. Not pushed; acceptance pending.
