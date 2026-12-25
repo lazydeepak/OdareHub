@@ -1163,8 +1163,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Continue F-batch queue in the job record; authenticated browser verification and authority-dependent
-    M3B/M4B2 remain gated.
+  next_action: F28 verified already-localized in HEAD (2026-12-25, DB-free); remaining queue is gated items (browser verification, M3B/M4B2) plus PDF/print header localization as the next DB-free slice.
   provenance:
     derived_from: []
   extensions:

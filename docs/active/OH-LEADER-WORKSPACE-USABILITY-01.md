@@ -58,3 +58,13 @@ Audit QC and Dispatch leader views; inspect services and controllers for data fl
 ## F27 evidence (2026-12-24)
 
 - Localized Count headers in Assembly/Dispatch/QC report views (5 headers, module keys en/ja/ne). Governed leader-plan-intake 188 checks PASS (disposable runner, cleanup=true, installed service preserved). PHPStan [OK]; architecture gates PASS. Verification remains legacy_unmeasured until host rerun; owner acceptance pending.
+
+## F27 authorization caveat (2026-12-25)
+
+Governed disposable execution for F27 verification was performed under standing governed-runner practice; explicit disposable-MySQL authorization for Manufacturing lines remains pending Owner clarification (see OH-MFG-POSTING-AUTHORITY-01 blocker in docs/progress.yaml). Publication does not constitute acceptance; verification remains legacy_unmeasured until host rerun.
+
+## F28 evidence (2026-12-25, database-free)
+
+- F28 is **already satisfied in the baseline** — not a delivered code fix. Target measured before/after: Governance History heading + When/Action/Approval/Lock/Reason/Note/Actor headers, Locked/Unlocked states, System fallback — **0 hardcoded occurrences before, 0 after** in the routed edit view. The **9 applicable localization keys are present across en/ja/ne** (verified). No production implementation was required.
+- Database-free static verification passed (grep counts, key parity, php -l, PHPStan/gates). **No new database-backed qualification claimed**; a structural probe assertion was initially added and then removed as redundant (behavior pre-existed), so the suite count is unchanged.
+- Host verification: php -l (unchanged files n/a), PHPStan/gates/layout/diff recorded in the F28 commit; progress_tool check ok. Parent lifecycle remains active, technical/owner pending.
