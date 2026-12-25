@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'module.production_plans.management_title' => 'マネジメント・ワークスペース',
+    'module.production_plans.management_subtitle' => '許可された組織に対する組織全体の読み取り専用の運用概要。',
+    'module.production_plans.management_scope_note' => '許可された組織',
+    'module.production_plans.management_denied' => 'このワークスペースは管理者のみ利用できます。',
+    'module.production_plans.management_unavailable' => 'あなたのアカウントで利用できる許可組織はありません。',
+    'module.production_plans.management_empty' => '本日のレコードはありません。',
+    'module.production_plans.management_qc_qty' => 'QC需要数量',
+    'module.production_plans.management_assembly_qty' => '組立需要数量',
+    'module.production_plans.management_production_qty' => '生産需要数量',
     'mfg.kpi_scope.production' => '範囲：割り当ての機械／部品における未完了計画と実績。本日分を除き全期間。',
     'mfg.kpi_scope.assembly' => '範囲：割り当ての部品における未完了組立需要と工程準備。全期間。',
     'mfg.kpi_scope.qc' => '範囲：割り当ての部品におけるQC需要と工程準備。全期間。',

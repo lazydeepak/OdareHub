@@ -1265,13 +1265,13 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 11
+			count: 12
 			path: apps/Manufacturing/Routes/execution.php
 
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 4
+			count: 5
 			path: apps/Manufacturing/Routes/execution.php
 
 		-

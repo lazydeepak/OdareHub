@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'module.production_plans.management_title' => 'व्यवस्थापन कार्यक्षेत्र',
+    'module.production_plans.management_subtitle' => 'अनुमति प्राप्त संस्थाहरूका लागि संस्था-व्यापी-read-only सञ्चालन सिंहावलोकन।',
+    'module.production_plans.management_scope_note' => 'अनुमति प्राप्त संस्थाहरू',
+    'module.production_plans.management_denied' => 'यो कार्यक्षेत्र प्रशासकहरूका लागि मात्र उपलब्ध छ।',
+    'module.production_plans.management_unavailable' => 'तपाईंको खाताका लागि अनुमति प्राप्त संस्था उपलब्ध छैन।',
+    'module.production_plans.management_empty' => 'आजका लागि रेकर्ड छैन।',
+    'module.production_plans.management_qc_qty' => 'QC माग मात्रा',
+    'module.production_plans.management_assembly_qty' => 'एसेम्बली माग मात्रा',
+    'module.production_plans.management_production_qty' => 'उत्पादन माग मात्रा',
     'mfg.kpi_scope.production' => 'दायरा: तपाईंको मेसिन/पार्ट असाइनमेन्टमा खुला योजनाहरू र प्रविष्टिहरू; आजका तथ्याङ्क बाहेक सबै मितिहरू।',
     'mfg.kpi_scope.assembly' => 'दायरा: तपाईंको पार्ट असाइनमेन्टमा खुला एसेम्बली माग र चरण तयारी; सबै मितिहरू।',
     'mfg.kpi_scope.qc' => 'दायरा: तपाईंको पार्ट असाइनमेन्टमा QC माग र चरण तयारी; सबै मितिहरू।',

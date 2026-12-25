@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Apps\Manufacturing\Controllers;
 
 use App\Core\Auth;
+use App\Core\DB;
 use App\Core\HandoffEngine;
 use App\Core\View;
 use Apps\Manufacturing\Services\AdminRouteRegistryService;
@@ -12,6 +13,9 @@ use Apps\Manufacturing\Services\DemandExecutionService;
 use Apps\Manufacturing\Services\StageTransitionService;
 use Plugins\MaterialManagement\Services\MaterialAccessService;
 use Plugins\MaterialManagement\Services\MaterialManagementService;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 /**
  * Responsibility: Execution dashboard controller rendering QC and assembly queues from demand-stage state.
@@ -21,6 +25,65 @@ use Plugins\MaterialManagement\Services\MaterialManagementService;
  */
 final class DemandExecutionController
 {
+    /**
+     * LP-R12 slice 1: read-only Management Workspace for existing admins.
+     * Organization-wide read over admitted organizations only; every
+     * component comes from DemandExecutionService, whose queries enforce
+     * the same membership admission (fail-closed). No mutations.
+     */
+    public static function managementWorkspace(View $view): void
+    {
+        Auth::bootSession();
+        $user = Auth::user();
+        $authorityRole = strtolower(trim((string)($user['authority_role'] ?? '')));
+        $isAdmin = in_array($authorityRole, ['platform_admin', 'app_admin'], true);
+
+        $state = 'denied';
+        $summary = [];
+        $qcRows = [];
+        $assemblyRows = [];
+        $organizationNames = [];
+
+        if ($isAdmin) {
+            $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            $organizationIds = [];
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+                    $candidateId = (int)$candidate;
+                    if ($candidateId > 0) {
+                        $organizationIds[$candidateId] = $candidateId;
+                    }
+                }
+            }
+            $organizationIds = array_values($organizationIds);
+
+            if ($organizationIds === []) {
+                $state = 'unavailable';
+            } else {
+                $state = 'available';
+                $summary = DemandExecutionService::pressureSummary('', '');
+                $today = date('Y-m-d');
+                $qcRows = array_slice(DemandExecutionService::qcDemandRows($today, $today), 0, 8);
+                $assemblyRows = array_slice(DemandExecutionService::assemblyDemandRows($today, $today), 0, 8);
+                $placeholders = implode(',', array_fill(0, count($organizationIds), '?'));
+                foreach (DB::fetchAll("SELECT company_name FROM org_companies WHERE id IN ({$placeholders})", $organizationIds) as $orgRow) {
+                    $name = trim((string)($orgRow['company_name'] ?? ''));
+                    if ($name !== '') {
+                        $organizationNames[] = $name;
+                    }
+                }
+            }
+        }
+
+        $view->render('manufacturing::execution/management.php', [
+            'state' => $state,
+            'summary' => $summary,
+            'qcRows' => $qcRows,
+            'assemblyRows' => $assemblyRows,
+            'organizationNames' => $organizationNames,
+        ]);
+    }
+
     public static function dashboard(View $view): void
     {
         $fromDate = trim((string)($_GET['from_date'] ?? ''));

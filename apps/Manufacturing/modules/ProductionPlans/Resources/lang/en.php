@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'module.production_plans.management_title' => 'Management Workspace',
+    'module.production_plans.management_subtitle' => 'Organization-wide read-only operational overview for admitted organizations.',
+    'module.production_plans.management_scope_note' => 'Admitted organizations',
+    'module.production_plans.management_denied' => 'This workspace is available to administrators only.',
+    'module.production_plans.management_unavailable' => 'No admitted organization is available for your account.',
+    'module.production_plans.management_empty' => 'No records for today.',
+    'module.production_plans.management_qc_qty' => 'QC Demand Qty',
+    'module.production_plans.management_assembly_qty' => 'Assembly Demand Qty',
+    'module.production_plans.management_production_qty' => 'Production Demand Qty',
     'mfg.kpi_scope.production' => 'Scope: open plans and entries in your machine/part assignment; all dates except today figures.',
     'mfg.kpi_scope.assembly' => 'Scope: open assembly demands and stage readiness in your part assignment; all dates.',
     'mfg.kpi_scope.qc' => 'Scope: QC demands and stage readiness in your part assignment; all dates.',
