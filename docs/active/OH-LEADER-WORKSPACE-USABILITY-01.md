@@ -305,3 +305,52 @@ direct-service cases (same-org update OK; foreign update/delete denied with
 byte-identical row; NULL/orphan denied; no-membership denied; concurrent
 reassignment pair asserting no torn state) + controller-path cases + regressions.
 Implementation NOT started; awaits Planner agreement.
+
+## Mutation contract verification (2026-12-25, design only)
+
+Write-path trace (source):
+- Controller update: app-access+CSRF (route) -> fetch product_id only ->
+  DailyOrderService::update -> EntityStore::update: policy canEditRow
+  (DailyOrderPolicies: status-only) -> workflow validate -> validator ->
+  before_update hooks (DailyOrderHooks: in-memory audit only, NO db writes)
+  -> gateway->update (by id) -> after_update hooks -> gateway->update AGAIN.
+  Store discards gateway bool; only exceptions surface.
+- Delete: route app-access+CSRF -> controller fetch product_id ->
+  DailyOrderService::delete -> EntityStore::delete: read -> before_delete
+  hooks (in-memory) -> gateway delete (by id) -> after_delete hooks.
+  NO policy check in delete path at all.
+- DBDailyOrderGateway is the only DailyOrders write path; no external
+  callers of DailyOrderService::update/delete found. No CLIENT_FOUND_ROWS:
+  affected_rows counts CHANGED rows, so gateway bool cannot distinguish
+  denied from unchanged-value update today.
+
+Verified design (Option B refined):
+- DBDailyOrderGateway::update/delete add atomic admission predicate:
+  EXISTS (SELECT 1 FROM products p WHERE p.id = daily_orders.product_id
+  AND p.organization_id IN (admitted...)), ids recomputed in-gateway via
+  DailyOrderReportService eligibility (non-ok/empty -> 1=0). Caller-supplied
+  org sets impossible; direct DailyOrderService callers cannot bypass.
+- Race semantics: single-statement conditional mutation is linearizable —
+  against concurrent product-org reassignment the outcome equals ordering
+  the mutation wholly before or after the reassignment; never torn.
+  (EXISTS reads use statement snapshot; reassignment commits serialize
+  either before (deny) or after (mutation already applied) the statement.)
+- Zero-row disambiguation: on affected==0, re-run EXISTS admission check;
+  not admitted -> throw RuntimeException (store propagates, controller
+  flashes failure, after-hooks skipped); admitted -> unchanged-value success.
+  Residual misclassification window (org reassigned between update and check)
+  fails in the safe direction for data (no unauthorized write occurred).
+- Hooks: before_update/audit are in-memory only (no DB side effects), so
+  gateway-time denial leaves zero business effects; after-hooks skipped on throw.
+- Status policy (canEdit) unchanged and evaluated before gateway as today.
+
+Qualification plan (governed): same-org update/delete succeed; foreign denied
+with byte-identical row; NULL/orphan denied; no-membership/malformed denied;
+direct DailyOrderService invocation denied (bypass-proof); unchanged-value
+update returns success distinctly from denial; concurrent reassignment pair
+asserts final-state invariant (fully-old or fully-updated, never torn);
+status policy preserved (Fulfilled/Cancelled still denied by canEdit);
+controller-path cases + regressions (188 suite, posting 6/6).
+Authority: OWNER-DEC-20261225T120016Z-01 covers (non-major, non-Core,
+narrowing; no shared EntityStore change). Implementation NOT started;
+awaits Planner agreement on this verified contract.
