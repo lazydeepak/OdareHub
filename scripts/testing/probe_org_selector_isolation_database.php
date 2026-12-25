@@ -40,6 +40,27 @@ spl_autoload_register(static function (string $class): void {
 use App\Core\DB;
 use App\Services\AppMigrationService;
 
+if (($argv[1] ?? '') === 'queueworker') {
+    $workerUserId = (int)($argv[2] ?? 0);
+    $workerGet = json_decode((string)base64_decode((string)($argv[3] ?? ''), true), true);
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = $workerUserId;
+    $_GET = is_array($workerGet) ? $workerGet : [];
+    $layoutDir = APP_ROOT . '/public/views/layouts';
+    if (!is_dir($layoutDir)) {
+        mkdir($layoutDir, 0700, true);
+    }
+    file_put_contents($layoutDir . '/admin-wrapper-open.php', "<?php // probe-staged layout stub\n");
+    file_put_contents($layoutDir . '/admin-wrapper-close.php', "<?php // probe-staged layout stub\n");
+    require_once APP_ROOT . '/apps/Platform/bootstrap.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionQueue/Controllers/QueueBoardService.php';
+    echo 'WORKER_DIAG memberships=' . json_encode(\Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser()) . "\n";
+    $workerView = new \App\Core\View(APP_ROOT . '/public/views');
+    $workerView->addNamespace('manufacturing', APP_ROOT . '/apps/Manufacturing/Views');
+    \Plugins\ProductionQueue\Controllers\QueueBoardService::render($workerView, 'manufacturing::production_plans/queue.php');
+    exit(0);
+}
 if (($argv[1] ?? '') === 'preeditworker') {
     $workerUserId = (int)($argv[2] ?? 0);
     $workerOrderId = (int)($argv[3] ?? 0);
@@ -456,6 +477,64 @@ $actAs($userNone);
 $indexPreNone = $renderPreIndex($userNone);
 $check(!str_contains($indexPreNone, 'OrgSel Alpha Part') && !str_contains($indexPreNone, 'OrgSel Beta Part'), 'preorders index: no membership yields zero records');
 $check($callPreHelper('admittedPreOrder', [$preA]) === null, 'preorders edit admission: no-membership denied fail-closed');
+
+// QueueBoard fixtures + render cases.
+$insertPlan = static function (int $machineId, int $productId, ?int $organizationId, float $qty, string $notes): int {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status, notes) VALUES (?,?,?,?,?,?,?)',
+        [date('Y-m-d'), $machineId, $productId, $organizationId, $qty, 'Planned', $notes]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$planA = $insertPlan($mA, $pA, $orgA, 111.0, 'OrgSel Plan Alpha Note');
+$planB = $insertPlan($mB, $pB, $orgB, 222.0, 'OrgSel Plan Beta Note');
+$planNull = $insertPlan($mNull, $pNull, null, 333.0, 'OrgSel Plan Legacy Note');
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionQueue/Controllers/QueueBoardService.php';
+$renderQueue = static function (int $userId, array $get = []): string {
+    $envAll = [];
+    foreach (array_merge(getenv() ?: [], $_ENV) as $k => $v) {
+        if (is_scalar($v)) {
+            $envAll[(string)$k] = (string)$v;
+        }
+    }
+    $spec = base64_encode((string)json_encode($get));
+    $pipes = [];
+    $process = proc_open([PHP_BINARY, __FILE__, 'queueworker', (string)$userId, $spec], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $envAll);
+    if (!is_resource($process)) {
+        return 'RENDER_ERROR: spawn failed';
+    }
+    $out = (string)stream_get_contents($pipes[1]);
+    $err = (string)stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $exit = proc_close($process);
+    return $exit === 0 ? $out : 'RENDER_ERROR exit=' . $exit . ' ' . $err . ' ' . $out;
+};
+$plansBeforeQueue = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
+
+$queueA = $renderQueue($userA);
+preg_match_all('/OrgSel [A-Za-z ]+/', $queueA, $orgselMatches);
+echo 'DIAG queueA OrgSel strings: ' . json_encode(array_values(array_unique($orgselMatches[0] ?? []))) . "\n";
+$check(str_contains($queueA, 'OrgSel Alpha Part'), 'queueboard: A user sees admitted plan row', substr($queueA, 0, 120));
+$check(!str_contains($queueA, 'OrgSel Beta Part') && !str_contains($queueA, 'OrgSel Plan Beta Note') && !str_contains($queueA, '222'),
+    'queueboard: foreign B plan/notes/quantities absent for A user');
+$check(str_contains($queueA, 'OrgSel Legacy Part'), 'queueboard: legacy NULL-owned plan preserved per index policy');
+
+$queueAB = $renderQueue($userAB);
+$check(str_contains($queueAB, 'OrgSel Beta Part'), 'queueboard: A+B sees admitted union');
+
+$queueNone = $renderQueue($userNone);
+$check(!str_contains($queueNone, 'OrgSel Alpha Part') && !str_contains($queueNone, 'OrgSel Beta Part'), 'queueboard: no membership sees no owned plans');
+$check(str_contains($queueNone, 'OrgSel Legacy Part'), 'queueboard: no membership retains legacy NULL-owned rows only');
+
+$queueForeignMachine = $renderQueue($userA, ['machine_id' => (string)$mB]);
+$check(!str_contains($queueForeignMachine, 'OrgSel Beta Part') && !str_contains($queueForeignMachine, 'OrgSel Beta Machine'),
+    'queueboard: foreign machine filter cannot bypass row admission');
+
+$check((int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0) === $plansBeforeQueue,
+    'queueboard renders mutate no plans');
+$countsBefore['plans'] = $plansBeforeQueue;
 
 $countsAfter = [
     'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
