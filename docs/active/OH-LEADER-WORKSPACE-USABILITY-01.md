@@ -222,3 +222,28 @@ Follow-up findings (read-only, not fixed here):
   can link imported orders to foreign products. Proposed separate sub-slice:
   scope maps to admitted orgs, unresolved rows skipped with reason.
 Acceptance pending Planner review; not pushed.
+
+## Git reconciliation + publication (2026-12-25)
+
+Reconciliation (diagnostics run): history is linear; origin/main=bf83fe5e,
+HEAD ahead 3 (DailyOrders chain). b6db0a0e is ancestor of both HEAD and
+origin; de500c9d is a mid-chain ancestor commit. No divergence, no obsolete
+branch, no integration problem — earlier prose misstated the remote SHA
+(de500c9d quoted instead of bf83fe5e); records corrected here.
+DailyOrders chain published fast-forward bf83fe5e..aaacfe6b (readback verified).
+Gate re-runs: org-selector 28/28, leader-plan-intake 188/188, PHPStan [OK],
+architecture PASS, layout PASS, progress ok.
+
+## Edit-form/update admission findings (source-proven, runtime unverified)
+
+- editForm(): fetches daily_orders by id with no org predicate and renders
+  the full row (customer_name etc.) — confirmed cross-org read disclosure to
+  any manufacturing app user (route gate is app-access only).
+- update()/delete(): route gates are app-access + CSRF; DailyOrderService
+  delegates to EntityStore; DailyOrderPolicies::canEdit is status-only;
+  EntityStore update/delete/find perform NO organization ownership check.
+  Source-indicated cross-org mutation possible; not runtime-executed.
+- Recommended next bounded correction: strict admitted-org record admission
+  (product-org join, fail-closed) in editForm fetch + update/delete paths,
+  governed probe (foreign edit/update/delete denied, admitted intact,
+  no-mutation on denial). CSV import map scoping remains separate candidate.
