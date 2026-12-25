@@ -140,3 +140,25 @@ layout PASS. Pre-existing failures unchanged (probe_entry_lifecycle_action
 without these corrections; recorded, not introduced here).
 Both defects corrected locally; technical acceptance pending Planner review.
 Publication withheld this round.
+
+## Publication + lifecycle disposition (2026-12-25)
+
+Six-commit chain published fast-forward eacc4a18..9a8baff3 (remote readback verified).
+Pre-publication re-run: manufacturing-posting-concurrency exit 0 (6/6),
+probe_posting_authority 81/81, PHPStan [OK], architecture/layout PASS, progress ok.
+Verified sub-scope: **posting concurrency + rollback** (exactly-one transition and
+ledger effect under proc_open race with loser serialized at row lock; ledger-boundary
+failure rolls back entry+audit+ledger; retry succeeds). Broader posting-authority job
+NOT technically accepted (implementation acceptance extends beyond measured paths);
+Owner acceptance pending.
+Pre-existing structural probe failures at baseline eacc4a18 (identical with/without
+this chain): probe_entry_lifecycle_action FAILs "lifecycle route independently
+establishes app access and CSRF" (stale segment extraction — routes.php lifecycle
+handler does call requireAppAccess + requireCsrf) and "lifecycle panel submits only
+id, expected, and target states" (expects legacy /production-entries/lifecycle;
+view now posts canonical /apps/manufacturing/production-entries/lifecycle with same
+fields + csrf). probe_entry_update_integrity FAILs "ledger delete/rebuild runs inside
+the same transaction" and "affected product balances are recalculated after
+contribution removal" (stale source-segment patterns; governed probe behaviorally
+proves delete+sync+audit atomicity). Recorded as stale-assertion debt, not safety
+regressions; none intersect the corrected lines adversely.

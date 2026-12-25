@@ -387,7 +387,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Both lifecycle null-safety defects corrected locally and posting requalified PASS under governed runner (race exactly-one, rollback at ledger boundary, retry succeeds); candidates pending Planner publication review. LP-P0 route-adapter is next. Acceptance pending.
+  next_action: Posting concurrency/rollback sub-scope verified and published (9a8baff3); broader posting-authority acceptance pending. Next is LP-P0 route-adapter qualification under OWNER-DEC-20261225T124536Z-01.
     in entry before activation. Owner acceptance of completion still pending.
   provenance:
     derived_from: []
