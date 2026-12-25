@@ -813,3 +813,31 @@ at delete/reinsert/balance boundaries restores original ids; repeated
 rebuild consistent; concurrent rebuild-vs-post serialized, chain balance
 34 = 25+7+2); regressions org-selector 71/71, leader 188/188, posting 6/6;
 PHPStan [OK]; gates PASS. Not pushed; acceptance pending.
+
+## Ledger atomicity publication + global rebuild investigation (2026-12-25)
+
+Per-product chain published fast-forward 1b4003de..277329ee (readback verified;
+gate re-runs: ledger-atomicity 8/8, org-selector 71/71, leader 188/188,
+posting 6/6, PHPStan [OK], gates PASS). Eighth-criterion reconciliation:
+probe check #1 is the seeded-fixtures assertion (4 synced rows) and #3 is
+unrelated-product invariance — both present in source (8 $check calls total);
+handoff table had merged them in prose only.
+Residual risks distinct: (a) global rebuildFromSources remains
+nontransactional; (b) other synced-entry writers (production posting ledger
+sync, dispatch/QC sync paths) do not take the product-row lock — balance-chain
+serialization vs those writers is NOT proven; (c) platform-admin org scope
+remains Owner policy question; (d) production/runtime verification outstanding.
+Global rebuild investigation (read-only): sole caller LedgerController::rebuild
+(platform_admin+CSRF) -> rebuildFromSources(true): global DELETE of synced
+entries, then per-source INSERT loops with exists-skip (idempotent rerun),
+then recalculateBalances + CoverageService::recalculateAllOpenOrders in
+controller. No transaction/locking anywhere in global path; failure mid-loop
+leaves partially rebuilt global ledger (per-product synced subsets missing).
+Smallest safe design: per-product chunking — iterate distinct product_ids
+from source tables, call transactional rebuildForProduct each (already
+atomic+serialized vs postEntry), then balance/coverage passes; mid-global
+failure leaves each product internally consistent and rerun resumable.
+Interference: posting-time ledger sync (ProductionEntryRecordingService::
+syncLedgerForEntry) computes balance from SUM without product lock — same
+concurrent-writer hazard class vs rebuild; closing it requires that writer
+to take the product lock too (separate bounded slice). Not implemented.
