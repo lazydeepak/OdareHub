@@ -217,3 +217,22 @@ carries over unchanged. Implementation NOT started; awaits Planner agreement.
    no-mutation counts. Authority: 120016 + 124536Z-02; no new Owner decision
    required provided the coverage decision key is accepted as-is.
 Implementation NOT started; awaits Planner agreement on this contract.
+
+## Slice 2 implemented (2026-12-25, local candidates, not pushed)
+
+Agreement recorded 2026-12-25 under OWNER-DEC-20261225T120016Z-01 +
+OWNER-DEC-20261225T124536Z-02. ProductionPlanningComparisonService gains
+forAdmittedOrganizations(): service verifies admin authority, coverage
+routeAccessDecision, and recomputed membership (fail-closed); shared private
+buildComparison() extracted from forUser (part/machine filters parameterized;
+forUser behavior unchanged, guarded by 188-check suite). Controller adds
+comparison component gated by coverage decision; view renders rows with
+empty/unavailable/incomplete/denied states, no mutations.
+Evidence: r12-management-workspace probe 18/18 (assigned-admin contrast:
+forUser narrowed [Alpha] vs forAdmittedOrganizations org-wide
+[Alpha, AssemblyOnly], Beta excluded; non-admin unavailable admin_required;
+no-membership available-empty; incomplete scan disclosed; multi-table
+no-mutation); leader-plan-intake 188/188; pure IPM-036 25/25; PHPStan [OK];
+architecture PASS; layout PASS. Coverage-denied activation for admins remains
+unexpressible under current defaults (Slice 1 limitation, decision-consistency
+asserted instead). Acceptance pending Planner review; browser verification outstanding.
