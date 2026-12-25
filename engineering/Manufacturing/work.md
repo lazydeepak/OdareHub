@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F9 workboard alert localization
+
+- Production leader workboard shift-alert table used hardcoded English labels ("Delayed Jobs", "Coverage / Material Risk", "Count", "Go"), bypassing localization on ja/ne surfaces. Labels now use existing localized keys with new `machines.alert_count`/`machines.alert_go` module keys (en/ja/ne). No Core files touched.
+- Governed `leader-plan-intake`: 170 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F7 canonical leader links
 
 - Canonicalized remaining legacy links in leader-facing surfaces (QC/Dispatch workboards, Manufacturing host-surface quick links, Base role-dashboard actions and the QC workboard filter form) to `/apps/manufacturing/...`. Alias routes remain registered as redirects; every target was verified against a registered canonical route.

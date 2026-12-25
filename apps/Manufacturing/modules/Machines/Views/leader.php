@@ -246,13 +246,13 @@ function ml_risk_badge(string $risk): string {
         <thead>
           <tr>
             <th> <?= e($tt('machines.alert_column')) ?> </th>
-            <th>Count</th>
-            <th>Go</th>
+            <th><?= e(t('machines.alert_count')) ?></th>
+            <th><?= e(t('machines.alert_go')) ?></th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Delayed Jobs</td>
+            <td><?= e(t('ops.machine_leader.late_jobs')) ?></td>
             <td class="ml-mono u-style-f53de8f2a5"><?= (int)($kpi['delayed_jobs'] ?? 0) ?></td>
             <td><a class="btn" href="#delayed-jobs"><?= e(t('ops.machine_leader.review')) ?></a></td>
           </tr>
@@ -262,7 +262,7 @@ function ml_risk_badge(string $risk): string {
             <td><a class="btn" href="#waiting-qc"><?= e(t('ops.machine_leader.review')) ?></a></td>
           </tr>
           <tr>
-            <td>Coverage / Material Risk</td>
+            <td><?= e(t('ops.machine_leader.shortage_risk')) ?></td>
             <td class="ml-mono u-style-fc776b69ee"><?= (int)($kpi['risk_jobs'] ?? 0) ?></td>
             <td><a class="btn" href="#coverage-risk"><?= e(t('ops.machine_leader.review')) ?></a></td>
           </tr>

@@ -14,6 +14,8 @@ return [
     'machine_no' => 'Machine No',
     'machines.active_column' => 'Active',
     'machines.active_message' => 'Active',
+    'machines.alert_count' => 'Count',
+    'machines.alert_go' => 'Go',
     'machines.alert_column' => 'Alert',
     'machines.by_status_title' => 'By Status',
     'machines.export_active_message' => 'Export is active for report key',
