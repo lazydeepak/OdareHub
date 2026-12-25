@@ -289,6 +289,9 @@ case "${OH_TEST_ONLY:-}" in
     dailyorders-import-isolation)
         run_disposable_probe "dailyorders-import-isolation" "OH_IPM" "scripts/testing/probe_dailyorders_import_isolation_database.php"
         ;;
+    preorders-mutation-isolation)
+        run_disposable_probe "preorders-mutation-isolation" "OH_IPM" "scripts/testing/probe_preorders_mutation_isolation_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
