@@ -134,3 +134,21 @@ Not executed pending the disposable-MySQL Owner clarification. Publication await
 - Publication blocker: this candidate is partial containment (demand rows + demand
   aggregates). Safe to publish as partial containment once Planner accepts the residual
   dispatch exposure as a tracked follow-up; it must not be described as full portal isolation.
+
+## Publication & dispatch residual design (2026-12-25)
+
+- Partial containment published: `cda78968` fast-forward to origin/main (readback verified),
+  gates green at publication (probe 13/13, PHPStan [OK], architecture PASS, layout PASS).
+  Published as **partial** containment only; technical/Owner acceptance remain pending.
+- Dispatch residual (separate P1, proposed for Planner-Worker agreement under
+  OWNER-DEC-20261225T120016Z-01 — not yet agreed): the three `pressureSummary()` dispatch
+  sums query `dispatch_entries` directly (no params). `dispatch_entries.product_id` is
+  NOT NULL; ownership is reachable via `INNER JOIN products p ON p.id = de.product_id` plus
+  the same `admittedOrganizationPredicate()` (alias `p`). Cardinality unchanged (products.id
+  is unique); orphan rows with missing products become excluded (fail-closed, consistent
+  with demand paths). Status semantics to preserve verbatim: ready/prepared, draft,
+  source_type='third_party'. DB-free verification: extended probe asserts predicate +
+  join in all three sums, fail-closed helper reuse, predicate-only parameter ordering,
+  preserved status strings, no other query changes. Governed DB cases (later): per-bucket
+  two-org isolation, no-membership zero, NULL-owned/missing-product exclusion, same-org
+  totals unchanged.

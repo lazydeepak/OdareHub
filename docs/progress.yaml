@@ -1120,7 +1120,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: P1 partial containment candidate pending Planner review (demand paths isolated; dispatch totals residual exposure tracked separately); governed two-organization DB qualification pending disposable-MySQL clarification. Job not technically accepted.
+  next_action: Partial containment published (cda78968); dispatch aggregate isolation proposed under OWNER-DEC-20261225T120016Z-01 awaiting Planner-Worker agreement; governed two-organization DB qualification pending disposable-MySQL clarification. Job not technically accepted.
   provenance:
     derived_from: []
   extensions: {}
