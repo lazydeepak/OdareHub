@@ -2214,7 +2214,7 @@ jobs:
   - reason: Sequenced after P0/M2; urgency/severity routing and evidence to be agreed
     owner: owner
     release_condition: LP acceptance criteria agreed per milestone
-  next_action: R12 slice 1 implemented locally (admin-gated read-only management workspace over membership-scoped demand service; governed probe 8/8 PASS); publication and authenticated-browser verification pending. Owner acceptance pending.
+  next_action: R12 Slice 1 implemented, database-qualified and published (df7196bc; probe 12/12); authenticated-browser verification outstanding (Owner-held env). Technical acceptance of full R12 pending; Owner pending.
   provenance:
     derived_from: []
   extensions:

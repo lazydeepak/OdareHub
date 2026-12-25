@@ -118,3 +118,17 @@ diagnostics, no new error suppressed. Migration-debt gate: legacy decision-key
 literals annotated (ACL keys, not link emissions) per gate allowlist.
 OWNER DECISION still open: whether admins should be module-restrictable
 (defaults union currently grants all modules) — no new permission model built.
+
+## Publication disposition (2026-12-25)
+
+Slice 1 published fast-forward d57d2d14..df7196bc (remote readback verified).
+Status: implemented and database-qualified (probe 12/12); authenticated-browser
+verification outstanding (real admin chrome, Owner-held environment);
+technical acceptance of the complete R12 workspace NOT claimed; Owner pending.
+Permission-contract limitation preserved: admin account-class defaults grant
+broad module visibility (pre-existing platform semantics, reflected not
+expanded by this workspace); module-restricted admins are not expressible
+through current assignments — explicit design issue, no ACL change made.
+routeAccessDecision is the existing authoritative mechanism reused per
+component; the workspace grants nothing beyond source surfaces (admin gate +
+membership + per-component decisions are strictly narrower than portal access).
