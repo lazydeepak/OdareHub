@@ -579,3 +579,28 @@ A sees Alpha+Legacy, AB union, no-membership legacy-only, foreign machine
 filter yields no foreign rows, no plan mutation); leader-plan 188/188;
 PHPStan [OK]; gates PASS. HTTP/browser rendering unverified (worker CLI).
 Not pushed; acceptance pending.
+
+## QueueBoard publication + remaining inventory (2026-12-25)
+
+QueueBoard chain published fast-forward 77bfea99..0d75d6e3 (readback verified;
+gate re-runs: org-selector 53/53, leader-plan 188/188, PHPStan [OK], gates PASS).
+Legacy limitation preserved verbatim: NULL-owned plans/machines remain visible
+under the established plans-index contract (including to users without admitted
+memberships) — inherited policy, NOT strict fail-closed isolation; stricter
+disposition remains an Owner decision. HTTP/browser rendering unverified.
+Bounded inventory of remaining leader-facing surfaces (read-only):
+- DailyOrders order360: CONFIRMED unfiltered detail disclosure — controller
+  renders Order360Service::build(id) payload (customer, qty, coverage,
+  supplier fields) with no membership check at any layer; sequential IDs.
+  Highest priority (detail-page customer data by guessed ID).
+- QCPlans index: WHERE 1=1 unfiltered qc_plans list (product identities,
+  quantities, dates) — same class as fixed index pages.
+- ProductionEntries index: admission-aware by design (organization-selection
+  input + exact-plan admission, OH-MFG-ORG-SELECTION-01/EXECUTION-NAV-01) —
+  legacy absent-selection branch is documented contract, not a finding.
+- Already covered: portal/demand (P1), plans index+selectors, production
+  entries selectors/edit admission (posting), QCPlans selectors, DailyOrders
+  index/selectors/edit/update/delete/import, PreOrders read/mutation/import,
+  QueueBoard rows/selectors, comparison (M2), operatorFocus (LP-P0).
+Recommended next bounded job: DailyOrders order360 strict admission
+(mirror admittedDailyOrder), then QCPlans index predicate.
