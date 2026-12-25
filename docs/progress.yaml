@@ -1018,9 +1018,9 @@ jobs:
   extensions: {}
 - id: OH-LEADER-WORKSPACE-USABILITY-01
   milestone: null
-  title: OH-LEADER-WORKSPACE-USABILITY-01
-  objective: OH-LEADER-WORKSPACE-USABILITY-01
-  status: proposed
+  title: Role-based leader workspace usability audit and corrections
+  objective: Leader workspaces usable end-to-end for authorized daily operations
+  status: active
   priority:
     value: null
     set_by: documented_order
@@ -1042,14 +1042,16 @@ jobs:
     owner:
       state: pending
       by: null
-  verify_commands: []
+  verify_commands:
+    - OH_TEST_ONLY=leader-plan-intake bash scripts/testing/run_business_integrity_regression.sh
+    - vendor/bin/phpstan analyse --no-progress --memory-limit=2G
   records:
     record: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: Continue F-batch queue in the job record; authenticated browser verification and authority-dependent M3B/M4B2 remain gated.
   provenance:
     derived_from: []
   extensions:

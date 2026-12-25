@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 45 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 5 · active: 2 · ready: 0 · proposed: 36 · blocked: 1
+- Jobs: 45 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 5 · active: 3 · ready: 0 · proposed: 35 · blocked: 1
 
 ## Promotable now (dependency-satisfied, documented order)
 
