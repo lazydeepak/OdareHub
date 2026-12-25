@@ -119,7 +119,10 @@ final class ProductionPlanningComparisonService
             [$from, $to] = [$to, $from];
         }
         $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
-        $memberOrganizationIds = $memberships['state'] === 'ok' ? $memberships['ids'] : [];
+        if (($memberships['state'] ?? '') !== 'ok') {
+            return self::outcome('unavailable', 'membership_evidence_unavailable', $from, $to);
+        }
+        $memberOrganizationIds = $memberships['ids'];
         if ($memberOrganizationIds === []) {
             return self::outcome('available', '', $from, $to);
         }

@@ -66,6 +66,9 @@ $comparisonRows = $comparisonAllowed && (($comparison['state'] ?? '') === 'avail
     <?php if (($comparison['complete'] ?? true) === false): ?>
     <div class="muted"><?= e((string)t('module.production_plans.management_comparison_incomplete')) ?></div>
     <?php endif; ?>
+    <?php if (($comparison['state'] ?? '') !== 'available'): ?>
+    <div class="muted"><?= e((string)t('module.production_plans.management_unavailable')) ?></div>
+    <?php else: ?>
     <div class="table-wrap">
       <table>
         <thead>
@@ -94,6 +97,7 @@ $comparisonRows = $comparisonAllowed && (($comparison['state'] ?? '') === 'avail
         </tbody>
       </table>
     </div>
+    <?php endif; ?>
   </div>
   <?php else: ?>
   <div class="muted"><?= e((string)t('module.production_plans.management_denied')) ?></div>
