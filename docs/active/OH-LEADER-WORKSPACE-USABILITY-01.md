@@ -604,3 +604,19 @@ Bounded inventory of remaining leader-facing surfaces (read-only):
   QueueBoard rows/selectors, comparison (M2), operatorFocus (LP-P0).
 Recommended next bounded job: DailyOrders order360 strict admission
 (mirror admittedDailyOrder), then QCPlans index predicate.
+
+## Order360 strict admission (2026-12-25, local candidates)
+
+Call graph: two routed controllers (app-level via Routes/daily_orders.php,
+module via modules/DailyOrders/routes.php) both delegate to
+Order360Service::build — the earliest common boundary. Admission now lives
+in the service: admittedOrder() (strict product-org membership via
+DailyOrderReportService eligibility, fail-closed) runs before any
+related-data queries (coverage/plans/entries/QC/dispatch/handoff); build()
+returns null for foreign/NULL/orphaned/nonexistent identically. App-level
+controller's HandoffEngine::syncDailyOrder moved AFTER admitted payload
+check (sync writes tracking state; previously ran pre-admission on any id).
+Evidence: governed probe 63/63 PASS (admission reflection, direct build
+denials, worker denial render leaks nothing, admitted render intact);
+regressions leader 188/188, mutation suites PASS, PHPStan [OK], gates PASS.
+HTTP/browser rendering unverified (worker CLI). Not pushed.
