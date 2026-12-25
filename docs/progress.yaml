@@ -2214,9 +2214,7 @@ jobs:
   - reason: Sequenced after P0/M2; urgency/severity routing and evidence to be agreed
     owner: owner
     release_condition: LP acceptance criteria agreed per milestone
-  next_action: Owner-required inclusions in M2/M4/M5/M6 acceptance (alerts/escalation, plan-change recommendations
-    with responsible-person final decision; management workspace within actual record scope). Worker must
-    establish role authority/surfaces first; no inferred ACL/override.
+  next_action: R12 slice 1 implemented locally (admin-gated read-only management workspace over membership-scoped demand service; governed probe 8/8 PASS); publication and authenticated-browser verification pending. Owner acceptance pending.
   provenance:
     derived_from: []
   extensions:

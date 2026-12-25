@@ -77,3 +77,21 @@ journey renders all permitted components, denied components absent, empty states
 (3) smallest slice then eligible: Option B read-only composition for the decided actor,
 per-component predicates, structural probe — publication via normal gates; behavioral
 qualification after disposable clarification.
+
+## Slice 1 implemented (2026-12-25, local candidates, not pushed)
+
+Owner model A (`124536Z-02`) + `120016`. Thin read-only composition:
+GET /apps/manufacturing/management -> DemandExecutionController::managementWorkspace
+(admin authority gate) -> admitted organizations via
+ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser
+(fail-closed unavailable) -> components exclusively from
+DemandExecutionService (pressure summary + today's QC/assembly rows; P1
+membership predicates, org-wide for admitted orgs, no assignment filter).
+States: denied (non-admin), unavailable (admin, no admitted org), available
+(cards + queues, empty states per component). No mutation controls.
+ComparisonService was rejected for this slice: it is assignment-scoped, so
+org-wide admin reads would require bypassing or fabricating scope.
+Governed probe `r12-management-workspace`: 8/8 PASS (denied/unavailable leak
+nothing; admin A sees A product + org name, never B; zero plans created).
+Authenticated-browser verification remains outstanding (Owner-held env).
+Baseline counts bumped for execution.php $router/$view (11->12, 4->5) only.
