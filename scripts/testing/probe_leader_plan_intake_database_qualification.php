@@ -961,6 +961,8 @@ $check(str_contains($qcLeaderSource, '/apps/manufacturing/qc-entries/approval-ac
     'qc workboard exposes approve and reject actions inline');
 $check(preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $machineLeaderSource) !== 1,
     'production workboard table headers are localized');
+$check(!str_contains($machineLeaderSource, '| Done ') && !str_contains($machineLeaderSource, '| Balance '),
+    'production workboard progress meta labels are localized');
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');

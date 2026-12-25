@@ -173,9 +173,9 @@ function ml_risk_badge(string $risk): string {
                 <div class="ml-job-title"><?= e((string)$row['machine_no']) ?>: <?= e((string)$row['parts_name']) ?></div>
                 <div class="ml-meta"><?= e(t('common.machine')) ?> <?= e((string)$row['machine_name']) ?> | <?= e(t('ops.machine_leader.plan')) ?> <?= e((string)$row['plan_date']) ?> | <?= e(t('common.sequence')) ?> #<?= (int)$row['sequence_no'] ?></div>
               </div>
-              <span class="ml-risk <?= ml_risk_badge((string)$row['risk_level']) ?>"><?= e(strtoupper((string)$row['risk_level'])) ?> RISK</span>
+              <span class="ml-risk <?= ml_risk_badge((string)$row['risk_level']) ?>"><?= e(strtoupper((string)$row['risk_level'])) ?> <?= e(t('machines.risk_column')) ?></span>
             </div>
-            <div class="ml-meta u-style-fe7b4979fe"><?= e((string)$row['parts_number']) ?> | Done <?= e(number_format((float)$row['good_qty'], 2, '.', ',')) ?> / Plan <?= e(number_format((float)$row['planned_qty'], 2, '.', ',')) ?> | Balance <?= e(number_format((float)$row['remaining_qty'], 2, '.', ',')) ?></div>
+            <div class="ml-meta u-style-fe7b4979fe"><?= e((string)$row['parts_number']) ?> | <?= e(t('machines.done_label')) ?> <?= e(number_format((float)$row['good_qty'], 2, '.', ',')) ?> / <?= e(t('machines.plan_column')) ?> <?= e(number_format((float)$row['planned_qty'], 2, '.', ',')) ?> | <?= e(t('machines.balance_label')) ?> <?= e(number_format((float)$row['remaining_qty'], 2, '.', ',')) ?></div>
             <div class="u-style-f64978436d">
               <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
               <a class="btn" href="/apps/manufacturing/production-entries/add?production_plan_id=<?= (int)$row['id'] ?>&amp;machine_id=<?= (int)$row['machine_id'] ?>&amp;product_id=<?= (int)$row['product_id'] ?>&amp;production_date=<?= urlencode((string)$row['plan_date']) ?>&amp;quick_update=1&amp;redirect=/apps/manufacturing/production-workboard"><?= e(t('ops.machine_leader.update_output')) ?></a>

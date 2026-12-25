@@ -1,5 +1,7 @@
 <?php
 return [
+    'machines.done_label' => 'Done',
+    'machines.balance_label' => 'Balance',
     'machines.plan_column' => 'Plan',
     'machines.product_column' => 'Product',
     'machines.remaining_column' => 'Remaining',

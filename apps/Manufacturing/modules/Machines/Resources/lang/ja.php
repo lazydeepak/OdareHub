@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'machines.done_label' => '完了',
+    'machines.balance_label' => '残量',
     'machines.plan_column' => '計画',
     'machines.product_column' => '製品',
     'machines.remaining_column' => '残量',

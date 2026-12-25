@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'machines.done_label' => 'सम्पन्न',
+    'machines.balance_label' => 'बाँकी',
     'machines.plan_column' => 'योजना',
     'machines.product_column' => 'उत्पादन',
     'machines.remaining_column' => 'बाँकी',

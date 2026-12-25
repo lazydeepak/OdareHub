@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F11 workboard meta localization
+
+- Production workboard progress meta used hardcoded English ("Done", "Plan", "Balance", "RISK"). Labels now use localized keys (`machines.done_label`, `machines.plan_column`, `machines.balance_label`, `machines.risk_column`) in en/ja/ne.
+- Governed `leader-plan-intake`: 172 passed, 0 failed; suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F10 workboard header localization
 
 - Production workboard tables hardcoded English headers (Machine/Plan/Product/Remaining/Risk/Action, Planned Date, Produced / Planned, Coverage Risk, Good Qty, QC Checked, Min Coverage). All now use localized keys (`common.machine`/`common.action` plus new `machines.*_column` module keys in en/ja/ne).
