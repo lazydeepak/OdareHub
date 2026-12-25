@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Ledger serialization correction technically accepted by Planner (sub-scope only, at a33b7c99; parent NOT accepted). Authenticated browser/HTTP acceptance inventory recorded in job brief; execution blocked pending an authorized disposable HTTP environment with named test accounts and two-organization fixtures (local persistent odarehub_demo is not disposable; no authenticated request sent). Next after env provision - bounded read-only browser smoke, then disposable Ledger scale/lock-wait qualification. Residuals - phantom window, PK scan perf, manual postEntry routing candidate, NULL-owned and platform-admin Ledger Owner policies. Acceptance pending.
+  next_action: 'Ledger scale qualification measured (50k rows: global rebuild 600s/1571s, all contended writers lock-wait timeout at 50s, integrity intact) and schema-variant comparison measured (A no uniq_source 5.28s/4k rebuild vs B UNIQUE 0.93s). Two pre-existing controller defects found and stopped for Planner decision - Production full-edit good_qty null TypeError, QC controller missing QcEntryRecordingService import. Browser acceptance still blocked pending authorized disposable HTTP environment/test actors. Smallest next jobs - Planner-agreed fixes for the two controller defects, then read-only bottleneck instrumentation (existence-check digest) before any schema/index decision. Acceptance pending.'
   provenance:
     derived_from: []
   extensions:

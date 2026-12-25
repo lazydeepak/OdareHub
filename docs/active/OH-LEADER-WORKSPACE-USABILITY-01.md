@@ -1209,3 +1209,74 @@ Parent criteria status is unchanged by this round: automated/disposable
 evidence stands as recorded; every browser/HTTP row above remains
 UNVERIFIED-environment. Next priority after reviewed workspace evidence:
 disposable-DB Ledger scale and lock-wait qualification.
+
+Coordination note (2026-12-25T17:25Z): during the active 50,000-row scale
+probe, repeated relay exchanges produced acknowledgment-only messages with
+no progress while the governed run continued untouched in the background.
+Recorded here as a coordination blocker only; the probe, its authorization
+boundary (OWNER-DEC-20261225T124536Z-01, disposable only), and all recorded
+evidence are unaffected. Scale results, schema-variant execution, and any
+publication remain gated on verified probe completion and cleanup.
+
+## Ledger scale qualification (50,000 rows, governed disposable, 2026-12-26)
+
+Command: `OH_TEST_ONLY=ledger-scale bash scripts/testing/run_business_integrity_regression.sh`
+(suite duration 2175s, rc=1; cleanup attested stopped=1 socket_removed=1
+installed_service_preserved=1). Workload: 50 products x (500 production +
+250 dispatch + 250 QC) = 50,000 synced rows (seed 0.392s). Machine/DB:
+Darwin arm64 Apple M4 10-core, PHP 8.5.3, MySQL 9.6.0 REPEATABLE-READ,
+innodb_lock_wait_timeout=50. Results: **12 passed / 5 failed** as executed.
+Global rebuild #1 600.369s; contended global 1570.837s (deleted=50000);
+single-product recalc (1000 rows) 0.099s; uncontended writer baselines
+0.136-0.365s. All four contended writers (production/QC/dispatch/manual)
+failed with `Lock wait timeout exceeded` (1205) after queuing behind the
+contended rebuild — classified as availability failures, not successes;
+their transactions rolled back with no partial effects. Final integrity:
+synced=50000, no duplicate sources, all 50 balance chains consistent,
+fault-injection rollback restored counts (fault global 0.618s). Manual
+expectation in the executed probe was fixed at 5 (3 seeded + baseline +
+contended manual); actual 4 because the contended manual post timed out —
+all 4 successfully inserted manual rows were preserved. The probe’s manual
+expectation was corrected post-run to count only successful manual posts;
+the corrected scale probe was not rerun (36-min suite). Writer timeouts
+remain genuine findings in both versions. No production extrapolation.
+
+## Schema-variant qualification (A migration-first vs B ensureSchema-first)
+
+Command: `OH_TEST_ONLY=ledger-schema-variants bash scripts/testing/run_business_integrity_regression.sh`
+(two separate disposable instances; cleanup attested both runs). Final
+executed iteration: **A 17 passed / 4 failed (21), B 18 passed / 4 failed
+(22)** — earlier iterations (fixture debugging: machines migrations,
+entity bootstraps, QC assignment fixtures, dispatch released-status
+fixture, MySQL 9.6 EXPLAIN-tree assertions) are superseded by the final
+iteration numbers only; the probe file as published is the final-iteration
+version. Confirmed: A has no `uniq_source` (movement-index scan in EXPLAIN,
+cost 2.75); B has UNIQUE `uniq_source(source_module, source_id,
+movement_type)` (const lookup, cost 0..0); identical 4,000-row rebuild
+5.278s (A) vs 0.931s (B); duplicate triple accepted in A, rejected (1062)
+in B with clean rollback; manual NULL-source rows coexist and survive in
+both; reset=false bootstrap idempotent after healing the Ready-dispatch
+row once. Dispatch controller reassignment PASSED (Ready/Hold ordinary
+update: entry moves, ledger row deleted without resync, bootstrap heals;
+released-entry ordinary reassignment is governed-blocked by design).
+
+Two genuine controller defects found (scenarios stopped, assertions kept):
+(1) Production full edit: `executeEntryUpdate` never sets
+`$data['good_qty']` in the non-lifecycle path (sanitize omits it; only
+create L327/lifecycle L726 assign it), so line 744 passes null into
+`syncLedgerForEntry(float)` — TypeError, rollback, entry unchanged.
+Behaviorally confirmed in both variants. (2) QC controller: five
+unqualified `QcEntryRecordingService::` calls in
+`Plugins\QCEntries\Controllers` resolve to a nonexistent class (actual
+class is `…\Services\QcEntryRecordingService`; no alias exists), fataling
+QC update before any persistence. Both defects are pre-existing published
+code, unrelated to the ledger serialization correction; each needs its own
+Planner-agreed fix job. Latent direct-service precondition stands as
+recorded earlier (controllers delete-by-source first; direct
+`syncLedgerForEntry` re-sync under a different product without delete
+would duplicate in variant A / conflict in variant B — unreachable via
+current controller flows). Schema normalization (adding `uniq_source`)
+still requires separate Owner schema authorization + dedupe pre-step;
+rebuild timing evidence (5.6x at 4k rows) supports investigating it, but
+no migration is proposed for implementation here. Parent remains active;
+technical/Owner acceptance pending; browser blocker unchanged.
