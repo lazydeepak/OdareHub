@@ -22,6 +22,7 @@ use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\ProductionEntries\Services\ProductionDispositionService;
 use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
 use Plugins\Products\Services\ProductOrganizationScope;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use Plugins\QCEntries\Services\QcTraceabilityService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 
@@ -33,6 +34,7 @@ require_once __DIR__ . '/../Services/ProductionEntryShiftReportService.php';
 require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.php';
 require_once __DIR__ . '/../Services/ProductionDispositionService.php';
 require_once __DIR__ . '/../Services/ProductionEntryAuthority.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
@@ -1135,12 +1137,30 @@ final class ProductionEntriesController
 
     private static function products(): array
     {
-        return DB::fetchAll('SELECT id, parts_name, parts_number FROM products WHERE is_active=1 ORDER BY parts_name ASC LIMIT 1000');
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        return DB::fetchAll(
+            "SELECT id, parts_name, parts_number FROM products WHERE is_active=1 AND {$predicate['sql']} ORDER BY parts_name ASC LIMIT 1000",
+            $predicate['params']
+        );
     }
 
     private static function machines(): array
     {
-        return DB::fetchAll('SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 ORDER BY machine_no ASC LIMIT 1000');
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        return DB::fetchAll(
+            "SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 AND {$predicate['sql']} ORDER BY machine_no ASC LIMIT 1000",
+            $predicate['params']
+        );
     }
 
     private static function sanitize(array $input): array
