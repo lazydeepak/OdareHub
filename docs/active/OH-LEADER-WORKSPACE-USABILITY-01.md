@@ -841,3 +841,32 @@ Interference: posting-time ledger sync (ProductionEntryRecordingService::
 syncLedgerForEntry) computes balance from SUM without product lock — same
 concurrent-writer hazard class vs rebuild; closing it requires that writer
 to take the product lock too (separate bounded slice). Not implemented.
+
+## Global rebuild contract + writer concurrency (2026-12-25, read-only)
+
+Call graph: LedgerController::rebuild (admin+CSRF) -> rebuildFromSources(true);
+module bootstrap.php -> rebuildFromSources(false) at boot (try/catch).
+reset=false: exists-skip per source entry (module+source_id+type) — DB-state
+idempotent when sources unchanged (0 inserts; balance UPDATEs still rewrite
+identical values every run = write amplification, values stable).
+reset=true: global DELETE synced rows (counts['deleted']) -> reinsert all
+(balance_after=0) -> recalculateBalances() global. Row IDs/created_at churn
+on every reset (existing behavior).
+Per-product chunking equivalence: NOT a drop-in for reset=false (rebuildForProduct
+deletes+reinserts unconditionally -> ID churn + full writes every boot).
+For reset=true it is state-equivalent per product (modulo counts return shape
+and global balance pass timing) and resumable; but tx-wrapping
+rebuildFromSources(reset=true) is smaller and preserves counts/IDs semantics
+on success exactly, changing only failure path (full restore).
+Writers: ProductionEntryRecordingService::syncLedgerForEntry (posting; callers
+inside controller txs for create/update) reads SUM then inserts without
+product lock, then recalcs balances — races rebuild (per-product tx now locks
+product row, but posting path does not take it => chain-break window remains
+vs posting writes; QCEntries has its own syncLedgerForEntry copy, same class).
+Measured hazard is specific: concurrent manual postEntry during rebuild
+(now serialized by product lock on both sides). Posting/QC writers unverified.
+Recommended next bounded job (Planner agreement): tx-wrap reset=true global
+path only + governed failure-injection (mid-loop failure restores global
+deleted count/ids; success counts identical); posting-writer lock alignment
+as separate slice. Authority: 120016 covers behavior-preserving tx wrap;
+global semantic changes beyond failure-atomicity would need Owner decision.
