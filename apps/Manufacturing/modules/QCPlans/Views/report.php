@@ -117,7 +117,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e"> <?= e($tt('q_c_plans.by_status_title')) ?> </h4>
       <?php if (!$byStatus): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Status</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('q_c_plans.status_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_plans.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byStatus as $r): ?>
             <tr><td><?= e((string)$r['status']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -128,7 +128,7 @@ if (is_array($report)) {
       <h4 class="u-style-ad7f18b19e">By Priority</h4>
       <?php if (!$byPriority): ?><p class="muted">None.</p>
       <?php else: ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Priority</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('q_c_plans.priority_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_plans.count_column')) ?></th></tr></thead><tbody>
           <?php foreach ($byPriority as $r): ?>
             <tr><td><?= e((string)$r['priority']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
           <?php endforeach; ?>
@@ -144,7 +144,7 @@ if (is_array($report)) {
     <p class="muted u-style-1169661891">No upcoming QC plans in the next 14 days.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Plan #</th><th>Plan Date</th><th>Required</th><th>Part</th><th class="u-style-54c2afb7ba">Qty</th><th class="u-style-54c2afb7ba">Est. min</th><th>Priority</th><th>Status</th><th>Assigned</th></tr></thead>
+      <thead><tr><th><?= e($tt('q_c_plans.plan_number_column')) ?></th><th><?= e($tt('q_c_plans.plan_date_column')) ?></th><th><?= e($tt('q_c_plans.required_column')) ?></th><th><?= e($tt('q_c_plans.part_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_plans.qty_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('q_c_plans.estimated_minutes_column')) ?></th><th><?= e($tt('q_c_plans.priority_column')) ?></th><th><?= e($tt('q_c_plans.status_column')) ?></th><th><?= e($tt('q_c_plans.assigned_column')) ?></th></tr></thead>
       <tbody>
         <?php foreach ($upcoming as $r): ?>
           <tr>

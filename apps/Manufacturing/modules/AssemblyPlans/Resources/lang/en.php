@@ -1,5 +1,7 @@
 <?php
 return [
+    'assembly_plans.status_column' => 'Status',
+    'assembly_plans.count_column' => 'Count',
     'module.assembly_plans.reason_column' => 'Reason / Note',
     'module.assembly_plans.dispatch_readiness_column' => 'Dispatch Readiness',
     'module.assembly_plans.notes_column' => 'Notes',

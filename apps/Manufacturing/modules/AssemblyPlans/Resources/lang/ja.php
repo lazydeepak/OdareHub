@@ -1,5 +1,7 @@
 <?php
 return [
+    'assembly_plans.status_column' => '状態',
+    'assembly_plans.count_column' => '件数',
     'module.assembly_plans.reason_column' => '理由／備考',
     'module.assembly_plans.dispatch_readiness_column' => '出荷準備',
     'module.assembly_plans.notes_column' => '備考',

@@ -1,5 +1,15 @@
 <?php
 return [
+    'q_c_plans.status_column' => 'Status',
+    'q_c_plans.count_column' => 'Count',
+    'q_c_plans.priority_column' => 'Priority',
+    'q_c_plans.plan_number_column' => 'Plan #',
+    'q_c_plans.plan_date_column' => 'Plan Date',
+    'q_c_plans.required_column' => 'Required',
+    'q_c_plans.part_column' => 'Part',
+    'q_c_plans.qty_column' => 'Qty',
+    'q_c_plans.estimated_minutes_column' => 'Est. min',
+    'q_c_plans.assigned_column' => 'Assigned',
     'module.qc_plans.assigned_to_column' => 'Assigned to',
     'module.qc_plans.verified_by_column' => 'Verified by',
     'add_qc_plan' => 'Add QC Plan',

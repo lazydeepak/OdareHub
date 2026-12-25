@@ -90,7 +90,7 @@ if (is_array($report)) {
   <h3 class="u-style-d462248a40">Entry Status (linked to plans)</h3>
   <?php if (!$byStatus): ?><p class="muted u-style-1169661891">No assembly entries are linked to a plan yet.</p>
   <?php else: ?>
-    <div class="table-wrap"><table class="table u-style-0fd8744d8e"><thead><tr><th>Status</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="table u-style-0fd8744d8e"><thead><tr><th><?= e($tt('assembly_plans.status_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('assembly_plans.count_column')) ?></th></tr></thead><tbody>
       <?php foreach ($byStatus as $r): ?>
         <tr><td><?= e((string)$r['status']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
       <?php endforeach; ?>

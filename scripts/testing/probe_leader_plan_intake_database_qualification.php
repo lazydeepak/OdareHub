@@ -993,6 +993,9 @@ foreach ([
     }
 }
 $check($reportViewsClean, 'module report table headers are localized');
+$materialReportClean = preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Views/report.php')) !== 1
+    && preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Views/report.php')) !== 1;
+$check($materialReportClean, 'material and QC plan report headers are localized');
 $check(!str_contains($assemblyDetailSource3, '<th>Reason / Note</th>')
     && !str_contains($dispatchEditSource, '>Activity Timeline</h3>')
     && !str_contains($qcEditSource, '<th>Changes</th>'),

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'products.item_ref_column' => 'वस्तु सन्दर्भ',
     'products.mode_column' => 'मोड',
     'products.count_column' => 'सङ्ख्या',
     'products.part_number_column' => 'पार्ट नं.',

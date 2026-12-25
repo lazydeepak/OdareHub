@@ -1,5 +1,7 @@
 <?php
 return [
+    'assembly_plans.status_column' => 'स्थिति',
+    'assembly_plans.count_column' => 'सङ्ख्या',
     'module.assembly_plans.reason_column' => 'कारण / टिप्पणी',
     'module.assembly_plans.dispatch_readiness_column' => 'डिस्पाच तयारी',
     'module.assembly_plans.notes_column' => 'टिप्पणीहरू',

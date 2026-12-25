@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'products.item_ref_column' => '品目参照',
     'products.mode_column' => 'モード',
     'products.count_column' => '件数',
     'products.part_number_column' => '部品番号',

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F24 material/QC-plan report localization
+
+- MaterialManagement, QCPlans and AssemblyPlans report tables plus the Products index hardcoded English headers; all now use localized module keys (en/ja/ne).
+- Governed `leader-plan-intake`: 185 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F23 module report header localization
 
 - Ledger, Machines, PartMachineMap, PreOrders, Products and Coverage report tables hardcoded English headers; all now use localized module keys (en/ja/ne).

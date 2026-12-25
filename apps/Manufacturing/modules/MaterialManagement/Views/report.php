@@ -107,7 +107,7 @@ if (is_array($report)) {
   <h3 class="u-style-d462248a40">By Material Type</h3>
   <?php if (!$byType): ?><p class="muted u-style-1169661891">No materials registered.</p>
   <?php else: ?>
-    <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th class="u-style-54c2afb7ba">Count</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="table"><thead><tr><th><?= e($tt('material_management.type_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('material_management.count_column')) ?></th></tr></thead><tbody>
       <?php foreach ($byType as $r): ?>
         <tr><td><?= e((string)$r['material_type']) ?></td><td class="u-style-54c2afb7ba"><?= (int)$r['n'] ?></td></tr>
       <?php endforeach; ?>
@@ -120,7 +120,7 @@ if (is_array($report)) {
   <?php if (!$recentMaterials): ?><p class="muted u-style-1169661891">No materials registered.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Unit</th><th class="u-style-54c2afb7ba">Min</th><th class="u-style-54c2afb7ba">Safety</th><th class="u-style-54c2afb7ba">Reorder</th><th class="u-style-54c2afb7ba">Cost</th><th> <?= e($tt('material_management.active_message')) ?> </th></tr></thead>
+      <thead><tr><th><?= e($tt('material_management.code_column')) ?></th><th><?= e($tt('material_management.name_column')) ?></th><th><?= e($tt('material_management.type_column')) ?></th><th><?= e($tt('material_management.unit_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('material_management.min_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('material_management.safety_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('material_management.reorder_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('material_management.cost_column')) ?></th><th> <?= e($tt('material_management.active_message')) ?> </th></tr></thead>
       <tbody>
         <?php foreach ($recentMaterials as $r): ?>
           <tr>
@@ -145,7 +145,7 @@ if (is_array($report)) {
   <?php if (!$openOrders): ?><p class="muted u-style-1169661891">No open material orders.</p>
   <?php else: ?>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Reference</th><th>Material</th><th>Supplier</th><th>Expected</th><th class="u-style-54c2afb7ba">Planned</th><th class="u-style-54c2afb7ba">Received</th><th>Status</th></tr></thead>
+      <thead><tr><th><?= e($tt('material_management.reference_column')) ?></th><th><?= e($tt('material_management.material_column')) ?></th><th><?= e($tt('material_management.supplier_column')) ?></th><th><?= e($tt('material_management.expected_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('material_management.planned_column')) ?></th><th class="u-style-54c2afb7ba"><?= e($tt('material_management.received_column')) ?></th><th><?= e($tt('material_management.status_column')) ?></th></tr></thead>
       <tbody>
         <?php foreach ($openOrders as $r): ?>
           <tr>
