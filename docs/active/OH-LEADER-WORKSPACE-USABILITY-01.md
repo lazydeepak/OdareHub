@@ -870,3 +870,22 @@ path only + governed failure-injection (mid-loop failure restores global
 deleted count/ids; success counts identical); posting-writer lock alignment
 as separate slice. Authority: 120016 covers behavior-preserving tx wrap;
 global semantic changes beyond failure-atomicity would need Owner decision.
+
+## Git reconciliation (2026-12-25)
+
+Diagnostics: repo /Users/lazydeepak/dev/OdareHub, branch main, origin
+github.com/lazydeepak/OdareHub. HEAD=origin/main pre-investigation =
+24db33b8 (ls-remote agrees); 6b94a848 was the sole unpublished commit on
+top (base = origin tip). All six tracked commits (2db35e79, 797fe781,
+1b4003de, 277329ee, 24db33b8, 6b94a848) exist; first five are ancestors of
+both HEAD and origin; 6b94a848 was HEAD-only. History is linear — the
+"backward movement" was stale prose in handoff reports (remote quoted
+lagging several published rounds), never repository divergence. No
+reset/rebase/force operations have been used. 6b94a848 published
+fast-forward after reconciliation (readback verified).
+Global rebuild boundary confirmed at this revision: ensureSchema() DDL at
+rebuildFromSources start (pre-tx safe); recalculateBalances() ALSO calls
+ensureSchema() — proposed tx must use a DDL-free internal variant (same
+pattern as per-product fix) or the CREATE TABLE implicit commit silently
+breaks atomicity. Coverage recalc remains controller-sequenced after
+maintenance returns (outside proposed tx, existing behavior).
