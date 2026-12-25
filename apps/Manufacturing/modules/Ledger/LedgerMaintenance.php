@@ -50,6 +50,16 @@ final class LedgerMaintenance
             }
         }
         try {
+            if ($transactional) {
+                // Serialize synchronized writers (they lock the product row
+                // inside LedgerMutationService::post) against this rebuild:
+                // lock every product in deterministic ascending order BEFORE
+                // any delete or source read, so each writer either committed
+                // before this snapshot or waits until we commit. Products
+                // created after this scan are the documented phantom residual
+                // (healed by the next bootstrap reset=false pass).
+                DB::fetchAll('SELECT id FROM products ORDER BY id ASC FOR UPDATE');
+            }
 
             if ($resetSyncedEntries) {
                 $deleted = DB::query("DELETE FROM stock_ledger_entries WHERE source_module IN ('ProductionEntries', 'DispatchEntries', 'QCEntries', 'QRCode')");
