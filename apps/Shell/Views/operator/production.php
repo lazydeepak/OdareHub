@@ -97,8 +97,15 @@
                                     <span><?php echo htmlspecialchars($this->tr('operator.production.create.mold_label', 'Mold (optional)')); ?></span>
                                     <select class="daily-order-select" name="mold_id">
                                         <option value=""><?php echo htmlspecialchars($this->tr('operator.production.create.no_mold', 'No pinned mold')); ?></option>
+                                        <?php $moldGroups = []; foreach ($productionMolds as $moldOption) { $moldGroups[(string)($moldOption['product_id'] ?? '')] = $moldOption; } ?>
+                                        <?php foreach ($moldGroups as $moldGroup): ?>
+                                        <optgroup label="<?php echo htmlspecialchars((string)($moldGroup['product_label'] ?? '')); ?>">
                                         <?php foreach ($productionMolds as $moldOption): ?>
-                                            <option value="<?php echo (int)($moldOption['mold_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($moldOption['product_label'] ?? '')) . ' / ' . trim((string)($moldOption['mold_label'] ?? ''))); ?></option>
+                                            <?php if ((string)($moldOption['product_id'] ?? '') === (string)($moldGroup['product_id'] ?? '')): ?>
+                                            <option value="<?php echo (int)($moldOption['mold_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($moldOption['mold_label'] ?? ''))); ?></option>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                        </optgroup>
                                         <?php endforeach; ?>
                                     </select>
                                 </label>
@@ -107,8 +114,15 @@
                                     <span><?php echo htmlspecialchars($this->tr('operator.production.create.revision_label', 'Released revision (optional)')); ?></span>
                                     <select class="daily-order-select" name="mold_revision_id">
                                         <option value=""><?php echo htmlspecialchars($this->tr('operator.production.create.no_revision', 'No pinned revision')); ?></option>
+                                        <?php $revisionGroups = []; foreach ($productionRevisions as $revisionOption) { $revisionGroups[(string)($revisionOption['product_id'] ?? '')] = $revisionOption; } ?>
+                                        <?php foreach ($revisionGroups as $revisionGroup): ?>
+                                        <optgroup label="<?php echo htmlspecialchars((string)($revisionGroup['product_label'] ?? '')); ?>">
                                         <?php foreach ($productionRevisions as $revisionOption): ?>
-                                            <option value="<?php echo (int)($revisionOption['revision_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($revisionOption['product_label'] ?? '')) . ' / ' . trim((string)($revisionOption['mold_label'] ?? '')) . ' / Rev #' . (int)($revisionOption['revision_no'] ?? 0)); ?></option>
+                                            <?php if ((string)($revisionOption['product_id'] ?? '') === (string)($revisionGroup['product_id'] ?? '')): ?>
+                                            <option value="<?php echo (int)($revisionOption['revision_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($revisionOption['mold_label'] ?? ''))); ?> / Rev #<?php echo (int)($revisionOption['revision_no'] ?? 0); ?></option>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                        </optgroup>
                                         <?php endforeach; ?>
                                     </select>
                                 </label>

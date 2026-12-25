@@ -28,6 +28,7 @@ $statusLabelMap = [
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 <?php $comparison = is_array($planning_comparison ?? null) ? $planning_comparison : []; ?>
 <?php $comparisonRows = is_array($comparison['rows'] ?? null) ? $comparison['rows'] : []; ?>
+<?php if (($comparison['state'] ?? '') === 'available' && $comparisonRows === []): ?><div class="card"><div class="muted"><?= e(t('module.production_plans.comparison.empty')) ?></div></div><?php endif; ?>
 <?php if (($comparison['state'] ?? '') === 'available' && $comparisonRows !== []): ?>
 <div class="card">
   <div class="module-header">
@@ -61,6 +62,7 @@ $statusLabelMap = [
 <?php endif; ?>
 <?php $recommendations = is_array($recommendations ?? null) ? $recommendations : []; ?>
 <?php $recommendationRows = is_array($recommendations['rows'] ?? null) ? $recommendations['rows'] : []; ?>
+<?php if (($recommendations['state'] ?? '') === 'available' && $recommendationRows === [] && ($recommendations['complete'] ?? true) === true): ?><div class="card"><div class="muted"><?= e(t('module.production_plans.recommendations.empty')) ?></div></div><?php endif; ?>
 <?php if (($recommendations['state'] ?? '') === 'available' && ($recommendationRows !== [] || ($recommendations['complete'] ?? true) === false)): ?>
 <div class="card">
   <div class="module-header">

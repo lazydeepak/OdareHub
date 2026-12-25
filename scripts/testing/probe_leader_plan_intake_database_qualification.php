@@ -947,6 +947,12 @@ $check(str_contains($editViewSource ?? '', 'production_capacity') || str_contain
 $editViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php');
 $check(str_contains($editViewSource, 'material_live_estimate') && str_contains($editViewSource, 'material_historical_title'),
     'edit view renders both historical and live material blocks');
+$operatorViewSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/operator/production.php');
+$check(substr_count($operatorViewSource, '<optgroup') >= 2,
+    'operator create form groups mold and revision options by Product');
+$plansIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/index.php');
+$check(str_contains($plansIndexSource, 'comparison.empty') && str_contains($plansIndexSource, 'recommendations.empty'),
+    'plans workspace renders explicit empty states instead of vanishing panels');
 
 // M4B1: current-quantity capacity and workforce requirement.
 $liveCapacity = (array)($changedReadiness['resources']['production_capacity_live'] ?? []);

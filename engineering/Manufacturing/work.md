@@ -1,5 +1,14 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 audit and first corrections
+
+- Completed the role-based usability audit in `docs/architecture/leader-workspace-usability-audit.md`: workspace inventory (production/assembly/QC/dispatch leader + operator + management), journey outcomes, and prioritized findings F1-F7 with evidence.
+- Corrected F2: /u production mold and released-revision selectors are grouped by Product (`optgroup`), reducing mismatched-pair submissions that the server must reject.
+- Corrected F3: comparison and recommendations panels render explicit localized empty states (en/ja/ne) instead of vanishing when no admitted evidence exists.
+- F1 (leader plan-field editing is admin-only) and F4 (assembly/QC-plan app-access-only route guards) are recorded as Owner authority decisions, not bypassed. F5-F7 queued as enhancements.
+- Governed `leader-plan-intake`: 164 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-MFG-LEADER-PLANNING-WORKSPACE-01 milestone M5B (date-driven demand risk)
 
 - Comparison now distinguishes timely vs late production intentions per demand bucket (overdue / in-window cutoffs from required dates), excludes cancelled and terminal (completed/closed) plans from intention evidence, and keeps undated demand explicitly without a timely cutoff. Recorded shortage is never netted against intentions because CoverageService already incorporates qualifying plans.

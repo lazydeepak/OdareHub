@@ -14,6 +14,8 @@ return [
     'module.production_plans.comparison.bucket.in_window' => 'अवधिभित्र',
     'module.production_plans.comparison.bucket.later' => 'पछि',
     'module.production_plans.comparison.bucket.undated' => 'मिति नभएको',
+    'module.production_plans.comparison.empty' => 'हालको अवधिमा माग, स्टक वा आपूर्ति प्रमाण भएका स्वीकृत उत्पादनहरू छैनन्।',
+    'module.production_plans.recommendations.empty' => 'तपाईंको तोकिएको दायराका लागि कुनै योजना सिफारिसहरू छैनन्।',
     'module.production_plans.comparison.title' => 'माग र आपूर्ति तुलना',
     'module.production_plans.comparison.subtitle' => 'खुला अर्डरहरू, रेकर्ड गरिएको स्टक, पार्ट माग, योजनाबद्ध आपूर्ति र पोस्ट गरिएको वास्तविकहरू छुट्टाछुट्टै प्रमाणको रूपमा देखाइन्छ। नेट कभरेज वा सम्भाव्यता अनुमान गरिँदैन।',
     'module.production_plans.comparison.open_demand' => 'खुला अर्डर माग',

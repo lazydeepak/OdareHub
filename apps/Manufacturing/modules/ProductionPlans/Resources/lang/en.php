@@ -61,6 +61,8 @@ return [
     'module.production_plans.comparison.bucket.in_window' => 'In window',
     'module.production_plans.comparison.bucket.later' => 'Later',
     'module.production_plans.comparison.bucket.undated' => 'Undated',
+    'module.production_plans.comparison.empty' => 'No admitted products with demand, stock or supply evidence in the current window.',
+    'module.production_plans.recommendations.empty' => 'No planning recommendations for your assigned scope.',
     'module.production_plans.comparison.title' => 'Demand and supply comparison',
     'module.production_plans.comparison.subtitle' => 'Open orders, recorded stock, part demand, planned intentions and posted actuals shown as distinct evidence. No net coverage or feasibility is inferred.',
     'module.production_plans.comparison.open_demand' => 'Open order demand',

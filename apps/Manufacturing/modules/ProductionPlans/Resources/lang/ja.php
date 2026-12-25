@@ -14,6 +14,8 @@ return [
     'module.production_plans.comparison.bucket.in_window' => '期間内',
     'module.production_plans.comparison.bucket.later' => '将来',
     'module.production_plans.comparison.bucket.undated' => '日付なし',
+    'module.production_plans.comparison.empty' => '現在の期間に需要・在庫・供給の証拠を持つ承認済み製品はありません。',
+    'module.production_plans.recommendations.empty' => '割り当て範囲に対する計画推奨はありません。',
     'module.production_plans.comparison.title' => '需要と供給の比較',
     'module.production_plans.comparison.subtitle' => '未出荷注文、記録済み在庫、部品需要、計画意図、実績投稿を別々の証拠として表示します。正味カバレッジや実現可能性は推定しません。',
     'module.production_plans.comparison.open_demand' => '未出荷注文需要',
