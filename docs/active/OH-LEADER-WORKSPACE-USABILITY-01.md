@@ -466,3 +466,34 @@ disambiguation, mirroring DBDailyOrderGateway; or service-level transactional
 admission if conditional SQL proves insufficient for delete related effects.
 CSV import maps (~632) remain separate candidate (same scoping as DailyOrders).
 Not pushed; acceptance pending.
+
+## Publication + PreOrders mutation contract (2026-12-25, design only)
+
+Read chain published fast-forward 3da0a519..c4953e9d (readback verified;
+gate re-runs: org-selector 45/45, leader-plan 188/188, PHPStan [OK], gates PASS).
+Mutation trace (source):
+- update(): sanitize -> payload checks -> SELECT product_id (existence only)
+  -> UPDATE pre_orders SET forecast_type, planning_priority, product_id
+  (SUBMITTED value), planned_qty, balance_qty, required_date, notes, updated_at
+  WHERE id=? -> recalculateCoverage([old,new]) -> flash ok. No transaction,
+  no status restriction, no org admission anywhere.
+- delete(): SELECT product_id -> DELETE WHERE id=? -> recalculateCoverage.
+  recalculateCoverage writes daily_orders coverage via CoverageService +
+  optional handoff sync — must be gated on authorized mutation only.
+- Affected-row semantics: changed-rows (no CLIENT_FOUND_ROWS); zero-row
+  disambiguation required as in DailyOrders gateway.
+Atomic design (proposed, NOT implemented):
+- UPDATE ... WHERE id=? AND EXISTS(current product org IN admitted)
+  AND EXISTS(target product org IN admitted) — both current and submitted
+  product ownership must be admitted; submitted NULL/foreign/orphan target
+  denied. Membership recomputed server-side (strict helper as in read slice);
+  non-ok/empty -> 1=0.
+- DELETE ... WHERE id=? AND EXISTS(current product org IN admitted).
+- Zero affected: post-check admission+existence; denied/nonexistent ->
+  identical not-found flash, NO recalculateCoverage; admitted unchanged-value
+  update -> success path WITH recalc preserved (existing behavior).
+- Concurrency: conditional-statement linearizability must be re-measured on
+  this path (not assumed from DailyOrders): lock-held reassignment of current
+  product and of target product vs update; delete-vs-reassignment pair;
+  completion-ordered variants. Authority: 120016 + usability assignment
+  (non-major, narrowing, controller-local SQL). Awaits Planner agreement.
