@@ -826,9 +826,9 @@ final class HostSurfaceContributionService
             ],
             'quick_links' => [
                 ['label' => t('admin.dashboard_role.assembly_queue'), 'url' => '/u/{username}/assembly'],
-                ['label' => t('admin.dashboard_role.assembly_plans'), 'url' => '/manufacturing/assembly-plans'],
-                ['label' => t('admin.dashboard_role.stage_board'), 'url' => '/manufacturing/stage-board'],
-                ['label' => t('admin.dashboard_role.qc_entries'), 'url' => '/qc-entries'],
+                ['label' => t('admin.dashboard_role.assembly_plans'), 'url' => '/apps/manufacturing/assembly-plans'],
+                ['label' => t('admin.dashboard_role.stage_board'), 'url' => '/apps/manufacturing/stage-board'],
+                ['label' => t('admin.dashboard_role.qc_entries'), 'url' => '/apps/manufacturing/qc-entries'],
             ],
             'placeholders' => [],
         ];
@@ -868,10 +868,10 @@ final class HostSurfaceContributionService
             ],
             'quick_links' => [
                 ['label' => t('admin.dashboard_role.qc_queue'), 'url' => '/u/{username}/qc'],
-                ['label' => t('admin.dashboard_role.qc_plans'), 'url' => '/qc-plans'],
-                ['label' => t('admin.dashboard_role.qc_entries'), 'url' => '/qc-entries'],
-                ['label' => t('admin.dashboard_role.stage_board'), 'url' => '/manufacturing/stage-board'],
-                ['label' => t('admin.dashboard_role.order_processing'), 'url' => '/manufacturing/dispatch-ops'],
+                ['label' => t('admin.dashboard_role.qc_plans'), 'url' => '/apps/manufacturing/qc-plans'],
+                ['label' => t('admin.dashboard_role.qc_entries'), 'url' => '/apps/manufacturing/qc-entries'],
+                ['label' => t('admin.dashboard_role.stage_board'), 'url' => '/apps/manufacturing/stage-board'],
+                ['label' => t('admin.dashboard_role.order_processing'), 'url' => '/apps/manufacturing/dispatch-ops'],
             ],
             'placeholders' => [],
         ];
@@ -913,9 +913,9 @@ final class HostSurfaceContributionService
             ],
             'quick_links' => [
                 ['label' => t('admin.dashboard_role.dispatch_workbench'), 'url' => '/u/{username}/dispatch'],
-                ['label' => t('admin.dashboard_role.order_preparation_form'), 'url' => '/manufacturing/dispatch-ops/preparation'],
+                ['label' => t('admin.dashboard_role.order_preparation_form'), 'url' => '/apps/manufacturing/dispatch-ops/preparation'],
                 ['label' => t('admin.dashboard_role.dispatch_entries'), 'url' => '/dispatch-entries'],
-                ['label' => t('admin.dashboard_role.assembly_queue'), 'url' => '/manufacturing/assembly-queue'],
+                ['label' => t('admin.dashboard_role.assembly_queue'), 'url' => '/apps/manufacturing/assembly-queue'],
             ],
             'placeholders' => [],
         ];

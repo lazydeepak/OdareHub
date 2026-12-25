@@ -119,7 +119,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
               <input class="input mfg-minw-150" name="reason" value="<?= e(t('ops.dispatch_leader.reason_capacity_hold')) ?>" placeholder="<?= e(t('ops.dispatch_leader.hold_reason')) ?>" >
               <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.hold')) ?></button>
             </form>
-            <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.dispatch_leader.escalate_upstream')) ?></a>
+            <a class="btn" href="/apps/manufacturing/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.dispatch_leader.escalate_upstream')) ?></a>
           </div>
         </li>
       <?php endforeach; ?>
@@ -163,8 +163,8 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                   <input class="input mfg-minw-140" name="note" placeholder="<?= e(t('ops.dispatch_leader.release_note')) ?>" >
                   <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.unblock')) ?></button>
                 </form>
-                <a class="btn" href="/qc-entries?status=Open"><?= e(t('ops.dispatch_leader.follow_up_qc')) ?></a>
-                <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
+                <a class="btn" href="/apps/manufacturing/qc-entries?status=Open"><?= e(t('ops.dispatch_leader.follow_up_qc')) ?></a>
+                <a class="btn" href="/apps/manufacturing/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
               </td>
             </tr>
           <?php endforeach; ?>
@@ -326,7 +326,7 @@ $urgentCount = (int)($kpi['urgent'] ?? 0);
                   <input type="hidden" name="failure_fallback" value="/apps/manufacturing/dispatch-ops">
                   <button class="btn" type="submit"><?= e(t('ops.dispatch_leader.release_today')) ?></button>
                 </form>
-                <a class="btn" href="/qc-entries/edit?id=<?= (int)$row['qc_entry_id'] ?>"><?= e(t('nav.qc_entries')) ?></a>
+                <a class="btn" href="/apps/manufacturing/qc-entries/edit?id=<?= (int)$row['qc_entry_id'] ?>"><?= e(t('nav.qc_entries')) ?></a>
               </td>
             </tr>
           <?php endforeach; ?>

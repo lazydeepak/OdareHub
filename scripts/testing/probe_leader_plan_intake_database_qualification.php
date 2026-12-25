@@ -962,6 +962,14 @@ $check(str_contains($qcLeaderSource, '/apps/manufacturing/qc-entries/approval-ac
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');
+$dispatchLeaderSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/leader.php');
+$roleDashboardSource = (string)file_get_contents(APP_ROOT . '/plugins/Base/Views/ops/role_dashboard.php');
+$hostSurfaceLinkSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/HostSurfaceContributionService.php');
+$check(!str_contains($qcLeaderSource, 'href="/daily-orders')
+    && !str_contains($dispatchLeaderSource, 'href="/qc-entries')
+    && !str_contains($roleDashboardSource, "'url' => '/manufacturing/")
+    && !str_contains($hostSurfaceLinkSource, "'url' => '/manufacturing/"),
+    'leader surfaces link to canonical routes without legacy aliases');
 $hostSurfaceSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/HostSurfaceContributionService.php');
 $check(substr_count($hostSurfaceSource, "'mini_action'") >= 8,
     'leader dashboard cards carry canonical drill-down actions');

@@ -78,7 +78,7 @@ function qc_priority_badge(string $priority): string {
 <?php $ownership_board = is_array($dashboard['ownership_board'] ?? null) ? $dashboard['ownership_board'] : []; $ownership_board_title = 'Ownership Workboard'; require APP_ROOT . '/public/views/partials/ownership_workboard.php'; ?>
 
 <section class="card">
-  <form method="get" action="/manufacturing/qc-workboard" class="qc-filter">
+  <form method="get" action="/apps/manufacturing/qc-workboard" class="qc-filter">
     <div class="ui-block">
       <label class="muted u-style-d765493d8f"><?= e(t('common.date')) ?></label>
       <input class="input" type="date" name="date" value="<?= e($date) ?>">
@@ -94,7 +94,7 @@ function qc_priority_badge(string $priority): string {
     </div>
     <div class="u-style-49cd09213e">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/manufacturing/qc-workboard"><?= e(t('common.reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/qc-workboard"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </section>
@@ -136,7 +136,7 @@ function qc_priority_badge(string $priority): string {
               <a class="btn" href="/apps/manufacturing/qc-entries/add?qc_plan_id=<?= (int)$row['id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&status=Open"><?= e(t('ops.qc_leader.open_qc_entry')) ?></a>
               <a class="btn" href="/apps/manufacturing/qc-entries/add?qc_plan_id=<?= (int)$row['id'] ?>&product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&status=Closed"><?= e(t('ops.qc_leader.complete_qc')) ?></a>
             <?php endif; ?>
-            <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
+            <a class="btn" href="/apps/manufacturing/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
           </div>
         </li>
       <?php endforeach; ?>
@@ -228,7 +228,7 @@ function qc_priority_badge(string $priority): string {
                 </form>
                 <?php endif; ?>
                 <a class="btn" href="/apps/manufacturing/qc-entries/add?product_id=<?= (int)$row['product_id'] ?>&daily_order_id=<?= (int)$row['daily_order_id'] ?>&production_entry_id=<?= (int)($row['production_entry_id'] ?? 0) ?>&qc_type=Recheck&status=Recheck"><?= e(t('ops.qc_leader.recheck')) ?></a>
-                <a class="btn" href="/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
+                <a class="btn" href="/apps/manufacturing/daily-orders?q=<?= urlencode((string)$row['parts_number']) ?>"><?= e(t('ops.qc_leader.escalate')) ?></a>
               </td>
             </tr>
             <?php endforeach; ?>

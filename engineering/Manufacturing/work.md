@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F7 canonical leader links
+
+- Canonicalized remaining legacy links in leader-facing surfaces (QC/Dispatch workboards, Manufacturing host-surface quick links, Base role-dashboard actions and the QC workboard filter form) to `/apps/manufacturing/...`. Alias routes remain registered as redirects; every target was verified against a registered canonical route.
+- Governed `leader-plan-intake`: 170 passed, 0 failed; suites=7 failed=0. IPM-044A qualification 65/65; operational home tiles 20/20. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F8 dead approval-inbox links
 
 - Production/QC/Dispatch leader workboards linked to `/ops/approval-inbox`, which departmental leaders cannot open (`ops.approval_inbox.view` is approval-profile only). Links now point to the authorized plans/entries workspaces carrying the same review actions.
