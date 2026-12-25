@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'module.production_plans.status.closed' => 'बन्द',
     'app.manufacturing.production_plans.index.table.title' => '',
     'app.manufacturing.production_plans.index.table.display_name' => '',
     'module.production_queue.incomplete_value' => 'अपूर्ण',

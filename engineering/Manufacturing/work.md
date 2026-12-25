@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F14 plans status filter values
+
+- The production plans index filter offered "In Progress"/"On Hold", which never match stored `InProgress` status (and missed `Closed`), so filtering by in-progress plans silently returned nothing. Filter values now match stored statuses (Draft/Planned/InProgress/Completed/Closed/Cancelled) with localized labels; the legacy label mapping is retained for historical rows.
+- Governed `leader-plan-intake`: 174 passed, 0 failed; suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F13 waiting-QC context and localized header
 
 - Production workboard waiting-QC rows linked to the generic QC entries list; the link now carries the row's Product context, the QC entries index accepts a validated `product_id` filter, and the filter form preserves it as a hidden field.

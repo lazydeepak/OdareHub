@@ -1,13 +1,15 @@
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
 
-<?php $statusOptions = ['Draft', 'Planned', 'In Progress', 'Completed', 'On Hold', 'Cancelled']; ?>
+<?php $statusOptions = ['Draft', 'Planned', 'InProgress', 'Completed', 'Closed', 'Cancelled']; ?>
 <?php $auditSummary = is_array($audit_summary ?? null) ? $audit_summary : []; ?>
 <?php
 $statusLabelMap = [
   'Draft' => t('module.production_plans.status.draft'),
   'Planned' => t('module.production_plans.status.planned'),
+  'InProgress' => t('module.production_plans.status.in_progress'),
   'In Progress' => t('module.production_plans.status.in_progress'),
   'Completed' => t('module.production_plans.status.completed'),
+  'Closed' => t('module.production_plans.status.closed'),
   'On Hold' => t('module.production_plans.status.on_hold'),
   'Cancelled' => t('module.production_plans.status.cancelled'),
 ];

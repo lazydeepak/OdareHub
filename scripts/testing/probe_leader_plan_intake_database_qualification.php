@@ -965,6 +965,8 @@ $check(!str_contains($machineLeaderSource, '| Done ') && !str_contains($machineL
     'production workboard progress meta labels are localized');
 $check(substr_count($machineLeaderSource, 'production-plans/edit?id=') >= 3,
     'workboard sections link rows directly to their plans');
+$check(str_contains($plansIndexSource, "'InProgress'") && !str_contains($plansIndexSource, "'In Progress', 'Completed'"),
+    'plans status filter uses stored status values');
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');

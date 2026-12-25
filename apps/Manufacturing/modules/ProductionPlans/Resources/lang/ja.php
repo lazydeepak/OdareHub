@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'module.production_plans.status.closed' => 'クローズ',
     'app.manufacturing.production_plans.index.table.title' => '',
     'app.manufacturing.production_plans.index.table.display_name' => '',
     'module.production_queue.incomplete_value' => '未完了',

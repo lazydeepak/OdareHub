@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'module.production_plans.status.closed' => 'Closed',
     'add_production_plan' => 'Add Production Plan',
     'app.manufacturing.production_plans.index.table.display_name' => 'Manufacturing Production Plans',
     'app.manufacturing.production_plans.index.table.title' => 'Production Plans',
