@@ -280,6 +280,9 @@ case "${OH_TEST_ONLY:-}" in
     r12-management-workspace)
         run_disposable_probe "r12-management-workspace" "OH_IPM" "scripts/testing/probe_r12_management_workspace_database.php"
         ;;
+    org-selector-isolation)
+        run_disposable_probe "org-selector-isolation" "OH_IPM" "scripts/testing/probe_org_selector_isolation_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;

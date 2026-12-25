@@ -1,0 +1,191 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Governed disposable-database qualification for organization-selector
+ * isolation in ProductionPlansController (products()/machines() helpers
+ * used by index filter, add form and edit form).
+ */
+
+$repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
+require_once $repositoryRoot . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
+
+try {
+    $guard = DisposableDbTestEntryPointGuard::authorize('OH_IPM', $repositoryRoot);
+} catch (Throwable $e) {
+    echo "INCONCLUSIVE: selector isolation authorization unavailable: {$e->getMessage()}\n";
+    exit(2);
+}
+
+define('APP_ROOT', $guard['app_root']);
+require_once APP_ROOT . '/vendor/autoload.php';
+
+spl_autoload_register(static function (string $class): void {
+    $map = [
+        'Plugins\\ProductionPlans\\' => '/apps/Manufacturing/modules/ProductionPlans/',
+        'Plugins\\ProductionEntries\\' => '/apps/Manufacturing/modules/ProductionEntries/',
+        'Plugins\\' => '/plugins/',
+    ];
+    foreach ($map as $prefix => $base) {
+        if (str_starts_with($class, $prefix)) {
+            $file = APP_ROOT . $base . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+            if (is_file($file)) {
+                require_once $file;
+            }
+            return;
+        }
+    }
+});
+
+use App\Core\DB;
+use App\Services\AppMigrationService;
+
+require_once APP_ROOT . '/apps/Manufacturing/Controllers/ProductionPlansController.php';
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
+    echo ($condition ? 'PASS ' : 'FAIL ') . $label . ($detail !== '' ? ": {$detail}" : '') . "\n";
+    $condition ? $passed++ : $failed++;
+};
+
+$migration = new AppMigrationService();
+$migration->ensureCoreTables();
+DB::query("CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(190) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL DEFAULT '',
+    display_name VARCHAR(190) NULL,
+    username VARCHAR(190) NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'User',
+    authority_role VARCHAR(50) NULL,
+    role_tier VARCHAR(50) NULL,
+    account_status VARCHAR(30) NOT NULL DEFAULT 'active',
+    twofa_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    twofa_secret VARCHAR(255) NULL,
+    auth_session_version INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+$migration->runMigrations('shared', 'qualification', APP_ROOT . '/apps/Shared/migrations');
+$productsFixture = APP_ROOT . '/storage/orgsel-products-' . bin2hex(random_bytes(6));
+mkdir($productsFixture, 0700, true);
+foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql') ?: [] as $file) {
+    if (basename($file) === '007_products_processing_dispatch_mode.sql') {
+        continue;
+    }
+    copy($file, $productsFixture . '/' . basename($file));
+}
+$migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
+$migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
+$migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
+
+$suffix = bin2hex(random_bytes(4));
+$insertOrganization = static function (string $label) use ($suffix): int {
+    DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', [$label . '-' . $suffix, 'OrgSel ' . $label]);
+    return (int)DB::conn()->insert_id;
+};
+$orgA = $insertOrganization('A');
+$orgB = $insertOrganization('B');
+
+$makeUser = static function (string $label, array $orgIds) use ($suffix): int {
+    DB::query(
+        'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
+        ['orgsel-' . $label . '-' . $suffix . '@example.test', 'not-used', 'orgsel' . $label . $suffix, 'Production Leader', 'app_user', 'editor']
+    );
+    $id = (int)DB::conn()->insert_id;
+    foreach ($orgIds as $orgId) {
+        DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$id, $orgId, 'active']);
+    }
+    return $id;
+};
+$userA = $makeUser('a', [$orgA]);
+$userAB = $makeUser('ab', [$orgA, $orgB]);
+$userNone = $makeUser('none', []);
+
+$actAs = static function (int $userId): void {
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = $userId;
+};
+
+$insertProduct = static function (?int $organizationId, string $label, int $active = 1) use ($suffix): int {
+    DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,?,?)',
+        [$label, $label . '-' . $suffix, $organizationId, $active]);
+    return (int)DB::conn()->insert_id;
+};
+$insertMachine = static function (?int $organizationId, string $label, int $active = 1) use ($suffix): int {
+    DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,?)',
+        [$label . '-' . $suffix, $label, $organizationId, 'Available', $active]);
+    return (int)DB::conn()->insert_id;
+};
+$pA = $insertProduct($orgA, 'OrgSel Alpha Part');
+$pB = $insertProduct($orgB, 'OrgSel Beta Part');
+$pNull = $insertProduct(null, 'OrgSel Legacy Part');
+$pInactive = $insertProduct($orgA, 'OrgSel Inactive Part', 0);
+$mA = $insertMachine($orgA, 'OrgSel Alpha Machine');
+$mB = $insertMachine($orgB, 'OrgSel Beta Machine');
+$mNull = $insertMachine(null, 'OrgSel Legacy Machine');
+$mInactive = $insertMachine($orgA, 'OrgSel Inactive Machine', 0);
+
+$callHelper = static function (string $method): array {
+    $ref = new ReflectionMethod(\Apps\Manufacturing\Controllers\ProductionPlansController::class, $method);
+    $rows = $ref->invoke(null);
+    return array_map(static fn (array $r): int => (int)$r['id'], is_array($rows) ? $rows : []);
+};
+$idsOf = static function (array $ids): string {
+    sort($ids);
+    return implode(',', $ids);
+};
+$expected = static function (array $ids): string {
+    sort($ids);
+    return implode(',', $ids);
+};
+
+$countsBefore = [
+    'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
+    'machines' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM machines')['c'] ?? 0),
+    'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+];
+
+$actAs($userA);
+$check($idsOf($callHelper('products')) === $expected([$pA, $pNull]), 'A-only: products = admitted A + legacy NULL', $idsOf($callHelper('products')));
+$check($idsOf($callHelper('machines')) === $expected([$mA, $mNull]), 'A-only: machines = admitted A + legacy NULL', $idsOf($callHelper('machines')));
+
+$actAs($userAB);
+$check($idsOf($callHelper('products')) === $expected([$pA, $pB, $pNull]), 'A+B: products = admitted union + legacy NULL', $idsOf($callHelper('products')));
+$check($idsOf($callHelper('machines')) === $expected([$mA, $mB, $mNull]), 'A+B: machines = admitted union + legacy NULL', $idsOf($callHelper('machines')));
+
+$actAs($userNone);
+$check($idsOf($callHelper('products')) === $expected([$pNull]), 'no membership: products fail closed to legacy NULL only', $idsOf($callHelper('products')));
+$check($idsOf($callHelper('machines')) === $expected([$mNull]), 'no membership: machines fail closed to legacy NULL only', $idsOf($callHelper('machines')));
+
+$actAs($userAB);
+$allProductIds = $callHelper('products');
+$allMachineIds = $callHelper('machines');
+$check(!in_array($pInactive, $allProductIds, true) && !in_array($mInactive, $allMachineIds, true), 'inactive records remain excluded');
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Controllers/ProductionPlansController.php';
+$callModuleHelper = static function (string $method): array {
+    $ref = new ReflectionMethod(\Plugins\ProductionPlans\Controllers\ProductionPlansController::class, $method);
+    $rows = $ref->invoke(null);
+    return array_map(static fn (array $r): int => (int)$r['id'], is_array($rows) ? $rows : []);
+};
+$actAs($userA);
+$check($idsOf($callModuleHelper('products')) === $expected([$pA, $pNull]), 'module controller: A-only products = admitted A + legacy NULL', $idsOf($callModuleHelper('products')));
+$check($idsOf($callModuleHelper('machines')) === $expected([$mA, $mNull]), 'module controller: A-only machines = admitted A + legacy NULL', $idsOf($callModuleHelper('machines')));
+
+$controllerSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Controllers/ProductionPlansController.php');
+$check(substr_count($controllerSource, 'self::machines()') >= 3 && substr_count($controllerSource, 'self::products()') >= 2,
+    'index/add/edit selector paths all use the corrected helpers');
+
+$countsAfter = [
+    'products' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM products')['c'] ?? 0),
+    'machines' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM machines')['c'] ?? 0),
+    'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
+];
+$check($countsBefore === $countsAfter, 'selector reads mutate no business records', json_encode([$countsBefore, $countsAfter]));
+
+echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
+exit($failed === 0 ? 0 : 1);
