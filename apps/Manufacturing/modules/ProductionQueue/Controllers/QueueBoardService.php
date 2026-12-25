@@ -6,6 +6,9 @@ namespace Plugins\ProductionQueue\Controllers;
 
 use App\Core\DB;
 use App\Core\View;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 /**
  * Responsibility: Module-local queue board renderer for the production queue surface.
@@ -27,6 +30,17 @@ final class QueueBoardService
             $cond .= ' AND pp.machine_id = ?';
             $params[] = $machineId;
         }
+
+        // Same legacy-aware organization contract as the production-plans
+        // index (pp alias): admitted-org plans plus legacy NULL-owned;
+        // foreign-owned plans never appear in rows or totals.
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $organizationPredicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? [])
+        );
+        $cond .= ' AND ' . $organizationPredicate['sql'];
+        $params = array_merge($params, $organizationPredicate['params']);
 
         $rows = DB::fetchAll(
             "SELECT
@@ -58,7 +72,15 @@ final class QueueBoardService
             array_merge([$date], $params)
         );
 
-        $machines = DB::fetchAll('SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 ORDER BY machine_no ASC');
+        $machinePredicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        $machines = DB::fetchAll(
+            "SELECT id, machine_no, machine_name FROM machines WHERE is_active=1 AND {$machinePredicate['sql']} ORDER BY machine_no ASC",
+            $machinePredicate['params']
+        );
 
         $totalPlanned = 0.0;
         $totalProduced = 0.0;
