@@ -250,6 +250,8 @@ final class LedgerController
         $db = DB::conn();
         $db->begin_transaction();
         try {
+            // Serialize against per-product ledger rebuilds (same lock).
+            DB::fetchOne('SELECT id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$productId]);
             $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
             $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
             $balanceAfter = $currentBalance + $qtyDelta;
