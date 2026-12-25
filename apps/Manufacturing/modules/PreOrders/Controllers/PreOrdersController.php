@@ -826,10 +826,34 @@ final class PreOrdersController
      */
     private static function buildProductLookupMaps(): array
     {
-        $rows = DB::fetchAll('SELECT id, parts_number, parts_name FROM products');
+        // Strict admitted-organization scope: import resolution may only
+        // select products positively admitted for the current user.
+        // Missing/invalid/empty membership evidence fails closed (empty
+        // maps -> every row is skipped with the generic reason).
+        $memberships = DailyOrderReportService::eligibleMembershipsForCurrentUser();
+        $organizationIds = [];
+        if (($memberships['state'] ?? '') === 'ok') {
+            foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+                $candidateId = (int)$candidate;
+                if ($candidateId > 0) {
+                    $organizationIds[$candidateId] = $candidateId;
+                }
+            }
+        }
+        $organizationIds = array_values($organizationIds);
+        if ($organizationIds === []) {
+            return ['id' => [], 'number' => [], 'name' => []];
+        }
+        $placeholders = implode(',', array_fill(0, count($organizationIds), '?'));
+        $rows = DB::fetchAll(
+            "SELECT id, parts_number, parts_name FROM products WHERE organization_id IN ({$placeholders})",
+            $organizationIds
+        );
         $byId = [];
         $byNumber = [];
         $byName = [];
+        $ambiguousNumber = [];
+        $ambiguousName = [];
         foreach ($rows as $row) {
             $id = (int)($row['id'] ?? 0);
             if ($id <= 0) {
@@ -839,13 +863,28 @@ final class PreOrdersController
 
             $num = strtolower(trim((string)($row['parts_number'] ?? '')));
             if ($num !== '') {
-                $byNumber[$num] = $id;
+                if (isset($byNumber[$num]) && $byNumber[$num] !== $id) {
+                    $ambiguousNumber[$num] = true;
+                } else {
+                    $byNumber[$num] = $id;
+                }
             }
 
             $name = strtolower(trim((string)($row['parts_name'] ?? '')));
             if ($name !== '') {
-                $byName[$name] = $id;
+                if (isset($byName[$name]) && $byName[$name] !== $id) {
+                    $ambiguousName[$name] = true;
+                } else {
+                    $byName[$name] = $id;
+                }
             }
+        }
+        // Ambiguous within admitted scope: never guess a record.
+        foreach (array_keys($ambiguousNumber) as $num) {
+            unset($byNumber[$num]);
+        }
+        foreach (array_keys($ambiguousName) as $name) {
+            unset($byName[$name]);
         }
         return ['id' => $byId, 'number' => $byNumber, 'name' => $byName];
     }
