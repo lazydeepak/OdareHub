@@ -1120,7 +1120,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Coordinate with Manufacturing M3/M4 lane per native CURRENT.
+  next_action: P1 partial containment candidate pending Planner review (demand paths isolated; dispatch totals residual exposure tracked separately); governed two-organization DB qualification pending disposable-MySQL clarification. Job not technically accepted.
   provenance:
     derived_from: []
   extensions: {}

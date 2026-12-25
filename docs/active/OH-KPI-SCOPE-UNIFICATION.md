@@ -1,0 +1,136 @@
+# OH-KPI-SCOPE-UNIFICATION — P1 Portal Organization-Isolation Containment Record
+
+Recorded 2026-12-25 (documentation only; no implementation, no DB execution).
+
+## Exposure (source-proven, runtime-unverified)
+
+- Routes: `GET /apps/manufacturing` (portal, `Auth::requireAppAccess('manufacturing')`),
+  `GET /apps/manufacturing/qc-queue` (`requireRouteAccess('/manufacturing/qc-demand-queue')`),
+  `GET /apps/manufacturing/assembly-queue` (`requireRouteAccess('/manufacturing/assembly-demand-queue')`).
+- Services: `DemandExecutionService::qcDemandRows()` / `assemblyDemandRows()`
+  (`INNER JOIN products p`, no `p.organization_id` predicate) and
+  `sumDemandByType()` (no products join at all) — sole callers are
+  `DemandExecutionController::{dashboard,qcQueue,assemblyQueue}`.
+- `mfg_part_demands` has no organization column; `products.organization_id` exists but is never
+  predicated. Any manufacturing-app-assigned user can therefore read other organizations'
+  product identities (name/number, stage/release context) and demand quantities.
+- Severity: P1 cross-organization commercial-data disclosure. Runtime exploitation unverified
+  (no requests made); reachable from source with ordinary app access.
+
+## Security invariant (Option B contract)
+
+A demand row is visible only when its product belongs to an organization admitted for the
+current actor via the established contract
+`ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser()`
+(`['state' => 'ok'|'malformed'|'unavailable', 'ids' => int[]]`):
+
+- Non-`ok` state or empty `ids` → predicate `1=0` (fail closed, no rows/aggregates).
+- Predicate `AND p.organization_id IN (…)`: NULL-owned products never match (excluded).
+- `sumDemandByType` gains `INNER JOIN products p ON p.id = d.product_id` + same predicate,
+  so aggregates cannot bypass ownership. (Side effect: demand rows whose product no longer
+  exists stop being counted in sums — consistent with the listing queries' INNER JOIN.)
+- Route gates, date/status semantics, and response shapes unchanged. No new part-assignment
+  requirement (no surface currently contractually requires one).
+- Safety from all three call paths: all require an authenticated app-access user, so
+  `Auth::user()` is present; the admission call itself fails closed on missing/malformed
+  identity or repository error (returns `ids=[]`). Cost: one membership-evidence query per
+  service call (portal dashboard calls qc + assembly + pressure = 3 per page; memoize
+  statically if profiling demands).
+
+## Authority verdict (2026-12-25)
+
+- `OWNER-DEC-20261225T120018Z-01` is **publication** authority only: it "does not approve
+  blind publication of unreviewed, protected or out-of-scope changes" and grants "No new
+  Core, schema execution, live database, activation, credential or deployment authority."
+  It is **not** implementation permission for query-security changes.
+- `OWNER-DEC-20261225T120016Z-01` (Planner/Worker autonomy) delegates *routine*
+  implementation decisions to Planner/Worker agreement for anything that is not a major
+  architecture or Core change, valid from 2026-12-12, no expiry/exclusions recorded.
+  Option B (one-service predicate reusing an admission contract already used by the plans
+  index) is arguably routine under 120016 — but that requires recorded Planner+Worker
+  agreement, which does not yet exist for this slice. No direct chat delegation is relied
+  upon. **Therefore: no Worker-only immediate containment implementation is authorized;
+  implementation awaits recorded Planner agreement under 120016 or explicit Owner approval.**
+- Option C (temporary suppression) has the same authority requirement; DB-free verification
+  would be structural only.
+- Database-backed verification remains separately gated by the unresolved disposable-MySQL
+  clarification (OH-MFG-POSTING-AUTHORITY-01 blocker). Code permission ≠ test permission.
+
+## Exact Owner question (if Planner treats this as beyond 120016)
+
+"Does OWNER-DEC-20261225T120016Z-01 (Planner/Worker autonomy for non-major, non-Core
+implementation) cover the bounded Option B organization-admission predicate in
+DemandExecutionService (qcDemandRows/assemblyDemandRows/sumDemandByType) as a
+Planner/Worker-agreed routine security fix, or is separate Owner approval required before
+implementation? (yes/no — database execution remains separately gated.)"
+
+## Verification design
+
+Database-free structural checks (pre-implementation design):
+
+1. All three query paths contain the organization predicate built from
+   `eligibleMembershipsForCurrentUser()`; no other query text changes.
+2. `sumDemandByType` joins products + predicate (aggregates cannot bypass ownership).
+3. Empty/non-`ok` admission produces `1=0` fail-closed SQL shape.
+4. Date/status predicates byte-identical to baseline; routes/ACL/schema untouched.
+
+Governed disposable-DB cases required later (after clarification): two organizations with
+same-type demands; actor admitted to org A only → sees A rows/aggregates, zero B rows;
+actor with no membership → zero rows; NULL-owned product → excluded everywhere.
+
+## Release conditions
+
+Implementation requires (a) recorded Planner agreement under 120016 or Owner approval
+above, (b) DB-free structural probe green, (c) PHPStan/architecture/layout/progress gates,
+(d) local candidate → review → publication under 120018. Behavioral qualification requires
+the separate disposable-MySQL clarification.
+
+## Implementation agreement & evidence (2026-12-25, database-free)
+
+Technical agreement: Planner–Worker agreement approved for Option B implementation under
+`OWNER-DEC-20261225T120016Z-01` (recorded non-Core, non-major implementation autonomy).
+Authorized: organization-admission filtering in `DemandExecutionService`, focused
+database-free regression tests, canonical documentation, one local commit for review.
+Not authorized: live/disposable DB execution, Core/Auth/ACL framework changes, schema/
+migration changes, deployment, new assignment restrictions, publication before Planner gate.
+
+Implementation: private `admittedOrganizationPredicate()` in `DemandExecutionService`
+(memoized admitted ids; `state==='ok'` required; empty/non-ok → `AND 1=0`; parameterized
+`p.organization_id IN (?,…)`), applied in `qcDemandRows()`, `assemblyDemandRows()`, and
+`sumDemandByType()` (now INNER JOINs products with d.-qualified columns so aggregates
+cannot bypass ownership). Date/status/department-module semantics unchanged; no route,
+ACL, schema or Core change. The legacy-fallback `indexOrganizationPredicate` is not used.
+
+Verification (database-free): `scripts/testing/probe_portal_org_isolation.php` 12/12 exit 0
+(predicate in all three paths, aggregate join, fail-closed shape, parameterization,
+preserved date/status semantics, out-of-scope path unchanged); PHPStan [OK]; architecture
+gates/layout/diff recorded in the candidate commit. Structural confidence only.
+
+Open security qualification (blocks technical acceptance): governed disposable-DB cases —
+org A cannot see org B rows/totals; multi-org member sees only admitted orgs; no membership
+→ zero rows/quantities; NULL-owned products excluded; same-org workflows functional.
+Not executed pending the disposable-MySQL Owner clarification. Publication awaits Planner gate.
+
+## Review corrections (2026-12-25, database-free)
+
+- Cache verdict: the original static memo (`self::$admittedOrganizationIds`) could survive an
+  authenticated-actor change in any long-running/test/CLI process reusing the class, so it
+  was **removed**; admission now resolves fresh on every call (probe asserts no static cache).
+  Cost: up to ~5 membership-evidence queries per portal page load — accepted for a
+  security-sensitive predicate; optimize later only with an actor-keyed, provably-scoped cache.
+- SQL review: placeholder order verified in all three paths (qc/assembly: org params before
+  date params; sum: [type, ...orgIds] before dates); alias `p` consistent; zero-org case
+  yields `AND 1=0` with SUM over empty set coalesced to 0; deleted-product and NULL-owned
+  products excluded by INNER JOIN + IN; date/status predicates unchanged.
+- Residual exposure (separate bounded P1 requirement, NOT in this candidate):
+  `pressureSummary()` dispatch totals (`dispatch_ready_qty`/`dispatch_blocked_qty`/
+  `third_party_flow_qty`) sum `dispatch_entries` with no products join and no organization
+  predicate (`dispatch_entries` has `product_id` but no organization column; ownership is
+  reachable only via products). Portal stat boxes therefore still aggregate
+  foreign-organization dispatch quantities (quantities only, no product identity).
+  Containment: same admitted-organization predicate via products join in the three dispatch
+  sums; needs its own agreement/release slice; behavioral qualification rides the same
+  pending governed disposable-DB authorization.
+- Publication blocker: this candidate is partial containment (demand rows + demand
+  aggregates). Safe to publish as partial containment once Planner accepts the residual
+  dispatch exposure as a tracked follow-up; it must not be described as full portal isolation.

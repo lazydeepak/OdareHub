@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -6,9 +7,46 @@ namespace Apps\Manufacturing\Services;
 use App\Core\DB;
 use Apps\Manufacturing\Services\AssemblyPlanService;
 use Apps\Manufacturing\Services\StageTransitionService;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 final class DemandExecutionService
 {
+    /**
+     * Organization-admission predicate for demand queries (P1 isolation):
+     * only products owned by organizations admitted for the current actor
+     * contribute rows or quantities. Non-ok/empty membership evidence fails
+     * closed to zero rows; NULL-owned products never match IN (...).
+     * Deliberately uncached: a static cache could survive an authenticated-
+     * actor change in long-running/test processes, so admission is resolved
+     * fresh on every call.
+     *
+     * @return array{sql:string,params:array<int,int>}
+     */
+    private static function admittedOrganizationPredicate(string $productAlias = 'p'): array
+    {
+        $ids = [];
+        $admission = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        if ((string)($admission['state'] ?? '') === 'ok') {
+            foreach ((array)($admission['ids'] ?? []) as $candidate) {
+                $id = (int)$candidate;
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+        $ids = array_values($ids);
+        if ($ids === []) {
+            return ['sql' => ' AND 1=0', 'params' => []];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        return [
+            'sql' => ' AND ' . $productAlias . '.organization_id IN (' . $placeholders . ')',
+            'params' => $ids,
+        ];
+    }
+
     public static function productionDemandMapByDate(string $date): array
     {
         $rows = DB::fetchAll(
@@ -108,7 +146,9 @@ final class DemandExecutionService
                     AND msr_qc.ref_date=d.demand_date
                     AND msr_qc.stage='qc'
                 WHERE d.demand_type='qc' AND p.requires_ipm_qc=1";
-        $params = [];
+        $orgPredicate = self::admittedOrganizationPredicate();
+        $sql .= $orgPredicate['sql'];
+        $params = $orgPredicate['params'];
         if ($fromDate !== '') {
             $sql .= ' AND d.demand_date >= ?';
             $params[] = $fromDate;
@@ -166,7 +206,9 @@ final class DemandExecutionService
                     AND msr_asm.ref_date=d.demand_date
                     AND msr_asm.stage='assembly'
                 WHERE d.demand_type='assembly' AND p.requires_assembly=1";
-        $params = [];
+        $orgPredicate = self::admittedOrganizationPredicate();
+        $sql .= $orgPredicate['sql'];
+        $params = $orgPredicate['params'];
         if ($fromDate !== '') {
             $sql .= ' AND d.demand_date >= ?';
             $params[] = $fromDate;
@@ -241,21 +283,24 @@ final class DemandExecutionService
 
     private static function sumDemandByType(string $type, string $fromDate, string $toDate): array
     {
+        $orgPredicate = self::admittedOrganizationPredicate();
         $sql = "SELECT
-                    ROUND(COALESCE(SUM(system_qty),0),2) AS system_qty,
-                    ROUND(COALESCE(SUM(COALESCE(adjusted_qty, system_qty)),0),2) AS adjusted_qty,
-                    ROUND(COALESCE(SUM(COALESCE(approved_qty, 0)),0),2) AS approved_qty,
-                    SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END) AS approved_rows,
-                    SUM(CASE WHEN status<>'approved' THEN 1 ELSE 0 END) AS pending_rows
-                FROM mfg_part_demands
-                WHERE demand_type=?";
-        $params = [$type];
+                    ROUND(COALESCE(SUM(d.system_qty),0),2) AS system_qty,
+                    ROUND(COALESCE(SUM(COALESCE(d.adjusted_qty, d.system_qty)),0),2) AS adjusted_qty,
+                    ROUND(COALESCE(SUM(COALESCE(d.approved_qty, 0)),0),2) AS approved_qty,
+                    SUM(CASE WHEN d.status='approved' THEN 1 ELSE 0 END) AS approved_rows,
+                    SUM(CASE WHEN d.status<>'approved' THEN 1 ELSE 0 END) AS pending_rows
+                FROM mfg_part_demands d
+                INNER JOIN products p ON p.id=d.product_id
+                WHERE d.demand_type=?";
+        $sql .= $orgPredicate['sql'];
+        $params = array_merge([$type], $orgPredicate['params']);
         if ($fromDate !== '') {
-            $sql .= ' AND demand_date >= ?';
+            $sql .= ' AND d.demand_date >= ?';
             $params[] = $fromDate;
         }
         if ($toDate !== '') {
-            $sql .= ' AND demand_date <= ?';
+            $sql .= ' AND d.demand_date <= ?';
             $params[] = $toDate;
         }
 

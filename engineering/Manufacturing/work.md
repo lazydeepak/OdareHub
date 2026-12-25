@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-25 — P1 demand organization isolation (Option B, database-free)
+
+- Under recorded Planner-Worker agreement (OWNER-DEC-20261225T120016Z-01): DemandExecutionService demand queries (qcDemandRows, assemblyDemandRows, sumDemandByType) now filter by product organization admitted for the current actor via ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser(); non-ok/empty evidence fails closed (AND 1=0); NULL-owned products excluded; aggregates join products so totals cannot bypass ownership.
+- Verification (database-free): probe_portal_org_isolation 12/12 exit 0; PHPStan [OK]; gates/layout/diff recorded in candidate. No DB executed. Two-organization behavioral qualification still pending disposable-MySQL clarification; job not technically accepted.
+
 ## 2026-12-25 — OH-KPI-SCOPE-UNIFICATION disclosure slice (database-free)
 
 - Added localized scope notes to the four Manufacturing leader-dashboard payloads (date basis, record type, assignment visibility), rendered guarded under the role-dashboard subtitle; QC pending and production delayed sections carry equivalent notes. No query or authorization change; other dashboards unchanged (guarded render).
