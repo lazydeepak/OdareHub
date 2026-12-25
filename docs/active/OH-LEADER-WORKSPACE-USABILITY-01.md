@@ -497,3 +497,25 @@ Atomic design (proposed, NOT implemented):
   product and of target product vs update; delete-vs-reassignment pair;
   completion-ordered variants. Authority: 120016 + usability assignment
   (non-major, narrowing, controller-local SQL). Awaits Planner agreement.
+
+## PreOrders mutation isolation implemented (2026-12-25, local candidates)
+
+Agreement recorded under OWNER-DEC-20261225T120016Z-01. update()/delete() now
+run in one transaction: locking-read admission of current record (order+
+product FOR UPDATE), target-product admission (locking fetch; foreign/
+NULL/orphan denied), conditional UPDATE/DELETE with EXISTS current-ownership
+predicate, zero-row disambiguation via locking recheck, coverage
+recalculation inside the transaction (failure rolls back everything).
+Lock-held experiment initially exposed snapshot classification hazard:
+plain conditional SQL + snapshot post-check reported false success after
+lock-wait reassignment (row unchanged, success flash) — fixed by moving
+admission to locking reads inside the tx; retest denies genuinely.
+Evidence: governed probe preorders-mutation-isolation 17/17 PASS (same-org
+update/delete, foreign/NULL/orphan/no-membership denials byte-identical,
+target-product denials, unchanged-value success, forced coverage failure
+rolls back mutation, completion-ordered + lock-held reassignment denials);
+org-selector 45/45, DailyOrders mutation 18/18, leader-plan 188/188,
+posting 6/6, PHPStan [OK], gates PASS. REPEATABLE-READ measured.
+Residual: delete-vs-reassignment lock-held contention not separately run
+(update contention measured; delete shares same locking-admission shape).
+Not pushed; acceptance pending.
