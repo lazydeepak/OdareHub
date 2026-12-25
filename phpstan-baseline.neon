@@ -2013,12 +2013,6 @@ parameters:
 			path: apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php
 
 		-
-			message: '#^Variable \$submittedReference might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php
-
-		-
 			message: '#^If condition is always true\.$#'
 			identifier: if.alwaysTrue
 			count: 1
