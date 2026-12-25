@@ -495,7 +495,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
       <?php else: ?>
         <div class="p360-table-wrap">
           <table class="p360-table">
-            <thead><tr><th>Date</th><th>Source</th><th>Order</th><th>Customer / Context</th><th>Demand</th><th> <?= e($tt('products.open_demand_column')) ?> </th><th>Coverage / Priority</th><th>Shortage</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th><?= e(t('common.date')) ?></th><th><?= e(t('products.source_column')) ?></th><th><?= e(t('products.order_column')) ?></th><th><?= e(t('products.customer_context_column')) ?></th><th><?= e(t('products.demand_column')) ?></th><th> <?= e($tt('products.open_demand_column')) ?> </th><th><?= e(t('products.coverage_priority_column')) ?></th><th><?= e(t('products.shortage_column')) ?></th><th><?= e(t('common.status')) ?></th><th><?= e(t('common.action')) ?></th></tr></thead>
             <tbody>
             <?php foreach ($orderTimeline as $row): ?>
               <?php $sourceType = (string)($row['source_type'] ?? 'daily_order'); ?>
@@ -562,7 +562,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
 
     $renderList(t('part_360.list.production_entries'), t('part_360.empty.production_entries'), $recentProductionEntries, static function (array $rows) use ($fmt): void {
     ?>
-    <table class="p360-table"><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.date')) ?></th><th><?= e(t('common.machine')) ?></th><th>Produced</th><th><?= e(t('common.good_qty')) ?></th><th>Rejected</th><th><?= e(t('common.action')) ?></th></tr></thead><tbody>
+    <table class="p360-table"><thead><tr><th><?= e(t('common.id')) ?></th><th><?= e(t('common.date')) ?></th><th><?= e(t('common.machine')) ?></th><th><?= e(t('products.produced_column')) ?></th><th><?= e(t('common.good_qty')) ?></th><th><?= e(t('products.rejected_column')) ?></th><th><?= e(t('common.action')) ?></th></tr></thead><tbody>
     <?php foreach ($rows as $row): ?>
     <tr><td>#<?= (int)($row['id'] ?? 0) ?></td><td><?= e((string)($row['production_date'] ?? '-')) ?></td><td><?= e((string)($row['machine_no'] ?? '-')) ?> <?= e((string)($row['machine_name'] ?? '')) ?></td><td><?= e($fmt((float)($row['produced_qty'] ?? 0))) ?></td><td><?= e($fmt((float)($row['good_qty'] ?? 0))) ?></td><td><?= e($fmt((float)($row['rejected_qty'] ?? 0))) ?></td><td><a class="btn" href="/production-entries/edit?id=<?= (int)($row['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td></tr>
     <?php endforeach; ?>
@@ -625,7 +625,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
         <h3 class="p360-section-title">Workflow Timeline</h3>
         <div class="p360-table-wrap">
           <table class="p360-table p360-table-medium">
-            <thead><tr><th>When</th><th>Type</th><th>Event</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th><?= e(t('products.when_column')) ?></th><th><?= e(t('products.type_column')) ?></th><th><?= e(t('products.event_column')) ?></th><th><?= e(t('common.status')) ?></th><th><?= e(t('common.action')) ?></th></tr></thead>
             <tbody>
             <?php foreach ($timeline as $event): ?>
               <tr>
@@ -683,7 +683,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
       <?php else: ?>
         <div class="p360-table-wrap">
           <table class="p360-table p360-table-narrow">
-            <thead><tr><th>Mold</th><th>Cavity</th><th> <?= e($tt('products.footprint_column')) ?> </th><th>Thickness</th><th>Clamp / Shot</th><th>Preferred Machine</th><th>Cycle</th><th>Status</th><?php if ($canEditLeadSections): ?><th>Action</th><?php endif; ?></tr></thead>
+            <thead><tr><th><?= e(t('products.mold_column')) ?></th><th><?= e(t('products.cavity_column')) ?></th><th> <?= e($tt('products.footprint_column')) ?> </th><th><?= e(t('products.thickness_column')) ?></th><th><?= e(t('products.clamp_shot_column')) ?></th><th><?= e(t('products.preferred_machine_column')) ?></th><th><?= e(t('products.cycle_column')) ?></th><th><?= e(t('common.status')) ?></th><?php if ($canEditLeadSections): ?><th><?= e(t('common.action')) ?></th><?php endif; ?></tr></thead>
             <tbody>
             <?php foreach ($molds as $mold): ?>
               <tr>
@@ -820,7 +820,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
           <?php else: ?>
             <div class="p360-table-wrap">
               <table class="p360-table p360-table-narrow">
-                <thead><tr><th>Machine</th><th>Group / Type</th><th>Fit Molds</th><th>Preference</th></tr></thead>
+                <thead><tr><th><?= e(t('common.machine')) ?></th><th><?= e(t('products.group_type_column')) ?></th><th><?= e(t('products.fit_molds_column')) ?></th><th><?= e(t('products.preference_column')) ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($compatibleMachines as $row): ?>
                   <tr>
@@ -843,7 +843,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
           <?php else: ?>
             <div class="p360-table-wrap">
               <table class="p360-table p360-table-narrow">
-                <thead><tr><th>Machine</th><th>Planned Runs</th><th>Planned Qty</th><th>Produced Runs</th><th>Good Qty</th></tr></thead>
+                <thead><tr><th><?= e(t('common.machine')) ?></th><th><?= e(t('products.planned_runs_column')) ?></th><th><?= e(t('products.planned_qty_column')) ?></th><th><?= e(t('products.produced_runs_column')) ?></th><th><?= e(t('common.good_qty')) ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($machineUsage as $row): ?>
                   <tr>
@@ -921,7 +921,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
       <?php else: ?>
         <div class="p360-table-wrap">
           <table class="p360-table">
-            <thead><tr><th>Material</th><th>Type</th><th>Vendor</th><th>Usage / Part</th><th>Yield / kg</th><th>Scrap</th><th>Window</th><?php if ($canEditLeadSections): ?><th>Action</th><?php endif; ?></tr></thead>
+            <thead><tr><th><?= e(t('products.material_column')) ?></th><th><?= e(t('products.type_column')) ?></th><th><?= e(t('products.vendor_column')) ?></th><th><?= e(t('products.usage_per_part_column')) ?></th><th><?= e(t('products.yield_per_kg_column')) ?></th><th><?= e(t('products.scrap_column')) ?></th><th><?= e(t('products.window_column')) ?></th><?php if ($canEditLeadSections): ?><th><?= e(t('common.action')) ?></th><?php endif; ?></tr></thead>
             <tbody>
             <?php foreach ($partMaterials as $map): ?>
               <tr>
@@ -1097,7 +1097,7 @@ $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'over
 <?php
 $renderList(t('part_360.list.stock_ledger'), t('part_360.empty.stock_ledger'), $recentLedger, static function (array $rows) use ($fmt, $sourceUrl): void {
 ?>
-<table class="p360-table"><thead><tr><th><?= e(t('common.when')) ?></th><th><?= e(t('common.type')) ?></th><th>Delta</th><th>Balance</th><th>Reference</th><th><?= e(t('common.action')) ?></th></tr></thead><tbody>
+<table class="p360-table"><thead><tr><th><?= e(t('common.when')) ?></th><th><?= e(t('common.type')) ?></th><th><?= e(t('products.delta_column')) ?></th><th><?= e(t('products.balance_column')) ?></th><th><?= e(t('products.reference_column')) ?></th><th><?= e(t('common.action')) ?></th></tr></thead><tbody>
 <?php foreach ($rows as $row): ?>
 <tr><td><?= e((string)($row['created_at'] ?? '-')) ?></td><td><?= e((string)($row['movement_type'] ?? '-')) ?></td><td><?= e($fmt((float)($row['qty_delta'] ?? 0))) ?></td><td><?= e($fmt((float)($row['balance_after'] ?? 0))) ?></td><td><strong><?= e((string)($row['reference_no'] ?? '-')) ?></strong><br><span class="p360-muted"><?= e((string)($row['source_module'] ?? '')) ?> #<?= (int)($row['source_id'] ?? 0) ?></span></td><td><?php if ((string)($row['source_module'] ?? '') !== '' && (int)($row['source_id'] ?? 0) > 0): ?><a class="btn" href="<?= e($sourceUrl((string)($row['source_module'] ?? ''), (int)($row['source_id'] ?? 0))) ?>"><?= e(t('common.open')) ?></a><?php endif; ?></td></tr>
 <?php endforeach; ?>

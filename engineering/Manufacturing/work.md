@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F25 part-360 header localization (final sweep)
+
+- Part 360 tables hardcoded English headers (demand, coverage, production runs, molds, machines, materials, ledger delta/balance). All now use localized module/common keys (en/ja/ne), completing the header-localization sweep across leader-facing Manufacturing views.
+- Governed `leader-plan-intake`: 186 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F24 material/QC-plan report localization
 
 - MaterialManagement, QCPlans and AssemblyPlans report tables plus the Products index hardcoded English headers; all now use localized module keys (en/ja/ne).
