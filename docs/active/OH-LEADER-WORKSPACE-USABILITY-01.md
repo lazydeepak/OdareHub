@@ -1157,3 +1157,55 @@ passing `participate=true` positionally from caller-owned transactions; a
 (cellers could still misuse it from autocommit contexts) with only marginal
 default-safety gain, so the explicit flag plus existing docblock/probes are
 retained. Job stays active; technical and Owner acceptance pending.
+
+## Planner technical acceptance (Ledger correction sub-scope) + authenticated acceptance gate (2026-12-25)
+
+Planner technically accepts the Ledger global serialization correction only,
+at published `a33b7c99` (19/19 concurrency qualification; prior 17/19 failure
+and its root-cause correction preserved above). This is sub-scope acceptance:
+the parent job remains active with technical and Owner acceptance pending and
+verification `legacy_unmeasured` unchanged.
+
+Acceptance inventory (minimum remaining browser/HTTP-unverified scenarios;
+actors are admitted-organization users unless noted; expected behavior is the
+currently recorded interim policy, including legacy-aware NULL-owned handling
+where recorded):
+
+| Surface | Route(s) | Expected | Existing automated evidence | Browser/HTTP |
+|---|---|---|---|---|
+| Production plan intake (operator) | `POST /u/production/plan/create` | Valid admitted-org submission creates one plan; malformed mold/revision rejected with no fallback plan | LP-P0 service 188/188 + route-adapter closure 10/10 (CLI worker) | UNVERIFIED |
+| Production plan management (admin list) | `/apps/manufacturing/production-plans*` | Admitted-org plans only; foreign undisclosed | leader-plan-intake 188/188; org-selector 71/71 | UNVERIFIED |
+| DailyOrders | `GET /apps/manufacturing/daily-orders`, edit/update/delete, CSV import, report/export | Strict admitted-org read/write; foreign indistinguishable from nonexistent | Service-level isolation probes (read/edit/mutation/import) | UNVERIFIED (incl. multipart) |
+| Order360 | `GET /apps/manufacturing/daily-orders/360` | Admitted-org detail only | Order360 relation unit probe; service evidence | UNVERIFIED |
+| PreOrders | `/pre-orders` CRUD + import | Transactional admitted-org admission; foreign/NULL/orphan denied | Service-level mutation/import probes | UNVERIFIED (incl. multipart) |
+| QCPlans + printable outputs | `GET /apps/manufacturing/qc-plans`, add/edit | Legacy-aware product selector; strict daily-order/entry admission | org-selector 71/71 (QCPlans section) | UNVERIFIED (PDF bytes) |
+| QueueBoard | `GET /apps/manufacturing/production-queue` | Legacy-aware rows + machine selector | QueueBoard isolation probe | UNVERIFIED |
+| Part360 | `GET /apps/manufacturing/products/360` | Foreign-owned product denied before datasets; NULL-owned interim preserved | Part360 admission probe + operator denial | UNVERIFIED |
+| Admin Ledger | `GET /apps/manufacturing/ledger`, `/reconcile` (repair POST is state-changing) | Read surfaces render; repair only as separately authorized | Ledger governed probes (atomicity/concurrency/writer-locking) | UNVERIFIED |
+
+Environment gate (before any authenticated request): HEAD/remote verified at
+`a33b7c99`. The only local stack present is nginx :80/:443 + php-fpm +
+Homebrew MySQL with a persistent datadir; `storage/db_config.php` points at
+127.0.0.1 database `odarehub_demo` (host/database name inspected only; no
+credentials read or used). That database is not disposable, no test accounts
+or two-organization fixtures are authorized/recorded for this assignment, and
+the governed disposable runner is CLI-probe only (no HTTP mode). The brief has
+consistently marked authenticated browser verification Owner-held environment.
+Result: **no authenticated request sent and no success simulated**; read-only
+inventory/preparation completed instead. Login itself would write
+session/audit state into the persistent demo DB, and creating accounts or
+fixtures there would be an unapproved state change in a non-disposable
+database.
+
+Prerequisites to unblock (smallest): Planner/Owner provision of either
+(a) an authorized disposable HTTP environment (governed disposable MySQL plus
+a server lifecycle torn down afterward), or (b) explicit authorization naming
+test accounts, seeded two-organization fixtures, and the exact DB, with
+read-only vs state-changing scope enumerated (create/import/PDF/repair).
+Then execute the inventory read-only first (login/CSRF, navigation,
+admitted vs foreign visibility, NULL-owned interim behavior, rendering,
+no-mutation-from-reads), capturing status/redirect/artifact evidence.
+Parent criteria status is unchanged by this round: automated/disposable
+evidence stands as recorded; every browser/HTTP row above remains
+UNVERIFIED-environment. Next priority after reviewed workspace evidence:
+disposable-DB Ledger scale and lock-wait qualification.
