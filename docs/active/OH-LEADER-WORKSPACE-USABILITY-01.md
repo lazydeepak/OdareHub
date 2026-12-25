@@ -775,3 +775,23 @@ part360-admission 7/7 PASS (admitted payload intact, foreign==nonexistent
 null, A+B admits B, no-membership denied owned, NULL interim, no-mutation);
 org-selector 71/71, leader-plan 188/188, PHPStan [OK], gates PASS.
 HTTP/browser rendering unverified (service-level evidence). Not pushed.
+
+## Part360 supplement + Ledger atomicity trace (2026-12-25)
+
+Expanded probe (10 assertions): malformed-evidence fixture assessed —
+schema check constraints (validity window, revocation consistency, active
+uniqueness, FK) prevent constructing contradictory membership evidence in
+the disposable DB; fail-closed branch (state != ok) is the identical code
+path measured via no-membership. Operator caller: denial path verified
+runtime (not_found); admitted path requires full module-visibility fixture
+(resolveAuthorizedPartId scope + products module grant) not constructed —
+service-level admitted behavior proven by direct build() cases.
+Ledger atomicity (read-only): LedgerMaintenance::rebuildForProduct and
+rebuildFromSources perform DELETE + per-source INSERT loops with NO
+transaction (autocommit per statement; failure mid-loop leaves synced
+entries deleted/partially rebuilt). Only LedgerController::postEntry wraps
+its single insert in a transaction. Concurrent rebuilds/stock writes have
+no locking coordination in maintenance code. Transaction-only correction
+(wrap rebuilds in tx + rollback) is independent of the platform-admin
+org-scope policy decision; authority for that integrity slice is 120016
+(non-major, no semantics change to scope), implementation not started.
