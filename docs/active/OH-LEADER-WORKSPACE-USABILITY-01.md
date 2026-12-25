@@ -447,3 +447,22 @@ Recommended next bounded job: PreOrders read+mutation isolation mirroring the
 DailyOrders sequence — (1) index strict predicate + products() legacy predicate
 + editForm admission, (2) import maps scoping, (3) update/delete conditional
 SQL admission. Each governed-probe verified, local commits.
+
+## PreOrders read-surface correction + mutation findings (2026-12-25, local)
+
+Read correction: index strict admitted-org predicate (product join),
+products() legacy-aware predicate, editForm via admittedPreOrder() strict
+helper (foreign/NULL/orphan indistinguishable from missing). Evidence:
+governed probe 45/45 PASS (index renders, worker editForm denial/admitted,
+exact product sets, no-mutation); regressions mutation 18/18, leader 188/188,
+PHPStan [OK], gates PASS.
+Mutation findings (read-only, NOT implemented): PreOrders update/delete are
+direct controller SQL (UPDATE/DELETE ... WHERE id=?) with no service/gateway,
+no transaction, no org predicate — cross-org mutation source-indicated
+(app-access+CSRF only); recalculateCoverage runs after mutation as side
+effect. Smallest safe design: conditional SQL admission (EXISTS product org
+IN admitted, recomputed server-side) on both statements + zero-row
+disambiguation, mirroring DBDailyOrderGateway; or service-level transactional
+admission if conditional SQL proves insufficient for delete related effects.
+CSV import maps (~632) remain separate candidate (same scoping as DailyOrders).
+Not pushed; acceptance pending.
