@@ -87,6 +87,9 @@ foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql'
 $migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+$migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
+$migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
+$migration->runMigrations('manufacturing.part_machine_map', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/migrations');
 $migration->runMigrations('manufacturing.app_operational', 'qualification', APP_ROOT . '/apps/Manufacturing/migrations');
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
 $migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
@@ -160,8 +163,6 @@ $productB = $insertProduct($orgB, 'R12 Beta Widget', 20.0);
 DB::query('INSERT INTO products (parts_name, parts_number, organization_id, requires_ipm_qc, requires_assembly) VALUES (?,?,?,0,1)',
     ['R12 AssemblyOnly Part', 'ASM-' . $suffix, $orgA]);
 $productAsmOnly = (int)DB::conn()->insert_id;
-DB::query('INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, status) VALUES (?,?,?,?,?)',
-    [$productAsmOnly, $date, 'assembly', 33.0, 'calculated']);
 
 // The isolated source root does not stage public/, and the real admin
 // wrapper pulls full platform chrome (notifications, menus) outside this
@@ -230,6 +231,55 @@ $check(str_contains($mixedOut, 'R12 AssemblyOnly Part') === $assemblyAllowed,
 $emptyOut = $renderManagement($adminCId);
 $check(str_contains($emptyOut, 'No records for today'), 'admitted org with no data renders empty (not unavailable)', substr($emptyOut, 0, 160));
 $check(!str_contains($emptyOut, 'R12 Alpha Widget'), 'empty org render exposes no foreign records');
+
+// Slice 2: dedicated org-wide entry point vs leader confinement.
+$adminAssignedId = $makeUser('adminassigned', 'app_admin', [$orgA]);
+DB::query(
+    "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, assigned_apps, module_visibility) VALUES (?,?,?,?,?,?)",
+    [$adminAssignedId, 'app_admin', 'app_admin', 'manufacturing', 'manufacturing', 'qc,assembly,production,dispatch,coverage']
+);
+DB::query('INSERT INTO user_operational_scopes (user_id, machine_id, part_id, task_type, is_active) VALUES (?,?,?,?,1)', [$adminAssignedId, 1, $productA, 'production']);
+
+$comparisonProductNames = static function (array $outcome): array {
+    $names = [];
+    foreach ((array)($outcome['rows'] ?? []) as $row) {
+        $names[] = (string)($row['product_name'] ?? '');
+    }
+    sort($names);
+    return $names;
+};
+
+$actAs($adminAssignedId);
+$assignedUser = \App\Core\Auth::user();
+echo 'DIAG memberships=' . json_encode(\Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser()) . "\n";
+echo 'DIAG forUser_raw=' . json_encode(\Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(is_array($assignedUser) ? $assignedUser : [])) . "\n";
+$leaderView = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(is_array($assignedUser) ? $assignedUser : []);
+$orgWideView = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forAdmittedOrganizations(is_array($assignedUser) ? $assignedUser : []);
+$check(in_array('R12 Alpha Widget', $comparisonProductNames($leaderView), true)
+    && !in_array('R12 AssemblyOnly Part', $comparisonProductNames($leaderView), true),
+    'assigned admin: forUser remains assignment-narrowed (leader confinement unchanged)', json_encode($comparisonProductNames($leaderView)));
+$check(in_array('R12 Alpha Widget', $comparisonProductNames($orgWideView), true)
+    && in_array('R12 AssemblyOnly Part', $comparisonProductNames($orgWideView), true)
+    && !in_array('R12 Beta Widget', $comparisonProductNames($orgWideView), true),
+    'assigned admin: forAdmittedOrganizations is organization-wide for admitted org only', json_encode($comparisonProductNames($orgWideView)));
+
+$actAs($leaderId);
+$leaderUser = \App\Core\Auth::user();
+$nonAdminView = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forAdmittedOrganizations(is_array($leaderUser) ? $leaderUser : []);
+$check(($nonAdminView['state'] ?? '') === 'unavailable' && ($nonAdminView['rows'] ?? []) === [],
+    'non-admin direct service call fails closed (admin_required)', json_encode($nonAdminView));
+
+$actAs($adminNoneId);
+$noneUser = \App\Core\Auth::user();
+$noneView = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forAdmittedOrganizations(is_array($noneUser) ? $noneUser : []);
+$check(($noneView['state'] ?? '') === 'available' && ($noneView['rows'] ?? []) === [],
+    'admin without membership gets available-empty (fail closed)', json_encode($noneView));
+
+$actAs($adminAId);
+$adminAUser = \App\Core\Auth::user();
+$boundedView = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forAdmittedOrganizations(is_array($adminAUser) ? $adminAUser : [], null, null, 50, 1);
+$check(($boundedView['complete'] ?? true) === false, 'incomplete scan is disclosed (complete=false)', json_encode($boundedView['complete'] ?? null));
+$check(str_contains($availableOut, 'R12 AssemblyOnly Part'), 'comparison component renders org-wide rows in workspace');
 
 $tableCounts = static function (): array {
     $counts = [];
