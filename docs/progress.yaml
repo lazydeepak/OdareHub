@@ -2132,7 +2132,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Service-level LP-P0 criteria measured PASS under governed disposable runner (188/188, selector leader-plan-intake); Shell HTTP route-adapter hop source-verified but behaviorally UNMEASURED - smallest kernel/browser harness proposed in docs/active/OH-LP-P0-ACCEPTANCE.md. Acceptance pending review; LP-M2 next.
+  next_action: LP-P0 measured at service (188/188) and HTTP route layers (10/10 via real Shell closure, selector lp-p0-route-adapter); candidates pending Planner review. Next is LP-M2 integrity qualification. Acceptance pending.
     new concurrent execution.
   provenance:
     derived_from: []

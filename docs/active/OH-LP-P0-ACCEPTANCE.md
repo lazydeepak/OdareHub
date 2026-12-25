@@ -36,3 +36,24 @@ proven; only the HTTP adapter hop is unmeasured. No production defect found.
 
 Job remains `claimed`/`legacy_unmeasured`; technical/Owner acceptance pending
 Planner review. LP-M2 next, subject to queue order.
+
+## HTTP boundary measured (2026-12-25, governed disposable)
+
+New probe `scripts/testing/probe_lp_p0_route_adapter_database.php` (selector
+`lp-p0-route-adapter`) dispatches the real Shell route closure
+`POST /u/production/plan/create` in independent worker processes
+(authenticated session, CSRF token, governed disposable DB; Platform
+bootstrap + entity registration as in production). Command exit 0:
+**SUITE PASS, 10 passed / 0 failed**, cleanup=true, installed preserved.
+- Array mold_id, array mold_revision_id, whitespace mold_id, malformed
+  mold_id: each rejected at the route with flash
+  `operator.production.error.revision_incomplete` and zero plan rows
+  (no ordinary-plan fallback). Raw presence is decided in the Shell
+  adapter before service dispatch — boundary 1 now behaviorally measured.
+- Valid scalar ordinary submission: flash ok "Production plan created.",
+  exactly one plan persisted — authorized service path reachable via HTTP.
+CLI header() warnings are harness artifacts (output already started);
+flash + DB state are the authoritative observations.
+Service suite preserved: leader-plan-intake 188/188 (previous run).
+LP-P0 criteria now measured at both service and HTTP layers; acceptance
+remains pending Planner review.
