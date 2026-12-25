@@ -779,7 +779,7 @@ final class ProductionEntriesController
 
             if ($hasLedgerTable) {
                 self::deleteLedgerForEntry($id);
-                $posted = ProductionEntryRecordingService::syncLedgerForEntry($id, $data['product_id'], $goodQty, $data['notes']);
+                $posted = ProductionEntryRecordingService::syncLedgerForEntry($id, $data['product_id'], $goodQty, (string)($data['notes'] ?? ''));
                 if ($oldProductId > 0 && $oldProductId !== $data['product_id']) {
                     self::recalculateBalancesForProduct($oldProductId);
                 }
