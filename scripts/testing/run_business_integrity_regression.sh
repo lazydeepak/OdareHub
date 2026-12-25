@@ -238,6 +238,9 @@ case "${OH_TEST_ONLY:-}" in
     manufacturing-transaction)
         run_disposable_probe "manufacturing-transaction" "OH_MFG" "apps/Manufacturing/Tests/probe_upstream_supply_transaction.php"
         ;;
+    manufacturing-concurrency)
+        run_disposable_probe "manufacturing-concurrency" "OH_MFG" "apps/Manufacturing/Tests/probe_upstream_supply_concurrency.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;
