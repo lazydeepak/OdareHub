@@ -519,3 +519,15 @@ posting 6/6, PHPStan [OK], gates PASS. REPEATABLE-READ measured.
 Residual: delete-vs-reassignment lock-held contention not separately run
 (update contention measured; delete shares same locking-admission shape).
 Not pushed; acceptance pending.
+
+## Final qualification + publication (2026-12-25)
+
+Git reconciliation: linear ancestry verified by diagnostics; origin/main =
+abe4b28e (PreOrders read publication + design record). Earlier handoff prose
+misstated remote as 77a0386b — repository state itself was always consistent
+(c4953e9d ancestor of both HEAD and origin). No integration problem.
+Delete contention closed: lock-held reassignment vs admitted delete ->
+denied after lock wait, row intact (id 10), coverage timestamp unchanged;
+delete-before-reassignment ordering consistent. Probe now 20/20.
+Mutation chain published fast-forward abe4b28e..HEAD (readback verified).
+Sub-slice recorded database-qualified; parent acceptance pending.
