@@ -187,3 +187,33 @@ decision required IF the coverage decision key is accepted as the component
 permission; assigning a different permission key would be a permission-model
 decision for the Owner. Admin module-restrictability limitation from Slice 1
 carries over unchanged. Implementation NOT started; awaits Planner agreement.
+
+## Slice 2 scope verification (2026-12-25, source-proven)
+
+1. Admins CAN have nonempty assignments: scopeForUser reads
+   user_operational_scopes for any user id; no authority strip exists.
+2. forUser applies those assignments for admins too (scopeFilter IN lists on
+   products/plans/entries), ANDed with membership. Assigned admin => narrowed
+   (not organization-wide); unassigned admin (zero rows) => org-wide admitted.
+3. Empty vs missing/malformed IS distinguishable: no rows -> emptyScope []
+   (valid, 1=1 filters); contract function absent/invalid values -> null ->
+   outcome unavailable; `-1` sentinel -> denied -> available-empty.
+4. Therefore direct forUser reuse does NOT guarantee organization-wide reads
+   for all eligible admins. Recommended smallest contract-preserving API:
+   `ProductionPlanningComparisonService::forAdmittedOrganizations(?array $user, ?string $fromDate = null, ?string $toDate = null, int $limit = DEFAULT_LIMIT, int $scanLimit = DEFAULT_SCAN_LIMIT)`
+   - Recomputes membership server-side via eligibleMembershipsForCurrentUser
+     (caller cannot widen); empty => available-empty outcome (same shape).
+   - Delegates to a shared private build with part_ids=[] and machine_ids=[]
+     (org-wide within membership); forUser keeps its assignment filters.
+   - Implementation shape: extract forUser body (post scope/membership
+     resolution) into private buildComparison(...); forUser behavior
+     unchanged (guarded by existing 188-check suite).
+   - Controller enforces admin authority + coverage routeAccessDecision
+     ('/manufacturing/coverage' -> module 'coverage', the policy's existing
+     module gate) before calling; denied => service never called.
+5. Verification matrix additions: assigned admin contrast (forUser narrowed
+   vs forAdmittedOrganizations org-wide on same fixture), multi-org union,
+   no-membership empty, foreign/NULL/orphan absence, incomplete scan,
+   no-mutation counts. Authority: 120016 + 124536Z-02; no new Owner decision
+   required provided the coverage decision key is accepted as-is.
+Implementation NOT started; awaits Planner agreement on this contract.
