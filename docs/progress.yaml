@@ -1120,7 +1120,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: All six P1 query paths isolated locally (demand published cda78968; dispatch candidate pending Planner review, publication gated); governed two-organization DB qualification pending disposable-MySQL clarification. Job not technically accepted.
+  next_action: Six-path P1 structural containment published (336901b9); governed two-organization DB qualification pending disposable-MySQL clarification. Job not technically accepted; KPI unification beyond isolation remains open.
   provenance:
     derived_from: []
   extensions: {}

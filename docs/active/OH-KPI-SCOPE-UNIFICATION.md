@@ -178,3 +178,17 @@ uniqueness, completion_status/source_type columns), two-organization behavioral
 isolation per bucket, no-membership zeroing, NULL-owned exclusion. Required governed
 DB tests pending the exact unresolved Owner authorization: disposable-MySQL coverage
 for Manufacturing qualification (posting blocker sentence in docs/progress.yaml).
+
+## Publication (2026-12-25)
+
+- `a916381c` (documentation) + `336901b9` (dispatch isolation) published fast-forward to
+  origin/main; remote readback `336901b960325734e3eff0fd2d96d0c40c423081`. Gates at
+  publication: probe 16/16, PHPStan [OK], architecture PASS, layout PASS, progress ok.
+- Membership reuse: the three dispatch sums share one `$dispatchOrgPredicate` local
+  variable resolved fresh at the start of that `pressureSummary()` invocation; it cannot
+  persist across actors (no static storage). Demand paths resolve per helper call.
+- Six-path structural containment complete. Remaining gap is behavioral: governed
+  two-organization disposable-DB qualification pending the Owner disposable-MySQL
+  clarification. Surfaces outside the six-path inventory (e.g. productionDemandMapByDate
+  consumers) are unverified here, not asserted safe. Job remains proposed /
+  legacy_unmeasured; technical and Owner acceptance pending.
