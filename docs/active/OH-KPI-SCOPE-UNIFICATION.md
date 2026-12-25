@@ -152,3 +152,29 @@ Not executed pending the disposable-MySQL Owner clarification. Publication await
   preserved status strings, no other query changes. Governed DB cases (later): per-bucket
   two-org isolation, no-membership zero, NULL-owned/missing-product exclusion, same-org
   totals unchanged.
+
+## Dispatch isolation implementation (2026-12-25, database-free)
+
+Agreement: Planner-Worker agreement for the dispatch correction recorded under
+`OWNER-DEC-20261225T120016Z-01`, limited to existing Manufacturing service queries.
+Authorized: organization-admission predicates on the three dispatch aggregates, focused
+database-free regression checks, canonical documentation, one local commit for review.
+Not authorized: DB execution, Core/Auth/ACL or schema changes, new assignment
+restrictions, deployment, publication without the next Planner gate.
+
+Implementation: `pressureSummary()` dispatch sums now INNER JOIN
+`products p ON p.id=de.product_id` and append the same fail-closed
+`admittedOrganizationPredicate()` (resolved once, reused for all three sums; predicate
+params are the only placeholders, ordering trivially correct). Status/source-type
+predicates unchanged verbatim; NULL-owned and orphaned (missing-product) rows excluded.
+Coverage now spans all six identified query paths (3 demand + 3 dispatch aggregates).
+
+Verification (database-free): `probe_portal_org_isolation.php` **16/16 exit 0**; PHPStan
+[OK]; architecture gates/layout/diff recorded in the candidate commit. Structural
+confidence only — job remains unverified / not technically accepted.
+
+Remaining runtime-unverified risks: SQL behavior under live schema (products.id
+uniqueness, completion_status/source_type columns), two-organization behavioral
+isolation per bucket, no-membership zeroing, NULL-owned exclusion. Required governed
+DB tests pending the exact unresolved Owner authorization: disposable-MySQL coverage
+for Manufacturing qualification (posting blocker sentence in docs/progress.yaml).

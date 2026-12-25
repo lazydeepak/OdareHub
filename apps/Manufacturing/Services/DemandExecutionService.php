@@ -253,22 +253,32 @@ final class DemandExecutionService
         $qc = self::sumDemandByType('qc', $fromDate, $toDate);
         $assembly = self::sumDemandByType('assembly', $fromDate, $toDate);
 
+        $dispatchOrgPredicate = self::admittedOrganizationPredicate();
         $readyDispatch = (float)(DB::fetchOne(
-            "SELECT ROUND(COALESCE(SUM(dispatchable_qty),0),2) AS qty
-             FROM dispatch_entries
-             WHERE LOWER(COALESCE(completion_status, 'draft')) IN ('ready','prepared')"
+            "SELECT ROUND(COALESCE(SUM(de.dispatchable_qty),0),2) AS qty
+             FROM dispatch_entries de
+             INNER JOIN products p ON p.id=de.product_id
+             WHERE LOWER(COALESCE(de.completion_status, 'draft')) IN ('ready','prepared')"
+            . $dispatchOrgPredicate['sql'],
+            $dispatchOrgPredicate['params']
         )['qty'] ?? 0.0);
 
         $blockedDispatch = (float)(DB::fetchOne(
-            "SELECT ROUND(COALESCE(SUM(dispatchable_qty),0),2) AS qty
-             FROM dispatch_entries
-             WHERE LOWER(COALESCE(completion_status, 'draft')) IN ('draft')"
+            "SELECT ROUND(COALESCE(SUM(de.dispatchable_qty),0),2) AS qty
+             FROM dispatch_entries de
+             INNER JOIN products p ON p.id=de.product_id
+             WHERE LOWER(COALESCE(de.completion_status, 'draft')) IN ('draft')"
+            . $dispatchOrgPredicate['sql'],
+            $dispatchOrgPredicate['params']
         )['qty'] ?? 0.0);
 
         $thirdPartyFlow = (float)(DB::fetchOne(
-            "SELECT ROUND(COALESCE(SUM(dispatchable_qty),0),2) AS qty
-             FROM dispatch_entries
-             WHERE source_type='third_party'"
+            "SELECT ROUND(COALESCE(SUM(de.dispatchable_qty),0),2) AS qty
+             FROM dispatch_entries de
+             INNER JOIN products p ON p.id=de.product_id
+             WHERE de.source_type='third_party'"
+            . $dispatchOrgPredicate['sql'],
+            $dispatchOrgPredicate['params']
         )['qty'] ?? 0.0);
 
         return [

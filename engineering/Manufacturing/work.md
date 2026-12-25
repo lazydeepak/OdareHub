@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-25 — P1 dispatch aggregate organization isolation (database-free)
+
+- Under recorded Planner-Worker agreement (OWNER-DEC-20261225T120016Z-01): pressureSummary() dispatch sums (ready/prepared, draft, third-party) now INNER JOIN products and apply the same fail-closed admittedOrganizationPredicate(); NULL-owned and orphaned rows excluded. All six identified P1 query paths now isolated (3 demand published in cda78968 + 3 dispatch local candidate).
+- Verification (database-free): probe_portal_org_isolation 16/16 exit 0; PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS; progress check ok. No MySQL executed; behavioral two-org qualification pending disposable clarification. Job not technically accepted.
+
 ## 2026-12-25 — P1 demand organization isolation (Option B, database-free)
 
 - Under recorded Planner-Worker agreement (OWNER-DEC-20261225T120016Z-01): DemandExecutionService demand queries (qcDemandRows, assemblyDemandRows, sumDemandByType) now filter by product organization admitted for the current actor via ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser(); non-ok/empty evidence fails closed (AND 1=0); NULL-owned products excluded; aggregates join products so totals cannot bypass ownership.

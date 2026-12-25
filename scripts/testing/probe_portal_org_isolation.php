@@ -67,5 +67,16 @@ $check(!str_contains($productionMap, 'admittedOrganizationPredicate'),
 $check(str_contains($source, ".organization_id IN ('"),
     'predicate matches on product organization ownership');
 
+$pressure = $segment('function pressureSummary', 'function sumDemandByType');
+$check(substr_count($pressure, 'INNER JOIN products p ON p.id=de.product_id') === 3,
+    'all three dispatch aggregates join product ownership');
+$check(substr_count($pressure, '$dispatchOrgPredicate[' . "'sql']") === 3
+    && substr_count($pressure, '$dispatchOrgPredicate[' . "'params']") === 3,
+    'all three dispatch aggregates apply the admission predicate with its params');
+$check(str_contains($pressure, "IN ('ready','prepared')")
+    && str_contains($pressure, "IN ('draft')")
+    && str_contains($pressure, "de.source_type='third_party'"),
+    'dispatch status/source-type semantics preserved');
+
 echo sprintf("P1 demand organization isolation: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
