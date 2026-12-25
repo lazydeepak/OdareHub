@@ -146,3 +146,21 @@ manufacturing-posting-concurrency 6/6 PASS; posting authority 81/81;
 PHPStan [OK]; architecture/layout PASS. Remaining identical-pattern helpers:
 QCPlans, DailyOrders, PreOrders controllers + QueueBoardService machines —
 next triage candidates. Acceptance pending Planner review; not pushed.
+
+## Publication + QCPlans triage (2026-12-25)
+
+Production Entries selector chain published fast-forward 7eb7de01..b81d7cc7
+(remote readback verified). Historical compatibility: helpers feed interactive
+selectors only (index/add/edit forms, confined operator scope, shift-report
+machine filter); report datasets resolve labels inside their own admitted-org
+services (shift_products sibling was already org-scoped). No historical record
+resolution depends on these helpers; edit-form retention preserved for
+admitted-org and legacy NULL-owned selections.
+QCPlans triage (read-only): QCPlansController::products() (~263) is the same
+unfiltered pattern, routed via index/addForm/editForm (147/210); products table
+carries organization_id so the same predicate applies. Adjacent finding:
+dailyOrders() (~268) lists customer_name/order_date with no org predicate at
+all — customer identities potentially more sensitive than part names; needs a
+product-join org predicate (daily_orders has product_id, no org column) as its
+own bounded slice. Proposed next: QCPlans products() fix + probe extension;
+dailyOrders() as separate sub-slice with join predicate design.
