@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\Auth;
@@ -7,14 +8,14 @@ use Apps\Manufacturing\Modules\AssemblyPlans\AssemblyPlanService;
 
 require_once __DIR__ . '/Controllers/AssemblyPlansController.php';
 
-$assemblyPlansIndex = function() use ($view) {
+$assemblyPlansIndex = function () use ($view) {
     Auth::requireRouteAccess('/manufacturing/assembly-plans');
     AssemblyPlanService::requireAvailability();
     AssemblyPlansController::index($view);
     return null;
 };
 
-$assemblyPlansDetail = function() use ($view) {
+$assemblyPlansDetail = function () use ($view) {
     $id = (int)($_GET['id'] ?? 0);
     Auth::requireRouteAccess('/manufacturing/assembly-plans/detail?id=' . $id);
     AssemblyPlanService::requireAvailability();
@@ -22,7 +23,7 @@ $assemblyPlansDetail = function() use ($view) {
     return null;
 };
 
-$assemblyPlansReport = function() use ($view) {
+$assemblyPlansReport = function () use ($view) {
     Auth::requireRouteAccess('/manufacturing/assembly-plans');
     AssemblyPlanService::requireAvailability();
     $view->render('AssemblyPlans::report.php', [
@@ -31,7 +32,7 @@ $assemblyPlansReport = function() use ($view) {
     return null;
 };
 
-$assemblyPlansExport = function() use ($view) {
+$assemblyPlansExport = function () use ($view) {
     Auth::requireRouteAccess('/manufacturing/assembly-plans');
     AssemblyPlanService::requireAvailability();
     $view->render('AssemblyPlans::export.php', [
@@ -40,7 +41,7 @@ $assemblyPlansExport = function() use ($view) {
     return null;
 };
 
-$assemblyPlansUpdate = function() {
+$assemblyPlansUpdate = function () {
     Auth::requireRouteAccess('/manufacturing/assembly-plans', 'POST');
     AssemblyPlanService::requireAvailability();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -50,8 +51,8 @@ $assemblyPlansUpdate = function() {
     exit;
 };
 
-$assemblyPlansApprove = function() {
-    Auth::requireAppAccess('manufacturing');
+$assemblyPlansApprove = function () {
+    Auth::requireRouteAccess('/apps/manufacturing/assembly-plans', 'POST');
     AssemblyPlanService::requireAvailability();
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -61,7 +62,7 @@ $assemblyPlansApprove = function() {
     exit;
 };
 
-$assemblyPlansExecutionLog = function() {
+$assemblyPlansExecutionLog = function () {
     Auth::requireRouteAccess('/manufacturing/assembly-plans', 'POST');
     AssemblyPlanService::requireAvailability();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -71,8 +72,8 @@ $assemblyPlansExecutionLog = function() {
     exit;
 };
 
-$assemblyPlansExecutionApprove = function() {
-    Auth::requireAppAccess('manufacturing');
+$assemblyPlansExecutionApprove = function () {
+    Auth::requireRouteAccess('/apps/manufacturing/assembly-plans', 'POST');
     AssemblyPlanService::requireAvailability();
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -82,7 +83,7 @@ $assemblyPlansExecutionApprove = function() {
     exit;
 };
 
-$assemblyPlansTransition = function() {
+$assemblyPlansTransition = function () {
     Auth::requireRouteAccess('/manufacturing/assembly-plans', 'POST');
     AssemblyPlanService::requireAvailability();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -93,7 +94,7 @@ $assemblyPlansTransition = function() {
 };
 
 $router->get('/apps/manufacturing/assembly-plans', $assemblyPlansIndex);
-$router->get('/apps/manufacturing/assembly-workbench', function() {
+$router->get('/apps/manufacturing/assembly-workbench', function () {
     header('Location: /apps/manufacturing/assembly-plans?only_open=1', true, 302);
     exit;
 });

@@ -959,6 +959,14 @@ $check(str_contains($machineLeaderSource, '/apps/manufacturing/production-plans/
 $qcLeaderSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/leader.php');
 $check(str_contains($qcLeaderSource, '/apps/manufacturing/qc-entries/approval-action'),
     'qc workboard exposes approve and reject actions inline');
+$hostSurfaceSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/HostSurfaceContributionService.php');
+$check(substr_count($hostSurfaceSource, "'mini_action'") >= 8,
+    'leader dashboard cards carry canonical drill-down actions');
+$assemblyRoutesSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/routes.php');
+$qcPlanRoutesSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/routes.php');
+$check(!str_contains($assemblyRoutesSource, "requireAppAccess('manufacturing')")
+    && !str_contains($qcPlanRoutesSource, "requireAppAccess('manufacturing')"),
+    'assembly approve and QC plan routes use module route access');
 
 // M4B1: current-quantity capacity and workforce requirement.
 $liveCapacity = (array)($changedReadiness['resources']['production_capacity_live'] ?? []);

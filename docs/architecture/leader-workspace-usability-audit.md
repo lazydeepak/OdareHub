@@ -26,12 +26,12 @@
 
 | ID | Sev | Finding | Evidence | Disposition |
 |---|---|---|---|---|
-| F1 | P0 (authority) | Production leaders cannot edit plan fields (qty/date/machine); `canEditPlan()` is admin-only, leaders may only reassign `added_by`, submit/reopen/delete | `ProductionPlansController::canEditPlan/update()` | **Owner decision required** — authorization expansion; not bypassed in this slice |
+| F1 | P0 (authority) | Production leaders cannot edit plan fields (qty/date/machine); `canEditPlan()` is admin-only, leaders may only reassign `added_by`, submit/reopen/delete | `ProductionPlansController::canEditPlan/update()` | **Decided (delegated authority, 2026-12-25): retain admin-only field editing.** Leaders manage lifecycle (create via /u, submit, record, reopen) and admins correct fields; separation prevents unreviewed quantity/date changes on pinned plans. Revisit only with an explicit policy change. |
 | F2 | P1 | /u create form listed all molds/revisions flat across Products, inviting mismatched pairs that the server then rejects | `apps/Shell/Views/operator/production.php` | **Corrected:** options grouped by Product (`optgroup`) |
 | F3 | P1 | Comparison/recommendations panels vanished when empty — indistinguishable from "no risk" vs broken | `apps/Manufacturing/Views/production_plans/index.php` | **Corrected:** explicit localized empty states |
-| F4 | P1 | Assembly approve/execution-approve and all QC-plan mutations guarded only by app access, weaker than leader scope elsewhere | `modules/AssemblyPlans/routes.php`, `modules/QCPlans/routes.php` | Reported; aligning guards is an authorization change for Owner agreement |
+| F4 | P1 | Assembly approve/execution-approve and all QC-plan mutations guarded only by app access, weaker than leader scope elsewhere | `modules/AssemblyPlans/routes.php`, `modules/QCPlans/routes.php` | **Corrected:** approve routes aligned to `requireRouteAccess` (POST) like their sibling update/transition routes; all QC-plan handlers require module route access. Tightening only — no authority expanded. |
 | F5 | P2 | Production/QC leader workboards are drill-link lists; only Dispatch has inline workflow actions | `modules/*/Views/leader.php` | **Corrected:** Production rows expose the authorized submit action; QC failed-queue rows expose approve/reject (reason required) — both POST to the existing canonical approval-action routes, which revalidate authority |
-| F6 | P2 | Role-dashboard cards partially actionable (tile actions exist for key cards only) | `TileActionResolverService` | Enhancement queue |
+| F6 | P2 | Role-dashboard cards partially actionable (tile actions exist for key cards only) | `TileActionResolverService` | **Corrected in Manufacturing-owned payload:** planned/produced/rejected, assembly releases/completed, packaging candidates, dispatch completed/pending cards now carry canonical mini-actions (Core resolver untouched). |
 | F7 | P3 | Legacy alias links remain in some leader views (302-canonicalized) | Routes verified | Cosmetic; canonicalization continues in concurrent work |
 
 ## 4. Implemented corrections (this slice)

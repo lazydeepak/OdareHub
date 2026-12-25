@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F4/F6 corrections
+
+- F6: leader dashboard cards for planned/produced/rejected (production), assembly releases/completed, QC packaging candidates, and dispatch completed/pending now carry canonical mini-actions from the Manufacturing-owned payload (Core tile resolver untouched).
+- F4 (tightening only): Assembly approve/execution-approve routes now use module route access like their sibling update/transition routes; all QC-plan handlers require module route access (POST variants carry the method). No authority was expanded.
+- F1 decided under delegated authority: retain admin-only production-plan field editing; leaders keep lifecycle actions (create/submit/record/reopen). Recorded in the usability audit.
+- Governed `leader-plan-intake`: 168 passed, 0 failed; SUITE PASS cleanup=true installed_service_preserved=true; suites=7 failed=0. IPM-044A qualification 65/65. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F5 inline workboard actions
 
 - Production workboard run-now rows now expose the authorized submit action inline (canonical `production-plans/approval-action`, CSRF, redirect back to the workboard), shown only for draft/reopened/rejected approval states; `approval_status` is selected by the dashboard service.

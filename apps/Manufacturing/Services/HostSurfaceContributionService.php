@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -761,10 +762,10 @@ final class HostSurfaceContributionService
                 ['key' => 'assigned_parts', 'label' => t('admin.dashboard_role.assigned_parts'), 'value' => $assignedParts, 'tone' => 'info'],
                 ['key' => 'assigned_queue_rows', 'label' => t('admin.dashboard_role.assigned_queue_rows'), 'value' => $openQueue, 'tone' => 'warn'],
                 ['key' => 'production_delays', 'label' => t('admin.dashboard_role.production_delays'), 'value' => $delays, 'tone' => $delays > 0 ? 'danger' : 'ok'],
-                ['key' => 'planned_today', 'label' => t('admin.dashboard_role.planned_today'), 'value' => number_format($plannedToday, 2, '.', ','), 'tone' => 'warn'],
-                ['key' => 'produced_today', 'label' => t('admin.dashboard_role.produced_today'), 'value' => number_format($producedToday, 2, '.', ','), 'tone' => 'ok'],
+                ['key' => 'planned_today', 'label' => t('admin.dashboard_role.planned_today'), 'value' => number_format($plannedToday, 2, '.', ','), 'tone' => 'warn', 'mini_action' => ['url' => '/apps/manufacturing/production-plans', 'label' => t('common.open_work')]],
+                ['key' => 'produced_today', 'label' => t('admin.dashboard_role.produced_today'), 'value' => number_format($producedToday, 2, '.', ','), 'tone' => 'ok', 'mini_action' => ['url' => '/apps/manufacturing/production-entries', 'label' => t('common.review')]],
                 ['key' => 'plan_production_gap', 'label' => t('admin.dashboard_role.plan_production_gap'), 'value' => number_format($planVsProducedGap, 2, '.', ','), 'tone' => $planVsProducedGap > 0 ? 'warn' : 'ok'],
-                ['key' => 'rejected_today', 'label' => t('admin.dashboard_role.rejected_today'), 'value' => number_format($rejectedToday, 2, '.', ','), 'tone' => $rejectedToday > 0 ? 'danger' : 'ok'],
+                ['key' => 'rejected_today', 'label' => t('admin.dashboard_role.rejected_today'), 'value' => number_format($rejectedToday, 2, '.', ','), 'tone' => $rejectedToday > 0 ? 'danger' : 'ok', 'mini_action' => ['url' => '/apps/manufacturing/qc-entries', 'label' => t('common.investigate')]],
                 ['key' => 'shortage_affected_orders', 'label' => t('admin.dashboard_role.shortage_affected_orders'), 'value' => $shortages, 'tone' => $shortages > 0 ? 'danger' : 'ok'],
             ],
             'sections' => [
@@ -808,10 +809,10 @@ final class HostSurfaceContributionService
             'subtitle' => t('admin.dashboard_role.assembly_leader_subtitle'),
             'cards' => [
                 ['key' => 'assembly_demand_workload', 'label' => t('admin.dashboard_role.assembly_demand_workload'), 'value' => $openAssembly, 'tone' => 'warn'],
-                ['key' => 'assembly_ready_releases', 'label' => t('admin.dashboard_role.assembly_ready_releases'), 'value' => $readyAssembly, 'tone' => 'info'],
+                ['key' => 'assembly_ready_releases', 'label' => t('admin.dashboard_role.assembly_ready_releases'), 'value' => $readyAssembly, 'tone' => 'info', 'mini_action' => ['url' => '/apps/manufacturing/assembly-queue', 'label' => t('common.review')]],
                 ['key' => 'blocked_upstream_production', 'label' => t('admin.dashboard_role.blocked_upstream_production'), 'value' => $blockedByProduction, 'tone' => $blockedByProduction > 0 ? 'danger' : 'ok'],
                 ['key' => 'pending_qc_handoff', 'label' => t('admin.dashboard_role.pending_qc_handoff'), 'value' => $readyForQc, 'tone' => 'info'],
-                ['key' => 'completed_assembly_qty', 'label' => t('admin.dashboard_role.completed_assembly_qty'), 'value' => number_format($completedQty, 2, '.', ','), 'tone' => 'ok'],
+                ['key' => 'completed_assembly_qty', 'label' => t('admin.dashboard_role.completed_assembly_qty'), 'value' => number_format($completedQty, 2, '.', ','), 'tone' => 'ok', 'mini_action' => ['url' => '/apps/manufacturing/assembly-queue', 'label' => t('common.review')]],
                 ['key' => 'pending_assembly_qty', 'label' => t('admin.dashboard_role.pending_assembly_qty'), 'value' => number_format($pendingQty, 2, '.', ','), 'tone' => 'warn'],
             ],
             'sections' => [
@@ -853,7 +854,7 @@ final class HostSurfaceContributionService
                 ['key' => 'qc_required_workload', 'label' => t('admin.dashboard_role.qc_required_workload'), 'value' => $qcWork, 'tone' => 'warn'],
                 ['key' => 'failed_qty', 'label' => t('admin.dashboard_role.failed_qty'), 'value' => number_format($qcFailed, 2, '.', ','), 'tone' => $qcFailed > 0 ? 'danger' : 'ok'],
                 ['key' => 'pending_qc_checks', 'label' => t('admin.dashboard_role.pending_qc_checks'), 'value' => $qcPending, 'tone' => 'warn'],
-                ['key' => 'packaging_release_candidates', 'label' => t('admin.dashboard_role.packaging_release_candidates'), 'value' => $releaseCandidates, 'tone' => 'info'],
+                ['key' => 'packaging_release_candidates', 'label' => t('admin.dashboard_role.packaging_release_candidates'), 'value' => $releaseCandidates, 'tone' => 'info', 'mini_action' => ['url' => '/apps/manufacturing/dispatch-ops', 'label' => t('common.review')]],
                 ['key' => 'qc_blocked_exceptions', 'label' => t('admin.dashboard_role.qc_blocked_exceptions'), 'value' => $blockedRows, 'tone' => $blockedRows > 0 ? 'danger' : 'ok'],
             ],
             'sections' => [
@@ -898,8 +899,8 @@ final class HostSurfaceContributionService
                 ['key' => 'packed_pending_complete', 'label' => t('admin.dashboard_role.packed_pending_complete'), 'value' => $packedPending, 'tone' => 'warn'],
                 ['key' => 'cases_pallet_updates_pending', 'label' => t('admin.dashboard_role.cases_pallet_updates_pending'), 'value' => $casesPalletPending, 'tone' => $casesPalletPending > 0 ? 'danger' : 'ok'],
                 ['key' => 'blocked_dispatches', 'label' => t('admin.dashboard_role.blocked_dispatches'), 'value' => $blockedDispatches, 'tone' => $blockedDispatches > 0 ? 'danger' : 'ok'],
-                ['key' => 'completed_qty_today', 'label' => t('admin.dashboard_role.completed_qty_today'), 'value' => number_format($completedToday, 2, '.', ','), 'tone' => 'ok'],
-                ['key' => 'pending_qty_today', 'label' => t('admin.dashboard_role.pending_qty_today'), 'value' => number_format($pendingToday, 2, '.', ','), 'tone' => 'warn'],
+                ['key' => 'completed_qty_today', 'label' => t('admin.dashboard_role.completed_qty_today'), 'value' => number_format($completedToday, 2, '.', ','), 'tone' => 'ok', 'mini_action' => ['url' => '/apps/manufacturing/dispatch-entries', 'label' => t('common.review')]],
+                ['key' => 'pending_qty_today', 'label' => t('admin.dashboard_role.pending_qty_today'), 'value' => number_format($pendingToday, 2, '.', ','), 'tone' => 'warn', 'mini_action' => ['url' => '/apps/manufacturing/dispatch-workboard', 'label' => t('common.open_work')]],
             ],
             'sections' => [
                 [
