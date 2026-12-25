@@ -320,8 +320,41 @@ $check(!$attackSucceeded && (float)($raceTxRow['planned_qty'] ?? 0) === 5.0 && $
     json_encode([$attackResult, $reassignResult, $raceTxRow['planned_qty'] ?? null, $raceTxOrg]));
 DB::query('UPDATE products SET organization_id=? WHERE id=?', [$orgA, $productA]);
 
+// Delete contention: lock-held reassignment commits while A-delete waits.
+DB::query("UPDATE daily_orders SET coverage_last_recalculated_at='2000-01-01 00:00:00' WHERE id=?", [$dailyOrderA]);
+$orderDelRace = $insertPreOrder($productA, 5.0);
+$readyMarker2 = APP_ROOT . '/storage/premut-del-ready-' . $suffix . '.txt';
+$releaseMarker2 = APP_ROOT . '/storage/premut-del-release-' . $suffix . '.txt';
+$wReassign2 = $spawn(['worker-reassign-tx', '0', (string)$orderDelRace, (string)$productA, (string)$orgB, $readyMarker2, $releaseMarker2, 'order']);
+$deadline = time() + 30;
+while (!file_exists($readyMarker2) && time() < $deadline) {
+    usleep(100000);
+}
+$wDel = $spawn(['worker-delete', (string)$userA, (string)$orderDelRace]);
+sleep(3);
+file_put_contents($releaseMarker2, 'go');
+$delResult = $finish($wDel);
+$reassign2Result = $finish($wReassign2);
+$delRaceRow = $orderRow($orderDelRace);
+$dailyAfterDelRace = DB::fetchOne('SELECT coverage_last_recalculated_at FROM daily_orders WHERE id=?', [$dailyOrderA]);
+$check(!str_contains($delResult['out'], 'Pre order deleted') && $delRaceRow !== null
+    && ($dailyAfterDelRace['coverage_last_recalculated_at'] ?? '') === '2000-01-01 00:00:00',
+    'lock-held reassignment: concurrent admitted delete denied, row+coverage unchanged',
+    json_encode([$delResult, $reassign2Result, $delRaceRow['id'] ?? null, $dailyAfterDelRace]));
+DB::query('UPDATE products SET organization_id=? WHERE id=?', [$orgA, $productA]);
+
+// Delete executes before reassignment: serialized-delete wins, consistent final state.
+$orderDelFirst = $insertPreOrder($productA, 5.0);
+$r = $deleteBy($userA, $orderDelFirst);
+$check($r['ok'] && $orderRow($orderDelFirst) === null, 'delete-before-reassignment ordering: admitted delete applied first', json_encode($r));
+$w = $spawn(['worker-reassign', '0', (string)$orgB, (string)$productA]);
+$wr = $finish($w);
+$check(str_contains($wr['out'], 'WORKER_REASSIGN_OK') && $orderRow($orderDelFirst) === null,
+    'delete-before-reassignment: later reassignment leaves deleted state consistent', $wr['out'] . $wr['err']);
+DB::query('UPDATE products SET organization_id=? WHERE id=?', [$orgA, $productA]);
+
 $countsAfter = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM pre_orders')['c'] ?? 0);
-$check($countsAfter === 8, 'denied operations created/deleted no pre-orders beyond fixtures (9 inserted, 1 deleted)', (string)$countsAfter);
+$check($countsAfter === 9, 'denied operations created/deleted no pre-orders beyond fixtures (11 inserted, 2 deleted)', (string)$countsAfter);
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
