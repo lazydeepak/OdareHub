@@ -90,3 +90,30 @@ after the fix.
 
 Acceptance remains pending; posting concurrency/rollback = FAIL (defect),
 not PASS.
+
+## Correction attempt 1 + second defect (2026-12-25)
+
+Agreement recorded: Planner-Worker technical agreement under
+OWNER-DEC-20261225T120016Z-01 (non-major, non-Core Manufacturing module fix;
+ProductionEntriesController is module-owned, not Core; no migration/policy change).
+Fix 1 applied: `$submittedReference = [];` before the reference-field foreach.
+Pre-fix evidence preserved in commit 05d0ff35.
+
+Requalification run: authority diag now allowed=true through the real path, but
+posting still fails at the next boundary — worker flash:
+`syncLedgerForEntry(): Argument #4 ($notes) must be of type string, null given`
+(ProductionEntriesController.php:782 passes `$data['notes']`, which is null for
+entries with NULL notes; column is nullable and other call sites cast to string).
+This is a second instance of the same null-safety defect class on the lifecycle
+path. Per assignment instructions, fixes are NOT stacked: recorded here as a
+bounded proposal — cast at the call site,
+`syncLedgerForEntry($id, $data['product_id'], $goodQty, (string)($data['notes'] ?? ''))`
+— awaiting Planner agreement.
+
+Rollback-arm evidence note: with the ledger table broken, failure surfaced as
+`Unknown column 'source_module'` from deleteLedgerForEntry inside the
+transaction — the intended ledger boundary WAS reached in that arm; entry
+remained Open with no partial effects. Retry arm remains blocked by defect 2.
+
+Status: concurrency FAIL (defect 2), rollback boundary reached but full
+qualification pending fix 2 agreement. Worker PASS is not claimed.
