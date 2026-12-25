@@ -123,15 +123,15 @@ $statusTone = static function (string $status, bool $delayed): string {
     <table>
       <thead>
         <tr>
-          <th>Material</th>
-          <th>Order Ref</th>
-          <th>Supplier</th>
-          <th>Planned Qty</th>
-          <th>Expected Delivery</th>
-          <th>Received Qty</th>
-          <th>Status</th>
-          <th>Notes</th>
-          <th>Action</th>
+          <th><?= e($tt('material_management.material_column')) ?></th>
+          <th><?= e($tt('material_management.order_ref_column')) ?></th>
+          <th><?= e($tt('material_management.supplier_column')) ?></th>
+          <th><?= e($tt('material_management.planned_qty_column')) ?></th>
+          <th><?= e($tt('material_management.expected_delivery_column')) ?></th>
+          <th><?= e($tt('material_management.received_qty_column')) ?></th>
+          <th><?= e($tt('material_management.status_column')) ?></th>
+          <th><?= e($tt('material_management.notes_column')) ?></th>
+          <th><?= e($tt('common.action')) ?></th>
         </tr>
       </thead>
       <tbody>

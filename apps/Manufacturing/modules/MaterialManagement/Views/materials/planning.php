@@ -42,11 +42,11 @@ $statusClass = static function (string $status): string {
           <th rowspan="2">Status</th>
         </tr>
         <tr>
-          <th>Today</th>
+          <th><?= e($tt('material_management.today_column')) ?></th>
           <th>7d</th>
           <th>14d</th>
           <th>30d</th>
-          <th>Today</th>
+          <th><?= e($tt('material_management.today_column')) ?></th>
           <th>7d</th>
           <th>14d</th>
           <th>30d</th>

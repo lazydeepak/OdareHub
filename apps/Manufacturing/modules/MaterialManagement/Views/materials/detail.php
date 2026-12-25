@@ -204,7 +204,7 @@ $ledgerDeltaClass = static function (float $delta): string {
           <th><?= e($tt('material_management.planned_qty_column')) ?></th>
           <th><?= e($tt('material_management.received_qty_column')) ?></th>
           <th><?= e($tt('material_management.remaining_qty_column')) ?></th>
-          <th>Expected Date</th>
+          <th><?= e($tt('material_management.expected_date_column')) ?></th>
           <th><?= e($tt('material_management.status_column')) ?></th>
         </tr>
       </thead>
@@ -248,7 +248,7 @@ $ledgerDeltaClass = static function (float $delta): string {
       <thead>
         <tr>
           <th><?= e($tt('common.part')) ?></th>
-          <th>Qty per Part</th>
+          <th><?= e($tt('material_management.qty_per_part_column')) ?></th>
           <th><?= e($tt('material_management.uom_column')) ?></th>
           <th>Scrap %</th>
           <th><?= e($tt('material_management.effective_from_column')) ?></th>
@@ -288,11 +288,11 @@ $ledgerDeltaClass = static function (float $delta): string {
     <table>
       <thead>
         <tr>
-          <th>Ref Type</th>
-          <th>Reference ID</th>
-          <th>Reserved Qty</th>
-          <th>Required By</th>
-          <th>Notes</th>
+          <th><?= e($tt('material_management.ref_type_column')) ?></th>
+          <th><?= e($tt('material_management.reference_id_column')) ?></th>
+          <th><?= e($tt('material_management.reserved_qty_column')) ?></th>
+          <th><?= e($tt('material_management.required_by_column')) ?></th>
+          <th><?= e($tt('material_management.notes_column')) ?></th>
         </tr>
       </thead>
       <tbody>
@@ -324,12 +324,12 @@ $ledgerDeltaClass = static function (float $delta): string {
     <table>
       <thead>
         <tr>
-          <th>Movement</th>
-          <th>Qty Delta</th>
-          <th>Reserved Delta</th>
-          <th>Reference</th>
-          <th>Date</th>
-          <th>Notes</th>
+          <th><?= e($tt('material_management.movement_column')) ?></th>
+          <th><?= e($tt('material_management.qty_delta_column')) ?></th>
+          <th><?= e($tt('material_management.reserved_delta_column')) ?></th>
+          <th><?= e($tt('material_management.reference_column')) ?></th>
+          <th><?= e($tt('common.date')) ?></th>
+          <th><?= e($tt('material_management.notes_column')) ?></th>
         </tr>
       </thead>
       <tbody>

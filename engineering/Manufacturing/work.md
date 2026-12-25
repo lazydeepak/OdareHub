@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F26 completion correction
+
+- The initial F26 commit missed remaining headers in material detail/orders/planning views and duplicated three pre-existing lang keys. All remaining headers are now localized and duplicate keys removed (first occurrence kept).
+- Governed `leader-plan-intake`: 187 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F26 material workspace header localization
 
 - MaterialManagement capacity/stock/master/mapping/coverage/cost/detail tables and Ledger index Part headers hardcoded English; all now use localized module/common keys (en/ja/ne).
