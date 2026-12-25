@@ -314,6 +314,37 @@ final class DailyOrdersController
         }
     }
 
+    /**
+     * Strict record admission for customer/order reads: the order's product
+     * organization must be positively admitted for the current actor.
+     * Foreign, NULL-owned and orphaned orders fail closed (null), with no
+     * existence distinction for the caller.
+     */
+    private static function admittedDailyOrder(int $id): ?array
+    {
+        $memberships = DailyOrderReportService::eligibleMembershipsForCurrentUser();
+        if (($memberships['state'] ?? '') !== 'ok') {
+            return null;
+        }
+        $organizationIds = [];
+        foreach ((array)($memberships['ids'] ?? []) as $candidate) {
+            $candidateId = (int)$candidate;
+            if ($candidateId > 0) {
+                $organizationIds[$candidateId] = $candidateId;
+            }
+        }
+        if ($organizationIds === []) {
+            return null;
+        }
+        $placeholders = implode(',', array_fill(0, count($organizationIds), '?'));
+        $row = DB::fetchOne(
+            "SELECT d.* FROM daily_orders d INNER JOIN products p ON p.id = d.product_id
+             WHERE d.id = ? AND p.organization_id IN ({$placeholders}) LIMIT 1",
+            array_merge([$id], array_values($organizationIds))
+        );
+        return is_array($row) ? $row : null;
+    }
+
     public static function editForm(View $view, int $id): void
     {
         if ($id <= 0) {
@@ -322,7 +353,7 @@ final class DailyOrdersController
             exit;
         }
 
-        $row = DB::fetchOne('SELECT * FROM daily_orders WHERE id=? LIMIT 1', [$id]);
+        $row = self::admittedDailyOrder($id);
         if (!$row) {
             self::flash('err', 'Daily order not found.');
             header('Location: /daily-orders');
