@@ -100,7 +100,7 @@ $tt = static function (string $key): string {
             <td data-label="Approved by"><?= e((string)($r['approved_by'] ?? '-')) ?></td>
             <td data-label="<?= e(t('common.actions')) ?>">
               <div class="control-actions qc-table-actions">
-                <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$r['product_id'] ?>">Part 360</a>
+                <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$r['product_id'] ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
                 <a class="btn" href="/apps/manufacturing/qc-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a>
                 <form method="post" action="/apps/manufacturing/qc-plans/delete" onsubmit="return confirm('<?= e(t('module.qc_plans.delete_confirm')) ?>');">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">

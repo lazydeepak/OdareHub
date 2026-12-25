@@ -976,6 +976,10 @@ $check(str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
 $dailyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views/index.php');
 $check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancelled']"),
     'daily orders status filter enumerates stored statuses');
+$assemblyDetailSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
+$qcPlansIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Views/index.php');
+$check(!str_contains($assemblyDetailSource, '>Part 360</a>') && !str_contains($qcPlansIndexSource, '>Part 360</a>'),
+    'assembly and QC plan views localize the product-360 action');
 $assemblyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/index.php');
 $dispatchIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/index.php');
 $check(!str_contains($assemblyIndexSource, '>Date</label>') && !str_contains($assemblyIndexSource, '>All</option>'),

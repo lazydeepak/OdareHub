@@ -37,7 +37,7 @@ $activityTimeline = is_array($activity_timeline ?? null) ? $activity_timeline : 
     <div class="row u-style-33fcd4c359">
       <a class="btn" href="/apps/manufacturing/assembly-plans">Back to Assembly Plans</a>
       <a class="btn" href="/apps/manufacturing/assembly-queue">Assembly Queue</a>
-      <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)($plan['product_id'] ?? 0) ?>">Part 360</a>
+      <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)($plan['product_id'] ?? 0) ?>"><?= e(t('ops.supervisor_cockpit.order_360')) ?></a>
       <a class="btn" href="/apps/manufacturing/demands?demand_type=assembly">Demand Planning</a>
       <a class="btn" href="/apps/manufacturing/dispatch-ops">Dispatch Workbench</a>
     </div>

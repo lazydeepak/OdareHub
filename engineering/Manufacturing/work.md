@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F19 remaining hardcoded leader labels
+
+- Assembly plan detail, QC plans index and Product edit hardcoded "Part 360" link text; Assembly Plans index hardcoded "Last Activity" header. All now use localized keys. An unrouted legacy duplicate ProductionPlans module index view was identified and left untouched.
+- Governed `leader-plan-intake`: 178 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F18 assembly/dispatch index labels and status selects
 
 - Assembly Plans index hardcoded Date/Status/All/Part labels and unlocalized status text; now localized with stored-value labels (calculated/adjusted/approved) in en/ja/ne.

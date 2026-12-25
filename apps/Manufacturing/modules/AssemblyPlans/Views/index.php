@@ -79,7 +79,7 @@ $tt = static function (string $key): string {
           <th>Status</th>
           <th>Next Stage</th>
           <th>Dispatch Readiness</th>
-          <th>Last Activity</th>
+          <th><?= e(t('module.production_plans.last_activity')) ?></th>
           <th>Notes</th>
           <th>Action</th>
         </tr>
