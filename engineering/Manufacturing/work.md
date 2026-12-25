@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F12 direct plan links from delayed rows
+
+- Production workboard delayed-jobs rows linked only to the entries list; leaders had to search for the plan. Rows now also link directly to the canonical plan edit surface (`ops.machine_leader.open_plan`), preserving the identified-record journey.
+- A structural scan of leader surfaces found zero unregistered href/action targets across 435 registered routes.
+- Governed `leader-plan-intake`: 173 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F11 workboard meta localization
 
 - Production workboard progress meta used hardcoded English ("Done", "Plan", "Balance", "RISK"). Labels now use localized keys (`machines.done_label`, `machines.plan_column`, `machines.balance_label`, `machines.risk_column`) in en/ja/ne.

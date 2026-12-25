@@ -963,6 +963,8 @@ $check(preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $machineLeaderSource) !== 1,
     'production workboard table headers are localized');
 $check(!str_contains($machineLeaderSource, '| Done ') && !str_contains($machineLeaderSource, '| Balance '),
     'production workboard progress meta labels are localized');
+$check(substr_count($machineLeaderSource, 'production-plans/edit?id=') >= 3,
+    'workboard sections link rows directly to their plans');
 $check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
     'leader workboards carry no inaccessible approval-inbox links');

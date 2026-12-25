@@ -302,6 +302,7 @@ function ml_risk_badge(string $risk): string {
             <td><span class="ml-risk <?= ml_risk_badge((string)$row['risk_level']) ?>"><?= e(strtoupper((string)$row['risk_level'])) ?></span></td>
             <td>
               <a class="btn" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$row['machine_id'] ?>&production_date=<?= urlencode((string)$row['plan_date']) ?>"><?= e(t('ops.machine_leader.entries')) ?></a>
+              <a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$row['id'] ?>"><?= e(t('ops.machine_leader.open_plan')) ?></a>
             </td>
           </tr>
         <?php endforeach; ?>
