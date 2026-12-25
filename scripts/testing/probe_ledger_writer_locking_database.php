@@ -276,5 +276,19 @@ $rB = $finish($wB);
 $check($rA['exit'] === 0 && $rB['exit'] === 0 && str_contains($rA['out'], 'WORKER_SYNC_PROD') && str_contains($rB['out'], 'WORKER_SYNC_PROD'),
     'independent products sync concurrently without deadlock', json_encode([$rA['out'], $rB['out']]));
 
+// Standalone post() (default: owns its transaction, autocommit caller).
+$standalone = \Plugins\Ledger\Services\LedgerMutationService::post(
+    $productA, 'ADJUST', 1.0, 'STANDALONE-1', 'Ledger', 777001, 'standalone', null, false
+);
+$standaloneRows = DB::fetchAll("SELECT id FROM stock_ledger_entries WHERE source_module='Ledger' AND source_id=777001") ?: [];
+$check(($standalone['posted'] ?? false) === true && count($standaloneRows) === 1,
+    'standalone post() commits independently (default ownership)');
+$standaloneReplay = \Plugins\Ledger\Services\LedgerMutationService::post(
+    $productA, 'ADJUST', 1.0, 'STANDALONE-1', 'Ledger', 777001, 'standalone', null, false
+);
+$standaloneRows2 = DB::fetchAll("SELECT id FROM stock_ledger_entries WHERE source_module='Ledger' AND source_id=777001") ?: [];
+$check(($standaloneReplay['replayed'] ?? false) === true && count($standaloneRows2) === 1,
+    'standalone post() replay is source-idempotent (no duplicate row)');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
