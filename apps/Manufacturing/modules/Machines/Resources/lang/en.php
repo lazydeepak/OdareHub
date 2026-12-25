@@ -1,5 +1,15 @@
 <?php
 return [
+    'machines.plan_column' => 'Plan',
+    'machines.product_column' => 'Product',
+    'machines.remaining_column' => 'Remaining',
+    'machines.risk_column' => 'Risk',
+    'machines.planned_date_column' => 'Planned Date',
+    'machines.produced_planned_column' => 'Produced / Planned',
+    'machines.coverage_risk_column' => 'Coverage Risk',
+    'machines.good_qty_column' => 'Good Qty',
+    'machines.qc_checked_column' => 'QC Checked',
+    'machines.min_coverage_column' => 'Min Coverage',
     'active' => 'Active',
     'add_machine' => 'Add Machine',
     'app.manufacturing.machines.index.table.display_name' => 'Manufacturing Machines',

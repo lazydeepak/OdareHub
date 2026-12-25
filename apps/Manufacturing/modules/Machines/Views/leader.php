@@ -211,12 +211,12 @@ function ml_risk_badge(string $risk): string {
         <table class="ml-table">
           <thead>
             <tr>
-              <th>Machine</th>
-              <th>Plan</th>
-              <th>Product</th>
-              <th>Remaining</th>
-              <th>Risk</th>
-              <th>Action</th>
+              <th><?= e(t('common.machine')) ?></th>
+              <th><?= e(t('machines.plan_column')) ?></th>
+              <th><?= e(t('machines.product_column')) ?></th>
+              <th><?= e(t('machines.remaining_column')) ?></th>
+              <th><?= e(t('machines.risk_column')) ?></th>
+              <th><?= e(t('common.action')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -282,13 +282,13 @@ function ml_risk_badge(string $risk): string {
       <table class="ml-table">
         <thead>
           <tr>
-            <th>Machine</th>
-            <th>Planned Date</th>
-            <th>Product</th>
-            <th>Produced / Planned</th>
-            <th>Remaining</th>
-            <th>Coverage Risk</th>
-            <th>Action</th>
+            <th><?= e(t('common.machine')) ?></th>
+            <th><?= e(t('machines.planned_date_column')) ?></th>
+            <th><?= e(t('machines.product_column')) ?></th>
+            <th><?= e(t('machines.produced_planned_column')) ?></th>
+            <th><?= e(t('machines.remaining_column')) ?></th>
+            <th><?= e(t('machines.coverage_risk_column')) ?></th>
+            <th><?= e(t('common.action')) ?></th>
           </tr>
         </thead>
         <tbody>
@@ -321,12 +321,12 @@ function ml_risk_badge(string $risk): string {
         <table class="ml-table">
           <thead>
             <tr>
-              <th>Machine</th>
-              <th>Product</th>
-              <th>Good Qty</th>
-              <th>QC Checked</th>
+              <th><?= e(t('common.machine')) ?></th>
+              <th><?= e(t('machines.product_column')) ?></th>
+              <th><?= e(t('machines.good_qty_column')) ?></th>
+              <th><?= e(t('machines.qc_checked_column')) ?></th>
               <th> <?= e($tt('machines.pending_qc_column')) ?> </th>
-              <th>Action</th>
+              <th><?= e(t('common.action')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -355,12 +355,12 @@ function ml_risk_badge(string $risk): string {
         <table class="ml-table">
           <thead>
             <tr>
-              <th>Product</th>
-              <th>Machine</th>
-              <th>Min Coverage</th>
+              <th><?= e(t('machines.product_column')) ?></th>
+              <th><?= e(t('common.machine')) ?></th>
+              <th><?= e(t('machines.min_coverage_column')) ?></th>
               <th> <?= e($tt('machines.open_shortage_qty_column')) ?> </th>
-              <th>Risk</th>
-              <th>Action</th>
+              <th><?= e(t('machines.risk_column')) ?></th>
+              <th><?= e(t('common.action')) ?></th>
             </tr>
           </thead>
           <tbody>

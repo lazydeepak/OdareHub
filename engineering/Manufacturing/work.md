@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F10 workboard header localization
+
+- Production workboard tables hardcoded English headers (Machine/Plan/Product/Remaining/Risk/Action, Planned Date, Produced / Planned, Coverage Risk, Good Qty, QC Checked, Min Coverage). All now use localized keys (`common.machine`/`common.action` plus new `machines.*_column` module keys in en/ja/ne).
+- Governed `leader-plan-intake`: 171 passed, 0 failed; suites=7 failed=0. PHPStan [OK]; architecture gates PASS; layout PASS; diff --check PASS.
+
+
 ## 2026-12-24 — OH-LEADER-WORKSPACE-USABILITY-01 F9 workboard alert localization
 
 - Production leader workboard shift-alert table used hardcoded English labels ("Delayed Jobs", "Coverage / Material Risk", "Count", "Go"), bypassing localization on ja/ne surfaces. Labels now use existing localized keys with new `machines.alert_count`/`machines.alert_go` module keys (en/ja/ne). No Core files touched.
