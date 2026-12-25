@@ -12,6 +12,15 @@ use App\Core\DB;
  * that lock, validates availability inside the lock, and is idempotent by
  * (source_module, source_id, movement_type). No balance is read-modify-written
  * outside the lock.
+ *
+ * Transaction participation is caller-declared (participateInTransaction):
+ * server-side detection is unreliable (@@autocommit stays 1 inside an
+ * explicit transaction; innodb_trx is privilege-gated and lazily populated).
+ * Only verified transactional callers may pass true — the flag joins their
+ * transaction without beginning/committing it. Misuse from an autocommit
+ * caller degrades to per-statement commits (writes still apply atomically
+ * per statement, but caller rollback cannot undo them); default false
+ * keeps independent transaction ownership.
  */
 final class LedgerMutationService
 {
