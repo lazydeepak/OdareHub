@@ -1160,7 +1160,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: F29 PDF/print localization delivered locally (candidate pending review); remaining queue is gated items (browser verification, M3B/M4B2, LP-R12).
+  next_action: Org-selector isolation corrected and qualified locally (probe 11/11; both plan controllers); remaining queue is gated items (browser verification, M3B/M4B2) plus recorded follow-up selector helpers in other controllers. Acceptance pending.
   provenance:
     derived_from: []
   extensions:

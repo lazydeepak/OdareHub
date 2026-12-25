@@ -98,3 +98,21 @@ the index. Verification: governed DB probe (foreign selector exclusion +
 same-org intact + legacy NULL-owned behavior measured) before publication.
 Selected as next eligible job under this parent (BACKLOG retained candidate
 "organization-selection usability"); implementation awaits Planner agreement.
+
+## Organization-selector correction implemented (2026-12-25, local candidates)
+
+Agreement recorded under OWNER-DEC-20261225T120016Z-01 (non-major/non-Core,
+Manufacturing-owned controllers). indexOrganizationPredicate gained an
+optional alias parameter (default 'pp', backward-compatible); both
+ProductionPlansController implementations (app-level and module) now filter
+products()/machines() selector helpers with the same legacy-aware predicate:
+admitted-org active records + legacy NULL-owned; foreign excluded; no
+membership -> legacy-only (fail-closed for owned records).
+Evidence: governed probe org-selector-isolation 11/11 PASS (A-only, A+B union,
+no-membership, inactive excluded, both controllers, callers structural,
+no-mutation counts); leader-plan-intake regression 188/188; PHPStan [OK];
+architecture/layout PASS. Remaining identical-pattern helpers outside this
+bounded assignment (recorded, not fixed here): QCPlansController,
+DailyOrdersController, ProductionEntriesController products()/machines(),
+PreOrdersController, QueueBoardService machines list — same disclosure class,
+follow-up candidates. Acceptance pending Planner review; not pushed.
