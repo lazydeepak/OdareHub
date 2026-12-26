@@ -56,8 +56,13 @@ final class CoverageAdapter
 
         // Read isolation: an unresolved actor fails closed (no dataset).
         // Owned rows are restricted to the actor's eligible organizations
-        // through the products join; legacy NULL-owned rows (and orphan
-        // orders without a product) keep the established interim visibility.
+        // through the products join (INNER JOIN: orphan orders without a
+        // product row are excluded, unlike legitimate NULL-owned products
+        // which keep the established interim visibility via the predicate).
+        // Coverage read is intentionally organization-wide for admitted
+        // production leaders (DailyOrders index + portal demand precedent);
+        // product/machine restrictions govern execution queues and
+        // mutations (authorizeOperatorCreate), not this demand-review read.
         $actorId = is_array($user) ? ($user['id'] ?? $user['user_id'] ?? null) : null;
         if (!is_int($actorId) && !is_string($actorId)) {
             $defaults['error'] = 'operator.common.data_unavailable';
@@ -139,7 +144,7 @@ final class CoverageAdapter
                 COALESCE(SUM(CASE
                     WHEN DATE(COALESCE(required_date, order_date)) <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN 1 ELSE 0 END), 0) AS window_7day_count
              FROM daily_orders d
-             LEFT JOIN products p ON p.id = d.product_id
+             INNER JOIN products p ON p.id = d.product_id
              WHERE LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
                AND {$predicateSql}",
             $params
@@ -177,7 +182,7 @@ final class CoverageAdapter
                     d.qty, d.shortage_qty, d.coverage_pct,
                     COALESCE(d.required_date, d.order_date) AS due_date, d.status
              FROM daily_orders d
-             LEFT JOIN products p ON p.id = d.product_id
+             INNER JOIN products p ON p.id = d.product_id
              WHERE LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
                AND {$predicateSql}
                AND d.qty > 0
@@ -207,7 +212,7 @@ final class CoverageAdapter
                     d.qty, d.shortage_qty, d.coverage_pct,
                     COALESCE(d.required_date, d.order_date) AS due_date, d.status
              FROM daily_orders d
-             LEFT JOIN products p ON p.id = d.product_id
+             INNER JOIN products p ON p.id = d.product_id
              WHERE LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
                AND {$predicateSql}
                AND d.qty > 0
