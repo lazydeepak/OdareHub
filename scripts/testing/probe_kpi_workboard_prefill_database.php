@@ -64,8 +64,8 @@ if ($mode !== 'parent') {
     \App\Core\AuditLogService::ensureSchema();
     // Isolated source copies exclude public layout partials; stub them
     // in the disposable copy only so templates requiring wrappers render.
-    foreach (['admin-wrapper-open.php', 'admin-wrapper-close.php'] as $stubLayout) {
-        $stubPath = APP_ROOT . '/public/views/layouts/' . $stubLayout;
+    foreach (['layouts/admin-wrapper-open.php', 'layouts/admin-wrapper-close.php', 'partials/ownership_workboard.php'] as $stubLayout) {
+        $stubPath = APP_ROOT . '/public/views/' . $stubLayout;
         if (!is_file($stubPath)) {
             if (!is_dir(dirname($stubPath))) {
                 mkdir(dirname($stubPath), 0777, true);
@@ -76,6 +76,7 @@ if ($mode !== 'parent') {
     $view = new \App\Core\View(APP_ROOT . '/public/views');
     $view->addNamespace('ProductionEntries', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views');
     $view->addNamespace('QCEntries', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views');
+    $view->addNamespace('Machines', APP_ROOT . '/apps/Manufacturing/modules/Machines/Views');
     ob_start();
     try {
         if ($mode === 'pe-addform') {
@@ -90,6 +91,21 @@ if ($mode !== 'parent') {
             ];
             require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/bootstrap.php';
             \Plugins\ProductionEntries\Controllers\ProductionEntriesController::addForm($view);
+        } elseif ($mode === 'leader-render') {
+            $_GET = [];
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/bootstrap.php';
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Controllers/MachinesController.php';
+            ob_start();
+            \Plugins\Machines\Controllers\MachinesController::leaderDashboard($view, \App\Core\Auth::user());
+            $html = (string)ob_get_clean();
+            echo 'WORKER_FORM ' . json_encode([
+                'len' => strlen($html),
+                'hidden_plan' => false,
+                'plan_value_present' => str_contains($html, 'production_plan_id=' . (string)$argv[3]),
+                'machine_selected' => false,
+                'product_selected' => str_contains($html, 'qc-entries/add?production_plan_id='),
+                'has_submit' => true,
+            ]) . "\n";
         } elseif ($mode === 'qc-addform') {
             $_GET = [
                 'production_plan_id' => (string)$argv[3],
@@ -104,6 +120,9 @@ if ($mode !== 'parent') {
         exit(4);
     }
     $html = (string)ob_get_clean();
+    if ($mode === 'leader-render') {
+        echo 'WORKER_HTML_HEAD ' . substr(str_replace("\n", ' ', $html), 0, 400) . "\n";
+    }
     $planId = (string)($argv[3] ?? '');
     echo 'WORKER_FORM ' . json_encode([
         'len' => strlen($html),
@@ -145,6 +164,7 @@ $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . 
 $migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
+$migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
 if (class_exists('Plugins\\Base\\Services\\UserDashboardAssignmentService')) {
     \Plugins\Base\Services\UserDashboardAssignmentService::ensureSchema();
 } else {
@@ -177,6 +197,16 @@ DB::query(
     [$today, $machineA, $productA, $orgA, 40, 'Planned', 'prefill probe ' . $suffix]
 );
 $planId = (int)DB::conn()->insert_id;
+
+DB::query(
+    'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status, notes) VALUES (?,?,?,?,?,?,?)',
+    [date('Y-m-d', strtotime('-1 day')), $machineA, $productA, $orgA, 10, 'Planned', 'prefill waiting probe ' . $suffix]
+);
+$yesterdayPlanId = (int)DB::conn()->insert_id;
+DB::query(
+    "INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status) VALUES (?, 'Day', ?, ?, '10', 0, '10', 'Posted')",
+    [date('Y-m-d', strtotime('-1 day')), $machineA, $productA]
+);
 
 $spawn = static function (array $args): array {
     $envAll = [];
@@ -242,6 +272,15 @@ $leaderView = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/
 $check(str_contains($leaderView, '/apps/manufacturing/qc-entries/add?production_plan_id=')
     && str_contains($leaderView, 'production-entries/add?production_plan_id='),
     'machine-leader row actions link add forms with plan context (source inspection)');
+
+// Leader generic buttons carry single-item context (rendered evidence).
+$rLeader = $finish($spawn(['leader-render', (string)$userId, (string)$planId, (string)$yesterdayPlanId]));
+$leaderFlags = $formFlags($rLeader);
+$diag('leader_form', [trim((string)$rLeader['out']), trim((string)$rLeader['err'])]);
+$check(($leaderFlags['plan_value_present'] ?? false) === true, 'leader Start-update-output href carries single run-now plan context');
+$check(($leaderFlags['product_selected'] ?? false) === true, 'leader Send-to-QC href carries single waiting-QC plan context');
+$leaderViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Machines/Views/leader.php');
+$check(substr_count($leaderViewSource, 'ops.machine_leader.tab_planning') === 1, 'duplicate Planning tab removed (source inspection)');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
