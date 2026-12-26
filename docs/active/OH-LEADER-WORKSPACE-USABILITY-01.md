@@ -1337,3 +1337,26 @@ disposable authority covers it. If the exists digest does not dominate, the
 next step is phase timestamps inside a disposable-only probe copy - not
 production instrumentation. The 5.278s-vs-0.931s A/B result at 4,000 rows is
 mechanism evidence only and is not extrapolated to 50,000 rows.
+
+## Ledger digest instrumentation attempt (2026-12-26, variant A 4,000 rows)
+
+Executed via the schema-variants probe (variant A arm only; B unchanged
+22/22 PASS). Result: **digest attribution unavailable in the disposable
+instance for the probe user** — `performance_schema.setup_consumers` and
+`setup_instruments` return empty result sets and
+`events_statements_summary_by_digest` stays empty for the disposable app
+user (no PROCESS privilege; enabling consumers/instruments instance-locally
+did not populate rows visible to this user). Final executed iteration:
+variant A 21 passed / 1 failed (the honest availability check), rebuild
+5.285s; variant B 22/22 (rebuild 0.930s). All digest category deltas were
+zero and are reported as unattributed, not as zero-cost measurements;
+unaccounted wall time equals full rebuild time. No root-socket or
+privilege workaround was used without Planner approval. Smallest next
+alternative (proposed, not executed): phase timestamps inside a
+disposable-only instrumented copy of the rebuild (lock-acquired /
+delete-done / per-source-loop-done / recalc-done) under separate agreement,
+or Planner-approved privileged digest reads inside the disposable instance.
+The existence-check hypothesis therefore remains **unproven by digest**
+(measured only by the A/B rebuild-timing contrast: 5.285s vs 0.930s at
+4,000 rows, mechanism evidence not extrapolated). Prior 50,000-row failed
+qualification evidence is preserved unchanged above.
