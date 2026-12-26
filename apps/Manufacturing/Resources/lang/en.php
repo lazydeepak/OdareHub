@@ -75,4 +75,6 @@ return [
     'module.production_plans.organization_admission_failed' => 'The selected product is not available in your organization.',
     'production_entries.timing_details_label' => 'Timing details (optional)',
     'operator.coverage.create_draft_plan' => 'Create draft plan',
+    'module.production_plans.draft_order_reference_invalid' => 'The referenced daily order is invalid for this product.',
+    'module.production_plans.draft_date_invalid' => 'A valid plan date is required.',
 ];

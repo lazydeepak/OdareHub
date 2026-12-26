@@ -268,11 +268,50 @@ final class ProductionPlansController
         $dailyOrderId = (int)($input['daily_order_id'] ?? 0);
         $shortageQty = round(max(0.0, (float)($input['shortage_qty'] ?? 0)), 2);
         $planType = trim((string)($input['plan_type'] ?? 'Recovery'));
+        if (!in_array($planType, ['Manual', 'Recovery'], true)) {
+            $planType = 'Recovery';
+        }
         $referenceDoctype = trim((string)($input['reference_doctype'] ?? 'DailyOrder'));
+        if (!in_array($referenceDoctype, ['', 'DailyOrder'], true)) {
+            $referenceDoctype = 'DailyOrder';
+        }
         $referenceName = trim((string)($input['reference_name'] ?? ($dailyOrderId > 0 ? (string)$dailyOrderId : '')));
 
         if ($productId <= 0 || $shortageQty <= 0) {
             throw new \RuntimeException('Draft plan requires a product and shortage quantity.');
+        }
+
+        // Admission (established manual-create contract): the product must
+        // exist and be in the acting user's eligible organizations, with
+        // legacy NULL-owned rows preserved under the interim predicate.
+        $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            (string)($memberships['state'] ?? ''),
+            (array)($memberships['ids'] ?? []),
+            ''
+        );
+        $admittedProduct = DB::fetchOne(
+            "SELECT id, organization_id FROM products WHERE id = ? AND {$predicate['sql']} LIMIT 1",
+            array_merge([$productId], $predicate['params'])
+        );
+        if (!is_array($admittedProduct)) {
+            throw new \RuntimeException((string)t('module.production_plans.organization_admission_failed'));
+        }
+        $productOrganizationId = (int)($admittedProduct['organization_id'] ?? 0);
+
+        if ($dailyOrderId > 0) {
+            $dailyOrder = DB::fetchOne('SELECT * FROM daily_orders WHERE id = ? LIMIT 1', [$dailyOrderId]);
+            if (!is_array($dailyOrder) || (int)($dailyOrder['product_id'] ?? 0) !== $productId) {
+                throw new \RuntimeException((string)t('module.production_plans.draft_order_reference_invalid'));
+            }
+            $orderOrganizationId = (int)($dailyOrder['organization_id'] ?? 0);
+            if ($orderOrganizationId > 0 && $productOrganizationId > 0 && $orderOrganizationId !== $productOrganizationId) {
+                throw new \RuntimeException((string)t('module.production_plans.organization_admission_failed'));
+            }
+            if ($orderOrganizationId > 0 && $productOrganizationId <= 0
+                && !in_array($orderOrganizationId, array_map('intval', (array)($memberships['ids'] ?? [])), true)) {
+                throw new \RuntimeException((string)t('module.production_plans.organization_admission_failed'));
+            }
         }
 
         $machineId = self::resolveDraftMachineId($productId);
@@ -284,23 +323,24 @@ final class ProductionPlansController
         $notes = self::buildDraftNotes([
             'Coverage recovery draft created from dashboard.',
             $dailyOrderId > 0 ? 'Daily Order #' . $dailyOrderId : '',
-            'Shortage qty ' . number_format($shortageQty, 2, '.', ''),
+            'Submitted coverage qty ' . number_format($shortageQty, 2, '.', ''),
         ]);
 
         $currentUser = $user ?? Auth::user();
         $addedBy = self::defaultAddedBy($currentUser);
 
         DB::query(
-            'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, runtime, status, plan_type, reference_doctype, reference_name, coverage_pct, shortage_qty, auto_created, notes, added_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, sequence_no, runtime, status, plan_type, reference_doctype, reference_name, coverage_pct, shortage_qty, auto_created, notes, added_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             [
                 $planDate,
                 $machineId,
                 $productId,
+                $productOrganizationId > 0 ? $productOrganizationId : null,
                 $shortageQty,
                 1,
                 null,
                 'Draft',
-                $planType !== '' ? $planType : 'Recovery',
+                $planType,
                 $referenceDoctype,
                 $referenceName,
                 0,
@@ -1295,8 +1335,19 @@ final class ProductionPlansController
             return date('Y-m-d');
         }
 
-        $ts = strtotime($value);
-        return $ts === false ? date('Y-m-d') : date('Y-m-d', $ts);
+        // An omitted date keeps the established today default; a supplied
+        // malformed date is rejected instead of silently becoming today.
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $value) {
+            throw new \RuntimeException((string)t('module.production_plans.draft_date_invalid'));
+        }
+
+        return $value;
+    }
+
+    public static function resolveCoverageDraftMachineId(int $productId): int
+    {
+        return self::resolveDraftMachineId($productId);
     }
 
     /**

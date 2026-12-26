@@ -1931,6 +1931,16 @@ final class ProductionOperationService
     }
 
     /**
+     * Actor-level mutation authority for presentation gating. Record-level
+     * admission (authorizeOperatorCreate) remains authoritative per record.
+     */
+    public static function operatorCanMutate(?array $user): bool
+    {
+        $scope = self::operatorScope($user);
+        return $scope !== null && !$scope['denied'] && !empty($scope['can_mutate']);
+    }
+
+    /**
      * Capability grant plus explicit assignment, independent of record scope.
      * Record admission is applied by the caller against the admitted entry.
      */

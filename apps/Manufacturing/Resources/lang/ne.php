@@ -75,4 +75,6 @@ return [
     'module.production_plans.organization_admission_failed' => 'छानिएको पार्ट तपाईंको संगठनमा उपलब्ध छैन।',
     'production_entries.timing_details_label' => 'समय विवरण (वैकल्पिक)',
     'operator.coverage.create_draft_plan' => 'ड्राफ्ट योजना बनाउनुहोस्',
+    'module.production_plans.draft_order_reference_invalid' => 'सन्दर्भित दैनिक आदेश यस उत्पादनको लागि अमान्य छ।',
+    'module.production_plans.draft_date_invalid' => 'मान्य योजना मिति आवश्यक छ।',
 ];

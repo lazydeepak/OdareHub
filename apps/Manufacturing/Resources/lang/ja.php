@@ -75,4 +75,6 @@ return [
     'module.production_plans.organization_admission_failed' => '選択した部品はあなたの組織では利用できません。',
     'production_entries.timing_details_label' => 'タイミング詳細（任意）',
     'operator.coverage.create_draft_plan' => '下書き計画を作成',
+    'module.production_plans.draft_order_reference_invalid' => '参照された日次注文はこの製品に対して不正です。',
+    'module.production_plans.draft_date_invalid' => '有効な計画日が必要です。',
 ];

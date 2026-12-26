@@ -973,6 +973,35 @@ $router->post('/u/coverage/draft-plan', function () use ($resolveOperatorPostRou
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $coverageUrl);
         $user = $operatorRoute['user'];
+        // Single-use submission token: rejects accidental resubmission of
+        // the same rendered form while permitting legitimate new intentions
+        // from a freshly rendered form.
+        if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume(
+            (string)($_POST['submission_token'] ?? ''),
+            null,
+            \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_COVERAGE_DRAFT
+        )) {
+            throw new \RuntimeException($operatorRouteTr('operator.production.error.create_failed', 'Unable to create this draft plan.'));
+        }
+        // Reuse the ordinary /u production-plan creation authority: coverage
+        // visibility alone does not grant recovery-draft creation.
+        $coverageProductId = ProductionOperationService::normalizeOperatorId($_POST['product_id'] ?? null);
+        if ($coverageProductId !== null) {
+            $coverageMachineId = \Apps\Manufacturing\Controllers\ProductionPlansController::resolveCoverageDraftMachineId($coverageProductId);
+            if ($coverageMachineId > 0) {
+                $coverageDecision = ProductionOperationService::authorizeOperatorCreate($coverageMachineId, $coverageProductId, $user);
+                if (!($coverageDecision['allowed'] ?? false)) {
+                    $coverageReason = (string)($coverageDecision['reason'] ?? '');
+                    throw new \RuntimeException($operatorRouteTr(match ($coverageReason) {
+                        'operator_production_unauthorized' => 'operator.production.error.unauthorized',
+                        'operator_production_record_denied' => 'operator.production.error.record_denied',
+                        'operator_production_record_missing' => 'operator.production.error.record_missing',
+                        'operator_production_organization_denied' => 'operator.production.error.organization_denied',
+                        default => 'operator.production.error.create_failed',
+                    }, 'Unable to create this draft plan.'));
+                }
+            }
+        }
         \Apps\Manufacturing\Controllers\ProductionPlansController::createCoverageDraft([
             'product_id' => $_POST['product_id'] ?? null,
             'daily_order_id' => $_POST['daily_order_id'] ?? null,
