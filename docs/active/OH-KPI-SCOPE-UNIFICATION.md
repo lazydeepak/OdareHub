@@ -446,3 +446,36 @@ predicate (foreign-org product plan stored with organization_id NULL,
 pre-existing contract; IPM revision path admits separately) - preserved
 unchanged, flagged for Planner decision separate from this slice.
 Browser rendering unverified (shared blocker).
+
+## Organization admission correction + workboard prefill (2026-12-26)
+
+Admission investigation (source + disposable): form product options were
+already organization-filtered via
+ProductionPlanRecordAdmissionService::indexOrganizationPredicate
+((organization_id IS NULL) OR IN eligible ids — legacy-inclusive), but
+ordinary manual create() performed NO server-side product admission:
+crafted foreign-org product submissions persisted plans with
+organization_id NULL (proven in the plan-create probe first iteration).
+Downstream, such plans are visible via machine-scope surfaces and ledger/
+QC workflows keyed by plan/product. Classification: confirmed
+unauthorized-write gap relative to the form's own established admission
+contract (not a new policy). Correction (both canonical and legacy
+manual handlers): ordinary (non-IPM-revision) creation now verifies the
+submitted product against the same eligible-membership predicate before
+insert; rejection flashes the organization-admission error and persists
+nothing. NULL-owned legacy products remain admissible exactly as the
+form already offered them. IPM revision path unchanged (its admission
+service still governs). Privileged added_by delegation preserved as the
+established canEditAddedBy contract, now server-enforced (non-privileged
+crafted values overridden — probe-verified).
+
+Workboard prefill: ProductionQueue pill now links the canonical entry
+form with product+machine+plan+date; machine-leader waiting-QC rows link
+the QC add form with production_plan_id+product_id (destination
+traceability resolution validates; stale context surfaces an explicit
+invalid-reference error, never silent substitution). Generic
+context-free buttons intentionally unchanged (no selected record).
+Verification: ledger-kpi-plan-create 16/16, ledger-kpi-workboard-prefill
+8/8 (destination rendering in child workers + source-inspection links,
+labeled), leader-plan-intake 188/188, PHPStan/CS/architecture/layout
+pass. Browser rendering remains unverified.

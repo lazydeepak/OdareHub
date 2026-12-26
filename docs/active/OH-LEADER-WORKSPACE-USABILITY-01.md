@@ -1837,3 +1837,12 @@ items: workboard prefill completion, entry-form progressive disclosure,
 canonical alias links for remaining routes, leader /u navigation via
 Workspace Profile, P3 cosmetics, dark-mode/375-320px and /displays
 contrast items from the authenticated audit.
+
+Transferred-remainder progress (2026-12-26): organization admission for
+ordinary manual plan creation corrected server-side (foreign-org product
+submissions rejected, NULL-owned legacy preserved; evidence in KPI
+brief); workboard context prefill completed for queue pill and
+machine-leader waiting-QC rows (probe ledger-kpi-workboard-prefill 8/8).
+Remaining transferred items: entry-form progressive disclosure/defaults,
+canonical alias links for remaining routes, leader /u navigation via
+Workspace Profile, P3 cosmetics, dark-mode/375-320px and /displays items.

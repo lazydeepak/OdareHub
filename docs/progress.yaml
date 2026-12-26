@@ -1115,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'QC evidence separation closeout recorded (Lane B part-scope predicates exact; cross-org same-product impossible by PK identity; mutually exclusive lane predicates by construction). Delayed correction already recorded. Remaining in this job: browser verification only (shared environment blocker); Planner technical review of QC separation slice pending.'
+  next_action: 'QC separation technically accepted slice recorded; organization admission for ordinary manual plan creation corrected server-side (foreign-org submissions rejected, NULL-owned legacy preserved) and workboard prefill completed (probes 16/16 + 8/8). Remaining: browser verification only (shared environment blocker); Planner technical review of admission/prefill slices pending.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Ledger scale/schema evidence published (9e73c1c0); controller defects tracked in OH-MFG-ENTRY-CORRECTNESS-01. Transferred remainders from leader-surface-quick-fixes-2026-12-24 (workboard prefill completion, create-form derived-field removal, canonical alias links for remaining routes, entry-form disclosure, leader /u navigation via Workspace Profile) and authenticated-runtime-ui-audit-2026-12-25 (dark-mode and 375/320px passes, /displays contrast failures) are tracked in the job brief. Browser execution blocked pending authorized disposable HTTP environment and test actors. Acceptance pending.'
+  next_action: 'Admission correction and workboard prefill implemented+qualified (see KPI brief). Transferred remainders now: entry-form progressive disclosure/defaults, canonical alias links for remaining routes, leader /u navigation via Workspace Profile, P3 cosmetics, dark-mode/375-320px/displays items - all browser-verification blocked where rendering-dependent. Ledger schema decisions A-D await Owner. Acceptance pending.'
   provenance:
     derived_from: []
   extensions:
