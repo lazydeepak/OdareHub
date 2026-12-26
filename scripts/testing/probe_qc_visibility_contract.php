@@ -35,7 +35,7 @@ $check(str_contains($view, 'operator.qc.ready_note'), 'ready-dispatch meaning di
 $check(str_contains($view, "'remaining_qty'"), 'RunNow remaining quantity displayed');
 $check(str_contains($view, "'checked_qty'"), 'RunNow checked quantity displayed');
 $check(str_contains($view, "'pass_qty'") && str_contains($view, "'fail_qty'"), 'RunNow pass/fail quantities displayed');
-$check(str_contains($view, "production_plan_id") && str_contains($view, 'operator.qc.record_inspection'), 'RunNow record-inspection contextual link preserved');
+$check(!str_contains($view, 'operator.qc.record_inspection'), 'RunNow record-inspection link excluded standalone (requires unpublished QC linkage; no misleading action)');
 $check(str_contains($view, 'operator.qc.open_production'), 'failed/pending rows link to exact production context');
 $check(str_contains($view, 'operator.qc.open_order'), 'ready rows link to daily order context');
 $check(!str_contains($view, '/dispatch/create') && !str_contains($view, '/dispatch/release'), 'no dispatch mutation actions introduced');

@@ -270,16 +270,9 @@ final class QcLeaderDashboardService
             $params
         ) ?: [];
 
-        foreach ($rows as &$failedRow) {
-            if ((int)($failedRow['production_plan_id'] ?? 0) <= 0) {
-                $failedRow['production_plan_id'] = self::resolveRunNowProductionPlanId([
-                    'production_entry_id' => 0,
-                    'id' => (int)($failedRow['qc_plan_id'] ?? 0),
-                    'daily_order_id' => (int)($failedRow['daily_order_id'] ?? 0),
-                ]);
-            }
-        }
-        unset($failedRow);
+        // Standalone visibility publication: failed-row navigation uses
+        // the direct qc_entries.production_plan_id identity only; the QC-plan
+        // resolver fallback arrives with the unpublished linkage slice.
 
         return $rows;
     }
