@@ -2759,3 +2759,35 @@ technical acceptance is not transitioned. Blockers unchanged: consolidated
 disposable authorization (incl. Coverage adapter; Production/Assembly
 approval families as proposed addition), Coverage D2, shared-material
 pool policy, dispatch approval authority, browser environment.
+
+## Integration Publication: Coverage Continuity + QC Visibility (2026-12-26, Planner assignment d2fe4625)
+
+Published via isolated integration branch based on 64ee0819 (development
+range preserved unchanged at local ref preservation/dev-663a8e5a, 19
+commits; no rewrite). Standalone adaptations vs the development versions:
+- QC visibility: RunNow record-inspection link EXCLUDED (its
+  production_plan_id resolver belongs to the unpublished QC linkage
+  slice; rendering the link without the backend would silently lose
+  QC-plan context); failed-row navigation uses the direct
+  qc_entries.production_plan_id identity only (resolver fallback
+  excluded). Pending/Ready/Failed tables, RunNow quantities,
+  recorded-evidence disclaimers, empty states and truncation notes are
+  fully standalone on published services.
+- Coverage continuity: unchanged candidate (depends only on the
+  published coverage-draft correction at aa5378cd).
+
+Verification executed in the isolated tree: continuity contract 12/12,
+visibility contract 25/25 (adapted assertions), operator recording
+56/56, QC integrity 59/59, replay 21/21, admin scope 24/24, adapter
+contract 26/26; PHPStan [OK]; CS clean; architecture gates PASS;
+progress check ok. Runtime row-level/browser qualification still pending
+(disposable authorization ungranted).
+
+Still LOCAL/unpublished on the preserved development range: planning
+Draft submission + queue partitions, Draft editing, QC-plan linkage
+(recording context propagation + resolver), release design (Owner
+decision pending). Reconciliation proposal: when those are authorized,
+cherry-pick the remaining development commits onto this published base
+with per-commit dependency verification; documentation sections there
+supersede the interim notes here. Do not force-push or rewrite the
+preserved range.
