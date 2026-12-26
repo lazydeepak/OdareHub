@@ -3456,3 +3456,21 @@ dispatch-leader 30, preparation 13, detail-isolation 9, recording 56
 green at baseline (executed this round); runtime rows + browser pending
 consolidated authorization. Authority: routine read-only presentation
 under 120016 + verified fast-forward publication under 120018.
+
+## Preparation Bundle-Evidence Wiring (2026-12-26, Planner assignment 330fc86f)
+
+Option B implemented on the published baseline: buildDispatchFocusData
+SELECT additively includes h.pallet_code; the fulfillment prepare-tab
+bundle table falls back to the already actor-scoped dispatch_focus
+bundle summaries (one row per header, dispatchable_qty = SUM(lines.qty))
+mapped field-for-field (bundle_code <- load_reference, pallet_code <-
+persisted header pallet with '-' fallback, parts <- aggregated part
+names, total <- bundle line sum, status <- bundle_status). Dispatch-tab
+status cell now reads bundle_status (previously a nonexistent `status`
+key rendering '-'). No new queries beyond the additive column, no
+handler changes, creation remains unavailable, admission unchanged
+(scoped general window + detail revalidation). Verification executed:
+preparation contract 17/17 (extended), dispatch leader 30/30, detail
+isolation 9/9, operator recording 56/56, preparation composer probe
+23/23; PHPStan [OK]; CS clean; architecture gates PASS. Runtime rows
+and browser remain unverified under pending disposable authorization.
