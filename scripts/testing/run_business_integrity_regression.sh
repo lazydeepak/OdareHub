@@ -283,6 +283,9 @@ case "${OH_TEST_ONLY:-}" in
     qc-authorization-route)
         run_disposable_probe "qc-authorization-route" "OH_IPM" "scripts/testing/probe_qc_authorization_route_database.php"
         ;;
+    workentry-approval-route)
+        run_disposable_probe "workentry-approval-route" "OH_IPM" "scripts/testing/probe_workentry_approval_route_database.php"
+        ;;
     r12-management-workspace)
         run_disposable_probe "r12-management-workspace" "OH_IPM" "scripts/testing/probe_r12_management_workspace_database.php"
         ;;
