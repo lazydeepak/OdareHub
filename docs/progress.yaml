@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Published: + Machine Leader exceptions quantities (Produced/Pending QC from existing adapter fields). Next: Preparation-tab bundle-detail navigation investigation. Preparation bundle-create containment remains top Owner decision; planning mutations held on preserved range pending qualification/Owner decisions.'
+  next_action: 'Published: + Preparation bundle-detail navigation (scoped bundle_id -> existing admission-checked detail; creation still unavailable). Next: identify remaining genuine workspace gaps from audit (no manufactured features); Owner decisions unchanged (preparation containment top), planning mutations held on preserved range.'
   provenance:
     derived_from: []
   extensions:

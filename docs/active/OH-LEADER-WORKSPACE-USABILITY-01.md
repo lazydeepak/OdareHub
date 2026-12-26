@@ -3535,3 +3535,17 @@ or availability changes. Verification executed: machine leader contract
 26/26 rerun PASS; PHPStan [OK]; CS clean; gates PASS. Runtime rows and
 browser unverified (pending consolidated authorization). Next per
 Planner: preparation-tab bundle-detail navigation investigation slice.
+
+## Preparation Bundle-Detail Navigation (2026-12-26, Planner assignment 441d678f)
+
+Prepare-tab bundle rows now carry the persisted bundle_id from the
+scoped dispatch window and link (row + explicit Open detail action,
+mirroring the dispatch tab) to the existing admission-checked
+/u/dispatch/detail?bundle_id= destination. No new endpoint, query, or
+handler; detail builder membership revalidation unchanged (foreign
+bundles resolve to not-found); missing/invalid ids render no link.
+Creation remains unavailable. Verification executed: preparation
+contract 20/20 (extended), dispatch leader 30/30, detail isolation
+9/9, operator recording 56/56 rerun PASS; PHPStan [OK]; CS clean;
+architecture gates PASS. Runtime/browser unverified (pending
+consolidated authorization).
