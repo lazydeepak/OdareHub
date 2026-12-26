@@ -53,5 +53,13 @@ $check(str_contains($fulfillment, "'bundle_id' => (int)(\$row['bundle_id'] ?? 0)
 $check(str_contains($fulfillment, '/dispatch/detail?bundle_id=<?php echo (int)$row['), 'prepare-tab rows link to existing admission-checked bundle detail');
 $check(str_contains($fulfillment, "(int)(\$row['bundle_id'] ?? 0) > 0"), 'detail link only for valid persisted bundle identity (no fabricated links)');
 
+$routesAll = $read('apps/Shell/routes.php');
+$prepStart = strpos($routesAll, "/u/preparation/bundle/create");
+$prepEnd = $prepStart !== false ? strpos($routesAll, "/u/dispatch/create", $prepStart) : false;
+$prepHandler = ($prepStart !== false && $prepEnd !== false) ? substr($routesAll, $prepStart, $prepEnd - $prepStart) : '';
+$check($prepHandler !== '' && str_contains($prepHandler, 'operator.preparation.error.contained'), 'preparation handler is fail-closed contained (D1)');
+$check($prepHandler !== '' && !str_contains($prepHandler, 'INSERT INTO') && !str_contains($prepHandler, 'UPDATE dispatch_entries') && !str_contains($prepHandler, 'mfg_dispatch_bundle'), 'contained handler performs zero writes');
+$check(str_contains($prepHandler, 'requireCsrf'), 'containment preserves CSRF contract');
+
 echo sprintf("Preparation workspace contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
