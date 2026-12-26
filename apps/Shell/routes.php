@@ -1103,6 +1103,7 @@ $router->post('/u/production/qc/record', function () use ($resolveOperatorPostRo
     $redirectTo = $normalizeOperatorRedirect($normalized, 'production', (string)($_POST['redirect_to'] ?? ''));
 
     $qcOld = [
+        'qc_plan_id' => is_scalar($_POST['qc_plan_id'] ?? null) ? (string)$_POST['qc_plan_id'] : '',
         'production_entry_id' => is_scalar($_POST['production_entry_id'] ?? null) ? (string)$_POST['production_entry_id'] : '',
         'qc_type' => is_scalar($_POST['qc_type'] ?? null) ? (string)$_POST['qc_type'] : '',
         'checked_qty' => is_scalar($_POST['checked_qty'] ?? null) ? (string)$_POST['checked_qty'] : '',

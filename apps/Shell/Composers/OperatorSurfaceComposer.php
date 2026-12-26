@@ -1377,6 +1377,8 @@ final class OperatorSurfaceComposer
             $planFilterInvalid
         );
 
+        $rawQcPlanId = $_GET['qc_plan_id'] ?? null;
+        $qcPlanId = $rawQcPlanId !== null ? (ProductionOperationService::normalizeOperatorId($rawQcPlanId) ?? 0) : 0;
         $productionFlash = (string)($_SESSION['operator_production_flash_ok'] ?? '');
         $productionError = (string)($_SESSION['operator_production_flash_err'] ?? '');
         unset($_SESSION['operator_production_flash_ok'], $_SESSION['operator_production_flash_err']);
@@ -1398,6 +1400,7 @@ final class OperatorSurfaceComposer
             'coverage_rows' => (array)($projection['coverage_rows'] ?? []),
             'queue_rows' => (array)($projection['queue_rows'] ?? []),
             'production_plan_id' => (int)($projection['production_plan_id'] ?? 0),
+            'qc_plan_id' => $qcPlanId,
             'plan_filter_invalid' => !empty($projection['plan_filter_invalid']),
             'record_old' => is_array($recordOld) ? $recordOld : [],
             'qc_old' => is_array($qcOld) ? $qcOld : [],
