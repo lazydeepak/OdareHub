@@ -68,5 +68,8 @@ foreach (['operator.dispatch_adapter.partial', 'operator.dispatch_adapter.aging_
     $check(str_contains($lang, "'" . $key . "'"), 'lang en defines ' . $key);
 }
 
+$check(substr_count($view, "orders?q=<?php echo (int)\$dRow['daily_order_id']; ?>") >= 4, 'ready/blocked/partial/aging rows link exact daily orders (no product-id substitution)');
+$check(substr_count($view, "(int)(\$dRow['daily_order_id'] ?? 0) > 0") >= 4, 'order links only for valid persisted daily_order_id');
+
 echo sprintf("Dispatch leader contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
