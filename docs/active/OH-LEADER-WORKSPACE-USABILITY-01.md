@@ -3227,3 +3227,84 @@ rerun PASS; PHPStan/CS/gates PASS. Disposable row-level + browser
 remain unexecuted (pending consolidated authorization). Preparation
 security blocker and dispatch-detail runtime gap remain independently
 recorded, unresolved by this slice.
+
+## Materials Leader Evidence Audit (2026-12-26, Planner assignment 6a6eaf78)
+
+### Backend dataset inventory
+
+- MaterialsAdapter (published, /u materials): low-stock, critical
+  shortage (on-hand/reserved/net), open-order COUNT. Actor-admitted via
+  mapped-product org predicate, fail-closed. Global-pool quantities.
+- MaterialManagementService::planningRows (admin planning surface,
+  canManage-gated): projected buckets = opening available + confirmed/
+  planned incoming (material_orders) - cumulative demand. GLOBAL (no
+  actor/org predicate; session context only for schema checks).
+- partStatusRowsForProduction(date, machineId): ACTOR-SCOPED via
+  MaterialAccessService::context() session scope (machine/part ids from
+  assignment) over production_plans (exact date) joined to mappings,
+  statuses derived from the GLOBAL planningRows map. Already consumed
+  by MachineLeaderDashboardService material alerts.
+- Demand requirement lines: openMaterialDemandRows (mfg_part_demands
+  production type / daily orders, 30-day horizon) and
+  productionPlanDemandRows (plans with approval_status='approved' when
+  column exists, +30 days) -> required_qty = planned * usage * (1+scrap%).
+  Both GLOBAL aggregations feeding planningRows.
+- Consumption actuals: NO production-entry-linked material consumption
+  posting exists. material_ledger movements are manual adjustments,
+  receipts and material_order receipts (reference_type manual/
+  material_order/...); production consumption is projected demand, not
+  recorded actuals. Any "consumed vs required" actuals view would
+  fabricate a dataset.
+- Reservations: material_reservations with polymorphic demand_source;
+  reserved_qty rendered in /u critical table today (class 1). Source
+  breakdown by type/id is NOT rendered anywhere actor-facing.
+- materialDetail (admin stock view, canViewStock): stock balances and
+  ledger movements for one material.
+
+### Field-level disclosure classification
+
+1. Already authorized/visible in /u: material identity/code/unit,
+   on-hand, reserved (aggregate), net, reorder point, open-order count.
+2. Derived from authorized evidence (eligible): projected requirement
+   quantities aggregated ONLY over admitted plans/products (org
+   predicate on plan product, same boundary as the published adapter),
+   reusing the existing required_qty formula (planned * usage *
+   (1+scrap%)) — label as projected requirement, never consumption.
+3. Ambiguous: per-material outstanding replenishment aggregates and
+   reservation source breakdowns (global-pool policy unresolved);
+   ledger movement detail (transaction quantities under pool policy).
+4. Restricted (canManage admin surface): order reference, planned/
+   received/outstanding per order, expected dates, costs, planning
+   buckets incl. confirmed/planned incoming projections.
+
+### Smallest implementation proposal (next slice, agreement required)
+
+MaterialsAdapter gains per-visible-material projected requirement:
+SUM(required_qty) over admitted-scope production plans (product org in
+actor eligible set or NULL-owned legacy, plans in the existing service
+window semantics: approval_status='approved' if column present else all
+non-terminal — mirroring productionPlanDemandRows predicates) joined via
+part_material_map active rows using the SAME usage/scrap formula.
+Rendered as an additional column on critical/low-stock rows with
+'Projected requirement (admitted plans)' label + global-pool note
+retained. No incoming-orders component (blocked class 4), no
+consumption actuals (nonexistent), no new endpoints. Constraints:
+bounded by visible materials (LIMIT already 20-30 rows), single grouped
+query, fail-closed on unresolved actor. Acceptance: DB-free contract +
+disposable row assertions (pending authorization) incl. foreign-plan
+exclusion and formula parity with MaterialManagementService.
+
+### Recovered 566f790f verification commands (exact, from session record)
+
+Executed in the isolated integration worktree at that commit:
+php -l apps/Shell/Composers/OperatorSurfaceComposer.php (pass);
+php scripts/testing/probe_dispatch_detail_isolation_contract.php
+(9 passed, 0 failed, exit 0);
+php scripts/testing/probe_dispatch_leader_contract.php (25 passed);
+php scripts/testing/probe_adapter_read_isolation_contract.php (26 passed);
+php apps/Manufacturing/Tests/probe_operator_recording.php (56 passed);
+composer cs-check:changed (clean after fixer);
+bash scripts/architecture/run_architecture_gates.sh (PASS);
+python3 scripts/progress_tool.py check (ok).
+Full PHPStan was exercised in the immediately following slices on the
+same tree state family; no disposable/browser qualification was run.
