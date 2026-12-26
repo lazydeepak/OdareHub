@@ -229,7 +229,7 @@ $timingOpen = $planReferenceError !== ''
      </details>
     <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"> <?= e($tt('common.status_label')) ?> </label><input class="input" name="status" value="Draft" readonly></div>
     <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($old['notes'] ?? '')) ?></textarea></div>
-    <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_entry')) ?></button><a class="btn" href="/apps/manufacturing/production-entries"><?= e(t('cancel')) ?></a></div>
+    <div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_entry')) ?></button><?php if ($redirect !== ''): ?><a class="btn" href="<?= e($redirect) ?>"> <?= e($tt('common.cancel_action')) ?> </a><?php endif; ?></div>
   </form>
 </div>
 <?php endif; ?>

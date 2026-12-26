@@ -27,7 +27,7 @@
 <div class="u-style-ead6a4fcdb"><label class="muted u-style-98847c28df"><?= e(t('module.qc_entries.fail_qty')) ?></label><input class="input" type="number" step="0.01" name="fail_qty" value="<?= e((string)($old['fail_qty'] ?? '0')) ?>"></div>
 <div class="u-style-ead6a4fcdb"><label class="muted u-style-98847c28df"><?= e(t('common.status')) ?></label><select class="input" name="status"><option value="Open" <?= ((string)($old['status'] ?? 'Open') === 'Open') ? 'selected' : '' ?>><?= e(t('common.open')) ?></option><option value="Draft" <?= ((string)($old['status'] ?? 'Open') === 'Draft') ? 'selected' : '' ?>><?= e(t('ops.approval_inbox.status_draft')) ?></option></select></div>
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('common.remarks')) ?></label><textarea name="remarks"><?= e((string)($old['remarks'] ?? '')) ?></textarea></div>
-<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.qc_entries.save')) ?></button><a class="btn" href="/apps/manufacturing/qc-entries"><?= e(t('common.cancel')) ?></a></div>
+<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.qc_entries.save')) ?></button></div>
 </form></div>
 <?php endif; ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

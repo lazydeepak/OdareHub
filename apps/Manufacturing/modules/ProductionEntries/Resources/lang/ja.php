@@ -159,4 +159,6 @@ return [
     'production_entries.creation_organization_required' => 'この生産実績には権限のある組織を選択してください。',
     'production_entries.creation_organization_denied' => '選択した組織はこの生産実績に権限がありません。',
     'production_entries.creation_product_mismatch' => '選択した製品は選択した組織で承認されていません。',
+    'production_entries.status.open' => 'オープン',
+    'production_entries.status.cancelled' => 'キャンセル済み',
 ];

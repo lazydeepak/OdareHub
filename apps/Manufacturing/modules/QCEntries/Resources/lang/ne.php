@@ -70,4 +70,8 @@ return [
     'q_c_entries.report_pdf_refused_rows' => 'नतिजामा {count} पङ्क्तिहरू छन्; PDF {limit} पङ्क्तिमा सीमित छ। यसको सट्टा प्रिन्ट वा CSV प्रयोग गर्नुहोस्।',
     'q_c_entries.report_pdf_refused_glyphs' => 'रिपोर्टमा PDF फन्टले देखाउन नसक्ने अक्षरहरू छन्: {chars}। यसको सट्टा ब्राउजर प्रिन्ट प्रयोग गर्नुहोस्।',
     'q_c_entries.report_pdf_refused_unavailable' => 'PDF रेन्डरिङ उपलब्ध छैन। यसको सट्टा प्रिन्ट वा CSV प्रयोग गर्नुहोस्।',
+    'module.qc_entries.status.submitted' => 'पेस गरिएको',
+    'module.qc_entries.status.approved' => 'अनुमोदित',
+    'module.qc_entries.status.rejected' => 'अस्वीकृत',
+    'module.qc_entries.status.cancelled' => 'रद्द गरिएको',
 ];

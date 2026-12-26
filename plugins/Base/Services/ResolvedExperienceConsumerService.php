@@ -50,8 +50,15 @@ final class ResolvedExperienceConsumerService
         $row = UserSurfaceOverrideService::applyArtifactToRow($row);
         $raw = trim((string)($row['operator_views'] ?? ''));
         if ($raw === '') {
-            $visible = self::visibleTokens($row, 'operator', 'view');
-            return $visible !== [] ? $visible : self::OPERATOR_VIEW_ALLOW_ALWAYS;
+            $hasProfileSignal = !empty(trim((string)($row['dashboard_type'] ?? '')))
+                || !empty(trim((string)($row['workspace_profile_key'] ?? '')));
+            if ($hasProfileSignal) {
+                $visible = self::visibleTokens($row, 'operator', 'view');
+                if ($visible !== []) {
+                    return $visible;
+                }
+            }
+            return self::OPERATOR_VIEW_ALLOW_ALWAYS;
         }
         return self::visibleTokens($row, 'operator', 'view');
     }

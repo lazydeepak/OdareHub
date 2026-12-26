@@ -70,4 +70,8 @@ return [
     'q_c_entries.report_pdf_refused_rows' => '結果は {count} 行です。PDF は {limit} 行までです。代わりに印刷または CSV を使用してください。',
     'q_c_entries.report_pdf_refused_glyphs' => 'レポートに PDF フォントで表示できない文字が含まれています: {chars}。代わりにブラウザ印刷を使用してください。',
     'q_c_entries.report_pdf_refused_unavailable' => 'PDF 生成を利用できません。代わりに印刷または CSV を使用してください。',
+    'module.qc_entries.status.submitted' => '提出済み',
+    'module.qc_entries.status.approved' => '承認済み',
+    'module.qc_entries.status.rejected' => '却下',
+    'module.qc_entries.status.cancelled' => 'キャンセル済み',
 ];

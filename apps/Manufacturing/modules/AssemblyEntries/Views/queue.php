@@ -110,7 +110,7 @@ $nextRow = $rows[1] ?? null;
 <?php
 $ownership_board = is_array($ownership_board ?? null) ? $ownership_board : [];
 $ownership_board_title = (string)t('mfg.portal.ownership.workboard_title');
-$ownership_board_empty_hint = (string)t('mfg.portal.qc_priorities.empty');
+$ownership_board_empty_hint = (string)t('mfg.portal.assembly_priorities.empty');
 require APP_ROOT . '/public/views/partials/ownership_workboard.php';
 ?>
 <?php endif; ?>

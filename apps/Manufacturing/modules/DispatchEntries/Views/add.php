@@ -17,6 +17,6 @@
 <div class="u-style-2f7ab6d1f3"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.workflow_reason')) ?></label><input class="input" name="status_reason" value="<?= e((string)($old['status_reason'] ?? '')) ?>" placeholder="<?= e(t('ops.qc_dispatch_edit.workflow_reason_placeholder')) ?>"></div>
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('ops.qc_dispatch_edit.workflow_note')) ?></label><textarea name="status_note" placeholder="<?= e(t('ops.qc_dispatch_edit.workflow_note_placeholder')) ?>"><?= e((string)($old['status_note'] ?? '')) ?></textarea></div>
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('common.remarks')) ?></label><textarea name="remarks"><?= e((string)($old['remarks'] ?? '')) ?></textarea></div>
-<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.dispatch_entries.save')) ?></button><a class="btn" href="/apps/manufacturing/dispatch-entries"><?= e(t('common.cancel')) ?></a></div>
+<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('module.dispatch_entries.save')) ?></button></div>
 </form></div>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

@@ -159,4 +159,6 @@ return [
     'production_entries.creation_organization_required' => 'यो उत्पादन प्रविष्टिका लागि अधिकृत संस्था छान्नुहोस्।',
     'production_entries.creation_organization_denied' => 'छानिएको संस्था यो उत्पादन प्रविष्टिका लागि अधिकृत छैन।',
     'production_entries.creation_product_mismatch' => 'छानिएको उत्पादन छानिएको संस्थाका लागि स्वीकृत छैन।',
+    'production_entries.status.open' => 'खुला',
+    'production_entries.status.cancelled' => 'रद्द गरिएको',
 ];

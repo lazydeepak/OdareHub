@@ -1,4 +1,5 @@
 <?php
+
 return [
     'production_entries.timeline_title' => 'Activity Timeline',
     'production_entries.timeline_when' => 'When',
@@ -197,4 +198,6 @@ return [
     'production_entries.creation_organization_required' => 'Select an authorized organization for this production entry.',
     'production_entries.creation_organization_denied' => 'The selected organization is not authorized for this production entry.',
     'production_entries.creation_product_mismatch' => 'The selected Product is not admitted for the selected organization.',
+    'production_entries.status.open' => 'Open',
+    'production_entries.status.cancelled' => 'Cancelled',
 ];

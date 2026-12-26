@@ -278,7 +278,7 @@
                                         <article class="overview-card" data-tone="<?php echo htmlspecialchars((string)($overviewCard['tone'] ?? 'neutral')); ?>">
                                             <h3 class="overview-card-title"><?php echo htmlspecialchars((string)($overviewCard['title'] ?? '')); ?></h3>
                                             <?php if ((string)($overviewCard['kind'] ?? '') === 'bar_chart'): ?>
-                                                <div class="overview-bar-chart">
+                                                <div class="overview-bar-chart" role="img" aria-label="<?= htmlspecialchars(trim((string)($overviewCard['title'] ?? '') . ' ' . (string)($overviewCard['metric_label'] ?? ''))) ?>">
                                                     <?php foreach ((array)($overviewCard['bars'] ?? []) as $bar): ?>
                                                         <?php
                                                             $barPercent = (float)($bar['percent'] ?? 0.0);

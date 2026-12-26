@@ -84,4 +84,8 @@ return [
     'q_c_entries.report_pdf_refused_rows' => 'The result has {count} rows; PDF is limited to {limit}. Use Print or CSV instead.',
     'q_c_entries.report_pdf_refused_glyphs' => 'The report contains characters the PDF font cannot render: {chars}. Use browser Print instead.',
     'q_c_entries.report_pdf_refused_unavailable' => 'PDF rendering is unavailable. Use Print or CSV instead.',
+    'module.qc_entries.status.submitted' => 'Submitted',
+    'module.qc_entries.status.approved' => 'Approved',
+    'module.qc_entries.status.rejected' => 'Rejected',
+    'module.qc_entries.status.cancelled' => 'Cancelled',
 ];
