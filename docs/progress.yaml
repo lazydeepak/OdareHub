@@ -1115,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Delayed-job correction technically accepted by Planner (bounded, 6d7934e2). QC evidence separation implemented+qualified (Lane A linked coverage terminology, Lane B unallocated evidence only under explicit part scope; probe 16/16). Remaining: browser verification under authorized environment; Planner technical review of QC separation slice. Owner/schema/browser blockers unchanged.'
+  next_action: 'QC evidence separation closeout recorded (Lane B part-scope predicates exact; cross-org same-product impossible by PK identity; mutually exclusive lane predicates by construction). Delayed correction already recorded. Remaining in this job: browser verification only (shared environment blocker); Planner technical review of QC separation slice pending.'
   provenance:
     derived_from: []
   extensions: {}

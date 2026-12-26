@@ -1828,3 +1828,12 @@ Independent eligible candidates (no new implementation started):
    controller-probe qualifiable, no Owner decision known outstanding.
 3. metadata-documentation-reconciliation (proposed milestone): docs-only
    hygiene, no authority needed, lowest user impact.
+
+Transferred-remainder progress (2026-12-26): create-form derived-field
+removal slice implemented and qualified under OH-KPI-SCOPE-UNIFICATION
+record (Draft-only manual creation enforced server-side in both
+controllers; probe ledger-kpi-plan-create 15/15). Remaining transferred
+items: workboard prefill completion, entry-form progressive disclosure,
+canonical alias links for remaining routes, leader /u navigation via
+Workspace Profile, P3 cosmetics, dark-mode/375-320px and /displays
+contrast items from the authenticated audit.

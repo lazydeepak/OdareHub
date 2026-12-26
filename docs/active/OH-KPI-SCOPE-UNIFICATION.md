@@ -398,3 +398,51 @@ architecture PASS, layout PASS, cleanup attested. Browser rendering
 remains unverified under the shared environment blocker. Remaining KPI
 scope: browser verification only; job stays proposed pending Planner/
 Owner acceptance decisions.
+
+## QC authorization closeout (2026-12-26)
+
+Lane B query (exact): SELECT COALESCE(SUM(checked_qty),0), COUNT(*) FROM
+qc_entries WHERE production_plan_id IS NULL AND product_id IN (explicit
+part scope). Authorization analysis: products have a single
+organization_id by PK identity, so same-product cross-organization QC
+records cannot exist; foreign-product evidence is excluded by the part
+scope predicate (probe S9: orgB product excluded). Product-level
+aggregates for scoped parts are already the dashboard's existing contract
+(demand coverage aggregates by product in the same builder); Lane B
+follows that same part-scope boundary and does not broaden it to
+unscoped products or other organizations. Double-credit invariant:
+Lane A credits rows with production_plan_id = plan.id; Lane B predicates
+production_plan_id IS NULL - mutually exclusive on the same column, and
+qc_agg GROUP BY production_plan_id joins at most one plan. No joined
+multiplication exists in the Lane B single-table aggregate. Existing
+probe evidence (16/16) already exercised S6/S9/totals; no rerun needed.
+Lane B remains suppressed entirely when no explicit part scope exists.
+
+## Production Plans manual creation (2026-12-26)
+
+Canonical manual create (app-level controller via
+/apps/manufacturing/production-plans/add) and the legacy module
+controller now both enforce server-side: status forced to Draft,
+coverage_pct/shortage_qty forced 0 at insert (authoritative recalculation
+follows in the same request), auto_created forced 0, plan_type allowlisted
+to Manual|Recovery, reference_doctype allowlisted to ''|DailyOrder,
+added_by forced to the authenticated actor unless the viewer already
+holds the established canEditAddedBy privilege (admin/planning/machine/
+production leader/editor roles - preserved contract). Canonical and
+legacy forms lose status/coverage/shortage/auto_created controls, gain
+controlled plan_type/reference_doctype selects and a starts-as-Draft
+notice (en/ja/ne overlays; Core locale untouched). Automated paths
+(createDraft coverage-recovery drafts, ProductionOperationService,
+demand-generated creation via services) bypass these handlers and are
+unchanged - verified by createDraft scenario in probe.
+
+Verification: `ledger-kpi-plan-create` 15/15 PASS (crafted Completed/
+auto_created/added_by/coverage all overridden; invalid type/doctype
+normalized; privileged added_by preserved; automated draft intact;
+form-absence source inspection; locales resolve). Leader-plan-intake
+188/188, PHPStan [OK], CS clean, architecture PASS, layout PASS.
+Finding recorded: ordinary manual create carries no organization
+predicate (foreign-org product plan stored with organization_id NULL,
+pre-existing contract; IPM revision path admits separately) - preserved
+unchanged, flagged for Planner decision separate from this slice.
+Browser rendering unverified (shared blocker).
