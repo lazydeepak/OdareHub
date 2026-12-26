@@ -535,6 +535,15 @@ committed). Native systems remain authoritative for their detail:
 `docs/BACKLOG.md`, `docs/active/`, `engineering/<owner>/`, and
 `docs/architecture/` are pointed to by the manifest, not replaced.
 
+No change without its documentation update: every change lands with its
+register/history/decision-record update in the same change — at minimum
+the active job's verification evidence in `docs/progress.yaml`. If no
+documentation update can be identified for a change, the write is not
+allowed: stop for an explicit recorded Owner/Planner waiver first.
+Never report an undocumented change complete; a self-declared "no
+documentation applies" is not a waiver. (Adopted from Relay Beacon
+DDD-DEC-06.)
+
 ---
 
 ## Final Rule
