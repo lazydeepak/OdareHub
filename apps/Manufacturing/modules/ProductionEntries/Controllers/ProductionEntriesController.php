@@ -280,6 +280,12 @@ final class ProductionEntriesController
         $_SESSION['production_entries_old'] = $data;
         $redirect = self::safeRedirect((string)($data['redirect'] ?? ''));
 
+        if (!array_key_exists('rejected_qty', $input) || !is_numeric($input['rejected_qty']) || trim((string)$input['rejected_qty']) === '') {
+            self::flash('err', 'Rejected quantity is required.');
+            header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
+            exit;
+        }
+
         if ($data['production_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['produced_qty'] < 0 || $data['rejected_qty'] < 0) {
             self::flash('err', 'Date, machine, product, and non-negative quantities are required.');
             header('Location: /production-entries/add' . ($redirect !== '' ? '?redirect=' . urlencode($redirect) : ''));
