@@ -35,13 +35,13 @@ final class WorkEntryComposer
         ],
         'production_leader' => [
             'add'      => ['production_entry', 'material_consumption', 'attendance_entry', 'timecard_entry'],
-            'update'   => ['production_entry', 'plan_status'],
-            'approval' => ['production_plan'],
+            'update'   => ['production_entry'],
+            // Production plan approval/status governed only via workflow
+            // approval routes; Work Entry has no direct approval authority.
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
         'assembly_leader' => [
             'add'      => ['production_entry', 'material_consumption', 'attendance_entry', 'timecard_entry'],
-            'approval' => ['assembly_plan'],
             'report'   => ['defect', 'waste', 'machine_issue', 'leave_request'],
         ],
         'qc_leader' => [
@@ -60,15 +60,15 @@ final class WorkEntryComposer
         ],
         'ops' => [
             'add'      => ['production_entry', 'material_consumption', 'dispatch_entry', 'attendance_entry', 'timecard_entry'],
-            'update'   => ['production_entry', 'plan_status', 'order_status', 'dispatch_status'],
-            'approval' => ['production_plan', 'assembly_plan', 'dispatch_request'],
+            'update'   => ['production_entry', 'order_status', 'dispatch_status'],
+            'approval' => ['dispatch_request'],
             'receive'  => ['material'],
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
         'platform_admin' => [
             'add'      => ['production_entry', 'material_consumption', 'dispatch_entry', 'attendance_entry', 'timecard_entry'],
-            'update'   => ['production_entry', 'plan_status', 'order_status', 'dispatch_status'],
-            'approval' => ['production_plan', 'assembly_plan', 'dispatch_request'],
+            'update'   => ['production_entry', 'order_status', 'dispatch_status'],
+            'approval' => ['dispatch_request'],
             'receive'  => ['material'],
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
@@ -94,11 +94,8 @@ final class WorkEntryComposer
         'material_consumption' => 'Material Consumption',
         'dispatch_entry'      => 'Dispatch Entry',
         'production_entry_u'  => 'Production Entry',
-        'plan_status'         => 'Plan Status',
         'order_status'        => 'Order Status',
         'dispatch_status'     => 'Dispatch Status',
-        'production_plan'     => 'Production Plan',
-        'assembly_plan'       => 'Assembly Plan',
         'dispatch_request'    => 'Dispatch Request',
         'material'            => 'Material',
         'defect'              => 'Defect / Quality',
@@ -122,11 +119,8 @@ final class WorkEntryComposer
         'production_entry'     => 'Record production output and rejection quantities for a machine shift.',
         'material_consumption' => 'Record consumed material quantity from shop-floor usage.',
         'dispatch_entry'       => 'Create a dispatch record for outbound quantity movement.',
-        'plan_status'          => 'Update production plan status with accountability.',
         'order_status'         => 'Update daily order execution status.',
         'dispatch_status'      => 'Update dispatch workflow status for a dispatch entry.',
-        'production_plan'      => 'Approve or reject pending production plans.',
-        'assembly_plan'        => 'Approve or reject pending assembly plans.',
         'dispatch_request'     => 'Approve dispatch requests to move goods downstream.',
         'material'             => 'Receive incoming material and update inventory ledger.',
         'defect'               => 'Report defects with severity and checked quantity context.',
@@ -142,11 +136,8 @@ final class WorkEntryComposer
         'production_entry'     => 'Impacts production performance, yield, and downstream planning visibility.',
         'material_consumption' => 'Impacts inventory availability and material coverage projections.',
         'dispatch_entry'       => 'Impacts dispatch queue, readiness, and customer delivery commitments.',
-        'plan_status'          => 'Impacts plan board state and supervisor decision visibility.',
         'order_status'         => 'Impacts daily order closure and operation monitoring.',
         'dispatch_status'      => 'Impacts shipping workflow and execution SLA tracking.',
-        'production_plan'      => 'Impacts whether production execution can proceed for pending plans.',
-        'assembly_plan'        => 'Impacts assembly execution readiness and queue release.',
         'dispatch_request'     => 'Impacts dispatch authorization and outbound movement control.',
         'material'             => 'Impacts on-hand stock and material readiness for execution.',
         'defect'               => 'Impacts quality visibility and corrective action prioritization.',
@@ -314,36 +305,6 @@ final class WorkEntryComposer
         try {
             return DB::fetchAll(
                 'SELECT id, material_name, COALESCE(NULLIF(uom,""), unit, "kg") AS uom FROM materials ORDER BY material_name LIMIT 200'
-            ) ?: [];
-        } catch (\Throwable) {
-            return [];
-        }
-    }
-
-    private function loadPendingProductionPlans(): array
-    {
-        try {
-            return DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.approval_status,
-                        COALESCE(NULLIF(TRIM(p.parts_name),''), CONCAT('Part #',pp.product_id)) AS part_name
-                 FROM production_plans pp
-                 LEFT JOIN products p ON p.id = pp.product_id
-                 WHERE pp.approval_status IN ('Draft','Pending','pending','draft')
-                 ORDER BY pp.plan_date DESC, pp.id DESC LIMIT 50"
-            ) ?: [];
-        } catch (\Throwable) {
-            return [];
-        }
-    }
-
-    private function loadPendingAssemblyPlans(): array
-    {
-        try {
-            return DB::fetchAll(
-                "SELECT id, plan_date, approval_status
-                 FROM assembly_plans
-                 WHERE approval_status IN ('Draft','Pending','pending','draft')
-                 ORDER BY plan_date DESC, id DESC LIMIT 50"
             ) ?: [];
         } catch (\Throwable) {
             return [];
@@ -1028,12 +989,6 @@ final class WorkEntryComposer
         if (in_array('material_consumption', $allTypes, true) || in_array('material', $allTypes, true)) {
             $data['materials'] = $this->loadMaterials();
         }
-        if (in_array('production_plan', $allTypes, true)) {
-            $data['pending_production_plans'] = $this->loadPendingProductionPlans();
-        }
-        if (in_array('assembly_plan', $allTypes, true)) {
-            $data['pending_assembly_plans'] = $this->loadPendingAssemblyPlans();
-        }
         if (in_array('dispatch_request', $allTypes, true) || in_array('dispatch_entry', $allTypes, true)) {
             $data['pending_dispatch_entries'] = $this->loadPendingDispatchEntries();
         }
@@ -1082,20 +1037,11 @@ final class WorkEntryComposer
             case 'update/production_entry':
                 $this->fieldsUpdateProductionEntry($data);
                 break;
-            case 'update/plan_status':
-                $this->fieldsUpdatePlanStatus($data);
-                break;
             case 'update/order_status':
                 $this->fieldsUpdateOrderStatus($data);
                 break;
             case 'update/dispatch_status':
                 $this->fieldsUpdateDispatchStatus($data);
-                break;
-            case 'approval/production_plan':
-                $this->fieldsApproval($data['pending_production_plans'] ?? [], 'plan_id', 'Production Plan', 'plan_date');
-                break;
-            case 'approval/assembly_plan':
-                $this->fieldsApproval($data['pending_assembly_plans'] ?? [], 'plan_id', 'Assembly Plan', 'plan_date');
                 break;
             case 'approval/dispatch_request':
                 $this->fieldsApproval($data['pending_dispatch_entries'] ?? [], 'dispatch_id', 'Dispatch Entry', 'dispatch_date', 'part_name');
@@ -1239,37 +1185,6 @@ final class WorkEntryComposer
               '<input class="input" type="text" name="update_value" maxlength="190" placeholder="New value…" required>'
           ); ?>
           <?php $this->field('Reason', '<textarea name="reason" rows="2" placeholder="Optional reason…"></textarea>'); ?>
-        </div>
-        <?php
-    }
-
-    private function fieldsUpdatePlanStatus(array $data): void
-    {
-        $plans = $this->loadPendingProductionPlans();
-        $opts  = '';
-        foreach ($plans as $row) {
-            $label = htmlspecialchars(sprintf(
-                '#%d — %s  %s',
-                (int)$row['id'],
-                (string)($row['plan_date'] ?? ''),
-                (string)($row['part_name'] ?? '')
-            ));
-            $opts .= '<option value="'.((int)$row['id']).'">'.$label.'</option>';
-        }
-        ?>
-        <div class="we-field-group">
-          <?php $this->field('Production Plan',
-              '<select name="plan_id" required><option value="">-- Select Plan --</option>'.$opts.'</select>'
-          ); ?>
-          <?php $this->field(
-              'New Status',
-              '<select name="update_value">
-              <option value="Approved">Approved</option>
-              <option value="Pending">Pending</option>
-              <option value="Rejected">Rejected</option>
-            </select>'
-          ); ?>
-          <?php $this->field('Reason', '<textarea name="reason" rows="2"></textarea>'); ?>
         </div>
         <?php
     }
@@ -1605,20 +1520,11 @@ final class WorkEntryComposer
                 case 'update/production_entry':
                     $composer->updateProductionEntry($post, $userId);
                     break;
-                case 'update/plan_status':
-                    $composer->updatePlanStatus($post, $userId);
-                    break;
                 case 'update/order_status':
                     $composer->updateOrderStatus($post, $userId);
                     break;
                 case 'update/dispatch_status':
                     $composer->updateDispatchStatus($post, $userId);
-                    break;
-                case 'approval/production_plan':
-                    $composer->saveApproval('production_plans', 'plan_id', $post, $userId);
-                    break;
-                case 'approval/assembly_plan':
-                    $composer->saveApproval('assembly_plans', 'plan_id', $post, $userId);
                     break;
                 case 'approval/dispatch_request':
                     $composer->saveApproval('dispatch_entries', 'dispatch_id', $post, $userId);
@@ -1801,29 +1707,6 @@ final class WorkEntryComposer
             }
             throw $e;
         }
-    }
-
-    private function updatePlanStatus(array $p, int $userId): void
-    {
-        $planId = (int)($p['plan_id'] ?? 0);
-        $status = $this->requireEnum(
-            (string)($p['update_value'] ?? ''),
-            ['Approved','Pending','Rejected'],
-            $this->tr('work_entry.error.invalid_status', 'Invalid status value.')
-        );
-        $reason = $this->safeText((string)($p['reason'] ?? ''), 1000);
-        if ($planId <= 0) {
-            throw new \InvalidArgumentException('Plan is required.');
-        }
-        $this->assertRecordExists(
-            'production_plans',
-            $planId,
-            $this->tr('work_entry.error.production_plan_unavailable', 'Production plan is not available.')
-        );
-        DB::query(
-            'UPDATE production_plans SET approval_status=?, approval_note=?, approved_by=?, approved_at=NOW() WHERE id=?',
-            [$status, $reason, $userId, $planId]
-        );
     }
 
     private function updateOrderStatus(array $p, int $userId): void
