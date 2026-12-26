@@ -3712,3 +3712,42 @@ Owner granted both pending decisions in-session on 2026-12-26:
   distinct (120016 + specific decisions); D2 grants probe execution.
 Sequence per Planner: containment implementation -> containment
 publication -> disposable qualification -> Planner review.
+
+## D2 Disposable Qualification Execution (2026-12-26, Planner assignment 014a8022 follow-on)
+
+Executed under Owner D1+D2 grants (chat-recorded 2026-12-26), OH_IPM
+governed disposable runner, cleanup attested on every run:
+
+| Family | Selector | Result |
+|---|---|---|
+| Preparation containment | preparation-containment | 4/4 PASS (zero writes all crafted cases) |
+| Coverage draft route (corrected) | coverage-draft-route | 18/18 PASS (orig. run was 10/14 pre-correction; preserved) |
+| Planning Draft submission | planning-draft-submit | 12/12 PASS |
+| Draft editing | planning-draft-edit | 11/11 PASS |
+| QC authorization containment | qc-authorization-route | 10/10 PASS |
+| WorkEntry approval containment | workentry-approval-route | 6/6 PASS |
+| QC-plan linkage recording | qc-plan-linkage | 11/11 PASS |
+| Admin plan-create regression | ledger-kpi-plan-create | 22/22 PASS |
+
+Material finding during qualification: AclPolicy's simplified
+app-grant model grants qc_entries.leader.view (and all workflow
+permissions) to EVERY manufacturing-assigned user, so permission-key-only
+gates cannot distinguish leaders from workers. qc_status now also
+requires assignment-context leader authority (qc_coordination profile /
+qc_leader role or dashboard) in ProcessingOperationService, plus an
+organization-membership check mirroring the confined recording path;
+view uses the same predicate (dev-range commits 9b0a081e/ab745de5,
+unpublished with the preserved range). Systemic implication recorded:
+other permission gates relying solely on AclPolicy keys (submit,
+registry approve actions, confined evidence gates) are likewise
+app-assignment-equivalent for assigned users — Core-owned model,
+Owner/Planner awareness required; no Core change made here. Assembly
+qc_status sibling branch lacks the org check (recorded, not in scope).
+Fixture repairs during qualification (probe-only): snapshot-chain
+fixtures, dual-profile actor, entity registration, missing migrations,
+deny-override actor, real DailyOrder seeding. Not yet executed under
+D2: adapter row-level isolation, machine availability row-level,
+dispatch dataset row-level, materials projected-requirement rows,
+preparation read rows (no disposable probes written for those yet);
+browser remains unverified. Technical acceptance for all slices rests
+with Planner review of this evidence.
