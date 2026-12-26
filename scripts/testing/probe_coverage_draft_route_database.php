@@ -90,6 +90,7 @@ if ($isWorker) {
             'ok' => $_SESSION['operator_production_flash_ok'] ?? null,
             'session_id' => session_id(),
             'issued_token' => $issuedToken,
+            'created_plan_id' => $_SESSION['operator_coverage_created_plan_id'] ?? null,
         ]) . "\n";
         $last = error_get_last();
         if ($last !== null && $last['type'] === E_ERROR) {
@@ -308,6 +309,8 @@ $check($draftCount($productA) === $before + 1 && ($row['status'] ?? '') === 'Dra
     && (int)($row['organization_id'] ?? 0) === $orgA
     && abs(((float)($row['planned_qty'] ?? -1)) - 12.0) < 0.001 && !$r['fatal'],
     'S1 authorized leader valid submission creates Draft recovery plan with product organization attribution', json_encode($row));
+$check(is_array($r['flash']) && ($r['flash']['ok'] ?? null) !== null && (int)($r['flash']['created_plan_id'] ?? 0) > 0,
+    'S1b successful creation hands persisted plan identity to coverage continuity (session, server-side)');
 $check(is_array($r['flash']) && ($r['flash']['ok'] ?? null) !== null,
     'S1 valid submission returns authorized user to /u/coverage with success flash (redirect header not capturable in CLI; flash + persistence measured)',
     json_encode($r['flash']));
