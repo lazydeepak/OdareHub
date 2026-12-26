@@ -1786,7 +1786,7 @@ jobs:
   milestone: null
   title: Milestone — Metadata / Documentation Reconciliation
   objective: Milestone — Metadata / Documentation Reconciliation
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -1802,8 +1802,8 @@ jobs:
     criteria: []
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -1815,7 +1815,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Reconciliation delivered in docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md (four candidate docs already status-headed from prior freshness passes - verified no further headers needed; DesignSystem claims verified accurate; Procurement classification recorded evidence-insufficient; plugin vocabulary debt documented without migration). Awaiting Planner review; no technical acceptance recorded by Worker.'
+  next_action: 'Technically accepted by Planner at documented verification boundary (evidence in brief); Owner acceptance pending. Unresolved findings retained: Procurement classification, plugin vocabulary debt.'
   provenance:
     derived_from: []
   extensions:

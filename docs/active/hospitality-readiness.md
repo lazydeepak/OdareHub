@@ -222,3 +222,31 @@ This readiness task is complete. The follow-on implementation brief now exists a
 skeleton, module list, data model, routes, and coding sequence. Do not start
 `apps/Hospitality` from this file; start from the foundation brief when its section 11
 coding sequence is explicitly approved.
+
+## Eligibility assessment (2026-12-26)
+
+Foundation ground truth has moved beyond this brief's planning state:
+`apps/Hospitality` exists with controllers/services/views and a 30-probe
+suite under `apps/Hospitality/Tests/` (run_all_hospitality_probes.php).
+Those probes authorize via `DisposableDbTestEntryPointGuard::authorize('OH_HOSP', ...)`
+and require `OH_HOSP_*` disposable environment variables, but no governed
+runner selector provisions an OH_HOSP disposable instance (the governed
+runner wires OH_IPM/OH_PROC/OH_SBAIO/OH_MFG_BOM/OH_EXACT prefixes only),
+and `OWNER-DEC-20261225T124536Z-01` enumerates Manufacturing/IPM
+qualification families only (P1 isolation, posting concurrency/rollback,
+LP-P0, LP-M2). Hospitality disposable execution is therefore NOT
+currently authorized or provisioned; the aggregate runner would skip (exit 2)
+without OH_HOSP env, and pointing it at a persistent DB is unauthorized.
+
+Smallest meaningful increment proposed (pending Owner decision H):
+governed-runner OH_HOSP wiring (DisposableDbTestEntryPointGuard prefix +
+runner branch mirroring OH_IPM safeguards) executing the existing
+reservation concurrency/integrity probes
+(probe_reservation_create_concurrency,
+probe_reservation_transition_concurrency /
+probe_reservation_transition_authorization) - core double-booking and
+transition-integrity risk, existing probes reused, no new infrastructure
+beyond instance provisioning. Database-free subset checks (slice1
+registration manifest validation paths that do not write) may be run
+earlier only if individually confirmed DB-free; most probes write via
+app services and are treated as DB-backed for authority purposes.

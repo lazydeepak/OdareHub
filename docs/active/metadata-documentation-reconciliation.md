@@ -41,3 +41,31 @@ Validation before commit:
 - `git diff --cached --stat` confirms only expected files
 - Confirm no `work/`, `storage/`, `docs/active/hospitality-*.md` changes staged
 - Confirm `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md` does not claim shared-foundation promotion
+
+## Technical acceptance (2026-12-26)
+
+Planner technically accepts this reconciliation at the documented
+verification boundary (claimed -> verified -> technically_accepted;
+Owner acceptance pending). Measured criteria:
+
+| Measure | Actual |
+|---|---:|
+| In-scope records inspected | 9 |
+| Previously reconciled candidates confirmed accurate | 4 |
+| Existing records requiring factual correction | 0 |
+| Unresolved findings retained | 2 (Procurement classification; plugin vocabulary debt) |
+| Executable behavior changes | 0 |
+| Protected residuals modified | 0 |
+
+Verification commands: `python3 scripts/progress_tool.py check` (ok);
+`git show faef878b --numstat` (reconciliation file +21/-0 additive only -
+the transient overwrite during preparation was restored pre-commit and
+is disclosed in the umbrella record); broken-reference existence check
+over all cited paths (12 OK, 1 broken found and corrected:
+`docs/access-control-view-architecture.md` header pointed to
+`docs/architecture/experience-composition-architecture-plan.md`; actual
+canonical plan path is `docs/experience-composition-architecture-plan.md`
+- header path corrected, content untouched). The four previously
+corrected documents are confirmed-accurate records, not newly discovered
+discrepancies. Historical decisions, failed qualifications, and
+Owner-pending items preserved.

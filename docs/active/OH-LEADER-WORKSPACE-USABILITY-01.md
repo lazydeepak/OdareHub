@@ -1985,3 +1985,23 @@ lifecycle unchanged, Owner pending):
   WCAG compliance NOT established or claimed.
 Implementation-ready usability remainder is exhausted; remaining
 qualification is browser-dependent; broader job acceptance pending.
+
+## Consolidated Owner decision package (2026-12-26)
+
+Recorded for Owner decision; none of these are recorded as granted.
+Development/disposable-qualification authority is kept strictly separate
+from persistent execution authority in every row.
+
+| # | Decision | Recommended | Unlocks | Exclusions |
+|---|---|---|---|---|
+| A | Canonical ledger identity = UNIQUE (source_module, source_id, movement_type), product excluded, manual NULL-source preserved | Confirm | Schema normalization design basis | No migration yet |
+| B | Authorize migration development + governed disposable qualification (forward 002 ALTER only; historical 001 untouched; statistics preflight for index-definition cases) | Approve (development only) | Disposable-qualified migration + then 50k requalification planning | No persistent DB access/execution |
+| C | Duplicate remediation policy: read-only preflight, human review of conflicts, rebuild-to-source-truth only, no blind dedupe | Approve policy | B's execution readiness | Policy only; no data mutation |
+| D | Persistent execution per environment (backup, window, target-DB preflight) | Defer until B qualified | Production schema normalization | Separate later authorization |
+| E | Authenticated disposable HTTP environment + named test actors/fixtures | Approve provision | Browser qualification (leader workspace, dark-mode, viewports, displays contrast) | No persistent DB use |
+| F | NULL-owned visibility policy (legacy interim stands until decided) | Decide explicit policy | QCPlans/Part360/plans/QueueBoard consistency | No silent tightening/loosening |
+| G | Platform-admin Ledger organization scope | Decide explicit scope | Ledger admin surfaces | No expansion by default |
+| H | Hospitality disposable qualification authority (extend OWNER-DEC-20261225T124536Z-01 family to OH_HOSP governed runner wiring + reservation concurrency/integrity probes) | Approve bounded qualification | Hospitality post-foundation evidence | No persistent DB; no implementation changes |
+
+Smallest valuable first approvals: B (development+disposable only) and H
+(bounded disposable qualification). D executes only after B qualifies.
