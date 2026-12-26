@@ -97,7 +97,7 @@ function ml_risk_badge(string $risk): string {
     <div class="ml-kpi"><div class="ml-kpi-label"><?= e(t('ops.machine_leader.kpi_run_now')) ?></div><div class="ml-kpi-value ml-mono"><?= (int)($kpi['run_now_jobs'] ?? 0) ?></div></div>
     <div class="ml-kpi"><div class="ml-kpi-label"><?= e(t('ops.machine_leader.kpi_next_queue')) ?></div><div class="ml-kpi-value ml-mono"><?= (int)($kpi['next_queue_jobs'] ?? 0) ?></div></div>
     <div class="ml-kpi"><div class="ml-kpi-label"><?= e(t('ops.machine_leader.kpi_delayed_jobs')) ?></div><div class="ml-kpi-value ml-mono u-style-f53de8f2a5"><?= (int)($kpi['delayed_jobs'] ?? 0) ?></div></div>
-    <div class="ml-kpi"><div class="ml-kpi-label"><?= e(t('ops.machine_leader.kpi_waiting_qc')) ?></div><div class="ml-kpi-value ml-mono u-style-4104211b5c"><?= (int)($kpi['waiting_qc_jobs'] ?? 0) ?></div></div>
+    <div class="ml-kpi"><div class="ml-kpi-label"><?= e(t('ops.machine_leader.kpi_waiting_qc')) ?></div><div class="ml-kpi-value ml-mono u-style-4104211b5c"><?= (int)($kpi['waiting_qc_jobs'] ?? 0) ?></div><?php if (!empty($dashboard['unallocated_qc'])): ?><div class="ml-meta"><?= e(t('ops.machine_leader.kpi_waiting_qc_unallocated')) ?> <?= e(number_format((float)($dashboard['unallocated_qc']['qty'] ?? 0), 2, '.', ',')) ?> (<?= (int)($dashboard['unallocated_qc']['records'] ?? 0) ?>)</div><?php endif; ?></div>
     <div class="ml-kpi"><div class="ml-kpi-label"><?= e(t('ops.machine_leader.kpi_coverage_risk_jobs')) ?></div><div class="ml-kpi-value ml-mono u-style-fc776b69ee"><?= (int)($kpi['risk_jobs'] ?? 0) ?></div></div>
     <div class="ml-kpi u-style-94a5b4629f">
       <div class="ml-kpi-label"><?= e(t('ops.machine_leader.kpi_produced_vs_planned')) ?> (<?= e($date) ?>)</div>

@@ -69,4 +69,6 @@ return [
     'mfg.dsp.preparation.qc_no_evidence' => '選択した生産実績に承認済みQCエビデンスがありません。',
     'nav.report_library' => 'レポートライブラリ',
     'mfg.qc.col.open_workload' => '需要に対するQC合格不足',
+    'ops.machine_leader.kpi_waiting_qc' => 'QCカバレッジ不足の計画',
+    'ops.machine_leader.kpi_waiting_qc_unallocated' => '未割当の検査（計画に未割当）:',
 ];

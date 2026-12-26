@@ -69,4 +69,6 @@ return [
     'mfg.dsp.preparation.qc_no_evidence' => 'No admitted QC evidence for the selected production entry.',
     'nav.report_library' => 'Report Library',
     'mfg.qc.col.open_workload' => 'Demand QC-pass shortfall',
+    'ops.machine_leader.kpi_waiting_qc' => 'Plans with incomplete QC coverage',
+    'ops.machine_leader.kpi_waiting_qc_unallocated' => 'Unallocated inspections (not assigned to plans):',
 ];

@@ -182,9 +182,28 @@ final class MachineLeaderDashboardService
             'today_progress_pct' => $todayProgressPct,
         ];
 
+        // Lane B (evidence separation): inspected quantity recorded
+        // without any production-plan link. It is NOT subtracted from
+        // plan balances and NOT attributed to machines or production
+        // dates (qc_entries carry neither); shown only within the
+        // viewer's explicit part scope, otherwise omitted entirely.
+        $unallocatedQc = null;
+        if ($scopePartIds !== []) {
+            $partPlaceholders = implode(',', array_fill(0, count($scopePartIds), '?'));
+            $unallocatedRow = DB::fetchOne(
+                "SELECT COALESCE(SUM(checked_qty), 0) AS qty, COUNT(*) AS c FROM qc_entries WHERE production_plan_id IS NULL AND product_id IN ({$partPlaceholders})",
+                $scopePartIds
+            ) ?: [];
+            $unallocatedQc = [
+                'qty' => round((float)($unallocatedRow['qty'] ?? 0), 2),
+                'records' => (int)($unallocatedRow['c'] ?? 0),
+            ];
+        }
+
         return [
             'today' => $today,
             'date' => $date,
+            'unallocated_qc' => $unallocatedQc,
             'role_slug' => $roleSlug,
             'scope' => [
                 'machine_id' => $machineId,

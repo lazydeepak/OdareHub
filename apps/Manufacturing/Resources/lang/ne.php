@@ -69,4 +69,6 @@ return [
     'mfg.dsp.preparation.qc_no_evidence' => 'छानिएको उत्पादन प्रविष्टिका लागि स्वीकृत QC प्रमाण छैन।',
     'nav.report_library' => 'रिपोर्ट पुस्तकालय',
     'mfg.qc.col.open_workload' => 'माग अनुसार QC पास अभाव',
+    'ops.machine_leader.kpi_waiting_qc' => 'QC कभरेज अपूर्ण भएका योजनाहरू',
+    'ops.machine_leader.kpi_waiting_qc_unallocated' => 'नतोकिएका निरीक्षणहरू (योजनामा तोकिएका छैनन्):',
 ];
