@@ -24,7 +24,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 - **OH-IPM-ATTESTATION** — Owner supplies OH_IPM_* attestation evidence; this gates governed disposable application acceptance only and does not prohibit independently authorized disposab
 - **OH-OPERATOR-TOKEN-GRANT** — Owner decision: profile pin alone yields only dashboard/account; granting tokens needs Workspace Profile/diagnostics-baseline decision.
-- **OH-MFG-INVENTORY-MUTATION-01** — Alternative D REJECTED and reverted (phantom-reassignment ordering invalidates unconditional check-skip; deterministic barrier reproduction was not achievable t
+- **OH-MFG-INVENTORY-MUTATION-01** — Restoration technically accepted at narrow boundary (Planner, 62983098); Alternative D remains rejected (phantom-reassignment precondition unproven; hypothetica
 - **OH-MFG-DISPATCH-EXECUTE-01** — NO-GO/HOLD: no authoritative common stock mutation serialization across writer families yet; unsafe single-writer assumption rejected. Design discussion only un
 
 ## Awaiting Owner acceptance (not fully accepted)

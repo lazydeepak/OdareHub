@@ -1578,3 +1578,52 @@ pre-existing digest-availability limitation, unchanged); PHPStan [OK],
 CS clean, architecture gates PASS, layout PASS. Recalculation
 skip-unchanged proposal remains deferred pending review of this
 correction. No schema migration; Inventory-Mutation blocker intact.
+
+## Restoration acceptance + recalculation inventory (2026-12-26)
+
+Restoration acceptance (Planner verdict): the corrective restoration at
+`62983098` is technically accepted within its narrow boundary (pre-D
+existence-check semantics restored byte-identical; phantom-reassignment
+8/8 + 8/8, phase-timing restored counts, concurrency 19/19, atomicity
+9/9, writer-locking 8/8, schema identity criteria, PHPStan/CS/gates).
+Alternative D remains REJECTED because concurrency safety was not
+established; its hypothetical phantom-reassignment failure was NOT
+reproduced at runtime (barrier experiments serialized safely - recorded
+above) and remains an unproven ordering counterexample, not a measured
+defect. This distinction is preserved: D's performance measurements stand
+as measurements, its correctness precondition stands as unmet.
+
+Recalculation inventory (7 UPDATE loop sites, 6 fetch helpers, no single
+canonical recalc service used by writers): `LedgerMaintenance:209`
+(global internal, DISTINCT-product loop sharing helper at :315) and `:400`
+(single-product internal); `ProductionEntriesController:1191`,
+`ProductionEntryRecordingService:450`, `QCEntriesController:1369`,
+`QcEntryRecordingService:493`, `DispatchEntriesController:1274` - each
+module copy loops helper rows and issues one prepared
+`UPDATE stock_ledger_entries SET balance_after=? WHERE id=?` per row.
+`LedgerMutationService::post` computes only the new row's balance_after;
+all recalculation lives in these copies (LedgerMaintenance public wrappers
+serve rebuilds/bootstrap; module copies serve writer paths inside caller
+transactions and deliberately avoid ensureSchema DDL via hasLedgerTable
+SHOW checks). Semantics identical across copies: opening balance 0,
+running float sum of qty_delta (DECIMAL(14,2) values), order
+(created_at,id) with id tie-break applied in the helper PHP sort, manual
+rows included (product partition ignores source_module), corrections work
+via delete+reinsert before recalc. Observable side effect of the current
+always-update behavior: `updated_at ... ON UPDATE CURRENT_TIMESTAMP`
+bumps on every row every recalc, including unchanged balances.
+
+Recommended smallest optimization (design only, pending Planner agreement):
+skip-unchanged in each loop - helpers also SELECT balance_after; running
+balance rounded to 2dp per step (exact for 2dp-decimal inputs, matching
+DB-stored chain); issue the UPDATE only when stored != computed. No SQL
+shape, locking, ordering, or transaction changes; updated_at then only
+bumps on genuinely changed rows (disclosed behavior improvement). Expected:
+writer-path recalc statements drop from O(rows) to O(changed rows) (typically
+1 + tail rows after the inserted row); global-rebuild recalc unchanged in
+statement count (all rows rewritten with balance_after=0 inserts) - batch
+CASE updates remain a separate deferred option for that path. Verification
+(if implemented): existing suites (writer-locking, global-concurrency,
+schema-variants, phase-timing with an UPDATE counter assertion: second
+consecutive recalc issues 0 UPDATEs and leaves chains byte-identical),
+balance equivalence on seeded chains incl. manual/negative rows.
