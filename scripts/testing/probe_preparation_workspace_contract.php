@@ -49,5 +49,9 @@ $check(str_contains($fulfillment, "\$row['bundle_status'] ?? \$row['status']"), 
 $check(str_contains($fulfillment, "'bundle_code' => (string)(\$row['load_reference']"), 'bundle mapping uses existing load reference (no fabricated bundle ids)');
 $check(str_contains($fulfillment, "'total_qty' => \$row['dispatchable_qty']"), 'bundle total uses authoritative bundle line sum');
 
+$check(str_contains($fulfillment, "'bundle_id' => (int)(\$row['bundle_id'] ?? 0)"), 'bundle mapping carries persisted bundle_id');
+$check(str_contains($fulfillment, '/dispatch/detail?bundle_id=<?php echo (int)$row['), 'prepare-tab rows link to existing admission-checked bundle detail');
+$check(str_contains($fulfillment, "(int)(\$row['bundle_id'] ?? 0) > 0"), 'detail link only for valid persisted bundle identity (no fabricated links)');
+
 echo sprintf("Preparation workspace contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
