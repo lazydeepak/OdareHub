@@ -874,4 +874,7 @@ return [
     'operator.machines.availability.available' => '',
     'operator.machines.availability.unavailable' => '',
     'operator.machines.availability.unresolved' => '',
+    'operator.materials.global_pool_note' => '',
+    'operator.materials.critical.empty' => '',
+    'operator.materials.low_stock.empty' => '',
 ];

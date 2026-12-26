@@ -500,7 +500,7 @@ final class MachineLeaderDashboardService
                 pp.approval_status,
                 pp.planned_qty,
                 pp.machine_id,
-                COALESCE(pp.organization_id, m.organization_id) AS machine_organization_id,
+                m.organization_id AS machine_organization_id,
                 pp.product_id,
                 m.machine_no,
                 m.machine_name,

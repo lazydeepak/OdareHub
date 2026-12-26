@@ -51,35 +51,40 @@
                             <span class="coverage-kpi-value"><?php echo (int)($matKpi['open_orders_count'] ?? 0); ?></span>
                         </div>
                     </div>
-                    <?php if (!empty($matCritical)): ?>
+                    <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.materials.global_pool_note', 'Quantities are global pool values shared across organizations for this material.')); ?></p>
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.materials.critical_shortage', 'Critical Shortage')); ?> <span class="badge badge--danger"><?php echo count($matCritical); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
                                 <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.materials.col.material', 'Material')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.materials.col.code', 'Code')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.materials.col.on_hand', 'On Hand')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.materials.col.reserved', 'Reserved')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.materials.col.net', 'Net')); ?></th></tr></thead>
                                 <tbody>
+                                    <?php if ($matCritical === []): ?>
+                                    <tr><td colspan="5"><?php echo htmlspecialchars($this->tr('operator.materials.critical.empty', 'No critical shortages.')); ?></td></tr>
+                                    <?php else: ?>
                                     <?php foreach ($matCritical as $mRow): ?>
-                                    <tr class="coverage-orders-row coverage-orders-row--danger"><td><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['material_code'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reserved_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['net_qty'] ?? 0), 2); ?></td></tr>
+                                    <tr class="coverage-orders-row coverage-orders-row--danger"><td><a href="#mat-stock-<?php echo (int)($mRow['id'] ?? 0); ?>"><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></a></td><td><?php echo htmlspecialchars((string)($mRow['material_code'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reserved_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['net_qty'] ?? 0), 2); ?></td></tr>
                                     <?php endforeach; ?>
+                                    <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
                     </div>
-                    <?php endif; ?>
-                    <?php if (!empty($matLowStock)): ?>
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.materials.low_stock', 'Low Stock')); ?> <span class="badge badge--warn"><?php echo count($matLowStock); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
                                 <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.materials.col.material', 'Material')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.materials.col.unit', 'Unit')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.materials.col.on_hand', 'On Hand')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.materials.col.reorder', 'Reorder Point')); ?></th></tr></thead>
                                 <tbody>
+                                    <?php if ($matLowStock === []): ?>
+                                    <tr><td colspan="4"><?php echo htmlspecialchars($this->tr('operator.materials.low_stock.empty', 'No low stock materials.')); ?></td></tr>
+                                    <?php else: ?>
                                     <?php foreach ($matLowStock as $mRow): ?>
-                                    <tr class="coverage-orders-row coverage-orders-row--warn"><td><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['unit'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reorder_point'] ?? 0), 2); ?></td></tr>
+                                    <tr id="mat-stock-<?php echo (int)($mRow['id'] ?? 0); ?>" class="coverage-orders-row coverage-orders-row--warn"><td><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['unit'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reorder_point'] ?? 0), 2); ?></td></tr>
                                     <?php endforeach; ?>
+                                    <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
                     </div>
-                    <?php endif; ?>
                     <?php endif; /* !$matEmpty */ ?>
                 </section>

@@ -874,4 +874,7 @@ return [
     'operator.machines.availability.available' => 'Available',
     'operator.machines.availability.unavailable' => 'Unavailable',
     'operator.machines.availability.unresolved' => 'Availability unknown',
+    'operator.materials.global_pool_note' => 'Quantities are global pool values shared across organizations for this material.',
+    'operator.materials.critical.empty' => 'No critical shortages.',
+    'operator.materials.low_stock.empty' => 'No low stock materials.',
 ];
