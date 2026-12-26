@@ -707,3 +707,14 @@ logs, backup, or PHPUnit cache were overwritten.
 - No Core, Auth, ACL, Shell, schema-under-installed-database, deployment, or
   activation change occurred. The persistent development database was not
   used.
+
+## Classification note (metadata reconciliation, 2026-12-26)
+
+Workspace classification remains uncertain / evidence-insufficient at the
+overview level: `overview.md` still has empty objective sections, while
+this work log contains completed-evidence entries (probes and fixes
+recorded above). No verified objective statement exists in the overview,
+so no ownership classification is promoted here. Revisit when an
+objective statement is recorded; do not treat log activity alone as a
+classification decision. See
+`docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md`.

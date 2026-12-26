@@ -1786,7 +1786,7 @@ jobs:
   milestone: null
   title: Milestone — Metadata / Documentation Reconciliation
   objective: Milestone — Metadata / Documentation Reconciliation
-  status: proposed
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -1815,7 +1815,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: 'Reconciliation delivered in docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md (four candidate docs already status-headed from prior freshness passes - verified no further headers needed; DesignSystem claims verified accurate; Procurement classification recorded evidence-insufficient; plugin vocabulary debt documented without migration). Awaiting Planner review; no technical acceptance recorded by Worker.'
   provenance:
     derived_from: []
   extensions:

@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 53 · fully_accepted: 0 · claimed: 3 · verified: 0 · technically_accepted: 7 · active: 1 · ready: 0 · proposed: 35 · blocked: 4
+- Jobs: 53 · fully_accepted: 0 · claimed: 4 · verified: 0 · technically_accepted: 7 · active: 1 · ready: 0 · proposed: 34 · blocked: 4
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -35,6 +35,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-PROC-REPORT-01** (technically_accepted) — Procurement reporting, trace, and integrity closeouts
 - **ROADMAP-NORMALIZE-ROUTES** (technically_accepted) — Normalize routing between /manufacturing and /apps/manufacturing
 - **OH-MFG-ENTRY-CORRECTNESS-01** (technically_accepted) — Production/QC entry controller correctness (good_qty derivation, QC service import)
+- **metadata-documentation-reconciliation** (claimed) — Milestone — Metadata / Documentation Reconciliation
 - **owner-hold-authenticated-runtime-verification** (technically_accepted) — Owner HOLD — Authenticated-Runtime UI Verification
 - **OH-MFG-DISPATCH-RELEASE-01** (technically_accepted) — Atomic dispatch release (conditional, lock-before-write boundaries)
 - **OH-LP-P0-ACCEPTANCE** (claimed) — Leader Planning P0 exact acceptance + published follow-up review (M1)

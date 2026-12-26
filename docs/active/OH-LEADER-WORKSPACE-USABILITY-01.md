@@ -1964,3 +1964,24 @@ negative cases + locales), leader-plan-intake 188/188 previously this
 series, PHPStan/CS/architecture/layout pass. Browser rendering,
 screen-reader behavior, contrast and responsive layout unverified.
 Remaining P3-adjacent items are browser-dependent only.
+
+## Acceptance records (2026-12-26)
+
+Planner technical acceptances recorded (bounded slices; umbrella job
+lifecycle unchanged, Owner pending):
+- Canonical-link normalization (`9c13a2d8`): accepted on the recorded
+  route-equivalence matrix (93 replacements across 7 families; canonical
+  registrations, handler/method/middleware equivalence verified).
+  Browser navigation remains unverified.
+- Leader /u Workspace Profile navigation (`d07dcbca` + refinement
+  `14648ec7`): accepted at the measured resolver/navigation boundary
+  (probe 20/20 incl. negative cases; profile-signal refinement preserves
+  legacy fallback). Direct unauthorized HTTP requests and
+  foreign-organization destination admission were not independently
+  exercised by the resolver probe - preserved distinction.
+- P3 usability bundle (`14648ec7`/`aa21fc35`): accepted at the
+  source-inspection/localization boundary only; chart improvement is
+  markup-level (container role/label), screen-reader completeness and
+  WCAG compliance NOT established or claimed.
+Implementation-ready usability remainder is exhausted; remaining
+qualification is browser-dependent; broader job acceptance pending.

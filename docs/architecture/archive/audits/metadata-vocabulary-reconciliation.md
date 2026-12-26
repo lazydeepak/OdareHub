@@ -127,3 +127,24 @@ Confirmed untouched in working tree after reconciliation:
 - No code/schema/runtime/migration change made.
 - Only durable documentation artifacts produced: `docs/architecture/archive/audits/metadata-vocabulary-reconciliation.md` (reconciliation audit), `engineering/Procurement/work.md` (evidence-insufficient status header), minimal supersession headers on confirmed superseded/stale docs.
 - Residual work (uncommitted session/work artifacts, other durable docs) preserved per rules.
+
+---
+
+## Verification addendum (2026-12-26)
+
+Re-verified under job `metadata-documentation-reconciliation`: the four
+candidate docs (`docs/access-control-view-architecture.md`,
+`docs/unified-operational-landing-strategy.md`, `docs/API-DEPRECATION-POLICY.md`,
+`apps/Shell/DesignSystem/Contracts/shell-overlay-implementation-roadmap.md`)
+already carry accurate status headers from the 2026-09-13/2026-12-12
+freshness passes — no further headers added. `apps/Shell/DesignSystem/README.md`
+was refreshed 2026-12-12 and its remaining factual claim (Diagnostics/Views
+are placeholders; tree registers no routes/rendered views) was re-verified
+accurate on 2026-12-26 (only README/placeholder files present) — left
+untouched. Root `ARCHITECTURE.md` terminology debt (legacy "IPM ERP"
+framing) is already mitigated by its self-deferral to the canonical
+planning brief; target vocabulary authority remains
+`docs/identity/terminology-registry.md`. Procurement classification note
+appended to `engineering/Procurement/work.md` (evidence-insufficient at
+overview level, not promoted). No content rewrites, moves, or deletions;
+historical evidence preserved.
