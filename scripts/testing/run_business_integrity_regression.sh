@@ -280,6 +280,9 @@ case "${OH_TEST_ONLY:-}" in
     coverage-draft-route)
         run_disposable_probe "coverage-draft-route" "OH_IPM" "scripts/testing/probe_coverage_draft_route_database.php"
         ;;
+    qc-authorization-route)
+        run_disposable_probe "qc-authorization-route" "OH_IPM" "scripts/testing/probe_qc_authorization_route_database.php"
+        ;;
     r12-management-workspace)
         run_disposable_probe "r12-management-workspace" "OH_IPM" "scripts/testing/probe_r12_management_workspace_database.php"
         ;;
