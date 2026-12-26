@@ -904,6 +904,7 @@ final class OperatorSurfaceComposer
                     COALESCE(NULLIF(TRIM(h.driver_name), ''), '-') AS driver_name,
                     COALESCE(NULLIF(TRIM(h.truck_no), ''), '-') AS truck_no,
                     COALESCE(NULLIF(TRIM(h.bundle_code), ''), CONCAT('B-', h.id)) AS load_reference,
+                    COALESCE(NULLIF(TRIM(h.pallet_code), ''), '') AS pallet_code,
                     h.eta_load_at,
                     ROUND(COALESCE(SUM(l.qty), 0), 2) AS dispatchable_qty,
                     GROUP_CONCAT(DISTINCT COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', l.product_id)) ORDER BY p.parts_name ASC SEPARATOR ', ') AS part_name,

@@ -18,6 +18,22 @@
 
     $dispatch = (array)($data['dispatch_focus'] ?? []);
     $dispatchRows = (array)($dispatch['rows'] ?? []);
+    // Preparation bundle evidence: the preparation focus payload supplies
+    // no bundle dataset, so fall back to the already actor-scoped bundle
+    // summaries from the dispatch window (same records, bundle grain).
+    if ($bundleRows === [] && $dispatchRows !== []) {
+        $bundleRows = array_map(static fn (array $row): array => [
+            'bundle_code' => (string)($row['load_reference'] ?? '-'),
+            'pallet_code' => trim((string)($row['pallet_code'] ?? '')) !== '' ? (string)$row['pallet_code'] : '-',
+            'destination' => (string)($row['destination'] ?? '-'),
+            'parts_summary' => (string)($row['part_name'] ?? '-'),
+            'total_qty' => $row['dispatchable_qty'] ?? 0,
+            'eta_load_at' => (string)($row['eta_load_at'] ?? '-'),
+            'driver_name' => (string)($row['driver_name'] ?? '-'),
+            'truck_no' => (string)($row['truck_no'] ?? '-'),
+            'status' => (string)($row['bundle_status'] ?? 'draft'),
+        ], $dispatchRows);
+    }
     $dispatchProducts = (array)($dispatch['products'] ?? []);
     $dispatchDestinations = (array)($dispatch['destinations'] ?? []);
     $dispatchDate = (string)($dispatch['selected_date'] ?? date('Y-m-d'));
@@ -203,7 +219,7 @@
                                     <td><?php echo htmlspecialchars((string)($row['dispatchable_qty'] ?? '0')); ?></td>
                                     <td><?php echo htmlspecialchars((string)($row['driver_name'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars((string)($row['truck_no'] ?? '-')); ?></td>
-                                    <td><?php echo htmlspecialchars((string)($row['status'] ?? '-')); ?></td>
+                                    <td><?php echo htmlspecialchars((string)($row['bundle_status'] ?? $row['status'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars((string)($row['load_reference'] ?? '-')); ?></td>
                                 </tr>
                             <?php endforeach; ?>
