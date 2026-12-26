@@ -2571,3 +2571,89 @@ option both excludes foreign evidence and preserves prior aggregates.
 Awaiting Planner publication decision; remote remains 2dd25868.
 Consolidated Owner authorization request stands (now incl. Coverage
 adapter isolation explicitly); authorization pending, not granted.
+
+## Adapter Review Resolution + Publication (2026-12-26, Planner assignment 9a95c383)
+
+Coverage scope equivalence: organization-wide demand visibility for
+admitted production leaders is the established contract — DailyOrders
+index admission is strict organization-only (no part/machine filter),
+portal demand aggregates (P1, Planner-approved) are membership-scoped
+only, and the operator guide frames coverage as organization
+demand/supply prioritization. Product/machine assignment restrictions
+govern execution queues (production/machines surfaces) and mutations
+(authorizeOperatorCreate per-record), not this read; no finer coverage
+restriction exists in any authoritative record, so none was invented
+(product/machine matrix rows marked not applicable for Coverage read).
+Orphan distinction corrected: summary and both lists now INNER JOIN
+products — orphan orders (no product row) are excluded, while legitimate
+NULL-owned products remain visible under the interim predicate.
+
+Materials master vs transactions: canonical schema
+(MaterialSchemaService) has NO organization_id on materials,
+material_ledger, material_orders, or material_reservations — stock is a
+single global pool per material, orders are global replenishment rows,
+reservations reference polymorphic demand sources without org ownership.
+Classification: (1) stock balance = intentional global pool value by
+schema; (2) material orders = global replenishment values (no org-owned
+transaction exists to predicate); (3) reservations/shortage derived from
+global pool + all demand sources. The implemented master-level predicate
+excludes foreign-only-mapped materials entirely (the confirmed leak);
+shared-material quantities remain visible to any actor admitted to that
+material. Exact unresolved Owner question: "Is shared material stock,
+replenishment and reservation quantity intended as one global pool
+visible to every organization mapped to that material (current schema),
+or must quantities be partitioned per organization (schema change)?"
+Until decided, complete per-org transaction isolation for shared
+materials is not claimed; no org-owned operational evidence exists in
+these tables to leak beyond the global pool values themselves.
+
+Dispatch: every DispatchLeaderDashboardService dataset (ready/blocked/
+partial/aging/backlog/release candidates) is fetched with the actor
+part-scope predicate and KPIs derive from those lists; adapter fails
+closed before build on unresolved actor; admin controller/widget/handoff
+callers already pass actors and are untouched; no mutation path changed.
+Remaining null-actor caller recorded: NotificationsService::
+getDispatchAlerts (plus its global QC/coverage/material alert queries
+feeding NotificationsAdapter) — identified as the next read-isolation
+surface, not silently reinterpreted as admin-global.
+
+Realtime actor context: subscriptions are session-bound
+(validateAgainstSession: seeded session cookie → Auth user → CSRF token
+match → identity handle must equal requested username unless privileged
+admin role → routeAccessDecision on the actor). Every fetch revalidates
+(isConnectionAuthorized) before provider calls; cache keys are
+kpi:{view}:{username}:{key} (no cross-user sharing; same-user scope
+changes apply at revalidation/expiry per existing semantics). Provider
+actor lookup failure returns null rows → adapters fail closed to empty
+data. No client-supplied arbitrary user ID can become authority. No
+realtime correction required.
+
+Verification executed: adapter contract probe 26/26 (incl. INNER JOIN
+orphan exclusion), operator recording 56/56, QC integrity 59/59, replay
+21/21, admin scope 24/24, PHPStan [OK], CS clean, architecture gates
+PASS (final run recorded at publication). Disposable row-level behavior
+remains unexecuted pending consolidated Owner authorization (coverage
+adapter explicitly included). Publication: full local range inspected
+and published under OWNER-DEC-20261225T120018Z-01; technical acceptance
+not transitioned.
+
+### Production/Assembly WorkEntry approval containment proposal (§7, next assignment)
+
+Paths: approval/production_plan (roles production_leader/ops/
+platform_admin; authoritative: admin approval-action route
+acl_require_any workflow.production_plan.submit/approve/reopen +
+WorkflowTransitionEngine with locks/reasons/audit) and
+approval/assembly_plan (assembly_leader/ops/platform_admin;
+authoritative: WorkflowRegistry assembly_plan transitions
+workflow.assembly_plan.submit/approve/reject/reopen/hold/resume).
+Work Entry saveApproval direct UPDATE bypasses both (no permission,
+org, lock, reason, or transition checks). Legitimate capability loss if
+removed: none unique — governed approval interfaces already exist
+(admin approval-action for plans; confined production governance for
+operator lifecycle actions). Proposed bounded correction (next
+assignment, Planner approval pending): remove both types from Work Entry
+role maps/render/loader/POST (same pattern as qc_report), preserving
+all recording/reporting; DB-free crafted-request assertions prepared
+plus disposable route probes identified as ADDITIONAL proposed
+qualification scope (not silently added to the pending consolidated
+request). Dispatch approval containment remains Owner-gated separately.

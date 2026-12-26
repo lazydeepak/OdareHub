@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'QC containment PUBLISHED (2dd25868; runtime W/Q unexecuted, technical acceptance withheld). Adapter read isolation (Coverage/Materials/Dispatch) implemented LOCALLY (unpublished): actor-parameterized fail-closed adapters, org predicates at query boundary, DB-free contract 25/25 + recording/integrity reruns PASS; awaiting Planner publication review. Sibling WorkEntry approval bypass findings recorded (production/assembly containment next; dispatch escalate to Owner). Consolidated disposable authorization still pending (incl. Coverage adapter). Coverage D2 open; latest-machine limitation recorded for planning-lifecycle assignment.'
+  next_action: 'Adapter isolation PUBLISHED after scope review (Coverage org-wide by established contract + orphan INNER JOIN correction; Materials shared-pool classification with exact Owner question recorded; Dispatch actor forwarding verified; Realtime session-bound, no correction needed). Next: Production/Assembly WorkEntry approval containment proposal (bounded, recorded; implementation next assignment) and NotificationsService read-isolation follow-on. Consolidated disposable authorization still pending (incl. Coverage adapter). Coverage D2 + shared-material pool policy open Owner decisions.'
   provenance:
     derived_from: []
   extensions:
