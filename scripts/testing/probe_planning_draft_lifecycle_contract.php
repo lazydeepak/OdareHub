@@ -30,14 +30,15 @@ $service = $read('apps/Manufacturing/Services/ProductionOperationService.php');
 $check(str_contains($service, "LOWER(pp.status) = 'draft'"), 'queue includes Drafts regardless of date');
 $check(str_contains($service, "pp.plan_date < ? AND LOWER(pp.status) IN ('planned', 'inprogress')"), 'queue includes past-due Planned/InProgress');
 $check(str_contains($service, "pp.plan_date >= ?"), 'queue preserves upcoming-plan visibility');
-$check(str_contains($service, "NOT IN ('completed', 'cancelled', 'canceled')"), 'terminal/cancelled excluded from actionable queue');
+$check(str_contains($service, "NOT IN ('draft', 'completed', 'cancelled', 'canceled')"), 'terminal/cancelled excluded from actionable queue');
+$check(str_contains($service, 'LIMIT 20') && str_contains($service, '$queueBranches'), 'queue uses bounded per-category partitions (Draft/overdue/upcoming cannot starve each other)');
 $check(str_contains($service, 'pp.approval_status, pp.locked_at'), 'queue selects approval_status + locked_at for state derivation');
 $check(str_contains($service, "\$row['can_submit']"), 'can_submit flag projected');
 $check(str_contains($service, "self::productionWorkflowState(\$row) === 'draft'"), 'can_submit requires workflow draft state');
 $check(str_contains($service, "can('workflow.production_plan.submit'"), 'submit permission gate uses established registry permission');
 $check(str_contains($service, "if (\$target === 'Planned')"), 'authorize branch for governed submission');
 $check(str_contains($service, 'WorkflowTransitionEngine::transition('), 'apply uses WorkflowTransitionEngine (no parallel transition implementation)');
-$check(str_contains($service, "'planned' => 'Planned'"), 'canonical status includes Planned');
+$check(!str_contains($service, "'planned' => 'Planned'"), 'canonical operational statuses exclude Planned (submission is an explicit action, not a status target)');
 
 $applyStart = strpos($service, 'function applyOperatorMutation');
 $applyEnd = strpos($service, 'public static function authorizeOperatorCreate', $applyStart ?: 0);
@@ -46,11 +47,11 @@ $check($applyBody !== '' && !str_contains($applyBody, 'UPDATE production_plans S
 $check(str_contains($applyBody, "quickStatusUpdate"), 'Start/Complete quick path preserved');
 
 $routes = $read('apps/Shell/routes.php');
-$check(str_contains($routes, "\$allowed = ['InProgress', 'Completed', 'Planned'];"), 'plan status route allowlist includes governed Planned submission');
+$check(str_contains($routes, "\$action === 'submit'") && str_contains($routes, "'InProgress', 'Completed'"), 'route dispatches explicit submit action separately from operational statuses');
 
 $view = $read('apps/Manufacturing/Views/operator/production.php');
 $check(str_contains($view, "!empty(\$planRow['can_submit'])"), 'view renders submit only when can_submit');
-$check(str_contains($view, 'name="new_status" value="Planned"'), 'submit form posts Planned through status route');
+$check(str_contains($view, 'name="action" value="submit"'), 'submit form posts explicit submit action');
 $check(str_contains($view, "?production_plan_id=' . \$planId"), 'submit returns to exact plan context');
 $check(str_contains($view, "operator.production.workflow."), 'view displays workflow state when not draft');
 
