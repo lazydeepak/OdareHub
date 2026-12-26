@@ -62,3 +62,46 @@ updates committed and persisted state asserted by parent.
 
 Status: implementation verified by Worker; technical acceptance remains a
 Planner decision (register technical.state left pending by Worker).
+
+## Technical closeout evidence (2026-12-26, for Planner verdict)
+
+Diff `341edf8c` (2 insertions, 25 baseline deletions): PE controller L600
+derivation; QC controller `use Plugins\QCEntries\Services\QcEntryRecordingService;`
+(L16); five phpstan-baseline entries removed (hasLedgerTable,
+recordExactInspection, resolveTraceabilityLink, syncLedgerForEntry,
+transitionQcInspection on unknown class `…Controllers\QcEntryRecordingService` - all
+resolved by the import; PHPStan [OK] afterward with no new suppressions).
+
+Derivation contract: identical `max(0, produced - rejected)` formula already
+authoritative at create (controller L327), lifecycle branch (L727), and
+`ProductionEntryHooks` L63/L92. Validation unchanged and precedes derivation:
+sanitize casts to float; negative produced/rejected rejected at L597 before
+derivation; rejected>produced clamps to 0 by the same max() used at create;
+zero quantities derive 0; decimals follow the existing float→DECIMAL(14,2)
+write path (column `good_qty DECIMAL(14,2) NOT NULL DEFAULT 0`, migration
+001) and ledger round(...,2) in post() - identical to create-path behavior.
+Lifecycle-linked restrictions untouched by the diff (single line inside the
+`!$lifecycleOnly` branch after validation): plan-reference immutability,
+canEdit, transition authority, and authorizeEditScope all unchanged.
+
+Per-criterion results (executed evidence reused; no reruns this round):
+(1) PE full edit derives good_qty, no TypeError, reassignment passes both
+variants — PASS (schema-variants final iteration A 21/21, B 22/22; PE worker
+flash_ok "updated and ledger resynced"). Sub-behaviors not separately
+exercised behaviorally: rejected>produced clamp and negative-input rejection
+are source-proven by unchanged L597 validation + the max() derivation itself;
+decimal precision follows the pre-existing create path. (2) QC import
+resolves; QC reassignment passes both variants — PASS (flash_ok "QC entry
+updated and ledger resynced"; post-commit coverage-class warning is a probe
+worker limitation, update committed). (3) Regressions — PASS: schema-variants
+A/B suites PASS (cleanup=true, installed_service_preserved=true),
+writer-locking 8/8, global-concurrency 19/19, PHPStan [OK], CS clean,
+layout PASS, progress check ok. Rollback coverage: schema duplicate-probe
+rollback PASS both variants; writer-locking caller-rollback case PASS;
+global rollback cases PASS in ledger-global-concurrency 19/19.
+
+Lifecycle: job remains `active`, technical pending Planner verdict,
+verification legacy_unmeasured, Owner pending. No acceptance recorded by
+Worker. Remaining gap: authenticated HTTP rendering of the edit forms is
+covered only by disposable controller-path workers, not browser evidence
+(shared browser blocker under the umbrella job).

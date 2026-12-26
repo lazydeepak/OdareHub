@@ -1304,3 +1304,36 @@ the `/displays/user/admin` contrast failures (21 AA failures recorded in
 that brief) plus `/ops/access-control` partial coverage. All remain
 subject to the authorized isolated-environment blocker above; no scenario
 was executed against `odarehub_demo` in preparation for this transfer.
+
+## Inventory-Mutation reconciliation + digest diagnosis design (2026-12-26)
+
+`OH-MFG-INVENTORY-MUTATION-01` (blocked, Owner M1 approval pending) assessed
+against its M1 contract (owner module, caller-owned transaction, current
+read after common lock, exact idempotency conflict rejection, deterministic
+lock ordering): the LedgerMutationService owner module, participating
+caller-owned transactions, PK two-step current reads after the product lock,
+idempotent source identity with replace semantics, and deterministic
+ascending product locking are delivered and qualified (writer-locking 8/8,
+global-concurrency 19/19, ledger correction sub-scope technically accepted).
+Remaining M1 gaps: manual `postEntry` still hand-rolls its own transaction
+and plain SUM instead of delegating to the owner service; QRCode writer
+participation in the common lock/owner service is unverified (rebuild-only
+today). M2-M4 remain Owner/cross-owner gated, including `uniq_source` schema
+normalization (needs explicit Owner schema authorization + dedupe pre-step;
+standing disposable authority `OWNER-DEC-20261225T124536Z-01` excludes
+migrations/production changes).
+
+Smallest bounded instrumentation design (not executed; Planner agreement
+required): extend the existing schema-variant A arm (4,000 rows, rebuild
+5.278s measured) with a performance_schema digest delta around its single
+`rebuildFromSources(true)` call - snapshot
+`events_statements_summary_by_digest` before/after, report per-digest
+COUNT_STAR / SUM_TIMER_WAIT / SUM_ROWS_EXAMINED deltas. Expected attribution:
+existence-check SELECT digest dominates time and rows examined in variant A
+(movement-index scan per source) vs INSERT/DELETE/UPDATE digests; product-lock
+SELECT digest timer approximates lock acquisition; total call duration is
+lock-hold time. No application changes, no new workload scale, existing
+disposable authority covers it. If the exists digest does not dominate, the
+next step is phase timestamps inside a disposable-only probe copy - not
+production instrumentation. The 5.278s-vs-0.931s A/B result at 4,000 rows is
+mechanism evidence only and is not extrapolated to 50,000 rows.

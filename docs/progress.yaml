@@ -2058,9 +2058,7 @@ jobs:
   - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
     owner: owner
     release_condition: Explicit limited Owner authorization for M1
-  next_action: Planner recommends conditional M1 only (owner module, caller-owned transaction, current
-    read after common lock, exact idempotency conflict rejection, deterministic lock ordering verified
-    before integration). M2-M4 need separate cross-owner approvals. HOLD pending Owner M1 approval.
+  next_action: 'M1 substance largely delivered via LedgerMutationService + synchronized writers (ledger correction sub-scope technically accepted at 9e73c1c0 under umbrella); remaining: manual postEntry delegation, QRCode writer participation, schema normalization (M2-M4 Owner-gated). Read-only digest-instrumentation diagnosis designed (see umbrella brief) - execution pending Planner agreement. HOLD for implementation pending explicit Owner M1 authorization.'
   provenance:
     derived_from: []
   extensions:
