@@ -16,6 +16,14 @@ $nextQueue = is_array($dashboard['next_queue'] ?? null) ? $dashboard['next_queue
 $delayedJobs = is_array($dashboard['delayed_jobs'] ?? null) ? $dashboard['delayed_jobs'] : [];
 $waitingQc = is_array($dashboard['waiting_qc'] ?? null) ? $dashboard['waiting_qc'] : [];
 $riskJobs = is_array($dashboard['risk_jobs'] ?? null) ? $dashboard['risk_jobs'] : [];
+$singleRunNow = count($runNow) === 1 ? $runNow[array_key_first($runNow)] : null;
+$singleWaitingQc = count($waitingQc) === 1 ? $waitingQc[array_key_first($waitingQc)] : null;
+$updateOutputHref = $singleRunNow !== null
+    ? '/apps/manufacturing/production-entries/add?production_plan_id=' . (int)($singleRunNow['id'] ?? 0) . '&machine_id=' . (int)($singleRunNow['machine_id'] ?? 0) . '&product_id=' . (int)($singleRunNow['product_id'] ?? 0) . '&production_date=' . urlencode((string)($singleRunNow['plan_date'] ?? $date)) . '&quick_update=1&redirect=/apps/manufacturing/production-workboard'
+    : '/apps/manufacturing/production-entries/add?quick_update=1&redirect=/apps/manufacturing/production-workboard';
+$sendToQcHref = $singleWaitingQc !== null
+    ? '/apps/manufacturing/qc-entries/add?production_plan_id=' . (int)($singleWaitingQc['id'] ?? 0) . '&product_id=' . (int)($singleWaitingQc['product_id'] ?? 0)
+    : '/apps/manufacturing/qc-entries/add';
 $kpi = is_array($dashboard['kpi'] ?? null) ? $dashboard['kpi'] : [];
 
 $machineId = (int)($scope['machine_id'] ?? 0);
@@ -62,11 +70,10 @@ function ml_risk_badge(string $risk): string {
     </div>
     <div class="u-style-3de8f987ba">
       <a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('ops.machine_leader.tab_planning')) ?></a>
-      <a class="btn" href="/apps/manufacturing/production-entries/add?quick_update=1&amp;redirect=/apps/manufacturing/production-workboard"><?= e(t('ops.machine_leader.start_update_output')) ?></a>
-      <a class="btn" href="/apps/manufacturing/qc-entries/add"><?= e(t('ops.machine_leader.send_to_qc')) ?></a>
+      <a class="btn" href="<?= e($updateOutputHref) ?>"><?= e(t('ops.machine_leader.start_update_output')) ?></a>
+      <a class="btn" href="<?= e($sendToQcHref) ?>"><?= e(t('ops.machine_leader.send_to_qc')) ?></a>
       <a class="btn" href="/apps/manufacturing/production-plans/add"><?= e(t('ops.machine_leader.add_plan')) ?></a>
       <a class="btn" href="#run-now"><?= e(t('ops.machine_leader.tab_today')) ?></a>
-      <a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('ops.machine_leader.tab_planning')) ?></a>
       <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('ops.machine_leader.tab_demand')) ?></a>
       <a class="btn" href="#resources"><?= e(t('ops.machine_leader.tab_resources')) ?></a>
       <a class="btn" href="#shift-alerts"><?= e(t('ops.machine_leader.tab_alerts')) ?></a>
