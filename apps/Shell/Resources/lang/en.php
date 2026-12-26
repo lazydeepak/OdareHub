@@ -871,4 +871,7 @@ return [
     'operator.machines.next_queue.empty' => 'No upcoming production plans in queue.',
     'operator.machines.waiting_qc.empty' => 'No plans awaiting inspection.',
     'operator.machines.unallocated.note' => 'Unallocated inspection evidence (not attributed to a specific plan or machine): %s across %d records',
+    'operator.machines.availability.available' => 'Available',
+    'operator.machines.availability.unavailable' => 'Unavailable',
+    'operator.machines.availability.unresolved' => 'Availability unknown',
 ];

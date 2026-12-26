@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
 
+use Plugins\Machines\Services\MachineAvailabilityReadService;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
+use Plugins\Products\Services\ProductOrganizationScope;
 
 /**
  * MachinesAdapter
@@ -47,6 +49,7 @@ final class MachinesAdapter
             'delayed_jobs' => [],
             'waiting_qc'   => [],
             'unallocated_qc' => null,
+            'machine_availability' => [],
             'shift_exceptions' => [],
             'sections'     => [],
             'filters'      => ['machines' => [], 'sections' => []],
@@ -79,6 +82,9 @@ final class MachinesAdapter
             $defaults['delayed_jobs'] = (array)($result['delayed_jobs'] ?? []);
             $defaults['waiting_qc']   = (array)($result['waiting_qc'] ?? []);
             $defaults['unallocated_qc'] = $result['unallocated_qc'] ?? null;
+            if ($surface !== 'display') {
+                $defaults['machine_availability'] = self::machineAvailabilityForRows($defaults, is_array($user) ? $user : null);
+            }
             $defaults['shift_exceptions'] = self::buildShiftExceptions(
                 $defaults['delayed_jobs'],
                 $defaults['waiting_qc'],
@@ -118,6 +124,71 @@ final class MachinesAdapter
      * @param array<int,mixed> $risk
      * @return array<int,array<string,mixed>>
      */
+    /**
+     * Bounded per-machine availability evidence for machines already
+     * present in the scoped datasets. Reuses the IPM-045 read contract
+     * as-is (per-machine lookup, organization membership context per
+     * distinct organization, fail-closed unresolved); display surface
+     * receives no enrichment. Evidence only: never safety certification,
+     * readiness, or authorization.
+     *
+     * @param array<string,mixed> $defaults
+     * @return array<int,array<string,mixed>>
+     */
+    private static function machineAvailabilityForRows(array $defaults, ?array $user): array
+    {
+        $machineIds = [];
+        foreach (['run_now', 'next_queue', 'delayed_jobs', 'waiting_qc'] as $key) {
+            foreach ((array)($defaults[$key] ?? []) as $row) {
+                $machineId = is_array($row) ? (int)($row['machine_id'] ?? 0) : 0;
+                if ($machineId > 0 && !isset($machineIds[$machineId])) {
+                    $machineIds[$machineId] = (int)($row['machine_organization_id'] ?? 0);
+                }
+            }
+        }
+        $machineIds = array_slice($machineIds, 0, 60, true);
+        if ($machineIds === []) {
+            return [];
+        }
+
+        $contextByOrganization = [];
+        $out = [];
+        foreach ($machineIds as $machineId => $organizationId) {
+            if (!array_key_exists($organizationId, $contextByOrganization)) {
+                $contextByOrganization[$organizationId] = null;
+                if ($organizationId > 0 && is_array($user)) {
+                    try {
+                        $membership = ProductOrganizationScope::resolve(
+                            $organizationId,
+                            static fn () => $user
+                        );
+                        $ctx = $membership['context'] ?? null;
+                        if (($membership['allowed'] ?? false) === true
+                            && $ctx instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                            && $ctx->organizationId() === $organizationId) {
+                            $contextByOrganization[$organizationId] = $ctx;
+                        }
+                    } catch (\Throwable) {
+                        $contextByOrganization[$organizationId] = null;
+                    }
+                }
+            }
+            $evidence = MachineAvailabilityReadService::forOrganization(
+                $machineId,
+                $contextByOrganization[$organizationId]
+            );
+            $out[$machineId] = [
+                'state' => (string)($evidence['state'] ?? 'unresolved'),
+                'reason' => (string)($evidence['reason'] ?? ''),
+                'operational_state' => $evidence['operational_state'] ?? null,
+                'operational_state_observed_at' => $evidence['operational_state_observed_at'] ?? null,
+                'open_intervention' => $evidence['open_intervention'] ?? null,
+            ];
+        }
+
+        return $out;
+    }
+
     public static function buildShiftExceptions(array $delayed, array $waitingQc, array $risk, int $limit = 20): array
     {
         $out = [];

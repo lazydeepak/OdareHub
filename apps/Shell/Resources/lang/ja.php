@@ -871,4 +871,7 @@ return [
     'operator.machines.next_queue.empty' => '',
     'operator.machines.waiting_qc.empty' => '',
     'operator.machines.unallocated.note' => '',
+    'operator.machines.availability.available' => '',
+    'operator.machines.availability.unavailable' => '',
+    'operator.machines.availability.unresolved' => '',
 ];
