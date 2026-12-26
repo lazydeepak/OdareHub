@@ -311,7 +311,9 @@ $shellRoutes = (string)file_get_contents(APP_ROOT . '/apps/Shell/routes.php');
 $check(str_contains($shellRoutes, "'/u/coverage/draft-plan'") && str_contains($shellRoutes, 'createCoverageDraft'),
     'Shell /u coverage draft-plan route delegates to Manufacturing builder (source inspection)');
 // Builder exercised directly with the exact form field contract.
-$rCov = $finish($spawn(['coverage-draft-u', (string)$leaderId, json_encode(['product_id' => $productA, 'daily_order_id' => 7, 'shortage_qty' => 12, 'required_date' => $today])]));
+DB::query('INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty) VALUES (CURDATE(), CURDATE(), ?, ?, 100)', ['CoverageProbe', $productA]);
+$coverageDailyOrderId = (int)DB::conn()->insert_id;
+$rCov = $finish($spawn(['coverage-draft-u', (string)$leaderId, json_encode(['product_id' => $productA, 'daily_order_id' => $coverageDailyOrderId, 'shortage_qty' => 12, 'required_date' => $today])]));
 $covRow = DB::fetchOne("SELECT * FROM production_plans WHERE notes LIKE 'Coverage recovery draft created from dashboard.%' AND shortage_qty=12 ORDER BY id DESC LIMIT 1") ?: [];
 $diag('coverage_draft_worker', [trim((string)$rCov['out']), trim((string)$rCov['err'])]);
 $check($covRow !== [] && ($covRow['status'] ?? '') === 'Draft' && ($covRow['plan_type'] ?? '') === 'Recovery'
