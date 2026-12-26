@@ -289,6 +289,9 @@ case "${OH_TEST_ONLY:-}" in
     planning-draft-submit)
         run_disposable_probe "planning-draft-submit" "OH_IPM" "scripts/testing/probe_planning_draft_submit_route_database.php"
         ;;
+    qc-plan-linkage)
+        run_disposable_probe "qc-plan-linkage" "OH_IPM" "scripts/testing/probe_qc_plan_linkage_route_database.php"
+        ;;
     r12-management-workspace)
         run_disposable_probe "r12-management-workspace" "OH_IPM" "scripts/testing/probe_r12_management_workspace_database.php"
         ;;
