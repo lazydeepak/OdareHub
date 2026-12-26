@@ -1393,3 +1393,64 @@ SELECT per module + in-memory set lookup) inside the existing transaction —
 no schema change required. Adding `uniq_source` would also fix it but needs
 Owner schema authorization + dedupe pre-step, and B shows recalc then
 dominates (57.7%). Neither is implemented here; recommendation only.
+
+## Existence-check optimization design (2026-12-26, read-only)
+
+Established evidence (preserved): 4,000-row identical workload variant A
+(migration schema, no composite source index) rebuild 5.291s vs variant B
+(UNIQUE uniq_source) 0.925s; existence sub-timers 4.272s vs 0.180s
+(difference 4.092s = 93.7% of total Δ); recalc 0.567s vs 0.534s; integrity
+and cleanup passed. Failed digest qualification (unavailable counters) and
+failed 50,000-row scale qualification (contended writers timed out at 50s)
+remain preserved above; parent not technically accepted by this design.
+
+Path trace: `reset=true` runs in one caller-owned transaction (RR session),
+locks all products ascending FOR UPDATE, DELETEs every row with
+source_module IN (ProductionEntries, DispatchEntries, QCEntries, QRCode),
+then enumerates each source table and per-source existence-checks
+(source_module, source_id, movement_type) with current locking reads before
+inserting. `reset=false` is autocommit, lock-free and delete-free; the same
+per-source checks run against live data and its check-then-insert race
+already exists today.
+
+Writers: the only production ledger INSERT sites outside
+LedgerMaintenance are `LedgerMutationService::insert` (product lock taken in
+post() before insert) and `LedgerController::postEntry` (product row locked
+in its own transaction). No QRCode ledger writer exists outside rebuild.
+Therefore in reset=true every writer for a locked product is blocked at the
+product lock for the whole transaction, and after the DELETE no matching
+synced identity can exist for locked-product sources (modules disjoint per
+loop; source ids are PKs, enumerated once). The sole exception is phantom
+products created after the lock scan: their writers are not blocked, may
+commit a ledger row after the DELETE, and today the existence check finds
+it (skipping duplicate insert in A, avoiding a duplicate-key rollback in B).
+
+Alternatives: (A) eliminate checks in reset=true outright — unsafe only for
+phantom-product sources (duplicate in A, rebuild rollback in B).
+(B) batch-preload existence sets — in reset=true post-DELETE the set is
+empty by construction for locked products (equivalent to A); in reset=false
+a preloaded set goes stale immediately under concurrent writers.
+(C) schema normalization via uniq_source migration — effective but needs
+Owner schema authorization + dedupe pre-step; B shows recalc then dominates.
+(D) RECOMMENDED minimal combination: in reset=true, capture the locked
+product-id set from the existing lock scan; skip the existence check only
+for sources whose product_id is in that set (provably empty post-DELETE),
+retain the current check for phantom-product sources; reset=false unchanged.
+Query reduction: 4,000 → ~0 existence checks on the standard path (phantom
+sources only); memory O(P) ids already fetched; no new cache abstraction,
+no lock/atomicity changes, current-read semantics preserved where checks
+remain. Residual: phantom-window behavior identical to today; legacy
+case-variant source_module rows remain outside both DELETE and check
+predicates exactly as today.
+
+Verification design (future implementation round): ledger-phase-timing at
+4,000 rows both variants (exists count/timer + wall), ledger-global-concurrency
+(phantom heal, rollback, dual-global, writer pairs), ledger-schema-variants
+(identity/manual NULL/reassignment), ledger-global-rebuild-atomicity 9/9,
+plus a phantom-during-rebuild case asserting no duplicate and no rebuild
+error in both variants. Authority: the recommended change is routine
+LedgerMaintenance-internal optimization with no schema/Core/Auth change -
+mapping to OWNER-DEC-20261225T120016Z-01 routine autonomy is for Planner
+confirmation; it does not release the OH-MFG-INVENTORY-MUTATION-01 Owner
+blocker, and schema normalization (C) explicitly needs new Owner
+authorization. No implementation in this round.

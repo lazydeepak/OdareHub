@@ -2058,7 +2058,7 @@ jobs:
   - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
     owner: owner
     release_condition: Explicit limited Owner authorization for M1
-  next_action: 'M1 substance largely delivered via LedgerMutationService + synchronized writers. Phase-timing qualification (2026-12-26, 4k rows): existence checks = 93.7% of A/B rebuild delta (4.272s of 5.291s wall in migration-schema variant); smallest proposed correction is batch-preload existence sets inside the existing rebuild transaction (no schema change), pending Planner agreement. Schema normalization (uniq_source) needs explicit Owner authorization + dedupe. Remaining: manual postEntry delegation, QRCode writer participation. HOLD for implementation pending Owner M1 authorization.'
+  next_action: 'M1 substance largely delivered; phase-timing attribution accepted (existence checks 93.7% of A/B delta at 4k rows, digest unavailable). Recommended smallest correction (design recorded, not implemented): skip existence checks in reset=true only for locked-product sources, retain for phantom products; reset=false unchanged. Pending Planner agreement on authority mapping; schema normalization needs explicit Owner authorization + dedupe. Remaining: manual postEntry delegation, QRCode writer participation. HOLD pending Owner M1 authorization.'
   provenance:
     derived_from: []
   extensions:

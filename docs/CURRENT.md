@@ -24,7 +24,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 - **OH-IPM-ATTESTATION** — Owner supplies OH_IPM_* attestation evidence; this gates governed disposable application acceptance only and does not prohibit independently authorized disposab
 - **OH-OPERATOR-TOKEN-GRANT** — Owner decision: profile pin alone yields only dashboard/account; granting tokens needs Workspace Profile/diagnostics-baseline decision.
-- **OH-MFG-INVENTORY-MUTATION-01** — M1 substance largely delivered via LedgerMutationService + synchronized writers. Phase-timing qualification (2026-12-26, 4k rows): existence checks = 93.7% of A
+- **OH-MFG-INVENTORY-MUTATION-01** — M1 substance largely delivered; phase-timing attribution accepted (existence checks 93.7% of A/B delta at 4k rows, digest unavailable). Recommended smallest cor
 - **OH-MFG-DISPATCH-EXECUTE-01** — NO-GO/HOLD: no authoritative common stock mutation serialization across writer families yet; unsafe single-writer assumption rejected. Design discussion only un
 
 ## Awaiting Owner acceptance (not fully accepted)
