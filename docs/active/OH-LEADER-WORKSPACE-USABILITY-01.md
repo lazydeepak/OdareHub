@@ -3071,3 +3071,86 @@ All planning/continuity/edit commits remain LOCAL and unpublished
 (exact decision recorded previously); consolidated disposable
 authorization still pending (additions: planning submit, queue
 visibility, draft edit; QC linkage when proposed slice is agreed).
+
+## Draft-Edit Clarifications + QC Plan Linkage (2026-12-26, Planner assignment 95720729)
+
+### Draft editing authorization equivalence (source clarification)
+
+can_mutate (operatorScope: production_operations/coordination/planning/
+admin profiles or production_leader role) is the established /u mutation
+authority for plan creation, status ops, submission and recording;
+store policy canEdit is status-based with no permission dimension; the
+admin controller's roleSlug=admin gate is an admin-surface restriction,
+not a service contract. No capability-catalog entry distinguishes Draft
+editing from those sibling mutations. Remaining ambiguity recorded as
+exact Owner question: "Should production leaders holding operator
+mutation authority edit unsubmitted Draft plans in /u, or is plan
+editing reserved to admin-role actors as in the admin controller?"
+Implementation retained LOCAL/unpublished pending that answer; no
+published privilege broadening occurred.
+
+### Draft editing transactional integrity (hardened locally)
+
+updateOperatorDraftPlan now re-reads the row FOR UPDATE inside a
+transaction (eligibility + validation under lock, recording-service
+pattern), commits before audit/coverage/handoff, and logs post-commit
+follow-up failures without flipping the response to failure (previously
+an audit failure after persistence would report failure for a committed
+edit). Residual gap recorded: cooperating writers that do not take the
+row lock (engine transitions fetch-then-update without FOR UPDATE)
+cannot be fully serialized against; eligibility is re-read under lock
+immediately before write, narrowing the window. Concurrent-submit
+runtime behavior remains a disposable-qualification scenario.
+
+### QC-plan linkage contract (implemented locally)
+
+Relationships: qc_plans.product_id (NOT NULL) is the authoritative
+product identity (org derives via product, matching
+MaterialMappingReadService/DailyOrders contracts); qc_plans also carries
+daily_order_id and production_entry_id contextual identities (both
+nullable). Linkage admission (fail-closed, evaluated in targeting read
+AND revalidated under qc_plans row lock inside the recording
+transaction): plan exists; plan product == locked entry product;
+plan.production_entry_id empty or == recording entry; plan not terminal
+(closed/completed/cancelled excluded, mirroring RunNow); when
+daily_order_id set, locked production plan must reference that DailyOrder
+(bench reference contract). Explicit invalid linkage throws — never
+silently records unlinked. Absent qc_plan_id preserves legacy unlinked
+recording exactly. Recording never writes qc_plans.status (no implicit
+verify/approve/complete); workload change is purely the existing
+aggregation: remaining = planned - SUM(checked_qty by qc_plan_id) over
+ALL linked entries regardless of inspection status (existing semantics,
+recorded defects: governance-rejected entries still count; cumulative
+checked may exceed plan target and remaining floors at 0 in display;
+multiple inspections per entry permitted subject to submission-token
+replay protection). Interface: RunNow rows resolve a production plan
+(pinned entry -> latest linked entry -> daily-order referencing plan)
+and link with qc_plan_id context; production record form carries the
+hidden context with a localized label; composer passes validated-int
+qc_plan_id; route preserves it in failure old-input. Multi-tab note:
+session token map is per-session; created-plan/QC context values are
+server-side session data, links remain admission-checked at use.
+
+Verification: DB-free QC linkage contract 20/20 PASS (incl. draft-edit
+transaction assertions); existing operator-recording probe updated for
+the superseded no-contextual-action assertion and passing 56/56; QC
+integrity 59/59, replay 21/21, admin scope 24/24 rerun PASS; planning
+21/21, continuity 12/12, adapter 26/26 rerun PASS; PHPStan [OK]; CS
+clean; gates PASS. Prepared NOT executed:
+probe_qc_plan_linkage_route_database (L1-L8: linked persistence +
+remaining decrement, unrelated-plan isolation, foreign/mismatch/
+terminal/missing/other-entry/malformed rejection, unlinked preserved,
+replay) — proposed addition to pending consolidated authorization.
+Browser unverified.
+
+### QC coordination workspace proposal (§10, next milestone)
+
+From the audit + this slice: (1) render Pending detail rows (currently
+KPI-only; service already computes pending product+date aggregates);
+(2) Ready-to-Dispatch detail rows (service computes ready set);
+(3) remaining-qty + checked/pass/fail visibility on RunNow rows
+(service already computes them; view hides them); (4) failed-row
+contextual links into exact production context (recorded-entry/QC
+evidence surfaces exist). One bounded slice: detail tables +
+remaining visibility + record-inspection links on RunNow/Pending rows
+reusing existing service fields — no new dashboard, no status changes.

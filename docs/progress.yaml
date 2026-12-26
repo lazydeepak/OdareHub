@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Draft editing implemented LOCALLY (unsubmitted/unlocked/unpinned Drafts, whitelisted fields via ProductionPlanService::update; DB-free 33/33, disposable E1-E11 prepared-unexecuted). Cancellation assessed: workflow cancel exists but operational sync undefined \u2014 pending release-sync decision. QC linkage proposal ready (validated qc_plan_id propagation into existing exact recording; RunNow remaining decrements mechanically). Owner release decision + consolidated disposable authorization still open. Whole planning range remains unpublished.'
+  next_action: 'QC-plan linkage implemented LOCALLY (validated qc_plan_id into existing exact recording + in-tx lock revalidation, RunNow context propagation; DB-free 20/20, all prior suites green). Draft-edit authorization-equivalence Owner question + residual concurrent-submit gap recorded. Unpublished range now 15 commits (remote 64ee0819) \u2014 integration risk tracked, no destructive ops. Next: QC coordination detail visibility slice (Pending/Ready rows, remaining qty, contextual links) per proposal. Owner decisions open: release, draft-edit authority equivalence, Coverage D2, shared-material pool, consolidated disposable authorization.'
   provenance:
     derived_from: []
   extensions:
