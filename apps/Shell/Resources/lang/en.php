@@ -897,4 +897,5 @@ return [
     'operator.dispatch_adapter.col.qty' => 'Awaiting Dispatch',
     'operator.dispatch.table.bundle_qty' => 'Bundle Qty',
     'operator.dispatch.detail.total_admitted' => 'Total (admitted lines)',
+    'operator.materials.col.projected_requirement' => 'Projected Requirement',
 ];

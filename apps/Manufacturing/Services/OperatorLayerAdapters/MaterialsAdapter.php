@@ -166,6 +166,27 @@ final class MaterialsAdapter
                 $eligibleIds
             ) ?: [];
 
+            // Projected requirement from admitted plans only (see
+            // projectedRequirementsByMaterial). Failure here must not
+            // blank the already-loaded stock datasets.
+            $requirementMap = [];
+            try {
+                $requirementMap = self::projectedRequirementsByMaterial(
+                    ($memberships['state'] ?? '') === 'ok' ? $eligibleIds : [],
+                    $visibleSql
+                );
+            } catch (\Throwable) {
+                $requirementMap = [];
+            }
+            foreach ($defaults['low_stock'] as &$lowRow) {
+                $lowRow['projected_requirement'] = $requirementMap[(int)($lowRow['id'] ?? 0)] ?? null;
+            }
+            unset($lowRow);
+            foreach ($defaults['critical_shortage'] as &$criticalRow) {
+                $criticalRow['projected_requirement'] = $requirementMap[(int)($criticalRow['id'] ?? 0)] ?? null;
+            }
+            unset($criticalRow);
+
             $defaults['kpi']['critical_shortage'] = count($defaults['critical_shortage']);
             $defaults['empty'] = ($defaults['kpi']['total_materials'] === 0);
         } catch (\Throwable $e) {
@@ -174,5 +195,65 @@ final class MaterialsAdapter
         }
 
         return $defaults;
+    }
+
+    /**
+     * Projected material requirements from admitted production plans,
+     * mirroring MaterialManagementService::productionPlanDemandRows
+     * eligibility (30-day window, non-terminal statuses, approved plans
+     * when the approval column exists) and its per-line formula
+     * planned_qty * usage * (1 + scrap%), rounded per line. Exactly one
+     * active mapping per plan+material is used (primary/sequence order)
+     * so overlapping effective windows cannot multiply requirements.
+     * Organization admission uses the established index predicate on
+     * plan ownership (NULL-owned legacy interim preserved). This is
+     * projected demand, never recorded consumption.
+     *
+     * @param array<int,int> $eligibleIds
+     * @return array<int,float>
+     */
+    private static function projectedRequirementsByMaterial(array $eligibleIds, string $visibleSql): array
+    {
+        $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+            $eligibleIds !== [] ? 'ok' : '',
+            $eligibleIds,
+            'pp'
+        );
+        $hasApproval = DB::fetchOne(
+            "SELECT COUNT(*) AS n FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'production_plans' AND COLUMN_NAME = 'approval_status'"
+        );
+        $approvalFilter = $hasApproval !== null && (int)($hasApproval['n'] ?? 0) > 0
+            ? "AND LOWER(COALESCE(pp.approval_status, 'draft')) = 'approved'"
+            : '';
+
+        $rows = DB::fetchAll(
+            "SELECT pm.material_id AS material_id,
+                    SUM(ROUND(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100), 2)) AS required_qty
+             FROM production_plans pp
+             INNER JOIN part_material_map pm ON pm.id = (
+                 SELECT pm2.id
+                 FROM part_material_map pm2
+                 WHERE pm2.product_id = pp.product_id
+                   AND COALESCE(pm2.is_active, 1) = 1
+                   AND (pm2.effective_from IS NULL OR pm2.effective_from <= pp.plan_date)
+                   AND (pm2.effective_to IS NULL OR pm2.effective_to >= pp.plan_date)
+                 ORDER BY COALESCE(pm2.is_primary, 0) DESC, pm2.sequence_no ASC, pm2.effective_from DESC, pm2.id DESC
+                 LIMIT 1
+             )
+             WHERE pp.plan_date >= CURDATE()
+               AND pp.plan_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+               AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
+               {$approvalFilter}
+               AND ({$predicate['sql']})
+               AND EXISTS (SELECT 1 FROM materials m WHERE m.id = pm.material_id)
+             GROUP BY pm.material_id",
+            $predicate['params']
+        ) ?: [];
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int)($row['material_id'] ?? 0)] = round((float)($row['required_qty'] ?? 0), 2);
+        }
+        return $out;
     }
 }
