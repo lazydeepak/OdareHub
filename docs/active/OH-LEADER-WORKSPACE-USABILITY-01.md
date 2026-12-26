@@ -2015,3 +2015,15 @@ substitution under ambiguity. Duplicate Planning tab removed (header
 already carried the same destination). Verified by rendered leader
 dashboard in ledger-kpi-workboard-prefill (11/11 incl. PE/QC destination
 forms and stale-context handling).
+
+Coverage-to-draft wiring (2026-12-26): /u coverage shortage rows now carry
+a confined POST form to /u/{username}/coverage/draft-plan (operator
+confinement gate verified; /apps target rejected by
+check_operator_confinement). Manufacturing createDraft was refactored into
+createCoverageDraft builder (identical messages/redirects for the admin
+path; fallback default canonicalized to /apps/manufacturing/coverage);
+the Shell route delegates with CSRF + manufacturing app admission and
+redirects back into /u/coverage. Verified by ledger-kpi-plan-create
+(22/22 incl. builder scenario + route/form source assertions),
+PHPStan [OK] (baseline $router count 79->80 for the new route), CS clean,
+architecture gates PASS. Browser submission remains unverified.
