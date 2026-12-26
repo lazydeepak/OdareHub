@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'QC-plan linkage implemented LOCALLY (validated qc_plan_id into existing exact recording + in-tx lock revalidation, RunNow context propagation; DB-free 20/20, all prior suites green). Draft-edit authorization-equivalence Owner question + residual concurrent-submit gap recorded. Unpublished range now 15 commits (remote 64ee0819) \u2014 integration risk tracked, no destructive ops. Next: QC coordination detail visibility slice (Pending/Ready rows, remaining qty, contextual links) per proposal. Owner decisions open: release, draft-edit authority equivalence, Coverage D2, shared-material pool, consolidated disposable authorization.'
+  next_action: 'QC visibility implemented LOCALLY (Pending/Ready detail tables, RunNow quantities with recorded-vs-approved labeling, failed-row exact navigation, truncation notes; DB-free 25/25). Aggregation research: no existing sum excludes rejected evidence (candidate recorded, semantics preserved). Machine Leader proposal ready (next_queue/waiting_qc rendering + unallocated passthrough + context links). Git proposal: publish continuity then QC visibility as separate reviewed cherry-picks; hold planning mutations for authorization/Owner decisions. Range now 19 unpublished commits on 64ee0819.'
   provenance:
     derived_from: []
   extensions:

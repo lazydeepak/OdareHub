@@ -3154,3 +3154,92 @@ contextual links into exact production context (recorded-entry/QC
 evidence surfaces exist). One bounded slice: detail tables +
 remaining visibility + record-inspection links on RunNow/Pending rows
 reusing existing service fields — no new dashboard, no status changes.
+
+## QC Coordination Visibility + Aggregation Research + Proposals (2026-12-26, Planner assignment 1d58e565)
+
+### Dataset contracts (existing services, now rendered)
+
+- RunNow (fetchRunNow): qc_plans open (non-terminal) with planned_qty;
+  checked/pass/fail = SUM over qc_entries grouped by qc_plan_id with NO
+  status filter (all recorded evidence counts); remaining =
+  max(0, planned-checked). Columns now rendered: Planned, Checked,
+  Remaining, Pass, Fail + status/date + record-inspection link (linked
+  slice). Zero remaining is explicitly NOT labelled approved anywhere.
+- Pending (fetchPendingQc): production_entries with good_qty > checked
+  aggregated by product+production_date (all qc_entries statuses);
+  fields production_entry_id/plan id/date/good/checked/pending/overdue.
+  Rendered with exact-production-context link when plan identity exists;
+  no qc_plan linkage implied (pending is entry-based, not plan-based).
+- Ready-to-Dispatch (fetchReadyForDispatch): qc_entries with recorded
+  pass_qty > dispatched_qty (dispatch_entries grouped by qc_entry_id),
+  status not cancelled; approval_status is NOT consulted — meaning is
+  exactly "recorded QC pass not yet dispatched"; rendered with that
+  label note and daily-order navigation only. No dispatch action implied.
+- Failed (fetchFailedQueue): qc_entries fail>0 or status recheck/failed/
+  hold; now carries resolved production_plan_id (direct column first,
+  then qc-plan resolution) for exact-context navigation; unresolved rows
+  render without link rather than a product-matched guess.
+- Counts/KPIs derive from the same datasets (KPI = dataset counts,
+  service LIMIT 200; view displays first 20 with explicit truncation
+  note). Empty states per section distinguish no-work from the global
+  unavailable/error branch.
+
+### Rejected-evidence aggregation research (§2)
+
+No existing authoritative aggregation excludes governance-rejected or
+cancelled inspections: DemandExecutionService pass sums (by day),
+qcCheckedQty, MachineLeader qc_agg (by plan) and RunNow checked sums
+ALL aggregate qc_entries without status/approval filters. Recorded
+quantities are the codebase-wide convention; governance approval is a
+separate state dimension never folded into quantity sums. Correction
+candidate recorded (exclude approval-rejected/cancelled entries from
+workload/pass aggregates) as separate Owner/semantics decision — NOT
+changed here; UI labels now state recorded-vs-approved accurately.
+
+### Draft-edit residual risks (§3, recorded)
+
+Admin update has the same post-commit follow-up pattern (direct UPDATE,
+then audit, coverage recalc, handoff — no transaction; recalc failure
+flashes err after persistence; audit failure would surface as error
+post-commit). Reconciliation: coverage recalculation is recomputed from
+sources (idempotent, rerunnable); handoff sync derives from plan state
+(rerunnable); audit log is append-only (a lost event is not
+auto-recreated — gap is detectable via updated_at/state diff, not
+self-healing). Operation is therefore NOT fully atomic in either path;
+concurrent-writer serialization holds only among row-lock participants.
+Qualification scenarios recorded: edit-vs-submit race, edit-vs-approve
+race, audit failure, coverage failure, handoff failure after commit.
+
+### Machine Leader proposal (§11, next assignment)
+
+Service already returns next_queue[20], waiting_qc[20] (with
+pending_qc_qty/qc_checked computed), run_now/delayed/risk rows and
+unallocated_qc evidence (qty + record count, dropped by MachinesAdapter
+today). Bounded slice: (1) adapter passes unallocated_qc through;
+(2) machines view renders Next Queue and Waiting QC tables from existing
+fields (product/machine/qty/date/status/pending quantities);
+(3) waiting-QC rows link to exact production context
+(production_plan_id) instead of bare /u/qc; (4) unallocated QC evidence
+line with recorded-vs-linked wording. Phase 2 candidate: per-machine
+availability evidence via existing MachineAvailabilityReadService
+(read-only display; not a scheduling gate). Acceptance: DB-free
+contract assertions + disposable row checks under pending authorization.
+
+### Git integration proposal (§12, proposal only — no restructuring executed)
+
+Unpublished range: 16 commits (planning slice1 x6 incl. semantics/
+partitions, continuity x3, draft edit x3, qc linkage x4) on published
+64ee0819; plus this visibility slice (3 commits) = 19. Dependency map:
+- Independently publishable now (Planner review): coverage continuity
+  (depends only on published coverage correction) and QC visibility
+  (read-only rendering; RunNow record link degrades gracefully without
+  the linkage commit's resolver). Style prerequisites already published.
+- Blocked by disposable qualification: planning submit route, draft
+  edit route, QC linkage route, continuity runtime S1b.
+- Blocked by Owner decisions: draft editing (authorization equivalence),
+  any release/approve exposure (release semantics), dispatch approval.
+Smallest safe strategy: publish continuity, then QC visibility, as
+separate reviewed fast-forwards extracted by cherry-pick onto the
+published base (Planner-executed in a dedicated integration step);
+hold planning-mutation commits until authorization + decisions land.
+No cherry-pick/rebase/publication executed in this assignment.
