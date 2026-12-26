@@ -20,6 +20,8 @@
                     $mchRunNow = (array)($mch['run_now'] ?? []);
                     $mchDelayed = (array)($mch['delayed_jobs'] ?? []);
                      $mchWaitingQc = (array)($mch['waiting_qc'] ?? []);
+                     $mchNextQueue = (array)($mch['next_queue'] ?? []);
+                     $mchUnallocatedQc = $mch['unallocated_qc'] ?? null;
                      $mchFilters = (array)($mch['filters'] ?? []);
                      $mchFilterMachines = (array)($mchFilters['machines'] ?? []);
                      $mchFilterSections = (array)($mchFilters['sections'] ?? []);
@@ -105,6 +107,44 @@
                         </div>
                     </div>
                     <?php endif; ?>
+                    <div class="coverage-orders-section">
+                        <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.machines.kpi.next_queue', 'Next in Queue')); ?> <span class="badge badge--active"><?php echo count($mchNextQueue); ?></span></h3>
+                        <div class="coverage-orders-table-wrap">
+                            <table class="coverage-orders-table">
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan_date', 'Plan Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.planned', 'Planned')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <tbody>
+                                    <?php if ($mchNextQueue === []): ?>
+                                    <tr><td colspan="6"><?php echo htmlspecialchars($this->tr('operator.machines.next_queue.empty', 'No upcoming production plans in queue.')); ?></td></tr>
+                                    <?php else: ?>
+                                    <?php foreach (array_slice($mchNextQueue, 0, 20) as $mRow): ?>
+                                    <tr><td><?php echo htmlspecialchars((string)($mRow['machine_no'] ?? $mRow['machine_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['product_name'] ?? $mRow['parts_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['plan_date'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['planned_qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['status'] ?? '-')); ?></td><td><?php if ((int)($mRow['id'] ?? 0) > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/production?production_plan_id=<?php echo (int)$mRow['id']; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td></tr>
+                                    <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <?php if (count($mchNextQueue) > 20): ?><p class="u-muted-compact"><?php echo htmlspecialchars(sprintf($this->tr('operator.qc.showing_first', 'Showing first %d of %d'), 20, count($mchNextQueue))); ?></p><?php endif; ?>
+                    </div>
+                    <div class="coverage-orders-section">
+                        <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.machines.kpi.waiting_qc', 'Waiting QC')); ?> <span class="badge badge--warn"><?php echo count($mchWaitingQc); ?></span></h3>
+                        <div class="coverage-orders-table-wrap">
+                            <table class="coverage-orders-table">
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.planned', 'Planned')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.checked', 'Checked')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <tbody>
+                                    <?php if ($mchWaitingQc === []): ?>
+                                    <tr><td colspan="7"><?php echo htmlspecialchars($this->tr('operator.machines.waiting_qc.empty', 'No plans awaiting inspection.')); ?></td></tr>
+                                    <?php else: ?>
+                                    <?php foreach (array_slice($mchWaitingQc, 0, 20) as $mRow): ?>
+                                    <tr><td><?php echo htmlspecialchars((string)($mRow['machine_no'] ?? $mRow['machine_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['product_name'] ?? $mRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['planned_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($mRow['qc_checked_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($mRow['pending_qc_qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['status'] ?? '-')); ?></td><td><?php if ((int)($mRow['id'] ?? 0) > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/production?production_plan_id=<?php echo (int)$mRow['id']; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td></tr>
+                                    <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <?php if (count($mchWaitingQc) > 20): ?><p class="u-muted-compact"><?php echo htmlspecialchars(sprintf($this->tr('operator.qc.showing_first', 'Showing first %d of %d'), 20, count($mchWaitingQc))); ?></p><?php endif; ?>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.qc.recorded_note', 'Recorded quantities include all inspection records regardless of verification or approval state; zero remaining does not mean approved.')); ?></p>
+                        <?php if (is_array($mchUnallocatedQc) && (int)($mchUnallocatedQc['records'] ?? 0) > 0): ?><p class="u-muted-compact"><?php echo htmlspecialchars(sprintf($this->tr('operator.machines.unallocated.note', 'Unallocated inspection evidence (not attributed to a specific plan or machine): %s across %d records'), number_format((float)($mchUnallocatedQc['qty'] ?? 0)), (int)$mchUnallocatedQc['records'])); ?></p><?php endif; ?>
+                    </div>
                     <?php if (!empty($mchDelayed)): ?>
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.machines.delayed', 'Delayed Jobs')); ?> <span class="badge badge--warn"><?php echo count($mchDelayed); ?></span></h3>
@@ -145,7 +185,7 @@
                                         <td><?php echo htmlspecialchars((string)($mchException['product'] ?? '-')); ?></td>
                                         <td class="num"><?php echo number_format((float)($mchException['planned_qty'] ?? 0)); ?></td>
                                         <td><?php echo htmlspecialchars((string)($mchException['status'] ?? '-')); ?></td>
-                                        <td><?php if ($mchExceptionKind === 'waiting_qc' && $mchExceptionPlanId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/qc"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php elseif ($mchExceptionPlanId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/production?production_plan_id=<?php echo $mchExceptionPlanId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php elseif ($mchExceptionMachineId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/machines?machine_id=<?php echo $mchExceptionMachineId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td>
+                                        <td><?php if ($mchExceptionPlanId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/production?production_plan_id=<?php echo $mchExceptionPlanId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php elseif ($mchExceptionMachineId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/machines?machine_id=<?php echo $mchExceptionMachineId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 </tbody>

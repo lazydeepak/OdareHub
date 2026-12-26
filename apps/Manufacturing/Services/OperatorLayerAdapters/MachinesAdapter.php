@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
@@ -45,6 +46,7 @@ final class MachinesAdapter
             'next_queue'   => [],
             'delayed_jobs' => [],
             'waiting_qc'   => [],
+            'unallocated_qc' => null,
             'shift_exceptions' => [],
             'sections'     => [],
             'filters'      => ['machines' => [], 'sections' => []],
@@ -76,6 +78,7 @@ final class MachinesAdapter
             $defaults['next_queue']   = (array)($result['next_queue'] ?? []);
             $defaults['delayed_jobs'] = (array)($result['delayed_jobs'] ?? []);
             $defaults['waiting_qc']   = (array)($result['waiting_qc'] ?? []);
+            $defaults['unallocated_qc'] = $result['unallocated_qc'] ?? null;
             $defaults['shift_exceptions'] = self::buildShiftExceptions(
                 $defaults['delayed_jobs'],
                 $defaults['waiting_qc'],
@@ -185,7 +188,7 @@ final class MachinesAdapter
                 return false;
             }
             $assignedApps = array_map(
-                static fn($value): string => strtolower(trim((string)$value)),
+                static fn ($value): string => strtolower(trim((string)$value)),
                 (array)($context['active_assigned_apps'] ?? [])
             );
             if (!in_array('manufacturing', $assignedApps, true)) {
@@ -253,21 +256,21 @@ final class MachinesAdapter
                     }
                 }
             }
-            $machines = array_values(array_filter($machines, static fn(array $machine): bool => isset($recordMachineIds[(int)($machine['id'] ?? 0)])));
+            $machines = array_values(array_filter($machines, static fn (array $machine): bool => isset($recordMachineIds[(int)($machine['id'] ?? 0)])));
         }
         $result['assigned_machines'] = $machines;
 
         $filters = is_array($result['filters'] ?? null) ? $result['filters'] : [];
         if (isset($filters['machines']) && is_array($filters['machines']) && $machineIds !== []) {
-            $filters['machines'] = array_values(array_filter($filters['machines'], static fn($machine): bool => is_array($machine) && in_array((int)($machine['id'] ?? 0), $machineIds, true)));
+            $filters['machines'] = array_values(array_filter($filters['machines'], static fn ($machine): bool => is_array($machine) && in_array((int)($machine['id'] ?? 0), $machineIds, true)));
         }
         if ($partIds !== []) {
             $filters['machines'] = $machines;
         }
         $filters['sections'] = array_values(array_unique(array_filter(array_map(
-            static fn($machine): string => is_array($machine) ? trim((string)($machine['section'] ?? '')) : '',
+            static fn ($machine): string => is_array($machine) ? trim((string)($machine['section'] ?? '')) : '',
             $filters['machines'] ?? $machines
-        ), static fn(string $section): bool => $section !== '')));
+        ), static fn (string $section): bool => $section !== '')));
         sort($filters['sections']);
         $result['filters'] = $filters;
         $result['sections'] = $filters['sections'];

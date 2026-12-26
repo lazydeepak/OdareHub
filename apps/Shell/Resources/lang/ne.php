@@ -867,4 +867,8 @@ return [
     'operator.qc.showing_first' => '',
     'operator.qc.recorded_note' => '',
     'operator.qc.ready_note' => '',
+    'operator.machines.col.plan_date' => '',
+    'operator.machines.next_queue.empty' => '',
+    'operator.machines.waiting_qc.empty' => '',
+    'operator.machines.unallocated.note' => '',
 ];

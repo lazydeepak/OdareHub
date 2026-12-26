@@ -867,4 +867,8 @@ return [
     'operator.qc.showing_first' => 'Showing first %d of %d',
     'operator.qc.recorded_note' => 'Recorded quantities include all inspection records regardless of verification or approval state; zero remaining does not mean approved.',
     'operator.qc.ready_note' => 'Recorded QC pass quantity not yet dispatched. Dispatch authorization is separate.',
+    'operator.machines.col.plan_date' => 'Plan Date',
+    'operator.machines.next_queue.empty' => 'No upcoming production plans in queue.',
+    'operator.machines.waiting_qc.empty' => 'No plans awaiting inspection.',
+    'operator.machines.unallocated.note' => 'Unallocated inspection evidence (not attributed to a specific plan or machine): %s across %d records',
 ];
