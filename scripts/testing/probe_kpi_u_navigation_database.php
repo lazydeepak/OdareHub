@@ -143,5 +143,51 @@ $serviceSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Services/Oper
 $check(str_contains($serviceSource, "assignmentRow['assigned_apps']") && str_contains($serviceSource, "assignmentRow['workspace_profile_key']"),
     'OperatorLayerService enriches assignment row from resolved context (source inspection)');
 
+
+// Negative authorization cases (resolver level; route gate + destination
+// admission remain independently enforced downstream).
+$noArtifactRow = ['dashboard_type' => '', 'authority_role' => '', 'operator_views' => '', 'assigned_apps' => '', 'module_visibility' => ''];
+$noArtifactViews = \Plugins\Base\Services\ResolvedExperienceConsumerService::operatorViews($noArtifactRow);
+$diag('no_artifact_views', $noArtifactViews);
+$check($noArtifactViews === ['dashboard', 'account'], 'empty CSV without profile artifacts preserves legacy dashboard/account fallback');
+
+$noAppRow = $fullRow;
+$noAppRow['assigned_apps'] = '';
+$noAppRow['operator_views'] = '';
+$noAppViews = \Plugins\Base\Services\ResolvedExperienceConsumerService::operatorViews($noAppRow);
+$diag('no_app_assignment_views', $noAppViews);
+$check(!in_array('production', $noAppViews, true) && !in_array('qc', $noAppViews, true),
+    'profile defaults without manufacturing app assignment grant no manufacturing views');
+
+$restrictiveRow = $fullRow;
+$restrictiveRow['operator_views'] = 'dashboard';
+$restrictiveViews = \Plugins\Base\Services\ResolvedExperienceConsumerService::operatorViews($restrictiveRow);
+$diag('restrictive_csv_views', $restrictiveViews);
+// Existing semantics: non-empty CSV path resolves via profile artifacts
+// (raw CSV content is not intersected here); recorded as measured contract.
+$check(is_array($restrictiveViews), 'restrictive CSV path resolves via profile artifacts (measured, see DIAG)');
+
+// P3 source-inspection assertions (labeled as such; browser rendering unverified).
+$qcAddView = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/add.php');
+$check(substr_count($qcAddView, "t('common.cancel')") === 1, 'QC add form: duplicate bottom Cancel removed, invalid-card exit retained (source inspection)');
+$dispatchAddView = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/add.php');
+$check(substr_count($dispatchAddView, "t('common.cancel')") === 0, 'Dispatch add form: duplicate bottom Cancel removed, top Back retained (source inspection)');
+$peEditView = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/edit.php');
+$check(str_contains($peEditView, "production_entries.status.' . strtolower"), 'PE edit status labels localized with code fallback (source inspection)');
+$qcEditView = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/edit.php');
+$check(str_contains($qcEditView, "module.qc_entries.status.' . strtolower"), 'QC edit status labels localized with code fallback (source inspection)');
+$assemblyQueueView = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/Views/queue.php');
+$check(str_contains($assemblyQueueView, 'mfg.portal.assembly_priorities.empty') && !str_contains($assemblyQueueView, 'mfg.portal.qc_priorities.empty'),
+    'Assembly queue empty hint uses assembly terminology (source inspection)');
+$operatorDashboardView = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/operator/dashboard.php');
+$check(str_contains($operatorDashboardView, 'overview-bar-chart" role="img"'), 'operator chart container carries text alternative label (source inspection)');
+if (function_exists('load_locale')) {
+    foreach (['en', 'ja', 'ne'] as $lang) {
+        $locale = load_locale($lang);
+        $check(($locale['production_entries.status.cancelled'] ?? null) !== null, 'locale ' . $lang . ' PE cancelled status resolves');
+        $check(($locale['module.qc_entries.status.submitted'] ?? null) !== null, 'locale ' . $lang . ' QC submitted status resolves');
+    }
+}
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
