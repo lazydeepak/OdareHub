@@ -70,13 +70,13 @@ require_once __DIR__ . '/../Overlay/Compatibility/Adapters/Shared/CameraScanOver
 
 /**
  * Operator Surface Composer
- * 
+ *
  * Composes operator layer workspace with:
  * - Contextual sidebar: Views for selected app
  * - Assignment-aware: Shows only assigned apps/views
  * - Role-aware: Different sidebar content for different roles
  * - Responsive: Desktop collapsed rail + mobile drawer
- * 
+ *
  * Design: Mimic Gmail's calm, light, spacious, rounded app-like interface
  */
 final class OperatorSurfaceComposer
@@ -108,7 +108,7 @@ final class OperatorSurfaceComposer
     {
         $this->username = $username;
         $this->context = $context;
-        
+
         // Initialize sidebar service for Gmail-style navigation
         $this->sidebarService = new OperatorLayerSidebarService($context);
         $this->contextualSidebar = $this->sidebarService->getContextualSidebar();
@@ -466,12 +466,11 @@ final class OperatorSurfaceComposer
         array $messagesFocus,
         array $recentActivity,
         bool $isDashboardSurface = false
-    ): array
-    {
+    ): array {
         $assignedApps = array_values(array_filter((array)($this->context['active_assigned_apps'] ?? $this->context['assigned_apps'] ?? []), static function ($value): bool {
             return trim((string)$value) !== '';
         }));
-        $assignedAppKeys = array_map(static fn($value): string => strtolower(trim((string)$value)), $assignedApps);
+        $assignedAppKeys = array_map(static fn ($value): string => strtolower(trim((string)$value)), $assignedApps);
 
         $appItems = array_map(function ($appKey): string {
             return strtoupper((string)$appKey);
@@ -1945,14 +1944,15 @@ final class OperatorSurfaceComposer
                 }
             }
         }
-    ?>
+        ?>
     <?php $__focusApp = trim((string)(($data['current_query'] ?? [])['focus'] ?? '')); ?>
     <?php if ($__focusApp === 'coverage'): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <?php endif; ?>
     <?php if ($__focusApp === 'qc' || $__focusApp === 'dispatch-adapter' || $__focusApp === 'machines' || $__focusApp === 'assembly' || $__focusApp === 'materials'): ?>
     <!-- No extra scripts required for Phase 4 adapter views -->
-    <?php endif; unset($__focusApp); ?>
+    <?php endif;
+        unset($__focusApp); ?>
     <?php if (!empty($data['realtime_enabled'])): ?>
     <link rel="stylesheet" href="/assets/operator-realtime.css?v=1">
     <script src="/assets/operator-realtime.js?v=1" defer></script>
@@ -2018,16 +2018,16 @@ final class OperatorSurfaceComposer
 
     <!-- Breadcrumbs (via OperatorLayerWrapperComposer) -->
     <?php
-    $__opWrapperComposer = new \Apps\Shell\Services\OperatorLayerWrapperComposer([
-        'username'      => (string)($data['username'] ?? $this->username),
-        'company_name'  => (string)($data['company_name'] ?? ''),
-        'company_logo'  => (string)($data['company_logo'] ?? ''),
-        'assigned_apps' => (array)($data['assigned_apps'] ?? []),
-        'current_focus' => trim((string)(($data['current_query'] ?? [])['focus'] ?? '')),
-        'operator_views' => (string)($this->context['resolved_operator_view_keys'] ?? $this->context['operator_views'] ?? ''),
-    ]);
-    // Keep instance alive — renderBottomNav() called before </body>
-    ?>
+        $__opWrapperComposer = new \Apps\Shell\Services\OperatorLayerWrapperComposer([
+            'username'      => (string)($data['username'] ?? $this->username),
+            'company_name'  => (string)($data['company_name'] ?? ''),
+            'company_logo'  => (string)($data['company_logo'] ?? ''),
+            'assigned_apps' => (array)($data['assigned_apps'] ?? []),
+            'current_focus' => trim((string)(($data['current_query'] ?? [])['focus'] ?? '')),
+            'operator_views' => (string)($this->context['resolved_operator_view_keys'] ?? $this->context['operator_views'] ?? ''),
+        ]);
+        // Keep instance alive — renderBottomNav() called before </body>
+        ?>
 
     <!-- App Shell (Single Contextual Sidebar + Content) -->
     <div class="app-shell" id="appShell">
@@ -2048,8 +2048,8 @@ final class OperatorSurfaceComposer
 
     <?php
     $layoutFooterShowLayerLinks = false;
-    include APP_ROOT . '/public/views/partials/layout-footer.php';
-    ?>
+        include APP_ROOT . '/public/views/partials/layout-footer.php';
+        ?>
 
 
 
@@ -2146,11 +2146,12 @@ final class OperatorSurfaceComposer
     <!-- Shared row-click navigation -->
     <?php echo $__opWrapperComposer->renderRowClickScript(); ?>
     <!-- Mobile bottom navigation -->
-    <?php echo $__opWrapperComposer->renderBottomNav(); unset($__opWrapperComposer); ?>
+    <?php echo $__opWrapperComposer->renderBottomNav();
+        unset($__opWrapperComposer); ?>
     <?php echo OperatorAvatarMenuComposer::render($data, $i18n, $operatorLanguageOptions, $operatorLanguage, $operatorCurrency, $operatorThemeChoices); ?>
 </body>
 </html>
         <?php
-        return ob_get_clean() ?: '';
+            return ob_get_clean() ?: '';
     }
 }
