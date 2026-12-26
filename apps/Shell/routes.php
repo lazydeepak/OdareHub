@@ -1002,7 +1002,7 @@ $router->post('/u/coverage/draft-plan', function () use ($resolveOperatorPostRou
                 }
             }
         }
-        \Apps\Manufacturing\Controllers\ProductionPlansController::createCoverageDraft([
+        $coverageDraftId = \Apps\Manufacturing\Controllers\ProductionPlansController::createCoverageDraft([
             'product_id' => $_POST['product_id'] ?? null,
             'daily_order_id' => $_POST['daily_order_id'] ?? null,
             'shortage_qty' => $_POST['shortage_qty'] ?? null,
@@ -1012,6 +1012,11 @@ $router->post('/u/coverage/draft-plan', function () use ($resolveOperatorPostRou
             'reference_name' => $_POST['reference_name'] ?? null,
         ], $user);
         $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.created', 'Production plan created.');
+        // Continuity: hand the actual persisted plan identity to the next
+        // coverage render (server-side session only; never client-supplied).
+        if ($coverageDraftId > 0) {
+            $_SESSION['operator_coverage_created_plan_id'] = $coverageDraftId;
+        }
     } catch (\Throwable $e) {
         $_SESSION['operator_production_flash_err'] = $e->getMessage();
     }

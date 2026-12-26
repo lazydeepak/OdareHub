@@ -77,4 +77,5 @@ return [
     'operator.coverage.create_draft_plan' => 'Create draft plan',
     'module.production_plans.draft_order_reference_invalid' => 'The referenced daily order is invalid for this product.',
     'module.production_plans.draft_date_invalid' => 'A valid plan date is required.',
+    'operator.coverage.view_created_plan' => 'View created plan',
 ];
