@@ -2184,3 +2184,110 @@ publication), OWNER-DEC-20261225T124536Z-01 (enumerated disposable
 qualification — this pass ran under the OH_IPM disposable guard as an
 LP-P0-family route-adapter follow-on; Planner to confirm enumeration).
 No technical/Owner acceptance transitions made.
+
+## Coverage-Draft Admission Correction (2026-12-26, Planner assignment 231c7e8a)
+
+Agreement: Planner approved candidate 1 (admission correction + fail-closed
+containment) under OWNER-DEC-20261225T120016Z-01. Original probe run
+(10 passed / 4 failed) preserved above; not replaced.
+
+### Disposable qualification authority (§7 clarification)
+
+Exact recorded wording of OWNER-DEC-20261225T124536Z-01
+(docs/active/OH-KPI-SCOPE-UNIFICATION.md): "governed disposable-MySQL
+qualification authorized for P1 isolation, posting concurrency/rollback,
+LP-P0 route-adapter, LP-M2 integrity; disposable only,
+isolation/attestation/cleanup mandatory; no production DB/migrations/
+deployment". "LP-P0 route-adapter" names the specific plan-create route
+boundary job; it does not explicitly name the coverage draft-plan route.
+Classification as an LP-P0-family follow-on is therefore NOT treated as
+sufficient. Consequence: DB execution of `coverage-draft-route` was
+STOPPED for this correction pass (probe updated in code, not rerun).
+Smallest additional authorization requested: extend the
+OWNER-DEC-20261225T124536Z-01 enumeration to include coverage-draft
+route-adapter qualification (POST /u/coverage/draft-plan, same OH_IPM
+governed disposable safeguards, no persistent DB/migrations/deployment).
+Enumerated-family regression `leader-plan-intake` (LP-P0/LP-M2) WAS run:
+SUITE PASS (exit 0, cleanup attested).
+
+### Correction implemented
+
+- Builder (`createCoverageDraft`, shared by /u and admin paths):
+  product existence + organization admission via the established
+  manual-create predicate (`eligibleMembershipsForCurrentUser` +
+  `indexOrganizationPredicate`, NULL-owned legacy preserved); supplied
+  DailyOrder must exist, match the product, and be organization-consistent
+  (order org vs product org; actor membership when product org is NULL);
+  organization_id persisted from the admitted product (established
+  attribution contract, previously NULL); plan_type/reference_doctype
+  allowlists mirroring manual create; supplied malformed required_date
+  rejected (strict Y-m-d), omitted date keeps today default; shortage
+  numeric contract unchanged ((float)>0 — no stricter established limits
+  exist); notes label now "Submitted coverage qty" (not presented as an
+  authoritative shortage calculation).
+- Containment/reuse (Coverage D1): ordinary /u plan creation authority
+  `ProductionOperationService::authorizeOperatorCreate` (can_mutate +
+  machine/part scope + same-org machine/product + membership) covers
+  recovery-Draft creation (same mutation class/service) and is now
+  enforced in the /u coverage route before the builder. Coverage-only
+  viewers (no can_mutate profile) fail closed server-side AND the view
+  no longer presents draft forms to actors without operatorCanMutate;
+  coverage review itself unchanged. Admin path keeps requireAppAccess +
+  gains the same builder admission (established manual-create contract).
+  No new permission/role created. Temporary restriction release
+  condition: none needed beyond the authority reuse — authorized
+  production leaders retain the action; others never had established
+  creation authority.
+- Accidental duplicates (Coverage D3 mechanism): single-use submission
+  token (established QcSubmissionTokenService pattern, new
+  coverage_draft purpose) consumed in the /u route; replay of the same
+  rendered form creates nothing, a fresh form's intention still can.
+  No one-Draft-per-order uniqueness imposed.
+- Coverage D2 remains an Owner decision (exact question): "Should the
+  coverage-submitted quantity be (a) recomputed server-side from
+  authoritative coverage, (b) an editable planned quantity capped at the
+  authoritative shortage, or (c) trusted as submitted (current)?" Until
+  decided, submitted value = planned_qty with shortage_qty mirroring,
+  labeled as submitted, not authoritative.
+
+### Verification this pass
+
+php -l all touched files; PHPStan [OK]; CS clean (0 fixable; composer
+file left untouched to avoid pre-existing whole-file debt — presentation
+flag computed in the Manufacturing-owned view); architecture gates PASS;
+layout via gates; leader-plan-intake SUITE PASS. coverage-draft-route
+runtime requalification (S1-S17 incl. token replay, NULL-owned builder,
+foreign builder) is source-verified only, pending the §7 authorization
+extension above. Browser submission unverified.
+
+### QC authorization bypass — bounded proposal (§9, NOT implemented)
+
+Reachable paths (source-inspected; behavioral confirmation pending):
+(1) Work Entry qc_report approval — POST /u/{user}/work-entry
+(action=approval,type=qc_report), actors qc_leader/ops/platform_admin
+dashboard types; direct approval_status UPDATE in
+WorkEntryComposer::saveApproval with no scope/workflow/lock checks and an
+unscoped pending loader (verified source). (2) Processing qc_status
+verify/approve-by-authority — POST /u/{user}/processing/qc/status;
+authorizeOperatorMutation qc_status branch checks qc_allowed + part scope
++ transition only (verified), so QC worker-profile actors in scope can
+self-verify then approve. Existing governance to reuse: confined
+/u/production/qc/approval-action → approveOperatorQcInspection
+(per-action workflow-registry permissions + qc_entries.leader.view
+evidence + locks). Smallest correction: remove the Work Entry qc_report
+approval path (confined equivalent exists; unlinked entries are excluded
+by design there) and gate qc_status transitions behind the same
+leader/workflow permissions the confined path uses. No new permission
+system. Qualification: behavioral probe needs disposable authorization —
+include QC route-adapter probes in the requested extension or a separate
+bounded authorization. Proposal only; awaits Planner agreement.
+
+### Dispatch/preparation defects (§10, recorded separately, not repaired)
+
+Missing preparation dataset (dead bundle-create), product vs
+production_entry_id parameter mismatch, undefined $release_csrf (release
+always 419), unscoped adapter reads (materials/dispatch/coverage/demand
+all). Dispatch mutation exclusion remains binding; no dispatch mutation
+paths repaired. Read-only isolation corrections are separately eligible
+when an established admission contract exists (recorded as candidate
+next tier).

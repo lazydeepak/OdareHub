@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Coverage-to-draft closeout measured (coverage-draft-route probe: S2/S5/S6/S7 contract failures; admin path 22/22). Expanded workspace audit recorded with 3 ranked candidates; awaiting Planner agreement on slice 1 (coverage-draft admission correction) and Owner decisions D1-D3 (creation authority, shortage semantics, duplicate policy). Technical acceptance for coverage-to-draft remains pending; do not transition. Browser/Decision-E and schema gates unchanged.'
+  next_action: 'Coverage-draft admission correction implemented (builder admission+attribution, authorizeOperatorCreate reuse in /u route, single-use token, strict supplied date; static+gates+leader-plan-intake PASS). coverage-draft-route runtime requalification withheld pending authorization extension to OWNER-DEC-20261225T124536Z-01 enumeration (requested). Coverage D2 shortage-semantics Owner decision open. QC bypass proposal recorded (next priority, not implemented). Coverage-to-draft technical acceptance remains pending Planner review of corrected evidence.'
   provenance:
     derived_from: []
   extensions:
