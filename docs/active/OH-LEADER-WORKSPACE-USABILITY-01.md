@@ -2291,3 +2291,168 @@ all). Dispatch mutation exclusion remains binding; no dispatch mutation
 paths repaired. Read-only isolation corrections are separately eligible
 when an established admission contract exists (recorded as candidate
 next tier).
+
+## Coverage Source-Review Clarifications + QC Authorization Correction (2026-12-26, Planner assignment 9b617662)
+
+Status: coverage correction = implemented, published, awaiting runtime
+verification (authorization-blocked). QC correction implemented LOCALLY,
+unpublished, awaiting Planner publication decision (§8).
+
+### §2 Coverage clarifications (source evidence)
+
+Machine scope: no user machine selection is introduced. The route derives
+the machine from the established builder context
+(ProductionPlansController::resolveCoverageDraftMachineId →
+part_machine_map latest active mapping) and then applies the established
+authorizeOperatorCreate(machine, product, user) admission (can_mutate +
+machine/part scope + same-org parity). Recovery Drafts do not permit an
+unassigned machine — the builder already threw without an active mapping
+(pre-existing). Recorded limitation: admission uses the single derived
+(latest-mapping) machine; if that machine is outside the actor scope the
+submission is rejected even if another mapped machine would be in scope
+(fail-closed; changing derivation policy is out of this correction).
+Submission token: stored per authenticated session in
+QcSubmissionTokenService (token→purpose+issued_at map, TTL 7200s,
+retention newest 50), purpose coverage_draft bound distinctly from
+inspection/work_entry_defect. The coverage page issues ONE token shared
+by its row forms; consumption happens on the first POST attempt
+(including authority/admission failures), after which that render's
+forms are stale — the route always redirects back to /u/coverage, which
+re-renders with a fresh token, so legitimate retry is preserved.
+Independent fresh forms issue independent tokens. Existing QC purposes
+and behavior unchanged (only a new purpose constant + whitelist entries);
+DB-free replay probe executed this pass: 21 passed / 0 failed.
+Interface visibility: operatorCanMutate is actor-level and broader than
+per-record authorizeOperatorCreate — the same presentation/backend split
+as the ordinary production create form (can_mutate-gated form,
+per-record authorization at POST). For intended actors (can_mutate in
+their own organization scope) the predicates agree for in-scope rows.
+Visible-but-rejected cases remain for foreign-organization coverage rows
+(coverage read itself is unscoped — separate adapter-isolation
+workstream, §9 below) and out-of-scope derived machines; server-side
+rejection is correct there, presentation tightening belongs with the
+adapter-scoping slice. Shared builder/admin semantics: organization_id
+is now persisted from the admitted product instead of NULL. Intentional
+changes: (1) owned-product plans become organization-scoped in
+predicate-gated indexes instead of legacy-pool visible (correct
+attribution, mirrors operator-create decision organization_id);
+(2) admin start-draft now rejects foreign products and invalid order
+references and malformed supplied dates (tightening to the established
+manual-create contract); NULL-owned products unchanged.
+
+### §3 Consolidated Owner disposable-authorization request (prepared, not granted)
+
+Requested Owner decision: "Authorize governed disposable-MySQL
+qualification under the existing OH_IPM runner safeguards (isolated
+fixtures, attestation, cleanup, installed-service preservation) for:
+(1) corrected coverage-draft route qualification
+(POST /u/coverage/draft-plan, selector coverage-draft-route);
+(2) coverage builder / administrative-path regression qualification
+(builder-direct and admin start-draft paths, incl. ledger-kpi-plan-create
+rerun); (3) QC Work Entry authorization qualification
+(POST /u/work-entry approval paths, selector qc-authorization-route);
+(4) QC processing-status authorization qualification
+(POST /u/processing/qc/status transitions, same selector);
+(5) Materials and Dispatch-adapter read-isolation qualification, only if
+disposable fixtures are required to prove cross-organization reads.
+Exclusions: no persistent databases, no production migrations, no
+deployment, no Dispatch mutations." Until recorded, DB execution of
+families (1)-(5) remains withheld; source inspection and database-free
+checks continue independently. The earlier coverage probe execution
+remains a documented procedural discrepancy (evidence preserved, no
+retroactive authorization asserted).
+
+### §4 QC authorization ground truth (source-traced this pass)
+
+1. Work Entry qc_report approval: ROLE_ACTION_TYPES granted qc_leader
+   (approval=[qc_report]) and ops/platform_admin; POST /u/work-entry
+   role gate passed on dashboard type alone; saveApproval performed a
+   direct approval_status UPDATE on ANY pending qc_entries row from an
+   unscoped loader (LIMIT 50 global). No org/part scope, no workflow
+   permission, no lock/reason rules, no production_entry linkage check.
+   Violates the confined governance contract (path 3). CONFIRMED defect
+   (source). Sibling note: production_plan/assembly_plan/dispatch_request
+   approvals use the same direct-UPDATE mechanism — same class of
+   concern, NOT changed in this QC-bounded slice; recorded for Planner.
+2. POST /u/processing/qc/status: gate = ProcessingOperationService::
+   operatorScope can_mutate (profiles include qc_operations +
+   qc_coordination, roles incl. qc_leader) + qc_allowed + part scope +
+   transition shape, then route-level UPDATE. The documented
+   qc_operations profile is explicitly "without leader approval or
+   reopen authority" (permissions: workflow.qc_entry.submit only), while
+   verify-by-qc and approve-by-authority are leader acts; a worker in
+   scope could self-verify then approve-by-authority. CONFIRMED defect
+   (source). No workflow-registry entity exists for qc_plans; the
+   established QC leader predicate is qc_entries.leader.view (used by
+   the confined record/evidence/governance gates).
+3. Existing confined governance: POST /u/production/qc/approval-action →
+   approveOperatorQcInspection: exact production-entry linkage required,
+   qc_entries.leader.view evidence gate, per-action workflow-registry
+   permission (qcApprovalRegistryPermission via ENTITY_QC_ENTRY),
+   lock-override grant, org membership, locked-row transition engine.
+   Workers may record inspections (submit) but approval actions require
+   leader evidence + registry approval permissions — the documented
+   boundary. Recording paths were not modified by this correction.
+
+### §5-6 Correction implemented (local commit, unpublished)
+
+- WorkEntryComposer: qc_report removed from all role approval maps, form
+  rendering, pending loader (method deleted as orphaned), POST dispatch,
+  and dead label metadata. Crafted approval/qc_report requests now fail
+  the server-side role gate for every actor incl. platform_admin.
+  Legitimate Work Entry reporting (defect etc.) unchanged.
+- ProcessingOperationService::authorizeOperatorMutation qc_status:
+  additionally requires AclPolicy::canAny(['qc_entries.leader.view'])
+  (existing predicate/gate pattern at :327/:540, fail-closed on throw).
+  Existing checks: part scope, qc_allowed, transition shape retained;
+  route UPDATE unchanged (that legacy path has no separate audit event —
+  recorded, not expanded this slice).
+- processing.php view: Verify/Approve forms render only when the same
+  leader.view predicate holds for the actor.
+- No new permissions/roles; no segregation-of-duties invention beyond
+  the documented worker/leader boundary; qc_create and all recording
+  paths untouched; qc_plan_id integration untouched.
+
+### §7 Verification split
+
+Executed database-free (this pass): probe_qc_submission_replay 21/21,
+probe_qc_approval_integrity 59/59, probe_qc_admin_scope 24/24,
+probe_operator_recording 56/56. Executed static: php -l all touched,
+PHPStan [OK], CS clean, architecture gates PASS. Executed authorized DB
+regression: none this pass for QC (withheld per §3). Prepared but NOT
+executed: scripts/testing/probe_qc_authorization_route_database.php
+(selector qc-authorization-route): W1-W3 crafted Work Entry approvals,
+Q1 worker verify rejected, Q2/Q3 leader transitions accepted, Q4 worker
+approve rejected, Q5 foreign-org plan, Q6 invalid transition, Q7
+nonexistent plan — real Router dispatch workers, OH_IPM guard; execution
+requires the §3 grant. Browser: unverified. Never report unexecuted
+assertions as passing.
+
+### §9 Adapter read-isolation assessment (source only, no implementation)
+
+MaterialsAdapter::getData() and DispatchAdapter::getData() take no user;
+OperatorSurfaceComposer passes their output straight into view data with
+no post-filter (buildMaterialsFocusData/buildDispatchAdapterFocusData);
+queries are global (materials/material_ledger/material_orders;
+DispatchLeaderDashboardService::build(..., null)). CoverageAdapter::
+getData() is likewise user-less (source-verified). Route-level gates
+(manufacturing assignment + view token) are the only enforcement, so any
+manufacturing user with the view token receives cross-organization rows:
+the signature absence IS the disclosure mechanism (contrast
+MachinesAdapter: user-scoped + fail-closed projectScopedData).
+Smallest existing mechanism for a follow-on slice: pass Auth::user()
+from the composer builders (auth context already present) into the
+adapters and apply membership admission — direct organization predicate
+where tables carry organization_id, product-join predicate where not
+(established precedents: indexOrganizationPredicate; DailyOrders strict
+product-join), NULL-owned interim preserved per established predicates.
+Proposal only; implementation is the next priority after Planner review.
+
+### §8 Publication disposition
+
+Local commits (unpublished): style(work-entry) fixer normalization
+(separate, behavior-neutral), fix(qc) containment, test(qc) prepared
+probe, docs. Recommendation: Planner publish the fail-closed QC
+containment now (bypass remains live in published main; static +
+database-free evidence green; runtime probe prepared for when §3 grant
+lands). Awaiting Planner publication decision; nothing pushed.

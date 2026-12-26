@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Coverage-draft admission correction implemented (builder admission+attribution, authorizeOperatorCreate reuse in /u route, single-use token, strict supplied date; static+gates+leader-plan-intake PASS). coverage-draft-route runtime requalification withheld pending authorization extension to OWNER-DEC-20261225T124536Z-01 enumeration (requested). Coverage D2 shortage-semantics Owner decision open. QC bypass proposal recorded (next priority, not implemented). Coverage-to-draft technical acceptance remains pending Planner review of corrected evidence.'
+  next_action: 'QC authorization containment implemented LOCALLY (unpublished): Work Entry qc_report approval path removed; qc_status gated by qc_entries.leader.view; DB-free probes 21+59+24+56 PASS, static+gates PASS. Awaiting Planner publication decision. Consolidated Owner disposable-authorization request prepared (coverage route/builder, QC Work Entry + processing-status, adapter read isolation) — DB execution of those families withheld until granted. Coverage D2 open. Next: adapter read-isolation implementation proposal after publication decision.'
   provenance:
     derived_from: []
   extensions:
