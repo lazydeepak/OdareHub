@@ -337,6 +337,9 @@ case "${OH_TEST_ONLY:-}" in
     ledger-kpi-plan-create)
         run_disposable_probe "ledger-kpi-plan-create" "OH_IPM" "scripts/testing/probe_kpi_plan_create_database.php"
         ;;
+    ledger-kpi-workboard-prefill)
+        run_disposable_probe "ledger-kpi-workboard-prefill" "OH_IPM" "scripts/testing/probe_kpi_workboard_prefill_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;

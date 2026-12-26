@@ -243,9 +243,17 @@ $foreignInput['notes'] = 'foreign probe';
 $r4 = $finish($spawn(['create-app', (string)$leaderId, json_encode($foreignInput)]));
 $foreignRow = DB::fetchOne("SELECT * FROM production_plans WHERE notes='foreign probe' ORDER BY id DESC LIMIT 1") ?: [];
 $diag('foreign_worker', trim((string)$r4['out']) . ' | ' . trim((string)$r4['err']));
-$diag('foreign_org_contract_note', 'ordinary manual create carries no organization predicate (pre-existing); IPM revision path admits separately');
-$check($foreignRow !== [] && ($foreignRow['status'] ?? '') === 'Draft' && ($foreignRow['organization_id'] ?? null) === null,
-    'foreign product follows pre-existing contract (created Draft, organization_id null; finding recorded)', json_encode($foreignRow));
+$check($foreignRow === [], 'foreign-org product submission rejected, no persisted plan (admission enforced)', json_encode($foreignRow));
+
+// NULL-owned (legacy) product remains admissible, matching form options.
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,NULL,1)', ['PlanCreate Legacy Part', 'PC-LEG-' . $suffix]);
+$productLegacy = (int)DB::conn()->insert_id;
+$legacyInput = $baseInput($productLegacy);
+$legacyInput['notes'] = 'legacy null-org probe';
+$rLegacy = $finish($spawn(['create-app', (string)$leaderId, json_encode($legacyInput)]));
+$legacyRow = DB::fetchOne("SELECT * FROM production_plans WHERE notes='legacy null-org probe' ORDER BY id DESC LIMIT 1") ?: [];
+$diag('legacy_worker', trim((string)$rLegacy['out']) . ' | ' . trim((string)$rLegacy['err']));
+$check($legacyRow !== [] && ($legacyRow['status'] ?? '') === 'Draft', 'NULL-owned legacy product creation preserved (Draft)', json_encode($legacyRow));
 
 // 8: module controller enforcement parity.
 $modInput = $baseInput($productA);
