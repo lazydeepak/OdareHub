@@ -85,8 +85,8 @@ $replaceOnce(
 );
 // Phase marks (sequential, non-overlapping).
 $replaceOnce(
-    "\$lockedRows = DB::fetchAll('SELECT id FROM products ORDER BY id ASC FOR UPDATE') ?: [];",
-    "\$lockedRows = DB::fetchAll('SELECT id FROM products ORDER BY id ASC FOR UPDATE') ?: [];\n                self::\$phaseTimes['lock_lock'] = (hrtime(true) - \$__tPrev) / 1e9; \$__tPrev = hrtime(true);"
+    "DB::fetchAll('SELECT id FROM products ORDER BY id ASC FOR UPDATE');",
+    "DB::fetchAll('SELECT id FROM products ORDER BY id ASC FOR UPDATE');\n                self::\$phaseTimes['lock_lock'] = (hrtime(true) - \$__tPrev) / 1e9; \$__tPrev = hrtime(true);"
 );
 $replaceOnce(
     "\$counts['deleted'] = (int)DB::conn()->affected_rows;",
@@ -257,7 +257,7 @@ $diag('phase_sum_seconds', number_format($phaseSum, 3));
 $diag('unaccounted_seconds', number_format(max(0.0, $wall - $phaseSum), 3));
 $diag('instrumentation_overhead_note', 'hrtime pairs per statement; exists/insert sub-timers are nested inside loop phases and are not added to phase sums');
 
-$check($existsCount === 0, 'exists-check skipped for all locked-product sources (0)', (string)$existsCount);
+$check($existsCount === 4000, 'exists-check executed once per seeded source (4000, restored behavior)', (string)$existsCount);
 $check($insertCount === 4000, 'ledger INSERT executed once per seeded source (4000)', (string)$insertCount);
 $check(isset($phaseTimes['lock_lock'], $phaseTimes['delete'], $phaseTimes['production_loop'], $phaseTimes['dispatch_loop'], $phaseTimes['qr_loop'], $phaseTimes['qc_loop'], $phaseTimes['recalc']),
     'all phase marks recorded');
