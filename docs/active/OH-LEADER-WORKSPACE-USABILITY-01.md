@@ -3132,3 +3132,31 @@ A), with no new operational capability, no persistent DB execution, no
 deployment and no protected Core changes; plus separate disposable
 qualification authority for the correction." Approve-containment
 explicitly does NOT authorize restoring preparation creation.
+
+## Production Preparation Read-Only Workspace (2026-12-26, Planner assignment 1f34d2f6)
+
+Dataset sourcing: fulfillment general-window queries in
+OperatorSurfaceComposer::buildDispatchFocusData were GLOBAL (bundle
+headers/lines, products LIMIT 300, destinations, driver defaults — no
+actor predicate; exact-context path was already scoped). Now scoped at
+the query boundary with the established membership predicate
+(indexOrganizationPredicate on line-product ownership; NULL-owned legacy
+interim preserved; unresolved actor -> no general-window queries at
+all). Ready-work rows in the preparation composer come from the
+existing actor-scoped DispatchLeaderDashboardService ready dataset via
+an injectable projection (dispatchable_qty semantics preserved; mapped
+to destination/date/part/ready-qty view fields). Bundle header rows
+remain unpopulated in the preparation composer (no scoped bundle-read
+service exists; dispatch-tab bundle evidence is the scoped general
+window above) — recorded as the remaining backend gap rather than
+fabricated from mismatched datasets. Creation remains unavailable
+(notice published previously); the insecure bundle-create handler is
+untouched pending the Owner security decision (blocker retained).
+
+Verification: DB-free preparation contract 13/13 PASS; preparation
+focus composer probe 23/23 (payload allowlist extended with ready_rows;
+fixtures without dispatch projection unchanged); dispatch 25/25,
+materials 17/17, adapter 26/26 rerun PASS; PHPStan [OK]; CS clean;
+architecture gates PASS. Runtime row-level/browser unverified (pending
+consolidated disposable authorization; preparation read-family recorded
+as proposed addition).
