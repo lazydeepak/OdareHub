@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Admission correction and workboard prefill implemented+qualified (see KPI brief). Transferred remainders now: entry-form progressive disclosure/defaults, canonical alias links for remaining routes, leader /u navigation via Workspace Profile, P3 cosmetics, dark-mode/375-320px/displays items - all browser-verification blocked where rendering-dependent. Ledger schema decisions A-D await Owner. Acceptance pending.'
+  next_action: 'Entry-form disclosure and rejected-qty explicit entry implemented+qualified (probe 21/21); canonical link normalization done for view hrefs/actions (aliases retained). Remaining transferred items: leader /u navigation via Workspace Profile, P3 cosmetics, dark-mode/375-320px/displays browser items. Schema Decisions A-D await Owner. Acceptance pending.'
   provenance:
     derived_from: []
   extensions:

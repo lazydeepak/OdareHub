@@ -1866,3 +1866,19 @@ Entry-form progressive disclosure (2026-12-26): production-entry full
 form timing group collapsed by default with carried-value auto-open;
 rejected_qty explicit-entry required (no zero prefill). Evidence and
 classification recorded in the KPI brief (ledger-kpi-entry-form 13/13).
+
+Entry-form closeout + canonical links (2026-12-26): rejected_qty is now
+explicit-entry enforced server-side in the full creation handler
+(missing/empty/malformed rejected with feedback; explicit zero accepted;
+negative rejected by pre-existing validation; rejected>produced clamps
+good_qty to 0 per existing derivation). Quick-update hidden semantics and
+automated service paths unchanged. Error-triggered disclosure verified
+(details opens on validation flash with no carried timing values).
+Canonical-link normalization: 93 view href/action replacements across
+Manufacturing views to established /apps/manufacturing/... routes
+(daily-orders, production-entries, production-plans, qc-entries,
+qc-plans, dispatch-entries, ledger families; all canonical registrations
+verified present before switching); controller header() redirects and
+route registrations untouched (aliases retained for compatibility).
+Verification: ledger-kpi-entry-form 21/21, leader-plan-intake 188/188,
+PHPStan/CS/architecture/layout pass. Browser navigation unverified.
