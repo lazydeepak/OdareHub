@@ -2005,3 +2005,13 @@ from persistent execution authority in every row.
 
 Smallest valuable first approvals: B (development+disposable only) and H
 (bounded disposable qualification). D executes only after B qualifies.
+
+Leader generic-button context (2026-12-26): machine-leader "Start update
+output" now prefills the single run-now plan context (plan/machine/
+product/date + quick_update) when exactly one run-now plan exists, and
+"Send to QC" prefills plan/product when exactly one waiting-QC plan
+exists; otherwise the established generic links remain. No silent
+substitution under ambiguity. Duplicate Planning tab removed (header
+already carried the same destination). Verified by rendered leader
+dashboard in ledger-kpi-workboard-prefill (11/11 incl. PE/QC destination
+forms and stale-context handling).
