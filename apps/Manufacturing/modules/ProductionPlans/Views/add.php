@@ -6,9 +6,9 @@ $tt = static function (string $key): string {
 ?>
 <?php $canEditAddedBy = !empty($can_edit_added_by); ?>
 <?php $statusOptions = ['Draft', 'Planned', 'In Progress', 'Completed', 'On Hold', 'Cancelled']; ?>
-<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('add_production_plan')) ?></h2><a class="btn" href="/production-plans"><?= e(t('back_to_list')) ?></a></div></div>
+<div class="card"><div class="row u-style-2d7d2729a4"><h2 class="u-style-1169661891"><?= e(t('add_production_plan')) ?></h2><a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('back_to_list')) ?></a></div></div>
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
-<div class="card"><form method="post" action="/production-plans/add" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+<div class="card"><form method="post" action="/apps/manufacturing/production-plans/add" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
 <div class="u-style-a17b2f9a1e"><label class="muted u-style-98847c28df">Plan Date *</label><input class="input" type="date" name="plan_date" required value="<?= e((string)($old['plan_date'] ?? '')) ?>"></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('machine')) ?> *</label><select class="u-style-81a7ab4e7d" name="machine_id" required><option value=""><?= e(t('select_machine')) ?></option><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ((int)($old['machine_id'] ?? 0) === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('part')) ?> *</label><select class="u-style-81a7ab4e7d" name="product_id" required><option value=""><?= e(t('select_part')) ?></option><?php foreach ($products as $p): ?><option value="<?= (int)$p['id'] ?>" <?= ((int)($old['product_id'] ?? 0) === (int)$p['id']) ? 'selected' : '' ?>><?= e((string)$p['parts_name']) ?> (<?= e((string)$p['parts_number']) ?>)</option><?php endforeach; ?></select></div>
@@ -21,6 +21,6 @@ $tt = static function (string $key): string {
 <div class="u-style-a17b2f9a1e"><label class="muted u-style-98847c28df">Ref Name</label><input class="input" name="reference_name" value="<?= e((string)($old['reference_name'] ?? '')) ?>"></div>
 <div class="u-style-9405df25bc"><label class="muted u-style-98847c28df"> <?= e($tt('production_plans.added_by_label')) ?> </label><input class="input" name="added_by" value="<?= e((string)($old['added_by'] ?? '')) ?>" <?= $canEditAddedBy ? '' : 'readonly' ?>></div>
 <div class="u-style-4ca11fcb42"><label class="muted u-style-98847c28df"><?= e(t('notes')) ?></label><textarea name="notes"><?= e((string)($old['notes'] ?? '')) ?></textarea></div>
-<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_plan')) ?></button><a class="btn" href="/production-plans"><?= e(t('cancel')) ?></a></div>
+<div class="row u-style-0466783d98"><button class="btn ok" type="submit"><?= e(t('save_production_plan')) ?></button><a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('cancel')) ?></a></div>
 </form></div>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

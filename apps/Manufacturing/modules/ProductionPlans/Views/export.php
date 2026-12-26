@@ -15,7 +15,7 @@ $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveRe
       <div class="muted"> <?= e($tt('production_plans.export_description')) ?> </div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/production-plans">&larr; Production Plans</a>
+      <a class="btn" href="/apps/manufacturing/production-plans">&larr; Production Plans</a>
     </div>
   </div>
 </div>

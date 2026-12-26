@@ -79,7 +79,7 @@
 			</div>
 		</div>
 		<div class="row no-print u-style-33fcd4c359">
-			<a class="btn" href="/production-plans">Back</a>
+			<a class="btn" href="/apps/manufacturing/production-plans">Back</a>
 			<button class="btn ok" type="button" onclick="window.print()">Print</button>
 		</div>
 	</div>

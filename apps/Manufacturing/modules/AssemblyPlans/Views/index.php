@@ -15,7 +15,7 @@ $tt = static function (string $key): string {
     <div class="row u-style-33fcd4c359">
       <a class="btn ok" href="/apps/manufacturing/demands?demand_type=assembly"> <?= e($tt('assembly_plans.open_link')) ?> </a>
       <a class="btn" href="/pre-orders">Pre Orders</a>
-      <a class="btn" href="/qc-plans">QC Plans</a>
+      <a class="btn" href="/apps/manufacturing/qc-plans">QC Plans</a>
       <a class="btn" href="/apps/manufacturing/assembly-queue">Assembly Queue</a>
       <a class="btn" href="/apps/manufacturing/stage-board"> <?= e($tt('assembly_plans.stage_board_message')) ?> </a>
       <a class="btn" href="/apps/manufacturing/dispatch-ops">Dispatch Workbench</a>

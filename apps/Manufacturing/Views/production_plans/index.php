@@ -122,7 +122,7 @@ $statusLabelMap = [
 </div>
 <?php endif; ?>
 <div class="card">
-  <form method="get" action="/production-plans" class="control-row pp-filter-row">
+  <form method="get" action="/apps/manufacturing/production-plans" class="control-row pp-filter-row">
     <label class="control-field-compact pp-filter-date">
       <span class="control-label"><?= e(t('module.production_plans.plan_date')) ?></span>
       <input class="input" type="date" name="plan_date" value="<?= e((string)$plan_date) ?>">

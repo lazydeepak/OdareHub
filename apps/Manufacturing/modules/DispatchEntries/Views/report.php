@@ -162,7 +162,7 @@ if (is_array($report)) {
       <tbody>
         <?php foreach ($upcoming as $r): ?>
           <tr>
-            <td><a href="/dispatch-entries/<?= (int)$r['id'] ?>">#<?= (int)$r['id'] ?></a></td>
+            <td><a href="/apps/manufacturing/dispatch-entries/<?= (int)$r['id'] ?>">#<?= (int)$r['id'] ?></a></td>
             <td><?= e((string)$r['dispatch_date']) ?></td>
             <td><?= e((string)($r['parts_number'] ?? '')) ?> &middot; <span class="muted"><?= e((string)($r['parts_name'] ?? '')) ?></span></td>
             <td><?= e((string)($r['destination'] ?? '')) ?></td>

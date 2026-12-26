@@ -16,7 +16,7 @@ $error = isset($error) ? (string)$error : '';
 	</div>
 </div>
 <div class="card">
-<form method="post" action="/daily-orders/edit" class="row">
+<form method="post" action="/apps/manufacturing/daily-orders/edit" class="row">
 <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
 <div class="u-style-a17b2f9a1e"><label class="muted u-style-98847c28df"><?= e(t('module.daily_orders.order_date')) ?> *</label><input class="input" type="date" name="order_date" required value="<?= e((string)$row['order_date']) ?>"></div>
 <div class="u-style-a17b2f9a1e"><label class="muted u-style-98847c28df"><?= e(t('module.daily_orders.required_date')) ?></label><input class="input" type="date" name="required_date" value="<?= e((string)($row['required_date'] ?? '')) ?>"></div>

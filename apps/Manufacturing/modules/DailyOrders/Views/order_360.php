@@ -87,9 +87,9 @@ $actionVisible = static function (array $action, string $roleGroup): bool {
       </div>
     </div>
     <div class="o360-actions">
-      <a class="btn" href="/daily-orders"><?= e(t('module.daily_orders.back_to_orders')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('module.daily_orders.back_to_orders')) ?></a>
       <a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)($order['product_id'] ?? 0) ?>"><?= e(t('module.production_plans.part_360')) ?></a>
-      <a class="btn" href="/daily-orders/edit?id=<?= (int)($order['id'] ?? 0) ?>"><?= e(t('module.daily_orders.edit_order')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders/edit?id=<?= (int)($order['id'] ?? 0) ?>"><?= e(t('module.daily_orders.edit_order')) ?></a>
       <a class="btn" href="/apps/manufacturing/handoffs"><?= e(t('order_360.action.handoff_board')) ?></a>
       <a class="btn" href="/ops/notifications"><?= e(t('order_360.action.notifications')) ?></a>
     </div>
@@ -249,7 +249,7 @@ $renderList(t('module.daily_orders.linked_plans'), t('module.daily_orders.no_pla
       <td><?= e((string)($r['status'] ?? '')) ?></td>
       <td><?= e((string)($r['approval_status'] ?? t('common.draft'))) ?></td>
       <td><?= trim((string)($r['locked_at'] ?? '')) !== '' ? e(t('common.locked')) : e(t('common.open')) ?></td>
-      <td><a class="btn" href="/production-plans/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
+      <td><a class="btn" href="/apps/manufacturing/production-plans/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
@@ -269,7 +269,7 @@ $renderList(t('module.daily_orders.linked_entries'), t('module.daily_orders.no_e
       <td><?= e((string)($r['machine_no'] ?? '')) ?> <?= e((string)($r['machine_name'] ?? '')) ?></td>
       <td><?= e(number_format((float)($r['good_qty'] ?? 0), 2, '.', ',')) ?></td>
       <td><?= e((string)($r['status'] ?? '')) ?></td>
-      <td><a class="btn" href="/production-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
+      <td><a class="btn" href="/apps/manufacturing/production-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
@@ -288,7 +288,7 @@ $renderList(t('module.daily_orders.linked_qc_plans'), t('module.daily_orders.no_
       <td><?= e((string)($r['plan_date'] ?? '')) ?></td>
       <td><?= e(number_format((float)($r['planned_qty'] ?? 0), 2, '.', ',')) ?></td>
       <td><?= e((string)($r['status'] ?? '')) ?></td>
-      <td><a class="btn" href="/qc-plans/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
+      <td><a class="btn" href="/apps/manufacturing/qc-plans/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
@@ -311,7 +311,7 @@ $renderList(t('module.daily_orders.linked_qc_entries'), t('module.daily_orders.n
       <td><?= e((string)($r['status'] ?? '')) ?></td>
       <td><?= e((string)($r['approval_status'] ?? t('common.draft'))) ?></td>
       <td><?= trim((string)($r['locked_at'] ?? '')) !== '' ? e(t('common.locked')) : e(t('common.open')) ?></td>
-      <td><a class="btn" href="/qc-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
+      <td><a class="btn" href="/apps/manufacturing/qc-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
@@ -333,7 +333,7 @@ $renderList(t('module.daily_orders.linked_dispatch'), t('module.daily_orders.no_
       <td><?= e((string)($r['approval_status'] ?? t('common.draft'))) ?></td>
       <td><?= trim((string)($r['locked_at'] ?? '')) !== '' || strtolower(trim((string)($r['dispatch_status'] ?? ''))) === 'dispatched' ? e(t('common.locked')) : e(t('common.open')) ?></td>
       <td><?= e((string)($r['destination'] ?? '')) ?></td>
-      <td><a class="btn" href="/dispatch-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
+      <td><a class="btn" href="/apps/manufacturing/dispatch-entries/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>

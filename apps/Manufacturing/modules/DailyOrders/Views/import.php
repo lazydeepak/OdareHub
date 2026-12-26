@@ -10,14 +10,14 @@ $tt = static function (string $key): string {
       <h2 class="u-style-1169661891"> <?= e($tt('daily_orders.import_title')) ?> </h2>
       <div class="muted">Upload a CSV or Excel (.xlsx) file to bulk-create daily orders.</div>
     </div>
-    <a class="btn" href="/daily-orders">Back to Daily Orders</a>
+    <a class="btn" href="/apps/manufacturing/daily-orders">Back to Daily Orders</a>
   </div>
 </div>
 
 <?php if (!empty($error ?? '')): ?><div class="card u-style-64e7e2c551"><?= e((string)$error) ?></div><?php endif; ?>
 
 <div class="card">
-  <form method="post" action="/daily-orders/import" enctype="multipart/form-data" class="row u-style-9bc05614aa">
+  <form method="post" action="/apps/manufacturing/daily-orders/import" enctype="multipart/form-data" class="row u-style-9bc05614aa">
     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
     <div class="u-style-1e9412f972">
       <label class="muted u-style-98847c28df">Import File (.csv or .xlsx)</label>

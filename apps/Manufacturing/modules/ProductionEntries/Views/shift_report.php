@@ -35,7 +35,7 @@ $shiftLabel = static function (string $shift) use ($tt): string {
       <div class="muted"><?= e($tt('production_entries.shift_report_scope')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/production-entries/report<?= $organizationId > 0 ? ('?organization_id=' . (int)$organizationId) : '' ?>"><?= e($tt('production_entries.production_entries_report_title')) ?></a>
+      <a class="btn" href="/apps/manufacturing/production-entries/report<?= $organizationId > 0 ? ('?organization_id=' . (int)$organizationId) : '' ?>"><?= e($tt('production_entries.production_entries_report_title')) ?></a>
     </div>
   </div>
 </div>
@@ -212,7 +212,7 @@ $shiftLabel = static function (string $shift) use ($tt): string {
       <tbody>
       <?php foreach ((array)$dataset['preview_rows'] as $entryRow): ?>
         <tr>
-          <td><a href="/production-entries/edit?id=<?= (int)($entryRow['id'] ?? 0) ?>">#<?= (int)($entryRow['id'] ?? 0) ?></a></td>
+          <td><a href="/apps/manufacturing/production-entries/edit?id=<?= (int)($entryRow['id'] ?? 0) ?>">#<?= (int)($entryRow['id'] ?? 0) ?></a></td>
           <td><?= e((string)($entryRow['shift_raw'] ?? '')) ?> <span class="muted">(<?= e($shiftLabel((string)($entryRow['shift_canonical'] ?? ''))) ?>)</span></td>
           <td>#<?= (int)($entryRow['product_id'] ?? 0) ?><?= ($entryRow['display_product_name'] ?? null) !== null ? (' - ' . e((string)$entryRow['display_product_name'])) : '' ?></td>
           <td><?= e((string)($entryRow['machine_no'] ?? '')) ?> - <?= e((string)($entryRow['machine_name'] ?? '')) ?></td>

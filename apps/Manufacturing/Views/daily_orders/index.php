@@ -18,7 +18,7 @@
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 
 <div class="card">
-  <form method="get" action="/daily-orders" class="control-row">
+  <form method="get" action="/apps/manufacturing/daily-orders" class="control-row">
     <label class="control-field-wide">
       <span class="control-label"><?= e(t('common.search')) ?></span>
       <input class="input" name="q" value="<?= e((string)$q) ?>" placeholder="<?= e(t('module.daily_orders.search_placeholder')) ?>">
@@ -53,7 +53,7 @@
 <td><?= e((string)$r['coverage_pct']) ?> (<?= e((string)$r['coverage_status']) ?>)</td>
 <td><?= e((string)$r['shortage_qty']) ?></td>
 <td><?= e((string)$r['status']) ?></td>
-<td><div class="control-actions"><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$r['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/apps/manufacturing/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
+<td><div class="control-actions"><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$r['id'] ?>"><?= e(t('module.daily_orders.order_360')) ?></a><a class="btn" href="/apps/manufacturing/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/apps/manufacturing/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
 </tr>
 <?php endforeach; ?>
 <?php if (empty($rows)): ?><tr><td colspan="9" class="muted"><?= e(t('module.daily_orders.none')) ?></td></tr><?php endif; ?>

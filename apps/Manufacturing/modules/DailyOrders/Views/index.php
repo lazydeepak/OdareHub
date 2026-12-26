@@ -11,8 +11,8 @@ $tt = static function (string $key): string {
       <div class="muted"><?= e(t('module.daily_orders.subtitle')) ?></div>
     </div>
     <div class="module-header-actions">
-      <a class="btn" href="/daily-orders/import"> <?= e($tt('daily_orders.import_link')) ?> </a>
-      <a class="btn ok" href="/daily-orders/add"><?= e(t('module.daily_orders.add')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders/import"> <?= e($tt('daily_orders.import_link')) ?> </a>
+      <a class="btn ok" href="/apps/manufacturing/daily-orders/add"><?= e(t('module.daily_orders.add')) ?></a>
     </div>
   </div>
 </div>
@@ -21,7 +21,7 @@ $tt = static function (string $key): string {
 <?php if (!empty($error ?? '')): ?><div class="card notice-err"><?= e((string)$error) ?></div><?php endif; ?>
 
 <div class="card">
-  <form method="get" action="/daily-orders" class="module-filterbar">
+  <form method="get" action="/apps/manufacturing/daily-orders" class="module-filterbar">
     <label class="module-filter-field-wide">
       <span class="module-filter-label"><?= e(t('common.search')) ?></span>
       <input class="input" name="q" value="<?= e((string)$q) ?>" placeholder="<?= e(t('module.daily_orders.search_placeholder')) ?>">
@@ -45,7 +45,7 @@ $tt = static function (string $key): string {
     </label>
     <div class="module-filterbar-actions">
       <button class="btn" type="submit"><?= e(t('common.filter')) ?></button>
-      <a class="btn" href="/daily-orders"><?= e(t('common.reset')) ?></a>
+      <a class="btn" href="/apps/manufacturing/daily-orders"><?= e(t('common.reset')) ?></a>
     </div>
   </form>
 </div>
@@ -68,7 +68,7 @@ $tt = static function (string $key): string {
 <td><?= e((string)($r['forecast_pressure_qty'] ?? '0')) ?></td>
 <td><?= e((string)($r['coverage_last_recalculated_at'] ?? '')) ?></td>
 <td><?= e((string)$r['status']) ?></td>
-<td><div class="daily-orders-table-actions"><a class="btn" href="/daily-orders/360?id=<?= (int)$r['id'] ?>">Order 360</a><a class="btn" href="/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
+<td><div class="daily-orders-table-actions"><a class="btn" href="/apps/manufacturing/daily-orders/360?id=<?= (int)$r['id'] ?>">Order 360</a><a class="btn" href="/apps/manufacturing/daily-orders/edit?id=<?= (int)$r['id'] ?>"><?= e(t('common.edit')) ?></a><form method="post" action="/apps/manufacturing/daily-orders/delete" onsubmit="return confirm('<?= e(t('module.daily_orders.delete_confirm')) ?>');"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn danger" type="submit"><?= e(t('common.delete')) ?></button></form></div></td>
 </tr>
 <?php endforeach; ?>
 <?php if (empty($rows)): ?><tr><td colspan="16" class="muted"><?= e(t('module.daily_orders.none')) ?></td></tr><?php endif; ?>

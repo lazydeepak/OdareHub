@@ -243,7 +243,7 @@ $renderList((string)t('module.daily_orders.linked_qc_plans'), (string)t('module.
       <td><?= e((string)($r['plan_date'] ?? '')) ?></td>
       <td><?= e(number_format((float)($r['planned_qty'] ?? 0), 2, '.', ',')) ?></td>
       <td><?= e((string)($r['status'] ?? '')) ?></td>
-      <td><a class="btn" href="/qc-plans/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
+      <td><a class="btn" href="/apps/manufacturing/qc-plans/edit?id=<?= (int)($r['id'] ?? 0) ?>"><?= e(t('common.open')) ?></a></td>
     </tr>
   <?php endforeach; ?>
   </tbody>

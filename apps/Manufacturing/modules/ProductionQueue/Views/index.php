@@ -51,9 +51,9 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
     <a class="btn" href="/apps/manufacturing/production-queue?date=<?= urlencode((string)date('Y-m-d', strtotime($date . ' -1 day'))) ?><?= $machine_id > 0 ? '&machine_id='.$machine_id : '' ?>">&larr;</a>
     <a class="btn" href="/apps/manufacturing/production-queue"><?= $isToday ? e(t('mfg.production_queue.today')) : e(t('mfg.production_queue.go_to_today')) ?></a>
     <a class="btn" href="/apps/manufacturing/production-queue?date=<?= urlencode((string)date('Y-m-d', strtotime($date . ' +1 day'))) ?><?= $machine_id > 0 ? '&machine_id='.$machine_id : '' ?>">&rarr;</a>
-    <a class="btn ok" href="/production-plans/add">+ <?= e(t('mfg.production_queue.plan')) ?></a>
-    <a class="btn" href="/production-entries/add">+ <?= e(t('mfg.production_queue.entry')) ?></a>
-    <a class="btn" href="/production-plans"><?= e(t('mfg.production_queue.list_view')) ?></a>
+    <a class="btn ok" href="/apps/manufacturing/production-plans/add">+ <?= e(t('mfg.production_queue.plan')) ?></a>
+    <a class="btn" href="/apps/manufacturing/production-entries/add">+ <?= e(t('mfg.production_queue.entry')) ?></a>
+    <a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('mfg.production_queue.list_view')) ?></a>
   </div>
 </div>
 
@@ -279,7 +279,7 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
   <div class="queue-actions">
     <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-entries/add?product_id=<?= (int)$r['product_id'] ?>&machine_id=<?= (int)$r['machine_id'] ?>&production_plan_id=<?= (int)$r['id'] ?>&production_date=<?= urlencode((string)$r['plan_date']) ?>"><?= e(t('module.production_queue.add_entry')) ?></a>
     <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('mfg.production_queue.edit_plan')) ?></a>
-    <a class="btn mfg-compact-pill" href="/production-entries?machine_id=<?= (int)$r['machine_id'] ?>&production_date=<?= urlencode($r['plan_date']) ?>"><?= e(t('mfg.production_queue.entries')) ?></a>
+    <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-entries?machine_id=<?= (int)$r['machine_id'] ?>&production_date=<?= urlencode($r['plan_date']) ?>"><?= e(t('mfg.production_queue.entries')) ?></a>
   </div>
 </div>
 <?php endforeach; ?>

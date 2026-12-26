@@ -4,7 +4,7 @@ $requestedOrganizationId = (int)($organization_requested_id ?? 0);
 $filterRedirect = (string)($redirect ?? '');
 ?>
 <div class="card">
-  <form method="get" action="/production-entries/add" class="row">
+  <form method="get" action="/apps/manufacturing/production-entries/add" class="row">
     <?php if ($filterRedirect !== ''): ?><input type="hidden" name="redirect" value="<?= e($filterRedirect) ?>"><?php endif; ?>
     <div class="u-style-6c0d09d5fa">
       <label class="muted u-style-98847c28df"><?= e(t('production_entries.organization_id_label')) ?></label>

@@ -14,7 +14,7 @@
 <?php if ($error !== ''): ?><div class="card dsp-flash-err"><?= e($error) ?></div><?php endif; ?>
 
 <div class="card">
-  <form method="post" action="/daily-orders/import" enctype="multipart/form-data" class="row u-style-9bc05614aa">
+  <form method="post" action="/apps/manufacturing/daily-orders/import" enctype="multipart/form-data" class="row u-style-9bc05614aa">
     <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
     <div class="u-style-1e9412f972">
       <label class="muted u-style-98847c28df"><?= e(t('common.import_csv')) ?> (.csv / .xlsx)</label>

@@ -4,7 +4,7 @@
   <div class="module-header">
     <div class="module-header-info">
       <h2><?= e(t('module.products.edit', ['id' => (int)$row['id']])) ?></h2>
-      <div class="muted"><?= e(t('common.current_stock_balance')) ?>: <a href="/ledger?product_id=<?= (int)$row['id'] ?>"><strong><?= e((string)($row['stock_balance'] ?? '0')) ?></strong></a></div>
+      <div class="muted"><?= e(t('common.current_stock_balance')) ?>: <a href="/apps/manufacturing/ledger?product_id=<?= (int)$row['id'] ?>"><strong><?= e((string)($row['stock_balance'] ?? '0')) ?></strong></a></div>
     </div>
     <div class="module-header-actions"><a class="btn" href="/apps/manufacturing/products/360?id=<?= (int)$row['id'] ?>><?= e(t('ops.supervisor_cockpit.order_360')) ?></a><a class="btn" href="/apps/manufacturing/products"><?= e(t('common.back_to_list')) ?></a></div>
   </div>
