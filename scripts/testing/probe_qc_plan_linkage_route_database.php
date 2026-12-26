@@ -114,10 +114,39 @@ if (($argv[1] ?? '') === 'worker') {
     require_once APP_ROOT . '/apps/Platform/bootstrap.php';
     require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
     \Plugins\ProductionPlans\register_production_plan_entity();
+    require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/EntityDefinition.php';
+    \Plugins\QCEntries\register_qc_entry_entity();
     require APP_ROOT . '/apps/Shell/routes.php';
     $router->dispatch('POST', '/u/production/qc/record');
     echo "WORKER_RETURNED_WITHOUT_EXIT\n";
     exit(3);
+}
+
+if (($argv[1] ?? '') === 'direct') {
+    $spec = json_decode((string)base64_decode((string)($argv[2] ?? ''), true), true);
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = (int)($spec['user_id'] ?? 0);
+    $router = new \App\Core\Router();
+    $view = null;
+    require_once APP_ROOT . '/apps/Platform/bootstrap.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
+    \Plugins\ProductionPlans\register_production_plan_entity();
+    require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/EntityDefinition.php';
+    \Plugins\QCEntries\register_qc_entry_entity();
+    require APP_ROOT . '/apps/Shell/routes.php';
+    try {
+        $diagUser = \App\Core\Auth::user();
+        $procScope = new \ReflectionMethod(\Apps\Manufacturing\Services\ProcessingOperationService::class, 'operatorScope');
+        echo 'DIRECT_PROC_SCOPE ' . json_encode($procScope->invoke(null, is_array($diagUser) ? $diagUser : null)) . "\n";
+        echo 'DIRECT_PROD_SCOPE ' . json_encode(\Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope(is_array($diagUser) ? $diagUser : null)) . "\n";
+        echo 'DIRECT_LEADER_VIEW ' . json_encode(\App\Core\AclPolicy::canAny(['qc_entries.leader.view'], is_array($diagUser) ? $diagUser : null)) . "\n";
+        $outcome = \Apps\Manufacturing\Services\ProcessingOperationService::recordOperatorQcInspection($spec['post'] ?? [], \App\Core\Auth::user());
+        echo 'DIRECT_OK ' . json_encode($outcome) . "\n";
+    } catch (\Throwable $e) {
+        echo 'DIRECT_ERR ' . $e->getMessage() . "\n";
+    }
+    exit(0);
 }
 
 $passed = 0;
@@ -166,11 +195,17 @@ $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT 
 $migration->runMigrations('manufacturing.qc_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCPlans/migrations');
 $migration->runMigrations('manufacturing.workflow', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Workflow/migrations');
 $migration->runMigrations('manufacturing.coverage', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Coverage/migrations');
+$migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
 $migration->runMigrations('manufacturing.app_operational', 'qualification', APP_ROOT . '/apps/Manufacturing/migrations');
 $migration->runMigrations('manufacturing.bom', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Bom/migrations');
 foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(APP_ROOT . '/plugins/Base/migrations/009_user_surface_overrides.sql')))) as $stmt) {
     DB::query($stmt);
+}
+foreach (['003_handoff_tracking.sql', '005_handoff_tracking_runtime_columns.sql'] as $handoffMigration) {
+    foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(APP_ROOT . '/plugins/Base/migrations/' . $handoffMigration)))) as $stmt) {
+        try { DB::query($stmt); } catch (\Throwable) {}
+    }
 }
 if (class_exists('Plugins\\Base\\Services\\UserDashboardAssignmentService')) {
     \Plugins\Base\Services\UserDashboardAssignmentService::ensureSchema();
@@ -195,7 +230,7 @@ $qcLeader = (int)DB::conn()->insert_id;
 DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$qcLeader, $orgA, 'active']);
 DB::query(
     "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, assigned_apps, permissions, operator_views, module_visibility, access_profiles) VALUES (?,?,?,?,?,?,?,?,?)",
-    [$qcLeader, 'qc_leader', 'app_user', 'manufacturing', 'manufacturing', 'qc_entries.leader.view', 'production,qc,processing', 'qc,production', 'qc_coordination']
+    [$qcLeader, 'qc_leader', 'app_user', 'manufacturing', 'manufacturing', 'qc_entries.leader.view', 'production,qc,processing', 'qc,production', 'qc_coordination,production_operations']
 );
 
 DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)', ['QClink Product A', 'QCLP-A-' . $suffix, $orgA]);
@@ -229,11 +264,21 @@ $planId = $insertFiltered('production_plans', [
     'status' => 'InProgress', 'approval_status' => 'Approved', 'plan_type' => 'Recovery',
     'reference_doctype' => 'DailyOrder', 'reference_name' => (string)$dailyOrderId,
     'coverage_pct' => 0, 'shortage_qty' => 0, 'auto_created' => 0, 'added_by' => 'probe',
+    'mold_id' => 9101, 'mold_revision_id' => 9201, 'mold_revision_no' => 1,
+    'ipm_contract_version' => 'probe-v1',
+    'ipm_engineering_snapshot' => '{"probe":true}',
+    'ipm_assumptions_snapshot' => '{"probe":true}',
+    'ipm_calculation_snapshot' => '{"probe":true}',
 ]);
 $entryId = $insertFiltered('production_entries', [
     'production_plan_id' => $planId, 'organization_id' => $orgA, 'product_id' => $productA,
     'machine_id' => $machineA, 'production_date' => date('Y-m-d'), 'shift' => 'Day',
     'produced_qty' => 50, 'rejected_qty' => 0, 'good_qty' => 50, 'status' => 'Open',
+    'ipm_mold_id' => 9101, 'ipm_mold_revision_id' => 9201, 'ipm_mold_revision_no' => 1,
+    'ipm_contract_version' => 'probe-v1',
+    'ipm_engineering_snapshot' => '{"probe":true}',
+    'ipm_assumptions_snapshot' => '{"probe":true}',
+    'ipm_calculation_snapshot' => '{"probe":true}',
 ]);
 $makeQcPlan = static function (array $overrides) use ($insertFiltered, $productA, $dailyOrderId): int {
     return $insertFiltered('qc_plans', array_merge([
@@ -282,6 +327,10 @@ $basePost = static fn (array $overrides = []): array => array_merge([
 ], $overrides);
 $entryCount = static fn (): int => (int)(DB::fetchOne('SELECT COUNT(*) AS n FROM qc_entries')['n'] ?? 0);
 
+$directSpec = base64_encode((string)json_encode(['user_id' => $qcLeader, 'post' => $basePost(['qc_plan_id' => $qcPlanLinked])]));
+$directOut = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' direct ' . escapeshellarg($directSpec) . ' 2>&1');
+$diag('direct_l1', trim($directOut));
+
 // L1: valid linked recording persists qc_plan_id and decrements remaining.
 $beforeRemaining = $runFocus()[$qcPlanLinked] ?? null;
 $beforeUnrelated = $runFocus()[$qcPlanUnrelated] ?? null;
@@ -328,8 +377,9 @@ $sessionId = (string)($r['flash']['session_id'] ?? '');
 $token = (string)($r['flash']['issued_token'] ?? '');
 $countBefore = $entryCount();
 $r2 = $runRoute($basePost(['qc_plan_id' => $qcPlanLinked]), ['token_mode' => 'preset', 'preset_token' => $token, 'session_id' => $sessionId]);
-$check($entryCount() === $countBefore && ($r2['flash']['ok'] ?? null) === null && $sessionId !== '' && $token !== '',
-    'L8 replayed submission token rejected, no duplicate inspection');
+$diag('l8_replay', ['countBefore' => $countBefore, 'countAfter' => $entryCount(), 'flash' => $r2['flash'], 'sessionId' => $sessionId, 'token' => $token, 'out' => trim($r2['out'])]);
+$check($entryCount() === $countBefore && ($r2['flash']['err'] ?? null) !== null && $sessionId !== '' && $token !== '',
+    'L8 replayed submission token rejected, no duplicate inspection (stale ok flash from prior success may coexist; count + replay error are authoritative)');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);

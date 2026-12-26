@@ -86,6 +86,18 @@ if (($argv[1] ?? '') === 'worker') {
     require APP_ROOT . '/apps/Shell/routes.php';
     $diagUser = \App\Core\Auth::user();
     echo 'WORKER_DIAG leader_view=' . json_encode(\App\Core\AclPolicy::canAny(['qc_entries.leader.view'], is_array($diagUser) ? $diagUser : null)) . "\n";
+    try {
+        $diagCtx = \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext(is_array($diagUser) ? $diagUser : []);
+        echo 'WORKER_DIAG ctx=' . json_encode([
+            'authority_role' => $diagCtx['authority_role'] ?? null,
+            'legacy_role' => $diagCtx['legacy_role'] ?? null,
+            'access_profiles' => $diagCtx['access_profiles'] ?? null,
+            'permissions' => $diagCtx['permissions'] ?? null,
+            'dashboard_type' => $diagCtx['dashboard_type'] ?? null,
+        ]) . "\n";
+    } catch (\Throwable $e) {
+        echo 'WORKER_DIAG ctx_error=' . $e->getMessage() . "\n";
+    }
     unset($diagUser);
     $router->dispatch('POST', $route);
     echo "WORKER_RETURNED_WITHOUT_EXIT\n";
@@ -171,8 +183,8 @@ $makeUser = static function (string $key, string $handle, int $orgId, string $da
     return $id;
 };
 
-$qcLeader = $makeUser('leader', 'qcleader', $orgA, 'qc_leader', 'qc_coordination', 'qc');
-$qcWorker = $makeUser('worker', 'qcworker', $orgA, 'my_work', 'qc_operations', 'qc');
+$qcLeader = $makeUser('leader', 'qcleader', $orgA, 'qc_leader', 'qc_coordination', 'qc,processing,production');
+$qcWorker = $makeUser('worker', 'qcworker', $orgA, 'my_work', 'qc_operations', 'qc,processing,production');
 
 DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)', ['QCAuth Product A', 'QCA-' . $suffix, $orgA]);
 $productA = (int)DB::conn()->insert_id;

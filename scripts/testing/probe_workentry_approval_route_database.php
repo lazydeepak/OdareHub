@@ -184,9 +184,11 @@ $makePlan = static function (int $productId, int $orgId) use ($insertFiltered, $
     ]);
 };
 $makeAssembly = static function (int $productId, int $orgId) use ($insertFiltered): int {
-    return $insertFiltered('assembly_plans', [
-        'plan_date' => date('Y-m-d'), 'product_id' => $productId, 'organization_id' => $orgId,
-        'planned_qty' => 25, 'status' => 'Draft', 'approval_status' => 'Draft',
+    // Assembly plans are demand-backed rows in mfg_part_demands
+    // (demand_type='assembly'); there is no assembly_plans table.
+    return $insertFiltered('mfg_part_demands', [
+        'product_id' => $productId, 'demand_date' => date('Y-m-d'), 'demand_type' => 'assembly',
+        'system_qty' => 25, 'status' => 'calculated',
     ]);
 };
 $planA = $makePlan($productA, $orgA);
@@ -210,14 +212,14 @@ $runWorker = static function (int $userId, array $post) use ($handles): array {
     return ['out' => $out, 'fatal' => str_contains($out, 'WORKER_FATAL')];
 };
 $planApproval = static fn (int $id): string => (string)(DB::fetchOne('SELECT approval_status FROM production_plans WHERE id=?', [$id])['approval_status'] ?? '');
-$assemblyApproval = static fn (int $id): string => (string)(DB::fetchOne('SELECT approval_status FROM assembly_plans WHERE id=?', [$id])['approval_status'] ?? '');
+$assemblyApproval = static fn (int $id): string => (string)(DB::fetchOne('SELECT status FROM mfg_part_demands WHERE id=?', [$id])['status'] ?? '');
 
 $scenarios = [
     ['P1', $prodLeader, ['action' => 'approval', 'type' => 'production_plan', 'plan_id' => $planA, 'decision' => 'Approved', 'notes' => 'probe'], 'production_plans', $planA],
     ['P2', $prodLeader, ['action' => 'update', 'type' => 'plan_status', 'plan_id' => $planA, 'update_value' => 'Approved', 'reason' => 'probe'], 'production_plans', $planA],
-    ['P3', $assemblyLeader, ['action' => 'approval', 'type' => 'assembly_plan', 'plan_id' => $assemblyA, 'decision' => 'Approved', 'notes' => 'probe'], 'assembly_plans', $assemblyA],
+    ['P3', $assemblyLeader, ['action' => 'approval', 'type' => 'assembly_plan', 'plan_id' => $assemblyA, 'decision' => 'Approved', 'notes' => 'probe'], 'mfg_part_demands', $assemblyA],
     ['P4', $opsUser, ['action' => 'approval', 'type' => 'production_plan', 'plan_id' => $planB, 'decision' => 'Approved', 'notes' => 'probe'], 'production_plans', $planB],
-    ['P5', $opsUser, ['action' => 'approval', 'type' => 'assembly_plan', 'plan_id' => $assemblyB, 'decision' => 'Approved', 'notes' => 'probe'], 'assembly_plans', $assemblyB],
+    ['P5', $opsUser, ['action' => 'approval', 'type' => 'assembly_plan', 'plan_id' => $assemblyB, 'decision' => 'Approved', 'notes' => 'probe'], 'mfg_part_demands', $assemblyB],
     ['P6', $opsUser, ['action' => 'update', 'type' => 'plan_status', 'plan_id' => $planB, 'update_value' => 'Approved', 'reason' => 'probe'], 'production_plans', $planB],
 ];
 foreach ($scenarios as [$label, $uid, $post, $table, $rowId]) {
