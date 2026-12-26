@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Coverage continuity implemented LOCALLY (server-side created-plan handoff + exact-plan link; DB-free 12/12). Release design investigation complete: readiness projection already defines unattributed release lane; minimal Option B maps to existing columns (Approved/Draft -> release -> Approved/Planned) with lock protecting planning inputs only. EXACT Owner decision prepared: approval-implies-execution vs separate operational release (+ who releases, mandatory readiness, lock/cancel/reopen rules). No release/registry/permission changes made. Planning range + continuity remain unpublished; disposable qualification pending consolidated authorization.'
+  next_action: 'Draft editing implemented LOCALLY (unsubmitted/unlocked/unpinned Drafts, whitelisted fields via ProductionPlanService::update; DB-free 33/33, disposable E1-E11 prepared-unexecuted). Cancellation assessed: workflow cancel exists but operational sync undefined \u2014 pending release-sync decision. QC linkage proposal ready (validated qc_plan_id propagation into existing exact recording; RunNow remaining decrements mechanically). Owner release decision + consolidated disposable authorization still open. Whole planning range remains unpublished.'
   provenance:
     derived_from: []
   extensions:

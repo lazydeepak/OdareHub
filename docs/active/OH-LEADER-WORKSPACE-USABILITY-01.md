@@ -2990,3 +2990,84 @@ planning contract 21/21, adapter contract 26/26, operator recording
 added to the prepared coverage probe (unexecuted, pending consolidated
 authorization). Publication: local only, separate from the unpublished
 planning range; remote remains 64ee0819.
+
+## Draft Editing Slice + Cancellation Findings + QC Coordination Proposal (2026-12-26, Planner assignment dfa91422)
+
+### Draft editing contract (established, then implemented locally)
+
+Store policy (ProductionPlanPolicies::canEdit) permits row edits except
+Completed/Closed/Cancelled; ProductionPlanService::update enforces
+pinned-field immutability (IPM-pinned: product/planned_qty/org/mold
+immutable) and hooks. No dedicated edit permission exists in the ACL
+catalog; the established /u mutation authority is operatorScope
+can_mutate + record scope/org/lock (same authority family as create/
+status/record). Admin controller additionally gates by roleSlug=admin —
+a UI/controller restriction, not the service contract. Slice eligibility
+(Planner-agreed): operational Draft + workflow draft + unlocked +
+unpinned (mold_revision_id empty) — submitted/approved/released/
+execution-stage and IPM-pinned plans excluded. Permitted fields:
+plan_date (strict Y-m-d), planned_qty (>0, 2dp — service pinned guard
+still applies), machine_id (change requires authorizeOperatorCreate
+admission for the new machine against the plan product), notes
+(<=1000 chars). Protected: workflow/approval/org/coverage/shortage/
+actuals/release — service builds the update array itself from the
+whitelist only. Persistence via ProductionPlanService::update with
+lifecycle audit (ACTION_UPDATED diff), CoverageService recalculation,
+HandoffEngine sync (mirrors admin update). Route POST
+/u/production/plan/edit (resolver+CSRF+exact redirect; old input
+preserved in session on failure, repopulated in the row edit form).
+Editing never transitions workflow/operational state.
+
+Verification: DB-free draft-edit contract 33/33 PASS; planning contract
+21/21, operator recording 56/56 rerun PASS; PHPStan [OK]; CS clean;
+architecture gates PASS. Prepared NOT executed:
+probe_planning_draft_edit_route_database (selector planning-draft-edit;
+E1-E11 incl. crafted governance fields, foreign machine, locked,
+submitted, pinned, CSRF) — proposed addition to pending consolidated
+authorization. Browser unverified.
+
+### Cancellation findings (§8, not implemented)
+
+Registry cancel exists (from draft/submitted/hold, permission
+workflow.production_plan.cancel, approval_required) and the engine
+writes workflow_state=cancelled + approval Draft (compatibility
+default) — but operational status is NOT synced (remains Draft), so a
+workflow-cancelled plan would still surface in the Draft queue partition
+(inert: can_submit false). Cancellation is therefore only partly
+independent of the release decision: workflow-side contract exists,
+operational consequence (status Cancelled sync + queue exclusion +
+started-plan effects) needs the same sync decision class as release.
+Recommended subsequent bounded assignment after Owner release decision:
+engine cancel + operational status sync for Draft/Submitted only,
+approved/released excluded until lifecycle decision covers them.
+
+### QC coordination proposal (§9, bounded, not implemented)
+
+Facts: QcEntryRecordingService::recordExactInspection already persists
+qc_plan_id when supplied (>0 → linked, else NULL); the operator path
+hardcodes 0. QcLeader RunNow remaining = planned − SUM(checked_qty by
+qc_plan_id) over ALL linked entries (exact or admin-contextual), so a
+linked exact recording legitimately decrements remaining with NO status
+invention. Admin updateQcProgress is a separate contextual mode
+(production_entry NULL + ownership markers + qc_plans status writes) —
+not to be reused for operator recording. Proposal (one coherent slice):
+propagate validated qc_plan context — /u/qc RunNow row links to the
+exact production-entry recording surface carrying qc_plan_id; record
+route validates plan exists, product matches the entry product, org
+matches via product, actor part scope (existing guard), plan not
+terminal; recordOperatorQcInspection passes the validated id into the
+existing recording service. qc_plans.status is NOT auto-changed by
+exact recording (verify/approve lifecycle remains the gated qc_status
+actions). Acceptance: disposable probe (pending authorization) —
+linked recording decrements RunNow remaining, foreign/mismatched plan
+rejected, unlinked recording behavior unchanged, governance path
+preserved. Alternative rejected: reusing admin contextual writer in /u
+(creates entry-less records, bypasses exact-entry traceability).
+
+### State
+
+All planning/continuity/edit commits remain LOCAL and unpublished
+(remote 64ee0819); release implementation remains Owner-blocked
+(exact decision recorded previously); consolidated disposable
+authorization still pending (additions: planning submit, queue
+visibility, draft edit; QC linkage when proposed slice is agreed).
