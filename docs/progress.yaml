@@ -1131,8 +1131,8 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: null
-    text: null
+    ref: 'OWNER-GRANT-2026-12-26-D1-D2 (chat-recorded)'
+    text: 'D1 preparation fail-closed containment + D2 consolidated disposable qualification (families a-j) granted 2026-12-26 (chat-recorded). Implementation and qualification authority remain distinct; release/draft-edit/dispatch/browser decisions remain pending.'
     scope_in: []
     scope_out: []
   acceptance:
@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Reconciliation complete: 5 workspace deliverables published (tech+owner acceptance pending, runtime/browser unverified); LP-P0/LP-M2 register statuses corrected to technically_accepted. No independent implementation-ready job remains \u2014 next assignment awaits Owner decisions (preparation containment first) + disposable qualification grant.'
+  next_action: 'D1+D2 granted 2026-12-26: implementing preparation fail-closed containment first, then disposable qualification families (a)-(j). Preserved dev range held for qualification + reconciliation; release/draft-edit/dispatch/browser Owner decisions remain open.'
   provenance:
     derived_from: []
   extensions:

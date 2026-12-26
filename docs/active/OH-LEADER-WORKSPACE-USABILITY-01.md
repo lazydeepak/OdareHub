@@ -3699,3 +3699,16 @@ published work and historical evidence preserved. Remaining decisions
 shared-material pool, materials replenishment viewing, QC rejected
 aggregation, Coverage D2, dispatch authority, browser env, Ledger/
 Hospitality) remain unresolved and unimplemented.
+
+## Owner Decisions D1 + D2 Granted (2026-12-26, chat-recorded)
+
+Owner granted both pending decisions in-session on 2026-12-26:
+- D1: narrow fail-closed containment of POST /u/preparation/bundle/create
+  authorized (no capability restoration, no persistent DB, no deployment,
+  no protected Core/Auth changes).
+- D2: consolidated governed disposable qualification authorized for the
+  enumerated families (a)-(j) as prepared in the decision-gate section,
+  OH_IPM isolated execution only. Implementation authority remains
+  distinct (120016 + specific decisions); D2 grants probe execution.
+Sequence per Planner: containment implementation -> containment
+publication -> disposable qualification -> Planner review.
