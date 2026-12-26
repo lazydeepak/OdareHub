@@ -77,4 +77,5 @@ return [
     'operator.coverage.create_draft_plan' => '下書き計画を作成',
     'module.production_plans.draft_order_reference_invalid' => '参照された日次注文はこの製品に対して不正です。',
     'module.production_plans.draft_date_invalid' => '有効な計画日が必要です。',
+    'operator.coverage.view_created_plan' => '作成した計画を見る',
 ];

@@ -27,12 +27,19 @@
                     $cvgActor = \App\Core\Auth::user();
                     $cvgCanCreateDraft = \Apps\Manufacturing\Services\ProductionOperationService::operatorCanMutate(is_array($cvgActor) ? $cvgActor : null);
                     $cvgDraftToken = $cvgCanCreateDraft ? \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(null, \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_COVERAGE_DRAFT) : '';
+                    $cvgCreatedPlanId = (int)($_SESSION['operator_coverage_created_plan_id'] ?? 0);
+                    $cvgFlashOk = (string)($_SESSION['operator_production_flash_ok'] ?? '');
+                    $cvgFlashErr = (string)($_SESSION['operator_production_flash_err'] ?? '');
+                    unset($_SESSION['operator_coverage_created_plan_id'], $_SESSION['operator_production_flash_ok'], $_SESSION['operator_production_flash_err']);
                     ?>
 <section class="coverage-focus-section" aria-label="<?php echo htmlspecialchars($this->tr('operator.coverage.page_title', 'Coverage')); ?>">
                     <div class="coverage-focus-header">
                         <div class="ui-block">
                             <h2 class="surface-title"><?php echo htmlspecialchars($this->tr('operator.coverage.page_title', 'Coverage')); ?></h2>
                             <p class="recent-focus-subtitle"><?php echo htmlspecialchars($this->tr('operator.coverage.subtitle', 'Risk, shortage, and due-window coverage across open orders.')); ?></p>
+                            <?php if ($cvgFlashOk !== ''): ?><p class="coverage-flash coverage-flash--ok"><?php echo htmlspecialchars($cvgFlashOk); ?></p><?php endif; ?>
+                            <?php if ($cvgFlashErr !== ''): ?><p class="coverage-flash coverage-flash--err"><?php echo htmlspecialchars($cvgFlashErr); ?></p><?php endif; ?>
+                            <?php if ($cvgCreatedPlanId > 0): ?><p class="coverage-created-plan"><a class="btn-sm" href="/u/<?php echo $_cvgSubUser; ?>/production?production_plan_id=<?php echo $cvgCreatedPlanId; ?>"><?php echo htmlspecialchars($this->tr('operator.coverage.view_created_plan', 'View created plan')); ?></a></p><?php endif; ?>
                         </div>
                         <div class="production-focus-actions">
                             <a class="btn-sm" href="/u/<?php echo $_cvgSubUser; ?>/orders?coverage=low">

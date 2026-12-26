@@ -77,4 +77,5 @@ return [
     'operator.coverage.create_draft_plan' => 'ड्राफ्ट योजना बनाउनुहोस्',
     'module.production_plans.draft_order_reference_invalid' => 'सन्दर्भित दैनिक आदेश यस उत्पादनको लागि अमान्य छ।',
     'module.production_plans.draft_date_invalid' => 'मान्य योजना मिति आवश्यक छ।',
+    'operator.coverage.view_created_plan' => 'सिर्जना गरिएको योजना हेर्नुहोस्',
 ];
