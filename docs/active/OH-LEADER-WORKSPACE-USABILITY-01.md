@@ -3562,3 +3562,66 @@ unavailable. Verification executed: dispatch leader contract 32/32
 (extended), preparation 20/20, detail isolation 9/9, operator recording
 56/56 rerun PASS; PHPStan [OK]; CS clean; architecture gates PASS.
 Runtime rows and browser unverified (pending consolidated authorization).
+
+## Milestone Reconciliation (2026-12-26, Planner assignment 94e1b2ff)
+
+### Published deliverable reconciliation
+
+| Deliverable | Published | Evidence measured | Technical acceptance | Owner acceptance | Runtime/browser outstanding |
+|---|---|---|---|---|---|
+| Materials projected requirement (5a017f82) | Yes | DB-free 24/24 at publish | Pending (Planner review) | Pending | Disposable rows, browser |
+| Preparation bundle evidence (f6267529) | Yes | DB-free 17/17→20/20 | Pending | Pending | Disposable rows, browser |
+| Machine exception quantities (7f3f3aa5) | Yes | DB-free 20/20 | Pending | Pending | Disposable rows, browser |
+| Preparation bundle-detail navigation (f3074bfb) | Yes | DB-free 20/20 | Pending | Pending | Disposable rows, browser |
+| Dispatch Ready/Blocked order navigation (80ec203c) | Yes | DB-free 32/32 | Pending | Pending | Disposable rows, browser |
+
+Publication never implies acceptance for any row. Register discrepancy
+corrected this round: OH-LP-P0-ACCEPTANCE and OH-LP-M2-INTEGRITY-
+CORRECTION carried technical.state=accepted (Planner verdicts recorded
+2026-12-25) while job status remained 'claimed'; both statuses now
+read technically_accepted (Owner acceptance still pending for both).
+Umbrella job remains active, technical pending, Owner pending,
+verification legacy_unmeasured.
+
+### Remaining executable queue
+
+No independent implementation-ready workspace job remains. Claimed:
+OH-ARCH-PLAN-01 only (read-only architecture convergence plan;
+technical pending under auto_on_verify — planning deliverable, not
+workspace implementation). Blocked (4): OH-IPM-ATTESTATION,
+OH-OPERATOR-TOKEN-GRANT, OH-MFG-INVENTORY-MUTATION-01,
+OH-MFG-DISPATCH-EXECUTE-01 — all Owner/authority-gated. Active umbrellas
+(OH-SHELL-SURFACE, OH-IPM-LIFECYCLE, OH-LEADER-PLANNING-WORKSPACES,
+OH-LEADER-WORKSPACE-USABILITY-01) have no further independently
+eligible slices identified: remaining gaps depend on the decisions
+below or disposable/browser qualification. Next assignment
+recommendation: NONE until Owner decisions land (preparation
+containment first); do not manufacture work.
+
+### Consolidated Owner decision package (prioritized)
+
+1. Preparation bundle-create fail-closed containment (SECURITY).
+   Q: authorize narrow correction only (no capability restoration)?
+   Recommended: yes. Affected: /u/preparation/bundle/create handler.
+   Approval -> unauthorized writes blocked; deferral -> source-confirmed
+   IDOR-class mutation surface stays reachable. Authority needed:
+   security-correction implementation + separate disposable qual.
+2. Governed disposable qualification (consolidated request as recorded:
+   coverage route/builder, QC workentry+processing, adapters incl.
+   coverage, planning submit/edit/queue, QC linkage). Recommended:
+   grant OH_IPM isolated execution. Unblocks all runtime acceptance;
+   deferral keeps every slice at source/DB-free evidence.
+3. Production approval vs separate release (+ release authority/
+   readiness/cancel-reopen rules). Recommended: separate release.
+   Unblocks planning journey completion + preserved-range mutations.
+4. Draft-edit authority (can_mutate leaders vs admin-only).
+   Recommended: permit admitted leaders. Unblocks draft-edit publish.
+5. Shared-material pool visibility + Materials Leader read-only
+   replenishment viewing (two separate questions). Recommended:
+   confirm global-pool display OR partition; grant narrow read-only
+   replenishment viewing without procurement authority.
+6. QC rejected-evidence aggregation semantics. Recommended: exclude
+   governance-rejected/cancelled from workload/pass aggregates
+   (Authoritative correction requires Owner semantics decision).
+Retained: Coverage D2, Dispatch mutation authority, browser env,
+Ledger A-D, Hospitality H. No decision treated as granted.
