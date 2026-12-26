@@ -1169,7 +1169,7 @@ jobs:
   milestone: OH-LEADER-PLANNING-WORKSPACES
   title: Production/QC entry controller correctness (good_qty derivation, QC service import)
   objective: Production entry full edit and QC entry update paths execute correctly end-to-end in disposable qualification without ledger integrity regressions
-  status: active
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -1194,8 +1194,8 @@ jobs:
       - 'Regressions pass: ledger-schema-variants both instances, ledger-writer-locking 8/8, PHPStan no errors, CS clean on changed files, progress_tool check ok'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending

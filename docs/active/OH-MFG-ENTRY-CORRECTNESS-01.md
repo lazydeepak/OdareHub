@@ -105,3 +105,14 @@ verification legacy_unmeasured, Owner pending. No acceptance recorded by
 Worker. Remaining gap: authenticated HTTP rendering of the edit forms is
 covered only by disposable controller-path workers, not browser evidence
 (shared browser blocker under the umbrella job).
+
+## Planner technical acceptance (2026-12-26)
+
+Planner technically accepts this job at the measured controller-correction
+boundary: implementation `341edf8c`, evidence `ca33416b`, schema qualification
+A 21/21 + B 22/22, writer-locking 8/8, global-concurrency 19/19, PHPStan/CS/
+layout gates passed, disposable cleanup attested. Register recorded as
+`technically_accepted` (technical accepted by Planner; Owner pending;
+verification legacy_unmeasured). Limitations preserved: excess-rejected and
+decimal behaviors are source-verified, not separately runtime-tested;
+browser behavior and scale availability are outside this acceptance.
