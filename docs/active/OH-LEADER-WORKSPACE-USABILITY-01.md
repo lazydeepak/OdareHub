@@ -3034,3 +3034,101 @@ adapter 26/26 rerun PASS; PHPStan [OK]; CS clean; gates PASS. Unexecuted:
 disposable row-level dispatch datasets + browser (pending consolidated
 authorization). Publication: fast-forward under 120018Z-01 after range
 inspection; no technical acceptance implied.
+
+## Preparation Bundle Security Boundary Investigation (2026-12-26, Planner assignment 80afc95a)
+
+CLASSIFICATION: potentially serious authorization/data-integrity
+weakness, source-confirmed; RUNTIME EXPLOITABILITY UNVERIFIED (no crafted
+requests sent anywhere). No incident established.
+
+### Exact chain (POST /u/preparation/bundle/create, Shell/routes.php)
+
+- Admission: resolveOperatorPostRoute('preparation') = login + tv jail +
+  manufacturing assignment + preparation view token; CSRF token required.
+  NOTHING ELSE: no can_mutate, no dispatchModuleAccessible, no capability
+  check, no org/product/machine scope, no record-existence admission.
+- Parameters: dispatch_date (Y-m-d regex), destination + pallet_code
+  (required), line_product_ids[]/line_qtys[] (summed per product, each
+  qty > 0 after rounding — NO ceiling against ready/dispatchable qty),
+  product_id+bundle_qty fallback, bundle_code/eta/driver/truck/carrier/
+  notes (unbounded trim strings).
+- Effects (no transaction, no audit event, no replay token):
+  1) mfg_dispatch_bundle_headers: dedupe by destination+pallet+eta-date
+     -> UPDATE existing draft/open header in place, or INSERT new header
+     (created_by = actor email, status draft).
+  2) Per product: SELECT up to 10 dispatch_entries matching product +
+     dispatch_date + (destination empty or equal) in draft/ready/
+     prepared completion states — then UPDATE ALL matches (<=10 per
+     product) setting destination/eta/driver/truck/carrier/
+     load_reference. Fuzzy bulk mutation by product+date, not exact
+     record identity.
+  3) INSERT mfg_dispatch_bundle_lines per product (linkage resolved only
+     when exactly one match or exact-qty single match; otherwise NULL
+     linkage rows still inserted).
+- Attribution: created_by email on header INSERT only; updates and line
+  inserts unattributed; no AuditLogService event; session flash keys
+  (operator_preparation_flash_*) are never consumed (composer reads
+  operator_processing_flash_*), so even legitimate outcomes were
+  invisible.
+- Replay: none — resubmission updates the deduped header again and
+  inserts duplicate bundle lines.
+- Downstream: mutates dispatch_entries operational fields directly
+  (destination/eta/driver/truck/load_reference) — dispatch-owned state,
+  not mere preparation annotations; no coverage/handoff recalculation.
+
+### Legitimate callers
+
+None functioning found: fulfillment form (dataset keys never supplied by
+OperatorPreparationFocusComposer -> Save permanently disabled; notice
+published), legacy preparation view (same missing dataset keys), one JS
+reference to the form element, no service/cron/API callers. The handler
+is reachable only by crafted request today.
+
+### Alternatives compared
+
+A. Temporary fail-closed containment (route rejects all creation with
+   localized unavailable response): no legitimate functioning caller is
+   disrupted; smallest change; no Dri mutation enabled. RECOMMENDED.
+B. Copy sibling dispatch/create admission (can_mutate +
+   dispatchModuleAccessible + DispatchPreparationService): semantics
+   differ materially (exact-entry draft vs fuzzy multi-row bundle
+   update); copying checks alone would legitimize fuzzy bulk semantics
+   without exact identity or quantity ceilings. Not a containment.
+C. Governed bundle service: none exists (prepareDraft creates single
+   exact-entry dispatch drafts; no bundle writer service). Building one
+   is new mutation capability = Owner-gated reconstruction, not
+   containment now.
+
+### Qualification proposal (prepared criteria, NOT executed)
+
+Fail-closed variant: unauthenticated/view-only/no-mutation-authority/
+foreign/invalid-qty/duplicate crafted POSTs all rejected with zero
+writes to headers/entries/lines; CSRF invalid rejected; legitimate
+read surfaces unchanged. Governed-writer variant (future): exact-entry
+identity required, ready-qty ceiling from authoritative source, org/
+product/scope admission, transaction atomicity across header+lines+
+entry updates, audit attribution, replay token. Disposable execution
+requires explicit authorization (separate from consolidated request or
+added as named family).
+
+### Read-only Preparation workspace proposal (next slice, independent)
+
+Fulfillment general-window bundle/ready queries in
+OperatorSurfaceComposer::buildDispatchFocusData are unscoped (global
+7-day bundles) while the exact-context path is admission-scoped.
+Smallest useful slice: scope the general window to the actor using the
+published DispatchLeaderDashboardService datasets (ready/blocked/
+partial by part scope) + materials context by product from the scoped
+MaterialsAdapter, labeled as recorded dispatch evidence; keep the
+unavailable-action notice for creation. No Save/bundle/release controls
+restored; no new shared-pool quantities (materials fields limited to
+already-visible stock/reserved/net context).
+
+### Owner decision requested (highest urgency, §8)
+
+"Authorize a narrowly scoped correction of /u/preparation/bundle/create
+to prevent unauthorized writes (fail-closed containment per alternative
+A), with no new operational capability, no persistent DB execution, no
+deployment and no protected Core changes; plus separate disposable
+qualification authority for the correction." Approve-containment
+explicitly does NOT authorize restoring preparation creation.

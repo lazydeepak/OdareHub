@@ -1157,8 +1157,8 @@ jobs:
     history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     decisions: []
   conversation: null
-  blockers: []
-  next_action: 'Published: + Dispatch Leader read-only queues (partial/aging/recorded-pass candidates, broken forms replaced with unavailable notices; handlers untouched). URGENT separate finding: preparation bundle-create route lacks can_mutate/capability/org admission (crafted-request reachable) \u2014 bounded hardening proposal recorded, Planner confirmation requested. Machine availability authorization chain verified source-level (no correction needed). Next: Production Preparation assessment implementation decision. Owner decisions open: release, draft-edit, Coverage D2, shared-material pool + Materials Leader read-only replenishment viewing authority (separate question), QC rejected aggregation, dispatch mutation, browser env, consolidated disposable authorization.'
+  blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission \u2014 fail-closed containment awaiting Owner authorization (see brief)']
+  next_action: 'SECURITY FINDING (source-confirmed, runtime unverified): POST /u/preparation/bundle/create lacks mutation/capability/org admission and performs fuzzy multi-row dispatch_entries updates + bundle header/lines writes with no transaction/audit/replay protection; no legitimate functioning caller exists. Owner authorization requested for narrow fail-closed containment (no capability restoration) + separate disposable qualification. Independently eligible: read-only Preparation workspace (scope fulfillment general-window queries via published dispatch datasets). All other Owner decisions retained (release, draft-edit, Coverage D2, shared pool + replenishment viewing, QC aggregation, dispatch authority, browser env, consolidated qualification).'
   provenance:
     derived_from: []
   extensions:
