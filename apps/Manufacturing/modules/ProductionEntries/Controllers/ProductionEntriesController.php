@@ -597,6 +597,7 @@ final class ProductionEntriesController
             if ($id <= 0 || $data['production_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['produced_qty'] < 0 || $data['rejected_qty'] < 0) {
                 self::entryFailureRedirect('Invalid payload.', $confinedRedirect);
             }
+            $data['good_qty'] = max(0, (float)($data['produced_qty'] ?? 0) - (float)($data['rejected_qty'] ?? 0));
         } elseif ($id <= 0) {
             self::entryFailureRedirect('Invalid lifecycle action.', $confinedRedirect);
         }

@@ -13,6 +13,7 @@ use App\Core\PdfService;
 use App\Core\View;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\QCEntries\QCEntryService;
+use Plugins\QCEntries\Services\QcEntryRecordingService;
 use Plugins\QCEntries\Services\QcLeaderDashboardService;
 use Plugins\QCEntries\Services\QcTraceabilityService;
 use Plugins\Coverage\Services\CoverageService;

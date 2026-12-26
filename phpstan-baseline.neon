@@ -2174,35 +2174,10 @@ parameters:
 			count: 7
 			path: apps/Manufacturing/modules/Products/routes.php
 
-		-
-			message: '#^Call to static method hasLedgerTable\(\) on an unknown class Plugins\\QCEntries\\Controllers\\QcEntryRecordingService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/QCEntries/Controllers/QCEntriesController.php
 
-		-
-			message: '#^Call to static method recordExactInspection\(\) on an unknown class Plugins\\QCEntries\\Controllers\\QcEntryRecordingService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/QCEntries/Controllers/QCEntriesController.php
 
-		-
-			message: '#^Call to static method resolveTraceabilityLink\(\) on an unknown class Plugins\\QCEntries\\Controllers\\QcEntryRecordingService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/QCEntries/Controllers/QCEntriesController.php
 
-		-
-			message: '#^Call to static method syncLedgerForEntry\(\) on an unknown class Plugins\\QCEntries\\Controllers\\QcEntryRecordingService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/QCEntries/Controllers/QCEntriesController.php
 
-		-
-			message: '#^Call to static method transitionQcInspection\(\) on an unknown class Plugins\\QCEntries\\Controllers\\QcEntryRecordingService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: apps/Manufacturing/modules/QCEntries/Controllers/QCEntriesController.php
 
 		-
 			message: '#^Offset ''allowed_product_ids'' does not exist on array\{state\: string, organization_id\: int, context\: object\|null, eligible\: array\<int, int\>, labels\: array\<int, string\>\}\.$#'
