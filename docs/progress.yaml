@@ -1210,7 +1210,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implementing controller corrections; requalify via ledger-schema-variants in both disposable variants before Planner technical review.'
+  next_action: 'Implementation verified in disposable qualification (schema-variants A 21/21, B 22/22; writer-locking 8/8; global-concurrency 19/19; PHPStan OK); awaiting Planner technical review. No acceptance transition by Worker.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01

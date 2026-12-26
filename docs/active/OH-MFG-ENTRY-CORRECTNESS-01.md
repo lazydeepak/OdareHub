@@ -38,3 +38,27 @@ qualification under `OWNER-DEC-20261225T124536Z-01` only.
 
 Technical/Owner acceptance remain Planner/Owner decisions; this brief does
 not mark acceptance.
+
+## Implementation results (2026-12-26)
+
+Fixes: (1) `ProductionEntriesController::executeEntryUpdate` now derives
+`good_qty = max(0, produced_qty - rejected_qty)` in the non-lifecycle
+branch after payload validation (mirrors create L327 / lifecycle L726).
+(2) `QCEntriesController` gained
+`use Plugins\QCEntries\Services\QcEntryRecordingService;`; the five stale
+phpstan-baseline entries for the unknown-class errors were removed
+(errors genuinely resolved, PHPStan [OK] with no new suppressions).
+
+Qualification (governed disposable, cleanup attested): ledger-schema-variants
+final iteration after fixes — variant A 21/21 PASS, variant B 22/22 PASS
+(suites PASS, cleanup=true, installed_service_preserved=true). Production
+and QC reassignment scenarios pass in both variants (entry moved, ledger
+row old=0/new=1, both chains consistent); dispatch Ready/Hold semantics
+unchanged and passing. Regressions: ledger-writer-locking 8/8,
+ledger-global-concurrency 19/19, PHPStan [OK], CS clean, layout PASS.
+Worker post-commit "Coverage refresh failed: Class not found" flashes are a
+probe-environment limitation (Coverage module not loaded in workers);
+updates committed and persisted state asserted by parent.
+
+Status: implementation verified by Worker; technical acceptance remains a
+Planner decision (register technical.state left pending by Worker).
