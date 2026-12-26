@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'QC authorization containment implemented LOCALLY (unpublished): Work Entry qc_report approval path removed; qc_status gated by qc_entries.leader.view; DB-free probes 21+59+24+56 PASS, static+gates PASS. Awaiting Planner publication decision. Consolidated Owner disposable-authorization request prepared (coverage route/builder, QC Work Entry + processing-status, adapter read isolation) — DB execution of those families withheld until granted. Coverage D2 open. Next: adapter read-isolation implementation proposal after publication decision.'
+  next_action: 'QC containment PUBLISHED (2dd25868; runtime W/Q unexecuted, technical acceptance withheld). Adapter read isolation (Coverage/Materials/Dispatch) implemented LOCALLY (unpublished): actor-parameterized fail-closed adapters, org predicates at query boundary, DB-free contract 25/25 + recording/integrity reruns PASS; awaiting Planner publication review. Sibling WorkEntry approval bypass findings recorded (production/assembly containment next; dispatch escalate to Owner). Consolidated disposable authorization still pending (incl. Coverage adapter). Coverage D2 open; latest-machine limitation recorded for planning-lifecycle assignment.'
   provenance:
     derived_from: []
   extensions:

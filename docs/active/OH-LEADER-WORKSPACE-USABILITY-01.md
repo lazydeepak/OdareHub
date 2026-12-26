@@ -2456,3 +2456,118 @@ probe, docs. Recommendation: Planner publish the fail-closed QC
 containment now (bypass remains live in published main; static +
 database-free evidence green; runtime probe prepared for when §3 grant
 lands). Awaiting Planner publication decision; nothing pushed.
+
+## QC Publication + Adapter Read Isolation (2026-12-26, Planner assignment 0ba15954)
+
+### QC containment published
+
+Pre-publication checks confirmed: recording paths untouched (diff scoped
+to WorkEntryComposer qc_report removal, ProcessingOperationService
+qc_status gate, processing.php button predicate); qc_entries.leader.view
+is an ADDITIONAL necessary condition (can_mutate, qc_allowed, part
+scope, transition shape all retained) — qc_plans has no workflow-registry
+entity, so per-action registry permissions and route audit events remain
+a recorded gap (route NOT described as fully registry-governed);
+Work Entry defect reporting intact; prepared probe registered as
+prepared only; style commit 8009127f verified whitespace-only (identical
+string literals, phpstan OK). Published fast-forward aa5378cd..2dd25868
+under OWNER-DEC-20261225T120018Z-01 (HEAD == origin == ls-remote).
+Runtime W/Q assertions remain unexecuted pending authorization; technical
+acceptance withheld.
+
+### Coverage limitations disposition
+
+Foreign-row presentation is corrected by the CoverageAdapter isolation
+below (query-boundary predicate; no foreign actionable rows, NULL-owned
+legacy rows remain visible per interim policy). Latest-mapped-machine
+rejection limitation recorded for the subsequent planning-lifecycle
+assignment; no automatic machine reselection introduced. Coverage D2
+still unresolved.
+
+### Adapter scope contracts (established before modification)
+
+- CoverageAdapter (/u coverage): intended actors = manufacturing-assigned
+  users with coverage view (production leaders). Admin path unchanged
+  (CoverageService). Org contract: DailyOrders admission derives via
+  products.organization_id (strict product-join precedent in
+  DailyOrderService); here the indexOrganizationPredicate with legacy
+  NULL preserved is applied on the products join (p.organization_id IS
+  NULL OR IN eligible) at every query (summary aggregates, critical and
+  low-coverage lists). Orphan orders (no product) fall in the NULL legacy
+  branch — documented interim visibility. Multi-org actors keep all
+  eligible orgs; product/machine-restricted actors: coverage previously
+  had no finer restriction (none reduced).
+- MaterialsAdapter (/u materials): materials are global masters; org
+  visibility derives through active part_material_map → products
+  (MaterialMappingReadService: exact product org). Predicate: no active
+  mapping → global/unowned, visible; mapped → visible iff any mapped
+  product is NULL-owned or in actor eligible orgs (foreign-only mapped
+  materials excluded). Applied to KPIs, counts, low-stock, open orders,
+  critical shortage (incl. orphan material_orders via NULL material_id →
+  NOT EXISTS branch, legacy). Admin MaterialManagement reads unchanged
+  (global, separate surface).
+- DispatchAdapter (/u dispatch-adapter focus): DispatchLeaderDashboard-
+  Service::build already derives part scope + task lanes from actor
+  context; adapter passed null (unrestricted). Now forwards the actor;
+  part-scope derivation remains the authority (product-restricted and
+  task-restricted actors keep their restrictions; aggregates derive from
+  the same scoped lists). Admin dispatch surfaces unchanged.
+- Actor plumbing: OperatorSurfaceComposer (operator), DisplaySurface-
+  Composer (session actor: admin or tv user), WidgetBlueprintRuntime
+  (session actor) pass Auth::user(); OperatorRealtimeKpiProvider
+  previously passed user_id-only stubs that PHP silently ignored —
+  now passes full actor rows via actorRowById for coverage/dispatch/
+  materials (its qc/machines/assembly stub calls untouched, out of
+  scope). Missing/invalid actor → adapters return empty defaults with
+  data_unavailable (fail closed, no queries). Membership resolution for
+  an explicit actor added as eligibleMembershipsForUserId (current-user
+  helper delegates; semantics unchanged).
+
+### Verification
+
+Executed: DB-free contract probe probe_adapter_read_isolation_contract
+25/25 PASS; probe_operator_recording 56/56; probe_qc_approval_integrity
+59/59 (reruns after admission-service refactor); PHPStan [OK] (3 stale
+baseline ignore entries for the realtime provider removed — signatures
+now match its calls); CS clean (OperatorSurfaceComposer fixer split as
+separate style commit); architecture gates PASS; progress check ok.
+Unexecuted: disposable row-level behavior for all §7 matrix scenarios
+(pending consolidated Owner authorization, which now explicitly includes
+Coverage adapter isolation); browser unverified. Source-verified
+predicates are not represented as measured database behavior.
+
+### Sibling direct-approval bypass findings (§9, recorded not implemented)
+
+Common mechanism: WorkEntryComposer::saveApproval direct
+approval_status UPDATE behind dashboard-type gate only.
+1. production_plan: POST /u/work-entry approval/production_plan →
+   production_plans. Authoritative contract: admin approval-action route
+   acl_require_any workflow.production_plan.submit/approve/reopen +
+   WorkflowTransitionEngine (locked rows, reasons, audit). Actors:
+   production_leader/ops/platform_admin dashboard types without those
+   permissions/org checks. Status: source-confirmed, not runtime-probed.
+   Proposed containment: remove approval/production_plan from Work Entry
+   (confined/admin governance exists). Authority: routine correction +
+   disposable qualification under pending consolidated request.
+2. assembly_plan: approval/assembly_plan → assembly_plans. Authoritative:
+   WorkflowRegistry ENTITY assembly_plan transitions with
+   workflow.assembly_plan.* permissions. Actors: assembly_leader/ops/
+   platform_admin. Same proposed containment/authority as (1).
+3. dispatch_request: approval/dispatch_request → dispatch_entries.
+   Authoritative: DispatchReleaseAuthority capability/org/scope checks.
+   Actors: dispatch_leader/ops/platform_admin. Proposed containment
+   would disable a dispatch mutation-adjacent path — Dispatch mutation
+   exclusion binds; escalate exact scope to Owner before any change.
+All three recorded for the next bounded security assignment (sequence
+item 3); none implemented here.
+
+### Publication disposition (adapters)
+
+Local only (style split commit + fix + test + docs). Recommendation:
+Planner review then publish — corrections change visible aggregates by
+design (scoped totals are the correct authorized dataset); the
+fail-closed missing-actor behavior is already included and no narrower
+option both excludes foreign evidence and preserves prior aggregates.
+Awaiting Planner publication decision; remote remains 2dd25868.
+Consolidated Owner authorization request stands (now incl. Coverage
+adapter isolation explicitly); authorization pending, not granted.
