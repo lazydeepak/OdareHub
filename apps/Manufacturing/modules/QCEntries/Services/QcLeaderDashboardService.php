@@ -194,6 +194,7 @@ final class QcLeaderDashboardService
         return DB::fetchAll(
             "SELECT
                 pe.id AS production_entry_id,
+                pe.production_plan_id,
                 pe.production_date,
                 pe.product_id,
                 pe.good_qty,
@@ -236,11 +237,12 @@ final class QcLeaderDashboardService
     {
         $params = [$date];
         $partScopeSql = self::partScopeSql('q.product_id', $partIds, $params);
-        return DB::fetchAll(
+        $rows = DB::fetchAll(
             "SELECT
                 q.id,
                 q.product_id,
                 q.qc_plan_id,
+                q.production_plan_id,
                 q.daily_order_id,
                 q.checked_qty,
                 q.pass_qty,
@@ -266,7 +268,20 @@ final class QcLeaderDashboardService
             ORDER BY stale DESC, q.fail_qty DESC, q.id DESC
             LIMIT 200",
             $params
-        );
+        ) ?: [];
+
+        foreach ($rows as &$failedRow) {
+            if ((int)($failedRow['production_plan_id'] ?? 0) <= 0) {
+                $failedRow['production_plan_id'] = self::resolveRunNowProductionPlanId([
+                    'production_entry_id' => 0,
+                    'id' => (int)($failedRow['qc_plan_id'] ?? 0),
+                    'daily_order_id' => (int)($failedRow['daily_order_id'] ?? 0),
+                ]);
+            }
+        }
+        unset($failedRow);
+
+        return $rows;
     }
 
     /**
