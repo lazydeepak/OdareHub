@@ -273,9 +273,90 @@ $manualCount = static fn (): int => (int)(DB::fetchOne("SELECT COUNT(*) AS c FRO
 $check($manualCount() === 2, 'manual NULL-source rows coexist (x2) before rebuild');
 
 // Criterion 3: comparable rebuild duration (DIAG only) + counts.
+// Variant A additionally captures performance_schema digest deltas
+// around this single rebuild (disposable instance-local setup only;
+// no application or installed-MySQL configuration changes).
+$digestBefore = null;
+$digestAvailable = false;
+if ($variant === 'a') {
+    try {
+        $consumer = DB::fetchOne("SELECT ENABLED FROM performance_schema.setup_consumers WHERE NAME = 'statements_digest'");
+        if (($consumer['ENABLED'] ?? 'NO') !== 'YES') {
+            DB::query("UPDATE performance_schema.setup_consumers SET ENABLED = 'YES' WHERE NAME = 'statements_digest'");
+        }
+        // Disposable-instance-local instrumentation enablement (allowed
+        // within the attested instance; no installed-config changes).
+        DB::query("UPDATE performance_schema.setup_instruments SET ENABLED = 'YES', TIMED = 'YES' WHERE NAME LIKE 'statement/%'");
+        $diag('digest_consumers', DB::fetchAll("SELECT NAME, ENABLED FROM performance_schema.setup_consumers WHERE NAME LIKE '%digest%'") ?: []);
+        $diag('digest_instruments_sample', DB::fetchAll("SELECT NAME, ENABLED, TIMED FROM performance_schema.setup_instruments WHERE NAME LIKE 'statement/sql/%' LIMIT 5") ?: []);
+        DB::fetchOne('SELECT COUNT(*) AS c FROM performance_schema.events_statements_summary_by_digest');
+        // The disposable app user has no PROCESS privilege: setup/digest
+        // tables return empty result sets instead of errors. Availability
+        // therefore requires actual consumer/instrument rows, not merely
+        // a successful COUNT query.
+        $digestAvailable = (DB::fetchAll("SELECT NAME FROM performance_schema.setup_consumers WHERE NAME LIKE '%digest%'") ?: []) !== [];
+        $digestBefore = [];
+        foreach (DB::fetchAll('SELECT DIGEST_TEXT, COUNT_STAR, SUM_TIMER_WAIT, SUM_ROWS_EXAMINED FROM performance_schema.events_statements_summary_by_digest') ?: [] as $digestRow) {
+            $digestBefore[(string)($digestRow['DIGEST_TEXT'] ?? '')] = $digestRow;
+        }
+    } catch (Throwable $e) {
+        $diag('digest_unavailable', $e->getMessage());
+    }
+}
 $t0 = microtime(true);
 $counts = \Plugins\Ledger\LedgerMaintenance::rebuildFromSources(true);
-$diag('rebuild_seconds', number_format(microtime(true) - $t0, 3));
+$rebuildSeconds = microtime(true) - $t0;
+$diag('rebuild_seconds', number_format($rebuildSeconds, 3));
+if ($variant === 'a') {
+    $check($digestAvailable, 'digest instrumentation available in disposable instance');
+    if ($digestAvailable && is_array($digestBefore)) {
+        $categories = ['exists' => [0, 0.0, 0], 'insert' => [0, 0.0, 0], 'update_balance' => [0, 0.0, 0], 'delete' => [0, 0.0, 0], 'lock_select' => [0, 0.0, 0], 'other_ledger' => [0, 0.0, 0], 'other_all' => [0, 0.0, 0]];
+        foreach (DB::fetchAll('SELECT DIGEST_TEXT, COUNT_STAR, SUM_TIMER_WAIT, SUM_ROWS_EXAMINED FROM performance_schema.events_statements_summary_by_digest') ?: [] as $digestRow) {
+            $text = (string)($digestRow['DIGEST_TEXT'] ?? '');
+            if (str_contains($text, 'performance_schema')) {
+                continue;
+            }
+            $before = $digestBefore[$text] ?? ['COUNT_STAR' => 0, 'SUM_TIMER_WAIT' => 0, 'SUM_ROWS_EXAMINED' => 0];
+            $dCount = (int)$digestRow['COUNT_STAR'] - (int)$before['COUNT_STAR'];
+            $dSeconds = ((float)$digestRow['SUM_TIMER_WAIT'] - (float)$before['SUM_TIMER_WAIT']) / 1e12;
+            $dRows = (int)$digestRow['SUM_ROWS_EXAMINED'] - (int)$before['SUM_ROWS_EXAMINED'];
+            if ($dCount <= 0 && $dRows <= 0 && $dSeconds <= 0.0) {
+                continue;
+            }
+            if (str_contains($text, '`stock_ledger_entries`') && str_contains($text, '`source_module`') && str_contains($text, '`source_id`') && str_contains($text, '`movement_type`') && str_contains($text, 'SELECT')) {
+                $cat = 'exists';
+            } elseif (str_contains($text, 'INSERT INTO `stock_ledger_entries`')) {
+                $cat = 'insert';
+            } elseif (str_contains($text, 'UPDATE `stock_ledger_entries`')) {
+                $cat = 'update_balance';
+            } elseif (str_contains($text, 'DELETE FROM `stock_ledger_entries`')) {
+                $cat = 'delete';
+            } elseif (str_contains($text, 'FROM `products`')) {
+                $cat = 'lock_select';
+            } elseif (str_contains($text, '`stock_ledger_entries`')) {
+                $cat = 'other_ledger';
+            } else {
+                $cat = 'other_all';
+            }
+            $categories[$cat][0] += $dCount;
+            $categories[$cat][1] += $dSeconds;
+            $categories[$cat][2] += $dRows;
+        }
+        $totalDigestSeconds = 0.0;
+        foreach ($categories as $catName => $agg) {
+            $totalDigestSeconds += $agg[1];
+            $diag('digest_' . $catName, 'count=' . $agg[0] . ' seconds=' . number_format($agg[1], 3) . ' rows_examined=' . $agg[2]);
+            if ($catName === 'exists') {
+                $diag('digest_exists_text_sample', 'see digest_exists category (source_module+source_id+movement_type SELECT)');
+            }
+        }
+        $diag('digest_unaccounted_seconds', number_format(max(0.0, $rebuildSeconds - $totalDigestSeconds), 3));
+        $rawAfter = DB::fetchAll('SELECT DIGEST_TEXT, COUNT_STAR, SUM_ROWS_EXAMINED FROM performance_schema.events_statements_summary_by_digest ORDER BY COUNT_STAR DESC LIMIT 8') ?: [];
+        $diag('digest_raw_top_after', array_map(static fn (array $r): array => ['text' => substr((string)($r['DIGEST_TEXT'] ?? ''), 0, 120), 'count' => $r['COUNT_STAR'] ?? null, 'rows_examined' => $r['SUM_ROWS_EXAMINED'] ?? null], $rawAfter));
+        $check(($categories['exists'][0] ?? 0) === 4000, 'exists-check digest executed once per seeded source (4000)', (string)($categories['exists'][0] ?? -1));
+        $check(($categories['exists'][2] ?? 0) > 4000, 'exists-check rows examined exceed one per check (movement scan)', (string)($categories['exists'][2] ?? -1));
+    }
+}
 $check(($counts['production'] ?? 0) === 2000 && ($counts['dispatch'] ?? 0) === 1000 && ($counts['qc'] ?? 0) === 1000,
     'rebuild inserts seeded 4000 synced rows', json_encode($counts));
 $check($manualCount() === 2, 'manual NULL-source rows preserved by rebuild');
