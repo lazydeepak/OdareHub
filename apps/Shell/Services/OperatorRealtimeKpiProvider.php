@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Services;
@@ -14,15 +15,15 @@ use Apps\Manufacturing\Services\OperatorLayerAdapters\MaterialsAdapter;
 
 /**
  * Operator Realtime KPI Provider
- * 
+ *
  * Fetches KPI data from operator layer adapters for WebSocket broadcast.
  * Coordinates with cache layer to minimize adapter calls.
- * 
+ *
  * Features:
  * - Per-view KPI extraction (summary, critical, recent, etc.)
  * - Cache-aware fetching (checks live cache first)
  * - Graceful error handling
- * 
+ *
  * Usage:
  *   $provider = new OperatorRealtimeKpiProvider();
  *   $data = $provider->getKpiForView('dashboard', 'lazy', ['summary'], $cacheManager);
@@ -31,7 +32,7 @@ final class OperatorRealtimeKpiProvider
 {
     /**
      * Fetch KPI data for operator view with caching
-     * 
+     *
      * @param string $view View identifier (dashboard, production, etc.)
      * @param string $username Operator username
      * @param string[] $kpiKeys Which KPI sections to return
@@ -48,7 +49,7 @@ final class OperatorRealtimeKpiProvider
 
         foreach ($kpiKeys as $key) {
             $cacheKey = "kpi:{$view}:{$username}:{$key}";
-            
+
             // Check cache first (stale-while-revalidate)
             $cached = $cache->get($cacheKey);
             if ($cached !== null) {
@@ -87,6 +88,21 @@ final class OperatorRealtimeKpiProvider
     }
 
     /**
+     * Full actor row for adapter-scope resolution (adapters previously
+     * received user_id-only stubs that were silently ignored).
+     *
+     * @return array<string,mixed>|null
+     */
+    private function actorRowById(int $userId): ?array
+    {
+        if ($userId <= 0) {
+            return null;
+        }
+        $row = DB::fetchOne('SELECT * FROM users WHERE id = ? LIMIT 1', [$userId]);
+        return is_array($row) ? $row : null;
+    }
+
+    /**
      * Extract dashboard KPI summary
      */
     private function getKpiDashboard(string $username, string $key): ?array
@@ -97,7 +113,7 @@ final class OperatorRealtimeKpiProvider
 
         try {
             $coverage = new CoverageAdapter();
-            $data = $coverage->getData(['user_id' => DB::fetchOne('SELECT id FROM users WHERE username = ?', [$username])['id'] ?? 0]);
+            $data = $coverage->getData($this->actorRowById((int)(DB::fetchOne('SELECT id FROM users WHERE username = ?', [$username])['id'] ?? 0)));
 
             return [
                 'open_orders' => (int)($data['summary']['open_orders'] ?? 0),
@@ -123,7 +139,7 @@ final class OperatorRealtimeKpiProvider
         try {
             $coverage = new CoverageAdapter();
             $userId = DB::fetchOne('SELECT id FROM users WHERE username = ?', [$username])['id'] ?? 0;
-            $data = $coverage->getData(['user_id' => $userId]);
+            $data = $coverage->getData($this->actorRowById((int)$userId));
 
             return [
                 'low_coverage' => (int)($data['summary']['low_coverage_count'] ?? 0),
@@ -166,7 +182,7 @@ final class OperatorRealtimeKpiProvider
         try {
             $dispatch = new DispatchAdapter();
             $userId = DB::fetchOne('SELECT id FROM users WHERE username = ?', [$username])['id'] ?? 0;
-            $data = $dispatch->getData(['user_id' => $userId]);
+            $data = $dispatch->getData($this->actorRowById((int)$userId));
 
             return [
                 'queued' => (int)($data['summary']['queued_count'] ?? 0),
@@ -190,7 +206,7 @@ final class OperatorRealtimeKpiProvider
         try {
             $adapter = new CoverageAdapter();
             $userId = DB::fetchOne('SELECT id FROM users WHERE username = ?', [$username])['id'] ?? 0;
-            $data = $adapter->getData(['user_id' => $userId]);
+            $data = $adapter->getData($this->actorRowById((int)$userId));
 
             return [
                 'open_orders' => (int)($data['summary']['open_orders'] ?? 0),
@@ -263,7 +279,7 @@ final class OperatorRealtimeKpiProvider
         try {
             $adapter = new MaterialsAdapter();
             $userId = DB::fetchOne('SELECT id FROM users WHERE username = ?', [$username])['id'] ?? 0;
-            $data = $adapter->getData(['user_id' => $userId]);
+            $data = $adapter->getData($this->actorRowById((int)$userId));
 
             return [
                 'low_stock' => (int)($data['summary']['low_stock'] ?? 0),

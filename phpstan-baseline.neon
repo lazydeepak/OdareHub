@@ -3062,24 +3062,6 @@ parameters:
 			path: apps/Shell/Services/OperatorPreferencesService.php
 
 		-
-			message: '#^Method Apps\\Manufacturing\\Services\\OperatorLayerAdapters\\CoverageAdapter\:\:getData\(\) invoked with 1 parameter, 0 required\.$#'
-			identifier: arguments.count
-			count: 3
-			path: apps/Shell/Services/OperatorRealtimeKpiProvider.php
-
-		-
-			message: '#^Method Apps\\Manufacturing\\Services\\OperatorLayerAdapters\\DispatchAdapter\:\:getData\(\) invoked with 1 parameter, 0 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: apps/Shell/Services/OperatorRealtimeKpiProvider.php
-
-		-
-			message: '#^Method Apps\\Manufacturing\\Services\\OperatorLayerAdapters\\MaterialsAdapter\:\:getData\(\) invoked with 1 parameter, 0 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: apps/Shell/Services/OperatorRealtimeKpiProvider.php
-
-		-
 			message: '#^Method Apps\\Shell\\Services\\OperatorRealtimeKpiProvider\:\:getKpiPreparation\(\) never returns array so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1

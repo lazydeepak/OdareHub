@@ -1025,7 +1025,8 @@ final class OperatorSurfaceComposer
     private function buildCoverageFocusData(): array
     {
         try {
-            return CoverageAdapter::getData();
+            $actor = Auth::user();
+            return CoverageAdapter::getData(is_array($actor) ? $actor : null);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildCoverageFocusData: ' . $e->getMessage());
             return [
@@ -1116,7 +1117,8 @@ final class OperatorSurfaceComposer
     private function buildDispatchAdapterFocusData(): array
     {
         try {
-            return DispatchAdapter::getData();
+            $actor = Auth::user();
+            return DispatchAdapter::getData(is_array($actor) ? $actor : null);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildDispatchAdapterFocusData: ' . $e->getMessage());
             return ['kpi' => [], 'ready_now' => [], 'blocked_hold' => [], 'partial_queue' => [], 'aging_overdue' => [], 'release_candidates' => [], 'today' => date('Y-m-d'), 'empty' => true, 'error' => 'operator.common.data_unavailable'];
@@ -1163,7 +1165,8 @@ final class OperatorSurfaceComposer
     private function buildMaterialsFocusData(): array
     {
         try {
-            return MaterialsAdapter::getData();
+            $actor = Auth::user();
+            return MaterialsAdapter::getData(is_array($actor) ? $actor : null);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildMaterialsFocusData: ' . $e->getMessage());
             return ['kpi' => [], 'low_stock' => [], 'open_orders' => [], 'critical_shortage' => [], 'empty' => true, 'error' => 'operator.common.data_unavailable'];

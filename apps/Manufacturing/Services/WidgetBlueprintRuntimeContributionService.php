@@ -1,8 +1,10 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
+use App\Core\Auth;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\CoverageAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\DispatchAdapter;
@@ -19,12 +21,12 @@ final class WidgetBlueprintRuntimeContributionService
     {
         try {
             return match ($datasetKey) {
-                'coverage.summary' => CoverageAdapter::getData(),
+                'coverage.summary' => CoverageAdapter::getData(Auth::user()),
                 'qc.status' => QcAdapter::getData(0),
-                'dispatch.queue' => DispatchAdapter::getData(),
+                'dispatch.queue' => DispatchAdapter::getData(Auth::user()),
                 'machines.workboard' => MachinesAdapter::getData(null, 'display'),
                 'assembly.execution' => AssemblyAdapter::getData(0),
-                'materials.pressure' => MaterialsAdapter::getData(),
+                'materials.pressure' => MaterialsAdapter::getData(Auth::user()),
                 default => null,
             };
         } catch (\Throwable) {

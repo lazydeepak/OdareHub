@@ -1,9 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
 
 use App\Core\DB;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 /**
  * MaterialsAdapter
@@ -23,7 +27,7 @@ final class MaterialsAdapter
      *   error: string
      * }
      */
-    public static function getData(): array
+    public static function getData(?array $user = null): array
     {
         $defaults = [
             'kpi' => [
@@ -40,7 +44,35 @@ final class MaterialsAdapter
             'error'            => '',
         ];
 
+        // Read isolation: an unresolved actor fails closed (no dataset).
+        // Materials are global masters; organization visibility derives
+        // through active part_material_map rows to products (established
+        // MaterialMappingReadService contract). A material with no active
+        // mapping is unowned/global and remains visible; a material mapped
+        // only to foreign-owned products is excluded; NULL-owned mapped
+        // products keep the established legacy visibility.
+        $actorId = is_array($user) ? ($user['id'] ?? $user['user_id'] ?? null) : null;
+        if (!is_int($actorId) && !is_string($actorId)) {
+            $defaults['error'] = 'operator.common.data_unavailable';
+            return $defaults;
+        }
+        $actorId = filter_var($actorId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($actorId === false) {
+            $defaults['error'] = 'operator.common.data_unavailable';
+            return $defaults;
+        }
+
         try {
+            $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($actorId);
+            $eligibleIds = ($memberships['state'] ?? '') === 'ok' ? array_map('intval', (array)($memberships['ids'] ?? [])) : [];
+            $orgInSql = '';
+            if ($eligibleIds !== []) {
+                $orgInSql = ' OR p.organization_id IN (' . implode(',', array_fill(0, count($eligibleIds), '?')) . ')';
+            }
+            $visibleSql = "(NOT EXISTS (SELECT 1 FROM part_material_map pm0 WHERE pm0.material_id = m.id AND pm0.is_active = 1)"
+                . " OR EXISTS (SELECT 1 FROM part_material_map pm INNER JOIN products p ON p.id = pm.product_id"
+                . " WHERE pm.material_id = m.id AND pm.is_active = 1 AND (p.organization_id IS NULL{$orgInSql})))";
+
             // Summary KPIs — join materials with ledger balance
             $summary = DB::fetchOne(
                 "SELECT
@@ -54,13 +86,18 @@ final class MaterialsAdapter
                      SELECT material_id, SUM(qty_delta) AS on_hand_qty
                      FROM material_ledger
                      GROUP BY material_id
-                 ) l ON l.material_id = m.id"
+                 ) l ON l.material_id = m.id
+                 WHERE {$visibleSql}",
+                $eligibleIds
             );
 
             $openOrdersCount = DB::fetchOne(
                 "SELECT COUNT(*) AS cnt
-                 FROM material_orders
-                 WHERE GREATEST(planned_qty - received_qty, 0) > 0"
+                 FROM material_orders mo
+                 LEFT JOIN materials m ON m.id = mo.material_id
+                 WHERE GREATEST(mo.planned_qty - mo.received_qty, 0) > 0
+                   AND {$visibleSql}",
+                $eligibleIds
             );
 
             if (is_array($summary)) {
@@ -82,10 +119,12 @@ final class MaterialsAdapter
                      FROM material_ledger
                      GROUP BY material_id
                  ) l ON l.material_id = m.id
-                 WHERE m.reorder_point_qty IS NOT NULL
+                 WHERE {$visibleSql}
+                   AND m.reorder_point_qty IS NOT NULL
                    AND COALESCE(l.on_hand_qty, 0) <= m.reorder_point_qty
                  ORDER BY on_hand_qty ASC, m.material_name ASC
-                 LIMIT 30"
+                 LIMIT 30",
+                $eligibleIds
             ) ?: [];
 
             // Open purchase/material orders
@@ -97,8 +136,10 @@ final class MaterialsAdapter
                  FROM material_orders mo
                  LEFT JOIN materials m ON m.id = mo.material_id
                  WHERE GREATEST(mo.planned_qty - mo.received_qty, 0) > 0
+                   AND {$visibleSql}
                  ORDER BY mo.expected_delivery_date ASC, mo.id ASC
-                 LIMIT 30"
+                 LIMIT 30",
+                $eligibleIds
             ) ?: [];
 
             // Critical shortage: zero stock with open demand (in material_reservations)
@@ -118,9 +159,11 @@ final class MaterialsAdapter
                      WHERE LOWER(COALESCE(status,'')) NOT IN ('released','cancelled')
                      GROUP BY material_id
                  ) r ON r.material_id = m.id
+                 WHERE {$visibleSql}
                  HAVING net_qty < 0
                  ORDER BY net_qty ASC
-                 LIMIT 20"
+                 LIMIT 20",
+                $eligibleIds
             ) ?: [];
 
             $defaults['kpi']['critical_shortage'] = count($defaults['critical_shortage']);

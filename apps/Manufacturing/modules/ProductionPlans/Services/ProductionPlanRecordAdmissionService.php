@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionPlans\Services;
@@ -157,7 +158,19 @@ final class ProductionPlanRecordAdmissionService
     public static function eligibleMembershipsForCurrentUser(): array
     {
         $user = Auth::user();
-        $userId = self::strictPositiveId(is_array($user) ? ($user['id'] ?? null) : null);
+        return self::eligibleMembershipsForUserId(is_array($user) ? ($user['id'] ?? null) : null);
+    }
+
+    /**
+     * Same evidence resolution for an explicitly supplied actor (adapter
+     * read-isolation callers pass the authenticated actor instead of
+     * relying on ambient session state).
+     *
+     * @return array{state:string,ids:array<int,int>}
+     */
+    public static function eligibleMembershipsForUserId(int|string|null $userId): array
+    {
+        $userId = self::strictPositiveId($userId);
         if ($userId === null) {
             return ['state' => 'malformed', 'ids' => []];
         }

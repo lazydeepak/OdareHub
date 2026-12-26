@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Composers;
@@ -71,10 +72,10 @@ final class DisplaySurfaceComposer
         $slideInterval = max(4, min(60, (int)($query['slide'] ?? 8)));
 
         // Gather data from adapters
-        $coverage = $this->safeGet('coverage', static fn() => CoverageAdapter::getData());
-        $dispatch = $this->safeGet('dispatch', static fn() => DispatchAdapter::getData());
-        $machines = $this->safeGet('machines', static fn() => MachinesAdapter::getData(null, 'display'));
-        $qc       = $this->safeGet('qc', static fn() => QcAdapter::getData());
+        $coverage = $this->safeGet('coverage', static fn () => CoverageAdapter::getData(\App\Core\Auth::user()));
+        $dispatch = $this->safeGet('dispatch', static fn () => DispatchAdapter::getData(\App\Core\Auth::user()));
+        $machines = $this->safeGet('machines', static fn () => MachinesAdapter::getData(null, 'display'));
+        $qc       = $this->safeGet('qc', static fn () => QcAdapter::getData());
 
         // Recent activity feed (last 2 hours)
         $activities = $this->recentActivities();

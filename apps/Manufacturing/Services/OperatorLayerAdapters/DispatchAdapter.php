@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
@@ -26,7 +27,7 @@ final class DispatchAdapter
      *   error: string
      * }
      */
-    public static function getData(): array
+    public static function getData(?array $user = null): array
     {
         $defaults = [
             'kpi' => [
@@ -47,8 +48,17 @@ final class DispatchAdapter
             'error'              => '',
         ];
 
+        // Read isolation: the leader dashboard service derives part scope
+        // and task lanes from the actor context. An unresolved actor fails
+        // closed instead of producing an unrestricted dataset.
+        $actorId = is_array($user) ? ($user['id'] ?? $user['user_id'] ?? null) : null;
+        if ((!is_int($actorId) && !is_string($actorId)) || filter_var($actorId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            $defaults['error'] = 'operator.common.data_unavailable';
+            return $defaults;
+        }
+
         try {
-            $result = DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], null);
+            $result = DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], $user);
             $kpi = (array)($result['kpi'] ?? []);
             $defaults['kpi'] = [
                 'ready_now'          => (int)($kpi['ready_now'] ?? 0),

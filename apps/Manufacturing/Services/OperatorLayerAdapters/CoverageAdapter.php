@@ -1,9 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
 
 use App\Core\DB;
+use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
+
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 /**
  * CoverageAdapter
@@ -27,7 +31,7 @@ final class CoverageAdapter
      *   error: string
      * }
      */
-    public static function getData(): array
+    public static function getData(?array $user = null): array
     {
         $defaults = [
             'summary' => [
@@ -50,8 +54,29 @@ final class CoverageAdapter
             'error' => '',
         ];
 
+        // Read isolation: an unresolved actor fails closed (no dataset).
+        // Owned rows are restricted to the actor's eligible organizations
+        // through the products join; legacy NULL-owned rows (and orphan
+        // orders without a product) keep the established interim visibility.
+        $actorId = is_array($user) ? ($user['id'] ?? $user['user_id'] ?? null) : null;
+        if (!is_int($actorId) && !is_string($actorId)) {
+            $defaults['error'] = 'operator.common.data_unavailable';
+            return $defaults;
+        }
+        $actorId = filter_var($actorId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($actorId === false) {
+            $defaults['error'] = 'operator.common.data_unavailable';
+            return $defaults;
+        }
+
         try {
-            $summary = self::fetchSummary();
+            $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($actorId);
+            $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+                (string)($memberships['state'] ?? ''),
+                (array)($memberships['ids'] ?? []),
+                'p'
+            );
+            $summary = self::fetchSummary($predicate['sql'], $predicate['params']);
             $defaults['summary'] = $summary;
             $defaults['empty'] = ($summary['open_orders'] === 0);
 
@@ -67,8 +92,8 @@ final class CoverageAdapter
                 ['label' => 'Due ≤ 7 Days', 'count' => $summary['window_7day_count'], 'tone' => 'info'],
             ];
 
-            $defaults['critical_orders'] = self::fetchCriticalOrders();
-            $defaults['low_coverage_orders'] = self::fetchLowCoverageOrders();
+            $defaults['critical_orders'] = self::fetchCriticalOrders($predicate['sql'], $predicate['params']);
+            $defaults['low_coverage_orders'] = self::fetchLowCoverageOrders($predicate['sql'], $predicate['params']);
         } catch (\Throwable $e) {
             error_log('CoverageAdapter::getData: ' . $e->getMessage());
             $defaults['error'] = 'operator.common.data_unavailable';
@@ -80,7 +105,11 @@ final class CoverageAdapter
     /**
      * @return array<string,int|float>
      */
-    private static function fetchSummary(): array
+    /**
+     * @param array<int,int> $params
+     * @return array<string,int|float>
+     */
+    private static function fetchSummary(string $predicateSql, array $params): array
     {
         $row = DB::fetchOne(
             "SELECT
@@ -109,8 +138,11 @@ final class CoverageAdapter
                     WHEN DATE(COALESCE(required_date, order_date)) <= DATE_ADD(CURDATE(), INTERVAL 3 DAY) THEN 1 ELSE 0 END), 0) AS window_3day_count,
                 COALESCE(SUM(CASE
                     WHEN DATE(COALESCE(required_date, order_date)) <= DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN 1 ELSE 0 END), 0) AS window_7day_count
-             FROM daily_orders
-             WHERE LOWER(COALESCE(status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')"
+             FROM daily_orders d
+             LEFT JOIN products p ON p.id = d.product_id
+             WHERE LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
+               AND {$predicateSql}",
+            $params
         );
 
         if (!is_array($row)) {
@@ -134,7 +166,11 @@ final class CoverageAdapter
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchCriticalOrders(): array
+    /**
+     * @param array<int,int> $params
+     * @return array<int,array<string,mixed>>
+     */
+    private static function fetchCriticalOrders(string $predicateSql, array $params): array
     {
         $rows = DB::fetchAll(
             "SELECT d.id, d.product_id, COALESCE(p.parts_name, p.parts_number, CONCAT('#', d.id)) AS product_name,
@@ -143,13 +179,15 @@ final class CoverageAdapter
              FROM daily_orders d
              LEFT JOIN products p ON p.id = d.product_id
              WHERE LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
+               AND {$predicateSql}
                AND d.qty > 0
                AND (
                    COALESCE(d.shortage_qty, 0) / NULLIF(d.qty, 0) >= 0.50
                    OR COALESCE(d.coverage_pct, 0) < 25
                )
              ORDER BY d.coverage_pct ASC, due_date ASC
-             LIMIT 20"
+             LIMIT 20",
+            $params
         );
 
         return is_array($rows) ? $rows : [];
@@ -158,7 +196,11 @@ final class CoverageAdapter
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchLowCoverageOrders(): array
+    /**
+     * @param array<int,int> $params
+     * @return array<int,array<string,mixed>>
+     */
+    private static function fetchLowCoverageOrders(string $predicateSql, array $params): array
     {
         $rows = DB::fetchAll(
             "SELECT d.id, d.product_id, COALESCE(p.parts_name, p.parts_number, CONCAT('#', d.id)) AS product_name,
@@ -167,6 +209,7 @@ final class CoverageAdapter
              FROM daily_orders d
              LEFT JOIN products p ON p.id = d.product_id
              WHERE LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
+               AND {$predicateSql}
                AND d.qty > 0
                AND COALESCE(d.shortage_qty, 0) > 0
                AND NOT (
@@ -174,7 +217,8 @@ final class CoverageAdapter
                    OR COALESCE(d.coverage_pct, 0) < 25
                )
              ORDER BY d.coverage_pct ASC, due_date ASC
-             LIMIT 20"
+             LIMIT 20",
+            $params
         );
 
         return is_array($rows) ? $rows : [];
