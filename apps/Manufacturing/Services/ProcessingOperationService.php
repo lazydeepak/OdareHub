@@ -693,6 +693,37 @@ final class ProcessingOperationService
     }
 
     /** @return array{allowed:bool,reason:string} */
+    /**
+     * QC leader authority from assignment context (profile/role/dashboard),
+     * independent of AclPolicy's app-grant model which grants
+     * qc_entries.leader.view to every manufacturing-assigned user. The ACL
+     * evidence gate is additionally required above (custom denies apply).
+     */
+    public static function qcLeaderAuthorized(?array $user): bool
+    {
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            return false;
+        }
+        try {
+            if (!\App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user)) {
+                return false;
+            }
+        } catch (\Throwable) {
+            return false;
+        }
+        try {
+            $context = platform_user_context_contract()->resolveUserContext($user);
+        } catch (\Throwable) {
+            return false;
+        }
+        $profiles = array_values(array_filter(array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []))));
+        $roles = array_values(array_filter(array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['app_roles'] ?? []))));
+        $dashboardType = strtolower(trim((string)($context['dashboard_type'] ?? '')));
+        return in_array('qc_coordination', $profiles, true)
+            || in_array('qc_leader', $roles, true)
+            || $dashboardType === 'qc_leader';
+    }
+
     public static function authorizeOperatorMutation(string $operation, int $recordId, int $productId, string $newStatus, ?array $user): array
     {
         $scope = self::operatorScope($user);
@@ -727,17 +758,34 @@ final class ProcessingOperationService
             }
             // Verify/approve-by-authority are leader acts: the documented
             // qc_operations worker profile carries no leader approval
-            // authority. Reuse the established QC leader evidence gate.
-            $leaderAuthorized = false;
-            try {
-                $leaderAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user);
-            } catch (\Throwable) {
-                $leaderAuthorized = false;
-            }
-            if (!$leaderAuthorized) {
+            // authority. AclPolicy's app-grant model gives every
+            // manufacturing-assigned user qc_entries.leader.view, so the
+            // leader boundary is established from assignment context
+            // (qc_coordination profile / qc_leader role or dashboard) in
+            // addition to the ACL evidence gate (deny overrides honored).
+            if (!self::qcLeaderAuthorized($user)) {
                 return ['allowed' => false, 'reason' => 'operator_processing_leader_denied'];
             }
             $row = DB::fetchOne('SELECT product_id, status FROM qc_plans WHERE id = ? LIMIT 1', [$recordId]);
+            if (is_array($row)) {
+                // Organization admission via the plan product (mirrors the
+                // confined recording path): part-scope emptiness must never
+                // admit foreign-organization plans.
+                $qcPlanProduct = DB::fetchOne('SELECT organization_id FROM products WHERE id = ? LIMIT 1', [(int)($row['product_id'] ?? 0)]);
+                $qcPlanOrganizationId = is_array($qcPlanProduct) ? (int)($qcPlanProduct['organization_id'] ?? 0) : 0;
+                if ($qcPlanOrganizationId > 0) {
+                    $qcMembership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                        $qcPlanOrganizationId,
+                        static fn (): ?array => $user
+                    );
+                    $qcMembershipContext = $qcMembership['context'] ?? null;
+                    if (($qcMembership['allowed'] ?? false) !== true
+                        || !$qcMembershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                        || $qcMembershipContext->organizationId() !== $qcPlanOrganizationId) {
+                        return ['allowed' => false, 'reason' => 'operator_processing_organization_denied'];
+                    }
+                }
+            }
             $current = strtolower(trim((string)($row['status'] ?? '')));
             $target = strtolower(trim($newStatus));
             $allowed = is_array($row) && self::productInScope((int)($row['product_id'] ?? 0), $scope['part_ids'])
