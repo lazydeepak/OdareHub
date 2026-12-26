@@ -376,6 +376,9 @@ case "${OH_TEST_ONLY:-}" in
     ipm025-mold-projection)
         run_disposable_probe "ipm025-mold-projection" "OH_IPM" "apps/Manufacturing/modules/Products/Tests/probe_ipm025_part360_mold_projection_database.php"
         ;;
+    preparation-containment)
+        run_disposable_probe "preparation-containment" "OH_IPM" "scripts/testing/probe_preparation_containment_route_database.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;
