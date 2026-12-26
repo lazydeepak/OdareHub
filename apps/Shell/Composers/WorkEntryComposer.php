@@ -89,7 +89,7 @@ final class WorkEntryComposer
 
     private const TYPE_LABELS = [
         'production_entry'    => 'Production Entry',
-        'material_consumption'=> 'Material Consumption',
+        'material_consumption' => 'Material Consumption',
         'dispatch_entry'      => 'Dispatch Entry',
         'production_entry_u'  => 'Production Entry',
         'plan_status'         => 'Plan Status',
@@ -590,7 +590,7 @@ final class WorkEntryComposer
             }
         }
     }
-?>
+        ?>
 </head>
 <body class="<?php echo $isEmbedded ? '' : 'layout-shell operator-shell-page'; ?>">
 <?php endif; ?>
@@ -741,11 +741,11 @@ final class WorkEntryComposer
     var actionMeta = <?php echo json_encode($actionMeta, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     var typeMeta = <?php echo json_encode($typeMeta, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     var i18n = <?php echo json_encode([
-            'validationTitle' => $i18n['validation_title'],
-            'confirmSensitive' => $i18n['confirm_sensitive'],
-            'requiredField' => $i18n['required_field'],
-            'submitting' => $i18n['submitting'],
-    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+                    'validationTitle' => $i18n['validation_title'],
+                    'confirmSensitive' => $i18n['confirm_sensitive'],
+                    'requiredField' => $i18n['required_field'],
+                    'submitting' => $i18n['submitting'],
+            ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     var selectedActionEl = document.getElementById('we-selected-action');
     var selectedTypeEl = document.getElementById('we-selected-type');
     var selectedDescEl = document.getElementById('we-selected-desc');
@@ -1027,7 +1027,7 @@ final class WorkEntryComposer
 </html>
 <?php endif; ?>
         <?php
-        return (string)ob_get_clean();
+                return (string)ob_get_clean();
     }
 
     /**
@@ -1187,7 +1187,7 @@ final class WorkEntryComposer
           <?php $this->field('Quantity', '<input class="input" type="number" name="dispatchable_qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
           <?php $this->field('Destination', '<input class="input" type="text" name="destination" maxlength="190" placeholder="Customer / location">'); ?>
           <?php $this->field('Mode',
-            '<select name="dispatch_mode">
+              '<select name="dispatch_mode">
               <option value="company_origin_dispatch">Company Origin</option>
               <option value="in_house_dispatch">In-House</option>
               <option value="third_party_dispatch">Third Party</option>
@@ -1198,10 +1198,10 @@ final class WorkEntryComposer
         <?php
     }
 
-        private function fieldsAddAttendanceEntry(array $data): void
-        {
-                $today = date('Y-m-d');
-                ?>
+    private function fieldsAddAttendanceEntry(array $data): void
+    {
+        $today = date('Y-m-d');
+        ?>
                 <div class="we-field-group">
                     <?php $this->field('Date', '<input class="input" type="date" name="entry_date" value="'.htmlspecialchars($today).'" required>'); ?>
                     <?php $this->field('Status',
@@ -1216,12 +1216,12 @@ final class WorkEntryComposer
                     <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…"></textarea>'); ?>
                 </div>
                 <?php
-        }
+    }
 
-        private function fieldsAddTimecardEntry(array $data): void
-        {
-                $today = date('Y-m-d');
-                ?>
+    private function fieldsAddTimecardEntry(array $data): void
+    {
+        $today = date('Y-m-d');
+        ?>
                 <div class="we-field-group">
                     <?php $this->field('Date', '<input class="input" type="date" name="entry_date" value="'.htmlspecialchars($today).'" required>'); ?>
                     <?php $this->field('Clock In', '<input class="input" type="time" name="clock_in" required>'); ?>
@@ -1230,7 +1230,7 @@ final class WorkEntryComposer
                     <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…"></textarea>'); ?>
                 </div>
                 <?php
-        }
+    }
 
     private function fieldsUpdateProductionEntry(array $data): void
     {
@@ -1238,22 +1238,28 @@ final class WorkEntryComposer
         <div class="we-field-group">
           <?php
           $opts = '';
-          foreach ($data['open_production_entries'] ?? [] as $row) {
-              $label = htmlspecialchars(sprintf('#%d — %s  %s  (%s)',
-                  (int)$row['id'], (string)($row['production_date'] ?? ''),
-                  (string)($row['part_name'] ?? ''), (string)($row['status'] ?? '')));
-              $opts .= '<option value="'.((int)$row['id']).'">'.$label.'</option>';
-          }
-          $sel = '<select name="entry_id" required><option value="">-- Select Entry --</option>'.$opts.'</select>';
-          $this->field('Production Entry', $sel);
-          ?>
-          <?php $this->field('Field to Update',
-            '<select name="update_field">
+        foreach ($data['open_production_entries'] ?? [] as $row) {
+            $label = htmlspecialchars(sprintf(
+                '#%d — %s  %s  (%s)',
+                (int)$row['id'],
+                (string)($row['production_date'] ?? ''),
+                (string)($row['part_name'] ?? ''),
+                (string)($row['status'] ?? '')
+            ));
+            $opts .= '<option value="'.((int)$row['id']).'">'.$label.'</option>';
+        }
+        $sel = '<select name="entry_id" required><option value="">-- Select Entry --</option>'.$opts.'</select>';
+        $this->field('Production Entry', $sel);
+        ?>
+          <?php $this->field(
+              'Field to Update',
+              '<select name="update_field">
               <option value="notes">Notes</option>
             </select>'
           ); ?>
-          <?php $this->field('New Value',
-            '<input class="input" type="text" name="update_value" maxlength="190" placeholder="New value…" required>'
+          <?php $this->field(
+              'New Value',
+              '<input class="input" type="text" name="update_value" maxlength="190" placeholder="New value…" required>'
           ); ?>
           <?php $this->field('Reason', '<textarea name="reason" rows="2" placeholder="Optional reason…"></textarea>'); ?>
         </div>
@@ -1265,17 +1271,22 @@ final class WorkEntryComposer
         $plans = $this->loadPendingProductionPlans();
         $opts  = '';
         foreach ($plans as $row) {
-            $label = htmlspecialchars(sprintf('#%d — %s  %s', (int)$row['id'],
-                (string)($row['plan_date'] ?? ''), (string)($row['part_name'] ?? '')));
+            $label = htmlspecialchars(sprintf(
+                '#%d — %s  %s',
+                (int)$row['id'],
+                (string)($row['plan_date'] ?? ''),
+                (string)($row['part_name'] ?? '')
+            ));
             $opts .= '<option value="'.((int)$row['id']).'">'.$label.'</option>';
         }
         ?>
         <div class="we-field-group">
           <?php $this->field('Production Plan',
-            '<select name="plan_id" required><option value="">-- Select Plan --</option>'.$opts.'</select>'
+              '<select name="plan_id" required><option value="">-- Select Plan --</option>'.$opts.'</select>'
           ); ?>
-          <?php $this->field('New Status',
-            '<select name="update_value">
+          <?php $this->field(
+              'New Status',
+              '<select name="update_value">
               <option value="Approved">Approved</option>
               <option value="Pending">Pending</option>
               <option value="Rejected">Rejected</option>
@@ -1290,19 +1301,22 @@ final class WorkEntryComposer
     {
         $opts = '';
         foreach ($data['open_orders'] ?? [] as $row) {
-            $label = htmlspecialchars(sprintf('#%s — %s (%s)',
+            $label = htmlspecialchars(sprintf(
+                '#%s — %s (%s)',
                 (string)($row['id']),
                 (string)($row['order_date'] ?? ''),
-                (string)($row['status'] ?? '')));
+                (string)($row['status'] ?? '')
+            ));
             $opts .= '<option value="'.((int)$row['id']).'">'.$label.'</option>';
         }
         ?>
         <div class="we-field-group">
           <?php $this->field('Order',
-            '<select name="order_id" required><option value="">-- Select Order --</option>'.$opts.'</select>'
+              '<select name="order_id" required><option value="">-- Select Order --</option>'.$opts.'</select>'
           ); ?>
-          <?php $this->field('New Status',
-            '<select name="update_value">
+          <?php $this->field(
+              'New Status',
+              '<select name="update_value">
               <option value="open">Open</option>
               <option value="closed">Closed</option>
               <option value="on_hold">On Hold</option>
@@ -1319,17 +1333,22 @@ final class WorkEntryComposer
         $entries = $this->loadPendingDispatchEntries();
         $opts    = '';
         foreach ($entries as $row) {
-            $label = htmlspecialchars(sprintf('#%d — %s  %s',
-                (int)$row['id'], (string)($row['dispatch_date'] ?? ''), (string)($row['part_name'] ?? '')));
+            $label = htmlspecialchars(sprintf(
+                '#%d — %s  %s',
+                (int)$row['id'],
+                (string)($row['dispatch_date'] ?? ''),
+                (string)($row['part_name'] ?? '')
+            ));
             $opts .= '<option value="'.((int)$row['id']).'">'.$label.'</option>';
         }
         ?>
         <div class="we-field-group">
           <?php $this->field('Dispatch Entry',
-            '<select name="dispatch_id" required><option value="">-- Select Entry --</option>'.$opts.'</select>'
+              '<select name="dispatch_id" required><option value="">-- Select Entry --</option>'.$opts.'</select>'
           ); ?>
-          <?php $this->field('New Status',
-            '<select name="update_value">
+          <?php $this->field(
+              'New Status',
+              '<select name="update_value">
               <option value="Ready">Ready</option>
               <option value="Hold">Hold</option>
               <option value="Dispatched">Dispatched</option>
@@ -1357,10 +1376,11 @@ final class WorkEntryComposer
         ?>
         <div class="we-field-group">
           <?php $this->field($label,
-            '<select name="'.$idField.'" required><option value="">-- Select '.$label.' --</option>'.$opts.'</select>'
+              '<select name="'.$idField.'" required><option value="">-- Select '.$label.' --</option>'.$opts.'</select>'
           ); ?>
-          <?php $this->field('Decision',
-            '<select name="decision" required>
+          <?php $this->field(
+              'Decision',
+              '<select name="decision" required>
               <option value="Approved">Approve</option>
               <option value="Rejected">Reject</option>
               <option value="Hold">Hold</option>
@@ -1390,7 +1410,7 @@ final class WorkEntryComposer
         <div class="we-field-group">
           <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
           <?php $this->field('Defect Type',
-            '<select name="defect_type">
+              '<select name="defect_type">
               <option value="Visual">Visual</option>
               <option value="Dimensional">Dimensional</option>
               <option value="Functional">Functional</option>
@@ -1400,8 +1420,9 @@ final class WorkEntryComposer
           ); ?>
           <?php $this->field('Qty Affected', '<input class="input" type="number" name="fail_qty" min="1" step="1" placeholder="0" required>'); ?>
           <?php $this->field('Total Checked', '<input class="input" type="number" name="checked_qty" min="1" step="1" placeholder="0" required>'); ?>
-          <?php $this->field('Severity',
-            '<select name="severity">
+          <?php $this->field(
+              'Severity',
+              '<select name="severity">
               <option value="Low">Low</option>
               <option value="Medium">Medium</option>
               <option value="High">High</option>
@@ -1420,7 +1441,7 @@ final class WorkEntryComposer
           <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
           <?php $this->field('Waste Qty', '<input class="input" type="number" name="waste_qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
           <?php $this->field('Reason Code',
-            '<select name="reason_code">
+              '<select name="reason_code">
               <option value="Process Defect">Process Defect</option>
               <option value="Material Defect">Material Defect</option>
               <option value="Machine Fault">Machine Fault</option>
@@ -1440,7 +1461,7 @@ final class WorkEntryComposer
         <div class="we-field-group">
           <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true)); ?>
           <?php $this->field('Issue Type',
-            '<select name="issue_type">
+              '<select name="issue_type">
               <option value="Breakdown">Breakdown</option>
               <option value="Slowdown">Slowdown</option>
               <option value="Vibration">Vibration</option>
@@ -1450,8 +1471,9 @@ final class WorkEntryComposer
               <option value="Other">Other</option>
             </select>'
           ); ?>
-          <?php $this->field('Urgency',
-            '<select name="urgency">
+          <?php $this->field(
+              'Urgency',
+              '<select name="urgency">
               <option value="Low">Low</option>
               <option value="Normal">Normal</option>
               <option value="High">High</option>
@@ -1470,7 +1492,7 @@ final class WorkEntryComposer
         <div class="we-field-group">
           <?php $this->field('Work Order / Reference', '<input class="input" type="text" name="work_ref" maxlength="120" placeholder="Order # or plan reference" required>'); ?>
           <?php $this->field('Reason',
-            '<select name="delay_reason">
+              '<select name="delay_reason">
               <option value="Material Shortage">Material Shortage</option>
               <option value="Machine Downtime">Machine Downtime</option>
               <option value="Staff Absence">Staff Absence</option>
@@ -1485,10 +1507,10 @@ final class WorkEntryComposer
         <?php
     }
 
-        private function fieldsReportLeaveRequest(array $data): void
-        {
-                $today = date('Y-m-d');
-                ?>
+    private function fieldsReportLeaveRequest(array $data): void
+    {
+        $today = date('Y-m-d');
+        ?>
                 <div class="we-field-group">
                     <?php $this->field('Start Date', '<input class="input" type="date" name="start_date" value="'.htmlspecialchars($today).'" required>'); ?>
                     <?php $this->field('End Date', '<input class="input" type="date" name="end_date" value="'.htmlspecialchars($today).'" required>'); ?>
@@ -1503,7 +1525,7 @@ final class WorkEntryComposer
                     <?php $this->field('Reason', '<textarea name="description" rows="3" placeholder="Describe the leave request…" required></textarea>'); ?>
                 </div>
                 <?php
-        }
+    }
 
     // ─── HTML helpers ─────────────────────────────────────────────────────────
 
@@ -1673,8 +1695,8 @@ final class WorkEntryComposer
     private function saveProductionEntry(array $p, int $userId): void
     {
         $date     = $this->safeDate((string)($p['production_date'] ?? ''));
-        $machineId= (int)($p['machine_id'] ?? 0);
-        $productId= (int)($p['product_id'] ?? 0);
+        $machineId = (int)($p['machine_id'] ?? 0);
+        $productId = (int)($p['product_id'] ?? 0);
         $shift    = $this->safeEnum((string)($p['shift'] ?? 'Day'), ['Day','Night','Morning','Evening'], 'Day');
         $produced = max(0.0, (float)($p['produced_qty'] ?? 0));
         $rejected = max(0.0, (float)($p['rejected_qty'] ?? 0));
@@ -1816,14 +1838,18 @@ final class WorkEntryComposer
             $this->tr('work_entry.error.invalid_status', 'Invalid status value.')
         );
         $reason = $this->safeText((string)($p['reason'] ?? ''), 1000);
-        if ($planId <= 0) throw new \InvalidArgumentException('Plan is required.');
+        if ($planId <= 0) {
+            throw new \InvalidArgumentException('Plan is required.');
+        }
         $this->assertRecordExists(
             'production_plans',
             $planId,
             $this->tr('work_entry.error.production_plan_unavailable', 'Production plan is not available.')
         );
-        DB::query('UPDATE production_plans SET approval_status=?, approval_note=?, approved_by=?, approved_at=NOW() WHERE id=?',
-            [$status, $reason, $userId, $planId]);
+        DB::query(
+            'UPDATE production_plans SET approval_status=?, approval_note=?, approved_by=?, approved_at=NOW() WHERE id=?',
+            [$status, $reason, $userId, $planId]
+        );
     }
 
     private function updateOrderStatus(array $p, int $userId): void
@@ -1834,7 +1860,9 @@ final class WorkEntryComposer
             ['open', 'closed', 'on_hold', 'cancelled'],
             $this->tr('work_entry.error.invalid_status', 'Invalid status value.')
         );
-        if ($orderId <= 0) throw new \InvalidArgumentException('Order is required.');
+        if ($orderId <= 0) {
+            throw new \InvalidArgumentException('Order is required.');
+        }
         $this->assertRecordExists('daily_orders', $orderId, $this->tr('work_entry.error.order_unavailable', 'Order is not available.'));
         DB::query('UPDATE daily_orders SET status=? WHERE id=?', [$status, $orderId]);
     }
@@ -1847,7 +1875,9 @@ final class WorkEntryComposer
             ['Ready', 'Hold', 'Dispatched', 'Cancelled'],
             $this->tr('work_entry.error.invalid_status', 'Invalid status value.')
         );
-        if ($id <= 0) throw new \InvalidArgumentException('Dispatch entry is required.');
+        if ($id <= 0) {
+            throw new \InvalidArgumentException('Dispatch entry is required.');
+        }
         $this->assertRecordExists('dispatch_entries', $id, $this->tr('work_entry.error.dispatch_entry_unavailable', 'Dispatch entry is not available.'));
         DB::query('UPDATE dispatch_entries SET dispatch_status=?, status_updated_by=? WHERE id=?', [$status, $userId, $id]);
     }
