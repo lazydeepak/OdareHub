@@ -343,6 +343,9 @@ case "${OH_TEST_ONLY:-}" in
     ledger-kpi-entry-form)
         run_disposable_probe "ledger-kpi-entry-form" "OH_IPM" "scripts/testing/probe_kpi_entry_form_database.php"
         ;;
+    ledger-kpi-u-navigation)
+        run_disposable_probe "ledger-kpi-u-navigation" "OH_IPM" "scripts/testing/probe_kpi_u_navigation_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
