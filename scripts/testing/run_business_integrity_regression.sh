@@ -317,6 +317,10 @@ case "${OH_TEST_ONLY:-}" in
         run_disposable_probe "ledger-schema-variants-a" "OH_IPM" "scripts/testing/probe_ledger_schema_variants_database.php" "a"
         run_disposable_probe "ledger-schema-variants-b" "OH_IPM" "scripts/testing/probe_ledger_schema_variants_database.php" "b"
         ;;
+    ledger-phase-timing)
+        run_disposable_probe "ledger-phase-timing-a" "OH_IPM" "scripts/testing/probe_ledger_phase_timing_database.php" "a"
+        run_disposable_probe "ledger-phase-timing-b" "OH_IPM" "scripts/testing/probe_ledger_phase_timing_database.php" "b"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
