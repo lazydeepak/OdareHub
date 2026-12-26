@@ -61,5 +61,18 @@ $reqStart = strpos($adapter, 'function projectedRequirementsByMaterial');
 $reqSegment = $reqStart !== false ? substr($adapter, $reqStart) : '';
 $check($reqSegment !== '' && !str_contains($reqSegment, 'material_orders'), 'no replenishment/order quantities pulled into requirement computation');
 
+// Mapping-selection comparison (deterministic, source-level): the
+// authoritative service joins ALL effective mappings; the adapter picks
+// exactly one per plan+material. Canonical schema enforces at most one
+// mapping row per (product, material) pair, so both agree on valid data;
+// they diverge only on anomalous overlapping rows (service multiplies,
+// adapter does not).
+$mmService = $read('apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php');
+$schemaSvc = $read('apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php');
+$check(str_contains($schemaSvc, 'UNIQUE KEY uniq_product_material_pair (product_id, material_id)'), 'schema enforces one mapping row per product+material pair');
+$check(str_contains($mmService, 'INNER JOIN part_material_map pm ON pm.product_id = pp.product_id'), 'authoritative demand query joins all effective mappings (no dedupe)');
+$check(str_contains($adapter, 'ORDER BY COALESCE(pm2.is_primary, 0) DESC, pm2.sequence_no ASC, pm2.effective_from DESC, pm2.id DESC'), 'adapter precedence matches mapping read order (primary, sequence, effective-from)');
+$check(str_contains($adapter, 'LIMIT 1'), 'adapter selects exactly one mapping per plan+material');
+
 echo sprintf("Materials leader contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
