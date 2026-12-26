@@ -328,6 +328,9 @@ case "${OH_TEST_ONLY:-}" in
     ledger-recalc-skip)
         run_disposable_probe "ledger-recalc-skip" "OH_IPM" "scripts/testing/probe_ledger_recalc_skip_database.php"
         ;;
+    ledger-kpi-delayed)
+        run_disposable_probe "ledger-kpi-delayed" "OH_IPM" "scripts/testing/probe_kpi_delayed_jobs_database.php"
+        ;;
     ipm-qc-progress-ownership)
         run_disposable_probe "ipm-qc-progress-ownership" "OH_IPM" "scripts/testing/probe_qc_progress_ownership_database.php"
         ;;
