@@ -2058,7 +2058,7 @@ jobs:
   - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
     owner: owner
     release_condition: Explicit limited Owner authorization for M1
-  next_action: 'Skip-unchanged recalculation implemented+qualified (25/25 probe; closeout recorded). Schema normalization decision package prepared in umbrella brief (Decisions A-D; migration design is single additive ALTER with runner-verified idempotence/refusal semantics). Awaiting Owner decisions A-D; development+disposable qualification recommended as minimal first approval, persistent execution separate. Remaining: manual postEntry delegation, QRCode participation, 50k requalification. HOLD pending Owner M1 authorization.'
+  next_action: 'Skip-unchanged recalculation TECHNICALLY ACCEPTED by Planner within measured boundary (d178d55b/f5c63c2b; limitations preserved in umbrella brief). Schema normalization decision package ready (Decisions A-D + runner-safe migration design); awaiting Owner authorization for development+disposable qualification only (Decision B). Persistent preflight/execution separately authorized. Remaining: manual postEntry delegation, QRCode participation, 50k requalification. HOLD pending Owner M1/schema authorization.'
   provenance:
     derived_from: []
   extensions:

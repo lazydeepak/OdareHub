@@ -1755,3 +1755,76 @@ double-run idempotence, duplicate-seeded refusal (table unchanged),
 manual NULL preservation, reassignment, unique enforcement, rollback,
 writer-locking, chains, rebuild timing A/B convergence; disposable only
 under OWNER-DEC-20261225T124536Z-01 once Decision B is granted.
+
+## Recalculation technical acceptance + schema decision readiness (2026-12-26)
+
+Planner technically accepts the skip-unchanged recalculation optimization
+within its measured boundary (implementation `d178d55b`, regression
+`f5c63c2b`, probe 25/25, writer-locking 8/8, global-concurrency 19/19,
+schema A 21/1 digest-only + B 22/22, PHPStan/CS/architecture/layout/
+cleanup gates passed). Numeric explanation corrected: exact integer-cents
+representation in float64 does NOT imply exact decimal-currency or
+arbitrary-length accumulation; acceptance concerns equivalence with the
+existing persistence behavior (same float accumulation, cents-normalized
+comparison) within the tested boundary. Preserved limitations:
+recalculation wall-time improvement unmeasured; global rebuild performance
+substantially unchanged; float accumulation semantics retained, not
+certified exact for arbitrary chain lengths; production-scale writer
+availability unqualified. Parent Inventory-Mutation job not transitioned.
+
+Schema package strengthening (runner-verified constraint):
+`AppSchemaSyncService::runAdditiveSql` accepts only CREATE TABLE /
+ALTER ... ADD COLUMN|INDEX|KEY|UNIQUE|CONSTRAINT|FOREIGN KEY statements
+and splits files on ';', so conditional PREPARE/SET verification SQL
+inside a migration file would be blocked. The migration must therefore be
+the single plain ALTER ... ADD UNIQUE KEY statement; already-correct
+indexes are absorbed by ignorable error 1061, but a same-name INCORRECT
+index would also 1061 and be silently kept. Mandatory compensating
+control: pre-execution verification (read-only, separate authorization
+for persistent DBs) of information_schema.statistics for stock_ledger_entries
+- index named uniq_source must have Non_unique=0, columns exactly
+[source_module, source_id, movement_type] in SEQ_IN_INDEX order, no
+prefix lengths (SUB_PART IS NULL); absent index -> migration adds it;
+equivalent index under another name -> treat as conflict requiring manual
+reconciliation (fail explicit, do not auto-succeed). Disposable
+qualification must cover all six cases: correct-existing, wrong-column,
+wrong-order, non-unique, prefix-index, other-name-equivalent.
+
+Duplicate policy strengthening: global rebuild resolves duplicates only
+for the four synced modules (case-insensitive DELETE predicate under
+default collation also removes case-variant module rows, which are then
+reinserted canonically; orphans in those modules are removed by rebuild
+by construction). Rows outside the deletion predicates (manual
+source_module values, non-NULL source_id variants from manual API paths)
+are NOT resolved by rebuild and require category-specific human review;
+no blind deletion. Policy approval remains separate from any persistent
+data mutation authorization.
+
+Owner authorization request (ready for Owner; NOT recorded as granted):
+Decision A canonical identity UNIQUE (source_module, source_id,
+movement_type), product_id excluded, manual NULL-source preserved -
+recommend CONFIRM. Decision B authorize development + governed disposable
+qualification of forward migration 002 only (historical 001 untouched;
+plain additive ALTER; preflight verification as above) - recommend
+APPROVE (development scope). Decision C remediation policy: read-only
+preflight report, human review of conflicting identities, remediation
+only via authorized rebuild-to-source-truth (+ explicit handling for
+out-of-predicate categories), no blind dedupe - recommend APPROVE policy.
+Decision D persistent execution per environment: separate authorization,
+verified backup/restore, maintenance window, preflight on target DB -
+recommend DEFER until B-qualification complete. Exclusions for B: no
+persistent DB access, no schema execution outside disposable instances,
+no production dedupe. Consequences: approving B+C permits safe progress
+without persistent risk; rejecting B leaves variant-A rebuild performance
+and unenforced identity as accepted risks; D remains required regardless.
+
+Independent eligible candidates (no new implementation started):
+1. OH-KPI-SCOPE-UNIFICATION remainder - single agreed source per KPI
+   number (QC waiting/open orders divergence): needs Planner source
+   decisions first (which service is authoritative per number), then
+   routine implementation under 120016; disposable-qualifiable.
+2. Umbrella transferred remainder - create-form derived/system-owned
+   field removal (Draft-only creation per Dispatch pattern): disposable
+   controller-probe qualifiable, no Owner decision known outstanding.
+3. metadata-documentation-reconciliation (proposed milestone): docs-only
+   hygiene, no authority needed, lowest user impact.
