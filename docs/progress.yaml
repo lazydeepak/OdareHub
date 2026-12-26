@@ -16,9 +16,9 @@ current_assignment:
   id: OH-SHELL-SURFACE
   title: Shell operator surface and 2026-12-25 usability pass
 next_priority:
-  id: OH-PROC-MUTATION-AUTHORITY-01
-  state: proposed
-  reason: First decision-gated cross-domain queue item in native BACKLOG (Owner decision needed).
+  id: OH-MFG-INVENTORY-MUTATION-01
+  state: blocked
+  reason: 'Owner Decisions A-D gate schema normalization; until recorded, no executable engineering assignment remains in the queue (all other open work is Owner-pending, browser-blocked, or long-term proposed).'
 slot_assignments: {}
 milestones:
 - id: OH-AUTO1-FOUNDATION
@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Navigation negative-authorization evidence complete (probe 20/20 incl. fallback/app-gate/restrictive cases); canonical-link equivalence matrix recorded (93 replacements, per-family totals). P3 bundle implemented (duplicate cancels removed, localized status labels, Assembly hint key, chart container label). Remaining: browser verification only (dark-mode/375-320px/displays contrast + interaction). Schema Decisions A-D await Owner. Acceptance pending.'
+  next_action: 'Implementation-ready usability remainder exhausted (navigation, prefill, entry-form, canonical links, P3 bundle delivered+qualified). Remaining: browser verification only (dark-mode, 375/320px, /displays contrast, authenticated journey) blocked on authorized disposable HTTP environment (Decision E); schema/NULL-owned/platform-admin policies Owner-gated. No executable slice remains in this job until a gate releases.'
   provenance:
     derived_from: []
   extensions:
@@ -1210,7 +1210,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implementation verified in disposable qualification (schema-variants A 21/21, B 22/22; writer-locking 8/8; global-concurrency 19/19; PHPStan OK); awaiting Planner technical review. No acceptance transition by Worker.'
+  next_action: 'Technically accepted by Planner (bounded controller-correction boundary); Owner acceptance pending. No further implementation in this job.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01

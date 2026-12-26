@@ -10,7 +10,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Next priority
 
-- **OH-PROC-MUTATION-AUTHORITY-01** — Record-level organization predicate and per-action actor mapping for Procurement mutations (proposed)
+- **OH-MFG-INVENTORY-MUTATION-01** — Inventory mutation architecture (M1 ledger owner service / Product serialization) (blocked)
 
 ## Counts (fully accepted = Owner accepted)
 
