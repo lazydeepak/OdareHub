@@ -2881,3 +2881,77 @@ link critical rows to low-stock context already on the page. No new
 visibility: all quantities remain the published global-pool values;
 no procurement/stock/reservation/allocation mutations. Owner pool
 policy decision still governs any future partitioning.
+
+## Machine-Org Correction + Materials Disclosure Classification + Dispatch Proposal (2026-12-26, Planner assignment 48a5d7f6)
+
+### Machine organization identity (§2)
+
+COALESCE(pp.organization_id, m.organization_id) replaced with
+m.organization_id AS machine_organization_id. Verified behavior matrix:
+owned plan + same-org machine -> machine org context (service admits);
+owned plan + foreign machine -> service rechecks machine org vs context
+and fails closed (unavailable/machine_not_available_in_organization) —
+the COALESCE could never widen admission because the service itself
+enforces machine.organization_id = context organization, but direct
+machine org is the authoritative identity and removes any inference.
+NULL-owned plan + owned machine -> machine org (was already the
+fallback). Owned plan + NULL-owned machine -> context resolves only if
+actor is member of NULL... service query requires exact org match, so
+NULL-org machines yield machine_not_available_in_organization
+(fail-closed, unchanged). Missing machine ownership -> same fail-closed.
+No invariant pp.organization_id = m.organization_id exists in schema;
+creation paths enforce parity, the service remains the checker either
+way. Query cost recorded: ≤60 machines × 2 evidence reads + ≤60 org
+context resolutions (cached per org); latency NOT established —
+representative 1/10/30/60-machine elapsed-time + query-count measurement
+is required at disposable qualification; no cache/batch API added
+without that measurement.
+
+### Materials field-level disclosure classification (§4)
+
+| Field | Class | Basis |
+|---|---|---|
+| Material identity/code/unit | 1 already visible | rendered in /u low-stock/critical tables today |
+| On-hand qty | 1 | rendered today (global ledger pool) |
+| Reserved qty | 1 | rendered today in critical table |
+| Net qty (on-hand − reserved) | 1 | rendered today; existing formula kept |
+| Reorder point | 1 | rendered today |
+| Open orders COUNT | 1 | KPI rendered today |
+| Order reference, planned/received/outstanding qty, expected date | 4 restricted | admin orders surface gated by MaterialAccessService::canManage (materials.*.manage or platform/app_admin); /u Materials Leader holds stock.view-class access only |
+| Per-material outstanding aggregate (derived) | 3/5 ambiguous | internally computable, never exposed; shared-pool policy unresolved |
+
+Implemented subset (no new disclosure): global-pool meaning label on the
+page, critical->low-stock on-page navigation by stable material id,
+per-section localized empty states. Excluded with reasons recorded:
+all replenishment order detail fields (class 4) and any derived
+outstanding-by-material aggregate (class 3/5). Master-level containment
+(published) intact; quantities labeled global-pool, never
+organization-specific.
+
+### Dispatch Leader proposal (§9, bounded, not implemented)
+
+Existing scoped datasets (DispatchLeaderDashboardService via published
+actor-aware adapter): ready_now, blocked_hold rendered today;
+partial_queue, aging_overdue, release_candidates computed but
+unrendered. Proposal: render partial/aging/release-candidate lists
+read-only with existing fields and accurate labels (release candidates
+= recorded QC pass not yet dispatched, NOT dispatch authorization);
+replace the broken fulfillment dispatch-create form and legacy release
+form with accurate unavailable notices (presentation only — the forms
+currently cannot succeed: product_id vs production_entry_id mismatch;
+undefined $release_csrf 419; preparation bundle dataset never supplied);
+keep exact-context links. No dispatch mutation repair/enablement.
+Acceptance: DB-free contract + disposable read assertions under pending
+authorization; misleading controls absent in rendered output.
+
+### Consolidated Owner decision package (§10)
+
+| Decision | Recommendation | Affected | If approved | If deferred |
+|---|---|---|---|---|
+| Governed disposable qualification (consolidated request incl. coverage/planning/qc/adapter/continuity families) | Authorize OH_IPM isolated execution | All unexecuted runtime criteria | Runtime acceptance path opens | Source-only evidence stands; mutations stay unpublished |
+| Production approval vs separate release (+ release authority/readiness) | Separate governed release | Planning journey completion | Release design implementable | Approved plans remain non-executable |
+| Draft editing by can_mutate leaders | Permit admitted leaders | Draft edit publication | Local edit slice publishable after qual | Admin-only editing stands |
+| Shared-material pool visibility | Confirm global pool or partition | Materials workspace depth | Partitioning design or confirmed global display | Master-level containment only |
+| QC rejected-evidence aggregation | (Owner semantics) exclude or keep | Workload/pass aggregates | Aggregation correction | Recorded-quantity semantics persist |
+Retained without change: Coverage D2, dispatch mutation authority,
+authenticated browser environment, Ledger A-D, Hospitality H.

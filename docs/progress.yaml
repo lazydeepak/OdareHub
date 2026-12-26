@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Published: QC containment, adapter isolation, Coverage continuity, QC visibility, Machine Leader queues + availability evidence. Preserved range accounting corrected (19 commits at preservation/dev-663a8e5a; 4 published equivalents; 9 functional/test + 6 docs commits remain unpublished there). Next: Materials Leader open-replenishment visibility proposal. Owner decisions open: release semantics, draft-edit authority, Coverage D2, shared-material pool, QC rejected aggregation, dispatch, browser env, consolidated disposable authorization.'
+  next_action: 'Published: + Machine availability evidence, Materials global-pool labeling/navigation (order-detail fields blocked as admin-gated class-4; machine org identity corrected to authoritative m.organization_id). Dispatch Leader proposal ready (render partial/aging/release-candidate lists; replace broken mutation forms with unavailable notices; no mutation repair). Owner package consolidated in brief (qual 1st, draft-edit 2nd, release 3rd...). Preserved dev range unchanged (19 commits) pending qual/decisions.'
   provenance:
     derived_from: []
   extensions:
