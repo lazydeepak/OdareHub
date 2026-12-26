@@ -274,45 +274,45 @@ $check(!empty($f['byId'][$draftPast]['can_submit']) && empty($f['byId'][$draftLo
     'V4 can_submit true for eligible Draft, false for locked Draft');
 
 // S1: authorized submit -> engine transition (submitted/Pending, operational Draft retained).
-$r = $runRoute($leaderSubmit, ['plan_id' => $draftPast, 'new_status' => 'Planned', 'redirect_to' => '/u/plsubmit' . $suffix . '/production?production_plan_id=' . $draftPast]);
+$r = $runRoute($leaderSubmit, ['plan_id' => $draftPast, 'action' => 'submit', 'redirect_to' => '/u/plsubmit' . $suffix . '/production?production_plan_id=' . $draftPast]);
 $diag('s1_worker', trim($r['out']));
 $row = $planRow($draftPast);
 $check(strtolower((string)($row['approval_status'] ?? '')) === 'pending approval' && ($row['status'] ?? '') === 'Draft' && !$r['fatal'] && ($r['flash']['ok'] ?? null) !== null,
     'S1 authorized submit applies engine transition (approval Pending, operational status accurate)', json_encode($row));
 
 // S5: repeated submission rejected by transition rules (already submitted).
-$r = $runRoute($leaderSubmit, ['plan_id' => $draftPast, 'new_status' => 'Planned']);
+$r = $runRoute($leaderSubmit, ['plan_id' => $draftPast, 'action' => 'submit']);
 $diag('s5_worker', trim($r['out']));
 $check(($planRow($draftPast)['approval_status'] ?? '') === $row['approval_status'] && ($r['flash']['ok'] ?? null) === null,
     'S5 repeated submission rejected, state unchanged');
 
 // S2: actor without submit permission rejected.
 $before = $planRow($draftFuture);
-$r = $runRoute($leaderNoSubmit, ['plan_id' => $draftFuture, 'new_status' => 'Planned']);
+$r = $runRoute($leaderNoSubmit, ['plan_id' => $draftFuture, 'action' => 'submit']);
 $diag('s2_worker', trim($r['out']));
 $check(($planRow($draftFuture)['approval_status'] ?? '') === ($before['approval_status'] ?? '') && ($r['flash']['ok'] ?? null) === null,
     'S2 actor lacking submit permission rejected, no persistence');
 
 // S3: coverage-only viewer (no can_mutate) rejected.
-$r = $runRoute($viewer, ['plan_id' => $draftFuture, 'new_status' => 'Planned']);
+$r = $runRoute($viewer, ['plan_id' => $draftFuture, 'action' => 'submit']);
 $check(($planRow($draftFuture)['approval_status'] ?? '') === ($before['approval_status'] ?? '') && ($r['flash']['ok'] ?? null) === null,
     'S3 coverage-only viewer cannot submit');
 
 // S4: foreign plan submission rejected.
 $beforeF = $planRow($foreignDraft);
-$r = $runRoute($leaderSubmit, ['plan_id' => $foreignDraft, 'new_status' => 'Planned']);
+$r = $runRoute($leaderSubmit, ['plan_id' => $foreignDraft, 'action' => 'submit']);
 $diag('s4_worker', trim($r['out']));
 $check(($planRow($foreignDraft)['approval_status'] ?? '') === ($beforeF['approval_status'] ?? '') && ($r['flash']['ok'] ?? null) === null,
     'S4 foreign-organization Draft submission rejected');
 
 // S6: locked Draft rejected.
 $beforeL = $planRow($draftLocked);
-$r = $runRoute($leaderSubmit, ['plan_id' => $draftLocked, 'new_status' => 'Planned']);
+$r = $runRoute($leaderSubmit, ['plan_id' => $draftLocked, 'action' => 'submit']);
 $check(($planRow($draftLocked)['approval_status'] ?? '') === ($beforeL['approval_status'] ?? '') && ($r['flash']['ok'] ?? null) === null,
     'S6 locked Draft submission rejected');
 
 // S7: invalid CSRF rejected.
-$r = $runRoute($leaderSubmit, ['plan_id' => $draftFuture, 'new_status' => 'Planned'], true);
+$r = $runRoute($leaderSubmit, ['plan_id' => $draftFuture, 'action' => 'submit'], true);
 $check(($planRow($draftFuture)['approval_status'] ?? '') === ($before['approval_status'] ?? ''),
     'S7 invalid CSRF rejected, no persistence');
 
