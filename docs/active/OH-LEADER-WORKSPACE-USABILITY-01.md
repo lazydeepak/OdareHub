@@ -3392,3 +3392,67 @@ probe_materials_leader_contract: 28 passed, 0 failed (executed; expected
 
 Cancellation remains deferred (operational sync decision). No Part 2
 implementation started pending Planner agreement.
+
+## Preparation Bundle Evidence Investigation (2026-12-26, Planner assignment 778c507b)
+
+### Actual record shapes (verified on published baseline)
+
+- dispatch_focus rows (OperatorSurfaceComposer::buildDispatchFocusData
+  general window) are BUNDLE SUMMARIES, not entries or lines: one row per
+  mfg_dispatch_bundle_headers GROUP BY h.id with SUM(lines.qty) as
+  dispatchable_qty, GROUP_CONCAT distinct part names/numbers,
+  bundle_status, dispatch_statuses/completion_statuses concatenations,
+  eta/driver/truck/carrier, destination, load_reference
+  (bundle_code or B-{id}), MIN(dispatch_date). Actor-scoped since the
+  preparation slice (membership EXISTS predicate); LIMIT 240.
+- Preparation bundle table expectations (fulfillment.php prepare tab):
+  bundle_code, pallet_code, destination, parts_summary, total_qty,
+  eta_load_at, driver_name, truck_no, status — fed by
+  preparation_focus.bundle_rows, a key OperatorPreparationFocusComposer
+  never returns (processing keys only) → permanently empty.
+- Bundle detail (buildDispatchDetailFocusData) is the line-level surface
+  (admission-filtered lines + admitted total) — distinct granularity,
+  already published; not a substitute for the prepare-tab summary.
+
+### One-to-many / duplication analysis
+
+Headers 1—N lines; general-window query aggregates per header (no
+fan-out duplication). Mapping dispatch_focus rows 1:1 into the bundle
+table preserves that (one row per bundle). GROUP_CONCAT truncation
+(MySQL default group_concat_max_len) is pre-existing behavior of the
+parts summary in both tabs — retained, not introduced here. Pallet is
+the only bundle-table field the scoped query does not select
+(h.pallet_code exists on headers and is selected by the detail query).
+
+### Alternatives compared
+
+A. Individual dispatch-entry evidence in prepare tab: wrong granularity
+   (entries ≠ bundles; would mislabel entry rows as bundles) — rejected.
+B. Aggregate scoped dispatch entries into bundle summaries: ALREADY the
+   dispatch_focus shape (SQL GROUP BY header). Reuse those rows verbatim
+   via view mapping — no new aggregation, no new queries beyond one
+   additive SELECT column. RECOMMENDED.
+C. Labeled dispatch-evidence section instead of bundle table: unnecessary
+   fallback; B represents records honestly (they are bundles).
+
+### Recommended smallest implementation (agreement required; not started)
+
+1. OperatorSurfaceComposer::buildDispatchFocusData SELECT +=
+   h.pallet_code AS pallet_code (additive only).
+2. Fulfillment view: when preparation bundle_rows is empty, map the
+   already-scoped dispatch_focus rows into bundle-table fields
+   (bundle_code <- load_reference, pallet_code, destination,
+   parts_summary <- part_name, total_qty <- dispatchable_qty,
+   eta/driver/truck passthrough, status <- bundle_status).
+3. Same-view dispatch tab status cell falls back to bundle_status
+   (currently reads a nonexistent `status` key -> always '-'; one-line
+   accuracy fix within the same bundle semantics).
+Safeguards: no new queries beyond the additive column; admission
+unchanged (scoped dispatch_focus); no fabricated pallet/quantities
+('-' fallback retained where data absent); creation notice preserved;
+handlers untouched. Acceptance: extended DB-free preparation contract
+(mapping + pallet select + no handler change) executed in-tree; suites
+dispatch-leader 30, preparation 13, detail-isolation 9, recording 56
+green at baseline (executed this round); runtime rows + browser pending
+consolidated authorization. Authority: routine read-only presentation
+under 120016 + verified fast-forward publication under 120018.
