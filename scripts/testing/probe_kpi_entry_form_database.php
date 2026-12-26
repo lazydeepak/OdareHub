@@ -82,6 +82,9 @@ if ($mode !== 'parent') {
     try {
         if ($mode === 'pe-addform') {
             $_GET = [];
+            if (($argv[3] ?? '') === 'error') {
+                $_SESSION['production_entries_flash_err'] = 'Rejected quantity is required.';
+            }
             if (($argv[3] ?? '') === 'timing') {
                 $_SESSION['production_entries_old'] = [
                     'start_at' => '2026-01-01T08:00',
@@ -253,6 +256,39 @@ $check($createdEntry !== [] && ($createdEntry['status'] ?? '') === 'Draft',
     'crafted Posted status stored as creationStatus Draft', json_encode($createdEntry));
 $check($createdEntry !== [] && abs(((float)($createdEntry['good_qty'] ?? -1)) - 5.0) < 0.001,
     'valid minimum creation persists good_qty 5', json_encode($createdEntry));
+
+// Rejected-quantity server contract (explicit entry required; quick/automated paths bypass this handler).
+$rejectedCases = [
+    ['missing', null, false, null, null],
+    ['empty', '', false, null, null],
+    ['zero', '0', true, 5.0, 0.0],
+    ['positive', '2', true, 3.0, 2.0],
+    ['negative', '-1', false, null, null],
+    ['malformed', 'abc', false, null, null],
+    ['over', '9', true, 0.0, 9.0],
+];
+foreach ($rejectedCases as [$caseName, $rejectedValue, $expectCreated, $expectGood, $expectRejected]) {
+    $caseInput = $crafted;
+    $caseInput['notes'] = 'rejected-case-' . $caseName . '-' . $suffix;
+    if ($rejectedValue === null) {
+        unset($caseInput['rejected_qty']);
+    } else {
+        $caseInput['rejected_qty'] = $rejectedValue;
+    }
+    $caseInput['produced_qty'] = 5;
+    $rCase = $finish($spawn(['pe-create', (string)$userId, json_encode($caseInput)]));
+    $caseRow = DB::fetchOne('SELECT * FROM production_entries WHERE notes=? ORDER BY id DESC LIMIT 1', [$caseInput['notes']]) ?: [];
+    $caseOk = $expectCreated
+        ? ($caseRow !== [] && abs(((float)($caseRow['good_qty'] ?? -1)) - (float)$expectGood) < 0.001 && abs(((float)($caseRow['rejected_qty'] ?? -1)) - (float)$expectRejected) < 0.001)
+        : $caseRow === [];
+    $check($caseOk, 'rejected_qty/' . $caseName . ' contract', json_encode([$caseRow['good_qty'] ?? null, $caseRow['rejected_qty'] ?? null, trim((string)$rCase['out'])]));
+}
+
+// Error-triggered disclosure: validation flash opens timing details with no carried timing values.
+$rErrForm = $finish($spawn(['pe-addform', (string)$userId, 'error']));
+$fErr = $formFlags($rErrForm);
+$diag('pe_error_form', [trim((string)$rErrForm['out']), trim((string)$rErrForm['err'])]);
+$check(($fErr['details_open'] ?? false) === true, 'timing details open when validation error present');
 
 // Locale resolution for the disclosure label.
 if (function_exists('load_locale')) {
