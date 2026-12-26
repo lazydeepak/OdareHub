@@ -1539,3 +1539,42 @@ loops are per-module, not chronological. Proposed verification: balance
 equivalence on existing suites (schema-variants, writer-locking,
 global-concurrency, phase-timing statement counts) at 4,000 rows; 50,000-row
 requalification reserved for the operational gate. No implementation here.
+
+## Alternative D rejected and reverted (2026-12-26)
+
+Planner rejected Alternative D: the phantom-product concurrent
+reassignment ordering (entry enumerated under a locked product, writer
+commits the same identity under a phantom product before the global loop
+inserts it) invalidates the unconditional-skip correctness precondition,
+and the proposed D-prime guards leave a residual sub-loop race. D's
+performance measurements and passing regressions above are preserved as
+historical evidence; D is recorded as a rejected optimization approach.
+
+Deterministic reproduction attempt (disposable): trigger-barrier variants
+(BEFORE INSERT sleep, then entry-lock trigger with holder worker) did not
+deterministically force the duplicate ordering through the controller
+delete-first sequence - the writer's delete/insert serializes on the
+global transaction's locks (gap/record locks), yielding the safe ordering
+in both variants (pre-correction runs: single phantom row, global OK).
+The counterexample therefore stands as a source-level ordering proof
+against the unconditional skip (service-sequence insert-before-global-insert
+without delete serialization), not as a reproduced runtime duplicate;
+this limitation is recorded explicitly. The published
+`ledger-phantom-reassignment` regression asserts the integrity outcome
+under the concurrent attempt (both orderings, both variants) and passes
+against the restored implementation.
+
+Correction: `d5965a17` reverse-applied to `LedgerMaintenance.php`
+(byte-identical to pre-D, verified by empty diff vs pre-D parent);
+per-source locking existence checks restored for all rebuild sources;
+lock scan, DELETE, INSERT, recalc, transaction boundaries unchanged.
+Verification after restoration (governed disposable, cleanup attested):
+phantom-reassignment A 8/8 + B 8/8 PASS; phase-timing A 11/11 + B 11/11
+PASS (exists restored: A 4000/4.263s wall 5.268s, B 4000/0.181s wall
+0.929s - pre-D behavior reproduced); global-concurrency 19/19; global
+atomicity 9/9; writer-locking 8/8; schema-variants identity/manual/
+reassignment/bootstrap/integrity PASS both variants (sole failure =
+pre-existing digest-availability limitation, unchanged); PHPStan [OK],
+CS clean, architecture gates PASS, layout PASS. Recalculation
+skip-unchanged proposal remains deferred pending review of this
+correction. No schema migration; Inventory-Mutation blocker intact.
