@@ -2058,7 +2058,7 @@ jobs:
   - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
     owner: owner
     release_condition: Explicit limited Owner authorization for M1
-  next_action: 'Restoration technically accepted at narrow boundary (Planner, 62983098); Alternative D remains rejected (phantom-reassignment precondition unproven; hypothetical failure not reproduced at runtime - distinction preserved). Recalculation investigation complete: 7 UPDATE loop copies, identical semantics; smallest proposed optimization is skip-unchanged updates (design recorded in umbrella brief), pending Planner agreement. Remaining: manual postEntry delegation, QRCode participation, 50k requalification, schema normalization decision (Owner authorization + dedupe). HOLD pending Owner M1 authorization.'
+  next_action: 'Skip-unchanged recalculation implemented and qualified (7 loop sites; consistent chains 0 UPDATEs, corrections update only changed rows, bcmath-exact balances; writer-locking 8/8, concurrency 19/19). Remaining: manual postEntry delegation, QRCode writer participation, 50k requalification, schema normalization decision (Owner authorization + dedupe). HOLD pending Owner M1 authorization.'
   provenance:
     derived_from: []
   extensions:

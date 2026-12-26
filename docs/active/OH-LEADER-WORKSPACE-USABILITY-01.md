@@ -1627,3 +1627,40 @@ CASE updates remain a separate deferred option for that path. Verification
 schema-variants, phase-timing with an UPDATE counter assertion: second
 consecutive recalc issues 0 UPDATEs and leaves chains byte-identical),
 balance equivalence on seeded chains incl. manual/negative rows.
+
+## Skip-unchanged recalculation implemented (2026-12-26)
+
+Seven UPDATE loop sites corrected inventory (LedgerMaintenance global +
+single-product internal sharing one helper; PE controller/service; QC
+controller/service; Dispatch controller - 6 helpers, no consolidation).
+Each helper SELECT now also returns balance_after; each loop preserves the
+unrounded running accumulator and writes only when
+cents-computed != cents-stored (round-half-up at storage precision;
+mysqli returns DECIMAL as string, verified). No per-step accumulator
+rounding introduced.
+
+Precondition evidence: numeric equivalence exercised behaviorally -
+consistent chains issue 0 UPDATEs at all 7 sites; fractional/large chains
+match bcmath exactly and second recalc is stable at 0; negative/manual
+rows correct. Timestamp: MySQL no-op UPDATE empirically leaves updated_at
+unchanged (probe assertion), and no consumer of ledger updated_at exists
+in application code (grep: reporting reads use qty/balance sums only), so
+skipping is timestamp-neutral. Authority: OWNER-DEC-20261225T120016Z-01
+routine scope confirmed by Planner for this bounded slice; Inventory
+blocker and Dispatch mutation restrictions untouched (Dispatch change is
+recalc-loop only).
+
+Verification (ledger-recalc-skip probe, 25/25 PASS, copy-local UPDATE
+counters restored after run): consistent chain 0 updates x7 sites;
+append-only 0; historical correction exactly the 3 genuinely changed
+rows; reassignment chains correct; manual+negative exactly 4 placeholder
+rows; fractional/large exact; global rebuild preserves source identities
+and internal chain consistency (per-source balance_after legitimately
+reorders across rebuilds for reassigned/manual-mixed chains - pre-existing
+semantics, documented in probe); rollback restores balances. Regressions:
+writer-locking 8/8, global-concurrency 19/19, schema-variants identity
+criteria pass (sole failure = pre-existing digest-availability), PHPStan
+[OK], CS clean, architecture PASS, layout PASS. Global rebuild wall time
+expected substantially unchanged (all rows rewritten); 50,000-row
+requalification not run. Alternative D remains rejected; schema
+normalization remains Owner-gated.
