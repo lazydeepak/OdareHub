@@ -848,4 +848,9 @@ return [
     'operator.work_entry.back_to_dashboard' => 'Back to Dashboard',
     'operator.work_entry.subtitle' => 'Add, update, approve, receive, and report work from one place.',
     'operator.work_entry.title' => 'Work Entry Form',
+    'operator.production.action.submit' => 'Submit',
+    'operator.production.workflow.submitted' => 'Submitted — awaiting approval',
+    'operator.production.workflow.approved' => 'Approved',
+    'operator.production.workflow.rejected' => 'Rejected',
+    'operator.production.workflow.reopened' => 'Reopened',
 ];

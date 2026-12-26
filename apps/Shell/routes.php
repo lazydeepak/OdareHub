@@ -898,7 +898,7 @@ $router->post('/u/production/plan/status', function () use ($resolveOperatorPost
 
         $planId = ProductionOperationService::normalizeOperatorId($rawPlanId);
         $newStatus = trim((string)($_POST['new_status'] ?? ''));
-        $allowed = ['InProgress', 'Completed'];
+        $allowed = ['InProgress', 'Completed', 'Planned'];
         if ($planId === null || !in_array($newStatus, $allowed, true)) {
             throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
         }

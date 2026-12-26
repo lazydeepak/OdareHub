@@ -848,4 +848,9 @@ return [
     'operator.work_entry.back_to_dashboard' => '',
     'operator.work_entry.subtitle' => '',
     'operator.work_entry.title' => '',
+    'operator.production.action.submit' => '',
+    'operator.production.workflow.submitted' => '',
+    'operator.production.workflow.approved' => '',
+    'operator.production.workflow.rejected' => '',
+    'operator.production.workflow.reopened' => '',
 ];

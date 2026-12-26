@@ -17,6 +17,9 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowPolicy.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowRegistry.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowTransitionEngine.php';
 
 use Plugins\Products\Services\ProductOrganizationScope;
 
@@ -335,9 +338,13 @@ final class ProductionOperationService
             $queueRows = [];
             if (!$planFilterInvalid) {
                 $planIdSql = $productionPlanId > 0 ? ' AND pp.id = ?' : '';
-                $dateFilter = $productionPlanId > 0 ? '' : ' AND pp.plan_date >= ?';
+                // Planning queue visibility: upcoming plans (existing), Drafts
+                // on any date, and past-due Planned/InProgress plans. Terminal
+                // (Completed/Cancelled) records stay out of the actionable
+                // queue; exact-plan context above remains reachable by id.
+                $dateFilter = $productionPlanId > 0 ? '' : " AND (pp.plan_date >= ? OR LOWER(pp.status) = 'draft' OR (pp.plan_date < ? AND LOWER(pp.status) IN ('planned', 'inprogress'))) AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'cancelled', 'canceled')";
                 $queueRows = DB::fetchAll(
-                    "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.organization_id, pp.product_id,
+                    "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id,
                         pp.machine_id, pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
                         pp.ipm_contract_version, pp.ipm_engineering_snapshot,
                         pp.ipm_assumptions_snapshot, pp.ipm_calculation_snapshot,
@@ -351,7 +358,7 @@ final class ProductionOperationService
                      LEFT JOIN machines m ON m.id = pp.machine_id
                      WHERE 1=1 AND {$planFilter} AND {$machineFilter} AND {$organizationFilter}{$planIdSql}{$dateFilter}
                      ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
-                    array_merge($planParams, $machineParams, $organizationParams, $productionPlanId > 0 ? [$productionPlanId] : [], $productionPlanId > 0 ? [] : [$today])
+                    array_merge($planParams, $machineParams, $organizationParams, $productionPlanId > 0 ? [$productionPlanId] : [], $productionPlanId > 0 ? [] : [$today, $today])
                 );
             }
 
@@ -362,6 +369,7 @@ final class ProductionOperationService
             // authoritative regardless of presentation state.
             $membershipByOrganization = [];
             $membershipContexts = [];
+            $canSubmitPermission = self::canSubmitProductionPlan($user);
             foreach ($queueRows as &$row) {
                 $status = strtolower(trim((string)($row['status'] ?? '')));
                 $row['can_start'] = $scope['can_mutate'] && $status === 'planned';
@@ -386,6 +394,13 @@ final class ProductionOperationService
                     && $status === 'inprogress'
                     && ($membershipByOrganization[$rowOrganizationId] ?? false)
                     && \Plugins\ProductionEntries\Services\ProductionEntryPlanReferenceService::isRecordablePlan($row);
+                $row['workflow_state'] = self::productionWorkflowState($row);
+                $row['can_submit'] = $scope['can_mutate']
+                    && $status === 'draft'
+                    && $row['workflow_state'] === 'draft'
+                    && trim((string)($row['locked_at'] ?? '')) === ''
+                    && ($rowOrganizationId <= 0 || $membershipByOrganization[$rowOrganizationId])
+                    && $canSubmitPermission;
             }
             unset($row);
 
@@ -1158,7 +1173,7 @@ final class ProductionOperationService
         [$productSql, $productParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
         [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
         $row = DB::fetchOne(
-            "SELECT pp.id, pp.status, pp.locked_at, pp.product_id, pp.machine_id, pp.organization_id
+            "SELECT pp.id, pp.status, pp.approval_status, pp.locked_at, pp.product_id, pp.machine_id, pp.organization_id
              FROM production_plans pp
              WHERE pp.id = ? AND {$productSql} AND {$machineSql} LIMIT 1",
             array_merge([$recordId], $productParams, $machineParams)
@@ -1186,6 +1201,15 @@ final class ProductionOperationService
         }
 
         $current = strtolower(trim((string)($row['status'] ?? '')));
+        if ($target === 'Planned') {
+            // Governed submission: Draft (operationally and workflow-wise)
+            // plus the registry submit permission. Execution goes through
+            // WorkflowTransitionEngine in applyOperatorMutation.
+            $allowed = $current === 'draft'
+                && self::productionWorkflowState($row) === 'draft'
+                && self::canSubmitProductionPlan($user);
+            return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
+        }
         $allowed = ($current === 'planned' && $target === 'InProgress')
             || ($current === 'inprogress' && $target === 'Completed');
         return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
@@ -1196,6 +1220,20 @@ final class ProductionOperationService
         $decision = self::authorizeOperatorMutation('production_status', $recordId, $newStatus, $user);
         if (!$decision['allowed']) {
             throw new \RuntimeException((string)$decision['reason']);
+        }
+        if (self::canonicalOperatorStatus($newStatus) === 'Planned') {
+            $result = \Plugins\Workflow\Services\WorkflowTransitionEngine::transition(
+                \Plugins\Workflow\Services\WorkflowRegistry::ENTITY_PRODUCTION_PLAN,
+                $recordId,
+                'submit',
+                $user,
+                '',
+                ''
+            );
+            if (!($result['ok'] ?? false)) {
+                throw new \RuntimeException((string)($result['message'] ?? 'operator_production_transition_denied'));
+            }
+            return true;
         }
         return \Plugins\ProductionPlans\ProductionPlanService::quickStatusUpdate(
             $recordId,
@@ -2011,10 +2049,47 @@ final class ProductionOperationService
     private static function canonicalOperatorStatus(string $status): ?string
     {
         return match (strtolower(trim($status))) {
+            'planned' => 'Planned',
             'inprogress' => 'InProgress',
             'completed' => 'Completed',
             default => null,
         };
+    }
+
+    /**
+     * Legacy-derived workflow state for a production plan row, mirroring
+     * WorkflowTransitionEngine::currentState fallback (workflow_state when
+     * present takes precedence there; approval_status is kept in sync by
+     * the engine compatibility fields).
+     *
+     * @param array<string,mixed> $row
+     */
+    private static function productionWorkflowState(array $row): string
+    {
+        $workflowState = strtolower(trim((string)($row['workflow_state'] ?? '')));
+        if ($workflowState !== '') {
+            return $workflowState;
+        }
+        $approval = \Plugins\Workflow\Services\WorkflowPolicy::normalizeApprovalStatus(
+            (string)($row['approval_status'] ?? ''),
+            \Plugins\Workflow\Services\WorkflowPolicy::APPROVAL_DRAFT
+        );
+        return match ($approval) {
+            \Plugins\Workflow\Services\WorkflowPolicy::APPROVAL_PENDING => 'submitted',
+            \Plugins\Workflow\Services\WorkflowPolicy::APPROVAL_APPROVED => 'approved',
+            \Plugins\Workflow\Services\WorkflowPolicy::APPROVAL_REJECTED => 'rejected',
+            \Plugins\Workflow\Services\WorkflowPolicy::APPROVAL_REOPENED => 'reopened',
+            default => 'draft',
+        };
+    }
+
+    private static function canSubmitProductionPlan(?array $user): bool
+    {
+        try {
+            return \App\Core\AclPolicy::can('workflow.production_plan.submit', $user);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**
