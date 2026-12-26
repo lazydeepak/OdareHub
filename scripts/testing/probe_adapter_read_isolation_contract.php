@@ -35,6 +35,7 @@ $check(str_contains($coverage, 'public static function getData(?array $user = nu
 $check(str_contains($coverage, "operator.common.data_unavailable") && str_contains($coverage, 'return $defaults;'), 'CoverageAdapter fails closed on unresolved actor');
 $check(substr_count($coverage, '{$predicateSql}') >= 3, 'CoverageAdapter applies organization predicate in summary + both order queries');
 $check(str_contains($coverage, "indexOrganizationPredicate(") && str_contains($coverage, "'p'"), 'CoverageAdapter predicate is products-join organization admission (NULL legacy preserved by predicate)');
+$check(substr_count($coverage, 'INNER JOIN products p ON p.id = d.product_id') >= 3 && !str_contains($coverage, 'LEFT JOIN products p ON p.id = d.product_id'), 'CoverageAdapter excludes orphan orders via INNER JOIN (failed join is not NULL-owned product)');
 
 $materials = $read('apps/Manufacturing/Services/OperatorLayerAdapters/MaterialsAdapter.php');
 $check(str_contains($materials, 'public static function getData(?array $user = null): array'), 'MaterialsAdapter accepts actor context');
