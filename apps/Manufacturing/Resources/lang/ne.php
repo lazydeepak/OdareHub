@@ -71,4 +71,5 @@ return [
     'mfg.qc.col.open_workload' => 'माग अनुसार QC पास अभाव',
     'ops.machine_leader.kpi_waiting_qc' => 'QC कभरेज अपूर्ण भएका योजनाहरू',
     'ops.machine_leader.kpi_waiting_qc_unallocated' => 'नतोकिएका निरीक्षणहरू (योजनामा तोकिएका छैनन्):',
+    'module.production_plans.starts_as_draft' => 'नयाँ म्यानुअल योजनाहरू ड्राफ्टको रूपमा सुरु हुन्छन्।',
 ];

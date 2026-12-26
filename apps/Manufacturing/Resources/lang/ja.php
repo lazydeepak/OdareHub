@@ -71,4 +71,5 @@ return [
     'mfg.qc.col.open_workload' => '需要に対するQC合格不足',
     'ops.machine_leader.kpi_waiting_qc' => 'QCカバレッジ不足の計画',
     'ops.machine_leader.kpi_waiting_qc_unallocated' => '未割当の検査（計画に未割当）:',
+    'module.production_plans.starts_as_draft' => '新しい手動計画は下書きとして開始します。',
 ];

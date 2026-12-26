@@ -71,4 +71,5 @@ return [
     'mfg.qc.col.open_workload' => 'Demand QC-pass shortfall',
     'ops.machine_leader.kpi_waiting_qc' => 'Plans with incomplete QC coverage',
     'ops.machine_leader.kpi_waiting_qc_unallocated' => 'Unallocated inspections (not assigned to plans):',
+    'module.production_plans.starts_as_draft' => 'New manual plans start as Draft.',
 ];

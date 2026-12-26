@@ -173,6 +173,16 @@ final class ProductionPlansController
 
         $data = self::sanitize($input);
         $data['added_by'] = self::normalizeAddedBy((string)($data['added_by'] ?? ''), Auth::user());
+        // Manual-create contract: system-owned fields are server-derived.
+        $data['status'] = 'Draft';
+        $data['coverage_pct'] = 0;
+        $data['shortage_qty'] = 0;
+        $data['auto_created'] = 0;
+        $data['plan_type'] = in_array($data['plan_type'], ['Manual', 'Recovery'], true) ? $data['plan_type'] : 'Manual';
+        $data['reference_doctype'] = in_array($data['reference_doctype'], ['', 'DailyOrder'], true) ? $data['reference_doctype'] : '';
+        if (!self::canEditAddedBy(Auth::user())) {
+            $data['added_by'] = self::defaultAddedBy(Auth::user());
+        }
         $_SESSION['production_plans_old'] = $data;
 
         if (!self::requiredPlanFieldsValid($data)) {
