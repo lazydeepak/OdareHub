@@ -1454,3 +1454,35 @@ mapping to OWNER-DEC-20261225T120016Z-01 routine autonomy is for Planner
 confirmation; it does not release the OH-MFG-INVENTORY-MUTATION-01 Owner
 blocker, and schema normalization (C) explicitly needs new Owner
 authorization. No implementation in this round.
+
+## Existence-check optimization implemented (Alternative D, 2026-12-26)
+
+`LedgerMaintenance::rebuildFromSources` now captures the locked product-ID
+set from the existing ascending lock scan and, in reset=true only, skips
+the per-source existence check for locked-product sources (post-DELETE
+provably empty; all writers lock the product row first). Phantom-product
+sources retain the locking check; reset=false is unchanged. No schema,
+lock-order, delete-predicate, identity, or recalc changes.
+
+Precondition evidence (source-proven): only two ledger INSERT sites exist
+outside rebuild (`LedgerMutationService::insert` behind post()'s product
+lock; `LedgerController::postEntry` behind its own product lock); no QRCode
+ledger writer outside rebuild; enumerations are single-table PK-ordered
+SELECTs (each identity once, no JOIN fan-out); DELETE covers exactly the
+four checked source modules. Reassignment ordering argument recorded in the
+design section above (snapshot-after-locks makes phantom sources take the
+checked path; delete-by-source controllers serialize the rest).
+
+Verification (governed disposable, cleanup attested): phase-timing final
+iteration A 11/11 + B 11/11 PASS — exists checks 4000/4.272s → **0/0.000s**
+in A, wall **5.291s → 0.782s (-85.2%)**; B wall 0.925s → 0.779s (-15.8%),
+exists 0.180s → 0.000s; recalc unchanged (A 0.559s, B 0.534s) and now the
+dominant phase in both variants. Schema-variants: all identity/manual/
+reassignment/bootstrap/integrity criteria pass in both variants (A 21/22
+with the sole pre-existing digest-availability failure unchanged, B 22/22).
+Global-concurrency 19/19 (phantom heal, rollback, dual-global), global
+atomicity 9/9, writer-locking 8/8, PHPStan [OK], CS clean, architecture
+gates PASS, layout PASS. Residuals: phantom-window semantics unchanged;
+50,000-row lock-hold duration still to be requalified after this fix (not
+run here); recalc per-row UPDATEs are the next bottleneck; schema
+normalization remains a separate Owner decision.
