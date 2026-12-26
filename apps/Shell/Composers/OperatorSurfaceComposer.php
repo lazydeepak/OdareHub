@@ -1004,8 +1004,24 @@ final class OperatorSurfaceComposer
         $lines = [];
         if ($bundleId > 0) {
             try {
-                $header = DB::fetchOne(
-                    "SELECT
+                // Destination revalidation (never trust list visibility):
+                // the bundle must contain at least one line whose product
+                // is admitted to the actor (established membership
+                // predicate, NULL-owned legacy interim preserved), and
+                // lines are filtered to admitted products only.
+                $actorUser = Auth::user();
+                $actorId = is_array($actorUser) ? (int)($actorUser['id'] ?? 0) : 0;
+                $admission = null;
+                $admissionParams = [];
+                if ($actorId > 0) {
+                    $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($actorId);
+                    $admission = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), 'bp');
+                    $admissionParams = $admission['params'];
+                }
+                if ($admission !== null) {
+                    $bundleAdmissionSql = 'EXISTS (SELECT 1 FROM mfg_dispatch_bundle_lines bl INNER JOIN products bp ON bp.id = bl.product_id WHERE bl.bundle_id = h.id AND ' . $admission['sql'] . ')';
+                    $header = DB::fetchOne(
+                        "SELECT
                         h.id,
                         COALESCE(NULLIF(TRIM(h.bundle_code), ''), CONCAT('B-', h.id)) AS bundle_code,
                         COALESCE(NULLIF(TRIM(h.pallet_code), ''), '-') AS pallet_code,
@@ -1017,12 +1033,15 @@ final class OperatorSurfaceComposer
                         COALESCE(NULLIF(TRIM(h.notes), ''), '-') AS notes
                      FROM mfg_dispatch_bundle_headers h
                      WHERE h.id = ?
+                       AND {$bundleAdmissionSql}
                      LIMIT 1",
-                    [$bundleId]
-                );
+                        array_merge([$bundleId], $admissionParams)
+                    );
 
-                $lines = DB::fetchAll(
-                    "SELECT
+                    if (is_array($header)) {
+                        $linePredicate = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), 'p');
+                        $lines = DB::fetchAll(
+                            "SELECT
                         l.id,
                         l.dispatch_date,
                         l.product_id,
@@ -1036,9 +1055,12 @@ final class OperatorSurfaceComposer
                      INNER JOIN products p ON p.id = l.product_id
                      LEFT JOIN dispatch_entries d ON d.id = l.dispatch_entry_id
                      WHERE l.bundle_id = ?
+                       AND {$linePredicate['sql']}
                      ORDER BY l.dispatch_date ASC, p.parts_name ASC, l.id ASC",
-                    [$bundleId]
-                );
+                            array_merge([$bundleId], $linePredicate['params'])
+                        );
+                    }
+                }
             } catch (\Throwable $e) {
                 error_log('OperatorSurfaceComposer::buildDispatchDetailFocusData: ' . $e->getMessage());
                 $header = null;
