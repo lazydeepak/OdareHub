@@ -51,6 +51,15 @@ $adapter = $read('apps/Manufacturing/Services/OperatorLayerAdapters/DispatchAdap
 $check(str_contains($adapter, "DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], \$user)"), 'adapter forwards actor to scoped service');
 $check(str_contains($adapter, "\$defaults['partial_queue']") && str_contains($adapter, "\$defaults['aging_overdue']") && str_contains($adapter, "\$defaults['release_candidates']"), 'adapter exposes all three datasets');
 
+$check(str_contains($view, "\$dRow['dispatchable_qty'] ?? \$dRow['qty']"), 'ready/blocked quantities use authoritative dispatchable_qty (not missing qty key)');
+$check(str_contains($view, "'Awaiting Dispatch'"), 'entry quantity columns labeled awaiting dispatch (not generic Qty)');
+$detailView = $read('apps/Manufacturing/Views/operator/dispatch-detail.php');
+$check(str_contains($detailView, 'operator.dispatch.detail.total_admitted'), 'bundle detail shows admitted-lines total');
+$composerDetail = $read('apps/Shell/Composers/OperatorSurfaceComposer.php');
+$check(str_contains($composerDetail, "'admitted_total_qty' => round(\$admittedTotalQty, 2)"), 'bundle total computed from admitted (filtered) lines only');
+$fulfillment = $read('apps/Shell/Views/operator/fulfillment.php');
+$check(str_contains($fulfillment, 'operator.dispatch.table.bundle_qty'), 'fulfillment queue quantity labeled as bundle quantity');
+
 $routes = $read('apps/Shell/routes.php');
 $check(str_contains($routes, "/u/dispatch/create") && str_contains($routes, "/u/dispatch/release") && str_contains($routes, "/u/preparation/bundle/create"), 'mutation handlers untouched (presentation-only containment)');
 
