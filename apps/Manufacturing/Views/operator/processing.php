@@ -188,7 +188,7 @@
                                                 <td colspan="6"><?php echo htmlspecialchars($this->tr('operator.processing.qc.empty', 'No QC plans for selected filter.')); ?></td>
                                             </tr>
                                         <?php else: ?>
-                                            <?php $qcLeaderAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], \App\Core\Auth::user()); ?>
+                                            <?php $qcLeaderAuthorized = \Apps\Manufacturing\Services\ProcessingOperationService::qcLeaderAuthorized(\App\Core\Auth::user()); ?>
                                             <?php foreach ($processingQcRows as $row): ?>
                                                 <?php
                                                     $qcStatus = strtolower(trim((string)($row['status'] ?? '')));
