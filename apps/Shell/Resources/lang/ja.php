@@ -853,4 +853,6 @@ return [
     'operator.production.workflow.approved' => '',
     'operator.production.workflow.rejected' => '',
     'operator.production.workflow.reopened' => '',
+    'operator.production.action.edit' => '',
+    'operator.production.flash.updated' => '',
 ];

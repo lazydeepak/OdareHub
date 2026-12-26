@@ -338,7 +338,7 @@ final class ProductionOperationService
             $queueRows = [];
             if (!$planFilterInvalid) {
                 $queueSelect = "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id,
-                        pp.machine_id, pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
+                        pp.machine_id, pp.mold_id, pp.mold_revision_id, pp.mold_revision_no, pp.notes,
                         pp.ipm_contract_version, pp.ipm_engineering_snapshot,
                         pp.ipm_assumptions_snapshot, pp.ipm_calculation_snapshot,
                             COALESCE(pp.coverage_pct, 0) AS coverage_pct,
@@ -419,6 +419,15 @@ final class ProductionOperationService
                     && trim((string)($row['locked_at'] ?? '')) === ''
                     && ($rowOrganizationId <= 0 || $membershipByOrganization[$rowOrganizationId])
                     && $canSubmitPermission;
+                // Draft editing slice: unsubmitted, unlocked, unpinned Drafts
+                // only. Submitted/approved/released plans are never edited
+                // through this path.
+                $row['can_edit'] = $scope['can_mutate']
+                    && $status === 'draft'
+                    && $row['workflow_state'] === 'draft'
+                    && trim((string)($row['locked_at'] ?? '')) === ''
+                    && (int)($row['mold_revision_id'] ?? 0) <= 0
+                    && ($rowOrganizationId <= 0 || $membershipByOrganization[$rowOrganizationId]);
             }
             unset($row);
 
@@ -1263,6 +1272,135 @@ final class ProductionOperationService
             self::canonicalOperatorStatus($newStatus) ?? $newStatus,
             EntityContext::fromUser($user)
         );
+    }
+
+    /**
+     * Edit an unsubmitted, unlocked, unpinned Draft plan in the operator
+     * workspace. Only ordinary planning fields are writable
+     * (plan_date, planned_qty, machine_id, notes); governance, ownership,
+     * system-calculated and IPM-pinned fields are never accepted here.
+     * Persistence goes through ProductionPlanService::update (store policy
+     * + pinned-field guard + hooks), with lifecycle audit attribution and
+     * coverage recalculation mirroring the administrative update.
+     *
+     * @param array<string,mixed> $input
+     */
+    public static function updateOperatorDraftPlan(int $recordId, array $input, ?array $user): bool
+    {
+        $scope = self::operatorScope($user);
+        if ($scope === null || $scope['denied'] || !$scope['can_mutate']) {
+            throw new \RuntimeException('operator_production_unauthorized');
+        }
+
+        [$productSql, $productParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
+        [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
+        $row = DB::fetchOne(
+            "SELECT pp.id, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id, pp.machine_id,
+                    pp.mold_revision_id, pp.plan_date, pp.planned_qty, pp.notes
+             FROM production_plans pp
+             WHERE pp.id = ? AND {$productSql} AND {$machineSql} LIMIT 1",
+            array_merge([$recordId], $productParams, $machineParams)
+        );
+        if (!is_array($row)) {
+            throw new \RuntimeException('operator_production_record_denied');
+        }
+
+        $planOrganizationId = (int)($row['organization_id'] ?? 0);
+        if ($planOrganizationId > 0) {
+            $membership = ProductOrganizationScope::resolve(
+                $planOrganizationId,
+                static fn (): ?array => $user
+            );
+            $membershipContext = $membership['context'] ?? null;
+            if (($membership['allowed'] ?? false) !== true
+                || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                || $membershipContext->organizationId() !== $planOrganizationId) {
+                throw new \RuntimeException('operator_production_record_denied');
+            }
+        }
+
+        $current = strtolower(trim((string)($row['status'] ?? '')));
+        if ($current !== 'draft'
+            || self::productionWorkflowState($row) !== 'draft'
+            || trim((string)($row['locked_at'] ?? '')) !== ''
+            || (int)($row['mold_revision_id'] ?? 0) > 0) {
+            throw new \RuntimeException('operator_production_transition_denied');
+        }
+
+        $planDateRaw = trim((string)($input['plan_date'] ?? ''));
+        $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $planDateRaw);
+        if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $planDateRaw) {
+            throw new \RuntimeException('operator_production_invalid_date');
+        }
+
+        $qtyRaw = $input['planned_qty'] ?? null;
+        if (!is_numeric($qtyRaw)) {
+            throw new \RuntimeException('operator_production_invalid_qty');
+        }
+        $plannedQty = round((float)$qtyRaw, 2);
+        if ($plannedQty <= 0) {
+            throw new \RuntimeException('operator_production_invalid_qty');
+        }
+
+        $machineId = self::normalizeOperatorId($input['machine_id'] ?? null);
+        if ($machineId === null) {
+            throw new \RuntimeException('operator_production_record_denied');
+        }
+        if ($machineId !== (int)($row['machine_id'] ?? 0)) {
+            $machineDecision = self::authorizeOperatorCreate($machineId, (int)($row['product_id'] ?? 0), $user);
+            if (!($machineDecision['allowed'] ?? false)) {
+                throw new \RuntimeException('operator_production_record_denied');
+            }
+        }
+
+        $notesRaw = $input['notes'] ?? '';
+        if (!is_scalar($notesRaw)) {
+            throw new \RuntimeException('operator_production_invalid_qty');
+        }
+        $notes = mb_substr(trim((string)$notesRaw), 0, 1000);
+
+        \App\Core\AuditLogService::ensureSchema();
+        $updated = \Plugins\ProductionPlans\ProductionPlanService::update(
+            $recordId,
+            [
+                'plan_date' => $planDateRaw,
+                'planned_qty' => $plannedQty,
+                'machine_id' => $machineId,
+                'notes' => $notes,
+            ],
+            EntityContext::fromUser($user),
+            $row
+        );
+        if (!$updated) {
+            throw new \RuntimeException('operator_production_transition_denied');
+        }
+
+        $after = DB::fetchOne('SELECT * FROM production_plans WHERE id = ? LIMIT 1', [$recordId]) ?: [];
+        \App\Core\AuditLogService::logEvent(
+            \Plugins\Workflow\Services\WorkflowPolicy::MODULE_PRODUCTION_PLAN,
+            $recordId,
+            \App\Core\AuditLogService::EVENT_LIFECYCLE,
+            \App\Core\AuditLogService::ACTION_UPDATED,
+            $user,
+            [
+                'app' => 'manufacturing',
+                'module' => 'production',
+                'old_state' => (string)($row['status'] ?? ''),
+                'new_state' => (string)($after['status'] ?? ''),
+                'note' => 'Production plan draft updated.',
+                'diff' => \App\Core\AuditLogService::diffImportantFields($row, $after, ['plan_date', 'planned_qty', 'machine_id', 'notes']),
+                'metadata' => ['source' => 'operator_draft_edit'],
+            ]
+        );
+
+        try {
+            \Plugins\Coverage\Services\CoverageService::recalculateForProducts([(int)($row['product_id'] ?? 0)]);
+        } catch (\Throwable $e) {
+            error_log('updateOperatorDraftPlan coverage recalculation: ' . $e->getMessage());
+        }
+        \App\Core\HandoffEngine::syncProductionPlan($recordId);
+
+        return true;
     }
 
     /**

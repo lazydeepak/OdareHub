@@ -142,6 +142,29 @@
                                                         $planId = (int)($planRow['id'] ?? 0);
                                                         $productionReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/production';
                                                     ?>
+                                                    <?php if (!empty($production['can_mutate']) && !empty($planRow['can_edit'])): ?>
+                                                        <?php
+                                                            $editOld = $production['plan_edit_old'] ?? [];
+                                                            $editMatchesPlan = $planId > 0 && (int)($editOld['plan_id'] ?? 0) === $planId;
+                                                            $editPlanDate = $editMatchesPlan ? (string)($editOld['plan_date'] ?? '') : (string)($planRow['plan_date'] ?? '');
+                                                            $editPlannedQty = $editMatchesPlan ? (string)($editOld['planned_qty'] ?? '') : (string)($planRow['planned_qty'] ?? '');
+                                                            $editMachineId = $editMatchesPlan ? (int)($editOld['machine_id'] ?? 0) : (int)($planRow['machine_id'] ?? 0);
+                                                            $editNotes = $editMatchesPlan ? (string)($editOld['notes'] ?? '') : (string)($planRow['notes'] ?? '');
+                                                        ?>
+                                                        <details class="u-inline-form plan-edit-details">
+                                                            <summary><?php echo htmlspecialchars($this->tr('operator.production.action.edit', 'Edit')); ?></summary>
+                                                            <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/edit" class="u-inline-form">
+                                                                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                                <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
+                                                                <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.record.date', 'Date')); ?><input type="date" name="plan_date" required value="<?php echo htmlspecialchars($editPlanDate); ?>"></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.plan.qty', 'Planned Qty')); ?><input type="number" step="0.01" min="0.01" name="planned_qty" required value="<?php echo htmlspecialchars($editPlannedQty); ?>"></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.plan.machine', 'Machine')); ?><select name="machine_id"><?php foreach ((array)($production['machines'] ?? []) as $editMachine): ?><option value="<?php echo (int)($editMachine['id'] ?? 0); ?>"<?php echo (int)($editMachine['id'] ?? 0) === $editMachineId ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($editMachine['machine_name'] ?? '')) . ' (' . trim((string)($editMachine['machine_no'] ?? '')) . ')'); ?></option><?php endforeach; ?></select></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.record.notes', 'Notes')); ?><input type="text" name="notes" maxlength="1000" value="<?php echo htmlspecialchars($editNotes); ?>"></label>
+                                                                <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.edit', 'Edit')); ?></button>
+                                                            </form>
+                                                        </details>
+                                                    <?php endif; ?>
                                                     <?php if (!empty($production['can_mutate']) && !empty($planRow['can_submit'])): ?>
                                                         <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/status" class="u-inline-form">
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
