@@ -1115,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Delayed-job correction implemented+qualified (dedicated unbounded delayed query; probe 12/12). Portal metric renamed to Demand QC-pass shortfall (Manufacturing locale overlays, Core untouched). Waiting-QC attribution: resolver is plan-link-only; recommended hybrid (plan-level where linked + aggregate unallocated evidence) pending Planner agreement - no fallback attribution implemented. Browser verification blocked by shared environment.'
+  next_action: 'Delayed-job correction technically accepted by Planner (bounded, 6d7934e2). QC evidence separation implemented+qualified (Lane A linked coverage terminology, Lane B unallocated evidence only under explicit part scope; probe 16/16). Remaining: browser verification under authorized environment; Planner technical review of QC separation slice. Owner/schema/browser blockers unchanged.'
   provenance:
     derived_from: []
   extensions: {}

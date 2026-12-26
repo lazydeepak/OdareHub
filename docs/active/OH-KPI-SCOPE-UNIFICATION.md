@@ -360,3 +360,41 @@ by ProductionPlans module routes. Recorded only; no consolidation here.
 
 Remaining: waiting-QC attribution implementation pending Planner agreement
 on A/B hybrid; browser rendering unverified (shared blocker).
+
+## Delayed acceptance + QC evidence separation (2026-12-26)
+
+Delayed-job correction (`6d7934e2`, regression `4a6119ae`, probe 12/12,
+leader-plan-intake 188/188): Planner technically accepts within the
+measured database/service boundary. Limitations preserved: browser
+rendering unverified; organization admission remains machine/part-scope
+based (no new org predicate); unbounded delayed query performance at
+large volumes unmeasured (detail list shares the dedicated query, so
+count and list cannot diverge; KPI card is not a link).
+
+QC evidence separation (implemented): Lane A keeps the existing
+plan-linked calculation (good - checked via production_plan_id,
+traceability-admitted links only). Lane B aggregates checked quantity
+with production_plan_id IS NULL for explicitly part-scoped viewers only
+- never subtracted from plans, never attributed to machines or
+production dates (qc_entries carry neither machine nor production date;
+only inspection timestamps exist). Unrestricted-scope viewers get no
+Lane B (authorization precondition). Terminology: waiting-QC KPI
+relabeled "Plans with incomplete QC coverage" (en/ja/ne overlays) with
+caption "Unallocated inspections (not assigned to plans): qty (records)"
+under the KPI card; portal Demand QC-pass shortfall label retained.
+Preconditions established: one QC row links to at most one plan (no
+double credit in Lane A; verified by scenario totals), corrected rows
+update checked_qty in place (Lane A pending recomputes), status-blind
+summing preserved from existing qc_agg semantics (no new filter invented),
+organization admission for Lane B is the explicit part scope.
+
+Verification: `ledger-kpi-qc-evidence` 16/16 PASS (S1 fully-linked not
+waiting despite pass<checked; S2 partial pending 6 then 4 after
+correction; S3 unlinked-only plan pending 10 uncredited; other-machine
+plan excluded; Lane B 7+3=10 over 2 records incl. yesterday-created row;
+foreign product excluded; unrestricted scope omits Lane B; locales
+resolve in en/ja/ne). Leader-plan-intake 188/188, PHPStan [OK], CS clean,
+architecture PASS, layout PASS, cleanup attested. Browser rendering
+remains unverified under the shared environment blocker. Remaining KPI
+scope: browser verification only; job stays proposed pending Planner/
+Owner acceptance decisions.
