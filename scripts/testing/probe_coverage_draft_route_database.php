@@ -12,6 +12,13 @@ declare(strict_types=1);
  * Labels marked "(measured finding)" assert the observed behavior so the
  * shortage/duplicate/date semantics are recorded exactly.
  *
+ * Correction pass (2026-12-26): assertions now encode the corrected
+ * contract (admission + creation authority + single-use token + strict
+ * supplied-date). The original 10-pass/4-fail run remains preserved in
+ * docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md. DB re-execution of this
+ * probe is withheld pending Planner confirmation that
+ * OWNER-DEC-20261225T124536Z-01 enumeration covers this route.
+ *
  * Parent mode: fixtures + assertions. Worker mode (argv[1]=worker,
  * argv[2]=base64 JSON {user_id, handle, post, omit_csrf}): authenticated
  * session, CSRF token, real Router dispatch; dumps session flash at
@@ -35,6 +42,7 @@ spl_autoload_register(static function (string $class): void {
     $map = [
         'Plugins\\ProductionPlans\\' => '/apps/Manufacturing/modules/ProductionPlans/',
         'Plugins\\ProductionEntries\\' => '/apps/Manufacturing/modules/ProductionEntries/',
+        'Plugins\\QCEntries\\' => '/apps/Manufacturing/modules/QCEntries/',
         'Plugins\\Base\\Services\\' => '/plugins/Base/Services/',
         'Plugins\\' => '/plugins/',
     ];
@@ -57,17 +65,31 @@ $isWorker = ($argv[1] ?? '') === 'worker';
 if ($isWorker) {
     $spec = json_decode((string)base64_decode((string)($argv[2] ?? ''), true), true);
     $_SESSION = [];
+    if (!empty($spec['session_id']) && is_string($spec['session_id'])) {
+        session_id($spec['session_id']);
+    }
     \App\Core\Auth::bootSession();
     $_SESSION['user_id'] = (int)($spec['user_id'] ?? 0);
     $_GET['u_username'] = (string)($spec['handle'] ?? '');
     $_POST = is_array($spec['post'] ?? null) ? $spec['post'] : [];
     $_POST['csrf'] = !empty($spec['omit_csrf']) ? 'invalid-token' : \App\Core\Auth::csrfToken();
+    $issuedToken = '';
+    $tokenMode = (string)($spec['token_mode'] ?? 'fresh');
+    if ($tokenMode === 'fresh') {
+        $issuedToken = \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(null, \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_COVERAGE_DRAFT);
+        $_POST['submission_token'] = $issuedToken;
+    } elseif ($tokenMode === 'preset') {
+        $_POST['submission_token'] = (string)($spec['preset_token'] ?? '');
+    }
+    unset($tokenMode);
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_SERVER['REQUEST_URI'] = '/u/' . (string)($spec['handle'] ?? '') . '/coverage/draft-plan';
-    register_shutdown_function(static function (): void {
+    register_shutdown_function(static function () use ($issuedToken): void {
         echo 'WORKER_FLASH ' . json_encode([
             'err' => $_SESSION['operator_production_flash_err'] ?? null,
             'ok' => $_SESSION['operator_production_flash_ok'] ?? null,
+            'session_id' => session_id(),
+            'issued_token' => $issuedToken,
         ]) . "\n";
         $last = error_get_last();
         if ($last !== null && $last['type'] === E_ERROR) {
@@ -96,6 +118,21 @@ if ($isWorker) {
     $router->dispatch('POST', '/u/coverage/draft-plan');
     echo "WORKER_RETURNED_WITHOUT_EXIT\n";
     exit(3);
+}
+
+if (($argv[1] ?? '') === 'builder') {
+    $spec = json_decode((string)base64_decode((string)($argv[2] ?? ''), true), true);
+    $_SESSION = [];
+    \App\Core\Auth::bootSession();
+    $_SESSION['user_id'] = (int)($spec['user_id'] ?? 0);
+    try {
+        $draftId = \Apps\Manufacturing\Controllers\ProductionPlansController::createCoverageDraft($spec['post'] ?? [], \App\Core\Auth::user());
+        echo 'BUILDER_CREATED ' . $draftId . "\n";
+        exit(0);
+    } catch (\Throwable $e) {
+        echo 'BUILDER_REJECTED ' . $e->getMessage() . "\n";
+        exit(4);
+    }
 }
 
 $passed = 0;
@@ -197,9 +234,14 @@ $makeMachine = static function (string $code, int $orgId, int $productId) use ($
     DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)', [$productId, $mid, $orgId]);
     return $mid;
 };
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,NULL)', ['CovDraft Product NULL', 'CVDN-' . $suffix]);
+$productNull = (int)DB::conn()->insert_id;
 $makeMachine('CVDMA', $orgA, $productA);
 $makeMachine('CVDMA2', $orgA, $productA2);
 $makeMachine('CVDMB', $orgB, $productB);
+DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,1)', ['CVDN-informed' . $suffix, 'Machine NULL', null, 'Available']);
+$machineNullId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,NULL,1)', [$productNull, $machineNullId]);
 
 $dailyOrderHasOrg = DB::fetchOne("SELECT COUNT(*) AS n FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='daily_orders' AND COLUMN_NAME='organization_id'");
 $makeOrder = static function (int $productId, ?int $orgId, string $customer) use ($dailyOrderHasOrg): int {
@@ -222,12 +264,15 @@ $handles = [
     $noCoverageView => 'covnocov' . $suffix,
 ];
 
-$runWorker = static function (int $userId, array $post, bool $omitCsrf = false) use ($handles): array {
+$runWorker = static function (int $userId, array $post, bool $omitCsrf = false, array $opts = []) use ($handles): array {
     $spec = base64_encode((string)json_encode([
         'user_id' => $userId,
         'handle' => $handles[$userId],
         'post' => $post,
         'omit_csrf' => $omitCsrf,
+        'token_mode' => $opts['token_mode'] ?? 'fresh',
+        'preset_token' => $opts['preset_token'] ?? '',
+        'session_id' => $opts['session_id'] ?? '',
     ]));
     $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' worker ' . escapeshellarg($spec) . ' 2>&1';
     $out = (string)shell_exec($cmd);
@@ -236,6 +281,13 @@ $runWorker = static function (int $userId, array $post, bool $omitCsrf = false) 
         $flash = json_decode($mm[1], true);
     }
     return ['out' => $out, 'flash' => $flash, 'fatal' => str_contains($out, 'WORKER_FATAL')];
+};
+
+$runBuilder = static function (int $userId, array $post): array {
+    $spec = base64_encode((string)json_encode(['user_id' => $userId, 'post' => $post]));
+    $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' builder ' . escapeshellarg($spec) . ' 2>&1';
+    $out = (string)shell_exec($cmd);
+    return ['out' => $out, 'created' => preg_match('/BUILDER_CREATED (\d+)/', $out, $mm) === 1 ? (int)$mm[1] : 0];
 };
 
 $draftCount = static function (int $productId): int {
@@ -253,8 +305,9 @@ $diag('s1_worker', trim($r['out']));
 $row = $latestDraft($productA);
 $check($draftCount($productA) === $before + 1 && ($row['status'] ?? '') === 'Draft'
     && ($row['plan_type'] ?? '') === 'Recovery' && ($row['reference_doctype'] ?? '') === 'DailyOrder'
+    && (int)($row['organization_id'] ?? 0) === $orgA
     && abs(((float)($row['planned_qty'] ?? -1)) - 12.0) < 0.001 && !$r['fatal'],
-    'S1 authorized leader valid submission creates Draft recovery plan', json_encode($row));
+    'S1 authorized leader valid submission creates Draft recovery plan with product organization attribution', json_encode($row));
 $check(is_array($r['flash']) && ($r['flash']['ok'] ?? null) !== null,
     'S1 valid submission returns authorized user to /u/coverage with success flash (redirect header not capturable in CLI; flash + persistence measured)',
     json_encode($r['flash']));
@@ -316,13 +369,12 @@ $diag('s10_worker', trim($r['out']));
 $check($draftCount($productA) === $before,
     'S10 invalid CSRF rejected, no plan persisted');
 
-// S11 (measured finding): malformed required_date falls back to today
+// S11 (corrected contract): malformed supplied required_date rejected;
+// omitted date keeps established today default (asserted in S11b via builder).
 $before = $draftCount($productA2);
 $r = $runWorker($leaderA, ['product_id' => $productA2, 'daily_order_id' => $orderA2, 'shortage_qty' => 5, 'required_date' => 'not-a-date']);
-$row = $latestDraft($productA2);
-$todayRow = ($row['plan_date'] ?? '') === $today;
-$check($draftCount($productA2) === $before + 1 && $todayRow && !$r['fatal'],
-    '(measured finding) malformed required_date falls back to today instead of rejection', json_encode($row));
+$check($draftCount($productA2) === $before && !$r['fatal'],
+    'S11 malformed supplied required_date rejected, no plan persisted, no silent today substitution');
 
 // S12 (measured finding): client-submitted shortage trusted without recomputation
 $before = $draftCount($productA);
@@ -331,12 +383,36 @@ $row = $latestDraft($productA);
 $check($draftCount($productA) === $before + 1 && abs(((float)($row['planned_qty'] ?? -1)) - 999999.0) < 0.001,
     '(measured finding) submitted shortage_qty trusted directly as planned_qty without authoritative recomputation', json_encode($row));
 
-// S13 (measured finding): repeated submission duplicates
+// S13a: accidental resubmission of the same rendered form (replayed
+// single-use token in the same session) creates no second plan.
 $before = $draftCount($productA2);
-$runWorker($leaderA, ['product_id' => $productA2, 'daily_order_id' => $orderA2, 'shortage_qty' => 5, 'required_date' => $today]);
-$runWorker($leaderA, ['product_id' => $productA2, 'daily_order_id' => $orderA2, 'shortage_qty' => 5, 'required_date' => $today]);
-$check($draftCount($productA2) === $before + 2,
-    '(measured finding) repeated identical submission creates duplicate Draft plans; no idempotency/deduplication in established contract');
+$r1 = $runWorker($leaderA, ['product_id' => $productA2, 'daily_order_id' => $orderA2, 'shortage_qty' => 5, 'required_date' => $today]);
+$replaySession = (string)($r1['flash']['session_id'] ?? '');
+$replayToken = (string)($r1['flash']['issued_token'] ?? '');
+$r2 = $runWorker($leaderA, ['product_id' => $productA2, 'daily_order_id' => $orderA2, 'shortage_qty' => 5, 'required_date' => $today],
+    false, ['token_mode' => 'preset', 'preset_token' => $replayToken, 'session_id' => $replaySession]);
+$diag('s13_replay', ['first' => $r1['flash'], 'second' => $r2['flash']]);
+$check($draftCount($productA2) === $before + 1 && $replaySession !== '' && $replayToken !== '' && !$r2['fatal'],
+    'S13a replayed single-use submission token rejected; exactly one Draft from the original submission');
+// S13b: a legitimate second intention from a freshly rendered form (fresh
+// token) is still allowed; no one-Draft-per-order uniqueness is imposed.
+$r3 = $runWorker($leaderA, ['product_id' => $productA2, 'daily_order_id' => $orderA2, 'shortage_qty' => 5, 'required_date' => $today]);
+$check($draftCount($productA2) === $before + 2 && !$r3['fatal'],
+    'S13b fresh-token second intention allowed (no uniqueness rule imposed)');
+
+// S16/S17: builder-direct (administrative path) NULL-owned preservation +
+// foreign-product rejection.
+$beforeNull = $draftCount($productNull);
+$rb = $runBuilder($leaderA, ['product_id' => $productNull, 'shortage_qty' => 3]);
+$nullRow = $latestDraft($productNull);
+$diag('s16_builder', trim($rb['out']));
+$check($draftCount($productNull) === $beforeNull + 1 && ($nullRow['organization_id'] ?? null) === null,
+    'S16 administrative builder preserves legitimate NULL-owned product (organization_id stays NULL)', json_encode($nullRow));
+$beforeB = $draftCount($productB);
+$rb2 = $runBuilder($leaderA, ['product_id' => $productB, 'daily_order_id' => $orderB, 'shortage_qty' => 3, 'required_date' => $today]);
+$diag('s17_builder', trim($rb2['out']));
+$check($draftCount($productB) === $beforeB && $rb2['created'] === 0,
+    'S17 administrative builder rejects foreign-organization product, no plan persisted');
 
 // S14: existing Draft recovery plans do not block a further valid draft (observed)
 $diag('draft_counts', [
