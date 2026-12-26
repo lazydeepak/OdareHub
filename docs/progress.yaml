@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Published: + Dispatch remaining-quantity consistency (ready/blocked dispatchable_qty fix, awaiting-dispatch labeling, bundle admitted-lines total). Preparation bundle-create containment still awaiting Owner authorization (register blocker). Next eligible: remaining workspace usability gaps within already-authorized evidence; planning mutations held on preserved range pending qualification/Owner decisions.'
+  next_action: 'Materials evidence audit complete (docs published): consumption actuals do not exist (projections only); eligible next slice = projected requirement per visible material over admitted plans (class-2), order details remain class-4 blocked. Awaiting Planner agreement on that boundary. Preparation security containment remains top Owner decision. Preserved dev range + all prior Owner decisions unchanged.'
   provenance:
     derived_from: []
   extensions:
