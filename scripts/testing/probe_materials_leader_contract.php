@@ -51,5 +51,15 @@ $check(str_contains($access, "self::canManage()"), 'admin orders surface remains
 $lang = $read('apps/Shell/Resources/lang/en.php');
 $check(str_contains($lang, "'operator.materials.global_pool_note'"), 'lang en defines global_pool_note');
 
+$check(str_contains($adapter, 'projectedRequirementsByMaterial'), 'projected requirements computed in adapter from admitted plans');
+$check(str_contains($adapter, "LOWER(COALESCE(pp.approval_status, 'draft')) = 'approved'"), 'approval eligibility mirrors productionPlanDemandRows contract');
+$check(str_contains($adapter, "INTERVAL 30 DAY"), '30-day plan window mirrors authoritative demand rows');
+$check(str_contains($adapter, "(1 + COALESCE(pm.scrap_pct, 0) / 100)"), 'existing usage/scrap formula reused');
+$check(str_contains($adapter, 'LIMIT 1'), 'one mapped row per plan+material (no multiplication via overlapping windows)');
+$check(str_contains($view, 'operator.materials.col.projected_requirement'), 'projected requirement rendered with explicit label');
+$reqStart = strpos($adapter, 'function projectedRequirementsByMaterial');
+$reqSegment = $reqStart !== false ? substr($adapter, $reqStart) : '';
+$check($reqSegment !== '' && !str_contains($reqSegment, 'material_orders'), 'no replenishment/order quantities pulled into requirement computation');
+
 echo sprintf("Materials leader contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
