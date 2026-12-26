@@ -3160,3 +3160,38 @@ materials 17/17, adapter 26/26 rerun PASS; PHPStan [OK]; CS clean;
 architecture gates PASS. Runtime row-level/browser unverified (pending
 consolidated disposable authorization; preparation read-family recorded
 as proposed addition).
+
+## Dispatch Exact-Context Detail Review (2026-12-26, Planner assignment 973abf19)
+
+Routes traced: /u/dispatch/detail?bundle_id= (GET resolver: login +
+manufacturing + dispatch view), fulfillment queue row links,
+orders?q= daily-order links, production exact-plan links, dispatch
+exact-context service links, display adapter surface.
+
+CONFIRMED DEFECT (source): buildDispatchDetailFocusData queried header
+and lines by bundle_id ONLY — any manufacturing user with the dispatch
+view could enumerate sequential bundle ids and read any bundle
+(destination/driver/truck/notes + lines) cross-organization. Severity:
+high confidentiality (enumerable IDOR on published main); runtime
+exploitability unverified (no requests sent). Correction (smallest,
+existing admission): destination revalidates with the established
+membership predicate — header requires >=1 admitted line product
+(EXISTS through lines->products, NULL-owned legacy interim), lines
+filtered to admitted products, unresolved actor -> not-found state.
+No new endpoint/service/permission; exact-context and scoped-list
+destinations (orders, production plans, dispatch exact context) were
+already admission-scoped and are unchanged; display surface uses the
+actor-scoped adapter (fail-closed) and has no detail route.
+
+Evidence matrix (source-verdicts; runtime unexecuted): authorized exact
+record -> admitted detail; foreign org -> not-found (no disclosure);
+out-of-scope product lines -> filtered/excluded; wrong task lane ->
+composition scope denies dataset (route/view); missing record ->
+accurate not-found state (existing); stale identity -> no substitution
+(direct id + predicate); missing optional context -> safe empty state;
+display actor -> adapter fail-closed unchanged; admin actor ->
+membership resolution governs (privileged membership evidence as
+established). Executed: DB-free detail-isolation contract 9/9 PASS in
+the isolated tree; dispatch 25/25, adapter 26/26, recording 56/56
+rerun PASS; PHPStan/CS/gates PASS. Disposable row-level + browser
+remain pending consolidated authorization.
