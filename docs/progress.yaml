@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Published: + Preparation bundle-detail navigation (scoped bundle_id -> existing admission-checked detail; creation still unavailable). Next: identify remaining genuine workspace gaps from audit (no manufactured features); Owner decisions unchanged (preparation containment top), planning mutations held on preserved range.'
+  next_action: 'Published: + Dispatch Ready/Blocked order navigation (exact daily_order_id links, conditional rendering). Next: reassess remaining Leader Workspace gaps (no manufactured features); Owner decisions unchanged \u2014 preparation containment top, then qualification/release/draft-edit/dispatch/browser. Preserved dev range held.'
   provenance:
     derived_from: []
   extensions:

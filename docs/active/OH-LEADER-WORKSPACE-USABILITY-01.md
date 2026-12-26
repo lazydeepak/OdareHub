@@ -3549,3 +3549,16 @@ contract 20/20 (extended), dispatch leader 30/30, detail isolation
 9/9, operator recording 56/56 rerun PASS; PHPStan [OK]; CS clean;
 architecture gates PASS. Runtime/browser unverified (pending
 consolidated authorization).
+
+## Dispatch Ready/Blocked Order Navigation (2026-12-26, Planner assignment 6ba4979e)
+
+Ready and Blocked rows in the dispatch-adapter view now link to their
+exact persisted DailyOrder (/u/{user}/orders?q={daily_order_id}, the same
+destination/admission pattern as Partial/Aging), rendered only when a
+valid daily_order_id is present. No new query/endpoint/permission;
+quantities, classification and filtering unchanged; order admission at
+the destination remains authoritative; preparation creation remains
+unavailable. Verification executed: dispatch leader contract 32/32
+(extended), preparation 20/20, detail isolation 9/9, operator recording
+56/56 rerun PASS; PHPStan [OK]; CS clean; architecture gates PASS.
+Runtime rows and browser unverified (pending consolidated authorization).
