@@ -898,12 +898,19 @@ $router->post('/u/production/plan/status', function () use ($resolveOperatorPost
 
         $planId = ProductionOperationService::normalizeOperatorId($rawPlanId);
         $newStatus = trim((string)($_POST['new_status'] ?? ''));
-        $allowed = ['InProgress', 'Completed', 'Planned'];
-        if ($planId === null || !in_array($newStatus, $allowed, true)) {
+        $action = strtolower(trim((string)($_POST['action'] ?? '')));
+        // Explicit governance action (submit) is distinct from operational
+        // status targets; a crafted new_status=Planned cannot invoke it.
+        if ($action === 'submit') {
+            if ($planId === null) {
+                throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
+            }
+            ProductionOperationService::applyOperatorMutation($planId, 'submit', $operatorRoute['user']);
+        } elseif ($planId === null || !in_array($newStatus, ['InProgress', 'Completed'], true)) {
             throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
+        } else {
+            ProductionOperationService::applyOperatorMutation($planId, $newStatus, $operatorRoute['user']);
         }
-
-        ProductionOperationService::applyOperatorMutation($planId, $newStatus, $operatorRoute['user']);
 
         $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.status_updated', 'Status updated.');
     } catch (\Throwable $e) {

@@ -337,14 +337,7 @@ final class ProductionOperationService
             // outside the operator's machine/Product assignment never lists.
             $queueRows = [];
             if (!$planFilterInvalid) {
-                $planIdSql = $productionPlanId > 0 ? ' AND pp.id = ?' : '';
-                // Planning queue visibility: upcoming plans (existing), Drafts
-                // on any date, and past-due Planned/InProgress plans. Terminal
-                // (Completed/Cancelled) records stay out of the actionable
-                // queue; exact-plan context above remains reachable by id.
-                $dateFilter = $productionPlanId > 0 ? '' : " AND (pp.plan_date >= ? OR LOWER(pp.status) = 'draft' OR (pp.plan_date < ? AND LOWER(pp.status) IN ('planned', 'inprogress'))) AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'cancelled', 'canceled')";
-                $queueRows = DB::fetchAll(
-                    "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id,
+                $queueSelect = "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id,
                         pp.machine_id, pp.mold_id, pp.mold_revision_id, pp.mold_revision_no,
                         pp.ipm_contract_version, pp.ipm_engineering_snapshot,
                         pp.ipm_assumptions_snapshot, pp.ipm_calculation_snapshot,
@@ -356,10 +349,35 @@ final class ProductionOperationService
                      FROM production_plans pp
                      LEFT JOIN products p ON p.id = pp.product_id
                      LEFT JOIN machines m ON m.id = pp.machine_id
-                     WHERE 1=1 AND {$planFilter} AND {$machineFilter} AND {$organizationFilter}{$planIdSql}{$dateFilter}
-                     ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
-                    array_merge($planParams, $machineParams, $organizationParams, $productionPlanId > 0 ? [$productionPlanId] : [], $productionPlanId > 0 ? [] : [$today, $today])
-                );
+                     WHERE 1=1 AND {$planFilter} AND {$machineFilter} AND {$organizationFilter}";
+                if ($productionPlanId > 0) {
+                    // Exact-plan context: unchanged single-record reachability.
+                    $queueRows = DB::fetchAll(
+                        $queueSelect . " AND pp.id = ? ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 30",
+                        array_merge($planParams, $machineParams, $organizationParams, [$productionPlanId])
+                    );
+                } else {
+                    // Planning queue visibility with bounded partitions so a
+                    // large Draft/overdue backlog cannot starve upcoming work
+                    // (single LIMIT 30 over ascending dates had that failure
+                    // mode). Disjoint branches: Drafts (any date), past-due
+                    // Planned/InProgress, upcoming non-terminal/non-Draft.
+                    // Terminal records stay out; exact-plan context above
+                    // remains reachable by id. Per-branch LIMIT 20 reuses the
+                    // established bounded-render pattern (max 60 rows).
+                    $queueBranches = [
+                        ["LOWER(pp.status) = 'draft'", 	[]],
+                        ["pp.plan_date < ? AND LOWER(pp.status) IN ('planned', 'inprogress')", [$today]],
+                        ["pp.plan_date >= ? AND LOWER(COALESCE(pp.status, '')) NOT IN ('draft', 'completed', 'cancelled', 'canceled')", [$today]],
+                    ];
+                    $queueSqlParts = [];
+                    $queueParams = [];
+                    foreach ($queueBranches as [$branchCondition, $branchParams]) {
+                        $queueSqlParts[] = 'SELECT * FROM (' . $queueSelect . " AND ({$branchCondition}) ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 20) q";
+                        $queueParams = array_merge($queueParams, $planParams, $machineParams, $organizationParams, $branchParams);
+                    }
+                    $queueRows = DB::fetchAll(implode(' UNION ALL ', $queueSqlParts), $queueParams);
+                }
             }
 
             // Recording presentation eligibility: mutation authority +
@@ -1162,11 +1180,15 @@ final class ProductionOperationService
     public static function authorizeOperatorMutation(string $operation, int $recordId, string $newStatus, ?array $user): array
     {
         $scope = self::operatorScope($user);
-        $target = self::canonicalOperatorStatus($newStatus);
+        // Explicit governed action: submission is a workflow transition,
+        // never an operational status target. The status path accepts only
+        // operational targets (InProgress/Completed via canonical map).
+        $isSubmit = strtolower(trim($operation)) === 'production_submit';
+        $target = $isSubmit ? 'Planned' : self::canonicalOperatorStatus($newStatus);
         if ($scope === null || $scope['denied'] || !$scope['can_mutate']) {
             return ['allowed' => false, 'reason' => 'operator_production_unauthorized'];
         }
-        if (strtolower(trim($operation)) !== 'production_status' || $recordId <= 0 || $target === null) {
+        if ((!$isSubmit && strtolower(trim($operation)) !== 'production_status') || $recordId <= 0 || $target === null) {
             return ['allowed' => false, 'reason' => 'operator_production_invalid_transition'];
         }
 
@@ -1217,11 +1239,12 @@ final class ProductionOperationService
 
     public static function applyOperatorMutation(int $recordId, string $newStatus, ?array $user): bool
     {
-        $decision = self::authorizeOperatorMutation('production_status', $recordId, $newStatus, $user);
+        $isSubmit = strtolower(trim($newStatus)) === 'submit';
+        $decision = self::authorizeOperatorMutation($isSubmit ? 'production_submit' : 'production_status', $recordId, $newStatus, $user);
         if (!$decision['allowed']) {
             throw new \RuntimeException((string)$decision['reason']);
         }
-        if (self::canonicalOperatorStatus($newStatus) === 'Planned') {
+        if ($isSubmit) {
             $result = \Plugins\Workflow\Services\WorkflowTransitionEngine::transition(
                 \Plugins\Workflow\Services\WorkflowRegistry::ENTITY_PRODUCTION_PLAN,
                 $recordId,
@@ -2049,7 +2072,6 @@ final class ProductionOperationService
     private static function canonicalOperatorStatus(string $status): ?string
     {
         return match (strtolower(trim($status))) {
-            'planned' => 'Planned',
             'inprogress' => 'InProgress',
             'completed' => 'Completed',
             default => null,
