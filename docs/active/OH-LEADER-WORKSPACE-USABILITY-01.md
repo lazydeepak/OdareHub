@@ -2759,3 +2759,66 @@ technical acceptance is not transitioned. Blockers unchanged: consolidated
 disposable authorization (incl. Coverage adapter; Production/Assembly
 approval families as proposed addition), Coverage D2, shared-material
 pool policy, dispatch approval authority, browser environment.
+
+## Production Planning Slice 1 — Draft Visibility + Governed Submit (2026-12-26, Planner assignment e4d7d0b8)
+
+### Workflow-state contract (resolved before implementation)
+
+Dual state on production_plans: operational `status`
+(Draft/Planned/InProgress/Completed) governs /u execution actions
+(can_start requires Planned), while the workflow registry governs
+`workflow_state` + `approval_status` via WorkflowTransitionEngine.
+Engine submit (draft/reopened/rejected -> submitted) sets
+workflow_state=submitted, approval_status=Pending Approval, and does
+NOT change operational status. Therefore submission alone does NOT make
+a Draft executable: it becomes "submitted — awaiting approval";
+approval (supervisory, admin engine approve: workflow approved +
+approval Approved + plan locked) is a separate governed transition, and
+operational Planned status remains reachable via creation paths/admin.
+The /u interface labels the action "Submit" and displays the workflow
+state (submitted/approved/rejected/reopened) under the operational
+status — no approval/release/scheduling claim is made.
+
+### Implemented (LOCAL, unpublished per assignment §10)
+
+- Queue visibility (operatorFocus): predicate now admits upcoming
+  plans (existing), Drafts on any date, and past-due Planned/InProgress;
+  Completed/Cancelled excluded from the actionable queue (exact-plan
+  context unreachable-by-list but still resolvable by id); single query
+  (no duplicates by construction), existing LIMIT 30 and
+  plan_date ASC/id DESC ordering retained (oldest first surfaces
+  overdue/drafts). Org/product/machine assignment filters unchanged.
+  Performance qualification of the broader predicate is recorded as a
+  measurement requirement for the disposable authorization round (no
+  new pagination framework introduced).
+- Governed submit: Shell status route allowlist += Planned;
+  authorizeOperatorMutation Planned branch (Draft operationally +
+  workflow-draft + workflow.production_plan.submit permission, on top
+  of existing scope/org-membership/lock checks);
+  applyOperatorMutation executes WorkflowTransitionEngine submit
+  (registry permission, state, compatibility approval fields, audit +
+  governance events) — no direct approval_status update, no parallel
+  transition logic. Start/Complete quick path untouched.
+- Interface: can_submit projection (can_mutate + Draft + workflow draft
+  + unlocked + membership-or-NULL-legacy + submit permission); Submit
+  form in queue actions with exact-plan redirect
+  (?production_plan_id=); workflow-state display under status.
+  Coverage-created Draft -> this queue is now the continuity path; the
+  coverage creation response still does not deep-link to the created
+  plan (recorded next continuity improvement, §6).
+
+### Verification split
+
+Executed: DB-free contract probe_planning_draft_lifecycle_contract
+20/20; operator_recording 56/56; adapter contract 26/26; WorkEntry
+containment 23/26-family rerun (23/23); PHPStan [OK]; CS clean;
+architecture gates PASS. Prepared NOT executed:
+probe_planning_draft_submit_route_database (selector
+planning-draft-submit): V1-V4 visibility, S1 engine submit state
+accuracy, S5 repeat rejection, S2 no-permission, S3 viewer, S4 foreign,
+S6 locked, S7 CSRF, S8 Start preserved. Required additional
+qualification scope: planning draft-submit route + operatorFocus queue
+visibility families under OH_IPM disposable (proposed addition to the
+pending consolidated Owner authorization; not granted). Browser
+unverified. Publication withheld per assignment §10 pending Planner
+review of the local range.
