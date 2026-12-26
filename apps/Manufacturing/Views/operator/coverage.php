@@ -116,6 +116,7 @@
                                         <th class="num"><?php echo htmlspecialchars($this->tr('operator.coverage.col.shortage', 'Shortage')); ?></th>
                                         <th class="num"><?php echo htmlspecialchars($this->tr('operator.coverage.col.coverage_pct', 'Coverage')); ?></th>
                                         <th><?php echo htmlspecialchars($this->tr('operator.coverage.col.due', 'Due')); ?></th>
+                                        <th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -128,6 +129,7 @@
                                         <td class="num"><?php echo number_format((float)($ord['shortage_qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['coverage_pct'] ?? 0), 1); ?>%</td>
                                         <td><?php echo htmlspecialchars((string)($ord['due_date'] ?? '-')); ?></td>
+                                        <td><form method="post" action="/u/<?php echo urlencode($_cvgSubUser); ?>/coverage/draft-plan"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="product_id" value="<?php echo $ordProductId; ?>"><input type="hidden" name="shortage_qty" value="<?php echo htmlspecialchars((string)($ord['shortage_qty'] ?? '')); ?>"><input type="hidden" name="daily_order_id" value="<?php echo $ordId; ?>"><input type="hidden" name="required_date" value="<?php echo htmlspecialchars((string)($ord['due_date'] ?? '')); ?>"><input type="hidden" name="failure_fallback" value="/u/<?php echo urlencode($_cvgSubUser); ?>/coverage"><button class="btn-sm" type="submit"><?php echo htmlspecialchars($this->tr('operator.coverage.create_draft_plan', 'Create draft plan')); ?></button></form></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 </tbody>
@@ -153,6 +155,7 @@
                                         <th class="num"><?php echo htmlspecialchars($this->tr('operator.coverage.col.shortage', 'Shortage')); ?></th>
                                         <th class="num"><?php echo htmlspecialchars($this->tr('operator.coverage.col.coverage_pct', 'Coverage')); ?></th>
                                         <th><?php echo htmlspecialchars($this->tr('operator.coverage.col.due', 'Due')); ?></th>
+                                        <th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -165,6 +168,7 @@
                                         <td class="num"><?php echo number_format((float)($ord['shortage_qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['coverage_pct'] ?? 0), 1); ?>%</td>
                                         <td><?php echo htmlspecialchars((string)($ord['due_date'] ?? '-')); ?></td>
+                                        <td><form method="post" action="/u/<?php echo urlencode($_cvgSubUser); ?>/coverage/draft-plan"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="product_id" value="<?php echo $ordProductId; ?>"><input type="hidden" name="shortage_qty" value="<?php echo htmlspecialchars((string)($ord['shortage_qty'] ?? '')); ?>"><input type="hidden" name="daily_order_id" value="<?php echo $ordId; ?>"><input type="hidden" name="required_date" value="<?php echo htmlspecialchars((string)($ord['due_date'] ?? '')); ?>"><input type="hidden" name="failure_fallback" value="/u/<?php echo urlencode($_cvgSubUser); ?>/coverage"><button class="btn-sm" type="submit"><?php echo htmlspecialchars($this->tr('operator.coverage.create_draft_plan', 'Create draft plan')); ?></button></form></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 </tbody>

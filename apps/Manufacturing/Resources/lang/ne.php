@@ -74,4 +74,5 @@ return [
     'module.production_plans.starts_as_draft' => 'नयाँ म्यानुअल योजनाहरू ड्राफ्टको रूपमा सुरु हुन्छन्।',
     'module.production_plans.organization_admission_failed' => 'छानिएको पार्ट तपाईंको संगठनमा उपलब्ध छैन।',
     'production_entries.timing_details_label' => 'समय विवरण (वैकल्पिक)',
+    'operator.coverage.create_draft_plan' => 'ड्राफ्ट योजना बनाउनुहोस्',
 ];

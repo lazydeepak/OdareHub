@@ -245,6 +245,21 @@ final class ProductionPlansController
 
     public static function createDraft(array $input): void
     {
+        $fallback = self::normalizeRedirect((string)($input['failure_fallback'] ?? '/apps/manufacturing/coverage'), '/apps/manufacturing/coverage');
+        try {
+            $draftId = self::createCoverageDraft($input, Auth::user());
+        } catch (\RuntimeException $e) {
+            self::flash('err', $e->getMessage());
+            header('Location: ' . $fallback);
+            exit;
+        }
+        self::flash('ok', 'Draft production plan created.');
+        header('Location: /production-plans/edit?id=' . $draftId);
+        exit;
+    }
+
+    public static function createCoverageDraft(array $input, ?array $user = null): int
+    {
         WorkflowGovernance::ensureSchema();
         AuditLogService::ensureSchema();
         self::ensureAddedByColumn();
@@ -255,19 +270,14 @@ final class ProductionPlansController
         $planType = trim((string)($input['plan_type'] ?? 'Recovery'));
         $referenceDoctype = trim((string)($input['reference_doctype'] ?? 'DailyOrder'));
         $referenceName = trim((string)($input['reference_name'] ?? ($dailyOrderId > 0 ? (string)$dailyOrderId : '')));
-        $fallback = self::normalizeRedirect((string)($input['failure_fallback'] ?? '/manufacturing/coverage'), '/manufacturing/coverage');
 
         if ($productId <= 0 || $shortageQty <= 0) {
-            self::flash('err', 'Draft plan requires a product and shortage quantity.');
-            header('Location: ' . $fallback);
-            exit;
+            throw new \RuntimeException('Draft plan requires a product and shortage quantity.');
         }
 
         $machineId = self::resolveDraftMachineId($productId);
         if ($machineId <= 0) {
-            self::flash('err', 'No active machine mapping is available for this part. Add a part-machine map before starting a draft plan.');
-            header('Location: ' . $fallback);
-            exit;
+            throw new \RuntimeException('No active machine mapping is available for this part. Add a part-machine map before starting a draft plan.');
         }
 
         $planDate = self::normalizeDraftDate((string)($input['required_date'] ?? ''));
@@ -277,7 +287,7 @@ final class ProductionPlansController
             'Shortage qty ' . number_format($shortageQty, 2, '.', ''),
         ]);
 
-        $currentUser = Auth::user();
+        $currentUser = $user ?? Auth::user();
         $addedBy = self::defaultAddedBy($currentUser);
 
         DB::query(
@@ -318,9 +328,7 @@ final class ProductionPlansController
                 'diff' => AuditLogService::diffImportantFields([], $created, self::auditDiffFields()),
             ]
         );
-        self::flash('ok', 'Draft production plan created.');
-        header('Location: /production-plans/edit?id=' . $draftId);
-        exit;
+        return $draftId;
     }
 
     public static function editForm(View $view, int $id): void

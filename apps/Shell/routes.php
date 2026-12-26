@@ -965,6 +965,32 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
     exit;
 });
 
+$router->post('/u/coverage/draft-plan', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('coverage', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $coverageUrl = '/u/' . rawurlencode($normalized) . '/coverage';
+
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $coverageUrl);
+        $user = $operatorRoute['user'];
+        \Apps\Manufacturing\Controllers\ProductionPlansController::createCoverageDraft([
+            'product_id' => $_POST['product_id'] ?? null,
+            'daily_order_id' => $_POST['daily_order_id'] ?? null,
+            'shortage_qty' => $_POST['shortage_qty'] ?? null,
+            'required_date' => $_POST['required_date'] ?? null,
+            'plan_type' => $_POST['plan_type'] ?? null,
+            'reference_doctype' => $_POST['reference_doctype'] ?? null,
+            'reference_name' => $_POST['reference_name'] ?? null,
+        ], $user);
+        $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.created', 'Production plan created.');
+    } catch (\Throwable $e) {
+        $_SESSION['operator_production_flash_err'] = $e->getMessage();
+    }
+
+    header('Location: ' . $coverageUrl, true, 302);
+    exit;
+});
+
 $router->post('/u/production/plan/record', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
     $normalized = $operatorRoute['username'];

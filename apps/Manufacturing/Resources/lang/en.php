@@ -74,4 +74,5 @@ return [
     'module.production_plans.starts_as_draft' => 'New manual plans start as Draft.',
     'module.production_plans.organization_admission_failed' => 'The selected product is not available in your organization.',
     'production_entries.timing_details_label' => 'Timing details (optional)',
+    'operator.coverage.create_draft_plan' => 'Create draft plan',
 ];

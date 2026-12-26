@@ -74,4 +74,5 @@ return [
     'module.production_plans.starts_as_draft' => '新しい手動計画は下書きとして開始します。',
     'module.production_plans.organization_admission_failed' => '選択した部品はあなたの組織では利用できません。',
     'production_entries.timing_details_label' => 'タイミング詳細（任意）',
+    'operator.coverage.create_draft_plan' => '下書き計画を作成',
 ];
