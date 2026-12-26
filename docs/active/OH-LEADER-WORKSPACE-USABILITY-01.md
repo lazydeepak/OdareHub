@@ -1360,3 +1360,36 @@ The existence-check hypothesis therefore remains **unproven by digest**
 (measured only by the A/B rebuild-timing contrast: 5.285s vs 0.930s at
 4,000 rows, mechanism evidence not extrapolated). Prior 50,000-row failed
 qualification evidence is preserved unchanged above.
+
+## Ledger phase-timing qualification (2026-12-26, disposable copy instrumentation)
+
+Selector `ledger-phase-timing` (A/B separate disposable instances, identical
+4,000-row seed; instrumentation patched only into the disposable source copy
+of `LedgerMaintenance.php` and restored byte-for-byte before runner manifest
+verification; tracked files untouched - verified by git status). Final
+executed iteration: **A 11/11 PASS, B 11/11 PASS**, cleanup attested.
+
+| Phase | A (no index) | B (UNIQUE) | Δ |
+|---|---|---|---|
+| Product lock | 0.000s | 0.000s | 0 |
+| DELETE | 0.000s (empty ledger) | 0.000s | 0 |
+| Production loop | 2.995s (56.6%) | 0.204s (22.0%) | 2.791s |
+| Dispatch loop | 0.852s (16.1%) | 0.094s (10.1%) | 0.758s |
+| QR loop | 0.000s (no table) | 0.000s | 0 |
+| QC loop | 0.875s (16.5%) | 0.093s (10.1%) | 0.782s |
+| Recalc | 0.567s (10.7%) | 0.534s (57.7%) | -0.033s |
+| **Wall** | **5.291s** | **0.925s** | **4.366s** |
+| Exists sub-timer | 4.272s / 4000 (80.7% of wall) | 0.180s / 4000 | **4.092s = 93.7% of Δ** |
+| Insert sub-timer | 0.446s / 4000 | 0.207s / 4000 | 0.239s |
+
+Phase sums reconcile to wall (unaccounted 0.000s both variants beyond
+sub-second commit/residual). Conclusion: source-existence checks explain
+the majority of the A/B difference (93.7% by sub-timer delta; loop-phase
+deltas sum to the same total). The digest-unavailability limitation above
+is preserved; this phase-timing evidence supersedes it for attribution.
+Smallest correction preserving atomicity, source identity and writer
+serialization: batch-preload existence sets per source loop (one indexed
+SELECT per module + in-memory set lookup) inside the existing transaction —
+no schema change required. Adding `uniq_source` would also fix it but needs
+Owner schema authorization + dedupe pre-step, and B shows recalc then
+dominates (57.7%). Neither is implemented here; recommendation only.
