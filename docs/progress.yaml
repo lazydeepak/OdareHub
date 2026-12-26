@@ -2058,7 +2058,7 @@ jobs:
   - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
     owner: owner
     release_condition: Explicit limited Owner authorization for M1
-  next_action: 'Existence-check optimization implemented and qualified (Alternative D: skip post-DELETE checks for locked products in reset=true; A wall 5.291s -> 0.782s and exists 4000/4.272s -> 0 at 4k rows; B 0.925s -> 0.779s; recalc now dominates both variants). Remaining: manual postEntry delegation, QRCode writer participation, 50k requalification after fix, schema normalization decision (Owner authorization + dedupe). HOLD for broader M1 implementation pending Owner authorization.'
+  next_action: 'Alternative D implemented+qualified (exists checks eliminated for locked products in reset=true; A wall 5.291s -> 0.782s at 4k rows). Closeout found a narrow phantom-reassignment ordering hole in unconditional skip - proposed D-prime refinement (phantom-guard fallback + duplicate backstop) and recalc skip-unchanged optimization (B), neither implemented. Remaining: manual postEntry delegation, QRCode participation, 50k requalification, schema normalization decision (Owner authorization + dedupe). HOLD pending Owner M1 authorization.'
   provenance:
     derived_from: []
   extensions:

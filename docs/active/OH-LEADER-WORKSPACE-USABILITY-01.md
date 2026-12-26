@@ -1486,3 +1486,56 @@ gates PASS, layout PASS. Residuals: phantom-window semantics unchanged;
 50,000-row lock-hold duration still to be requalified after this fix (not
 run here); recalc per-row UPDATEs are the next bottleneck; schema
 normalization remains a separate Owner decision.
+
+## Alternative D closeout + recalculation design (2026-12-26, read-only)
+
+Alternative D closeout against exact executed evidence: (1) fully-covered
+reset=true zero existence checks — DIRECTLY MEASURED (phase-timing final
+iteration: exists_count=0 both variants, A 11/11 B 11/11 PASS, suites PASS
+cleanup attested). (2) Phantom-product retained check — exercised in
+global-concurrency S8/S9 (phantom product healed via bootstrap; phantom
+source exactly-once) and by the retained branch construction; NOT exercised
+as a discriminating outcome (insert happens either way there).
+(3) reset=false unchanged — DIRECTLY MEASURED (schema-variants bootstrap
+checks PASS both variants; global-atomicity 9/9). (4) Cross-product
+concurrent reassignment during rebuild — NOT deterministically exercised;
+analysis below finds a narrow ordering hole. (5) Enumeration uniqueness —
+source-proven (single-table PK-ordered SELECTs, no JOINs). (6) Fault
+rollback — DIRECTLY MEASURED (global-concurrency scoped-fault case,
+global-atomicity 9/9, scale fault rollback counts restored).
+
+Counterexample to unconditional D safety (phantom reassignment): global
+locks products {A}, enumerates entry under A (snapshot), a writer reassigns
+the entry to phantom product P (created after the scan) and commits its
+ledger row under P before the global loop reaches that source; the global
+then inserts the same triple under A — duplicate in variant A, duplicate-key
+rollback of the whole rebuild in variant B. Pre-D current-read checks closed
+both orderings. Smallest safe refinement (D-prime, proposed not implemented):
+before each source loop in reset=true, if MAX(products.id) exceeds the
+locked-scan maximum (phantom exists), retain checks for that loop; plus a
+post-loop duplicate scan as integrity backstop for variant A. Residual:
+phantom created+reassigned+committed entirely after the final guard check
+and before that source's insert (sub-loop window; B fails safe by rollback,
+A by scan cleanup). Full proof needs the check retained or a unique index.
+
+Recalculation investigation: running sum of qty_delta ordered by
+(created_at, id) per product from opening 0, including manual rows;
+balance_after written per row via prepared UPDATE (8 duplicated loop copies:
+LedgerMaintenance internal x2 via one helper, plus Production/QC/Dispatch
+controller+service copies). Fetch helpers return id+qty_delta only (no
+stored balance), so every row is rewritten even when unchanged — in writer
+recalcs after a single sync almost all rows are unchanged.
+Recommended smallest optimization (B): add balance_after to the helper
+SELECTs and skip the UPDATE when the rounded running balance equals the
+stored value (exact-decimal semantics: qty_delta is DECIMAL(14,2), running
+sum rounded to 2dp per step equals DB-stored chain). Preserves ordering,
+locks, tx boundaries, and all caller contracts; largest win in writer-path
+recalcs, neutral in global rebuilds (all rows changed). Batch CASE updates
+(C) would additionally cut global-rebuild recalc statements 4000->4/product
+but widens statement size and touches the same 8 copies; deferred until
+measured need. Window-function set-based recalc (D) rejected as non-minimal
+and MySQL-variant-sensitive; calculate-during-insert (E) invalid because
+loops are per-module, not chronological. Proposed verification: balance
+equivalence on existing suites (schema-variants, writer-locking,
+global-concurrency, phase-timing statement counts) at 4,000 rows; 50,000-row
+requalification reserved for the operational gate. No implementation here.
