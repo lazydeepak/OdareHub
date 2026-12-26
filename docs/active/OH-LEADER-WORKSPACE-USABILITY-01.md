@@ -1846,3 +1846,23 @@ machine-leader waiting-QC rows (probe ledger-kpi-workboard-prefill 8/8).
 Remaining transferred items: entry-form progressive disclosure/defaults,
 canonical alias links for remaining routes, leader /u navigation via
 Workspace Profile, P3 cosmetics, dark-mode/375-320px and /displays items.
+
+## Acceptance records (2026-12-26)
+
+Planner technical acceptances recorded (bounded, Worker-host evidence):
+Draft-only manual Production Plans creation (`341d5b6c` lineage,
+plan-create probe 16/16); organization-admission correction
+(`2fe21fa6`) — the foreign-organization submission is classified as a
+CONFIRMED AND CORRECTED unauthorized-write defect (pre-existing ordinary
+create lacked the server-side product admission its own form options
+applied; NULL-owned legacy admission preserved, IPM path unchanged);
+workboard context-prefill (`2fe21fa6`, prefill probe 8/8 at
+destination-form/controller boundary; browser interaction unverified).
+Combined admission+prefill evidence: 16+8+188 = 212 assertions as
+reported. Source-inspected navigation links remain distinguished from
+runtime-tested destination forms. No broader job or Owner transitions.
+
+Entry-form progressive disclosure (2026-12-26): production-entry full
+form timing group collapsed by default with carried-value auto-open;
+rejected_qty explicit-entry required (no zero prefill). Evidence and
+classification recorded in the KPI brief (ledger-kpi-entry-form 13/13).

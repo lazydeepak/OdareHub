@@ -1115,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'QC separation technically accepted slice recorded; organization admission for ordinary manual plan creation corrected server-side (foreign-org submissions rejected, NULL-owned legacy preserved) and workboard prefill completed (probes 16/16 + 8/8). Remaining: browser verification only (shared environment blocker); Planner technical review of admission/prefill slices pending.'
+  next_action: 'QC evidence separation technically accepted by Planner (bounded slice); entry-form progressive disclosure implemented+qualified (probe 13/13). Remaining: browser verification only (shared environment blocker); Planner technical review of entry-form slice pending.'
   provenance:
     derived_from: []
   extensions: {}

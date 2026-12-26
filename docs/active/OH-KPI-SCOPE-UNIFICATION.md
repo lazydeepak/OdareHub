@@ -479,3 +479,31 @@ Verification: ledger-kpi-plan-create 16/16, ledger-kpi-workboard-prefill
 8/8 (destination rendering in child workers + source-inspection links,
 labeled), leader-plan-intake 188/188, PHPStan/CS/architecture/layout
 pass. Browser rendering remains unverified.
+
+## QC separation technical acceptance + entry-form slice (2026-12-26)
+
+Planner technically accepts QC evidence separation (`2fbbe187`, regression
+`b4d34c6f`, probe 16/16, leader-plan-intake 188/188) within its measured
+product-scope/service boundary. Authorization closeout (this round, from
+existing evidence): Lane B predicate is exactly
+`production_plan_id IS NULL AND product_id IN (explicit part scope)`;
+cross-organization same-product records cannot exist (product PK carries
+the single organization_id; foreign product excluded by part scope - probe
+S9); product-level aggregates for scoped parts are this surface's existing
+contract (demand coverage aggregates), so Lane B does not broaden it.
+Double-credit invariant holds by construction: Lane A predicates
+`production_plan_id = plan.id`, Lane B predicates IS NULL - mutually
+exclusive on one column, no joins in the Lane B aggregate. Browser
+qualification remains outstanding; broader KPI job not accepted here.
+
+Entry-form slice (production entry full form): timing/exception fields
+grouped in a native <details> collapsed by default, auto-opening when
+carried values or errors exist (no error can be concealed); rejected_qty
+no longer prefilled with 0 (explicit entry required; quick-update hidden
+semantics unchanged); retained justified defaults only (business date,
+Day shift, readonly Draft). Server contract unchanged: creationStatus()
+already forces Draft (crafted Posted probe-verified stored Draft).
+Verification: ledger-kpi-entry-form 13/13 (rendered-form evidence in
+child workers + locale resolution en/ja/ne), leader-plan-intake 188/188.
+Remaining transferred items: canonical alias links, /u navigation,
+P3 cosmetics, dark-mode/small-viewport/displays browser items.
