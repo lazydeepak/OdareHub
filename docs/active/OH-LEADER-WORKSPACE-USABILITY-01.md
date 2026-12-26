@@ -1882,3 +1882,44 @@ verified present before switching); controller header() redirects and
 route registrations untouched (aliases retained for compatibility).
 Verification: ledger-kpi-entry-form 21/21, leader-plan-intake 188/188,
 PHPStan/CS/architecture/layout pass. Browser navigation unverified.
+
+## Entry-form technical acceptance (2026-12-26)
+
+Planner technically accepts progressive disclosure (`0f8ac8bb`) and the
+explicit rejection-quantity server correction (`0f77e874`, regression
+`c86209c1`) within the measured boundary: entry-form probe 21/21,
+leader-plan-intake 188/188 (209 combined), missing/empty/malformed
+rejection rejected server-side, explicit zero/valid quantities accepted,
+negative rejected, error-triggered disclosure verified, quick-update and
+automated semantics preserved. Preserved limitation: rejected>produced
+clamps good_qty to 0 (now explicitly measured; acceptance does not
+endorse it as ideal quantity policy - any change needs an established
+business contract). Browser interaction remains unverified.
+
+## Leader /u navigation root cause + fix (2026-12-26)
+
+Root cause (probe-proven): `ResolvedExperienceConsumerService::operatorViews()`
+short-circuited empty `operator_views` to [dashboard, account] before any
+profile resolution, so every leader assignment without an explicit CSV got
+no manufacturing views at the route gate or sidebar - despite
+`production_leader` profile defaults assigning the manufacturing app.
+Additionally `OperatorLayerService` resolved views from a narrow assignment
+row lacking assigned_apps/workspace_profile_key, so even profile-aware
+resolution in that path lacked the app-assignment evidence the route gate
+(full row) uses.
+
+Fix (bounded, no new registry/policy): operatorViews() now consults
+visibleTokens first when the CSV is empty and falls back to
+[dashboard, account] only when resolution yields nothing (legacy rows
+without artifacts keep the old contract); OperatorLayerService enriches
+its row from the already-resolved context (assigned apps + workspace
+profile key) instead of widening its SELECT (new legacy-field references
+in contribution paths are migration-debt gated - verified by gates).
+Verification: ledger-kpi-u-navigation 5/5 PASS (narrow/service and full
+rows both resolve the full manufacturing view set incl. coverage with a
+fully-assigned leader fixture; sidebar exposes production+qc links;
+source-inspection for enrichment). Leader-plan-intake 188/188, PHPStan
+[OK], CS clean, architecture gates PASS. Authorization unchanged:
+visible navigation never grants access - route gate, app assignment and
+destination admission still enforce independently (probe-verified via
+existing suites). Browser rendering unverified.
