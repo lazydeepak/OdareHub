@@ -47,7 +47,9 @@ final class WorkEntryComposer
         'qc_leader' => [
             'add'      => ['attendance_entry', 'timecard_entry'],
             'update'   => ['production_entry'],
-            'approval' => ['qc_report'],
+            // QC approval is governed only via the confined production
+            // workflow (/u/production/qc/approval-action); Work Entry has
+            // no approval authority over qc_entries.
             'report'   => ['defect', 'waste', 'machine_issue', 'leave_request'],
         ],
         'dispatch_leader' => [
@@ -59,14 +61,14 @@ final class WorkEntryComposer
         'ops' => [
             'add'      => ['production_entry', 'material_consumption', 'dispatch_entry', 'attendance_entry', 'timecard_entry'],
             'update'   => ['production_entry', 'plan_status', 'order_status', 'dispatch_status'],
-            'approval' => ['production_plan', 'assembly_plan', 'qc_report', 'dispatch_request'],
+            'approval' => ['production_plan', 'assembly_plan', 'dispatch_request'],
             'receive'  => ['material'],
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
         'platform_admin' => [
             'add'      => ['production_entry', 'material_consumption', 'dispatch_entry', 'attendance_entry', 'timecard_entry'],
             'update'   => ['production_entry', 'plan_status', 'order_status', 'dispatch_status'],
-            'approval' => ['production_plan', 'assembly_plan', 'qc_report', 'dispatch_request'],
+            'approval' => ['production_plan', 'assembly_plan', 'dispatch_request'],
             'receive'  => ['material'],
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
@@ -97,7 +99,6 @@ final class WorkEntryComposer
         'dispatch_status'     => 'Dispatch Status',
         'production_plan'     => 'Production Plan',
         'assembly_plan'       => 'Assembly Plan',
-        'qc_report'           => 'QC Report',
         'dispatch_request'    => 'Dispatch Request',
         'material'            => 'Material',
         'defect'              => 'Defect / Quality',
@@ -126,7 +127,6 @@ final class WorkEntryComposer
         'dispatch_status'      => 'Update dispatch workflow status for a dispatch entry.',
         'production_plan'      => 'Approve or reject pending production plans.',
         'assembly_plan'        => 'Approve or reject pending assembly plans.',
-        'qc_report'            => 'Approve QC records based on quality findings.',
         'dispatch_request'     => 'Approve dispatch requests to move goods downstream.',
         'material'             => 'Receive incoming material and update inventory ledger.',
         'defect'               => 'Report defects with severity and checked quantity context.',
@@ -147,7 +147,6 @@ final class WorkEntryComposer
         'dispatch_status'      => 'Impacts shipping workflow and execution SLA tracking.',
         'production_plan'      => 'Impacts whether production execution can proceed for pending plans.',
         'assembly_plan'        => 'Impacts assembly execution readiness and queue release.',
-        'qc_report'            => 'Impacts quality gate outcomes before dispatch decisions.',
         'dispatch_request'     => 'Impacts dispatch authorization and outbound movement control.',
         'material'             => 'Impacts on-hand stock and material readiness for execution.',
         'defect'               => 'Impacts quality visibility and corrective action prioritization.',
@@ -345,22 +344,6 @@ final class WorkEntryComposer
                  FROM assembly_plans
                  WHERE approval_status IN ('Draft','Pending','pending','draft')
                  ORDER BY plan_date DESC, id DESC LIMIT 50"
-            ) ?: [];
-        } catch (\Throwable) {
-            return [];
-        }
-    }
-
-    private function loadPendingQCEntries(): array
-    {
-        try {
-            return DB::fetchAll(
-                "SELECT qe.id, qe.product_id, qe.qc_type, qe.approval_status,
-                        COALESCE(NULLIF(TRIM(p.parts_name),''), CONCAT('Part #',qe.product_id)) AS part_name
-                 FROM qc_entries qe
-                 LEFT JOIN products p ON p.id = qe.product_id
-                 WHERE qe.approval_status IN ('Draft','Open','Pending','draft','open','pending')
-                 ORDER BY qe.id DESC LIMIT 50"
             ) ?: [];
         } catch (\Throwable) {
             return [];
@@ -1051,9 +1034,6 @@ final class WorkEntryComposer
         if (in_array('assembly_plan', $allTypes, true)) {
             $data['pending_assembly_plans'] = $this->loadPendingAssemblyPlans();
         }
-        if (in_array('qc_report', $allTypes, true)) {
-            $data['pending_qc_entries'] = $this->loadPendingQCEntries();
-        }
         if (in_array('dispatch_request', $allTypes, true) || in_array('dispatch_entry', $allTypes, true)) {
             $data['pending_dispatch_entries'] = $this->loadPendingDispatchEntries();
         }
@@ -1116,9 +1096,6 @@ final class WorkEntryComposer
                 break;
             case 'approval/assembly_plan':
                 $this->fieldsApproval($data['pending_assembly_plans'] ?? [], 'plan_id', 'Assembly Plan', 'plan_date');
-                break;
-            case 'approval/qc_report':
-                $this->fieldsApproval($data['pending_qc_entries'] ?? [], 'qc_id', 'QC Report', null, 'part_name');
                 break;
             case 'approval/dispatch_request':
                 $this->fieldsApproval($data['pending_dispatch_entries'] ?? [], 'dispatch_id', 'Dispatch Entry', 'dispatch_date', 'part_name');
@@ -1642,9 +1619,6 @@ final class WorkEntryComposer
                     break;
                 case 'approval/assembly_plan':
                     $composer->saveApproval('assembly_plans', 'plan_id', $post, $userId);
-                    break;
-                case 'approval/qc_report':
-                    $composer->saveApproval('qc_entries', 'qc_id', $post, $userId);
                     break;
                 case 'approval/dispatch_request':
                     $composer->saveApproval('dispatch_entries', 'dispatch_id', $post, $userId);

@@ -188,6 +188,7 @@
                                                 <td colspan="6"><?php echo htmlspecialchars($this->tr('operator.processing.qc.empty', 'No QC plans for selected filter.')); ?></td>
                                             </tr>
                                         <?php else: ?>
+                                            <?php $qcLeaderAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], \App\Core\Auth::user()); ?>
                                             <?php foreach ($processingQcRows as $row): ?>
                                                 <?php
                                                     $qcStatus = strtolower(trim((string)($row['status'] ?? '')));
@@ -201,7 +202,7 @@
                                                     <td><?php echo htmlspecialchars((string)($row['priority'] ?? '-')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($row['status'] ?? '-')); ?></td>
                                                     <td>
-                                                        <?php if ($qcStatus === 'system generated' && $qcPlanId > 0): ?>
+                                                        <?php if ($qcLeaderAuthorized && $qcStatus === 'system generated' && $qcPlanId > 0): ?>
                                                             <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/processing/qc/status" class="u-inline-form">
                                                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                                 <input type="hidden" name="qc_plan_id" value="<?php echo $qcPlanId; ?>">
@@ -209,7 +210,7 @@
                                                                 <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($qcReturnUrl); ?>">
                                                                 <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.processing.action.verify', 'Verify')); ?></button>
                                                             </form>
-                                                        <?php elseif (in_array($qcStatus, ['verified by qc', 'adjusted by qc'], true) && $qcPlanId > 0): ?>
+                                                        <?php elseif ($qcLeaderAuthorized && in_array($qcStatus, ['verified by qc', 'adjusted by qc'], true) && $qcPlanId > 0): ?>
                                                             <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/processing/qc/status" class="u-inline-form">
                                                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                                 <input type="hidden" name="qc_plan_id" value="<?php echo $qcPlanId; ?>">

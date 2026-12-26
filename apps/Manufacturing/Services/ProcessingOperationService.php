@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -71,7 +72,7 @@ final class ProcessingOperationService
                  LIMIT 300",
                 $productParams
             );
-            $allowedProductIds = array_values(array_filter(array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $products), static fn(int $id): bool => $id > 0));
+            $allowedProductIds = array_values(array_filter(array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $products), static fn (int $id): bool => $id > 0));
             if ($selectedProductId > 0 && !in_array($selectedProductId, $allowedProductIds, true)) {
                 $selectedProductId = 0;
             }
@@ -459,7 +460,7 @@ final class ProcessingOperationService
                 continue;
             }
             $fromStates = array_map(
-                static fn(mixed $value): string => strtolower(trim((string)$value)),
+                static fn (mixed $value): string => strtolower(trim((string)$value)),
                 (array)($rule['from'] ?? [])
             );
             if (!in_array($state, $fromStates, true)) {
@@ -655,7 +656,9 @@ final class ProcessingOperationService
             return ['allowed' => false, 'reason' => 'operator_processing_record_required'];
         }
         if ($operation === 'assembly_status') {
-            if (!$scope['assembly_allowed']) return ['allowed' => false, 'reason' => 'operator_processing_module_denied'];
+            if (!$scope['assembly_allowed']) {
+                return ['allowed' => false, 'reason' => 'operator_processing_module_denied'];
+            }
             $row = DB::fetchOne('SELECT product_id, status FROM mfg_part_demands WHERE id = ? AND demand_type = ? LIMIT 1', [$recordId, 'assembly']);
             $allowed = is_array($row) && self::productInScope((int)($row['product_id'] ?? 0), $scope['part_ids'])
                 && strtolower(trim($newStatus)) === 'approved'
@@ -663,7 +666,21 @@ final class ProcessingOperationService
             return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_processing_transition_denied'];
         }
         if ($operation === 'qc_status') {
-            if (!$scope['qc_allowed']) return ['allowed' => false, 'reason' => 'operator_processing_module_denied'];
+            if (!$scope['qc_allowed']) {
+                return ['allowed' => false, 'reason' => 'operator_processing_module_denied'];
+            }
+            // Verify/approve-by-authority are leader acts: the documented
+            // qc_operations worker profile carries no leader approval
+            // authority. Reuse the established QC leader evidence gate.
+            $leaderAuthorized = false;
+            try {
+                $leaderAuthorized = \App\Core\AclPolicy::canAny(['qc_entries.leader.view'], $user);
+            } catch (\Throwable) {
+                $leaderAuthorized = false;
+            }
+            if (!$leaderAuthorized) {
+                return ['allowed' => false, 'reason' => 'operator_processing_leader_denied'];
+            }
             $row = DB::fetchOne('SELECT product_id, status FROM qc_plans WHERE id = ? LIMIT 1', [$recordId]);
             $current = strtolower(trim((string)($row['status'] ?? '')));
             $target = strtolower(trim($newStatus));
@@ -1395,32 +1412,46 @@ final class ProcessingOperationService
     /** @return array{part_ids:array<int,int>,denied:bool,can_mutate:bool,assembly_allowed:bool,qc_allowed:bool}|null */
     private static function operatorScope(?array $user): ?array
     {
-        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0 || !function_exists('platform_user_context_contract') || !function_exists('platform_user_access_policy_contract')) return null;
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0 || !function_exists('platform_user_context_contract') || !function_exists('platform_user_access_policy_contract')) {
+            return null;
+        }
         try {
             $context = platform_user_context_contract()->resolveUserContext($user);
-            $apps = array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? []));
+            $apps = array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? []));
             $policy = platform_user_access_policy_contract();
-            if (!in_array('manufacturing', $apps, true) || !$policy->isAppEnabled('manufacturing')) return null;
+            if (!in_array('manufacturing', $apps, true) || !$policy->isAppEnabled('manufacturing')) {
+                return null;
+            }
             $moduleAllowed = static function (array $keys) use ($policy, $user): bool {
                 foreach ($keys as $key) {
                     $key = strtolower($key);
-                    if ($policy->canAccessModule($user, $key)) return true;
+                    if ($policy->canAccessModule($user, $key)) {
+                        return true;
+                    }
                 }
                 return false;
             };
             $rawScope = (array)($context['scope'] ?? []);
-            if (!array_key_exists('part_ids', $rawScope) || !is_array($rawScope['part_ids'])) return null;
+            if (!array_key_exists('part_ids', $rawScope) || !is_array($rawScope['part_ids'])) {
+                return null;
+            }
             $rawPartIds = $rawScope['part_ids'];
             $denied = count($rawPartIds) === 1 && (($rawPartIds[0] ?? null) === -1 || (string)($rawPartIds[0] ?? '') === '-1');
-            if (!$denied && in_array(-1, $rawPartIds, true)) return null;
-            if (!$denied && in_array('-1', array_map('strval', $rawPartIds), true)) return null;
+            if (!$denied && in_array(-1, $rawPartIds, true)) {
+                return null;
+            }
+            if (!$denied && in_array('-1', array_map('strval', $rawPartIds), true)) {
+                return null;
+            }
             $partIds = [];
             foreach ($rawPartIds as $rawPartId) {
                 if (is_int($rawPartId) && $rawPartId > 0) {
                     $partIds[] = $rawPartId;
                 } elseif (is_string($rawPartId) && preg_match('/^[1-9][0-9]*$/', $rawPartId) === 1) {
                     $parsed = filter_var($rawPartId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-                    if ($parsed === false) return null;
+                    if ($parsed === false) {
+                        return null;
+                    }
                     $partIds[] = (int)$parsed;
                 } else {
                     return null;
@@ -1438,7 +1469,9 @@ final class ProcessingOperationService
                 'assembly_allowed' => $moduleAllowed(['assembly']),
                 'qc_allowed' => $moduleAllowed(['qc']),
             ];
-        } catch (\Throwable) { return null; }
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -1464,17 +1497,17 @@ final class ProcessingOperationService
         }
 
         $profiles = array_values(array_filter(array_map(
-            static fn($value): string => strtolower(trim((string)$value)),
+            static fn ($value): string => strtolower(trim((string)$value)),
             $rawProfiles
-        ), static fn(string $value): bool => $value !== ''));
+        ), static fn (string $value): bool => $value !== ''));
         $duties = is_string($rawDuties)
             ? (preg_split('/\s*,\s*/', strtolower(trim($rawDuties))) ?: [])
-            : array_map(static fn($value): string => strtolower(trim((string)$value)), $rawDuties);
-        $duties = array_values(array_filter($duties, static fn(string $value): bool => $value !== ''));
+            : array_map(static fn ($value): string => strtolower(trim((string)$value)), $rawDuties);
+        $duties = array_values(array_filter($duties, static fn (string $value): bool => $value !== ''));
         $appRoles = array_values(array_filter(array_map(
-            static fn($value): string => strtolower(trim((string)$value)),
+            static fn ($value): string => strtolower(trim((string)$value)),
             $rawAppRoles
-        ), static fn(string $value): bool => $value !== ''));
+        ), static fn (string $value): bool => $value !== ''));
 
         $readOnly = ['readonly_observer', 'materials_readonly', 'read_only', 'display'];
         if (array_intersect($readOnly, array_merge($profiles, $duties, $appRoles)) !== []) {
@@ -1515,7 +1548,9 @@ final class ProcessingOperationService
     /** @return array{0:string,1:array<int,int>} */
     private static function productScopeSql(array $partIds): array
     {
-        if ($partIds === []) return ['1=1', []];
+        if ($partIds === []) {
+            return ['1=1', []];
+        }
         return ['id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')', $partIds];
     }
 
