@@ -1227,13 +1227,13 @@ final class DispatchEntriesController
                 for ($round = 0; $round < 3; $round++) {
                     if ($snapshotIds !== []) {
                         $placeholders = implode(',', array_fill(0, count($snapshotIds), '?'));
-                        foreach (DB::fetchAll("SELECT id, product_id, qty_delta, created_at FROM stock_ledger_entries WHERE id IN ({$placeholders}) ORDER BY id ASC FOR UPDATE NOWAIT", $snapshotIds) ?: [] as $row) {
+                        foreach (DB::fetchAll("SELECT id, product_id, qty_delta, balance_after, created_at FROM stock_ledger_entries WHERE id IN ({$placeholders}) ORDER BY id ASC FOR UPDATE NOWAIT", $snapshotIds) ?: [] as $row) {
                             if ((int)($row['product_id'] ?? 0) === $productId) {
                                 $byId[(int)$row['id']] = $row;
                             }
                         }
                     }
-                    foreach (DB::fetchAll('SELECT id, product_id, qty_delta, created_at FROM stock_ledger_entries FORCE INDEX (PRIMARY) WHERE id >= ? AND product_id=? ORDER BY id ASC FOR UPDATE NOWAIT', [$rangeFloor, $productId]) ?: [] as $row) {
+                    foreach (DB::fetchAll('SELECT id, product_id, qty_delta, balance_after, created_at FROM stock_ledger_entries FORCE INDEX (PRIMARY) WHERE id >= ? AND product_id=? ORDER BY id ASC FOR UPDATE NOWAIT', [$rangeFloor, $productId]) ?: [] as $row) {
                         $byId[(int)$row['id']] = $row;
                     }
                     if (count($byId) === $previousCount) {
@@ -1271,7 +1271,9 @@ final class DispatchEntriesController
         $balance = 0.0;
         foreach ($rows as $ledgerRow) {
             $balance += (float)($ledgerRow['qty_delta'] ?? 0);
-            DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
+            if ((int)round($balance * 100) !== (int)round(((float)($ledgerRow['balance_after'] ?? 0)) * 100)) {
+                DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
+            }
         }
     }
 
