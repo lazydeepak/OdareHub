@@ -1280,3 +1280,27 @@ still requires separate Owner schema authorization + dedupe pre-step;
 rebuild timing evidence (5.6x at 4k rows) supports investigating it, but
 no migration is proposed for implementation here. Parent remains active;
 technical/Owner acceptance pending; browser blocker unchanged.
+
+## Transferred remainders (queue reconciliation, 2026-12-26)
+
+From `leader-surface-quick-fixes-2026-12-24` (deferred; delivered items in
+HEAD: locale keys, Studio brand, coverage join, sidebar token gating
+`f12e5dfc`, workboard prefill partly `ea41c468`, operator realtime HTTPS
+fixes, portal "(Today)" scope labels; KPI labels `e5d90f79` landed under
+this umbrella): remaining transferred here are (1) workboard context
+prefill completion (machine/plan/date/shift for Update Output / Send to
+QC), (2) create-form derived/system-owned field removal (Production Plan
+coverage/shortage/auto fields, Draft-only creation, QC checked-sum hint),
+(3) canonical primary links for remaining alias-only routes (Dispatch
+add/export/print/report, ProductionEntries edit/export/report), (4)
+entry-form progressive disclosure/defaults, (5) leader `/u` navigation via
+Workspace Profile (governed data, not Shell hardcoding), (6) P3 cosmetics.
+
+From `authenticated-runtime-ui-audit-2026-12-25` (deferred; delivered:
+15-page read-only audit at ServBay local, 0 AA failures on sampled
+light-theme pages, 0 console errors, 0 raw keys on most pages): remaining
+transferred here are dark-mode contrast pass, true 375/320px passes, and
+the `/displays/user/admin` contrast failures (21 AA failures recorded in
+that brief) plus `/ops/access-control` partial coverage. All remain
+subject to the authorized isolated-environment blocker above; no scenario
+was executed against `odarehub_demo` in preparation for this transfer.

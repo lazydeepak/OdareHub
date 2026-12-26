@@ -387,8 +387,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Posting concurrency/rollback sub-scope verified and published (9a8baff3); broader posting-authority acceptance pending. Next is LP-P0 route-adapter qualification under OWNER-DEC-20261225T124536Z-01.
-    in entry before activation. Owner acceptance of completion still pending.
+  next_action: 'Posting concurrency/rollback sub-scope verified and published (9a8baff3, 192b0f53); LP-P0 and LP-M2 subsequently technically accepted by Planner. Broader posting-authority acceptance remains pending Owner decision; controller correctness defects tracked in OH-MFG-ENTRY-CORRECTNESS-01.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1000,8 +999,7 @@ jobs:
   - reason: Missing owner-controlled OH_IPM_* attestation
     owner: owner
     release_condition: Attestation evidence supplied
-  next_action: Owner supplies OH_IPM_* attestation evidence; governed disposable application acceptance
-    remains blocked until then.
+  next_action: 'Owner supplies OH_IPM_* attestation evidence; this gates governed disposable application acceptance only and does not prohibit independently authorized disposable qualification under OWNER-DEC-20261225T124536Z-01.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1009,7 +1007,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Operator view-token granting decision (Workspace Profile/diagnostics baseline)
   objective: Operator view-token granting decision (Workspace Profile/diagnostics baseline)
-  status: proposed
+  status: blocked
   priority:
     value: null
     set_by: documented_order
@@ -1117,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: P1 security sub-scope behaviorally verified and published (26bd92d9; parent KPI job not accepted). Next is OH-MFG-POSTING-AUTHORITY-01 concurrency/rollback qualification under OWNER-DEC-20261225T124536Z-01.
+  next_action: 'P1 organization-isolation sub-scope verified and published (26bd92d9; parent marked not accepted at that time). Remaining objective: single KPI/date-scope source per number (Dev/M3 design territory per leader quick-fixes brief); portal (Today) labels are interim disclosure only. Parent acceptance pending.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1160,18 +1158,71 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Ledger scale qualification measured (50k rows: global rebuild 600s/1571s, all contended writers lock-wait timeout at 50s, integrity intact) and schema-variant comparison measured (A no uniq_source 5.28s/4k rebuild vs B UNIQUE 0.93s). Two pre-existing controller defects found and stopped for Planner decision - Production full-edit good_qty null TypeError, QC controller missing QcEntryRecordingService import. Browser acceptance still blocked pending authorized disposable HTTP environment/test actors. Smallest next jobs - Planner-agreed fixes for the two controller defects, then read-only bottleneck instrumentation (existence-check digest) before any schema/index decision. Acceptance pending.'
+  next_action: 'Ledger scale/schema evidence published (9e73c1c0); controller defects tracked in OH-MFG-ENTRY-CORRECTNESS-01. Transferred remainders from leader-surface-quick-fixes-2026-12-24 (workboard prefill completion, create-form derived-field removal, canonical alias links for remaining routes, entry-form disclosure, leader /u navigation via Workspace Profile) and authenticated-runtime-ui-audit-2026-12-25 (dark-mode and 375/320px passes, /displays contrast failures) are tracked in the job brief. Browser execution blocked pending authorized disposable HTTP environment and test actors. Acceptance pending.'
   provenance:
     derived_from: []
   extensions:
     migration: pre-v1-2026-12-25
     native:
       source_file: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+- id: OH-MFG-ENTRY-CORRECTNESS-01
+  milestone: OH-LEADER-PLANNING-WORKSPACES
+  title: Production/QC entry controller correctness (good_qty derivation, QC service import)
+  objective: Production entry full edit and QC entry update paths execute correctly end-to-end in disposable qualification without ledger integrity regressions
+  status: active
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: OWNER-DEC-20261225T124536Z-01
+    text: 'Planner-agreed P1 controller correction assignment (2026-12-26); disposable qualification only under OWNER-DEC-20261225T124536Z-01'
+    scope_in:
+      - 'ProductionEntriesController full-edit good_qty derivation'
+      - 'QCEntriesController QcEntryRecordingService import'
+      - 'Disposable schema-variant requalification'
+    scope_out:
+      - 'Schema/index/migration changes'
+      - 'Dispatch mutation contract changes'
+      - 'Core/Auth changes and production database access'
+  acceptance:
+    criteria:
+      - 'Production full edit derives good_qty (produced minus rejected) and syncs ledger without TypeError; schema-variant PE reassignment scenario passes in both variants (probe_ledger_schema_variants_database.php)'
+      - 'QC update path resolves QcEntryRecordingService and executes; schema-variant QC reassignment scenario passes in both variants'
+      - 'Regressions pass: ledger-schema-variants both instances, ledger-writer-locking 8/8, PHPStan no errors, CS clean on changed files, progress_tool check ok'
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+    - OH_TEST_ONLY=ledger-schema-variants bash scripts/testing/run_business_integrity_regression.sh
+    - OH_TEST_ONLY=ledger-writer-locking bash scripts/testing/run_business_integrity_regression.sh
+    - vendor/bin/phpstan analyse --no-progress --memory-limit=2G
+  records:
+    record: docs/active/OH-MFG-ENTRY-CORRECTNESS-01.md
+    history: docs/active/OH-MFG-ENTRY-CORRECTNESS-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Implementing controller corrections; requalify via ledger-schema-variants in both disposable variants before Planner technical review.'
+  provenance:
+    derived_from:
+      - OH-LEADER-WORKSPACE-USABILITY-01
+  extensions:
+    native:
+      source_file: docs/active/OH-MFG-ENTRY-CORRECTNESS-01.md
+
 - id: authenticated-runtime-ui-audit-2026-12-25
   milestone: OH-SHELL-SURFACE
   title: Authenticated-Runtime UI Audit — 2026-12-25
   objective: Authenticated-Runtime UI Audit — 2026-12-25
-  status: active
+  status: deferred
   priority:
     value: null
     set_by: documented_order
@@ -1200,7 +1251,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: 'Deferred 2026-12-26 by Planner-approved reconciliation: objective and criteria (authenticated contrast/responsive/raw-key audit, read-only) transferred to OH-LEADER-WORKSPACE-USABILITY-01 browser scope; uncovered items (dark mode, 375/320px, /displays contrast failures) recorded in umbrella brief transfer inventory. Brief and history preserved.'
   provenance:
     derived_from: []
   extensions:
@@ -1691,7 +1742,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Leader Surface Quick Fixes — 2026-12-24
   objective: Leader Surface Quick Fixes — 2026-12-24
-  status: active
+  status: deferred
   priority:
     value: null
     set_by: documented_order
@@ -1724,7 +1775,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Delivered fixes verified in HEAD (locale keys, Studio brand, coverage join, sidebar token gating f12e5dfc); remaining brief P1s (workboard context prefill already partly landed ea41c468, derived fields on create forms, KPI scope labels) and HTTPS realtime residual tracked at brief lines 80-120. Host rerun pending; verification stays legacy_unmeasured.
+  next_action: 'Deferred 2026-12-26 by Planner-approved reconciliation: delivered fixes verified in HEAD (f12e5dfc, ea41c468, operator realtime HTTPS); all remaining requirements transferred to OH-LEADER-WORKSPACE-USABILITY-01 (see its brief transfer inventory). Brief and history preserved.'
   provenance:
     derived_from: []
   extensions:
@@ -1844,7 +1895,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: 'Decision record retained: authenticated-surface verification remains HOLD pending Owner-provided disposable environment; setup-surface audit stands for that surface only. Executed coverage now tracked under authenticated-runtime-ui-audit-2026-12-25 (deferred into OH-LEADER-WORKSPACE-USABILITY-01 umbrella). Owner acceptance pending.'
   provenance:
     derived_from: []
   extensions:
@@ -2132,7 +2183,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Technical acceptance recorded by Planner (2026-12-25) on service 188/188 + HTTP 10/10 evidence and published (2cf17fad); Owner acceptance pending.
+  next_action: 'Technical acceptance recorded by Planner (2026-12-25) on service 188/188 + HTTP 10/10 evidence and published (2cf17fad); Owner acceptance pending.'
   provenance:
     derived_from: []
   extensions:
@@ -2173,7 +2224,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Technical acceptance recorded by Planner (2026-12-25) on 25/25 pure + 32 direct comparison assertions; Owner acceptance pending. Next is LP-R12 slice 1.
+  next_action: 'Technical acceptance recorded by Planner (2026-12-25) on 25/25 pure + 32 direct comparison assertions; Owner acceptance pending.'
   provenance:
     derived_from: []
   extensions:
@@ -2211,9 +2262,9 @@ jobs:
     decisions: []
   conversation: null
   blockers:
-  - reason: Sequenced after P0/M2; urgency/severity routing and evidence to be agreed
-    owner: owner
-    release_condition: LP acceptance criteria agreed per milestone
+    - reason: 'Authenticated-browser verification outstanding (shared environment blocker with OH-LEADER-WORKSPACE-USABILITY-01); sequencing after LP-P0/M2 completed and those prerequisites are technically accepted'
+      owner: owner
+      release_condition: 'Authorized disposable HTTP environment with test actors provided (same release condition as umbrella browser scope)'
   next_action: R12 Slice 2 implemented, database-qualified and published (59dec313); authenticated-browser verification outstanding. Full R12 technical acceptance pending; Owner pending.
   provenance:
     derived_from: []
