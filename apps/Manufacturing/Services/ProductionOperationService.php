@@ -1294,111 +1294,141 @@ final class ProductionOperationService
 
         [$productSql, $productParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
         [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
-        $row = DB::fetchOne(
-            "SELECT pp.id, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id, pp.machine_id,
+        // Transactional eligibility: row locked FOR UPDATE from re-read
+        // through persistence so a concurrent governed submit/approve
+        // cannot slip between validation and write within cooperating
+        // writers that take the same lock (recording-service pattern).
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('operator_production_transition_denied');
+        }
+        $editCommitted = false;
+        try {
+            $row = DB::fetchOne(
+                "SELECT pp.id, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id, pp.machine_id,
                     pp.mold_revision_id, pp.plan_date, pp.planned_qty, pp.notes
              FROM production_plans pp
-             WHERE pp.id = ? AND {$productSql} AND {$machineSql} LIMIT 1",
-            array_merge([$recordId], $productParams, $machineParams)
-        );
-        if (!is_array($row)) {
-            throw new \RuntimeException('operator_production_record_denied');
-        }
-
-        $planOrganizationId = (int)($row['organization_id'] ?? 0);
-        if ($planOrganizationId > 0) {
-            $membership = ProductOrganizationScope::resolve(
-                $planOrganizationId,
-                static fn (): ?array => $user
+             WHERE pp.id = ? AND {$productSql} AND {$machineSql} LIMIT 1 FOR UPDATE",
+                array_merge([$recordId], $productParams, $machineParams)
             );
-            $membershipContext = $membership['context'] ?? null;
-            if (($membership['allowed'] ?? false) !== true
-                || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
-                || $membershipContext->organizationId() !== $planOrganizationId) {
+            if (!is_array($row)) {
                 throw new \RuntimeException('operator_production_record_denied');
             }
-        }
 
-        $current = strtolower(trim((string)($row['status'] ?? '')));
-        if ($current !== 'draft'
-            || self::productionWorkflowState($row) !== 'draft'
-            || trim((string)($row['locked_at'] ?? '')) !== ''
-            || (int)($row['mold_revision_id'] ?? 0) > 0) {
-            throw new \RuntimeException('operator_production_transition_denied');
-        }
+            $planOrganizationId = (int)($row['organization_id'] ?? 0);
+            if ($planOrganizationId > 0) {
+                $membership = ProductOrganizationScope::resolve(
+                    $planOrganizationId,
+                    static fn (): ?array => $user
+                );
+                $membershipContext = $membership['context'] ?? null;
+                if (($membership['allowed'] ?? false) !== true
+                    || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                    || $membershipContext->organizationId() !== $planOrganizationId) {
+                    throw new \RuntimeException('operator_production_record_denied');
+                }
+            }
 
-        $planDateRaw = trim((string)($input['plan_date'] ?? ''));
-        $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $planDateRaw);
-        if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $planDateRaw) {
-            throw new \RuntimeException('operator_production_invalid_date');
-        }
+            $current = strtolower(trim((string)($row['status'] ?? '')));
+            if ($current !== 'draft'
+                || self::productionWorkflowState($row) !== 'draft'
+                || trim((string)($row['locked_at'] ?? '')) !== ''
+                || (int)($row['mold_revision_id'] ?? 0) > 0) {
+                throw new \RuntimeException('operator_production_transition_denied');
+            }
 
-        $qtyRaw = $input['planned_qty'] ?? null;
-        if (!is_numeric($qtyRaw)) {
-            throw new \RuntimeException('operator_production_invalid_qty');
-        }
-        $plannedQty = round((float)$qtyRaw, 2);
-        if ($plannedQty <= 0) {
-            throw new \RuntimeException('operator_production_invalid_qty');
-        }
+            $planDateRaw = trim((string)($input['plan_date'] ?? ''));
+            $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $planDateRaw);
+            if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $planDateRaw) {
+                throw new \RuntimeException('operator_production_invalid_date');
+            }
 
-        $machineId = self::normalizeOperatorId($input['machine_id'] ?? null);
-        if ($machineId === null) {
-            throw new \RuntimeException('operator_production_record_denied');
-        }
-        if ($machineId !== (int)($row['machine_id'] ?? 0)) {
-            $machineDecision = self::authorizeOperatorCreate($machineId, (int)($row['product_id'] ?? 0), $user);
-            if (!($machineDecision['allowed'] ?? false)) {
+            $qtyRaw = $input['planned_qty'] ?? null;
+            if (!is_numeric($qtyRaw)) {
+                throw new \RuntimeException('operator_production_invalid_qty');
+            }
+            $plannedQty = round((float)$qtyRaw, 2);
+            if ($plannedQty <= 0) {
+                throw new \RuntimeException('operator_production_invalid_qty');
+            }
+
+            $machineId = self::normalizeOperatorId($input['machine_id'] ?? null);
+            if ($machineId === null) {
                 throw new \RuntimeException('operator_production_record_denied');
             }
+            if ($machineId !== (int)($row['machine_id'] ?? 0)) {
+                $machineDecision = self::authorizeOperatorCreate($machineId, (int)($row['product_id'] ?? 0), $user);
+                if (!($machineDecision['allowed'] ?? false)) {
+                    throw new \RuntimeException('operator_production_record_denied');
+                }
+            }
+
+            $notesRaw = $input['notes'] ?? '';
+            if (!is_scalar($notesRaw)) {
+                throw new \RuntimeException('operator_production_invalid_qty');
+            }
+            $notes = mb_substr(trim((string)$notesRaw), 0, 1000);
+
+            \App\Core\AuditLogService::ensureSchema();
+            $updated = \Plugins\ProductionPlans\ProductionPlanService::update(
+                $recordId,
+                [
+                    'plan_date' => $planDateRaw,
+                    'planned_qty' => $plannedQty,
+                    'machine_id' => $machineId,
+                    'notes' => $notes,
+                ],
+                EntityContext::fromUser($user),
+                $row
+            );
+            if (!$updated) {
+                throw new \RuntimeException('operator_production_transition_denied');
+            }
+            if (!$db->commit()) {
+                throw new \RuntimeException('operator_production_transition_denied');
+            }
+            $editCommitted = true;
+        } catch (\Throwable $e) {
+            if (!$editCommitted) {
+                $db->rollback();
+            }
+            throw $e;
         }
 
-        $notesRaw = $input['notes'] ?? '';
-        if (!is_scalar($notesRaw)) {
-            throw new \RuntimeException('operator_production_invalid_qty');
-        }
-        $notes = mb_substr(trim((string)$notesRaw), 0, 1000);
-
-        \App\Core\AuditLogService::ensureSchema();
-        $updated = \Plugins\ProductionPlans\ProductionPlanService::update(
-            $recordId,
-            [
-                'plan_date' => $planDateRaw,
-                'planned_qty' => $plannedQty,
-                'machine_id' => $machineId,
-                'notes' => $notes,
-            ],
-            EntityContext::fromUser($user),
-            $row
-        );
-        if (!$updated) {
-            throw new \RuntimeException('operator_production_transition_denied');
-        }
-
+        // Post-commit follow-ups must never flip a committed edit into a
+        // reported failure; audit/recalc/handoff failures are logged.
         $after = DB::fetchOne('SELECT * FROM production_plans WHERE id = ? LIMIT 1', [$recordId]) ?: [];
-        \App\Core\AuditLogService::logEvent(
-            \Plugins\Workflow\Services\WorkflowPolicy::MODULE_PRODUCTION_PLAN,
-            $recordId,
-            \App\Core\AuditLogService::EVENT_LIFECYCLE,
-            \App\Core\AuditLogService::ACTION_UPDATED,
-            $user,
-            [
-                'app' => 'manufacturing',
-                'module' => 'production',
-                'old_state' => (string)($row['status'] ?? ''),
-                'new_state' => (string)($after['status'] ?? ''),
-                'note' => 'Production plan draft updated.',
-                'diff' => \App\Core\AuditLogService::diffImportantFields($row, $after, ['plan_date', 'planned_qty', 'machine_id', 'notes']),
-                'metadata' => ['source' => 'operator_draft_edit'],
-            ]
-        );
+        try {
+            \App\Core\AuditLogService::logEvent(
+                \Plugins\Workflow\Services\WorkflowPolicy::MODULE_PRODUCTION_PLAN,
+                $recordId,
+                \App\Core\AuditLogService::EVENT_LIFECYCLE,
+                \App\Core\AuditLogService::ACTION_UPDATED,
+                $user,
+                [
+                    'app' => 'manufacturing',
+                    'module' => 'production',
+                    'old_state' => (string)($row['status'] ?? ''),
+                    'new_state' => (string)($after['status'] ?? ''),
+                    'note' => 'Production plan draft updated.',
+                    'diff' => \App\Core\AuditLogService::diffImportantFields($row, $after, ['plan_date', 'planned_qty', 'machine_id', 'notes']),
+                    'metadata' => ['source' => 'operator_draft_edit'],
+                ]
+            );
+        } catch (\Throwable $e) {
+            error_log('updateOperatorDraftPlan audit: ' . $e->getMessage());
+        }
 
         try {
             \Plugins\Coverage\Services\CoverageService::recalculateForProducts([(int)($row['product_id'] ?? 0)]);
         } catch (\Throwable $e) {
             error_log('updateOperatorDraftPlan coverage recalculation: ' . $e->getMessage());
         }
-        \App\Core\HandoffEngine::syncProductionPlan($recordId);
+        try {
+            \App\Core\HandoffEngine::syncProductionPlan($recordId);
+        } catch (\Throwable $e) {
+            error_log('updateOperatorDraftPlan handoff sync: ' . $e->getMessage());
+        }
 
         return true;
     }
