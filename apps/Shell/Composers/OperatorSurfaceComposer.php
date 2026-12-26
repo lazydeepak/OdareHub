@@ -67,6 +67,7 @@ require_once __DIR__ . '/../Overlay/Compatibility/Adapters/OperatorSurface/Opera
 require_once __DIR__ . '/../Overlay/Compatibility/Adapters/OperatorSurface/OperatorAvatarPanelAdapter.php';
 require_once __DIR__ . '/../Overlay/Compatibility/Adapters/OperatorSurface/OperatorMobileActionSheetAdapter.php';
 require_once __DIR__ . '/../Overlay/Compatibility/Adapters/Shared/CameraScanOverlayAdapter.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
 /**
  * Operator Surface Composer
@@ -861,16 +862,42 @@ final class OperatorSurfaceComposer
         $defaultDriver = '';
         $defaultTruck = '';
 
+        // General-window read isolation: bundle/product/destination/default
+        // datasets are restricted to the actor's eligible organizations
+        // through line-product ownership (NULL-owned legacy preserved per
+        // the established index predicate). Unresolved actor -> no rows.
+        $admissionPredicate = null;
+        $admissionParams = [];
+        $bundleAdmissionParams = [];
+        $bundleAdmissionSql = '';
         try {
-            $products = DB::fetchAll(
-                "SELECT id, parts_name, parts_number
-                 FROM products
-                 ORDER BY parts_name ASC, id ASC
-                 LIMIT 300"
-            );
+            $actorUser = Auth::user();
+            $actorId = is_array($actorUser) ? (int)($actorUser['id'] ?? 0) : 0;
+            if ($actorId > 0) {
+                $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($actorId);
+                $bundleAdmissionSql = 'EXISTS (SELECT 1 FROM mfg_dispatch_bundle_lines bl INNER JOIN products bp ON bp.id = bl.product_id WHERE bl.bundle_id = h.id AND ' . \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), 'bp')['sql'] . ')';
+                $admissionPredicate = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), '');
+                $admissionParams = $admissionPredicate['params'];
+                $bundleAdmissionParams = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), 'bp')['params'];
+            }
+        } catch (\Throwable $e) {
+            error_log('OperatorSurfaceComposer::buildDispatchFocusData admission: ' . $e->getMessage());
+            $admissionPredicate = null;
+        }
 
-            $sql =
-                "SELECT
+        try {
+            if ($admissionPredicate !== null) {
+                $products = DB::fetchAll(
+                    "SELECT id, parts_name, parts_number
+                 FROM products
+                 WHERE {$admissionPredicate['sql']}
+                 ORDER BY parts_name ASC, id ASC
+                 LIMIT 300",
+                    $admissionParams
+                );
+
+                $sql =
+                    "SELECT
                     h.id AS bundle_id,
                     MIN(l.dispatch_date) AS dispatch_date,
                     COALESCE(NULLIF(TRIM(h.destination), ''), 'Unspecified Destination') AS destination,
@@ -889,44 +916,51 @@ final class OperatorSurfaceComposer
                  INNER JOIN products p ON p.id = l.product_id
                  LEFT JOIN dispatch_entries d ON d.id = l.dispatch_entry_id
                  WHERE l.dispatch_date BETWEEN ? AND ?";
-            $params = [$selectedDate, $toDate];
-            if ($selectedProductId > 0) {
-                $sql .= ' AND l.product_id = ?';
-                $params[] = $selectedProductId;
-            }
-            $sql .=
-                " GROUP BY h.id, destination, driver_name, truck_no, load_reference, h.eta_load_at, bundle_status
+                $params = [$selectedDate, $toDate];
+                if ($selectedProductId > 0) {
+                    $sql .= ' AND l.product_id = ?';
+                    $params[] = $selectedProductId;
+                }
+                $sql .= " AND {$bundleAdmissionSql}";
+                $params = array_merge($params, $bundleAdmissionParams);
+                $sql .=
+                    " GROUP BY h.id, destination, driver_name, truck_no, load_reference, h.eta_load_at, bundle_status
                   ORDER BY COALESCE(h.eta_load_at, CONCAT(MIN(l.dispatch_date), ' 23:59:59')) ASC, destination ASC, h.id ASC
                   LIMIT 240";
-            $rows = DB::fetchAll($sql, $params);
+                $rows = DB::fetchAll($sql, $params);
 
-            $destinationRows = DB::fetchAll(
-                "SELECT DISTINCT COALESCE(NULLIF(TRIM(destination), ''), '') AS destination
-                 FROM mfg_dispatch_bundle_headers
-                 WHERE destination IS NOT NULL
+                $destinationRows = DB::fetchAll(
+                    "SELECT DISTINCT COALESCE(NULLIF(TRIM(h.destination), ''), '') AS destination
+                 FROM mfg_dispatch_bundle_headers h
+                 WHERE h.destination IS NOT NULL
+                   AND {$bundleAdmissionSql}
                  ORDER BY destination ASC
-                 LIMIT 200"
-            );
-            foreach ($destinationRows as $destinationRow) {
-                $destination = trim((string)($destinationRow['destination'] ?? ''));
-                if ($destination !== '') {
-                    $destinations[] = $destination;
+                 LIMIT 200",
+                    $bundleAdmissionParams
+                );
+                foreach ($destinationRows as $destinationRow) {
+                    $destination = trim((string)($destinationRow['destination'] ?? ''));
+                    if ($destination !== '') {
+                        $destinations[] = $destination;
+                    }
                 }
-            }
 
-            $defaultRow = DB::fetchOne(
-                "SELECT
-                    COALESCE(NULLIF(TRIM(driver_name), ''), '') AS driver_name,
-                    COALESCE(NULLIF(TRIM(truck_no), ''), '') AS truck_no
-                      FROM mfg_dispatch_bundle_headers
-                 WHERE COALESCE(NULLIF(TRIM(driver_name), ''), '') <> ''
-                    OR COALESCE(NULLIF(TRIM(truck_no), ''), '') <> ''
-                 ORDER BY updated_at DESC, id DESC
-                 LIMIT 1"
-            );
-            if (is_array($defaultRow)) {
-                $defaultDriver = trim((string)($defaultRow['driver_name'] ?? ''));
-                $defaultTruck = trim((string)($defaultRow['truck_no'] ?? ''));
+                $defaultRow = DB::fetchOne(
+                    "SELECT
+                    COALESCE(NULLIF(TRIM(h.driver_name), ''), '') AS driver_name,
+                    COALESCE(NULLIF(TRIM(h.truck_no), ''), '') AS truck_no
+                      FROM mfg_dispatch_bundle_headers h
+                 WHERE (COALESCE(NULLIF(TRIM(h.driver_name), ''), '') <> ''
+                    OR COALESCE(NULLIF(TRIM(h.truck_no), ''), '') <> '')
+                   AND {$bundleAdmissionSql}
+                 ORDER BY h.updated_at DESC, h.id DESC
+                 LIMIT 1",
+                    $bundleAdmissionParams
+                );
+                if (is_array($defaultRow)) {
+                    $defaultDriver = trim((string)($defaultRow['driver_name'] ?? ''));
+                    $defaultTruck = trim((string)($defaultRow['truck_no'] ?? ''));
+                }
             }
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildDispatchFocusData: ' . $e->getMessage());
@@ -1237,7 +1271,12 @@ final class OperatorSurfaceComposer
     {
         $query = (array)($this->context['current_query'] ?? []);
         $dashboardType = strtolower(trim((string)($this->context['dashboard_type'] ?? 'operator')));
-        return (new OperatorPreparationFocusComposer())->build($query, $dashboardType);
+        return (new OperatorPreparationFocusComposer(
+            null,
+            null,
+            null,
+            static fn (string $date, ?array $user): array => \Plugins\DispatchEntries\Services\DispatchLeaderDashboardService::build(['date' => $date], $user)
+        ))->build($query, $dashboardType);
     }
 
     /**
