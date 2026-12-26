@@ -3520,3 +3520,18 @@ UNVERIFIED for every row.
 All three are presentation-only on published scoped datasets, verified
 DB-free, runtime pending consolidated authorization. Planning-mutation
 range remains held on preservation/dev-663a8e5a.
+
+## Machine Leader Exceptions Quantities (2026-12-26, Planner assignment 426d3c95)
+
+Exceptions table now displays Planned, Produced, and Pending QC from the
+existing adapter dataset (buildShiftExceptions already carried
+produced_qty and pending_qc_qty end-to-end; only the view dropped them).
+Formatting follows established conventions (number_format; '-' when the
+service supplies no value — delayed/risk rows without pending-QC
+computation). Localized headers reuse operator.machines.col.produced
+and operator.qc.col.pending_qty. No queries, calculations, classification
+or availability changes. Verification executed: machine leader contract
+20/20 (extended), operator recording 56/56, preparation 17/17, adapter
+26/26 rerun PASS; PHPStan [OK]; CS clean; gates PASS. Runtime rows and
+browser unverified (pending consolidated authorization). Next per
+Planner: preparation-tab bundle-detail navigation investigation slice.
