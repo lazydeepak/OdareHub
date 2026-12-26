@@ -79,6 +79,9 @@ if ($mode !== 'parent') {
             \Apps\Manufacturing\Controllers\ProductionPlansController::create($input);
         } elseif ($mode === 'create-module') {
             \Plugins\ProductionPlans\Controllers\ProductionPlansController::create($input);
+        } elseif ($mode === 'coverage-draft-u') {
+            $draftId = \Apps\Manufacturing\Controllers\ProductionPlansController::createCoverageDraft($input, \App\Core\Auth::user());
+            echo 'WORKER_DRAFT_ID ' . $draftId . "\n";
         } elseif ($mode === 'create-draft') {
             \Apps\Manufacturing\Controllers\ProductionPlansController::createDraft($input);
         }
@@ -294,6 +297,36 @@ if (function_exists('load_locale')) {
     }
 } else {
     $check(false, 'load_locale available');
+}
+
+// Coverage workspace wiring (source inspection + locale): shortage rows carry
+// a start-draft POST form to the canonical route with the exact field
+// contract createDraft consumes (already exercised above via worker).
+$coverageView = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/operator/coverage.php');
+$check(str_contains($coverageView, '/coverage/draft-plan') && !str_contains($coverageView, '/apps/manufacturing/production-plans/start-draft')
+    && str_contains($coverageView, 'name="shortage_qty"') && str_contains($coverageView, 'name="daily_order_id"')
+    && str_contains($coverageView, 'name="required_date"'),
+    'coverage shortage rows post to confined /u draft-plan route with product/shortage/order/date fields (source inspection)');
+$shellRoutes = (string)file_get_contents(APP_ROOT . '/apps/Shell/routes.php');
+$check(str_contains($shellRoutes, "'/u/coverage/draft-plan'") && str_contains($shellRoutes, 'createCoverageDraft'),
+    'Shell /u coverage draft-plan route delegates to Manufacturing builder (source inspection)');
+// Builder exercised directly with the exact form field contract.
+$rCov = $finish($spawn(['coverage-draft-u', (string)$leaderId, json_encode(['product_id' => $productA, 'daily_order_id' => 7, 'shortage_qty' => 12, 'required_date' => $today])]));
+$covRow = DB::fetchOne("SELECT * FROM production_plans WHERE notes LIKE 'Coverage recovery draft created from dashboard.%' AND shortage_qty=12 ORDER BY id DESC LIMIT 1") ?: [];
+$diag('coverage_draft_worker', [trim((string)$rCov['out']), trim((string)$rCov['err'])]);
+$check($covRow !== [] && ($covRow['status'] ?? '') === 'Draft' && ($covRow['plan_type'] ?? '') === 'Recovery'
+    && ($covRow['reference_doctype'] ?? '') === 'DailyOrder' && abs(((float)($covRow['shortage_qty'] ?? -1)) - 12.0) < 0.001,
+    'coverage draft builder creates Draft recovery plan from form fields', json_encode($covRow));
+if (function_exists('load_locale')) {
+    $expectedDraft = [
+        'en' => 'Create draft plan',
+        'ja' => '下書き計画を作成',
+        'ne' => 'ड्राफ्ट योजना बनाउनुहोस्',
+    ];
+    foreach (['en', 'ja', 'ne'] as $lang) {
+        $locale = load_locale($lang);
+        $check(($locale['operator.coverage.create_draft_plan'] ?? null) === $expectedDraft[$lang], 'locale ' . $lang . ' create_draft_plan resolves');
+    }
 }
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
