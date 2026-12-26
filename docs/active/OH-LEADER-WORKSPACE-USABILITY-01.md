@@ -3195,3 +3195,35 @@ established). Executed: DB-free detail-isolation contract 9/9 PASS in
 the isolated tree; dispatch 25/25, adapter 26/26, recording 56/56
 rerun PASS; PHPStan/CS/gates PASS. Disposable row-level + browser
 remain pending consolidated authorization.
+
+## Dispatch Remaining-Quantity Consistency (2026-12-26, Planner assignment 528c8975)
+
+Quantity inventory (authoritative sources, no new formulas):
+- Partial queue: demand = daily_orders.qty; dispatched = SUM over
+  dispatch_entries in partial/dispatched/completed/closed/delivered;
+  outstanding = GREATEST(demand - dispatched, 0) (service). Per-order.
+- Aging/overdue: per dispatch_entry dispatchable_qty awaiting action
+  (ready/hold/blocked entries; no partial-dispatched split exists at
+  entry level in the service contract).
+- Recorded-pass candidates: recorded pass_qty, dispatched (partial+
+  statuses), not-yet-dispatched = GREATEST(pass - dispatched, 0).
+  Recorded evidence only; approval_status not consulted (existing).
+- Fulfillment window: bundle SUM(line qty) grouped by header.
+- Bundle detail: line qty per admitted line; new admitted-lines total =
+  SUM over the admission-filtered lines only.
+
+Gaps fixed: Ready/Blocked tables read a nonexistent `qty` key (service
+rows carry dispatchable_qty) and rendered 0 — now authoritative field
+with awaiting-dispatch labeling (consistent across ready/blocked/aging
+entry quantities); fulfillment queue quantity relabeled Bundle Qty;
+bundle detail gained admitted-lines total. Partial trio and candidate
+trio were already consistent and unchanged. Empty states/truncation/
+admission (incl. mixed-org line filtering) preserved; no stock or
+replenishment fields exposed; handlers unchanged.
+
+Verification: dispatch contract extended to 30/30 PASS executed; detail
+isolation 9/9, materials 17/17, availability 18/18, recording 56/56
+rerun PASS; PHPStan/CS/gates PASS. Disposable row-level + browser
+remain unexecuted (pending consolidated authorization). Preparation
+security blocker and dispatch-detail runtime gap remain independently
+recorded, unresolved by this slice.

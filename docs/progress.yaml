@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Dispatch bundle-detail isolation corrected+published (destination revalidates membership predicate; foreign bundles not-found). Preparation bundle-create fail-closed containment remains top Owner decision (register blocker). Next eligible: dispatch exact-context polish or materials deeper authorized evidence; planning mutations held on preserved range pending qualification/Owner decisions.'
+  next_action: 'Published: + Dispatch remaining-quantity consistency (ready/blocked dispatchable_qty fix, awaiting-dispatch labeling, bundle admitted-lines total). Preparation bundle-create containment still awaiting Owner authorization (register blocker). Next eligible: remaining workspace usability gaps within already-authorized evidence; planning mutations held on preserved range pending qualification/Owner decisions.'
   provenance:
     derived_from: []
   extensions:
