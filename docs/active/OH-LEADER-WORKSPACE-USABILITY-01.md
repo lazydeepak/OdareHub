@@ -2901,3 +2901,92 @@ Planner §8) + semantics/queue-partition fix + test + docs commits.
 Remote remains 64ee0819. Runtime qualification (V/S series + new
 action=submit posts) remains prepared-unexecuted pending consolidated
 Owner authorization (planning families recorded as proposed additions).
+
+## Release Contract Investigation (Option B) + Coverage Continuity (2026-12-26, Planner assignment 6355a7de)
+
+### Exact Owner decision (prepared, not granted)
+
+"Should supervisory approval of a production plan immediately authorize
+production execution, or should an approved plan require a separate
+operational release before becoming executable?" (Planner recommended
+answer: separate operational release.) Sub-decisions if release is
+chosen: who may release; which readiness conditions are mandatory;
+whether release sets operational status Planned; which approved fields
+stay locked; whether Start/Complete may run without reopening;
+cancel/reopen effects on released plans. No permissions, role mappings,
+or transition definitions were created.
+
+### Minimal release design findings (read-only investigation)
+
+Existing mechanisms: readiness projection already carries a `release`
+lane fixed at state=not_authorized /
+production_release_authority_not_established (ProductionPlanReadiness-
+ProjectionService) — release authority is an anticipated-but-unbuilt
+concept, not a new invention. Evidence lanes exist (machine
+compatibility/availability, mold identity/changeover, material
+requirements, capacity; inventory/staffing unavailable) but NOTHING
+gates Start on them today; mold/revision identity is pinned and
+admission-checked at creation. Candidate lifecycle maps onto existing
+columns with NO new state/column (workflow_state + approval_status +
+operational status): Draft/Draft -> Submitted/Draft (awaiting
+approval) -> Approved/Draft (approved, locked, not released) ->
+Approved/Planned (RELEASED: operational status-only transition to
+Planned, approval fields preserved) -> Approved/InProgress ->
+Approved/Completed. Smallest implementation shape (for agreement):
+a governed release action in the /u status route
+(authorize: workflow approved derived, operational Draft, can_mutate +
+scope/org admission as existing, release permission per Owner decision;
+execute: status-only store update preserving approval_status/
+workflow_state/locked_at) plus Start/Complete adjusted to preserve
+approval fields on approved plans (today quickStatusUpdate rewrites
+approval_status from its status map, which would clobber Approved).
+Conflicts identified: registry cancel excludes approved (released-plan
+cancellation needs reopen-first or registry change); finalize from
+approved/in_progress/completed overlaps operational Completed;
+reopen unlocks and returns approval to Reopened (released plans
+reopening would need operational rollback rules). Self-release/
+self-approval: no segregation prohibition exists anywhere today.
+
+### Lock semantics (distinction established)
+
+locked_at (set by approve) currently: blocks /u status ops (blanket
+authorize check) and admin editing; does NOT block production recording
+(actuals path uses transaction row locks, not the flag) and does NOT
+block engine governance transitions. Existing APIs can express the
+needed distinction without Core changes: WorkflowPolicy::isLocked /
+canOverrideLock for planning-input protection, while operational
+transitions (release/start/complete/record) key on workflow state +
+scope/permission in Manufacturing's authorize layer. Global lock
+removal is NOT proposed; planning-input edits on locked plans remain
+denied (admin behavior preserved).
+
+### Queue limitation recorded
+
+Each partition is bounded at 20; a leader with >20 records in one
+category still cannot discover all of them in the default queue.
+Exact-plan navigation (by id/link from other surfaces) remains the
+only beyond-limit path; no counts/truncation notice exists. Retained
+as bounded usability follow-up; no queue redesign in this assignment.
+Performance qualification of the partitioned predicate remains a
+disposable-round measurement requirement.
+
+### Coverage continuity implemented (local, separate commits)
+
+POST /u/coverage/draft-plan now captures the builder-returned persisted
+draft id and stores it server-side in session
+(operator_coverage_created_plan_id, success only); the next coverage
+render consumes it exactly once and renders a localized
+"View created plan" link to the exact-plan production context
+(/u/{user}/production?production_plan_id={id}, existing
+admission-scoped filter). Coverage flash ok/err are now also rendered
+on the coverage page (previously only consumed on the production page,
+where stale success could surface later). No client-supplied identity
+is trusted; foreign ids remain excluded by conversation admission;
+created plan remains workflow Draft; no auto-submit/approval/release;
+shortage/duplicate semantics unchanged; admin createDraft redirect
+untouched. Verification: DB-free continuity contract 12/12 PASS;
+planning contract 21/21, adapter contract 26/26, operator recording
+56/56 rerun PASS; PHPStan/CS/gates PASS. Runtime route assertion S1b
+added to the prepared coverage probe (unexecuted, pending consolidated
+authorization). Publication: local only, separate from the unpublished
+planning range; remote remains 64ee0819.

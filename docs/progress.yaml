@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Slice 1 semantics corrected + queue partitions implemented LOCALLY (unpublished): explicit action=submit (no Planned overload), Draft/overdue/upcoming bounded partitions (no starvation). Supervisory trace complete: engine approve locks and never sets operational Planned \u2014 no established release transition. DECISION NEEDED (Owner/Planner): approve->Planned engine sync vs separate release step vs preserved admin separation. Disposable V/S + submit-action assertions prepared-unexecuted. Coverage D2, shared-material pool, consolidated authorization open.'
+  next_action: 'Coverage continuity implemented LOCALLY (server-side created-plan handoff + exact-plan link; DB-free 12/12). Release design investigation complete: readiness projection already defines unattributed release lane; minimal Option B maps to existing columns (Approved/Draft -> release -> Approved/Planned) with lock protecting planning inputs only. EXACT Owner decision prepared: approval-implies-execution vs separate operational release (+ who releases, mandatory readiness, lock/cancel/reopen rules). No release/registry/permission changes made. Planning range + continuity remain unpublished; disposable qualification pending consolidated authorization.'
   provenance:
     derived_from: []
   extensions:
