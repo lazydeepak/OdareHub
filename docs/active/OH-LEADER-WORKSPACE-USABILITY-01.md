@@ -2955,3 +2955,82 @@ authorization; misleading controls absent in rendered output.
 | QC rejected-evidence aggregation | (Owner semantics) exclude or keep | Workload/pass aggregates | Aggregation correction | Recorded-quantity semantics persist |
 Retained without change: Coverage D2, dispatch mutation authority,
 authenticated browser environment, Ledger A-D, Hospitality H.
+
+## Availability Authorization Chain + Dispatch Leader Slice + Preparation Assessment (2026-12-26, Planner assignment 48a5d7f6)
+
+### Machine availability authorization chain (§2, source-verified, no correction needed)
+
+Identity originates only from actor-admitted datasets: operator surface
+requires operatorContextIsAuthorized (manufacturing assignment + app
+enabled + machines module access + explicit scope evidence), service
+build derives scope from platform context, adapter projectScopedData
+re-filters rows fail-closed. Enrichment iterates only machines present
+in those scoped rows. Organization context is resolved per machine org
+via ProductOrganizationScope::resolve (actor membership evidence;
+foreign org -> null context -> service unresolved). The service
+independently rechecks machine.organization_id = context org, so an
+inconsistent plan-to-machine reference cannot manufacture admission:
+foreign machine -> unresolved/machine_not_available_in_organization
+with no evidence disclosed. Availability is display-only and does not
+feed any authorization decision in the adapter.
+
+### Dispatch dataset contracts (§4)
+
+- Partial queue: daily_orders open (non-terminal) with dispatched in
+  (0, demand); dispatched sums dispatch_entries in
+  partial/dispatched/completed/closed/delivered statuses only;
+  outstanding = GREATEST(demand - dispatched, 0); ordered by
+  deadline/required date; LIMIT 250 in service.
+- Aging/overdue: dispatch_entries in ready/hold/blocked where
+  dispatch_date < today OR order deadline/required_date < today
+  (HAVING overdue=1); ordered by deadline/required; LIMIT 250.
+  Basis is dispatch_date or order required/deadline — labeled as such;
+  rows without either date cannot be overdue by the deadline branch.
+- Release candidates: qc_entries pass_qty > dispatched (dispatched
+  counts partial+ statuses), status not cancelled, updated <= today;
+  releasable = pass - dispatched. Recorded pass evidence only —
+  approval_status is not consulted (existing semantics; rejected-evidence
+  caveat applies, disclosed in UI note).
+- All three participate in the same actor part-scope predicate
+  (partScopeSql on product) and task-lane denial in
+  DispatchLeaderDashboardService::build; KPI counts derive from the
+  same lists. Adapter forwards the actor (published); counts and rows
+  compatible. stock_qty (global stock ledger) deliberately unrendered.
+
+### Unsupported-action presentation (§8)
+
+Verified universally unusable on the published baseline: fulfillment
+dispatch-create (no production_entry_id field/JS injection -> route
+always rejects governed_preparation_required), preparation bundle form
+(dataset keys never supplied by OperatorPreparationFocusComposer ->
+Save permanently disabled), legacy release form ($release_csrf never
+set by any composer/view -> CSRF always fails). All three replaced with
+the localized unavailable-action notice; read-only queue/table context
+preserved; handlers untouched. Presentation containment only — see
+preparation finding below for the separate backend issue.
+
+### Production Preparation assessment (§12, proposal only)
+
+Intended actor: dispatch/preparation leader preparing bundles from
+ready dispatch rows. Records: dispatch_entries bundle headers +
+mfg_dispatch_bundle_lines (inline SQL in Shell route). URGENT separate
+finding: POST /u/preparation/bundle/create enforces only view token +
+CSRF — no can_mutate, no dispatchModuleAccessible, no capability, no
+org/product scope, no ready-qty ceiling — while sibling dispatch/create
+enforces all of them (routes.php:2199). The dead form does not close
+this: crafted requests reach the handler today. Proposed bounded
+security assignment (Planner confirmation requested given dispatch
+exclusion wording): mirror dispatch/create admission in the preparation
+handler (operatorAssignmentScope can_mutate + dispatchModuleAccessible +
+org/product scope) before any preparation-workspace rebuild; dataset
+supply (ready_rows/bundle_rows from a scoped service) and the
+evidence-vs-transition nature of preparation follow after. No handler
+changes made in this slice.
+
+### Verification
+
+Executed: dispatch contract 25/25, materials 17/17, availability 18/18,
+adapter 26/26 rerun PASS; PHPStan [OK]; CS clean; gates PASS. Unexecuted:
+disposable row-level dispatch datasets + browser (pending consolidated
+authorization). Publication: fast-forward under 120018Z-01 after range
+inspection; no technical acceptance implied.
