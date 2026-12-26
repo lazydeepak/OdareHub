@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Adapter isolation PUBLISHED after scope review (Coverage org-wide by established contract + orphan INNER JOIN correction; Materials shared-pool classification with exact Owner question recorded; Dispatch actor forwarding verified; Realtime session-bound, no correction needed). Next: Production/Assembly WorkEntry approval containment proposal (bounded, recorded; implementation next assignment) and NotificationsService read-isolation follow-on. Consolidated disposable authorization still pending (incl. Coverage adapter). Coverage D2 + shared-material pool policy open Owner decisions.'
+  next_action: 'Production/Assembly WorkEntry approval containment implemented+PUBLISHED (approval/production_plan, approval/assembly_plan, update/plan_status removed; DB-free contract 23/23, disposable P1-P6 prepared-unexecuted as proposed addition to pending authorization). NotificationsService assessed: dead unwired global path, live surface actor-scoped (delete-or-thread proposal recorded). NEXT: Production Planning slice proposal ready (Draft visibility + submit via transition engine in /u); implement on Planner agreement. Coverage D2 + shared-material pool + consolidated disposable authorization open.'
   provenance:
     derived_from: []
   extensions:

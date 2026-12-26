@@ -2657,3 +2657,105 @@ all recording/reporting; DB-free crafted-request assertions prepared
 plus disposable route probes identified as ADDITIONAL proposed
 qualification scope (not silently added to the pending consolidated
 request). Dispatch approval containment remains Owner-gated separately.
+
+## Production/Assembly Approval Containment + Notifications Assessment + Planning Proposal (2026-12-26, Planner assignment 8ecfe43c)
+
+### Established paths (pre-correction, source-verified)
+
+- approval/production_plan: roles production_leader/ops/platform_admin;
+  unscoped loader (global Draft/Pending plans LIMIT 50); POST dispatch →
+  saveApproval direct approval_status UPDATE on production_plans. Missing:
+  workflow.production_plan.* permission, org admission, lock, transition
+  shape, reason rules. Authoritative: POST /apps/manufacturing/
+  production-plans/approval-action (acl_require_any workflow.production_
+  plan.submit/approve/reopen → approvalAction → WorkflowTransitionEngine
+  + PURPOSE_SUBMIT admission). No /u approval surface exists for plans —
+  recorded operational gap for the planning milestone below.
+- update/plan_status: second production direct-approval branch
+  (updatePlanStatus UPDATE approval_status=Approved/Pending/Rejected from
+  the same unscoped loader) — removed in the same bounded correction.
+- approval/assembly_plan: roles assembly_leader/ops/platform_admin;
+  unscoped loader; saveApproval direct UPDATE on assembly_plans.
+  Authoritative: POST /apps/manufacturing/assembly-plans/approve +
+  /transition (requireRouteAccess + WorkflowRegistry assembly_plan
+  transitions workflow.assembly_plan.*). /u processing assembly approve
+  covers mfg_part_demands (different record), not assembly_plans.
+
+### Correction implemented
+
+Removed from WorkEntryComposer: production_plan + assembly_plan +
+plan_status from all role maps; pending loaders (methods deleted);
+render cases (approval/production_plan, approval/assembly_plan,
+update/plan_status); POST dispatch cases; direct mutation methods
+(updatePlanStatus deleted; saveApproval retained ONLY for excluded
+dispatch_request); dead type labels. Crafted requests now fail the
+server-side role gate before any mutation for every actor. Preserved:
+production/assembly recording types, defect reporting (+token),
+update/production_entry, order_status, dispatch_status + dispatch_request
+approval (excluded scope, unchanged), governed admin approval routes.
+
+### Verification split
+
+Executed DB-free: probe_workentry_approval_containment_contract 23/23
+(removed-path absence + preservation assertions); reruns:
+operator_recording 56/56, qc integrity 59/59, replay 21/21, admin scope
+24/24, adapter contract 26/26; PHPStan [OK]; CS clean; architecture
+gates PASS; progress check ok. Prepared NOT executed:
+probe_workentry_approval_route_database (selector
+workentry-approval-route, crafted P1-P6) — Production/Assembly approval
+qualification is an ADDITIONAL proposed scope in the pending consolidated
+Owner authorization, not a granted extension. Browser unverified.
+
+### NotificationsService assessment (§7 prep only)
+
+NotificationsService::getAlerts() is STATIC and user-less: same global
+QC/dispatch counts (build(..., null) in both services) for any recipient;
+its coverage/material direct queries reference nonexistent columns
+(coverage_ratio; status/stock_level/min_stock) and fail silently — those
+two alerts are dead. Downstream NotificationsAdapter applies no
+filtering. However, BOTH classes currently have ZERO live callers: the
+operational notifications surface is OperatorNotificationsFocusComposer
+over per-user NotificationService rows (actor-scoped). Disclosure today:
+none live; risk is latent if the dead path is wired. Proposed bounded
+correction (separate assignment): either delete the dead
+NotificationsService/NotificationsAdapter pair, or thread actor
+(getAlerts(?array $user), fail-closed) forwarding to the scoped
+QC/dispatch services and replacing dead coverage/material queries with
+the scoped adapters' counts. Not implemented here.
+
+### Production Planning milestone proposal (§8, next assignment)
+
+Verified backend: WorkflowRegistry production_plan submit (from
+draft/reopened/rejected, permission workflow.production_plan.submit);
+admin approvalAction executes WorkflowTransitionEngine::transition
+(non-supervisory submit with PURPOSE_SUBMIT admission). /u gaps:
+queue hides past-due plans (plan_date>=today, LIMIT 30) and Drafts are
+actionless; status route allowlist = InProgress/Completed only;
+authorizeOperatorMutation transitions = Planned->InProgress->
+Completed; no can_submit flag.
+Smallest slice: (1) queue visibility — include Drafts any date plus
+past-due Planned/InProgress (exact-plan path unchanged); (2) Draft
+submit in /u — can_submit flag (can_mutate + Draft + org membership +
+not locked + AclPolicy workflow.production_plan.submit), status route
+accepts Planned for Draft rows, authorizeOperatorMutation new branch
+with existing scope/org/lock checks, execution via
+WorkflowTransitionEngine::transition('submit') (registry-faithful,
+approval_status submitted) while Start/Complete keep quickStatusUpdate;
+redirect to exact plan context (/u/{user}/production?production_plan_id=)
+after submit. Deferred explicitly: cancel/edit/reschedule/readiness/
+conflict/machine reselection (latest-mapping limitation). Acceptance:
+disposable route probe (pending authorization) — leader with submit
+permission submits own-org Draft (status Planned, approval submitted,
+audit/governance event), viewer without permission rejected no-change,
+foreign/locked/out-of-scope rejected, Start/Complete regression intact,
+past-due Draft visible in queue data; DB-free contract assertions +
+existing operator-recording suite green.
+
+### Publication state
+
+Containment published under OWNER-DEC-20261225T120018Z-01 after full
+range inspection; runtime qualification for P1-P6 remains unexecuted and
+technical acceptance is not transitioned. Blockers unchanged: consolidated
+disposable authorization (incl. Coverage adapter; Production/Assembly
+approval families as proposed addition), Coverage D2, shared-material
+pool policy, dispatch approval authority, browser environment.
