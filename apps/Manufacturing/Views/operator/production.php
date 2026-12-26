@@ -146,7 +146,7 @@
                                                         <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/status" class="u-inline-form">
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
-                                                            <input type="hidden" name="new_status" value="Planned">
+                                                            <input type="hidden" name="action" value="submit">
                                                             <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.submit', 'Submit')); ?></button>
                                                         </form>
