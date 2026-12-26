@@ -277,7 +277,7 @@ function queueCardClass(string $status, float $pct, bool $isToday, bool $isPast)
 
   <!-- Actions -->
   <div class="queue-actions">
-    <a class="btn mfg-compact-pill" href="/production-entries/add?product_id=<?= (int)$r['product_id'] ?>"><?= e(t('module.production_queue.add_entry')) ?></a>
+    <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-entries/add?product_id=<?= (int)$r['product_id'] ?>&machine_id=<?= (int)$r['machine_id'] ?>&production_plan_id=<?= (int)$r['id'] ?>&production_date=<?= urlencode((string)$r['plan_date']) ?>"><?= e(t('module.production_queue.add_entry')) ?></a>
     <a class="btn mfg-compact-pill" href="/apps/manufacturing/production-plans/edit?id=<?= (int)$r['id'] ?>"><?= e(t('mfg.production_queue.edit_plan')) ?></a>
     <a class="btn mfg-compact-pill" href="/production-entries?machine_id=<?= (int)$r['machine_id'] ?>&production_date=<?= urlencode($r['plan_date']) ?>"><?= e(t('mfg.production_queue.entries')) ?></a>
   </div>

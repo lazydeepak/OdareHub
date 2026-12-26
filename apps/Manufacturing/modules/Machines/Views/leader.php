@@ -339,7 +339,7 @@ function ml_risk_badge(string $risk): string {
               <td class="ml-mono"><?= e(number_format((float)$row['good_qty'], 2, '.', ',')) ?></td>
               <td class="ml-mono"><?= e(number_format((float)$row['qc_checked_qty'], 2, '.', ',')) ?></td>
               <td class="ml-mono u-style-4104211b5c"><?= e(number_format((float)$row['pending_qc_qty'], 2, '.', ',')) ?></td>
-              <td><a class="btn" href="/apps/manufacturing/qc-entries?status=Open&amp;product_id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.machine_leader.open_qc_screen')) ?></a></td>
+              <td><a class="btn" href="/apps/manufacturing/qc-entries/add?production_plan_id=<?= (int)$row['id'] ?>&amp;product_id=<?= (int)$row['product_id'] ?>"><?= e(t('ops.machine_leader.open_qc_screen')) ?></a></td>
             </tr>
           <?php endforeach; ?>
           </tbody>

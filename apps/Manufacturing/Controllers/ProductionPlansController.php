@@ -193,6 +193,24 @@ final class ProductionPlansController
             exit;
         }
 
+        if (!self::hasRevisionIdentityInput($data)) {
+            $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+                (string)($memberships['state'] ?? ''),
+                (array)($memberships['ids'] ?? []),
+                ''
+            );
+            $admittedProduct = DB::fetchOne(
+                "SELECT id FROM products WHERE id = ? AND {$predicate['sql']}",
+                array_merge([(int)$data['product_id']], $predicate['params'])
+            );
+            if (!$admittedProduct) {
+                self::flash('err', (string)t('module.production_plans.organization_admission_failed'));
+                header('Location: ' . self::validationFailureUrl($data));
+                exit;
+            }
+        }
+
         $context = EntityContext::fromUser(Auth::user());
         try {
             $recordId = ProductionPlanService::create($data, $context);

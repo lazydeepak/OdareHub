@@ -140,6 +140,31 @@ final class ProductionPlansController
             exit;
         }
 
+        $hasRevisionInput = false;
+        foreach (['organization_id', 'mold_revision_id', 'mold_id', 'ipm_assumptions'] as $revisionField) {
+            if (array_key_exists($revisionField, $input)) {
+                $hasRevisionInput = true;
+                break;
+            }
+        }
+        if (!$hasRevisionInput) {
+            $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            $predicate = ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+                (string)($memberships['state'] ?? ''),
+                (array)($memberships['ids'] ?? []),
+                ''
+            );
+            $admittedProduct = DB::fetchOne(
+                "SELECT id FROM products WHERE id = ? AND {$predicate['sql']}",
+                array_merge([(int)$data['product_id']], $predicate['params'])
+            );
+            if (!$admittedProduct) {
+                self::flash('err', (string)t('module.production_plans.organization_admission_failed'));
+                header('Location: /production-plans/add');
+                exit;
+            }
+        }
+
         try {
             $context = EntityContext::fromUser(Auth::user());
             $insertData = [
