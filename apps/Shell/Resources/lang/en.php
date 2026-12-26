@@ -855,4 +855,6 @@ return [
     'operator.production.workflow.reopened' => 'Reopened',
     'operator.production.action.edit' => 'Edit',
     'operator.production.flash.updated' => 'Production plan updated.',
+    'operator.qc.record_inspection' => 'Record inspection',
+    'operator.qc.recording_for_plan' => 'Recording for QC plan',
 ];

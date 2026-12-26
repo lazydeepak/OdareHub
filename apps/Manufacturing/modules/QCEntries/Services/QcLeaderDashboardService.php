@@ -176,12 +176,49 @@ final class QcLeaderDashboardService
             $remaining = max(0.0, $planned - $checked);
             $row['remaining_qty'] = round($remaining, 2);
             $row['is_urgent'] = (int)($row['is_overdue'] ?? 0) === 1 || strtolower((string)($row['priority'] ?? '')) === 'critical';
+            $row['production_plan_id'] = self::resolveRunNowProductionPlanId($row);
         }
         unset($row);
 
         return array_values(array_filter($rows, static function (array $r): bool {
             return (float)($r['remaining_qty'] ?? 0) > 0 || (int)($r['open_entry_count'] ?? 0) > 0;
         }));
+    }
+
+    /**
+     * Resolve the production plan an exact inspection should be recorded
+     * against for RunNow context propagation: the QC plan's pinned
+     * production entry first, then the latest linked inspection entry's
+     * plan, then the earliest plan referencing the QC plan's daily order.
+     * Read-only navigation aid; recording admission revalidates
+     * server-side against the locked entry chain.
+     *
+     * @param array<string,mixed> $row
+     */
+    private static function resolveRunNowProductionPlanId(array $row): int
+    {
+        $entryId = (int)($row['production_entry_id'] ?? 0);
+        if ($entryId > 0) {
+            $planId = (int)(DB::fetchOne('SELECT production_plan_id FROM production_entries WHERE id = ? LIMIT 1', [$entryId])['production_plan_id'] ?? 0);
+            if ($planId > 0) {
+                return $planId;
+            }
+        }
+        $qcPlanId = (int)($row['id'] ?? 0);
+        if ($qcPlanId > 0) {
+            $planId = (int)(DB::fetchOne('SELECT production_plan_id FROM qc_entries WHERE qc_plan_id = ? AND production_plan_id IS NOT NULL ORDER BY id DESC LIMIT 1', [$qcPlanId])['production_plan_id'] ?? 0);
+            if ($planId > 0) {
+                return $planId;
+            }
+        }
+        $dailyOrderId = (int)($row['daily_order_id'] ?? 0);
+        if ($dailyOrderId > 0) {
+            $planId = (int)(DB::fetchOne("SELECT id FROM production_plans WHERE reference_doctype = 'DailyOrder' AND reference_name = ? ORDER BY plan_date ASC, id ASC LIMIT 1", [(string)$dailyOrderId])['id'] ?? 0);
+            if ($planId > 0) {
+                return $planId;
+            }
+        }
+        return 0;
     }
 
     /**

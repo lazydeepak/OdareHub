@@ -308,8 +308,35 @@ final class ProcessingOperationService
             throw new \RuntimeException('operator_qc_recording_not_member');
         }
 
+        // Explicit QC-plan linkage: an invalid explicit reference fails
+        // closed (never silently falls back to unlinked recording).
+        $qcPlanIdRaw = $input['qc_plan_id'] ?? null;
+        $qcPlanId = $qcPlanIdRaw === null || $qcPlanIdRaw === '' ? 0 : ProductionOperationService::normalizeOperatorId($qcPlanIdRaw);
+        if ($qcPlanId === null) {
+            throw new \RuntimeException('operator_qc_plan_invalid');
+        }
+        if ($qcPlanId > 0) {
+            $qcPlanTarget = DB::fetchOne(
+                'SELECT id, product_id, daily_order_id, production_entry_id, status FROM qc_plans WHERE id = ? LIMIT 1',
+                [$qcPlanId]
+            );
+            if (!is_array($qcPlanTarget)) {
+                throw new \RuntimeException('operator_qc_plan_not_found');
+            }
+            if ((int)($qcPlanTarget['product_id'] ?? 0) !== (int)($targetRow['product_id'] ?? 0)) {
+                throw new \RuntimeException('operator_qc_plan_mismatch');
+            }
+            if ((int)($qcPlanTarget['production_entry_id'] ?? 0) > 0
+                && (int)($qcPlanTarget['production_entry_id'] ?? 0) !== $entryId) {
+                throw new \RuntimeException('operator_qc_plan_mismatch');
+            }
+            if (in_array(strtolower(trim((string)($qcPlanTarget['status'] ?? ''))), ['closed', 'completed', 'cancelled', 'canceled'], true)) {
+                throw new \RuntimeException('operator_qc_plan_ineligible');
+            }
+        }
+
         $data = [
-            'qc_plan_id' => 0,
+            'qc_plan_id' => $qcPlanId,
             'daily_order_id' => 0,
             'production_plan_id' => 0,
             'production_entry_id' => $entryId,
@@ -330,10 +357,39 @@ final class ProcessingOperationService
             $evidenceAuthorized = false;
         }
 
-        $guard = static function (array $link, array $lockedEntry, ?array $lockedPlan = null) use ($processingScope, $productionScope, $evidenceAuthorized): void {
+        $guard = static function (array $link, array $lockedEntry, ?array $lockedPlan = null) use ($processingScope, $productionScope, $evidenceAuthorized, $qcPlanId): void {
             $decision = self::qcRecordingGuardDecision($lockedEntry, $processingScope, $productionScope, $evidenceAuthorized, $lockedPlan);
             if (!$decision['allowed']) {
                 throw new \RuntimeException($decision['reason']);
+            }
+            if ($qcPlanId > 0) {
+                // Authoritative in-transaction revalidation under the QC
+                // plan row lock (service transaction is already open).
+                $qcPlan = DB::fetchOne(
+                    'SELECT id, product_id, daily_order_id, production_entry_id, status FROM qc_plans WHERE id = ? FOR UPDATE',
+                    [$qcPlanId]
+                );
+                if (!is_array($qcPlan)) {
+                    throw new \RuntimeException('operator_qc_plan_not_found');
+                }
+                if ((int)($qcPlan['product_id'] ?? 0) !== (int)($link['product_id'] ?? 0)) {
+                    throw new \RuntimeException('operator_qc_plan_mismatch');
+                }
+                if ((int)($qcPlan['production_entry_id'] ?? 0) > 0
+                    && (int)($qcPlan['production_entry_id'] ?? 0) !== (int)($lockedEntry['id'] ?? 0)) {
+                    throw new \RuntimeException('operator_qc_plan_mismatch');
+                }
+                if (in_array(strtolower(trim((string)($qcPlan['status'] ?? ''))), ['closed', 'completed', 'cancelled', 'canceled'], true)) {
+                    throw new \RuntimeException('operator_qc_plan_ineligible');
+                }
+                if ((int)($qcPlan['daily_order_id'] ?? 0) > 0) {
+                    $referenceMatches = is_array($lockedPlan)
+                        && trim((string)($lockedPlan['reference_doctype'] ?? '')) === 'DailyOrder'
+                        && (int)($lockedPlan['reference_name'] ?? 0) === (int)($qcPlan['daily_order_id'] ?? 0);
+                    if (!$referenceMatches) {
+                        throw new \RuntimeException('operator_qc_plan_mismatch');
+                    }
+                }
             }
         };
 
