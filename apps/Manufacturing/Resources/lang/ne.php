@@ -1,4 +1,5 @@
 <?php
+
 return [
     'operator.machines.exceptions.title' => 'सिफ्ट अपवादहरू',
     'operator.machines.exceptions.kind' => 'अपवाद',
@@ -67,4 +68,5 @@ return [
     'mfg.dsp.preparation.qc_preserved' => 'अवस्थित QC सन्दर्भ सुरक्षित राखिन्छ।',
     'mfg.dsp.preparation.qc_no_evidence' => 'छानिएको उत्पादन प्रविष्टिका लागि स्वीकृत QC प्रमाण छैन।',
     'nav.report_library' => 'रिपोर्ट पुस्तकालय',
+    'mfg.qc.col.open_workload' => 'माग अनुसार QC पास अभाव',
 ];

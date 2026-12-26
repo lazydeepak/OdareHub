@@ -1,4 +1,5 @@
 <?php
+
 return [
     'operator.machines.exceptions.title' => 'シフトの例外',
     'operator.machines.exceptions.kind' => '例外',
@@ -67,4 +68,5 @@ return [
     'mfg.dsp.preparation.qc_preserved' => '既存のQC参照を保持します。',
     'mfg.dsp.preparation.qc_no_evidence' => '選択した生産実績に承認済みQCエビデンスがありません。',
     'nav.report_library' => 'レポートライブラリ',
+    'mfg.qc.col.open_workload' => '需要に対するQC合格不足',
 ];

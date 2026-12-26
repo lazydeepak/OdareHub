@@ -108,9 +108,6 @@ final class MachineLeaderDashboardService
                     $todayPlannedQty += (float)$row['planned_qty'];
                     $todayProducedQty += (float)$row['good_qty'];
                 }
-                if ((bool)$row['is_delayed']) {
-                    $delayedJobs[] = $row;
-                }
                 if ((float)$row['pending_qc_qty'] > 0.0) {
                     $waitingQc[] = $row;
                 }
@@ -129,6 +126,15 @@ final class MachineLeaderDashboardService
                 $nextQueue[] = $qRow;
             }
         }
+
+        // Delayed jobs come from a dedicated unbounded query (same
+        // machine/part scope and terminal exclusions) so the KPI count
+        // and the detail list agree, including plans older than the
+        // +-7 day dashboard window above.
+        $delayedJobs = array_map(
+            static fn (array $row): array => self::decoratePlanRow($row, $date),
+            self::fetchDelayedRows($machineIds, $date, $scopePartIds)
+        );
 
         usort($runNow, static fn (array $a, array $b): int => strcmp((string)$a['machine_no'], (string)$b['machine_no']));
         usort($nextQueue, static function (array $a, array $b): int {
@@ -426,15 +432,33 @@ final class MachineLeaderDashboardService
      */
     private static function fetchPlanRows(array $machineIds, string $date, array $allowedPartIds = []): array
     {
+        $windowStart = date('Y-m-d', strtotime($date . ' -7 day'));
+        $windowEnd = date('Y-m-d', strtotime($date . ' +7 day'));
+        return self::fetchPlanRowsWhere($machineIds, $windowStart, $windowEnd, null, $allowedPartIds);
+    }
+
+    private static function fetchDelayedRows(array $machineIds, string $date, array $allowedPartIds = []): array
+    {
+        return self::fetchPlanRowsWhere($machineIds, null, null, $date, $allowedPartIds);
+    }
+
+    private static function fetchPlanRowsWhere(array $machineIds, ?string $fromDate, ?string $toDate, ?string $beforeDate, array $allowedPartIds = []): array
+    {
         if (empty($machineIds)) {
             return [];
         }
 
         $placeholders = implode(',', array_fill(0, count($machineIds), '?'));
-        $windowStart = date('Y-m-d', strtotime($date . ' -7 day'));
-        $windowEnd = date('Y-m-d', strtotime($date . ' +7 day'));
 
-        $params = [$date, $windowStart, $windowEnd];
+        $params = [];
+        if ($beforeDate !== null) {
+            $dateClause = 'pp.plan_date < ? AND COALESCE(pe_agg.good_qty, 0) < pp.planned_qty';
+            $params[] = $beforeDate;
+        } else {
+            $dateClause = 'pp.plan_date BETWEEN ? AND ?';
+            $params[] = $fromDate;
+            $params[] = $toDate;
+        }
         foreach ($machineIds as $mid) {
             $params[] = $mid;
         }
@@ -514,12 +538,12 @@ final class MachineLeaderDashboardService
                 FROM daily_orders
                 GROUP BY product_id
             ) do_agg ON do_agg.product_id = pp.product_id
-            WHERE pp.plan_date BETWEEN ? AND ?
+            WHERE {$dateClause}
               AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
               AND pp.machine_id IN ({$placeholders})
                             {$partSql}
             ORDER BY pp.plan_date ASC, pp.sequence_no ASC, pp.id ASC",
-            array_merge([$windowStart, $windowEnd], array_slice($params, 3))
+            $params
         );
     }
 
