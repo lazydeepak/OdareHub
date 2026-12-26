@@ -1115,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'KPI source-contract investigation recorded in job brief: waiting-QC linkage gap and delayed-window truncation verified from source; smallest slice proposed (credit checked-qty by product+date in MachineLeaderDashboardService + portal label differentiation). Awaiting Planner agreement on authoritative-source contract before implementation. Browser verification remains environment-blocked.'
+  next_action: 'Delayed-job correction implemented+qualified (dedicated unbounded delayed query; probe 12/12). Portal metric renamed to Demand QC-pass shortfall (Manufacturing locale overlays, Core untouched). Waiting-QC attribution: resolver is plan-link-only; recommended hybrid (plan-level where linked + aggregate unallocated evidence) pending Planner agreement - no fallback attribution implemented. Browser verification blocked by shared environment.'
   provenance:
     derived_from: []
   extensions: {}

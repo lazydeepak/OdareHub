@@ -314,3 +314,49 @@ unchanged; linked-QC scenario asserting no double credit; existing
 machine-leader/controller regressions; browser rendering unverified
 (shared environment blocker). Authority: 120016 routine on Planner
 agreement of this contract; no schema/Core/Auth changes.
+
+## Delayed-job correction + QC attribution findings (2026-12-26)
+
+Delayed jobs (implemented): MachineLeaderDashboardService gains a dedicated
+fetchDelayedRows query (plan_date < business date, remaining>0 via pe_agg,
+same terminal exclusions and machine/part scope) feeding BOTH the KPI count
+and the detail list; the +-7 day window now applies only to run-now/next/
+waiting/risk detail. Probe `ledger-kpi-delayed` 12/12 PASS: yesterday/-7d/
+-8d/-30d counted and listed, today/future/terminal/zero-remaining excluded,
+foreign part excluded by part scope, out-of-scope machine excluded, count ==
+list length, today_planned_qty and waiting_qc unchanged. Organization
+admission on this surface is machine/part-scope based (no org predicate in
+plan queries - preserved contract, recorded here).
+
+QC attribution (read-only): the established resolver
+`QcEntryRecordingService::resolveTraceabilityLink` admits only explicit
+production_entry_id links (existing or submitted) validated against
+plan/product/org via QcTraceabilityService; unlinked entries return null.
+No allocation mechanism exists in the repository. Alternatives:
+(A) plan-specific waiting from linked checked only + unlinked inspected
+qty exposed separately at product/date aggregate (no false precision);
+(B) aggregate waiting at org/product/production-date level:
+good(aggregate) - checked(traceability-admitted + explicitly
+date-attributed), plan-level waiting shown only where fully linked;
+(C) reuse resolver as-is with current plan-link-only crediting (status quo,
+misleading when unlinked inspections exist). Recommended: A+B hybrid
+display (plan-level where linked, aggregate unallocated evidence shown
+separately), pending Planner agreement; no FIFO/proportional allocation
+invented. Production date vs inspection date (qc_entries carry their own
+check date; traceability uses production_entry linkage, not dates) kept
+distinct.
+
+Portal terminology (implemented, label-only): `mfg.qc.col.open_workload`
+now reads "Demand QC-pass shortfall" (en) / ja/ne equivalents in
+Manufacturing-owned locale overlays (Core app/Locale untouched - Core-lock
+gate verified; load_locale resolution verified in all three locales).
+Navigation/workspace names unchanged.
+
+QueueBoard observation: canonical routes
+(/apps/manufacturing/production-queue, production-plans queue view) use
+Apps\Manufacturing\Services\QueueBoardService; the module-local
+Plugins\ProductionQueue\Controllers\QueueBoardService is referenced only
+by ProductionPlans module routes. Recorded only; no consolidation here.
+
+Remaining: waiting-QC attribution implementation pending Planner agreement
+on A/B hybrid; browser rendering unverified (shared blocker).
