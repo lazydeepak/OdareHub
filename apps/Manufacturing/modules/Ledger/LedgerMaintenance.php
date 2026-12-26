@@ -57,7 +57,6 @@ final class LedgerMaintenance
                 throw new \RuntimeException('Could not begin ledger rebuild transaction.');
             }
         }
-        $lockedProductIds = [];
         try {
             if ($transactional) {
                 // Serialize synchronized writers (they lock the product row
@@ -67,8 +66,7 @@ final class LedgerMaintenance
                 // before this snapshot or waits until we commit. Products
                 // created after this scan are the documented phantom residual
                 // (healed by the next bootstrap reset=false pass).
-                $lockedRows = DB::fetchAll('SELECT id FROM products ORDER BY id ASC FOR UPDATE') ?: [];
-                $lockedProductIds = array_fill_keys(array_map(static fn (array $r): int => (int)$r['id'], $lockedRows), true);
+                DB::fetchAll('SELECT id FROM products ORDER BY id ASC FOR UPDATE');
             }
 
             if ($resetSyncedEntries) {
@@ -87,14 +85,7 @@ final class LedgerMaintenance
                     if ($entryId <= 0 || $productId <= 0 || $goodQty <= 0) {
                         continue;
                     }
-                    // Locked-product sources were just deleted above and
-                    // their writers are blocked on the product locks, so
-                    // no matching identity can exist: skip the redundant
-                    // check. Phantom-product sources keep the check.
-                    $exists = null;
-                    if (!isset($lockedProductIds[$productId])) {
-                        $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['ProductionEntries', $entryId, 'PRODUCTION_IN']);
-                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['ProductionEntries', $entryId, 'PRODUCTION_IN']);
                     if ($exists) {
                         continue;
                     }
@@ -115,10 +106,7 @@ final class LedgerMaintenance
                     if ($entryId <= 0 || $productId <= 0 || $dispatchQty <= 0) {
                         continue;
                     }
-                    $exists = null;
-                    if (!isset($lockedProductIds[$productId])) {
-                        $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['DispatchEntries', $entryId, 'DISPATCH_OUT']);
-                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['DispatchEntries', $entryId, 'DISPATCH_OUT']);
                     if ($exists) {
                         continue;
                     }
@@ -140,10 +128,7 @@ final class LedgerMaintenance
                     if ($entryId <= 0 || $productId <= 0 || $qty <= 0) {
                         continue;
                     }
-                    $exists = null;
-                    if (!isset($lockedProductIds[$productId])) {
-                        $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['QRCode', $entryId, $movementType]);
-                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['QRCode', $entryId, $movementType]);
                     if ($exists) {
                         continue;
                     }
@@ -165,10 +150,7 @@ final class LedgerMaintenance
                     if ($entryId <= 0 || $productId <= 0 || $failQty <= 0) {
                         continue;
                     }
-                    $exists = null;
-                    if (!isset($lockedProductIds[$productId])) {
-                        $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['QCEntries', $entryId, 'PRODUCTION_OUT']);
-                    }
+                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['QCEntries', $entryId, 'PRODUCTION_OUT']);
                     if ($exists) {
                         continue;
                     }
