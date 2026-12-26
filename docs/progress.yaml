@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Published: + Preparation bundle-evidence wiring (scoped bundle summaries in prepare tab, pallet additive, dispatch status fix; creation still unavailable). Preparation bundle-create fail-closed containment remains top Owner decision (register blocker). Next eligible: remaining read-only workspace gaps; planning mutations held on preserved range pending qualification/Owner decisions.'
+  next_action: 'Preparation bundle-evidence acceptance matrix recorded (source/DB-free PASS per criterion; runtime+browser UNVERIFIED). Next candidates ranked awaiting Planner agreement: (1) machine exceptions produced/pending quantities (fields already carried end-to-end, view-only), (2) prepare-tab bundle detail navigation, (3) ready/blocked order links. Preparation security containment remains top Owner decision; planning mutations held on preserved range.'
   provenance:
     derived_from: []
   extensions:

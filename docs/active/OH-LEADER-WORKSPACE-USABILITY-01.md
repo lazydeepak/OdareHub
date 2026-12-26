@@ -3474,3 +3474,49 @@ preparation contract 17/17 (extended), dispatch leader 30/30, detail
 isolation 9/9, operator recording 56/56, preparation composer probe
 23/23; PHPStan [OK]; CS clean; architecture gates PASS. Runtime rows
 and browser remain unverified under pending disposable authorization.
+
+## Preparation Bundle-Evidence Acceptance Matrix + Next Candidates (2026-12-26, Planner assignment 9b4727e9)
+
+Evidence classes: [S] source inspection, [D] DB-free contract executed
+in the implementation round on this tree lineage, [R] disposable runtime
+(unexecuted, pending consolidated authorization), [B] browser (unexecuted).
+
+| # | Criterion | Expected | Actual (evidence) | Verdict |
+|---|---|---|---|---|
+| 1 | Bundle table shows scoped summaries | admitted bundles only | dispatch_focus rows mapped in view; scope predicate in query [S][D preparation 17/17] | PASS (source/DB-free); runtime UNVERIFIED [R] |
+| 2 | One header = one row | no fan-out | GROUP BY h.id in buildDispatchFocusData [S] | PASS [S]; runtime UNVERIFIED |
+| 3 | Lines don't duplicate bundles | 1 row/bundle | same GROUP BY [S] | PASS [S] |
+| 4 | Total = bundle line SUM | SUM(l.qty) | SELECT ROUND(SUM(l.qty),2) AS dispatchable_qty mapped to total_qty [S][D] | PASS [S][D] |
+| 5 | Pallet from persisted header | h.pallet_code | additive SELECT COALESCE(TRIM(h.pallet_code),'') [S][D] | PASS [S][D] |
+| 6 | Missing pallet fallback | '-' | SQL coalesce '' + view '-' fallback [S] | PASS [S] |
+| 7 | Dispatch-tab status reads real field | bundle_status | cell uses bundle_status ?? status [S][D dispatch 30/30] | PASS [D] |
+| 8 | Foreign bundles excluded | none shown | membership EXISTS predicate (published preparation slice) [S][D adapter 26/26] | PASS [S][D]; runtime UNVERIFIED |
+| 9 | Creation unavailable | notice, no form | unavailable notice; handler untouched [S][D] | PASS |
+| 10 | Detail isolation/dispatch unchanged | no regression | detail contract 9/9, dispatch leader 30/30 executed at implementation [D, not rerun this round per instruction] | PASS [D]; runtime UNVERIFIED |
+
+No acceptance states changed. Runtime [R] and browser [B] remain
+UNVERIFIED for every row.
+
+### Next candidates (ranked; agreement required before implementation)
+
+1. **Machine exceptions quantities** (OH-LEADER-WORKSPACE-USABILITY-01,
+   active). Root cause: MachinesAdapter::buildShiftExceptions already
+   carries produced_qty + pending_qc_qty per row, but the exceptions
+   table renders Planned only. Scope: view-only columns (Produced,
+   Pending QC) reusing existing keys; no service/query changes.
+   Exclusions: no new calculations (service computes pending_qc_qty),
+   no actions. Acceptance: DB-free contract (columns present, fields
+   wired), machine-leader + recording suites green, PHPStan/CS/gates.
+   Authority: routine 120016 read-only presentation.
+2. **Prepare-tab bundle detail navigation**: mapped bundle rows carry
+   bundle_id (dispatch rows select h.id AS bundle_id); make prepare-tab
+   rows clickable to the existing admission-checked bundle detail like
+   the dispatch tab. View-only mapping += bundle_id + data-href.
+   Acceptance as above plus detail-isolation contract unchanged.
+3. **Ready/Blocked daily-order links** in dispatch-adapter view:
+   daily_order_id already selected by both service queries; add Open
+   order links consistent with Partial/Aging sections. View-only.
+
+All three are presentation-only on published scoped datasets, verified
+DB-free, runtime pending consolidated authorization. Planning-mutation
+range remains held on preservation/dev-663a8e5a.
