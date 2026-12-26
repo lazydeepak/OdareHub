@@ -44,5 +44,10 @@ foreach (['operator.machines.next_queue.empty', 'operator.machines.waiting_qc.em
     $check(str_contains($lang, "'" . $key . "'"), 'lang en defines ' . $key);
 }
 
+$check(str_contains($view, "'produced_qty'"), 'exceptions table shows produced quantity from adapter dataset');
+$check(str_contains($view, "'pending_qc_qty'"), 'exceptions table shows pending QC quantity from adapter dataset');
+$check(str_contains($view, 'operator.machines.col.produced'), 'produced column uses existing localized key');
+$check(str_contains($view, 'operator.qc.col.pending_qty'), 'pending QC column reuses QC localized key');
+
 echo sprintf("Machine leader workspace contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
