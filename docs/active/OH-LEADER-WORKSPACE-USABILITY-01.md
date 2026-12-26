@@ -1923,3 +1923,44 @@ source-inspection for enrichment). Leader-plan-intake 188/188, PHPStan
 visible navigation never grants access - route gate, app assignment and
 destination admission still enforce independently (probe-verified via
 existing suites). Browser rendering unverified.
+
+## Navigation negative evidence + P3 bundle (2026-12-26)
+
+Navigation acceptance closeout (probe ledger-kpi-u-navigation, final
+20/20 PASS): eligible production_leader resolves full manufacturing view
+set and sidebar links under both service-shaped and full rows; empty CSV
+with no profile signal preserves legacy [dashboard, account] fallback;
+profile defaults without manufacturing app assignment grant no
+manufacturing views; restrictive explicit CSV resolves dashboard-only
+via artifacts (measured); foreign-org context does not enter token
+resolution (org admission remains at destination services, unchanged).
+Refinement applied during closeout: profile consultation keyed on
+dashboard_type/workspace_profile_key signal so malformed/legacy rows
+keep the exact legacy fallback. Ownership: fix touches only
+plugins/Base ResolvedExperienceConsumerService (resolver owner) and
+apps/Shell OperatorLayerService context enrichment (no Core/Auth files;
+git diff confirms). Migration-debt gates pass (ctx-enrichment form).
+
+Canonical-link equivalence totals (commit 9c13a2d8, 93 alias occurrences
+removed): daily-orders 27, production-entries 7, production-plans 36,
+qc-entries 10, qc-plans 4, dispatch-entries 3, ledger 6. Per family the
+canonical registration was verified present before switching (GET pages,
+POST add/edit/delete/import/approval-action, export/report/print),
+destination closures are the same handlers the aliases targeted (alias
+GETs 302-redirect to canonical; alias POSTs share the canonical closure),
+query strings preserved by prefix-only replacement, aliases retained.
+
+P3 bundle implemented: QC/Dispatch add forms lose duplicate bottom
+Cancel (top Back-to-List retained; QC invalid-context card exit kept);
+production-entry full form bottom Cancel only when a distinct redirect
+target exists (header Back always retained); PE/QC edit status selects
+now localized with code fallback (values unchanged; missing-key codes
+fall back to the code itself); Assembly queue empty hint corrected to
+mfg.portal.assembly_priorities.empty (QC key was stray terminology);
+operator bar-chart container carries role=img + title/metric aria-label
+(useful summary; bars already carried per-bar labels). Verification:
+source-inspection assertions in ledger-kpi-u-navigation (20/20 incl.
+negative cases + locales), leader-plan-intake 188/188 previously this
+series, PHPStan/CS/architecture/layout pass. Browser rendering,
+screen-reader behavior, contrast and responsive layout unverified.
+Remaining P3-adjacent items are browser-dependent only.
