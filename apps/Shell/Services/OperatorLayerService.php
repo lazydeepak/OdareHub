@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Services;
@@ -33,9 +34,9 @@ final class OperatorLayerService
     private static function resolveActiveAssignedApps(array $assignedApps): array
     {
         $normalized = array_values(array_unique(array_filter(array_map(
-            static fn($value): string => strtolower(trim((string)$value)),
+            static fn ($value): string => strtolower(trim((string)$value)),
             $assignedApps
-        ), static fn(string $value): bool => $value !== '')));
+        ), static fn (string $value): bool => $value !== '')));
 
         if ($normalized === []) {
             return [];
@@ -125,6 +126,8 @@ final class OperatorLayerService
                 }
             }
             if (is_array($assignmentRow)) {
+                $assignmentRow['assigned_apps'] = implode(',', $assignedApps); // resolved-context enrichment
+                $assignmentRow['workspace_profile_key'] = (string)(($ctx['workspace_profile']['profile_key'] ?? '') ?: ($ctx['workspace_profile_key'] ?? ''));
                 $resolvedViews = ResolvedExperienceConsumerService::operatorViews($assignmentRow);
                 $operatorViews = implode(',', $resolvedViews);
                 self::logOperatorResolvedExperienceParity($assignmentRow, $resolvedViews, $userId);
@@ -212,9 +215,9 @@ final class OperatorLayerService
                 }
                 $appKey = strtolower(trim((string)($item['app_key'] ?? '')));
                 $assignedApps = array_values(array_filter(array_map(
-                    static fn($value): string => strtolower(trim((string)$value)),
+                    static fn ($value): string => strtolower(trim((string)$value)),
                     $activeAssignedApps
-                ), static fn(string $value): bool => $value !== ''));
+                ), static fn (string $value): bool => $value !== ''));
                 if ($appKey === '' || !in_array($appKey, $assignedApps, true)) {
                     return false;
                 }
@@ -226,9 +229,9 @@ final class OperatorLayerService
                     }
                     $moduleKey = strtolower(trim((string)($item['module_key'] ?? $item['module'] ?? '')));
                     $visibleModules = array_values(array_filter(array_map(
-                        static fn($value): string => strtolower(trim((string)$value)),
+                        static fn ($value): string => strtolower(trim((string)$value)),
                         (array)($ctx['module_visibility'] ?? []) // resolved access evidence
-                    ), static fn(string $value): bool => $value !== ''));
+                    ), static fn (string $value): bool => $value !== ''));
                     if ($moduleKey !== '' && $visibleModules !== [] && !in_array($moduleKey, $visibleModules, true)) {
                         return false;
                     }
@@ -243,13 +246,13 @@ final class OperatorLayerService
                         array_values((array)($ctx['app_roles'] ?? []))
                     );
                     $evidence = array_values(array_filter(array_map(
-                        static fn($value): string => strtolower(trim((string)$value)),
+                        static fn ($value): string => strtolower(trim((string)$value)),
                         $evidence
-                    ), static fn(string $value): bool => $value !== ''));
+                    ), static fn (string $value): bool => $value !== ''));
                     $authorities = array_values(array_filter(array_map(
-                        static fn($value): string => strtolower(trim((string)$value)),
+                        static fn ($value): string => strtolower(trim((string)$value)),
                         (array)($item['access_authorities'] ?? [])
-                    ), static fn(string $value): bool => $value !== ''));
+                    ), static fn (string $value): bool => $value !== ''));
                     if ($authorities !== [] && array_intersect($authorities, $evidence) === []) {
                         return false;
                     }
@@ -277,7 +280,7 @@ final class OperatorLayerService
 
         header('Content-Type: text/html; charset=utf-8');
         echo $composer->render();
-}
+    }
 
     /**
      * Phase 5 post-cutover safety probe: compare consumer-derived operator

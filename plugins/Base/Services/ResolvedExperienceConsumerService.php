@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
@@ -49,7 +50,8 @@ final class ResolvedExperienceConsumerService
         $row = UserSurfaceOverrideService::applyArtifactToRow($row);
         $raw = trim((string)($row['operator_views'] ?? ''));
         if ($raw === '') {
-            return self::OPERATOR_VIEW_ALLOW_ALWAYS;
+            $visible = self::visibleTokens($row, 'operator', 'view');
+            return $visible !== [] ? $visible : self::OPERATOR_VIEW_ALLOW_ALWAYS;
         }
         return self::visibleTokens($row, 'operator', 'view');
     }
@@ -88,9 +90,9 @@ final class ResolvedExperienceConsumerService
     {
         $visible = self::visibleTokens($row, 'admin', 'quick_link_card');
         $assignedApps = array_values(array_filter(array_map(
-            static fn($value): string => strtolower(trim((string)$value)),
+            static fn ($value): string => strtolower(trim((string)$value)),
             preg_split('/\s*,\s*/', (string)($row['assigned_apps'] ?? '')) ?: []
-        ), static fn(string $value): bool => $value !== ''));
+        ), static fn (string $value): bool => $value !== ''));
 
         return UserDashboardAssignmentService::normalizeMePluginCardsForContext(
             $visible,
