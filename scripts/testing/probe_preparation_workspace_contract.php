@@ -1,0 +1,47 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Database-free source-contract probe for the Production Preparation
+ * read-only workspace: actor-scoped general-window bundle/product queries
+ * in the fulfillment composer, ready-work rows supplied through the
+ * existing actor-scoped dispatch service, and the creation form staying
+ * unavailable. No database is contacted; runtime row-level qualification
+ * remains pending consolidated Owner authorization.
+ */
+
+$root = dirname(__DIR__, 2);
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label) use (&$passed, &$failed): void {
+    echo ($condition ? 'PASS ' : 'FAIL ') . $label . "\n";
+    $condition ? $passed++ : $failed++;
+};
+$read = static function (string $path) use ($root): string {
+    $file = $root . '/' . $path;
+    return is_file($file) ? (string)file_get_contents($file) : '';
+};
+
+$composer = $read('apps/Shell/Composers/OperatorSurfaceComposer.php');
+$check(str_contains($composer, 'eligibleMembershipsForUserId'), 'fulfillment general window resolves actor memberships');
+$check(str_contains($composer, 'indexOrganizationPredicate'), 'established organization predicate reused');
+$check(substr_count($composer, 'bundleAdmissionSql') >= 4, 'bundle admission predicate applied to bundles, destinations and defaults');
+$check(str_contains($composer, 'if ($admissionPredicate !== null)'), 'unresolved actor fails closed (no general-window queries)');
+$check(str_contains($composer, 'DispatchLeaderDashboardService::build'), 'preparation ready rows come from existing actor-scoped dispatch service');
+
+$prepComposer = $read('apps/Shell/Composers/OperatorPreparationFocusComposer.php');
+$check(str_contains($prepComposer, '$dispatchProjection'), 'preparation composer has injectable dispatch projection seam');
+$check(str_contains($prepComposer, "'ready_rows' => \$readyRows"), 'payload carries ready_rows for the view');
+$check(str_contains($prepComposer, "'ready_qty' => (float)"), 'ready quantities use service dispatchable_qty semantics');
+$check(!str_contains($prepComposer, 'INSERT INTO') && !str_contains($prepComposer, 'UPDATE mfg_dispatch'), 'preparation composer introduces no writes');
+
+$fulfillment = $read('apps/Shell/Views/operator/fulfillment.php');
+$check(!str_contains($fulfillment, '/preparation/bundle/create'), 'creation form remains unavailable (security finding preserved)');
+$check(str_contains($fulfillment, '$readyRows'), 'ready-work table consumes scoped ready rows');
+$check(str_contains($fulfillment, 'operator.preparation.ready_table.empty'), 'ready table empty state retained');
+
+$routes = $read('apps/Shell/routes.php');
+$check(str_contains($routes, "/u/preparation/bundle/create"), 'preparation handler untouched by this slice (Owner decision pending)');
+
+echo sprintf("Preparation workspace contract: %d passed, %d failed\n", $passed, $failed);
+exit($failed > 0 ? 1 : 0);
