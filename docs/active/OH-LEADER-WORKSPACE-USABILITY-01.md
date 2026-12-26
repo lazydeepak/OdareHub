@@ -3341,3 +3341,54 @@ approval/window parity, dedupe, blocked-field absence); machine leader
 [OK]; CS clean; architecture gates PASS. Runtime row values (incl.
 NULL-owned and multi-mapping fixtures) remain unexecuted pending
 consolidated authorization. Browser unverified.
+
+## Materials Mapping-Selection Review + Next Workspace Candidates (2026-12-26, Planner assignment 9b4727e9)
+
+### Part 1 — mapping selection difference, resolved
+
+Canonical schema (MaterialSchemaService) defines BOTH
+UNIQUE(product_id, material_id) and the window unique key, and backfills
+the pair index if missing — at most ONE mapping row per product+material
+can exist in valid data. productionPlanDemandRows joins all effective
+mappings (no dedupe); the adapter picks one via correlated LIMIT 1
+ordered is_primary DESC, sequence_no ASC, effective_from DESC (the
+MaterialMappingReadService display precedence) — on conforming data the
+two are identical. They diverge ONLY on anomalous data (pair-unique
+absent/dropped in drifted installs with overlapping windows), where the
+authoritative service would multiply requirements and the adapter
+would not. Recommendation: RETAIN adapter dedupe (matches the
+no-duplication requirement; precedence mirrors the read contract);
+record the service-side multiplication under anomalous data as a
+separate candidate defect — do not change authoritative service
+semantics in this slice. Deterministic DB-free comparison added to
+probe_materials_leader_contract: 28 passed, 0 failed (executed; expected
+28, actual 28). Formula/window/approval parity unchanged.
+
+### Part 2 — ranked next workspace candidates (agreement required before implementation)
+
+1. **Preparation bundle evidence population** (job
+   OH-LEADER-WORKSPACE-USABILITY-01, active). Root cause: fulfillment
+   prepare-tab bundle table iterates $preparation['bundle_rows'], a key
+   OperatorPreparationFocusComposer never returns (processing keys only),
+   so the table is permanently empty while the same scoped bundles render
+   one tab away in dispatch_focus rows. Smallest scope: map the already
+   scoped dispatch_focus rows into the prepare-tab bundle table fields
+   (bundle code <- load_reference, parts <- part_name, total <-
+   dispatchable_qty, eta/driver/truck/status passthrough; pallet shows
+   '-' fallback — the scoped query does not select pallet_code).
+   Presentation-only; no new queries, no handler/mutation changes,
+   preparation creation remains unavailable. Acceptance: DB-free
+   contract (mapping present, handler absent, scoped source) + existing
+   suites green (dispatch 30families, materials, recording); runtime
+   rows pending consolidated authorization. Authority: routine
+   120016 read-only presentation on published base. Verification:
+   php scripts/testing/probe_preparation_workspace_contract.php (extended),
+   probe_dispatch_leader_contract.php, probe_operator_recording.php,
+   PHPStan/CS/gates.
+2. **Machine availability collection measurement** (blocked on disposable
+   authorization for 1/10/30/60 counts; no code until measured).
+3. **QC pending-row precision labeling** (product+day aggregate is
+   already disclosed; marginal value, defer).
+
+Cancellation remains deferred (operational sync decision). No Part 2
+implementation started pending Planner agreement.

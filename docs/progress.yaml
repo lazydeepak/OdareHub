@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Published: + Materials projected requirements (admitted-plan demand per visible material, authoritative formula/dedupe, DB-free 24/24). Preparation bundle-create containment remains top Owner decision (register blocker). Next eligible: remaining read-only workspace gaps; planning mutations held on preserved range pending qualification/Owner decisions (release, draft-edit authority, Coverage D2, shared pool + replenishment viewing, QC aggregation, dispatch, browser).'
+  next_action: 'Materials mapping-selection review closed (pair-unique schema makes adapter dedupe equivalent on valid data; divergence only on anomalous overlap \u2014 retained, service-side candidate recorded; probe 28/28). Next candidate awaiting Planner agreement: Preparation bundle-evidence population (prepare-tab bundle table fed from already-scoped dispatch rows; presentation-only). Preparation security containment remains top Owner decision; planning mutations held on preserved range.'
   provenance:
     derived_from: []
   extensions:
