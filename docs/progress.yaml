@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implementation-ready usability remainder exhausted (navigation, prefill, entry-form, canonical links, P3 bundle delivered+qualified). Remaining: browser verification only (dark-mode, 375/320px, /displays contrast, authenticated journey) blocked on authorized disposable HTTP environment (Decision E); schema/NULL-owned/platform-admin policies Owner-gated. No executable slice remains in this job until a gate releases.'
+  next_action: 'Coverage-to-draft closeout measured (coverage-draft-route probe: S2/S5/S6/S7 contract failures; admin path 22/22). Expanded workspace audit recorded with 3 ranked candidates; awaiting Planner agreement on slice 1 (coverage-draft admission correction) and Owner decisions D1-D3 (creation authority, shortage semantics, duplicate policy). Technical acceptance for coverage-to-draft remains pending; do not transition. Browser/Decision-E and schema gates unchanged.'
   provenance:
     derived_from: []
   extensions:

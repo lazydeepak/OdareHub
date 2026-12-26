@@ -2027,3 +2027,160 @@ redirects back into /u/coverage. Verified by ledger-kpi-plan-create
 (22/22 incl. builder scenario + route/form source assertions),
 PHPStan [OK] (baseline $router count 79->80 for the new route), CS clean,
 architecture gates PASS. Browser submission remains unverified.
+
+## Coverage-to-Draft Authorization & Integrity Closeout (2026-12-26, Planner assignment c8897505)
+
+Sequencing discrepancy (recorded, not retroactively cured): the
+coverage-to-draft implementation (`838db5a3`) was published without a
+mutually agreed bounded proposal step in this job. Planner verdict:
+directionally correct; technical acceptance pending this closeout.
+
+### Runtime execution (actual route, not source inspection)
+
+New governed probe `probe_coverage_draft_route_database.php` (selector
+`coverage-draft-route`, OH_IPM disposable guard) dispatches real
+`POST /u/coverage/draft-plan` through the Shell Router closure into
+`ProductionPlansController::createCoverageDraft`. Results: 10 passed /
+4 failed (rc=1 recorded honestly; cleanup attested,
+installed_service_preserved=true). Contract failures:
+
+- S2 FAIL: coverage viewer (manufacturing-assigned, coverage view, no
+  production access profile/permission) CREATED a Draft. Coverage
+  visibility grants creation authority. No production-plan-create
+  permission exists anywhere in the current chain: route gate =
+  login + tv jail + manufacturing assignment + coverage view token +
+  CSRF (`apps/Shell/routes.php:469-567,968-992`); builder checks only
+  product>0, shortage>0, machine mapping
+  (`ProductionPlansController.php:261-332`). Admin start-draft is
+  equally app-level (`requireAppAccess('manufacturing')`,
+  `apps/Manufacturing/Routes/production_plans.php:33-41`).
+- S5 FAIL: foreign-organization product CREATED (builder has no org
+  admission; created plan also carries organization_id=NULL).
+- S6 FAIL: foreign-organization DailyOrder reference CREATED
+  (daily_order_id is never looked up; embedded in reference_name/notes).
+- S7 FAIL: product/order mismatch CREATED (no product match check).
+
+Passes: S1 authorized leader valid → Draft/Recovery/DailyOrder +
+success flash (redirect header not capturable in CLI); S3 no
+manufacturing assignment rejected; S4 no coverage view rejected;
+S8 malformed qty rejected; S9 negative qty rejected; S10 invalid
+CSRF rejected (no plan). Existing admin path: `ledger-kpi-plan-create`
+22/22 PASS (rerun this pass), unaffected (no production code changed
+this pass).
+
+### Shortage integrity / duplicates (measured findings)
+
+- Submitted `shortage_qty` is TRUSTED directly: planned_qty =
+  shortage_qty = posted value (999999 accepted verbatim, S12). No
+  recomputation from authoritative coverage. It functions as an
+  unvalidated planning intention, not a derived shortage.
+- Malformed `required_date` falls back to today (S11);
+  empty→today is the established builder contract.
+- Repeated identical submission creates duplicate Drafts (S13);
+  builder performs no coverage recalculation and no dedup, so the
+  coverage row is unchanged after creation and can be resubmitted.
+- No established contract defines recomputation, intention editing,
+  or duplicate policy → Owner decisions required (below). Not invented.
+
+### Publication boundary (51692040)
+
+Commit `516920405c40d77821cb67b140c51090288000fc`, subject
+"docs(agents): adopt no-change-without-documentation gate", paths:
+AGENTS.md only (+9 lines). Body states Owner instruction 2026-12-26
+(fleet agent instructions), committed locally only. It was carried
+into publication inside the verified fast-forward range
+(5636f1b9..b182c733) under OWNER-DEC-20261225T120018Z-01 publication
+practice. No code/behavior touched; verification: docs-only (no
+executable surface), progress check ok. Not reverted. Future pushes
+must inspect the complete outgoing range (done this pass:
+HEAD == origin/main == ls-remote b182c733 before this pass's commits).
+
+### Proposed smallest correction (requires Planner agreement first)
+
+Builder-level, mirroring the established manual-create admission
+correction (`2fe21fa6`): (1) product org-admission for acting user
+(legacy NULL-owned interim preserved); (2) if daily_order_id>0,
+order must exist, belong to submitted product, and be in admitted
+org scope; (3) set organization_id from admitted product.
+Owner decisions needed: (D1) which profiles/permissions may create
+recovery drafts (define production-plan-create authority — none
+exists today); (D2) shortage semantics — recompute authoritatively
+vs editable intention capped at authoritative shortage; (D3)
+duplicate policy — allow multiple recovery intentions vs block while
+an open Draft/Recovery exists for same order+product.
+
+## Expanded Workspace Functional Audit (2026-12-26, Planner assignment c8897505 §5-8)
+
+Source-inspected end-to-end traces (interface → route → controller/service
+→ authorization → data) for planning, QC, and materials/dispatch leader
+workspaces. Evidence class: source-verified (+ runtime for coverage-draft
+per closeout above). No authenticated persistent-environment requests made.
+
+### Inventory / workflow matrix (compact)
+
+| Workspace | Intended role | Responsibility | Interface action | Backend | Authorization | Functional gap / evidence |
+|---|---|---|---|---|---|---|
+| /u production (Manufacturing override view) | production leader | Plan review, create intention, start/complete, record output | Create form (date/machine/part/qty), Start/Complete buttons, record form on selected plan | ProductionOperationService create/apply/record → ProductionPlanService | can_mutate + machine/part scope + org membership | Lifecycle incomplete: only Planned→InProgress→Completed; Draft submit/Cancel/Edit/Delete absent in /u; queue hides past-due/Draft (plan_date>=today LIMIT 30); live form omits mold/revision fields backend supports; no readiness/conflict visibility |
+| /u coverage | production leader | Review demand shortage, create recovery intention | "Create draft plan" per shortage row | Shell route → createCoverageDraft builder | App assignment + coverage view + CSRF only | Authorization/admission defects S2/S5/S6/S7 (runtime-measured above); created Draft has no link/submit path in /u |
+| /u demand | leader | Demand review | scope=my/all filter; row → parts detail | DemandAdapter → PartsMasterSnapshotService | Manufacturing + demand view | scope=all unfiltered cross-org; my→top-5 fallback; no intention action/carry-over on rows |
+| /u qc | qc leader (qc_coordination) | Inspection workload, failed outcomes | KPI cards, RunNow/Failed tables, date range | QcAdapter → QcLeaderDashboardService | qc_allowed module + part scope | Pending/Ready KPIs have no detail tables; rows have no links/actions; RunNow hides checked/pass/remaining; no pending identification |
+| /u production (QC evidence) | qc leader | Record inspections, govern evidence | Record form; submit/approve/reject/reopen/finalize/cancel/unlock per linked entry | /u/production/qc/record + qc/approval-action → ProcessingOperationService → QcEntryRecordingService | Strong: leader.view evidence + per-action workflow registry permission + scope + locks | Works only for production_entry-linked rows; qc_plan_id always NULL from /u so QC-plan RunNow never clears; no quantity correction in /u |
+| /u processing | qc leader | QC plan create/verify/approve | Create form; Verify; Approve buttons | /u/processing/qc/create + qc/status → inline INSERT/UPDATE | can_mutate + qc_allowed + part scope + transition | OVERGRANT: qc_operations workers pass qc_status (verify + approve-by-authority self-service) — no leader/workflow permission |
+| Work Entry | qc_leader/ops/platform_admin types | QC report approval; defect report | Approval qc_report pick+decision; Report defect form | WorkEntryComposer saveApproval / saveReportDefect (direct UPDATE/INSERT) | Dashboard-type gate only | BYPASS: any holder approves/rejects/holds ANY pending qc_entry incl. unlinked, bypassing confined governance; defect entries unlinked/unscoped, pollute Pending aggregate; no QC-recording type exists |
+| /u machines | machine leader | Assigned work, waiting QC, exceptions | Filters, KPI strip, exception links | MachinesAdapter → MachineLeaderDashboardService (scoped, fail-closed) | Operator context + machine/part scope | Read-only coordination; waiting_qc/next_queue KPI-only; waiting-QC link drops plan context; unallocated QC evidence computed but not surfaced in /u |
+| /u materials | leader | Stock/shortage review | KPI strip + critical/low tables | MaterialsAdapter::getData() NO user arg | Route-level only | Unscoped global read (cross-org); open_orders fetched never rendered; critical KPI capped at LIMIT 20 count; no coordination actions (by surface design) |
+| /u dispatch-adapter | dispatch leader | Dispatch readiness review | KPI + Ready/Blocked tables | DispatchAdapter::getData() no user → null actor | Route-level only | Unscoped parallel summary; release_candidates/partial/aging never rendered |
+| /u fulfillment (preparation) | leader | Prepare bundles | Prepare Order form | POST /u/preparation/bundle/create inline SQL | Resolver + CSRF only | DEAD: preparation_focus never supplies ready/bundle data → Save disabled; flash keys mismatch; authz absent vs dispatch create/release asymmetry (source-inspected) |
+| /u fulfillment (dispatch) | dispatch leader | Create dispatch entry; queue review | Add Dispatch Entry form; queue rows → detail | POST /u/dispatch/create → DispatchPreparationService (strong ACL/org/scope) | can_mutate + capability + org/scope | Form submits product_id, backend demands production_entry_id → every UI submission fails governed_preparation_required (source-inspected; dispatch mutation policy excluded — flagged, not a candidate) |
+| /u dispatch detail / release | dispatch leader (leader.view + release capability) | Release/clear/suspend/cancel | Release form (legacy focus=dispatch view only) | /u/dispatch/release → DispatchReleaseExecutor (strong) | can_mutate + capability + org/machine/part scope | Release form CSRF reads undefined $release_csrf → always 419; stranded outside canonical fulfillment nav (source-inspected) |
+| /u assembly | assembly leader | Pending approvals review | date_range; Pending Approval table | AssemblyAdapter scoped read | assembly_allowed + part scope | Read-only; KPI counts status=approved, list shows status=completed (mislabelled); no approve affordance |
+
+Intentional restrictions (not gaps): qc_operations worker-only (no
+leader.view/governance — correctly denied on confined paths);
+locked-plan denial; can_record/can_start fail-closed gating; dispatch
+mutation scope per Owner decision; display readonly.
+
+### Ranked candidates (≤3)
+
+1. **Coverage-draft authorization/admission correction** (Planner §2-3
+   closeout). Files: ProductionPlansController::createCoverageDraft,
+   apps/Shell/routes.php coverage route. Scope: product org-admission +
+   DailyOrder existence/product/org validation + organization_id
+   persistence (established NULL-legacy interim preserved). Depends on:
+   Owner decisions D1 (creation authority definition), D2 (shortage
+   semantics), D3 (duplicate policy) for the policy parts — admission
+   parts need no new policy. Authority: OWNER-DEC-...120016Z-01 routine
+   correction once Planner agrees scope. Acceptance: coverage-draft-route
+   probe S2/S5/S6/S7 green (policy-dependent checks per D1-D3 outcomes),
+   ledger-kpi-plan-create 22/22 preserved, gates pass.
+2. **QC authorization bypass closures in /u.** Files:
+   WorkEntryComposer (qc_report approval path), ProcessingOperationService
+   qc_status branch, processing.php control rendering. Scope: remove/gate
+   the direct approval UPDATE behind the confined governance contract
+   (or remove the path — confined equivalent exists); require leader/
+   workflow permission for verify/approve-by-authority. Existing backend
+   reused: QcEntryRecordingService transitions + registry permissions.
+   Acceptance: disposable route probes show worker-profile denial +
+   leader success on confined path; no direct approval_status UPDATE path
+   remains reachable from Work Entry.
+3. **Plan lifecycle completion in /u.** Files: Shell plan/status route,
+   ProductionOperationService mutation/transition authorization,
+   Manufacturing operator production.php, operatorFocus queue query.
+   Scope: Draft→Planned submit + Cancel transitions under established
+   workflow permissions, Draft/past-due queue visibility, link from
+   coverage-created draft into its plan context. Acceptance: disposable
+   probes for submit/cancel by authorized leader + denial cases; drafts
+   from coverage visible and submittable without leaving /u.
+
+Recommended first slice: candidate 1 (unblocks coverage-to-draft
+technical acceptance; probe already exists). Next tier noted: unscoped
+adapter reads (coverage/materials/dispatch/demand-all), preparation
+dead workflow (needs Planner clarification vs dispatch-mutation
+exclusion), machine-leader waiting-QC context surfacing.
+
+Authority confirmed: OWNER-DEC-20261225T120016Z-01 (routine delegated
+implementation), OWNER-DEC-20261225T120018Z-01 (verified fast-forward
+publication), OWNER-DEC-20261225T124536Z-01 (enumerated disposable
+qualification — this pass ran under the OH_IPM disposable guard as an
+LP-P0-family route-adapter follow-on; Planner to confirm enumeration).
+No technical/Owner acceptance transitions made.
