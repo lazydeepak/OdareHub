@@ -3625,3 +3625,77 @@ containment first); do not manufacture work.
    (Authoritative correction requires Owner semantics decision).
 Retained: Coverage D2, Dispatch mutation authority, browser env,
 Ledger A-D, Hospitality H. No decision treated as granted.
+
+## Owner Decision Gate Preparation (2026-12-26, Planner assignment 014a8022)
+
+### Verification of LP-P0 / LP-M2 lifecycle corrections
+
+Both records previously: status=claimed with
+acceptance.technical={mode: planner_required, state: accepted} and
+acceptance.owner.state=pending — i.e. Planner technical verdicts already
+recorded (briefs: OH-LP-P0-ACCEPTANCE.md "Planner decision: technically
+accepted", OH-LP-M2-INTEGRITY-CORRECTION.md likewise; register
+next_actions quote the same verdicts and publication commits 2cf17fad /
+d57d2d14). Correction in 575eafaa flipped ONLY the two job status lines
+claimed -> technically_accepted to match those pre-existing fields; no
+technical/owner state was granted or altered by the correction (owner
+remains pending for both; full-register scan confirmed these were the
+only two status/technical mismatches). Commit 575eafaa diff for
+docs/progress.yaml is limited to those two status lines, the umbrella
+next_action refresh, and generated CURRENT.
+
+### Decision 1 — Preparation security containment (OWNER AUTHORIZATION REQUESTED)
+
+Requested decision: "Authorize a narrowly scoped correction of
+POST /u/preparation/bundle/create to prevent unauthorized writes
+(fail-closed rejection of bundle creation until a governed preparation
+workflow is established), with no restoration of preparation creation
+functionality, no new dispatch/preparation capability, no persistent
+database execution, no deployment, and no protected Core/Auth changes.
+Separately authorize disposable qualification of the containment."
+Recommended: approve. Evidence: source-confirmed missing mutation/
+capability/org admission with fuzzy multi-row dispatch_entries updates,
+fabricated quantities, no transaction/audit/replay (brief section
+"Preparation Bundle Security Boundary Investigation"); no functioning
+legitimate caller exists. If approved: handler rejects all creation;
+surface closed. If deferred: crafted-request reachability persists
+(runtime exploitability unverified either way). Implementation authority
+required: this decision (handler is dispatch-adjacent mutation behavior;
+routine 120016 alone does not override the dispatch exclusion).
+Qualification authority: this decision's separate disposable grant or
+Decision 2 family (h). FIRST implementation assignment on grant:
+fail-closed route containment + crafted-request qualification.
+
+### Decision 2 — Consolidated disposable qualification (OWNER AUTHORIZATION REQUESTED)
+
+Requested decision: "Authorize governed OH_IPM disposable-MySQL
+qualification (isolated fixtures, attestation, cleanup,
+installed-service preservation; no persistent databases, production
+migrations, deployment, or dispatch mutations) for these families:
+(a) Coverage draft route, builder/admin regressions, continuity S1b;
+(b) Coverage adapter read isolation; (c) Planning queue visibility and
+governed Draft submission route; (d) Draft editing route;
+(e) QC Work Entry authorization, QC processing-status authorization,
+QC-plan linkage recording; (f) Production/Assembly Work Entry approval
+containment crafted rejections; (g) Materials/Dispatch adapter
+row-level isolation and projected requirements; (h) Preparation
+read-only workspace and bundle-detail isolation incl. containment
+qualification; (i) Machine availability workspace integration;
+(j) Dispatch leader datasets, quantities and navigation."
+Recommended: approve as enumerated. This grant covers probe EXECUTION
+only — implementation authority remains distinct (120016 + specific
+Owner decisions for release/draft-edit/dispatch). If deferred: every
+slice remains at source/DB-free evidence; technical acceptance and
+preserved-range publication stay blocked.
+
+### Queue policy until grants recorded
+
+No implementation outside existing authority; no database qualification
+outside enumerated authority (124536 families only where a probe truly
+falls inside them); no preparation mutation restoration; no
+cherry-picking the preserved range (preservation/dev-663a8e5a intact);
+published work and historical evidence preserved. Remaining decisions
+(release semantics+authority, draft-edit authority equivalence,
+shared-material pool, materials replenishment viewing, QC rejected
+aggregation, Coverage D2, dispatch authority, browser env, Ledger/
+Hospitality) remain unresolved and unimplemented.
