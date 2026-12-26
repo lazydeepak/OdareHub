@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Published: QC containment, adapter isolation, Coverage continuity + QC visibility (standalone-adapted). LOCAL preserved range (preservation/dev-663a8e5a): planning submit/partitions, Draft editing, QC linkage \u2014 mutations held for disposable qualification + Owner decisions (release semantics, draft-edit authority). Consolidated authorization request pending (incl. Coverage adapter, planning draft-submit/edit, QC linkage families as proposed additions). Next: Machine Leader visibility slice on this published base. Coverage D2 + shared-material pool open.'
+  next_action: 'Published: QC containment, adapter isolation, Coverage continuity, QC visibility, Machine Leader queues (standalone-adapted where linkage-dependent). LOCAL preserved range (preservation/dev-663a8e5a): planning submit/partitions, Draft editing, QC linkage \u2014 held for disposable qualification + Owner decisions (release semantics, draft-edit authority). Consolidated authorization request pending. Next candidates: machine availability evidence display; NotificationsService dead-path removal.'
   provenance:
     derived_from: []
   extensions:

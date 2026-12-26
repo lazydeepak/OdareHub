@@ -2791,3 +2791,26 @@ cherry-pick the remaining development commits onto this published base
 with per-commit dependency verification; documentation sections there
 supersede the interim notes here. Do not force-push or rewrite the
 preserved range.
+
+## Machine Leader Workspace Slice (2026-12-26, Planner assignment d2fe4625 §9-10)
+
+Implemented on the published integration base (independent of the
+preserved unpublished planning range): MachinesAdapter now passes
+unallocated_qc evidence through (fail-closed scoped projection retained);
+machines operator view renders Next Queue and Waiting QC tables from the
+existing scoped service datasets (product/machine/date/quantities/
+status), waiting-QC exception navigation now uses exact production-plan
+context instead of bare /u/qc, pending inspection quantities come from
+the service's existing pending_qc_qty calculation, and unallocated
+evidence is displayed with explicit non-attribution wording (not
+assigned to any plan/machine). Recorded-evidence disclaimer and
+first-20 truncation notes included; per-section localized empty states.
+No scheduling, allocation, machine control or availability integration
+(availability remains the next bounded enhancement). Verification:
+DB-free machine-leader contract 16/16 executed standalone; operator
+recording 56/56, QC integrity 59/59, visibility 25/25, continuity 12/12,
+adapter 26/26 rerun PASS; PHPStan/CS/gates PASS. Runtime row-level and
+browser remain unverified under pending disposable authorization.
+Preserved development range (preservation/dev-663a8e5a) unchanged;
+reconciliation via later verified cherry-picks of the remaining
+mutation commits once qualified.
