@@ -899,4 +899,9 @@ return [
     'operator.dispatch.detail.total_admitted' => 'Total (admitted lines)',
     'operator.materials.col.projected_requirement' => 'Projected Requirement',
     'operator.preparation.error.contained' => 'Preparation creation is currently unavailable.',
+    'operator.production.action.submit' => 'Submit',
+    'operator.production.workflow.submitted' => 'Submitted — awaiting approval',
+    'operator.production.workflow.approved' => 'Approved',
+    'operator.production.workflow.rejected' => 'Rejected',
+    'operator.production.workflow.reopened' => 'Reopened',
 ];

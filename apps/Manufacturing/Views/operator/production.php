@@ -134,7 +134,7 @@
                                                 <td><?php echo htmlspecialchars((string)($planRow['plan_date'] ?? '')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['machine_label'] ?? '-')); ?></td>
-                                                <td><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></td>
+                                                <td><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?><?php if (isset($planRow['workflow_state']) && (string)$planRow['workflow_state'] !== '' && (string)$planRow['workflow_state'] !== 'draft'): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.workflow.' . (string)$planRow['workflow_state'], ucfirst((string)$planRow['workflow_state']))); ?></div><?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['coverage_pct'] ?? '0')); ?>%</td>
                                                 <td>
                                                     <?php
@@ -142,7 +142,15 @@
                                                         $planId = (int)($planRow['id'] ?? 0);
                                                         $productionReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/production';
                                                     ?>
-                                                    <?php if (!empty($production['can_mutate']) && !empty($planRow['can_start'])): ?>
+                                                    <?php if (!empty($production['can_mutate']) && !empty($planRow['can_submit'])): ?>
+                                                        <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/status" class="u-inline-form">
+                                                            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                            <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
+                                                            <input type="hidden" name="new_status" value="Planned">
+                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
+                                                            <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.submit', 'Submit')); ?></button>
+                                                        </form>
+                                                    <?php elseif (!empty($production['can_mutate']) && !empty($planRow['can_start'])): ?>
                                                         <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/status" class="u-inline-form">
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">

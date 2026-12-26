@@ -899,4 +899,9 @@ return [
     'operator.dispatch.detail.total_admitted' => '',
     'operator.materials.col.projected_requirement' => '',
     'operator.preparation.error.contained' => '',
+    'operator.production.action.submit' => '',
+    'operator.production.workflow.submitted' => '',
+    'operator.production.workflow.approved' => '',
+    'operator.production.workflow.rejected' => '',
+    'operator.production.workflow.reopened' => '',
 ];
