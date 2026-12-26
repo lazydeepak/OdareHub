@@ -261,3 +261,56 @@ Evidence sufficient for **verified sub-scope: P1 organization-isolation security
 qualification** (published at 26bd92d9). Parent job OH-KPI-SCOPE-UNIFICATION is
 NOT technically accepted overall (non-security KPI criteria remain); lifecycle
 stays proposed/active with owner acceptance pending.
+
+## KPI source-contract investigation (2026-12-26, read-only)
+
+Delivered under this job: P1 organization isolation for portal demand
+surfaces (membership predicates in DemandExecutionService, dispatch
+aggregates, governed qualification published). Remaining discrepancies
+below are calculation-identity issues, not isolation issues.
+
+| KPI (label) | Surfaces | Definition today | Filters | Authority today |
+|---|---|---|---|---|
+| Waiting QC (machine leader) | Machines leader dashboard KPI + widget dataset `machines.workboard` (`kpi.waiting_qc`) | Count of plan rows with pending_qc_qty>0; pending = good_qty(plan,machine,date agg) − checked_qty(qc_entries.production_plan_id = plan) | Assigned machines/parts; plan_date ∈ [today−7d, today+7d]; non-terminal plans | MachineLeaderDashboardService::fetchPlanRows/decoratePlanRow |
+| Open QC workload (portal QC queue) | Portal QC queue/dashboard widgets | Per demand row: effective_qty − pass_qty(product,demand_date) | demand_type=qc, requires_ipm_qc=1, org-admitted products, caller date range | DemandExecutionService::qcDemandRows |
+| Delayed jobs | Machine leader (count) vs workboards/queue (rows) | Machine: plan_date<today ∧ remaining>0 within ±7d window. QueueBoard: exact plan_date (default today) rows | Machine-assigned vs date-exact | MachineLeaderDashboardService; QueueBoardService (two implementations exist: app Routes one canonical, module Controllers one - inventory finding) |
+| Open orders (Part360) | Part360 demand summary | COUNT daily_orders non-terminal for product | Product-scoped detail page | Part360Service::demandSummary |
+| Today progress | Machine leader KPI | planned/produced sums for plan_date=today in window | Machine/parts scope | MachineLeaderDashboardService |
+
+Verified discrepancies (source-proven, representative scenarios from code):
+1. Waiting-QC linkage gap (misleading both directions): QC recorded
+   without production_plan_id link credits checked=0 on machine surface
+   (pending=all good_qty) while portal credits pass by product+date
+   (open=0 when pass covers demand) — same production can read waiting>0
+   and open=0. Inverse: checked=100/pass=60 gives machine pending=0 but
+   portal open=40. Root cause: different subtrahends (checked vs pass),
+   different linkage keys (plan_id vs product+date), different windows.
+   These are legitimately different concepts (inspection backlog vs
+   demand-pass shortfall) sharing misleading naming.
+2. Delayed-job window truncation: machine surface drops plans older than
+   7 days from delayed counts (windowStart=today−7d applied to all KPIs);
+   queue surfaces default to exact-date rows. Same backlog reads
+   differently by surface without scope labels on the machine KPI.
+
+Recommended authoritative sources: waiting-QC (inspection backlog) =
+good_qty − checked_qty credited to the plan via the established
+traceability resolution (plan link first, product+date fallback consistent
+with the pe_agg machine/product/date grouping already used for produced
+quantities); portal metric renamed to demand-pass shortfall wording (no
+calculation change). Delayed = plan_date < app-today ∧ remaining>0 with NO
+arbitrary lower window bound (dedicated count; today-scoped surfaces keep
+explicit labels already added).
+
+Smallest implementation slice (KPI-1, proposed not implemented): in
+MachineLeaderDashboardService::fetchPlanRows, credit qc_checked_qty by
+(product_id, production_date) aggregation joined like pe_agg (keeping
+plan-link precedence where present), plus portal label differentiation
+for open_qc_workload. Files: MachineLeaderDashboardService.php (1 query
+block), portal QC queue view labels + lang keys (en/ja/ne). Delayed-window
+fix is slice 2 (dedicated unbounded delayed count in same service).
+Acceptance: disposable probe with unlinked-QC scenario (checked=pass by
+product/date, plan link null) asserting machine waiting=0 and portal open
+unchanged; linked-QC scenario asserting no double credit; existing
+machine-leader/controller regressions; browser rendering unverified
+(shared environment blocker). Authority: 120016 routine on Planner
+agreement of this contract; no schema/Core/Auth changes.
