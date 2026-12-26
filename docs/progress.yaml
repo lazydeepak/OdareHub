@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Production Planning Slice 1 implemented LOCALLY (unpublished per assignment): queue Draft/overdue visibility + governed engine submit in /u (accurate submitted-awaiting-approval state; submission does not imply executability). DB-free contract 20/20 + regressions PASS; disposable planning-draft-submit prepared-unexecuted (additional proposed authorization scope). Awaiting Planner publication review. Next: planning review/edit/cancel slice + coverage-created-plan deep link. Coverage D2, shared-material pool, consolidated authorization open.'
+  next_action: 'Slice 1 semantics corrected + queue partitions implemented LOCALLY (unpublished): explicit action=submit (no Planned overload), Draft/overdue/upcoming bounded partitions (no starvation). Supervisory trace complete: engine approve locks and never sets operational Planned \u2014 no established release transition. DECISION NEEDED (Owner/Planner): approve->Planned engine sync vs separate release step vs preserved admin separation. Disposable V/S + submit-action assertions prepared-unexecuted. Coverage D2, shared-material pool, consolidated authorization open.'
   provenance:
     derived_from: []
   extensions:

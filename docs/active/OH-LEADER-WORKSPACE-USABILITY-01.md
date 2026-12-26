@@ -2822,3 +2822,82 @@ visibility families under OH_IPM disposable (proposed addition to the
 pending consolidated Owner authorization; not granted). Browser
 unverified. Publication withheld per assignment §10 pending Planner
 review of the local range.
+
+## Slice 1 Review Resolution: Submit Semantics, Queue Partitions, Supervisory Trace (2026-12-26, Planner assignment ea4599b6)
+
+### §2 Submission semantics corrected (local)
+
+The submitted form previously sent new_status=Planned (overloaded). Now:
+route dispatches explicit action=submit separately from operational
+new_status targets (InProgress/Completed only); ProductionOperationService
+applyOperatorMutation('submit') → authorizeOperatorMutation(
+'production_submit') branch → WorkflowTransitionEngine submit.
+canonicalOperatorStatus no longer maps Planned, so a crafted
+new_status=Planned cannot invoke governance. View form posts
+action=submit. DB-free contract updated and passing (21/21).
+
+### §3 Queue-limit accessibility findings + correction
+
+Findings: LIMIT 30 was previously global over ascending dates with no
+count/truncation communication, no user-selectable queue filters
+(date param does not shift the queue window; machine/part filters are
+assignment-derived), so >30 past-due/Draft backlog could hide all
+upcoming plans; exact-plan context (production_plan_id) remained the
+only reachability path. Correction: disjoint bounded partitions in one
+query — Drafts (any date) LIMIT 20, past-due Planned/InProgress
+LIMIT 20, upcoming non-terminal LIMIT 20 (max 60 rows, existing
+bounded-render pattern, deterministic plan_date/id ordering inside
+each partition, branch order Drafts -> overdue -> upcoming).
+Performance qualification of the expanded predicate remains required
+at disposable execution time.
+
+### §5 Supervisory approval contract (traced)
+
+Admin path: POST /apps/manufacturing/production-plans/approval-action
+(acl_require_any submit/approve/reopen at route; controller denies
+supervisory actions to authority_role=app_user) → engine transition.
+Engine approve (submitted -> approved): workflow_state=approved,
+approval_status=Approved, approved_by/at set, plan LOCKED
+(locked_by/at), audit + governance events; operational status is NOT
+changed (compatibility fields for production_plan sync approval only —
+unlike dispatch/assembly which sync operational status). Reject/hold/
+resume/reopen/cancel/finalize exist in registry with per-action
+permissions. Approvers today: non-app_user authority (app_admin/
+platform_admin) holding workflow.production_plan.approve (profile
+levels exist; submit-only profiles e.g. production_coordination hold
+submit without approve). No self-approval prohibition exists in engine
+or controller (submitter with approve permission + supervisory authority
+could self-approve in admin today). Post-approval executability: NONE
+established — approved plan remains status=Draft AND locked; /u Start
+denies locked rows; admin edit denies locked rows ("Reopen before
+editing"); reopening unlocks but returns workflow to reopened. There is
+no established release/scheduling transition from Approved to Planned.
+
+### §6 Proposed supervisory completion (decision-first, NOT implemented)
+
+Exact Owner/Planner decision required: "On workflow approval of a
+production plan, should operational status automatically become Planned
+(engine compatibility sync, with lock semantics adjusted so execution
+can start), or should a separate governed release/profile step set
+Planned after approval?" Options: (A) engine approve syncs
+status=Planned (only from Draft) and does not lock (or lock clears on
+execution start) — smallest completion, changes approve lock semantics;
+(B) separate release transition (new registry action — governance
+design, larger); (C) preserve admin separation + documented
+reopen-edit workaround with /u->admin deep links for submitted rows
+(continuity only, journey remains awkward). Recommendation: decide
+(A) vs (B) policy first; then implement approve exposure in the
+appropriate workspace reusing engine + PURPOSE_SUPERVISORY admission
+(admin pattern) with acceptance criteria: supervisory actor approves
+submitted plan -> exact resulting states asserted; submitter-only actor
+cannot approve; foreign/locked/invalid transitions rejected; audit
+event present; Start eligibility matches decided semantics. No
+supervisory mutation implemented before mutual agreement.
+
+### Publication state
+
+Local range now: 1ab122f1, b4b3dbd5, 61beb8db (Slice 1, unpublished per
+Planner §8) + semantics/queue-partition fix + test + docs commits.
+Remote remains 64ee0819. Runtime qualification (V/S series + new
+action=submit posts) remains prepared-unexecuted pending consolidated
+Owner authorization (planning families recorded as proposed additions).
