@@ -3308,3 +3308,36 @@ bash scripts/architecture/run_architecture_gates.sh (PASS);
 python3 scripts/progress_tool.py check (ok).
 Full PHPStan was exercised in the immediately following slices on the
 same tree state family; no disposable/browser qualification was run.
+
+## Materials Projected Requirement Integration (2026-12-26, Planner assignment 94ac72dd)
+
+Authority verification (recorded before implementation): umbrella job
+register authorization.ref is null; governing grant is recorded
+OWNER-DEC-20261225T120016Z-01 (routine non-major/non-Core implementation
+and publication practice under 120018Z-01 for verified fast-forwards).
+This slice is read-only presentation reusing published predicates and
+formulas, no schema/Core/Auth/mutation change -> covered. Disposable
+runtime qualification is NOT covered (124536 enumeration does not list
+projected-requirement rows; consolidated request pending) -> DB-free
+evidence only, no row-level claims.
+
+Query/admission design: MaterialsAdapter computes projected
+requirements in one grouped query over production_plans admitted by the
+established index predicate on plan ownership (NULL-owned legacy
+interim preserved), 30-day window, non-terminal statuses, and
+approval_status='approved' when that column exists — all mirroring
+MaterialManagementService::productionPlanDemandRows. Exactly one active
+mapping per plan+material (primary/sequence/effective ordering) prevents
+multiplication through overlapping effective windows; per-line
+ROUND(planned * usage * (1+scrap%), 2) mirrors the authoritative
+formula before summation. Attached only to already-visible
+(admitted) materials; query failure degrades to unavailable ('-'),
+never fabricated zeros. No incoming orders, costs, reservation
+breakdowns, or global planning buckets are read by this computation.
+
+Verification executed: materials contract 24/24 PASS (incl. formula,
+approval/window parity, dedupe, blocked-field absence); machine leader
+16/16, adapter 26/26, operator recording 56/56 rerun PASS; PHPStan
+[OK]; CS clean; architecture gates PASS. Runtime row values (incl.
+NULL-owned and multi-mapping fixtures) remain unexecuted pending
+consolidated authorization. Browser unverified.
