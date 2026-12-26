@@ -1664,3 +1664,94 @@ criteria pass (sole failure = pre-existing digest-availability), PHPStan
 expected substantially unchanged (all rows rewritten); 50,000-row
 requalification not run. Alternative D remains rejected; schema
 normalization remains Owner-gated.
+
+## Skip-unchanged closeout + schema normalization decision package (2026-12-26)
+
+Recalculation closeout (evidence reused, no reruns): comparison expression
+at all 7 sites is `(int)round($balance * 100) !== (int)round(((float)stored) * 100)`
+with the accumulator itself unrounded (existing semantics preserved).
+PHP int is 64-bit here (PHP_INT_SIZE=8, max 9223372036854775807); max
+DECIMAL(14,2) magnitude 999999999999.99 = 99,999,999,999,999 cents, ~92,000x
+below int range; cents conversion of stored values is exact at that
+magnitude in float64 (< 2^53). If a computed balance ever exceeded storage
+range, the cents cast could overflow, but the result (PHP_INT_MIN-class)
+can never equal a valid stored cents value <= 1e14, so the UPDATE still
+executes and MySQL strict mode errors exactly as before - no new
+discrepancy. Equivalence argument: stored balances were themselves written
+by this same float accumulation + DB rounding, so recomputation reproduces
+the identical float and identical cents; skip fires iff the previously
+persisted value equals the value that would be persisted now. Counter-
+example search: sums of cents-exact inputs are mathematically cents-exact;
+float error at supported magnitudes is far below the half-cent rounding
+boundary except adversarially long chains at maximum magnitude, where the
+same-accumulation argument still gives equality with prior writes.
+Measured workloads (ledger-recalc-skip probe, copy-local counters):
+consistent chain 0 UPDATEs at all 7 sites (baseline would be rows-per-site);
+append-only 0 (baseline: rows+1); correction exactly 3 genuinely changed;
+reassignment correct both products; manual/negative exactly the 4
+placeholder rows; fractional/large bcmath-exact and stable at 0 on rerun.
+Wall-time improvement is UNMEASURED for recalc itself (statement-count
+reduction established independently); global rebuild wall expected
+substantially unchanged. Timestamp: probe-verified no-op UPDATE leaves
+updated_at unchanged in MySQL, and no application consumer reads ledger
+updated_at (grep-clean) - skipping is timestamp-neutral. Schema-variant
+counts stand: A 21 passed/1 failed (digest availability only), B 22/22.
+Per-site coverage: all 7 sites exercised directly (1 via public API,
+1 via global public API, 5 via reflection); reachable-caller coverage via
+services/controllers in schema-variants for PE/QC/Dispatch update paths.
+
+Schema normalization decision package (Owner decisions A-D; recommendation
+in bold):
+A. Canonical identity = UNIQUE (source_module, source_id, movement_type)
+   as already declared by ensureSchema - RECOMMENDED confirm. product_id
+   deliberately excluded: identity is per source entry+movement;
+   reassignment moves the row via delete+insert (controllers), whereas
+   including product would permit duplicate identities across products.
+   Table collation stays the existing utf8mb4 default (ci): case-variant
+   module spellings collide under the unique key (desired); manual rows
+   (source_id NULL) never conflict under MySQL NULL semantics.
+B. Migration development + disposable qualification - RECOMMENDED approve
+   (development only; no persistent execution implied).
+C. Duplicate remediation - RECOMMENDED: read-only preflight report first;
+   remediation exclusively via authorized global rebuild (reconstructs
+   synced rows from source truth; deletes orphans/duplicates by source),
+   never blind keep-newest/oldest deletion; conflicting identities
+   (differing qty/product) go through the same rebuild-to-source-truth
+   path with the preflight report retained for audit; manual NULL rows
+   untouched. Policy approval here does NOT authorize mutating persistent
+   data (Decision D separate).
+D. Persistent execution - separate per-environment authorization with
+   backup, maintenance window, and preflight review on the target DB
+   RECOMMENDED defer until B/C are approved and qualified.
+
+Preflight queries (read-only, to run only under future authorization):
+(1) exact duplicates: SELECT source_module, source_id, movement_type,
+COUNT(*) c, GROUP_CONCAT(id), GROUP_CONCAT(product_id), GROUP_CONCAT(qty_delta)
+FROM stock_ledger_entries WHERE source_id IS NOT NULL GROUP BY 1,2,3 HAVING c>1;
+(2) cross-product subset: same with HAVING COUNT(DISTINCT product_id)>1;
+(3) collation-equivalence: compare (1) counts under default collation vs
+GROUP BY BINARY(source_module),BINARY(movement_type) - differences are
+case-variant identities; (4) orphans per module via LEFT JOIN to each
+source table on source_id WHERE source id IS NULL. Identical duplicates
+(same product/qty) are rebuild-safe; conflicting duplicates resolve to
+current source-entry truth via rebuild; orphans are rebuild-removed.
+
+Smallest forward migration (design only): new file
+002_ledger_unique_source.sql containing the single statement
+ALTER TABLE stock_ledger_entries ADD UNIQUE KEY uniq_source
+(source_module, source_id, movement_type); - runner-verified facts:
+additive allowlist accepts ADD UNIQUE; error 1061 (index exists) is
+ignorable, making ensureSchema-first DBs idempotent; duplicate data
+(1062) is NOT ignorable, migration fails retryably (failed record is
+cleared for retry after remediation) with the table unchanged.
+Conflicting same-name index definitions would be silently ignored via
+1061 - preflight must verify existing uniq_source column order/uniqueness
+from information_schema.statistics before relying on this. Historical
+001 untouched. ALTER is DDL (implicit commit, metadata lock; index build
+online in MySQL 8 for ADD UNIQUE but duration scales with table size) -
+backup + window required at execution (Decision D). Qualification plan:
+fresh install, migration-first upgrade, ensureSchema-first upgrade,
+double-run idempotence, duplicate-seeded refusal (table unchanged),
+manual NULL preservation, reassignment, unique enforcement, rollback,
+writer-locking, chains, rebuild timing A/B convergence; disposable only
+under OWNER-DEC-20261225T124536Z-01 once Decision B is granted.
