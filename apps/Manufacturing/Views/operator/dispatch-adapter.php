@@ -49,10 +49,10 @@
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.ready_now', 'Ready to Dispatch')); ?> <span class="coverage-orders-count"><?php echo count($dspReady); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
-                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.qty', 'Qty')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.destination', 'Destination')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.due', 'Due')); ?></th></tr></thead>
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.qty', 'Awaiting Dispatch')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.destination', 'Destination')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.due', 'Due')); ?></th></tr></thead>
                                 <tbody>
                                     <?php foreach (array_slice($dspReady, 0, 20) as $dRow): ?>
-                                    <tr><td><?php echo htmlspecialchars((string)($dRow['product_name'] ?? $dRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($dRow['qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($dRow['destination'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($dRow['required_date'] ?? $dRow['order_date'] ?? '-')); ?></td></tr>
+                                    <tr><td><?php echo htmlspecialchars((string)($dRow['product_name'] ?? $dRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($dRow['dispatchable_qty'] ?? $dRow['qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($dRow['destination'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($dRow['required_date'] ?? $dRow['order_date'] ?? '-')); ?></td></tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
@@ -64,10 +64,10 @@
                         <h3 class="coverage-orders-title coverage-orders-title--warn"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.blocked', 'Blocked / Hold')); ?> <span class="coverage-orders-count"><?php echo count($dspBlocked); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
-                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.qty', 'Qty')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.status', 'Status')); ?></th></tr></thead>
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.qty', 'Awaiting Dispatch')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.status', 'Status')); ?></th></tr></thead>
                                 <tbody>
                                     <?php foreach (array_slice($dspBlocked, 0, 20) as $dRow): ?>
-                                    <tr><td><?php echo htmlspecialchars((string)($dRow['product_name'] ?? $dRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($dRow['qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($dRow['status'] ?? '-')); ?></td></tr>
+                                    <tr><td><?php echo htmlspecialchars((string)($dRow['product_name'] ?? $dRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($dRow['dispatchable_qty'] ?? $dRow['qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($dRow['dispatch_status'] ?? $dRow['status'] ?? '-')); ?></td></tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
@@ -96,7 +96,7 @@
                         <h3 class="coverage-orders-title coverage-orders-title--warn"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.aging', 'Aging / Overdue')); ?> <span class="coverage-orders-count"><?php echo count($dspAging); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
-                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.dispatch_date', 'Dispatch Date')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.deadline', 'Deadline')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.qty', 'Qty')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.dispatch_date', 'Dispatch Date')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.deadline', 'Deadline')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.qty', 'Awaiting Dispatch')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
                                 <tbody>
                                     <?php if ($dspAging === []): ?>
                                     <tr><td colspan="6"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.aging.empty', 'No aging or overdue dispatch entries.')); ?></td></tr>

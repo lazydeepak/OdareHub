@@ -1068,10 +1068,16 @@ final class OperatorSurfaceComposer
             }
         }
 
+        $admittedTotalQty = 0.0;
+        foreach ($lines as $detailLine) {
+            $admittedTotalQty += (float)($detailLine['qty'] ?? 0);
+        }
+
         return [
             'bundle_id' => $bundleId,
             'header' => $header,
             'lines' => $lines,
+            'admitted_total_qty' => round($admittedTotalQty, 2),
         ];
     }
 

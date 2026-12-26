@@ -27,6 +27,7 @@
                                             <tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.driver', 'Driver')); ?></th><td><?php echo htmlspecialchars((string)($dispatchDetailHeader['driver_name'] ?? '-')); ?></td></tr>
                                             <tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.truck', 'Truck')); ?></th><td><?php echo htmlspecialchars((string)($dispatchDetailHeader['truck_no'] ?? '-')); ?></td></tr>
                                             <tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.status', 'Status')); ?></th><td><?php echo htmlspecialchars((string)($dispatchDetailHeader['bundle_status'] ?? '-')); ?></td></tr>
+                                            <tr><th><?php echo htmlspecialchars($this->tr('operator.dispatch.detail.total_admitted', 'Total (admitted lines)')); ?></th><td><?php echo number_format((float)($dispatchDetail['admitted_total_qty'] ?? 0), 2); ?></td></tr>
                                         </tbody>
                                     </table>
                                 </div>

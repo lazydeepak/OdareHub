@@ -175,7 +175,7 @@
                             <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.date', 'Dispatch Date')); ?></th>
                             <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.destination', 'Destination')); ?></th>
                             <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.part', 'Part')); ?></th>
-                            <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.qty', 'Qty')); ?></th>
+                            <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.bundle_qty', 'Bundle Qty')); ?></th>
                             <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.driver', 'Driver')); ?></th>
                             <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.truck', 'Truck')); ?></th>
                             <th><?php echo htmlspecialchars($this->tr('operator.dispatch.table.status', 'Status')); ?></th>

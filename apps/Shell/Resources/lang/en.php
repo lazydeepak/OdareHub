@@ -894,4 +894,7 @@ return [
     'operator.dispatch_adapter.aging_basis' => 'Overdue when the dispatch date or the order deadline/required date has passed.',
     'operator.dispatch_adapter.release_note' => 'Recorded QC pass quantity not yet dispatched. This is inspection evidence, not dispatch authorization.',
     'operator.dispatch_adapter.unavailable_action' => 'This action is not available from this workspace.',
+    'operator.dispatch_adapter.col.qty' => 'Awaiting Dispatch',
+    'operator.dispatch.table.bundle_qty' => 'Bundle Qty',
+    'operator.dispatch.detail.total_admitted' => 'Total (admitted lines)',
 ];

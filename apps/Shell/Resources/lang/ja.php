@@ -894,4 +894,7 @@ return [
     'operator.dispatch_adapter.aging_basis' => '',
     'operator.dispatch_adapter.release_note' => '',
     'operator.dispatch_adapter.unavailable_action' => '',
+    'operator.dispatch_adapter.col.qty' => '',
+    'operator.dispatch.table.bundle_qty' => '',
+    'operator.dispatch.detail.total_admitted' => '',
 ];
