@@ -73,4 +73,5 @@ return [
     'ops.machine_leader.kpi_waiting_qc_unallocated' => '未割当の検査（計画に未割当）:',
     'module.production_plans.starts_as_draft' => '新しい手動計画は下書きとして開始します。',
     'module.production_plans.organization_admission_failed' => '選択した部品はあなたの組織では利用できません。',
+    'production_entries.timing_details_label' => 'タイミング詳細（任意）',
 ];
