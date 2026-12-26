@@ -2814,3 +2814,70 @@ browser remain unverified under pending disposable authorization.
 Preserved development range (preservation/dev-663a8e5a) unchanged;
 reconciliation via later verified cherry-picks of the remaining
 mutation commits once qualified.
+
+## Machine Availability Integration + Range Accounting Correction (2026-12-26, Planner assignment c6225963)
+
+### Preserved-range accounting (corrected)
+
+Preservation ref preservation/dev-663a8e5a = 19 commits ahead of the then
+published 64ee0819. Published equivalents (new hashes on main): coverage
+continuity feat+test and QC visibility feat+test (4 commits, visibility
+standalone-adapted). Remaining unpublished functional/test commits on the
+preserved range: planning slice 1 feat+test, submit-semantics/partitions
+fix+test, Draft edit feat+test+tx-fix, QC linkage feat+test = 9; plus 6
+documentation commits interleaved = 15 commits still unique to the
+preserved branch by hash (19 total preserved; equivalents do not remove
+originals). No history rewritten.
+
+### Machine availability evidence contract (existing service, reused as-is)
+
+MachineAvailabilityReadService::forOrganization(machineId,
+OrganizationMembershipContext, window?) — IPM-045 contract ipm-045-v1.
+Admission: machine must belong to the context organization
+(machine_not_available_in_organization otherwise); unresolved context,
+evidence failures and intervention-read failures fail closed to
+'unresolved' (never inferred available). Classification from recorded
+operational_state + append-only open interventions + 24h staleness:
+available only for running/idle/setup with fresh observation and no open
+intervention; unavailable for down/maintenance or open intervention;
+unresolved for unknown/unrecognized/stale/future/invalid observations.
+Always safety_certified=false, semantics=operational_evidence_only;
+window bounds are echoed (recorded/unresolved/unavailable) and do not
+alter state. No batch API exists.
+
+### Integration (this slice)
+
+MachinesAdapter enriches only the operator surface: distinct machine_ids
+already present in scoped datasets (run_now/next_queue/delayed/
+waiting_qc), capped at 60, organization context cached per distinct org
+via ProductOrganizationScope::resolve (plan rows now carry
+machine_organization_id = COALESCE(plan org, machine org) additively in
+MachineLeaderDashboardService). Display surface unchanged (no actor
+context). View badges show localized Available/Unavailable/Availability
+unknown + raw reason code, open-intervention reason, and observation
+time — evidence display only: no readiness, release, assignment,
+reservation, scheduling or Start-eligibility coupling, and no safety
+language. Foreign/out-of-scope machines cannot appear (datasets already
+scoped; unresolved context yields unresolved, never available).
+
+Verification: DB-free availability contract 18/18 PASS; machine leader
+16/16, operator recording 56/56 rerun PASS; PHPStan [OK]; CS clean;
+architecture gates PASS. Runtime row-level/browser unverified (pending
+consolidated disposable authorization; availability workspace probe is
+a proposed addition, not executed). Query behavior bounded: ≤60
+distinct machines × (1 org-context resolution per org + 2 evidence
+reads per machine), display surface adds none.
+
+### Materials Leader proposal (§9, next assignment)
+
+Existing datasets (MaterialsAdapter, now org-contained at master level):
+low_stock (on-hand vs reorder from global ledger pool), open_orders
+(fetched, count-only KPI today — planned/received/outstanding per
+material_order), critical_shortage (net = on-hand − reserved < 0).
+Proposal: render Open Replenishment table (material, order ref,
+planned/received/outstanding, expected date) and add reserved/checked
+context columns to critical shortage using existing reservation sums;
+link critical rows to low-stock context already on the page. No new
+visibility: all quantities remain the published global-pool values;
+no procurement/stock/reservation/allocation mutations. Owner pool
+policy decision still governs any future partitioning.
