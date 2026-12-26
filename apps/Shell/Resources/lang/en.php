@@ -898,4 +898,5 @@ return [
     'operator.dispatch.table.bundle_qty' => 'Bundle Qty',
     'operator.dispatch.detail.total_admitted' => 'Total (admitted lines)',
     'operator.materials.col.projected_requirement' => 'Projected Requirement',
+    'operator.preparation.error.contained' => 'Preparation creation is currently unavailable.',
 ];

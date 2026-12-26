@@ -2005,175 +2005,25 @@ $router->post('/u/processing/qc/create', function () use ($resolveOperatorPostRo
 });
 
 $router->post('/u/preparation/bundle/create', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+    // SECURITY CONTAINMENT (Owner D1 granted 2026-12-26): fail-closed until
+    // a governed preparation workflow is authorized. The previous inline
+    // writer lacked mutation/capability/org admission and performed fuzzy
+    // multi-row updates without transaction, audit or replay protection.
+    // Preserve only the session/CSRF/redirect contract; write nothing.
     $operatorRoute = $resolveOperatorPostRoute('preparation', false, 'manufacturing');
     $normalized = $operatorRoute['username'];
 
     $dispatchDate = trim((string)($_POST['dispatch_date'] ?? date('Y-m-d')));
     $productId = (int)($_POST['product_id'] ?? 0);
-    $lineProductIdsRaw = $_POST['line_product_ids'] ?? [];
-    $lineQtysRaw = $_POST['line_qtys'] ?? [];
-
-    $lineItems = [];
-    if (is_array($lineProductIdsRaw) && is_array($lineQtysRaw) && $lineProductIdsRaw !== [] && $lineQtysRaw !== []) {
-        $count = min(count($lineProductIdsRaw), count($lineQtysRaw));
-        for ($i = 0; $i < $count; $i++) {
-            $lineProductId = (int)($lineProductIdsRaw[$i] ?? 0);
-            $lineQty = round((float)($lineQtysRaw[$i] ?? 0), 2);
-            if ($lineProductId <= 0 || $lineQty <= 0) {
-                continue;
-            }
-
-            if (!isset($lineItems[$lineProductId])) {
-                $lineItems[$lineProductId] = 0.0;
-            }
-            $lineItems[$lineProductId] += $lineQty;
-        }
-    }
-
-    if ($lineItems === [] && $productId > 0) {
-        $fallbackQty = round((float)($_POST['bundle_qty'] ?? 0), 2);
-        if ($fallbackQty > 0) {
-            $lineItems[$productId] = $fallbackQty;
-        }
-    }
-
-    $redirectProductId = $productId;
-    if ($redirectProductId <= 0 && $lineItems !== []) {
-        $firstProductId = array_key_first($lineItems);
-        $redirectProductId = $firstProductId !== null ? (int)$firstProductId : 0;
-    }
 
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), '/u/' . $normalized . '/preparation');
-        DispatchOpsService::ensureSchema();
-
-        $destination = trim((string)($_POST['destination'] ?? ''));
-        $palletCode = trim((string)($_POST['pallet_code'] ?? ''));
-        $bundleCode = trim((string)($_POST['bundle_code'] ?? ''));
-        $etaLoadAt = trim((string)($_POST['eta_load_at'] ?? ''));
-        $driverName = trim((string)($_POST['driver_name'] ?? ''));
-        $truckNo = trim((string)($_POST['truck_no'] ?? ''));
-        $carrierName = trim((string)($_POST['carrier_name'] ?? ''));
-        $notes = trim((string)($_POST['notes'] ?? ''));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dispatchDate) || $lineItems === []) {
-            throw new \RuntimeException($operatorRouteTr('operator.preparation.error.required', 'Dispatch date and at least one part with quantity are required.'));
-        }
-        if ($destination === '' || $palletCode === '') {
-            throw new \RuntimeException($operatorRouteTr('operator.preparation.error.destination_pallet_required', 'Destination and pallet code are required.'));
-        }
-
-        $etaDateKey = $dispatchDate;
-        if ($etaLoadAt !== '' && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $etaLoadAt)) {
-            $etaDateKey = substr($etaLoadAt, 0, 10);
-            $etaLoadAt = str_replace('T', ' ', $etaLoadAt) . ':00';
-        } else {
-            $etaLoadAt = $dispatchDate . ' 08:00:00';
-        }
-
-        $existingHeader = DB::fetchOne(
-            "SELECT id
-             FROM mfg_dispatch_bundle_headers
-             WHERE destination = ?
-               AND pallet_code = ?
-               AND DATE(COALESCE(eta_load_at, CURRENT_DATE())) = ?
-               AND LOWER(COALESCE(status, 'draft')) IN ('draft', 'open')
-             ORDER BY id DESC
-             LIMIT 1",
-            [$destination, $palletCode, $etaDateKey]
-        );
-
-        $user = $operatorRoute['user'];
-        $createdBy = (string)($user['email'] ?? $user['username'] ?? 'operator');
-
-        if (is_array($existingHeader) && (int)($existingHeader['id'] ?? 0) > 0) {
-            $bundleId = (int)$existingHeader['id'];
-            DB::query(
-                'UPDATE mfg_dispatch_bundle_headers SET bundle_code=?, eta_load_at=?, driver_name=?, truck_no=?, carrier_name=?, notes=?, updated_at=NOW() WHERE id=?',
-                [$bundleCode !== '' ? $bundleCode : null, $etaLoadAt, $driverName !== '' ? $driverName : null, $truckNo !== '' ? $truckNo : null, $carrierName !== '' ? $carrierName : null, $notes !== '' ? $notes : null, $bundleId]
-            );
-        } else {
-            DB::query(
-                'INSERT INTO mfg_dispatch_bundle_headers (bundle_code, pallet_code, destination, eta_load_at, driver_name, truck_no, carrier_name, status, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)',
-                [$bundleCode !== '' ? $bundleCode : null, $palletCode, $destination, $etaLoadAt, $driverName !== '' ? $driverName : null, $truckNo !== '' ? $truckNo : null, $carrierName !== '' ? $carrierName : null, 'draft', $notes !== '' ? $notes : null, $createdBy]
-            );
-            $lastInsertRow = DB::fetchOne('SELECT LAST_INSERT_ID() AS id');
-            $bundleId = (int)($lastInsertRow['id'] ?? 0);
-        }
-
-        $loadReference = $bundleCode !== '' ? $bundleCode : ('B-' . $bundleId);
-        foreach ($lineItems as $lineProductId => $lineQty) {
-            $dispatchMatches = DB::fetchAll(
-                "SELECT id, daily_order_id, dispatchable_qty, destination
-                 FROM dispatch_entries
-                 WHERE product_id = ?
-                   AND dispatch_date = ?
-                   AND LOWER(COALESCE(completion_status, 'draft')) IN ('draft', 'ready', 'prepared')
-                   AND (
-                        COALESCE(NULLIF(TRIM(destination), ''), '') = ''
-                        OR destination = ?
-                   )
-                 ORDER BY
-                    CASE WHEN destination = ? THEN 0 ELSE 1 END,
-                    id ASC
-                 LIMIT 10",
-                [(int)$lineProductId, $dispatchDate, $destination, $destination]
-            );
-
-            $resolvedDispatchEntryId = null;
-            $resolvedDailyOrderId = null;
-            $targetQty = round((float)$lineQty, 2);
-            if (count($dispatchMatches) === 1) {
-                $resolvedDispatchEntryId = (int)($dispatchMatches[0]['id'] ?? 0);
-                $resolvedDailyOrderId = (int)($dispatchMatches[0]['daily_order_id'] ?? 0);
-            } elseif (count($dispatchMatches) > 1) {
-                $exactQtyMatches = array_values(array_filter($dispatchMatches, static function ($row) use ($targetQty): bool {
-                    return abs(((float)($row['dispatchable_qty'] ?? 0)) - $targetQty) < 0.0001;
-                }));
-                if (count($exactQtyMatches) === 1) {
-                    $resolvedDispatchEntryId = (int)($exactQtyMatches[0]['id'] ?? 0);
-                    $resolvedDailyOrderId = (int)($exactQtyMatches[0]['daily_order_id'] ?? 0);
-                }
-            }
-
-            foreach ($dispatchMatches as $dispatchMatch) {
-                $dispatchEntryId = (int)($dispatchMatch['id'] ?? 0);
-                if ($dispatchEntryId <= 0) {
-                    continue;
-                }
-
-                DB::query(
-                    'UPDATE dispatch_entries SET destination=?, eta_load_at=?, driver_name=?, truck_no=?, carrier_name=?, load_reference=?, updated_at=NOW() WHERE id=?',
-                    [
-                        $destination,
-                        $etaLoadAt,
-                        $driverName !== '' ? $driverName : null,
-                        $truckNo !== '' ? $truckNo : null,
-                        $carrierName !== '' ? $carrierName : null,
-                        $loadReference,
-                        $dispatchEntryId,
-                    ]
-                );
-            }
-
-            DB::query(
-                'INSERT INTO mfg_dispatch_bundle_lines (bundle_id, dispatch_entry_id, daily_order_id, product_id, dispatch_date, qty) VALUES (?,?,?,?,?,?)',
-                [
-                    $bundleId,
-                    $resolvedDispatchEntryId !== null && $resolvedDispatchEntryId > 0 ? $resolvedDispatchEntryId : null,
-                    $resolvedDailyOrderId !== null && $resolvedDailyOrderId > 0 ? $resolvedDailyOrderId : null,
-                    (int)$lineProductId,
-                    $dispatchDate,
-                    $targetQty,
-                ]
-            );
-        }
-
-        $_SESSION['operator_preparation_flash_ok'] = $operatorRouteTr('operator.preparation.flash.saved', 'Prepare order saved.');
+        throw new \RuntimeException($operatorRouteTr('operator.preparation.error.contained', 'Preparation creation is currently unavailable.'));
     } catch (\Throwable $e) {
         $_SESSION['operator_preparation_flash_err'] = $e->getMessage();
     }
 
-    header('Location: /u/' . rawurlencode($normalized) . '/preparation?focus=preparation&preparation_date=' . rawurlencode($dispatchDate) . '&product_id=' . rawurlencode((string)$redirectProductId), true, 302);
+    header('Location: /u/' . rawurlencode($normalized) . '/preparation?focus=preparation&preparation_date=' . rawurlencode($dispatchDate) . '&product_id=' . rawurlencode((string)$productId), true, 302);
     exit;
 });
 
