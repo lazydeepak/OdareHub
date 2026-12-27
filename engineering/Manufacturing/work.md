@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 67 Cap on-leave name lists (integrated onto published main)
+
+- Briefing badge + leave-alert cells show first 5 on-leave names + remainder count. Display-only.
+- Verification: probes 44/44 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 66 Disposable: production focus queue (integrated onto published main)
 
 - leader-dashboard-admission suite extended to operatorFocus queue + status filter two-org assertions (59/59). Caught+fixed missing plan_status_filter in authorized payload shape.

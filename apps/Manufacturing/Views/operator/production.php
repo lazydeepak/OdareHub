@@ -120,7 +120,7 @@
                                                 <td><?php echo htmlspecialchars((string)($leaveAlert['date'] ?? '')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($leaveAlert['machine'] ?? '-')); ?></td>
                                                 <td><span class="badge badge--danger"><?php echo (int)($leaveAlert['scheduled_available'] ?? 0); ?>/<?php echo (int)($leaveAlert['required_machines'] ?? 0); ?></span></td>
-                                                <td><?php echo htmlspecialchars(implode(', ', (array)($leaveAlert['leave_names'] ?? []))); ?></td>
+                                                <td><?php $leaveAlertNames = array_values(array_filter(array_map('strval', (array)($leaveAlert['leave_names'] ?? [])))); echo htmlspecialchars(implode(', ', array_slice($leaveAlertNames, 0, 5))); ?><?php if (count($leaveAlertNames) > 5): ?> +<?php echo count($leaveAlertNames) - 5; ?><?php endif; ?></td>
                                                 <td><a class="btn ok" href="/u/<?php echo $_prodSubUser; ?>/production?production_plan_id=<?php echo (int)($leaveAlert['plan_id'] ?? 0); ?>#plan-row-<?php echo (int)($leaveAlert['plan_id'] ?? 0); ?>"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.open', 'Open plan')); ?></a></td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -277,7 +277,7 @@
                                         <?php $briefOnLeave = is_array($createBriefing['on_leave'] ?? null) ? $createBriefing['on_leave'] : []; ?>
                                         <?php if ((int)($briefOnLeave['count'] ?? 0) > 0): ?>
                                             <?php $briefLeaveNames = []; foreach ((array)($briefOnLeave['rows'] ?? []) as $briefLeaveRow): if (is_array($briefLeaveRow) && trim((string)($briefLeaveRow['name'] ?? '')) !== '') { $briefLeaveNames[] = (string)$briefLeaveRow['name']; } endforeach; ?>
-                                            · <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.on_leave', 'On leave')); ?>: <?php echo (int)$briefOnLeave['count']; ?><?php if ($briefLeaveNames !== []): ?> (<?php echo htmlspecialchars(implode(', ', $briefLeaveNames)); ?>)<?php endif; ?></span>
+                                            · <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.on_leave', 'On leave')); ?>: <?php echo (int)$briefOnLeave['count']; ?><?php if ($briefLeaveNames !== []): ?> (<?php echo htmlspecialchars(implode(', ', array_slice($briefLeaveNames, 0, 5))); ?><?php if (count($briefLeaveNames) > 5): ?> +<?php echo count($briefLeaveNames) - 5; ?><?php endif; ?>)<?php endif; ?></span>
                                         <?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
