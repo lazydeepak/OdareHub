@@ -95,12 +95,17 @@ if (($argv[1] ?? '') === 'prepare') {
     };
 
     $today = date('Y-m-d');
-    $window = $invoke($makeComposer(['dispatch_date' => $today]), 'buildDispatchFocusData');
+    $windowQuery = ['dispatch_date' => $today];
+    if (!empty($spec['product_id'])) {
+        $windowQuery['product_id'] = (int)$spec['product_id'];
+    }
+    $window = $invoke($makeComposer($windowQuery), 'buildDispatchFocusData');
     $windowRows = [];
     foreach ((array)($window['rows'] ?? []) as $row) {
         $windowRows[] = [
             'bundle_id' => (int)($row['bundle_id'] ?? 0),
             'qty' => (float)($row['dispatchable_qty'] ?? 0),
+            'dispatch_date' => $row['dispatch_date'] ?? null,
             'part_name' => (string)($row['part_name'] ?? ''),
             'part_number' => (string)($row['part_number'] ?? ''),
             'dispatch_statuses' => (string)($row['dispatch_statuses'] ?? ''),
@@ -309,11 +314,11 @@ $makeBundle = static function (string $token, string $updatedAt) use ($insertFil
         'updated_at' => $updatedAt,
     ]);
 };
-$makeLine = static function (int $bundleId, int $productId, float $qty, ?int $entryId) use ($insertFiltered, $today): int {
+$makeLine = static function (int $bundleId, int $productId, float $qty, ?int $entryId, ?string $date = null) use ($insertFiltered, $today): int {
     return $insertFiltered('mfg_dispatch_bundle_lines', [
         'bundle_id' => $bundleId, 'dispatch_entry_id' => $entryId,
         'daily_order_id' => null, 'product_id' => $productId,
-        'dispatch_date' => $today, 'qty' => $qty,
+        'dispatch_date' => $date ?? $today, 'qty' => $qty,
     ]);
 };
 // BA oldest, BMIX middle, BB newest (foreign-only latest for default test),
@@ -328,13 +333,21 @@ $lineMixA = $makeLine($bundleMix, $productA, 7, $entryA);
 $lineMixB = $makeLine($bundleMix, $productB, 70, $entryB);
 $bundleNull = $makeBundle('NULL', '2025-01-01 09:00:00');
 $lineNull = $makeLine($bundleNull, $productNull, 30, $entryNull);
-$allBundles = [$bundleA, $bundleB, $bundleMix, $bundleNull];
+// Boundary bundle (Planner assignment 07079c17 §2): admitted A line
+// OUTSIDE the window (today-10), foreign B line INSIDE (today);
+// eta NULL exercises ordering over a NULL admitted MIN(date).
+$bundleEdge = $makeBundle('EDGE', '2026-03-01 09:00:00');
+DB::query('UPDATE mfg_dispatch_bundle_headers SET eta_load_at = NULL WHERE id = ?', [$bundleEdge]);
+$lineEdgeOutA = $makeLine($bundleEdge, $productA, 5, $entryA, date('Y-m-d', strtotime('-10 days')));
+$lineEdgeInB = $makeLine($bundleEdge, $productB, 50, $entryB);
+$allBundles = [$bundleA, $bundleB, $bundleMix, $bundleNull, $bundleEdge];
 
-$runPrep = static function (?int $userId, string $username) use ($allBundles): array {
+$runPrep = static function (?int $userId, string $username, int $productId = 0) use ($allBundles): array {
     $spec = base64_encode((string)json_encode([
         'user_id' => $userId,
         'username' => $username,
         'bundle_ids' => $allBundles,
+        'product_id' => $productId,
     ]));
     $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' prepare ' . escapeshellarg($spec) . ' 2>&1';
     $out = (string)shell_exec($cmd);
@@ -369,8 +382,8 @@ $expectWindow = static function (?int $userId, string $username, array $expected
     return $r['data'];
 };
 
-$dataA = $expectWindow($actorA, 'prepa' . $suffix, [$bundleA, $bundleMix, $bundleNull], 'P-L1-A window headers = A+MIX+NULL');
-$dataB = $expectWindow($actorB, 'prepb' . $suffix, [$bundleB, $bundleMix, $bundleNull], 'P-L1-B window headers = B+MIX+NULL');
+$dataA = $expectWindow($actorA, 'prepa' . $suffix, [$bundleA, $bundleMix, $bundleNull, $bundleEdge], 'P-L1-A window headers = A+MIX+NULL+EDGE');
+$dataB = $expectWindow($actorB, 'prepb' . $suffix, [$bundleB, $bundleMix, $bundleNull, $bundleEdge], 'P-L1-B window headers = B+MIX+NULL+EDGE');
 $dataAB = $expectWindow($actorAB, 'prepab' . $suffix, $allBundles, 'P-L1-AB window headers = all');
 $expectWindow($actorNone, 'prepnone' . $suffix, [$bundleNull], 'P-L1-N no-membership window = NULL only');
 $dataNull = $expectWindow(null, '', [], 'P-L1-NULL unresolved actor window empty');
@@ -496,7 +509,7 @@ $check(
 $dataOut = $expectWindow(
     $actorOutOfPart,
     'prepout' . $suffix,
-    [$bundleA, $bundleMix, $bundleNull],
+    [$bundleA, $bundleMix, $bundleNull, $bundleEdge],
     'P-S2 window membership-only for out-of-part actor (orgA set)'
 );
 $readyDestOut = array_map(static fn (array $r): string => (string)($r['destination'] ?? ''), (array)($dataOut['ready_rows'] ?? []));
@@ -515,6 +528,74 @@ $check(
     && ($dataNull['ready_rows'] ?? null) === []
     && ($dataNull['destinations'] ?? null) === [],
     'P-NULL unresolved actor: detail denied, ready rows and destinations empty'
+);
+
+// Boundary checks (Planner assignment 07079c17 §2): admitted line
+// outside window, foreign-only lines inside; eta NULL ordering.
+$edgeA = $windowRow($dataA, $bundleEdge);
+$check(is_array($edgeA), 'P-B1-A edge header visible via admitted line outside window (EXISTS contract)', json_encode($edgeA));
+$check(
+    is_array($edgeA) && abs(((float)($edgeA['qty'] ?? -1)) - 0.0) < 0.001,
+    'P-B2-A edge admitted in-window qty zero',
+    json_encode($edgeA)
+);
+$check(
+    is_array($edgeA) && ($edgeA['part_name'] ?? 'x') === '' && ($edgeA['part_number'] ?? 'x') === ''
+    && ($edgeA['dispatch_statuses'] ?? 'x') === '' && ($edgeA['completion_statuses'] ?? 'x') === '',
+    'P-B3-A edge foreign part/status aggregates absent (empty)',
+    json_encode($edgeA)
+);
+$check(
+    is_array($edgeA) && array_key_exists('dispatch_date', $edgeA) && $edgeA['dispatch_date'] === null,
+    'P-B4-A edge aggregate dispatch_date NULL (no foreign date exposed; view casts null to empty string)',
+    json_encode($edgeA['dispatch_date'] ?? 'missing-key')
+);
+$orderIdsA = array_map(static fn (array $r): int => (int)($r['bundle_id'] ?? 0), (array)($dataA['window_rows'] ?? []));
+$check(
+    $orderIdsA === [$bundleEdge, $bundleA, $bundleMix, $bundleNull],
+    'P-B5-A deterministic ordering (NULL eta/min-date key first, then eta+destination+id)',
+    json_encode($orderIdsA)
+);
+$edgeB = $windowRow($dataB, $bundleEdge);
+$check(
+    is_array($edgeB) && abs(((float)($edgeB['qty'] ?? -1)) - 50.0) < 0.001
+    && ($edgeB['dispatch_date'] ?? null) === $today,
+    'P-B1-B edge row for B aggregates admitted in-window line only (qty 50, today)',
+    json_encode($edgeB)
+);
+
+// Product-filter branch: optional placeholder binding position.
+$rProdA = $runPrep($actorA, 'prepa' . $suffix, $productA);
+$diag('p_prod_a_raw', $rProdA['out']);
+$prodAIds = $windowIds($rProdA['data']);
+$check(
+    $prodAIds === [$bundleA, $bundleMix],
+    'P-B6-A product=PA window ids + binding order',
+    json_encode($prodAIds)
+);
+$prodMixA = $windowRow($rProdA['data'], $bundleMix);
+$check(
+    is_array($prodMixA) && abs(((float)($prodMixA['qty'] ?? -1)) - 7.0) < 0.001,
+    'P-B6-A2 product=PA mixed qty 7',
+    json_encode($prodMixA)
+);
+$rProdB = $runPrep($actorA, 'prepa' . $suffix, $productB);
+$diag('p_prod_b_raw', $rProdB['out']);
+$prodBIds = $windowIds($rProdB['data']);
+sort($prodBIds);
+$check(
+    $prodBIds === [$bundleMix, $bundleEdge],
+    'P-B7-A product=PB window ids (foreign lines in scope, headers via EXISTS)',
+    json_encode($prodBIds)
+);
+$prodMixB = $windowRow($rProdB['data'], $bundleMix);
+$prodEdgeB = $windowRow($rProdB['data'], $bundleEdge);
+$check(
+    is_array($prodMixB) && abs(((float)($prodMixB['qty'] ?? -1)) - 0.0) < 0.001
+    && ($prodMixB['part_name'] ?? 'x') === ''
+    && is_array($prodEdgeB) && abs(((float)($prodEdgeB['qty'] ?? -1)) - 0.0) < 0.001,
+    'P-B7-A2 product=PB aggregates still admitted-only zero (binding intact)',
+    json_encode([$prodMixB, $prodEdgeB])
 );
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
