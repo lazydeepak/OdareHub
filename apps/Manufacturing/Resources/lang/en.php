@@ -14,6 +14,7 @@ return [
     'operator.production.plan_filter_status.draft' => 'Draft',
     'operator.production.plan_filter_status.planned' => 'Planned',
     'operator.production.plan_filter_status.in_progress' => 'In Progress',
+    'operator.production.plan_filter_status.empty' => 'No plans with this status right now.',
     'operator.production.kpi_scope_note' => 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.',
     'operator.production.action.edit_evidence' => 'Check evidence before editing',
     'operator.production.action.none' => 'No action available',

@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 57 implemented in served dev tree: queue status filter chips (All/Draft/Planned/In Progress) with canonical service allowlist. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser still disconnected. Next: commit and integrate onto published main (cd60d15b).'
+  next_action: 'Pass 58 implemented in served dev tree: filtered-empty queue message (status-specific localized text). Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (2b1e582d).'
   provenance:
     derived_from: []
   extensions:
