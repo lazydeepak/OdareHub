@@ -102,6 +102,9 @@ if (($argv[1] ?? '') === 'prepare') {
             'bundle_id' => (int)($row['bundle_id'] ?? 0),
             'qty' => (float)($row['dispatchable_qty'] ?? 0),
             'part_name' => (string)($row['part_name'] ?? ''),
+            'part_number' => (string)($row['part_number'] ?? ''),
+            'dispatch_statuses' => (string)($row['dispatch_statuses'] ?? ''),
+            'completion_statuses' => (string)($row['completion_statuses'] ?? ''),
             'destination' => (string)($row['destination'] ?? ''),
             'driver_name' => (string)($row['driver_name'] ?? ''),
         ];
@@ -280,15 +283,16 @@ $orderB = $makeOrder($productB, 200, $orgB);
 $orderNull = $makeOrder($productNull, 300, null);
 
 $today = date('Y-m-d');
-$makeEntry = static function (int $productId, int $orderId, float $qty, string $destination) use ($insertFiltered, $today): int {
+$makeEntry = static function (int $productId, int $orderId, float $qty, string $destination, string $status = 'Ready', string $completion = 'draft') use ($insertFiltered, $today): int {
     return $insertFiltered('dispatch_entries', [
         'dispatch_date' => $today, 'daily_order_id' => $orderId, 'product_id' => $productId,
-        'dispatchable_qty' => $qty, 'destination' => $destination, 'dispatch_status' => 'Ready',
-        'completion_status' => 'draft',
+        'dispatchable_qty' => $qty, 'destination' => $destination, 'dispatch_status' => $status,
+        'completion_status' => $completion,
     ]);
 };
+// Distinct foreign status tokens make status-aggregate leakage measurable.
 $entryA = $makeEntry($productA, $orderA, 10, 'DEST-READY-A');
-$entryB = $makeEntry($productB, $orderB, 20, 'DEST-READY-B');
+$entryB = $makeEntry($productB, $orderB, 20, 'DEST-READY-B', 'ForeignStatusB', 'completed');
 $entryNull = $makeEntry($productNull, $orderNull, 60, 'DEST-READY-NULL');
 
 $makeBundle = static function (string $token, string $updatedAt) use ($insertFiltered, $suffix, $today): int {
@@ -367,7 +371,7 @@ $expectWindow = static function (?int $userId, string $username, array $expected
 
 $dataA = $expectWindow($actorA, 'prepa' . $suffix, [$bundleA, $bundleMix, $bundleNull], 'P-L1-A window headers = A+MIX+NULL');
 $dataB = $expectWindow($actorB, 'prepb' . $suffix, [$bundleB, $bundleMix, $bundleNull], 'P-L1-B window headers = B+MIX+NULL');
-$expectWindow($actorAB, 'prepab' . $suffix, $allBundles, 'P-L1-AB window headers = all');
+$dataAB = $expectWindow($actorAB, 'prepab' . $suffix, $allBundles, 'P-L1-AB window headers = all');
 $expectWindow($actorNone, 'prepnone' . $suffix, [$bundleNull], 'P-L1-N no-membership window = NULL only');
 $dataNull = $expectWindow(null, '', [], 'P-L1-NULL unresolved actor window empty');
 
@@ -388,6 +392,29 @@ $check(
     'P-L2-B mixed window row admitted-only (qty 70, PrepB-Prod only)',
     json_encode($mixB)
 );
+$mixAB = $windowRow($dataAB, $bundleMix);
+$check(
+    is_array($mixAB) && abs(((float)($mixAB['qty'] ?? -1)) - 77.0) < 0.001
+    && str_contains((string)($mixAB['part_name'] ?? ''), 'PrepA-Prod')
+    && str_contains((string)($mixAB['part_name'] ?? ''), 'PrepB-Prod'),
+    'P-L2-AB mixed window row qty 77 both admitted parts',
+    json_encode($mixAB)
+);
+$check(
+    is_array($mixA) && str_contains((string)($mixA['dispatch_statuses'] ?? ''), 'Ready')
+    && !str_contains((string)($mixA['dispatch_statuses'] ?? ''), 'ForeignStatusB')
+    && str_contains((string)($mixA['completion_statuses'] ?? ''), 'draft')
+    && !str_contains((string)($mixA['completion_statuses'] ?? ''), 'completed'),
+    'P-L2-S-A status aggregates exclude foreign entry statuses',
+    json_encode($mixA)
+);
+$check(
+    is_array($mixB) && str_contains((string)($mixB['dispatch_statuses'] ?? ''), 'ForeignStatusB')
+    && !str_contains((string)($mixB['dispatch_statuses'] ?? ''), 'Ready'),
+    'P-L2-S-B status aggregates include only admitted entry status',
+    json_encode($mixB)
+);
+
 $rowA = $windowRow($dataA, $bundleA);
 $check(
     is_array($rowA) && abs(((float)($rowA['qty'] ?? -1)) - 12.0) < 0.001,
@@ -431,6 +458,14 @@ $check(
     'P-D1-A2 foreign-only bundle detail header denied'
 );
 $detailBA = $dataA['details'][$bundleA] ?? [];
+// Window/detail consistency for identical populations (all fixture lines
+// are dated today, inside the window): window qty == detail total.
+$check(
+    is_array($mixA) && is_array($rowA)
+    && abs(((float)($mixA['qty'] ?? -1)) - ((float)($detailMixA['admitted_total_qty'] ?? -2))) < 0.001
+    && abs(((float)($rowA['qty'] ?? -1)) - ((float)($detailBA['admitted_total_qty'] ?? -2))) < 0.001,
+    'P-L2-CONS window quantities equal detail admitted totals (same line populations)'
+);
 $check(
     abs(((float)($detailBA['admitted_total_qty'] ?? -1)) - 12.0) < 0.001,
     'P-D2-A2 A-only detail admitted total 12',
