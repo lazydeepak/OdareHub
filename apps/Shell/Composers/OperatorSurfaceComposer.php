@@ -1334,12 +1334,15 @@ final class OperatorSurfaceComposer
 
         $printPack = [];
         $printDate = '';
+        $printDateInvalid = false;
         $rawPrintDate = $_GET['print_date'] ?? null;
         if (is_string($rawPrintDate) && $rawPrintDate !== '') {
             $parsedPrintDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $rawPrintDate);
             if ($parsedPrintDate !== false && $parsedPrintDate->format('Y-m-d') === $rawPrintDate) {
                 $printDate = $rawPrintDate;
                 $printPack = ProductionOperationService::leaderPrintPack($printDate, Auth::user());
+            } else {
+                $printDateInvalid = true;
             }
         }
 
@@ -1408,6 +1411,7 @@ final class OperatorSurfaceComposer
             'planning' => (array)($projection['planning'] ?? []),
             'print_pack' => $printPack,
             'print_date' => $printDate,
+            'print_date_invalid' => $printDateInvalid,
             'create_briefing' => $createBriefing,
             'create_date' => $createDate,
             'create_machine_id' => $createMachineId,

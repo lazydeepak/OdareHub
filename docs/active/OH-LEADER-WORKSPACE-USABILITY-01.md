@@ -3914,3 +3914,11 @@ Status: Pass 62 recorded on the served dev tree; to be committed and integrated 
 Verification: `php -l` clean (view); `git diff --check` clean; all 23 fills converted (diff spot-checked); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 63 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 64 — Invalid print-date feedback (served dev tree, 2026-12-28)
+
+- An invalid `print_date` query value was silently ignored (no pack, no message). The composer now flags `print_date_invalid` and the workspace shows a localized danger badge ("Invalid print date — pick a valid date.", en/ja/ne) beside the print controls. Valid-date behavior unchanged.
+
+Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 64 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

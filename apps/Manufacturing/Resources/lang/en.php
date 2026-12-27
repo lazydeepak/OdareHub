@@ -59,6 +59,7 @@ return [
     'operator.production.planning.gap' => 'Gap to plan',
     'operator.production.planning.suggested' => 'Suggested quantity',
     'operator.production.print.title' => 'Leader print pack',
+    'operator.production.print.invalid_date' => 'Invalid print date — pick a valid date.',
     'operator.production.print.show' => 'Show print pack',
     'operator.production.print.print' => 'Print',
     'operator.production.print.plans' => 'Production plans',
