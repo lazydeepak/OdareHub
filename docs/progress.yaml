@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 40 integrated onto published main: disposable admission suite extended to Demand snapshot (14/14). Verified on integrated tree: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188; browser login-blocked. Next: extend disposable admission coverage to QC/Machines surfaces; authenticated browser acceptance still outstanding. Planner review pending.'
+  next_action: 'Pass 41 integrated onto published main: disposable admission suite extended to QC leader dashboard (19/19, warning-free). Verified on integrated tree: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188; browser login-blocked. Next: extend disposable admission coverage to Machines surface; authenticated browser acceptance still outstanding. Planner review pending.'
   provenance:
     derived_from: []
   extensions:
