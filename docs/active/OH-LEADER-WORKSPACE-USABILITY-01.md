@@ -5722,3 +5722,14 @@ Dev commit `94f474a7`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 38 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 39 — Disposable two-organization dashboard admission qualification (integrated onto published main, 2026-12-28)
+
+Dev commit `2e7752ae`:
+
+- New governed suite `leader-dashboard-admission` (`scripts/testing/probe_leader_dashboard_admission_database.php`, registered in `run_business_integrity_regression.sh`): seeds organizations A/B, an A-only member actor, and A-owned / B-owned / legacy NULL-owned products with today's daily orders, then exercises the real `DailyOrdersAdapter`: A actor sees A + legacy and never B; null actor keeps legacy unfiltered behavior; malformed actor fails closed with error and no rows. **10 passed, 0 failed** (cleanup=true, installed preserved).
+- Probe seeding uses PHP dates (not CURDATE()) after discovering the disposable MySQL timezone can differ from PHP by a day, which put seeded rows outside the adapter week window — recorded here so future probes do not rediscover it.
+
+Verification: `php -l` clean (probe); `bash -n` clean (runner); governed suite **SUITE PASS (10/10)** on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 39 integrated onto published main and qualified; Planner technical review pending.

@@ -271,6 +271,9 @@ case "${OH_TEST_ONLY:-}" in
     leader-plan-intake)
         run_disposable_probe "leader-plan-intake" "OH_IPM" "scripts/testing/probe_leader_plan_intake_database_qualification.php"
         ;;
+    leader-dashboard-admission)
+        run_disposable_probe "leader-dashboard-admission" "OH_IPM" "scripts/testing/probe_leader_dashboard_admission_database.php"
+        ;;
     p1-demand-org-isolation)
         run_disposable_probe "p1-demand-org-isolation" "OH_IPM" "scripts/testing/probe_p1_demand_org_isolation_database.php"
         ;;
