@@ -56,13 +56,41 @@
                             <?php endif; ?>
                         </div>
 
+                        <?php if ((array)($production['urgent_parts'] ?? []) !== []): ?>
+                        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?>">
+                            <h3 class="work-entry-embed-title">🚨 <?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?></h3>
+                            <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.urgent.note', 'Urgent demand or shortage with no planned supply yet. Create a plan before stock runs out.')); ?></p>
+                            <div class="recent-focus-table-wrap">
+                                <table class="recent-focus-table">
+                                    <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.production.plan.part', 'Part')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.plan.qty', 'Planned Qty')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.urgent.earliest', 'Earliest required')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                    <tbody>
+                                        <?php foreach ((array)$production['urgent_parts'] as $urgentPart): ?>
+                                            <tr>
+                                                <td><?php echo htmlspecialchars((string)($urgentPart['part'] ?? '-')); ?><?php if (is_numeric($urgentPart['shortage_qty'] ?? null) && (float)$urgentPart['shortage_qty'] > 0): ?> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?> <?php echo number_format((float)$urgentPart['shortage_qty']); ?></span><?php endif; ?></td>
+                                                <td><?php echo htmlspecialchars(is_numeric($urgentPart['demand_qty'] ?? null) ? number_format((float)$urgentPart['demand_qty']) : '-'); ?></td>
+                                                <td><?php echo htmlspecialchars((string)($urgentPart['earliest_required_date'] ?? '-')); ?></td>
+                                                <td>
+                                                    <?php if (!empty($production['can_mutate'])): ?>
+                                                        <a class="btn ok" href="/u/<?php echo $_prodSubUser; ?>/production?create_product_id=<?php echo (int)($urgentPart['product_id'] ?? 0); ?>&amp;create_date=<?php echo urlencode((string)($urgentPart['earliest_required_date'] ?? date('Y-m-d'))); ?>#productionCreatePanel"><?php echo htmlspecialchars($this->tr('operator.production.urgent.create', 'Create plan')); ?></a>
+                                                    <?php else: ?>
+                                                        <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.action.none', 'No action available')); ?></span>
+                                                    <?php endif; ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                        <?php endif; ?>
+
                         <?php if (!empty($production['can_mutate'])): ?>
                         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?>">
                             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?></h3>
                             <div class="production-focus-actions u-mb-10">
                                 <button class="btn ok" type="button" data-panel-toggle="productionCreatePanel" aria-expanded="false"><?php echo htmlspecialchars($this->tr('operator.production.create.button', 'Create Production Plan')); ?></button>
                             </div>
-                            <div class="ui-block" id="productionCreatePanel" hidden>
+                            <div class="ui-block" id="productionCreatePanel"<?php echo (((int)($production['create_product_id'] ?? 0) > 0) || ((int)($production['create_machine_id'] ?? 0) > 0) || (trim((string)($production['create_date'] ?? '')) !== '')) ? '' : ' hidden'; ?>>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.create.subtitle', 'Create a plan quickly and continue from the same queue view.')); ?></p>
                             <?php $prefillProductId = (int)($currentQuery['create_product_id'] ?? $currentQuery['prefill_product_id'] ?? 0); ?>
                             <?php $createBriefing = is_array($production['create_briefing'] ?? null) ? $production['create_briefing'] : []; ?>

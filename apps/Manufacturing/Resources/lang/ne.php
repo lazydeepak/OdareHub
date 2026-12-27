@@ -66,6 +66,10 @@ return [
     'operator.production.create_briefing.slot_occupied' => 'समय स्लट भरिएको छ',
     'operator.production.create_briefing.sequence' => 'क्रम',
     'operator.production.create_briefing.runtime' => 'रनटाइम (घण्टा)',
+    'operator.production.urgent.title' => 'तुरुन्त योजना चाहिने पार्टहरू',
+    'operator.production.urgent.note' => 'तुरुन्त माग वा अभाव छ र योजनाबद्ध आपूर्ति छैन। स्टक सकिनु अघि योजना बनाउनुहोस्।',
+    'operator.production.urgent.create' => 'योजना बनाउनुहोस्',
+    'operator.production.urgent.earliest' => 'सबैभन्दा पहिले आवश्यक मिति',
 
     'module.machines.intervention.title' => 'सञ्चालन अवस्था र हस्तक्षेप',
     'module.machines.intervention.availability_note' => 'रेकर्ड गरिएको सञ्चालन प्रमाण मात्र। यो मेसिन उपलब्धता, तालिका, आरक्षण वा उत्पादन रिलिज होइन।',

@@ -66,6 +66,10 @@ return [
     'operator.production.create_briefing.slot_occupied' => '時間枠は占有されています',
     'operator.production.create_briefing.sequence' => '順序',
     'operator.production.create_briefing.runtime' => '稼働時間（時間）',
+    'operator.production.urgent.title' => '早急な計画が必要な部品',
+    'operator.production.urgent.note' => '緊急需要または在庫不足で、計画供給がまだありません。在庫がなくなる前に計画を作成してください。',
+    'operator.production.urgent.create' => '計画を作成',
+    'operator.production.urgent.earliest' => '最早期日',
 
     'module.machines.intervention.title' => '稼働状態と介入記録',
     'module.machines.intervention.availability_note' => '記録された稼働証拠のみです。機械の可用性、日程計画、予約、製造リリースではありません。',

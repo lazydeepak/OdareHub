@@ -5366,3 +5366,17 @@ Before this pass no overlap validation existed in any create/update path; the sc
 Verification: `php -l` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope 10/10, readiness 50/50; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement PASS. Live browser test on the served instance: attempting a second Machine 01 / 2026-12-28 / sequence-1 plan (plan #12 already occupies it) was rejected with "This machine already has a plan in that time slot on this date." and created nothing. A markup fault found during verification (unterminated runtime input) was repaired before that test.
 
 Status: Pass 7 integrated onto published main and verified; Planner technical review pending.
+
+## Pass 8 — Urgent-parts prompting (integrated onto published main, 2026-12-28)
+
+Requirement: parts with urgent demands or running out of stock should prompt the leader to create plans soon when none exist yet.
+
+Implementation (dev commit `0b2d20c5`):
+
+- `ProductionOperationService::leaderUrgentParts()` derives the prompt list from the authoritative comparison evidence (assignment-scoped, membership-filtered by that service): a part is urgent when it has overdue-bucket demand, a recorded shortage, or overdue/due-today urgency, **and** planned supply intention is absent or zero. Sorted overdue-first, then by shortage/demand; bounded to 8; fail-closed to an empty list. Comparison state `unavailable` yields no prompts (nothing fabricated).
+- The operator Production page renders a 🚨 "Parts needing plans soon" section (only when nonempty) with part, demand qty, shortage badge, earliest-required date, and a **Create plan** action that deep-links to the same page with `create_product_id` + `create_date` prefilled and the create panel auto-opened (Pass 5 briefing then shows full evidence inline; Pass 7 slot guard still applies on save). Read-only scopes see awareness with "No action available" instead of a dead link.
+- Composer forwards `urgent_parts` (fail-closed try/catch). Locale keys `operator.production.urgent.*` (en/ja/ne).
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check on the served instance: Production loads cleanly; the section is correctly absent for the demo data (comparison returns no admitted rows — nothing fabricated).
+
+Status: Pass 8 integrated onto published main and verified; Planner technical review pending.

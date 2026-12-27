@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 7 integrated onto published main: canonical machine slot guard (same machine+date+sequence conflict; known-runtime 24h overflow) enforced on service create/update and admin direct update; creation briefing shows machine dated schedule + free/occupied verdict; operator create carries sequence/runtime end-to-end. Verified: probes 44/44 + 51/51 + 10/10 + readiness 50/50, PHPStan OK (2G), gates PASS, live duplicate-slot attempt rejected with conflict message and created nothing. Coverage auto-drafts bypass guard by design (placeholder sequence). No Core touch, no schema change. Planner review of Passes 1-7 pending; browser acceptance on published tree outstanding.'
+  next_action: 'Pass 8 integrated onto published main: urgent-parts prompting on operator Production (comparison-derived overdue/shortage parts with no planned supply; Create-plan deep links prefill product/date and auto-open create panel; fail-closed, read-only aware). Verified: probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), gates PASS, browser re-check clean (section correctly absent without admitted urgent parts). No Core touch, no new routes. Planner review of Passes 1-8 pending; browser acceptance on published tree outstanding.'
   provenance:
     derived_from: []
   extensions:

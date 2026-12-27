@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 8 urgent-parts prompting (served dev tree)
+
+- `leaderUrgentParts()`: comparison-derived prompt list (overdue/shortage/due-today demand with zero planned supply), bounded 8, fail-closed. Operator Production renders a 🚨 urgent section with shortage badges, earliest-required dates, and Create-plan deep links that prefill product/date and auto-open the create panel (Pass 5 briefing then applies). Read-only scopes get awareness without dead actions.
+- Verification: probes 44/44 + 51/51 + 10/10, PHPStan OK (--memory-limit=2G), core-lock/confinement/rendering/contribution gates PASS, browser re-check clean (section correctly absent when no admitted urgent parts). No Core touch, no new routes.
+
 ## 2026-12-28 — Pass 7 machine slot guard + creation schedule (served dev tree)
 
 - `ProductionPlanService::machineSlotConflict()`: same machine+date+sequence among non-terminal plans conflicts; known runtimes over 24h/day overflow conflict. Enforced in canonical create/update and admin direct-SQL update (flash/redirect); coverage auto-drafts bypass by design (placeholder sequence, direct insert).
