@@ -918,7 +918,7 @@
                                                     <td><?php echo htmlspecialchars(trim((string)($recordedEntry['machine_no'] ?? '')) . ' ' . trim((string)($recordedEntry['machine_name'] ?? ''))); ?></td>
                                                     <td>
                                                         <?php if (($qcEvidence['state'] ?? '') === 'available'): ?>
-                                                            <?php foreach ((array)($qcEvidence['rows'] ?? []) as $qcRow): ?>
+                                                            <?php foreach (array_slice((array)($qcEvidence['rows'] ?? []), 0, 10) as $qcRow): ?>
                                                                 <?php
                                                                     $qcGovernance = is_array($qcRow['qc_governance'] ?? null) ? $qcRow['qc_governance'] : ['locked' => false, 'actions' => []];
                                                                     $qcApprovalOld = is_array($production['qc_approval_old'] ?? null) ? $production['qc_approval_old'] : [];
@@ -949,6 +949,7 @@
                                                                     </details>
                                                                 <?php endif; ?>
                                                             <?php endforeach; ?>
+                                                            <?php if (count((array)($qcEvidence['rows'] ?? [])) > 10): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_preview_limited', 'Showing the 10 most recent linked inspections.')); ?></div><?php endif; ?>
                                                         <?php elseif (($qcEvidence['state'] ?? '') === 'no_exact_linked_evidence'): ?>
                                                             <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.qc_none', 'No linked inspection')); ?></span>
                                                         <?php elseif (($qcEvidence['state'] ?? '') === 'read_model_unavailable'): ?>

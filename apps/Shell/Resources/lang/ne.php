@@ -808,6 +808,7 @@ return [
     'operator.production.recorded.changeover' => 'चेन्जओभर (मिनेट)',
     'operator.production.recorded.qc' => 'QC प्रमाण',
     'operator.production.recorded.qc_none' => 'जोडिएको निरीक्षण छैन',
+    'operator.production.recorded.qc_preview_limited' => 'हालका १० वटा जोडिएका निरीक्षणहरू देखाइँदैछ।',
     'operator.production.recorded.qc_unavailable' => 'निरीक्षण प्रमाणको अनुमति छैन',
     'operator.production.recorded.qc_read_model_unavailable' => 'निरीक्षण प्रमाण उपलब्ध छैन',
     'operator.production.recorded.qc_approved' => 'स्वीकृत',

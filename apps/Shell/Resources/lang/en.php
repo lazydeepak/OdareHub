@@ -808,6 +808,7 @@ return [
     'operator.production.recorded.changeover' => 'Changeover (min)',
     'operator.production.recorded.qc' => 'QC evidence',
     'operator.production.recorded.qc_none' => 'No linked inspection',
+    'operator.production.recorded.qc_preview_limited' => 'Showing the 10 most recent linked inspections.',
     'operator.production.recorded.qc_unavailable' => 'Inspection evidence not authorized',
     'operator.production.recorded.qc_read_model_unavailable' => 'Inspection evidence unavailable',
     'operator.production.recorded.qc_approved' => 'Approved',
