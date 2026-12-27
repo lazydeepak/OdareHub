@@ -946,6 +946,94 @@ final class ProductionOperationService
     }
 
     /**
+     * Inline creation evidence (Pass 5): demand/stock, scheduled HR and
+     * machine availability for the planner's current create selections,
+     * without leaving the page. Read-only; each lane fails closed to
+     * unavailable evidence.
+     *
+     * @return array<string,mixed>
+     */
+    public static function leaderCreateBriefing(string $date, int $productId, int $machineId, ?array $user): array
+    {
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+            $date = date('Y-m-d');
+        }
+        $scope = self::operatorScope($user);
+        if ($scope === null || $scope['denied']) {
+            return [];
+        }
+        $productInScope = $productId > 0 && ($scope['part_ids'] === [] || in_array($productId, $scope['part_ids'], true));
+        $machineInScope = $machineId > 0 && ($scope['machine_ids'] === [] || in_array($machineId, $scope['machine_ids'], true));
+
+        $comparisonRow = [];
+        $comparisonState = 'unavailable';
+        if ($productInScope) {
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
+                $comparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(
+                    $user,
+                    null,
+                    null,
+                    \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::MAX_LIMIT
+                );
+                $comparisonState = (string)($comparison['state'] ?? 'unavailable');
+                foreach ((array)($comparison['rows'] ?? []) as $candidate) {
+                    if (is_array($candidate) && (int)($candidate['product_id'] ?? 0) === $productId) {
+                        $comparisonRow = $candidate;
+                        break;
+                    }
+                }
+            } catch (\Throwable) {
+                $comparisonRow = [];
+            }
+        }
+
+        $roster = [];
+        try {
+            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+            $roster = \SBAIO\Services\StaffingAvailabilityReadService::scheduledStaffForDate($date);
+        } catch (\Throwable) {
+            $roster = [];
+        }
+
+        $machineAvailability = [];
+        if ($machineInScope) {
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
+                $machineRow = DB::fetchOne('SELECT organization_id FROM machines WHERE id = ? LIMIT 1', [$machineId]) ?: [];
+                $machineOrganizationId = self::normalizeOperatorId($machineRow['organization_id'] ?? null);
+                $machineContext = null;
+                if ($machineOrganizationId !== null && $machineOrganizationId > 0) {
+                    $membership = ProductOrganizationScope::resolve(
+                        $machineOrganizationId,
+                        static fn (): ?array => $user
+                    );
+                    $candidateContext = $membership['context'] ?? null;
+                    if (($membership['allowed'] ?? false) === true
+                        && $candidateContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                        && $candidateContext->organizationId() === $machineOrganizationId) {
+                        $machineContext = $candidateContext;
+                    }
+                }
+                $machineAvailability = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineId, $machineContext, $date, null);
+            } catch (\Throwable) {
+                $machineAvailability = [];
+            }
+        }
+
+        return [
+            'date' => $date,
+            'product_id' => $productId,
+            'machine_id' => $machineId,
+            'comparison_state' => $comparisonState,
+            'comparison_row' => $comparisonRow,
+            'roster' => $roster,
+            'machine_availability' => $machineAvailability,
+        ];
+    }
+
+    /**
      * Pure assignment guard for confined linked recording, evaluated against
      * the locked plan row plus an already-resolved operator scope. Empty
      * scope id lists retain the existing unrestricted meaning; denied,

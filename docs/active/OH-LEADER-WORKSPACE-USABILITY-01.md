@@ -3334,3 +3334,19 @@ Ground-truth compliance for Passes 1-4 (recorded per `docs/architecture/AGENT-CO
 Job queue (`docs/progress.yaml`) updated: umbrella blockers recorded (diverged-range reconciliation, dashboard isolation qualification authorization, published-tree browser acceptance) and three proposed follow-up jobs registered — `OH-LEADER-RECONCILE-PUBLISHED-01`, `OH-LEADER-MACHINE-BADGES-01`, `OH-LEADER-LEGACY-PLANNING-01` — mirrored in `docs/BACKLOG.md`. Register validated and `CURRENT.md` regenerated with the canonical generator.
 
 Status: documentation and job queue reconciled to ground truths. Implementation remains uncommitted in the served dev tree pending the reconciliation job.
+
+## Pass 5 — Inline creation evidence briefing (served dev tree, 2026-12-28)
+
+Requirement: while creating a plan, the leader must see demand, stock, material/supplies, human resources, and machine availability without moving to different pages.
+
+Implementation (operator Production create panel, mutating scopes only):
+
+- `ProductionOperationService::leaderCreateBriefing(date, productId, machineId, user)` composes same-page evidence under the existing operator scope: demand/stock/shortage lanes from `ProductionPlanningComparisonService` for the selected product (assignment-scoped and membership-filtered by that service), scheduled HR day/night counts from the SBAIO seam for the selected date, and machine availability from `MachineAvailabilityReadService` for the selected machine/date (organization membership context resolved server-side; fail-closed unavailable otherwise). Every lane fails closed to unavailable evidence; nothing is fabricated.
+- The create panel now starts with an "Evidence for your selections" checker (date/machine/part GET form on the same `/u/{user}/production` page): changing selections and re-checking refreshes the briefing in place, and the create form below is prefilled with the checked date/machine/part. No navigation to Coverage, Machines, Demand, or SBAIO pages is needed while creating.
+- Composer forwards `create_briefing`/`create_date`/`create_machine_id`/`create_product_id` only for strictly validated same-page parameters. New locale keys `operator.production.create_briefing.*` (en/ja/ne).
+
+Honest limits: the briefing lives inside the existing mutating-scope create section, so read-only operator profiles (including the current demo admin) do not render it — verified by browser check (page loads cleanly, section correctly absent). Material-estimate figures still require a pinned revision and therefore remain a selected-plan lane (Pass 2 panel), not a create-time lane; the briefing's supplies evidence is the comparison stock/shortage observation. Legacy null-organization products remain unavailable by the existing admission contracts (`OH-LEADER-LEGACY-PLANNING-01`).
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`; one dead `is_array` guard in new composer code found and fixed at the cause); architecture gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check (read-only navigation): Production loads cleanly with briefing parameters; create section correctly absent for the read-only demo profile.
+
+Status: Pass 5 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

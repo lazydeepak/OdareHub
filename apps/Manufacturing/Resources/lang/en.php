@@ -58,6 +58,9 @@ return [
     'operator.production.print.shift_time' => 'Shift time',
     'operator.production.print.job' => 'Assignment',
     'operator.production.print.unavailable' => 'Print pack is not available for this date.',
+    'operator.production.create_briefing.title' => 'Evidence for your selections',
+    'operator.production.create_briefing.check' => 'Check evidence',
+    'operator.production.create_briefing.note' => 'Change date, machine or part and check again to refresh here — no need to leave this page.',
 
     'module.machines.intervention.title' => 'Operational state and interventions',
     'module.machines.intervention.availability_note' => 'Recorded operational evidence only. This is not machine availability, scheduling, reservation, or production release.',

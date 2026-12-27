@@ -64,13 +64,84 @@
                             </div>
                             <div class="ui-block" id="productionCreatePanel" hidden>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.create.subtitle', 'Create a plan quickly and continue from the same queue view.')); ?></p>
-                            <?php $prefillProductId = (int)($currentQuery['prefill_product_id'] ?? 0); ?>
+                            <?php $prefillProductId = (int)($currentQuery['create_product_id'] ?? $currentQuery['prefill_product_id'] ?? 0); ?>
+                            <?php $createBriefing = is_array($production['create_briefing'] ?? null) ? $production['create_briefing'] : []; ?>
+                            <div class="ui-block">
+                                <strong><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.title', 'Evidence for your selections')); ?></strong>
+                                <form method="get" action="/u/<?php echo $_prodSubUser; ?>/production" class="production-focus-form">
+                                    <label class="production-focus-field">
+                                        <span><?php echo htmlspecialchars($this->tr('operator.production.record.date', 'Date')); ?></span>
+                                        <input class="daily-order-date-input" type="date" name="create_date" value="<?php echo htmlspecialchars((string)(($production['create_date'] ?? '') !== '' ? $production['create_date'] : ($production['today'] ?? date('Y-m-d')))); ?>">
+                                    </label>
+                                    <label class="production-focus-field">
+                                        <span><?php echo htmlspecialchars($this->tr('machine', 'Machine')); ?></span>
+                                        <select class="daily-order-select" name="create_machine_id">
+                                            <option value="0"><?php echo htmlspecialchars($this->tr('select_machine', 'Select Machine')); ?></option>
+                                            <?php foreach ($productionMachines as $briefMachine): ?>
+                                                <option value="<?php echo (int)($briefMachine['id'] ?? 0); ?>"<?php echo (int)($briefMachine['id'] ?? 0) === (int)($production['create_machine_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($briefMachine['machine_no'] ?? '')) . ' - ' . trim((string)($briefMachine['machine_name'] ?? ''))); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                    <label class="production-focus-field">
+                                        <span><?php echo htmlspecialchars($this->tr('part', 'Part')); ?></span>
+                                        <select class="daily-order-select" name="create_product_id">
+                                            <option value="0"><?php echo htmlspecialchars($this->tr('select_part', 'Select Part')); ?></option>
+                                            <?php foreach ($productionProducts as $briefProduct): ?>
+                                                <option value="<?php echo (int)($briefProduct['id'] ?? 0); ?>"<?php echo (int)($briefProduct['id'] ?? 0) === (int)($production['create_product_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($briefProduct['parts_name'] ?? '')) . ' (' . trim((string)($briefProduct['parts_number'] ?? '-')) . ')'); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                    <div class="production-focus-actions">
+                                        <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.check', 'Check evidence')); ?></button>
+                                    </div>
+                                </form>
+                                <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.note', 'Change date, machine or part and check again to refresh here — no need to leave this page.')); ?></p>
+                                <?php if ($createBriefing !== []): ?>
+                                    <?php
+                                        $briefComparisonRow = is_array($createBriefing['comparison_row'] ?? null) ? $createBriefing['comparison_row'] : [];
+                                        $briefBuckets = is_array($briefComparisonRow['demand_buckets'] ?? null) ? $briefComparisonRow['demand_buckets'] : [];
+                                        $briefQty = static function ($component): string {
+                                            if (!is_array($component)) {
+                                                return '-';
+                                            }
+                                            $value = $component['value'] ?? $component['qty'] ?? null;
+                                            return is_numeric($value) ? number_format((float)$value) : '-';
+                                        };
+                                        $briefRoster = is_array($createBriefing['roster'] ?? null) ? $createBriefing['roster'] : [];
+                                        $briefMachine = is_array($createBriefing['machine_availability'] ?? null) ? $createBriefing['machine_availability'] : [];
+                                    ?>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.demand_stock', 'Demand and stock')); ?>:</strong>
+                                        <?php if ($briefComparisonRow === []): ?>
+                                            <?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?>
+                                        <?php else: ?>
+                                            <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_overdue', 'Overdue')); ?>: <?php echo htmlspecialchars($briefQty($briefBuckets['overdue'] ?? null)); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_in_window', 'In window')); ?>: <?php echo htmlspecialchars($briefQty($briefBuckets['in_window'] ?? null)); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_later', 'Later')); ?>: <?php echo htmlspecialchars($briefQty($briefBuckets['later'] ?? null)); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_undated', 'Undated')); ?>: <?php echo htmlspecialchars($briefQty($briefBuckets['undated'] ?? null)); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['stock_observation'] ?? null)); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['shortage_observation'] ?? null)); ?>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?>:</strong>
+                                        <?php echo htmlspecialchars($this->tr('operator.production.print.day', 'Day shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['day_count'] ?? null) ? (string)(int)$briefRoster['day_count'] : '-'); ?>
+                                        · <?php echo htmlspecialchars($this->tr('operator.production.print.night', 'Night shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['night_count'] ?? null) ? (string)(int)$briefRoster['night_count'] : '-'); ?>
+                                    </div>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?>:</strong>
+                                        <?php echo htmlspecialchars((string)($briefMachine['state'] ?? 'unavailable')); ?>
+                                        <?php if (trim((string)($briefMachine['reason'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)$briefMachine['reason']); ?><?php endif; ?>
+                                        <?php if (trim((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'])); ?><?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
                             <form method="post" action="<?php echo htmlspecialchars((string)($production['create_action'] ?? '')); ?>" class="production-focus-form">
                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
 
                                 <label class="production-focus-field">
                                     <span><?php echo htmlspecialchars($this->tr('module.production_plans.plan_date_required', 'Plan Date *')); ?></span>
-                                    <input class="daily-order-date-input" type="date" name="plan_date" value="<?php echo htmlspecialchars((string)($production['today'] ?? '')); ?>" required>
+                                    <input class="daily-order-date-input" type="date" name="plan_date" value="<?php echo htmlspecialchars((string)(($production['create_date'] ?? '') !== '' ? $production['create_date'] : ($production['today'] ?? ''))); ?>" required>
                                 </label>
 
                                 <label class="production-focus-field">
@@ -78,7 +149,7 @@
                                     <select class="daily-order-select" name="machine_id" required>
                                         <option value=""><?php echo htmlspecialchars($this->tr('select_machine', 'Select Machine')); ?></option>
                                         <?php foreach ($productionMachines as $machine): ?>
-                                            <option value="<?php echo (int)($machine['id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($machine['machine_no'] ?? '')) . ' - ' . trim((string)($machine['machine_name'] ?? ''))); ?></option>
+                                            <option value="<?php echo (int)($machine['id'] ?? 0); ?>"<?php echo (int)($machine['id'] ?? 0) === (int)($production['create_machine_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($machine['machine_no'] ?? '')) . ' - ' . trim((string)($machine['machine_name'] ?? ''))); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </label>
