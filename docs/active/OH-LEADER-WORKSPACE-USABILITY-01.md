@@ -6047,3 +6047,13 @@ Dev commit `faddf32b`:
 Verification: governed suite **SUITE PASS (67/67)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 70 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 71 — Disposable coverage for leader print pack (integrated onto published main, 2026-12-28)
+
+Dev commit `fb64a376`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderPrintPack`: for an admitted A actor the date-scoped pack is available with own + legacy plans (foreign plan/machine excluded); a null actor yields the unavailable empty pack. Suite now **71 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (71/71)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 71 integrated onto published main and qualified; Planner technical review pending.
