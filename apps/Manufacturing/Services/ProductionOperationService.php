@@ -946,6 +946,86 @@ final class ProductionOperationService
     }
 
     /**
+     * Urgent parts needing plans (Pass 8): products with overdue or
+     * shortage-bearing demand and no planned supply yet, from the
+     * authoritative comparison evidence. Read-only; fail-closed.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function leaderUrgentParts(?array $user): array
+    {
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
+            $comparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(
+                $user,
+                null,
+                null,
+                \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::MAX_LIMIT
+            );
+        } catch (\Throwable) {
+            return [];
+        }
+        if (($comparison['state'] ?? '') === 'unavailable') {
+            return [];
+        }
+
+        $componentValue = static function ($component): ?float {
+            if (!is_array($component)) {
+                return null;
+            }
+            $value = $component['value'] ?? $component['qty'] ?? null;
+            return is_numeric($value) ? (float)$value : null;
+        };
+
+        $urgent = [];
+        foreach ((array)($comparison['rows'] ?? []) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $productId = (int)($row['product_id'] ?? 0);
+            if ($productId <= 0) {
+                continue;
+            }
+            $buckets = is_array($row['demand_buckets'] ?? null) ? $row['demand_buckets'] : [];
+            $overdueQty = $componentValue($buckets['overdue'] ?? null);
+            $shortageQty = $componentValue($row['shortage_observation'] ?? null);
+            $coveragePct = $componentValue($row['coverage_observation'] ?? null);
+            $plannedQty = $componentValue($row['planned_supply_intention'] ?? null);
+            $urgencyState = (string)($row['urgency']['state'] ?? '');
+            $isUrgent = ($overdueQty !== null && $overdueQty > 0)
+                || ($shortageQty !== null && $shortageQty > 0)
+                || in_array($urgencyState, ['overdue', 'due_today'], true);
+            if (!$isUrgent || ($plannedQty !== null && $plannedQty > 0)) {
+                continue;
+            }
+            $earliest = trim((string)($row['urgency']['earliest_required_date'] ?? $row['coverage_observation']['required_date'] ?? ''));
+            $urgent[] = [
+                'product_id' => $productId,
+                'part' => trim((string)($row['product_name'] ?? '')) . ' (' . trim((string)($row['product_number'] ?? '-')) . ')',
+                'demand_qty' => $componentValue($row['open_order_demand'] ?? null) ?? $overdueQty,
+                'shortage_qty' => $shortageQty,
+                'coverage_pct' => $coveragePct,
+                'earliest_required_date' => $earliest !== '' ? $earliest : null,
+                'urgency' => $urgencyState,
+                'sort_overdue' => ($urgencyState === 'overdue' || ($overdueQty !== null && $overdueQty > 0)) ? 0 : 1,
+            ];
+        }
+
+        usort($urgent, static function (array $a, array $b): int {
+            if ($a['sort_overdue'] !== $b['sort_overdue']) {
+                return $a['sort_overdue'] <=> $b['sort_overdue'];
+            }
+            $shortageCmp = ((float)($b['shortage_qty'] ?? 0)) <=> ((float)($a['shortage_qty'] ?? 0));
+            if ($shortageCmp !== 0) {
+                return $shortageCmp;
+            }
+            return ((float)($b['demand_qty'] ?? 0)) <=> ((float)($a['demand_qty'] ?? 0));
+        });
+
+        return array_slice($urgent, 0, 8);
+    }
+
+    /**
      * Inline creation evidence (Pass 5): demand/stock, scheduled HR and
      * machine availability for the planner's current create selections,
      * without leaving the page. Read-only; each lane fails closed to

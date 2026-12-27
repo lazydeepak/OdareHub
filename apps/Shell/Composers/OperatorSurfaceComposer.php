@@ -1358,6 +1358,13 @@ final class OperatorSurfaceComposer
             );
         }
 
+        $urgentParts = [];
+        try {
+            $urgentParts = ProductionOperationService::leaderUrgentParts(Auth::user());
+        } catch (\Throwable) {
+            $urgentParts = [];
+        }
+
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
             'subtitle' => $this->tr('operator.production.subtitle', 'Plans queue, coverage, and quick plan creation in one workspace.'),
@@ -1385,6 +1392,7 @@ final class OperatorSurfaceComposer
             'create_machine_id' => $createMachineId,
             'create_product_id' => $createProductId,
             'create_sequence_no' => $createSequenceNo,
+            'urgent_parts' => array_values($urgentParts),
             'products' => (array)($projection['products'] ?? []),
             'machines' => (array)($projection['machines'] ?? []),
             'today' => $today,

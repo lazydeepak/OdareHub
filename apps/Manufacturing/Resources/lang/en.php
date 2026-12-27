@@ -66,6 +66,10 @@ return [
     'operator.production.create_briefing.slot_occupied' => 'Time slot is occupied',
     'operator.production.create_briefing.sequence' => 'Sequence',
     'operator.production.create_briefing.runtime' => 'Runtime (hours)',
+    'operator.production.urgent.title' => 'Parts needing plans soon',
+    'operator.production.urgent.note' => 'Urgent demand or shortage with no planned supply yet. Create a plan before stock runs out.',
+    'operator.production.urgent.create' => 'Create plan',
+    'operator.production.urgent.earliest' => 'Earliest required',
 
     'module.machines.intervention.title' => 'Operational state and interventions',
     'module.machines.intervention.availability_note' => 'Recorded operational evidence only. This is not machine availability, scheduling, reservation, or production release.',
