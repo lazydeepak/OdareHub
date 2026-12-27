@@ -5855,3 +5855,13 @@ Dev commit `a65efded`:
 Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Authenticated browser acceptance attempted via the paired browser: extension not connected. No browser acceptance claimed.
 
 Status: Pass 51 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 52 — Briefing unavailable copy honesty (integrated onto published main, 2026-12-28)
+
+Dev commit `a744c6e5`:
+
+- Briefing (pre-creation) unavailable states reused `planning.unavailable` ("...not available for this plan") although no plan exists yet in that context. Both briefing occurrences now use a dedicated localized key `operator.production.create_briefing.unavailable` ("Evidence is not available for these selections.", en/ja/ne). The Planning workspace occurrence keeps the original plan-scoped copy.
+
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 52 integrated onto published main and qualified; Planner technical review pending.

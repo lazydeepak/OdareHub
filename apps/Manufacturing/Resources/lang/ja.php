@@ -69,6 +69,7 @@ return [
     'operator.production.print.shift_time' => 'シフト時間',
     'operator.production.print.job' => '割当',
     'operator.production.print.unavailable' => 'この日付の印刷パックは利用できません。',
+    'operator.production.create_briefing.unavailable' => 'これらの選択に対する証拠は利用できません。',
     'operator.production.create_briefing.title' => '選択内容の証拠',
     'operator.production.create_briefing.check' => '証拠を確認',
     'operator.production.create_briefing.note' => '日付・機械・部品を変更して再確認すると、このページのまま更新できます。',

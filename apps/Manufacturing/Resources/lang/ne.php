@@ -69,6 +69,7 @@ return [
     'operator.production.print.shift_time' => 'सिफ्ट समय',
     'operator.production.print.job' => 'असाइनमेन्ट',
     'operator.production.print.unavailable' => 'यो मितिका लागि प्रिन्ट प्याक उपलब्ध छैन।',
+    'operator.production.create_briefing.unavailable' => 'यी छनोटहरूका लागि प्रमाण उपलब्ध छैन।',
     'operator.production.create_briefing.title' => 'तपाईंको चयनका लागि प्रमाण',
     'operator.production.create_briefing.check' => 'प्रमाण जाँच गर्नुहोस्',
     'operator.production.create_briefing.note' => 'मिति, मेसिन वा पार्ट परिवर्तन गरी फेरि जाँच गर्नुहोस् — यो पृष्ठ छोड्नु पर्दैन।',

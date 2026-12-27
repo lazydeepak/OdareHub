@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 52 Briefing copy honesty (integrated onto published main)
+
+- Briefing unavailable states use dedicated create_briefing.unavailable key (selections wording); planning workspace copy unchanged.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 51 KPI anchor + scroll-margin polish (integrated onto published main)
 
 - a.coverage-kpi-card link reset + .surface-card[id] scroll-margin in shell-forms.css; asset republished. Browser paired extension not connected (acceptance still outstanding).

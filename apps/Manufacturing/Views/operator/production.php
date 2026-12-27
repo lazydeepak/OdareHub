@@ -217,7 +217,7 @@
                                     <div class="u-muted-compact">
                                         <strong>📶 <?php echo htmlspecialchars($this->tr('operator.production.planning.demand_stock', 'Demand and stock')); ?>:</strong>
                                         <?php if ($briefComparisonRow === []): ?>
-                                            <?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?>
+                                            <?php echo htmlspecialchars($this->tr('operator.production.create_briefing.unavailable', 'Evidence is not available for these selections.')); ?>
                                         <?php else: ?>
                                             <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_overdue', 'Overdue')); ?>: <?php echo htmlspecialchars($briefQty($briefBuckets['overdue'] ?? null)); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_in_window', 'In window')); ?>: <?php echo htmlspecialchars($briefQty($briefBuckets['in_window'] ?? null)); ?>
@@ -255,7 +255,7 @@
                                                 </div>
                                             <?php endif; ?>
                                         <?php else: ?>
-                                            <?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?>
+                                            <?php echo htmlspecialchars($this->tr('operator.production.create_briefing.unavailable', 'Evidence is not available for these selections.')); ?>
                                         <?php endif; ?>
                                     </div>
                                     <?php if (($createBriefing['runtime_overflow'] ?? false) === true): ?>

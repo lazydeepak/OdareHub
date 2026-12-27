@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 51 integrated onto published main: KPI anchor-card link reset + anchored-section scroll margin (CSS). Verified on integrated tree: probes 44/44 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser acceptance attempted: paired browser extension not connected — Owner to open/connect the browse profile or accept in a signed-in session. Planner review pending.'
+  next_action: 'Pass 52 integrated onto published main: briefing unavailable copy uses selections wording (new en/ja/ne key). Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser retry: paired extension still not connected — Owner to open/connect the browse profile or accept in a signed-in session. Planner review pending.'
   provenance:
     derived_from: []
   extensions:
