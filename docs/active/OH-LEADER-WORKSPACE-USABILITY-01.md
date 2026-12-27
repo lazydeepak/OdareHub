@@ -3958,3 +3958,35 @@ disturb A entry; stale-while-revalidate semantics observed on B's own
 entry). DB-free adapter contract 26/26 rerun PASS; PHPStan [OK]; CS
 clean; gates PASS. Browser unverified; websocket transport itself not
 exercised (admission/provider/cache service-level only).
+
+## Materials + Dispatch Row-Isolation Qualification (2026-12-27, Planner assignment 22400be6)
+
+Materials (probe materials-adapter-isolation): first run exposed a real
+defect in the just-published projected-requirement query — the dedupe
+subquery selected one mapping per PRODUCT (not per material), so
+A-only/B-only materials got null requirements while shared absorbed
+them. Bounded correction applied same round (per-(plan,material)
+selection, preserving primary/sequence/effective precedence); rerun
+5/5 PASS: A [220,100,50], B [600,200,50], AB [220,600,300], none
+NULL-only 50, null actor fail-closed; visibility matrix incl.
+inactive-mapping (global branch) and unmapped semantics as published.
+
+Dispatch (probe dispatch-adapter-isolation): CONFIRMED DEFECT,
+evidence preserved, NOT fixed this round per failure protocol.
+DispatchLeaderDashboardService scopes only by assignment part_ids
+(empty = unrestricted) with no organization-membership predicate:
+orgA and orgB actors each received ALL datasets (ready includes
+foreign rows, blocked both orgs, candidates both). Root cause:
+build() derives partIds solely from platform context scope; membership
+orgs never enter the predicates, unlike Coverage/Materials adapters.
+Quantities themselves were correct (partial outstanding 70, candidate
+releasable 15). Proposed smallest correction (Planner agreement
+required): resolve actor eligible organizations in build() (fail-closed
+deny-all for unresolved actor), add the established index predicate on
+the products join of each dataset query (NULL-owned legacy interim
+preserved; backlog query gains the products join). Suite remains
+FAIL (4 passed / 2 failed of 6) as standing evidence until that
+correction is approved and landed.
+
+Cleanup attested on all runs (cleanup=true,
+installed_service_preserved=true). Browser unverified.
