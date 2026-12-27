@@ -230,16 +230,18 @@ final class MaterialsAdapter
             "SELECT pm.material_id AS material_id,
                     SUM(ROUND(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100), 2)) AS required_qty
              FROM production_plans pp
-             INNER JOIN part_material_map pm ON pm.id = (
+             INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
+               AND pm.id = (
                  SELECT pm2.id
                  FROM part_material_map pm2
                  WHERE pm2.product_id = pp.product_id
+                   AND pm2.material_id = pm.material_id
                    AND COALESCE(pm2.is_active, 1) = 1
                    AND (pm2.effective_from IS NULL OR pm2.effective_from <= pp.plan_date)
                    AND (pm2.effective_to IS NULL OR pm2.effective_to >= pp.plan_date)
                  ORDER BY COALESCE(pm2.is_primary, 0) DESC, pm2.sequence_no ASC, pm2.effective_from DESC, pm2.id DESC
                  LIMIT 1
-             )
+               )
              WHERE pp.plan_date >= CURDATE()
                AND pp.plan_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY)
                AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
