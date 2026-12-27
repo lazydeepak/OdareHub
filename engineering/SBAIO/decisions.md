@@ -668,3 +668,11 @@ What this enables, constrains, or requires next.
 
 **Evidence**
 Relevant validation, source references, or implementation links.
+
+### 2026-12-28 — Scheduled-staff evidence seam for Manufacturing planning
+
+**Status:** Implemented in the served dev tree (Passes 3-4, 2026-12-28); publication reconciliation pending.
+
+SBAIO owns scheduled-staff evidence through `StaffingAvailabilityReadService` (`scheduledForDate` count and `scheduledStaffForDate` day/night roster). Semantics are deliberately narrow: SBAIO staff/schedule schemas carry no organization dimension, so results are site workforce scheduling evidence only — never staffing sufficiency, skill coverage, organization admission, or production authorization. All failures (invalid date, missing tables/evidence) fail closed to `unavailable`. Manufacturing consumes the seam read-only; SBAIO personnel visibility rules for its own surfaces are unchanged.
+
+**Evidence:** `apps/SBAIO/Services/StaffingAvailabilityReadService.php`; readiness projection probe 50/50; browser print-pack re-check on the served instance.

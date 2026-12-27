@@ -921,6 +921,45 @@ $router->post('/u/production/plan/status', function () use ($resolveOperatorPost
     exit;
 });
 
+$router->post('/u/production/plan/edit', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+
+    $rawPlanId = $_POST['plan_id'] ?? null;
+    $redirectTo = $normalizeOperatorRedirect($normalized, 'production', (string)($_POST['redirect_to'] ?? ''));
+
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
+
+        $planId = ProductionOperationService::normalizeOperatorId($rawPlanId);
+        if ($planId === null) {
+            throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
+        }
+
+        ProductionOperationService::updateOperatorDraftPlan($planId, [
+            'plan_date' => $_POST['plan_date'] ?? null,
+            'planned_qty' => $_POST['planned_qty'] ?? null,
+            'machine_id' => $_POST['machine_id'] ?? null,
+            'notes' => $_POST['notes'] ?? null,
+        ], $operatorRoute['user']);
+
+        unset($_SESSION['operator_plan_edit_old']);
+        $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.updated', 'Production plan updated.');
+    } catch (\Throwable $e) {
+        $_SESSION['operator_plan_edit_old'] = [
+            'plan_id' => is_scalar($rawPlanId) ? (string)$rawPlanId : '',
+            'plan_date' => is_scalar($_POST['plan_date'] ?? null) ? (string)$_POST['plan_date'] : '',
+            'planned_qty' => is_scalar($_POST['planned_qty'] ?? null) ? (string)$_POST['planned_qty'] : '',
+            'machine_id' => is_scalar($_POST['machine_id'] ?? null) ? (string)$_POST['machine_id'] : '',
+            'notes' => is_scalar($_POST['notes'] ?? null) ? (string)$_POST['notes'] : '',
+        ];
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr((string)$e->getMessage(), 'Unable to update this production plan.');
+    }
+
+    header('Location: ' . $redirectTo, true, 302);
+    exit;
+});
+
 $router->post('/u/production/plan/create', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
     $normalized = $operatorRoute['username'];

@@ -5316,3 +5316,11 @@ Properties:
 - Existing functional Owner decisions unchanged.
 
 Status: P-K1 verification closeout complete (19/19). Machine KPI reconciliation complete. One correction proposed for agreement. No application changes in this round.
+
+## Passes 1-4 integration onto published main (2026-12-28)
+
+The served-tree Pass 1 applications of F30/Q-K2/P-K1 were already on published main (`833ec6ea`/`ef6a2178`/`bc773626` plus closeouts); this integration carries the remaining new work onto published main: Production KPI scope note and "No action available" state (Pass 1), the selected-plan Planning workspace panel (Pass 2), the SBAIO scheduled-staffing seam with evidence-value lanes and Draft+Planned operator adjustment (Pass 3 — restoring the confined edit route/form/handler that published main had removed, under Owner direction, with locked/unpinned/membership guards and the canonical update service), and the leader print pack with shared Shell print rules (Pass 4). Conflict resolution kept published corrections where equivalent (Shell fulfillment notices, QC/P-K1 presentation) and took served-tree additions for new surfaces; the PHPStan baseline `$router` count moved 80→81 for the restored route in the same file/pattern.
+
+Verification on the integrated tree: DB-free probes operator production authorization 44/44, extracted composers 51/51, QC visibility 26/26, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50, dispatch leader contract 32/32; PHPStan no errors (`--memory-limit=2G`); architecture gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership/style-chain parity/display readonly/business-module contracts PASS. Register: `OH-LEADER-RECONCILE-PUBLISHED-01` claimed (this integration, pending Planner review), `OH-LEADER-MACHINE-BADGES-01` and `OH-LEADER-LEGACY-PLANNING-01` proposed; `docs/BACKLOG.md` mirrored. Ground-truth compliance record (charter ownership, localization en/ja/ne via `tr()`, `/u/*` confinement, report contracts, design tokens) is preserved from the served-tree record in the dev commit `f31f132e`.
+
+Status: Passes 1-4 integrated and verified on published main; Planner technical review and Owner acceptance pending. Browser acceptance on the published tree remains outstanding (served instance still runs the dev tree).

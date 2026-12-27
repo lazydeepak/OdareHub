@@ -1,0 +1,141 @@
+<?php
+declare(strict_types=1);
+
+namespace SBAIO\Services;
+
+use App\Core\DB;
+
+/**
+ * Responsibility: Read-only scheduled-staff evidence for a calendar date.
+ * Layer: SBAIO\Services
+ * Dependencies: App\Core\DB (sbaio_schedule_assignments, sbaio_staff)
+ * Key Side Effects: None beyond returning its computed data.
+ *
+ * SBAIO staff and schedule assignments carry no organization dimension,
+ * so the count is a site workforce figure for the date — descriptive
+ * scheduling evidence only. It never certifies staffing sufficiency,
+ * skill coverage, or production authorization.
+ */
+final class StaffingAvailabilityReadService
+{
+    /**
+     * @return array<string,mixed>
+     */
+    public static function scheduledForDate(string $date): array
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return [
+                'state' => 'unavailable',
+                'reason' => 'invalid_schedule_date',
+                'scheduled_count' => null,
+                'scheduled_date' => null,
+                'semantics' => 'sbaio_scheduled_active_staff_count',
+            ];
+        }
+
+        try {
+            $row = DB::fetchOne(
+                "SELECT COUNT(*) AS c
+                 FROM sbaio_schedule_assignments a
+                 INNER JOIN sbaio_staff s ON s.id = a.staff_id
+                 WHERE a.schedule_date = ?
+                   AND LOWER(COALESCE(s.employment_status, '')) = 'active'
+                   AND LOWER(COALESCE(a.assignment_status, '')) NOT IN ('cancelled', 'canceled', 'void')",
+                [$date]
+            ) ?: [];
+
+            return [
+                'state' => 'recorded',
+                'scheduled_count' => (int)($row['c'] ?? 0),
+                'scheduled_date' => $date,
+                'semantics' => 'sbaio_scheduled_active_staff_count',
+            ];
+        } catch (\Throwable) {
+            return [
+                'state' => 'unavailable',
+                'reason' => 'sbaio_staffing_evidence_unavailable',
+                'scheduled_count' => null,
+                'scheduled_date' => null,
+                'semantics' => 'sbaio_scheduled_active_staff_count',
+            ];
+        }
+    }
+
+    /**
+     * Scheduled roster for a date, split into day/night shifts.
+     * Night means a start hour of 18:00-04:59, or a shift/job label
+     * indicating night work. Descriptive scheduling evidence only.
+     *
+     * @return array<string,mixed>
+     */
+    public static function scheduledStaffForDate(string $date): array
+    {
+        $unavailable = [
+            'state' => 'unavailable',
+            'reason' => 'sbaio_staffing_evidence_unavailable',
+            'date' => $date,
+            'day' => [],
+            'night' => [],
+            'day_count' => 0,
+            'night_count' => 0,
+            'semantics' => 'sbaio_scheduled_staff_by_shift',
+        ];
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            $unavailable['reason'] = 'invalid_schedule_date';
+            return $unavailable;
+        }
+
+        try {
+            $rows = DB::fetchAll(
+                "SELECT s.full_name, a.job_label, t.job_label AS template_job_label,
+                        a.expected_start_time, a.expected_end_time, t.shift_code
+                 FROM sbaio_schedule_assignments a
+                 INNER JOIN sbaio_staff s ON s.id = a.staff_id
+                 LEFT JOIN sbaio_schedule_templates t ON t.id = a.template_id
+                 WHERE a.schedule_date = ?
+                   AND LOWER(COALESCE(s.employment_status, '')) = 'active'
+                   AND LOWER(COALESCE(a.assignment_status, '')) NOT IN ('cancelled', 'canceled', 'void')
+                 ORDER BY a.expected_start_time ASC, s.full_name ASC",
+                [$date]
+            ) ?: [];
+        } catch (\Throwable) {
+            return $unavailable;
+        }
+
+        $day = [];
+        $night = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $start = trim((string)($row['expected_start_time'] ?? ''));
+            $hour = (int)substr($start, 0, 2);
+            $label = strtolower(trim((string)($row['shift_code'] ?? '') . ' ' . (string)($row['job_label'] ?? '') . ' ' . (string)($row['template_job_label'] ?? '')));
+            $job = trim((string)($row['job_label'] ?? ''));
+            if ($job === '') {
+                $job = trim((string)($row['template_job_label'] ?? ''));
+            }
+            $entry = [
+                'name' => (string)($row['full_name'] ?? ''),
+                'job_label' => $job,
+                'start' => $start,
+                'end' => trim((string)($row['expected_end_time'] ?? '')),
+            ];
+            if ($hour >= 18 || $hour < 5 || str_contains($label, 'night')) {
+                $night[] = $entry;
+            } else {
+                $day[] = $entry;
+            }
+        }
+
+        return [
+            'state' => 'recorded',
+            'date' => $date,
+            'day' => $day,
+            'night' => $night,
+            'day_count' => count($day),
+            'night_count' => count($night),
+            'semantics' => 'sbaio_scheduled_staff_by_shift',
+        ];
+    }
+}

@@ -541,6 +541,9 @@ body{
     margin: 0 !important;
     padding: 0 !important;
   }
+  .no-print, .u-header, .operator-subnav, .sidebar-toggle { display: none !important; }
+  .recent-focus-table-wrap, .table-wrap { overflow: visible !important; }
+  .surface-card { break-inside: avoid; }
 }
 
 /* ── Timecard document / report view ────────────────────────────────────── */

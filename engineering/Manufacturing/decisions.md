@@ -2259,3 +2259,13 @@ telemetry systems without an owner and evidence-based boundary decision.
 
 Evidence:
 `docs/architecture/ipm/ipm-028-mold-revision-lifecycle-and-manufacturing-roadmap-2026-11-29.md`.
+
+### 2026-12-28 — Operator planned-plan adjustment and SBAIO staffing seam (Leader Passes 2-3)
+
+**Status:** Implemented in the served dev tree under Owner direction (2026-12-28); publication reconciliation pending (`OH-LEADER-RECONCILE-PUBLISHED-01` in `docs/progress.yaml`).
+
+Operator plan adjustment extends from Draft-only to Draft + Planned (workflow draft/approved) through the confined operator editor, keeping every existing guard: mutating scope, assignment scope, organization membership, unlocked, unpinned, `FOR UPDATE` lock, and canonical `ProductionPlanService::update()`. InProgress, submitted, rejected, locked, and pinned plans remain non-editable through this path; pinned quantity immutability is preserved by construction.
+
+Manufacturing readiness consumes SBAIO's scheduled-staff evidence seam (`StaffingAvailabilityReadService`) descriptively: recorded scheduled counts merge into the staffing lane without altering requirement/authorization semantics, and absence of SBAIO evidence leaves the unavailable stub intact. Legacy null-organization admission is unchanged (fail-closed); no parallel HR, inventory, or staffing system is created.
+
+**Evidence:** umbrella brief Passes 2-3 in `docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md`; probes 44/44 + 51/51 + readiness 50/50; PHPStan and architecture gates PASS on the served tree.

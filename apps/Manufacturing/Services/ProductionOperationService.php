@@ -215,6 +215,7 @@ final class ProductionOperationService
             'recorded_entries' => [],
             'recorded_status_summary' => [],
             'recorded_entries_state' => 'not_selected',
+            'planning' => [],
         ];
         if ($scope === null || $scope['denied']) {
             return $empty;
@@ -419,6 +420,17 @@ final class ProductionOperationService
                     && trim((string)($row['locked_at'] ?? '')) === ''
                     && ($rowOrganizationId <= 0 || $membershipByOrganization[$rowOrganizationId])
                     && $canSubmitPermission;
+                // Planning adjustment slice: unsubmitted Drafts and
+                // Planned plans (draft/approved workflow) that are
+                // unlocked and unpinned. InProgress, submitted, rejected,
+                // locked, and pinned plans are never edited through this
+                // path; the POST handler revalidates under lock.
+                $row['can_edit'] = $scope['can_mutate']
+                    && (($status === 'draft' && $row['workflow_state'] === 'draft')
+                        || ($status === 'planned' && in_array($row['workflow_state'], ['draft', 'approved'], true)))
+                    && trim((string)($row['locked_at'] ?? '')) === ''
+                    && (int)($row['mold_revision_id'] ?? 0) <= 0
+                    && ($rowOrganizationId <= 0 || $membershipByOrganization[$rowOrganizationId]);
             }
             unset($row);
 
@@ -485,6 +497,7 @@ final class ProductionOperationService
             } catch (\Throwable) {
                 $dispositionCapability = false;
             }
+            $planning = [];
             if ($productionPlanId > 0 && !$planFilterInvalid) {
                 $recordedState = 'unavailable';
                 try {
@@ -519,6 +532,39 @@ final class ProductionOperationService
                         && ($scope['machine_ids'] === [] || in_array((int)($selectedPlan['machine_id'] ?? 0), $scope['machine_ids'], true));
                     $productInScope = is_array($selectedPlan)
                         && ($scope['part_ids'] === [] || in_array((int)($selectedPlan['product_id'] ?? 0), $scope['part_ids'], true));
+
+                    // Demand/stock comparison is assignment-scoped by the
+                    // comparison service itself (membership-filtered
+                    // products); it does not depend on plan-organization
+                    // admission, so legacy plans still get demand evidence.
+                    if (is_array($selectedPlan) && $productInScope) {
+                        try {
+                            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
+                            $planningComparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(
+                                $user,
+                                null,
+                                null,
+                                \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::MAX_LIMIT
+                            );
+                            $selectedProductId = (int)($selectedPlan['product_id'] ?? 0);
+                            $comparisonRow = [];
+                            foreach ((array)($planningComparison['rows'] ?? []) as $comparisonCandidate) {
+                                if (is_array($comparisonCandidate) && (int)($comparisonCandidate['product_id'] ?? 0) === $selectedProductId) {
+                                    $comparisonRow = $comparisonCandidate;
+                                    break;
+                                }
+                            }
+                            $planning = [
+                                'product_id' => $selectedProductId,
+                                'comparison_state' => (string)($planningComparison['state'] ?? 'unavailable'),
+                                'comparison_complete' => (bool)($planningComparison['complete'] ?? false),
+                                'comparison_row' => $comparisonRow,
+                                'readiness' => [],
+                            ];
+                        } catch (\Throwable) {
+                            $planning = [];
+                        }
+                    }
 
                     if (is_array($selectedPlan) && $selectedOrganizationId !== null && $machineInScope && $productInScope && $memberContext !== null) {
                         // Entry-level scope (OH-MFG-ENTRY-LIFECYCLE-01 correction):
@@ -741,6 +787,40 @@ final class ProductionOperationService
                             $recordedEntry['lifecycle_actions'] = self::entryLifecycleActions($recordedEntry, $user, $scope);
                         }
                         unset($recordedEntry);
+                        // Planning consolidation (Pass 2): reuse the
+                        // authoritative comparison (demand/stock/supply)
+                        // and readiness projection (materials, people,
+                        // machine, capacity) lanes for the admitted
+                        // selected plan. Read-only; grants nothing.
+                        try {
+                            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
+                            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
+                            if ($memberContext instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+                                $planningReadiness = \Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService::build($productionPlanId, $memberContext);
+                                $planning['product_id'] = (int)($selectedPlan['product_id'] ?? 0);
+                                $planning['readiness'] = $planningReadiness;
+                                if (!isset($planning['comparison_state'])) {
+                                    $planningComparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(
+                                        $user,
+                                        null,
+                                        null,
+                                        \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::MAX_LIMIT
+                                    );
+                                    $comparisonRow = [];
+                                    foreach ((array)($planningComparison['rows'] ?? []) as $comparisonCandidate) {
+                                        if (is_array($comparisonCandidate) && (int)($comparisonCandidate['product_id'] ?? 0) === $planning['product_id']) {
+                                            $comparisonRow = $comparisonCandidate;
+                                            break;
+                                        }
+                                    }
+                                    $planning['comparison_state'] = (string)($planningComparison['state'] ?? 'unavailable');
+                                    $planning['comparison_complete'] = (bool)($planningComparison['complete'] ?? false);
+                                    $planning['comparison_row'] = $comparisonRow;
+                                }
+                            }
+                        } catch (\Throwable) {
+                            $planning = [];
+                        }
                         $recordedState = 'ready';
                     } else {
                         // Admission denial (missing plan, assignment or
@@ -785,10 +865,84 @@ final class ProductionOperationService
                 'recorded_entries' => $recordedEntries,
                 'recorded_status_summary' => $recordedStatusSummary,
                 'recorded_entries_state' => $recordedState,
+                'planning' => $planning,
             ];
         } catch (\Throwable) {
             return $empty;
         }
+    }
+
+    /**
+     * Leader print pack (Pass 4): date-scoped production plans, machine
+     * assignments, stock/coverage risk, and the SBAIO day/night roster
+     * for browser printing. Read-only; reuses operatorFocus scope and
+     * admission. Coverage rows keep their existing today basis.
+     *
+     * @return array<string,mixed>
+     */
+    public static function leaderPrintPack(string $date, ?array $user): array
+    {
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+            $date = date('Y-m-d');
+        }
+        $focus = self::operatorFocus($date, $user, 0, false);
+        if (empty($focus['authorized'])) {
+            return [
+                'state' => 'unavailable',
+                'date' => $date,
+                'plans' => [],
+                'assignments' => [],
+                'coverage_rows' => [],
+                'summary' => [],
+                'roster' => [],
+            ];
+        }
+
+        $plans = [];
+        $assignments = [];
+        foreach ((array)($focus['queue_rows'] ?? []) as $row) {
+            if (!is_array($row) || (string)($row['plan_date'] ?? '') !== $date) {
+                continue;
+            }
+            $partLabel = trim((string)($row['part_name'] ?? '-')) . ' (' . trim((string)($row['part_number'] ?? '-')) . ')';
+            $machineLabel = trim((string)($row['machine_label'] ?? '-'));
+            $plan = [
+                'id' => (int)($row['id'] ?? 0),
+                'part' => $partLabel,
+                'planned_qty' => $row['planned_qty'] ?? '0',
+                'machine' => $machineLabel,
+                'machine_id' => (int)($row['machine_id'] ?? 0),
+                'status' => (string)($row['status'] ?? '-'),
+            ];
+            $plans[] = $plan;
+            $assignmentKey = $plan['machine_id'] > 0 ? 'm' . $plan['machine_id'] : 'label:' . $machineLabel;
+            if (!isset($assignments[$assignmentKey])) {
+                $assignments[$assignmentKey] = [
+                    'machine' => $machineLabel,
+                    'plans' => [],
+                ];
+            }
+            $assignments[$assignmentKey]['plans'][] = $partLabel . ' ×' . (string)$plan['planned_qty'] . ' (' . $plan['status'] . ')';
+        }
+
+        $roster = [];
+        try {
+            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+            $roster = \SBAIO\Services\StaffingAvailabilityReadService::scheduledStaffForDate($date);
+        } catch (\Throwable) {
+            $roster = [];
+        }
+
+        return [
+            'state' => 'available',
+            'date' => $date,
+            'plans' => $plans,
+            'assignments' => array_values($assignments),
+            'coverage_rows' => (array)($focus['coverage_rows'] ?? []),
+            'summary' => (array)($focus['summary'] ?? []),
+            'roster' => $roster,
+        ];
     }
 
     /**
@@ -1263,6 +1417,167 @@ final class ProductionOperationService
             self::canonicalOperatorStatus($newStatus) ?? $newStatus,
             EntityContext::fromUser($user)
         );
+    }
+
+    /**
+     * Edit an unsubmitted Draft or Planned plan in the operator
+     * workspace. Only ordinary planning fields are writable
+     * (plan_date, planned_qty, machine_id, notes); governance, ownership,
+     * system-calculated and IPM-pinned fields are never accepted here.
+     * Persistence goes through ProductionPlanService::update (store policy
+     * + pinned-field guard + hooks), with lifecycle audit attribution and
+     * coverage recalculation mirroring the administrative update.
+     *
+     * @param array<string,mixed> $input
+     */
+    public static function updateOperatorDraftPlan(int $recordId, array $input, ?array $user): bool
+    {
+        $scope = self::operatorScope($user);
+        if ($scope === null || $scope['denied'] || !$scope['can_mutate']) {
+            throw new \RuntimeException('operator_production_unauthorized');
+        }
+
+        [$productSql, $productParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
+        [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
+        // Transactional eligibility: row locked FOR UPDATE from re-read
+        // through persistence so a concurrent governed submit/approve
+        // cannot slip between validation and write within cooperating
+        // writers that take the same lock (recording-service pattern).
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('operator_production_transition_denied');
+        }
+        $editCommitted = false;
+        try {
+            $row = DB::fetchOne(
+                "SELECT pp.id, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id, pp.machine_id,
+                    pp.mold_revision_id, pp.plan_date, pp.planned_qty, pp.notes
+             FROM production_plans pp
+             WHERE pp.id = ? AND {$productSql} AND {$machineSql} LIMIT 1 FOR UPDATE",
+                array_merge([$recordId], $productParams, $machineParams)
+            );
+            if (!is_array($row)) {
+                throw new \RuntimeException('operator_production_record_denied');
+            }
+
+            $planOrganizationId = (int)($row['organization_id'] ?? 0);
+            if ($planOrganizationId > 0) {
+                $membership = ProductOrganizationScope::resolve(
+                    $planOrganizationId,
+                    static fn (): ?array => $user
+                );
+                $membershipContext = $membership['context'] ?? null;
+                if (($membership['allowed'] ?? false) !== true
+                    || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                    || $membershipContext->organizationId() !== $planOrganizationId) {
+                    throw new \RuntimeException('operator_production_record_denied');
+                }
+            }
+
+            $current = strtolower(trim((string)($row['status'] ?? '')));
+            $workflowState = self::productionWorkflowState($row);
+            $editableState = ($current === 'draft' && $workflowState === 'draft')
+                || ($current === 'planned' && in_array($workflowState, ['draft', 'approved'], true));
+            if (!$editableState
+                || trim((string)($row['locked_at'] ?? '')) !== ''
+                || (int)($row['mold_revision_id'] ?? 0) > 0) {
+                throw new \RuntimeException('operator_production_transition_denied');
+            }
+
+            $planDateRaw = trim((string)($input['plan_date'] ?? ''));
+            $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $planDateRaw);
+            if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $planDateRaw) {
+                throw new \RuntimeException('operator_production_invalid_date');
+            }
+
+            $qtyRaw = $input['planned_qty'] ?? null;
+            if (!is_numeric($qtyRaw)) {
+                throw new \RuntimeException('operator_production_invalid_qty');
+            }
+            $plannedQty = round((float)$qtyRaw, 2);
+            if ($plannedQty <= 0) {
+                throw new \RuntimeException('operator_production_invalid_qty');
+            }
+
+            $machineId = self::normalizeOperatorId($input['machine_id'] ?? null);
+            if ($machineId === null) {
+                throw new \RuntimeException('operator_production_record_denied');
+            }
+            if ($machineId !== (int)($row['machine_id'] ?? 0)) {
+                $machineDecision = self::authorizeOperatorCreate($machineId, (int)($row['product_id'] ?? 0), $user);
+                if (!($machineDecision['allowed'] ?? false)) {
+                    throw new \RuntimeException('operator_production_record_denied');
+                }
+            }
+
+            $notesRaw = $input['notes'] ?? '';
+            if (!is_scalar($notesRaw)) {
+                throw new \RuntimeException('operator_production_invalid_qty');
+            }
+            $notes = mb_substr(trim((string)$notesRaw), 0, 1000);
+
+            \App\Core\AuditLogService::ensureSchema();
+            $updated = \Plugins\ProductionPlans\ProductionPlanService::update(
+                $recordId,
+                [
+                    'plan_date' => $planDateRaw,
+                    'planned_qty' => $plannedQty,
+                    'machine_id' => $machineId,
+                    'notes' => $notes,
+                ],
+                EntityContext::fromUser($user),
+                $row
+            );
+            if (!$updated) {
+                throw new \RuntimeException('operator_production_transition_denied');
+            }
+            if (!$db->commit()) {
+                throw new \RuntimeException('operator_production_transition_denied');
+            }
+            $editCommitted = true;
+        } catch (\Throwable $e) {
+            if (!$editCommitted) {
+                $db->rollback();
+            }
+            throw $e;
+        }
+
+        // Post-commit follow-ups must never flip a committed edit into a
+        // reported failure; audit/recalc/handoff failures are logged.
+        $after = DB::fetchOne('SELECT * FROM production_plans WHERE id = ? LIMIT 1', [$recordId]) ?: [];
+        try {
+            \App\Core\AuditLogService::logEvent(
+                \Plugins\Workflow\Services\WorkflowPolicy::MODULE_PRODUCTION_PLAN,
+                $recordId,
+                \App\Core\AuditLogService::EVENT_LIFECYCLE,
+                \App\Core\AuditLogService::ACTION_UPDATED,
+                $user,
+                [
+                    'app' => 'manufacturing',
+                    'module' => 'production',
+                    'old_state' => (string)($row['status'] ?? ''),
+                    'new_state' => (string)($after['status'] ?? ''),
+                    'note' => 'Production plan draft updated.',
+                    'diff' => \App\Core\AuditLogService::diffImportantFields($row, $after, ['plan_date', 'planned_qty', 'machine_id', 'notes']),
+                    'metadata' => ['source' => 'operator_draft_edit'],
+                ]
+            );
+        } catch (\Throwable $e) {
+            error_log('updateOperatorDraftPlan audit: ' . $e->getMessage());
+        }
+
+        try {
+            \Plugins\Coverage\Services\CoverageService::recalculateForProducts([(int)($row['product_id'] ?? 0)]);
+        } catch (\Throwable $e) {
+            error_log('updateOperatorDraftPlan coverage recalculation: ' . $e->getMessage());
+        }
+        try {
+            \App\Core\HandoffEngine::syncProductionPlan($recordId);
+        } catch (\Throwable $e) {
+            error_log('updateOperatorDraftPlan handoff sync: ' . $e->getMessage());
+        }
+
+        return true;
     }
 
     /**

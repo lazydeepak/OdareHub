@@ -1410,6 +1410,20 @@ final class OperatorSurfaceComposer
         $qcApprovalOld = $_SESSION['operator_qc_approval_old'] ?? [];
         unset($_SESSION['operator_qc_approval_old']);
 
+        $planEditOld = $_SESSION['operator_plan_edit_old'] ?? [];
+        unset($_SESSION['operator_plan_edit_old']);
+
+        $printPack = [];
+        $printDate = '';
+        $rawPrintDate = $_GET['print_date'] ?? null;
+        if (is_string($rawPrintDate) && $rawPrintDate !== '') {
+            $parsedPrintDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $rawPrintDate);
+            if ($parsedPrintDate !== false && $parsedPrintDate->format('Y-m-d') === $rawPrintDate) {
+                $printDate = $rawPrintDate;
+                $printPack = ProductionOperationService::leaderPrintPack($printDate, Auth::user());
+            }
+        }
+
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
             'subtitle' => $this->tr('operator.production.subtitle', 'Plans queue, coverage, and quick plan creation in one workspace.'),
@@ -1425,9 +1439,13 @@ final class OperatorSurfaceComposer
             'qc_old' => is_array($qcOld) ? $qcOld : [],
             'disposition_old' => is_array($dispositionOld) ? $dispositionOld : [],
             'qc_approval_old' => is_array($qcApprovalOld) ? $qcApprovalOld : [],
+            'plan_edit_old' => is_array($planEditOld) ? $planEditOld : [],
             'recorded_entries' => (array)($projection['recorded_entries'] ?? []),
             'recorded_status_summary' => (array)($projection['recorded_status_summary'] ?? []),
             'recorded_entries_state' => (string)($projection['recorded_entries_state'] ?? 'not_selected'),
+            'planning' => (array)($projection['planning'] ?? []),
+            'print_pack' => $printPack,
+            'print_date' => $printDate,
             'products' => (array)($projection['products'] ?? []),
             'machines' => (array)($projection['machines'] ?? []),
             'today' => $today,
