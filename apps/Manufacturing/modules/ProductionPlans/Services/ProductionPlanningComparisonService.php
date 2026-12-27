@@ -72,11 +72,10 @@ final class ProductionPlanningComparisonService
 
         $memberships = ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
         $memberOrganizationIds = $memberships['state'] === 'ok' ? $memberships['ids'] : [];
-        if ($memberOrganizationIds === []) {
-            return self::outcome('available', '', $from, $to);
-        }
-
-        return self::buildComparison($scope['part_ids'], $scope['machine_ids'], $memberOrganizationIds, $from, $to, $limit, $scanLimit);
+        // Legacy policy (Pass 14): null-organization products stay visible
+        // inside assignment scope even with no memberships; owned
+        // organizations remain strictly membership-filtered.
+        return self::buildComparison($scope['part_ids'], $scope['machine_ids'], $memberOrganizationIds, $from, $to, $limit, $scanLimit, true);
     }
 
     /**
@@ -135,10 +134,13 @@ final class ProductionPlanningComparisonService
      * @param array<int,int> $memberOrganizationIds
      * @return array<string,mixed>
      */
-    private static function buildComparison(array $partIds, array $machineIds, array $memberOrganizationIds, string $from, string $to, int $limit, int $scanLimit): array
+    private static function buildComparison(array $partIds, array $machineIds, array $memberOrganizationIds, string $from, string $to, int $limit, int $scanLimit, bool $includeLegacyNull = false): array
     {
         [$partSql, $partParams] = self::scopeFilter('p', 'id', $partIds);
-        $organizationPlaceholders = implode(',', array_fill(0, count($memberOrganizationIds), '?'));
+        $organizationPlaceholders = $memberOrganizationIds === [] ? 'NULL' : implode(',', array_fill(0, count($memberOrganizationIds), '?'));
+        $productOrgPredicate = $includeLegacyNull
+            ? "(p.organization_id IN ({$organizationPlaceholders}) OR p.organization_id IS NULL)"
+            : "p.organization_id IN ({$organizationPlaceholders})";
 
         $complete = true;
         $scanned = 0;
@@ -147,7 +149,7 @@ final class ProductionPlanningComparisonService
                 "SELECT p.id, p.parts_name, p.parts_number, p.organization_id
                  FROM products p
                  WHERE {$partSql} AND p.is_active = 1
-                   AND p.organization_id IN ({$organizationPlaceholders})
+                   AND {$productOrgPredicate}
                  ORDER BY p.parts_name ASC, p.id ASC
                  LIMIT " . ($scanLimit + 1),
                 array_merge($partParams, $memberOrganizationIds)
@@ -207,7 +209,7 @@ final class ProductionPlanningComparisonService
                  FROM daily_orders d
                  INNER JOIN products p ON p.id = d.product_id
                  WHERE d.product_id IN ({$productPlaceholders})
-                   AND p.organization_id IN ({$organizationPlaceholders})
+                   AND {$productOrgPredicate}
                  ORDER BY d.required_date IS NULL ASC, d.required_date ASC, d.id ASC
                  LIMIT " . ($scanLimit + 1),
                 array_merge($productIds, $memberOrganizationIds)
@@ -377,7 +379,7 @@ final class ProductionPlanningComparisonService
                  FROM mfg_part_demands md
                  INNER JOIN products p ON p.id = md.product_id
                  WHERE md.product_id IN ({$productPlaceholders})
-                   AND p.organization_id IN ({$organizationPlaceholders})
+                   AND {$productOrgPredicate}
                    AND md.demand_date BETWEEN ? AND ?
                  ORDER BY md.demand_date ASC, md.id ASC
                  LIMIT " . ($scanLimit + 1),
@@ -408,11 +410,11 @@ final class ProductionPlanningComparisonService
             $planRows = DB::fetchAll(
                 "SELECT pp.product_id, pp.planned_qty, pp.plan_date, pp.status
                  FROM production_plans pp
-                 INNER JOIN products p ON p.id = pp.product_id AND p.organization_id = pp.organization_id
-                 INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id = pp.organization_id
+                 INNER JOIN products p ON p.id = pp.product_id AND p.organization_id <=> pp.organization_id
+                 INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id <=> pp.organization_id
                  WHERE pp.product_id IN ({$productPlaceholders})
                    AND {$machineSql}
-                   AND pp.organization_id IN ({$organizationPlaceholders})
+                   AND (pp.organization_id IN ({$organizationPlaceholders}) OR pp.organization_id IS NULL)
                    AND LOWER(COALESCE(pp.status,'')) NOT IN ('cancelled','canceled','completed','closed')
                  ORDER BY pp.plan_date ASC, pp.id ASC
                  LIMIT " . ($scanLimit + 1),
@@ -467,11 +469,11 @@ final class ProductionPlanningComparisonService
             $entryRows = DB::fetchAll(
                 "SELECT pe.product_id, pe.good_qty
                  FROM production_entries pe
-                 INNER JOIN products p ON p.id = pe.product_id AND p.organization_id = pe.organization_id
-                 LEFT JOIN machines m ON m.id = pe.machine_id AND m.organization_id = pe.organization_id
+                 INNER JOIN products p ON p.id = pe.product_id AND p.organization_id <=> pe.organization_id
+                 LEFT JOIN machines m ON m.id = pe.machine_id AND m.organization_id <=> pe.organization_id
                  WHERE pe.product_id IN ({$productPlaceholders})
                    AND {$entryMachineSql}
-                   AND pe.organization_id IN ({$organizationPlaceholders})
+                   AND (pe.organization_id IN ({$organizationPlaceholders}) OR pe.organization_id IS NULL)
                    AND pe.production_date BETWEEN ? AND ?
                    AND pe.status = 'Posted'
                    AND (pe.machine_id IS NULL OR m.id IS NOT NULL)

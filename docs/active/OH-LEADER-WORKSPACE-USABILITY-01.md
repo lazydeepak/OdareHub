@@ -3460,3 +3460,14 @@ Completes `OH-LEADER-MACHINE-BADGES-01`: the served dev tree's Machines surface 
 Verification: `php -l` clean on adapter/view/locales; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell rendering/surface contribution/business-module PASS. Browser re-check on the served instance: Machines rows now render "Availability unknown" badges (honest unresolved for demo machines without organization evidence).
 
 Status: Pass 13 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow. Remaining queue: `OH-LEADER-LEGACY-PLANNING-01` (Owner decision-gated) and Planner/Owner acceptance.
+
+## Pass 14 — Legacy null-organization planning evidence (served dev tree, 2026-12-28)
+
+Completes `OH-LEADER-LEGACY-PLANNING-01` under the Owner's completion direction, within the documented legacy read policy (index/record-admission legacy visibility: null-owned records remain visible inside assignment scope; owned organizations stay strictly membership-filtered):
+
+- `ProductionPlanningComparisonService::forUser()` now includes legacy null-organization products (assignment-scoped) via null-safe product-scoped predicates (`OR p.organization_id IS NULL` on product/order/part-demand queries) and null-safe parity joins (`<=>`) with product-scoped null-inclusive predicates for planned-supply and posted-actual queries. A leader with zero memberships still receives legacy-only evidence (fail-closed to legacy, mirroring record admission). The admin organization-wide path (`forAdmittedOrganizations`) is unchanged: owned organizations only, null-safe joins are semantic no-ops there.
+- Effect: demand/stock/urgent/briefing lanes populate for legacy records (live-verified on the served instance: demo Product 01 shows Overdue 30, Undated 10, Planned supply 50, Gap 0, Stock recorded). Readiness supplies/people/machine lanes remain membership-context-gated and honestly unavailable for legacy plans — no admission invented there.
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check: selected legacy plan #1 planning demand lane renders recorded quantities and gap 0.00.
+
+Status: Pass 14 implemented and verified on the served dev tree; `OH-LEADER-LEGACY-PLANNING-01` claimed pending Planner review. To be committed and integrated onto published main with the standing publish flow.

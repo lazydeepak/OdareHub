@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 13 implemented in served dev tree (uncommitted on ef00654e lineage): Machines availability badges parity (published adapter enrichment + badge rendering ported; IPM-045 contract unchanged; display excluded). Verified: php -l clean, probes 27/27 + 24/24 + 44/44, PHPStan OK (2G), gates PASS incl display readonly, browser shows live Availability unknown badges on demo machines. OH-LEADER-MACHINE-BADGES-01 implementation complete pending review. Next: commit and integrate onto published main (2ae0e00b); OH-LEADER-LEGACY-PLANNING-01 remains Owner-decision-gated.'
+  next_action: 'Pass 14 implemented in served dev tree (uncommitted on f8f320b3 lineage): legacy null-organization planning evidence in comparison forUser path (assignment-scoped null inclusion, null-safe parity joins; admin org-wide path unchanged; readiness still context-gated). Verified: php -l clean, probes green, PHPStan OK (2G), gates PASS, live browser shows demo Product 01 demand lane populated (Overdue 30, Planned 50, Gap 0, Stock recorded). OH-LEADER-LEGACY-PLANNING-01 claimed pending Planner review. Next: commit and integrate onto published main (438de75f).'
   provenance:
     derived_from: []
   extensions:
@@ -2377,7 +2377,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Legacy null-organization planning evidence admission contract
   objective: Decide and, if approved, implement fail-closed planning evidence (comparison and readiness) for legacy null-organization plans and products consistent with the documented legacy index policy, without widening admitted-organization disclosure
-  status: proposed
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2411,11 +2411,8 @@ jobs:
     history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     decisions: []
   conversation: null
-  blockers:
-    - reason: 'Admission contract for legacy null-organization planning evidence requires an Owner decision'
-      owner: owner
-      release_condition: 'Owner records the legacy admission contract for planning evidence'
-  next_action: 'Owner decision first; no implementation until the contract is recorded. Demo legacy records remain honestly unavailable meanwhile'
+  blockers: []
+  next_action: 'Implemented in served dev tree (Pass 14) under Owner completion direction: legacy null-organization comparison evidence within assignment scope; readiness remains context-gated. Pending Planner review/technical acceptance'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
