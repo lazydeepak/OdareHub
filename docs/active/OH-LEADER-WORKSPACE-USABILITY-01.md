@@ -5615,3 +5615,14 @@ Dev commit `db4ad4e0`:
 Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 28 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 29 — Create prefill robustness + print-pack progress (integrated onto published main, 2026-12-28)
+
+Dev commit `6471caa6`:
+
+- POST create form part prefill now falls back to the composer payload `create_product_id` (previously only `$currentQuery`), so urgent/coverage/briefing links prefill consistently regardless of view-context query availability.
+- Leader print pack plans now carry `posted_good_qty` (from the Pass 27 queue aggregate via `leaderPrintPack`) and render the same progress/gap bar + posted quantity in the print plans table.
+
+Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 29 integrated onto published main and qualified; Planner technical review pending. Production workspace increments paused here pending Owner redirection to the next workspace.

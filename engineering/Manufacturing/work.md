@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 29 Create prefill + print-pack progress (integrated onto published main)
+
+- POST part prefill falls back to payload create_product_id. Print pack plans carry posted_good_qty with progress bars in print table.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 28 Briefing auto-sequence evidence (integrated onto published main)
 
 - Briefing Sequence defaults Auto (was forced 1); service reports next_free_sequence + free slot for auto; POST runtime prefills from briefing runtime.
