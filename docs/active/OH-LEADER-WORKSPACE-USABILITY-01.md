@@ -3673,3 +3673,12 @@ Status: Pass 33 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 34 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 35 — QC checked prefill + disposition/SLA visual evidence (served dev tree, 2026-12-28)
+
+- Confined QC record form prefills Checked qty from the entry's good qty (when no prior submitted values exist), reducing transcription error; server guards unchanged.
+- Disposition summary gains a disposed/remaining multicolored bar; handoff SLA warning/breach states render as warn/danger badges in both production-to-QC and QC-to-dispatch tracking lines.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; operator QC recording 44/45 — the single failure (confined inspection form selection assertion) verified identical on the clean tree, pre-existing and unrelated. PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 35 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
