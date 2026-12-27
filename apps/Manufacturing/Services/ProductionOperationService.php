@@ -1229,6 +1229,7 @@ final class ProductionOperationService
 
         $machineSchedule = [];
         $slotState = 'unknown';
+        $nextFreeSequence = null;
         if ($machineInScope) {
             try {
                 $machineSchedule = DB::fetchAll(
@@ -1240,6 +1241,13 @@ final class ProductionOperationService
                      ORDER BY pp.sequence_no ASC, pp.id ASC LIMIT 20",
                     [$machineId, $date]
                 ) ?: [];
+                $maxScheduledSequence = 0;
+                foreach ($machineSchedule as $scheduledRow) {
+                    if (is_array($scheduledRow)) {
+                        $maxScheduledSequence = max($maxScheduledSequence, (int)($scheduledRow['sequence_no'] ?? 0));
+                    }
+                }
+                $nextFreeSequence = $maxScheduledSequence + 1;
                 if ($sequenceNo > 0) {
                     $slotState = 'free';
                     foreach ($machineSchedule as $scheduledRow) {
@@ -1248,6 +1256,11 @@ final class ProductionOperationService
                             break;
                         }
                     }
+                } else {
+                    // Auto sequence (operator create default): the next free
+                    // slot is assigned server-side, so briefing evidence can
+                    // honestly report the slot as free at the next sequence.
+                    $slotState = 'free';
                 }
             } catch (\Throwable) {
                 $machineSchedule = [];
@@ -1409,6 +1422,7 @@ final class ProductionOperationService
             'runtime_overflow' => $runtimeOverflow,
             'free_machines' => $freeMachines,
             'slot_state' => $slotState,
+            'next_free_sequence' => $nextFreeSequence,
             'sequence_no' => $sequenceNo,
         ];
     }

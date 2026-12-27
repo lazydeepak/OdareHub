@@ -5603,3 +5603,15 @@ Dev commit `a5cff3d1`:
 Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 27 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 28 — Briefing auto-sequence evidence + form default alignment (integrated onto published main, 2026-12-28)
+
+Dev commit `db4ad4e0`:
+
+- The GET briefing form's Sequence field defaulted to `1`, contradicting the Pass 18 auto-sequence contract (POST form already defaults empty/Auto): checking evidence untouched submitted an explicit sequence 1, misreporting slot state and poisoning free-machine links. The briefing field now defaults empty with `Auto` placeholder, matching the create form.
+- Briefing service computes `next_free_sequence` (max scheduled sequence + 1 for machine+date) and reports `slot_state = free` for auto requests (server assigns the next free slot at create); the workspace shows "Time slot is free · Sequence N (Auto)" for auto checks. Explicit-sequence slot logic unchanged.
+- POST create Runtime field now prefills from the briefing `create_runtime` instead of always blank.
+
+Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 28 integrated onto published main and qualified; Planner technical review pending.
