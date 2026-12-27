@@ -3979,3 +3979,11 @@ Status: Pass 70 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (71/71)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 71 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 72 — Disposable coverage for creation briefing (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderCreateBriefing`: auto evidence for the seeded machine/date reports a free slot at the next sequence (2), explicit sequence 1 reports occupied, comparison evidence resolves for the admitted product and is withheld for the foreign product, and a null actor yields an empty briefing. Suite now **76 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (76/76)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 72 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
