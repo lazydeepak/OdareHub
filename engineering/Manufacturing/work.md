@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 14 legacy planning evidence (served dev tree)
+
+- Comparison `forUser()` includes legacy null-organization products inside assignment scope (null-safe product-scoped predicates + `<=>` parity joins for planned/posted lanes; zero-membership leaders fail closed to legacy-only). Admin org-wide path unchanged. Readiness remains membership-context-gated (honest unavailable for legacy plans).
+- Live evidence: demo Product 01 demand lane now shows Overdue 30 / Undated 10 / Planned 50 / Gap 0 / Stock recorded. Verification: probes 44/44 + 51/51 + 10/10 + readiness 50/50, PHPStan OK (--memory-limit=2G), gates PASS. Completes OH-LEADER-LEGACY-PLANNING-01 implementation scope (claimed, pending review).
+
 ## 2026-12-28 — Pass 13 Machines availability badges parity (served dev tree)
 
 - `MachinesAdapter` ported to published revision: bounded per-machine availability enrichment via unchanged IPM-045 read contract (display surface excluded) + unallocated-QC passthrough.
