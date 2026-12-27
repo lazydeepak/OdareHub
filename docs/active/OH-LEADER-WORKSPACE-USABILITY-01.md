@@ -5773,3 +5773,13 @@ Dev commit `bb433aa4`:
 Verification: governed suite **SUITE PASS (32/32)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 43 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 44 — Disposable admission coverage extended to Processing projection (integrated onto published main, 2026-12-28)
+
+Dev commit `82bc09ba`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProcessingOperationService::operatorFocus` (Pass 20): with assignment scope stubbed unrestricted, an A-only session actor's product selector, assembly demand rows and QC rows contain A-owned and legacy products and never B-owned products; a null user fails closed unauthorized. Suite now **38 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (38/38)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 44 integrated onto published main and qualified; Planner technical review pending.

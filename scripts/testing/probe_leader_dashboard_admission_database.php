@@ -14,7 +14,8 @@ declare(strict_types=1);
  * (PartsMasterSnapshotService) receives the same two-organization
  * assertions, the QC leader dashboard RunNow dataset (session actor), and
  * the Machine leader dashboard machine/plan datasets (session actor), and
- * the Assembly operator adapter dataset.
+ * the Assembly operator adapter dataset, and the Processing operator
+ * projection (products, assembly rows, QC rows).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -42,12 +43,14 @@ use Plugins\Products\Services\PartsMasterSnapshotService;
 use Plugins\QCEntries\Services\QcLeaderDashboardService;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
+use Apps\Manufacturing\Services\ProcessingOperationService;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/AssemblyAdapter.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 
 // QC dashboard assignment scope comes from the platform user-context
 // contract; stub only that shape (everyone unrestricted assignment) so the
@@ -132,6 +135,7 @@ $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT 
 $migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 $migration->runMigrations('manufacturing.assembly_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/migrations');
+$migration->runMigrations('manufacturing.assembly_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/migrations');
 
 // user_operational_scopes has no migration (created inline by existing
 // probes); the snapshot assignment lookup needs the minimal shape.
@@ -373,6 +377,47 @@ $check((int)($assemblyForA['kpi']['today_total'] ?? 0) === 2, 'assembly adapter:
 
 $assemblyForNull = AssemblyAdapter::getData(0, null);
 $check((int)($assemblyForNull['kpi']['today_total'] ?? 0) === 3, 'assembly adapter: null actor keeps legacy unfiltered behavior', (string)($assemblyForNull['kpi']['today_total'] ?? 'none'));
+
+// Processing operator projection (Pass 20 admission): products selector,
+// assembly demand rows and QC plan rows all exclude foreign-organization
+// products for an A-only session actor; null user fails closed entirely.
+$GLOBALS['dashboardAdmissionContext']['access_profiles'] = ['assembly_operations', 'qc_operations'];
+$insertDemand = static function (int $productId): int {
+    DB::query(
+        'INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, status) VALUES (?, ?, ?, 10, ?)',
+        [$productId, date('Y-m-d'), 'assembly', 'adjusted']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$demandA = $insertDemand($productA);
+$demandB = $insertDemand($productB);
+$demandLegacy = $insertDemand($productLegacy);
+$check($demandA > 0 && $demandB > 0 && $demandLegacy > 0, 'assembly demands seeded for A, B and legacy products');
+
+$_SESSION['user_id'] = $actorAId;
+$processingForA = ProcessingOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, 'operator');
+$check(($processingForA['authorized'] ?? false) === true, 'processing projection: organization-A actor authorized');
+$processingIdsOf = static function (array $rows, string $key = 'product_id'): array {
+    $ids = [];
+    foreach ($rows as $row) {
+        if (is_array($row) && isset($row[$key])) {
+            $ids[] = (int)$row[$key];
+        }
+    }
+    return $ids;
+};
+$processingProductIds = $processingIdsOf((array)($processingForA['products'] ?? []), 'id');
+$check(in_array($productA, $processingProductIds, true) && !in_array($productB, $processingProductIds, true) && in_array($productLegacy, $processingProductIds, true),
+    'processing projection: product selector excludes foreign organization', json_encode($processingProductIds));
+$processingAssemblyIds = $processingIdsOf((array)($processingForA['assembly_rows'] ?? []));
+$check(in_array($productA, $processingAssemblyIds, true) && !in_array($productB, $processingAssemblyIds, true) && in_array($productLegacy, $processingAssemblyIds, true),
+    'processing projection: assembly rows exclude foreign organization', json_encode($processingAssemblyIds));
+$processingQcIds = $processingIdsOf((array)($processingForA['qc_rows'] ?? []));
+$check(in_array($productA, $processingQcIds, true) && !in_array($productB, $processingQcIds, true) && in_array($productLegacy, $processingQcIds, true),
+    'processing projection: QC rows exclude foreign organization', json_encode($processingQcIds));
+
+$processingForNull = ProcessingOperationService::operatorFocus(date('Y-m-d'), null, 0, 'operator');
+$check(($processingForNull['authorized'] ?? true) === false, 'processing projection: null actor fails closed unauthorized');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
