@@ -3955,3 +3955,11 @@ Status: Pass 67 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; operator QC recording 44/45 — single failure pre-existing and identical on the clean tree (verified Pass 35). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 68 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 69 — Disposable coverage for urgent-parts evidence (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderUrgentParts`: a seeded unplanned shortage product in organization A surfaces for the A actor, the foreign-organization product never surfaces, and an already-planned A product does not surface as urgent. Suite now **63 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (63/63)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 69 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

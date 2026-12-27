@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 69 Disposable: urgent parts (served dev tree)
+
+- leader-dashboard-admission suite extended to leaderUrgentParts two-org assertions (unplanned A shortage surfaces; foreign never; planned excluded). 63/63 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 68 Cap QC evidence rows (served dev tree)
 
 - Per-entry QC evidence displays 10 most recent inspections + localized truncation note. Display-only.

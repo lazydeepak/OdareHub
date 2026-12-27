@@ -19,7 +19,8 @@ declare(strict_types=1);
  * dashboard ready queue (published explicit-actor contract), and the
  * Coverage operator adapter (pre-existing explicit-actor pattern), and
  * the Materials operator adapter (mapping-derived visibility), and the
- * ProductionOperationService queue/status-filter datasets.
+ * ProductionOperationService queue/status-filter datasets, and urgent
+ * parts evidence.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -558,6 +559,24 @@ $check(in_array($planA, $focusPlannedIds, true) && !in_array($planB, $focusPlann
 
 $focusForNull = ProductionOperationService::operatorFocus(date('Y-m-d'), null);
 $check(($focusForNull['authorized'] ?? true) === false, 'production focus: null actor fails closed unauthorized');
+
+// Urgent parts (leaderUrgentParts): shortage demand with no planned supply
+// surfaces for admitted organizations only; foreign products never appear.
+$productUrgent = $insertProduct($orgA, 'Admission urgent part');
+$orderUrgent = $insertOrder($productUrgent, 'urgent');
+$check($productUrgent > 0 && $orderUrgent > 0, 'urgent-part product and order seeded without a plan');
+
+$_SESSION['user_id'] = $actorAId;
+$urgentForA = ProductionOperationService::leaderUrgentParts(['id' => $actorAId]);
+$urgentIds = [];
+foreach ($urgentForA as $urgentRow) {
+    if (is_array($urgentRow) && isset($urgentRow['product_id'])) {
+        $urgentIds[] = (int)$urgentRow['product_id'];
+    }
+}
+$check(in_array($productUrgent, $urgentIds, true), 'urgent parts: unplanned shortage product surfaces for organization-A actor', json_encode($urgentIds));
+$check(!in_array($productB, $urgentIds, true), 'urgent parts: foreign-organization product never surfaces', json_encode($urgentIds));
+$check(!in_array($productA, $urgentIds, true), 'urgent parts: planned product does not surface as urgent', json_encode($urgentIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
