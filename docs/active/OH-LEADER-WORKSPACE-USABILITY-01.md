@@ -4570,3 +4570,123 @@ qualification (probe-first, source-verified absence of org predicates
 in both services; P1-isolation precedent 124536 + 120016 correction
 path subject to agreement — D2 enumeration does not name these
 dashboard rows, so scope confirmation needed).
+
+## Machine/QC Dashboard Isolation Investigation (2026-12-27, Planner assignment 4ab4eeb8 — READ-ONLY)
+
+Source-traced only; no runtime execution, no probes written. Findings
+are source-indicated defects, NOT runtime-confirmed disclosure.
+
+### MachineLeaderDashboardService chain
+
+Entry points: MachinesAdapter operator surface (gate:
+operatorContextIsAuthorized = assignment + manufacturing app +
+machines module; AclPolicy app-grant caveat applies);
+MachinesController admin workboard (acl machines.leader.view —
+app-grant systemic); HandoffBoardService snapshots (controller user);
+realtime provider (minimal user array; summary keys do not match
+adapter output — source-traced likely-dead); display surface
+(build(null) by design).
+Actor->scope: resolveUserContext (DB by id); machine_ids/part_ids
+from user_operational_scopes; disallowed production task types ->
+[-1] denial sentinel. Organization memberships NEVER enter build().
+Empty machine scope -> fetchScopedMachines applies NO id filter:
+all active machines (LIMIT 200; open-jobs post-filter, fallback
+first 6). Empty part scope -> fetchPlanRows unfiltered.
+Datasets: assigned_machines (all orgs when unrestricted);
+filters.machines = ALL active machines (id/no/name/section) when
+scope empty (adapter filters only when machineIds non-empty);
+run_now/next_queue/waiting_qc/risk_jobs from plans on scoped
+machines (+-7d; product org unchecked: foreign product on own
+machine AND own product on foreign machine both included);
+delayed_jobs (dedicated query, same machine/part scope);
+KPIs/sums derived from those lists (follow rows; adapter recomputes
+counts from projected rows, nulls qty KPIs only on provenance-scope
+mismatch — scope, not org); unallocated_qc only when part scope
+non-empty (SUM over scoped products regardless of product org).
+Downstream availability rejects foreign machine orgs as unresolved
+while parent rows still expose the foreign machine/plan/product data.
+Unresolved actor: adapter operator surface fail-closed; service
+build(null) is unrestricted (display relies on this today).
+Authoritative ownership: machines.organization_id (availability
+contract; rows already project machine_organization_id) for
+machine/plan datasets; products.organization_id for unallocated_qc.
+
+### QcLeaderDashboardService chain
+
+Entry points: QcAdapter /u (operatorReadScope gate ONLY when user
+non-null: denied/qc_allowed; null user SKIPS the gate);
+QCEntriesController admin workboard (acl qc_entries.leader.view —
+app-grant systemic); QCEntryWidgetRegistry (context user may be
+null -> unrestricted KPI counts); HandoffBoardService;
+NotificationsService build(null) (dead adapter path);
+realtime provider getKpiQc passes an array as int $days under
+strict_types (source-traced TypeError -> null; likely-dead).
+Actor->scope: part_ids only (empty -> partScopeSql '' = unrestricted
+on ALL datasets); qc task types disallowed -> [-1].
+Datasets (all products-join except backlog): run_now (qc_plans;
+checked/pass/fail status-blind SUMs by qc_plan_id follow the plan
+row), pending_qc (production_entries; checked SUM grouped by
+product+date across all entries — product-keyed so single-org by
+construction once product admitted), failed_recheck (qc_entries
+fail>0/status; rejected evidence included by dataset design),
+ready_dispatch (qc_entries pass - dispatched per entry), backlog
+(qc_plans GROUP BY priority, NO products join — predicate needs the
+join, dispatch-fix precedent), KPIs/SLA derived from lists.
+Authoritative ownership: products.organization_id for every dataset.
+Unresolved actor: service build(null) global; QcAdapter null-user
+path bypasses its own read-scope gate (diverges from Machines/
+Dispatch adapters' fail-closed null handling).
+
+### Assembly risk inventory (not investigated this round)
+
+AssemblyAdapter: operatorReadScope gate when user non-null
+(denied/assembly_allowed), part_ids scope only, no organization
+predicate in summary or lists; null user skips gate. Datasets
+today_entries/in_progress/pending_approval + KPIs. Same gap class;
+requires its own investigation before qualification.
+
+### Qualification proposals (agreement + authorization required)
+
+Machine matrix — actors A/B/AB/none/unrestricted/restricted-own-
+scope/out-of-scope(null-org admin + platform_admin no-membership);
+fixtures MA/MB/MNULL machines, plans PA-on-MA, PB-on-MB, PNULL-on-
+MN, cross PB-on-MA and PA-on-MB, distinct quantities; unallocated
+qc_entries per product. Assert per dataset: assigned_machines,
+filters.machines, run_now, next_queue, delayed_jobs, waiting_qc,
+risk_jobs, KPI counts + today qty sums, unallocated_qc.
+Candidate contract (Planner to confirm): row admitted iff machine
+organization in actor eligible set; product dimension follows.
+Open points: Q-M1 cross-org plan admission (machine-org governs per
+availability precedent — confirm); Q-M2 NULL-owned machine rows
+(equality-exclude per availability vs legacy-visible per product
+precedent — ruling needed); Q-M3 display-surface global scope
+(recorded as existing kiosk contract, out of scope).
+
+QC matrix — same actor set; fixtures PA/PB/PNULL products with
+qc_plans (RunNow/backlog), production_entries (pending), failed and
+passed qc_entries (failed_recheck/ready_dispatch), distinct
+quantities per org; assert all six datasets + KPIs/SLA + backlog
+aggregates (join addition measured). Candidate contract: row
+admitted iff product organization in actor eligible set, NULL-owned
+legacy preserved per established predicate (confirm). Null-actor
+QcAdapter path asserted fail-closed-only-if-corrected (currently
+global — expected FAIL preserved as defect evidence).
+
+### Draft authorization request (PREPARED, NOT APPROVED)
+
+"Authorize governed disposable organization-isolation qualification
+of Machine Leader, QC Leader and subsequently Assembly workspace
+datasets, using existing OH_IPM safeguards and fixture infrastructure
+(isolated disposable MySQL, attestation, cleanup, installed-service
+preservation). Probe execution only. Exclusions: persistent database
+access; deployment; schema changes; Core/Auth modifications;
+permission expansion; Dispatch mutation; new business-policy
+decisions. Corrections remain subject to standing implementation
+authority and Planner-Worker agreement."
+Status: prepared for Owner presentation; NOT a recorded grant. No
+probes written or executed under this request.
+
+Independently eligible documented work while pending (not started):
+realtime provider dead KPI extractors (source-traced wrong-arg/
+shape mismatch, bounded Shell fix, no policy); NotificationsAdapter
+dead-path removal (previously deferred by Planner priority).

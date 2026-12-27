@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Milestone completion assessment recorded (workspace matrix, D2 a-j reconciliation, 11-item Owner decision package, preserved-range mapping). Umbrella recommended ACTIVE. Next proposed (agreement required): Machine+QC leader dashboard org-isolation qualification (source-verified missing org predicates). Owner acceptance pending.'
+  next_action: 'Machine/QC dashboard isolation investigation recorded (source-indicated: no org predicates; empty-scope unrestricted; QcAdapter null-user gate bypass; Assembly same class). Qualification fixture proposals + narrow Owner authorization request prepared (NOT approved). Awaiting authorization/agreement before probes. Draft-edit excluded pending Owner decision.'
   provenance:
     derived_from: []
   extensions:
