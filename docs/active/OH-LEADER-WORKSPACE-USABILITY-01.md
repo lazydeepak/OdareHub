@@ -4181,3 +4181,55 @@ EXISTS contract — confirm.
 Recommendation: approve measuring as-found behavior for P-L2/Q1-Q3
 with failures reported as defects (per standing protocol, no in-round
 product fixes). Awaiting agreement before writing probes.
+
+## Preparation Read-Isolation Qualification (2026-12-27, Planner assignment dcc091e8)
+
+Executed under D2 (OH_IPM disposable, reflection-invoked composer
+builders with seeded sessions — service-level evidence, not route/
+browser acceptance): preparation-read-isolation 18 PASS / 2 FAIL,
+cleanup attested (socket removed, installed service preserved).
+Containment selector rerun separately: 4/4 PASS (P-C1).
+
+| Case | Expected | Actual | Verdict |
+|---|---|---|---|
+| P-L1 window IDs (A/B/AB/none/null) | EXISTS-admitted headers only | A [BA,BMIX,BNULL], B [BB,BMIX,BNULL], AB all, none [BNULL], null [] | PASS |
+| P-L2-A mixed aggregates | qty 7, PrepA-Prod only | qty 77 (7+70), "PrepA-Prod, PrepB-Prod" | **FAIL (defect)** |
+| P-L2-B mixed aggregates | qty 70, PrepB-Prod only | qty 77, both part names | **FAIL (defect)** |
+| P-L2-A2 A-only row | qty 12 | 12 | PASS |
+| P-L3-A foreign-only newest (BB) | excluded from destinations/defaults | destinations [AONLY,MIX,NULL]; default DRV-MIX (not BONLY-NEWEST) | PASS isolation; mixed default OBSERVED |
+| P-L3-B own newest default | DRV-BONLY-NEWEST | DRV-BONLY-NEWEST | PASS |
+| P-D1-A mixed detail header | existing contract measured | Present: bundle_code BND-MIX, pallet, destination DEST-MIX, eta, driver DRV-MIX, truck TRK-MIX, status loading, notes NOTE-MIX (carrier_name not selected by either operator query) | OBSERVED (policy unresolved) |
+| P-D1-A2 foreign-only detail | denied | header null | PASS |
+| P-D2-A mixed lines/total | admitted only, 7 | [lineMixA] total 7 | PASS |
+| P-D2-A2 A-only total | 12 | 12 | PASS |
+| P-R1-A ready rows | A+NULL entries | [DEST-READY-A, DEST-READY-NULL] | PASS |
+| P-R1-R restricted AB+partA | part-A entry only | [DEST-READY-A] | PASS |
+| P-R1-O orgA+foreign-part | empty | [] | PASS |
+| P-S1/P-S2 scope difference | characterized | Window/detail membership-only (all headers for AB actor; orgA set for out-of-part actor) vs ready rows org+part conjunctive | OBSERVED |
+| P-NULL | empty everywhere | window/detail/ready/destinations empty | PASS |
+
+DB-free regressions: preparation workspace 23/23, dispatch detail
+isolation 9/9, dispatch leader 32/32, adapter isolation 26/26;
+PHPStan [OK]; CS clean; architecture gates PASS. Browser unverified.
+Header-metadata visibility (DEST/DRV/TRK/notes/ETA/status/load-ref
+of mixed headers, plus MIX-sourced destinations/default for the A
+actor) is recorded OBSERVED only — shared-header policy remains an
+unresolved Owner decision and is NOT qualified as acceptable.
+
+### Proposed smallest P-L2 correction (agreement required; NOT implemented)
+
+In OperatorSurfaceComposer::buildDispatchFocusData window query,
+line-derived aggregates must be admitted-only, mirroring the detail
+contract: wrap SUM(l.qty) and the GROUP_CONCAT part_name/part_number/
+dispatch_statuses/completion_statuses expressions in
+`CASE WHEN <line predicate on p> THEN ... END` using the established
+indexOrganizationPredicate('p') for the actor (params reordered to
+textual placeholder order: SELECT-case params precede WHERE params).
+Header-derived fields and EXISTS admission unchanged. Expected after
+correction: P-L2-A qty 7/PrepA only, P-L2-B qty 70/PrepB only, all
+other cases unchanged. Per Planner §6 this correction (once agreed)
+precedes machine-availability scaling.
+
+Tested commit: probe c0f2f045 on baseline 56a71d48; published
+fast-forward under 120018 with the FAIL preserved as standing defect
+evidence. Umbrella not accepted.

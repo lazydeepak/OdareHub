@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Dispatch correction PUBLISHED 50186368 (bounded acceptances recorded). Preparation read-isolation qualification proposal recorded with open contract questions Q1-Q3 (mixed-header aggregates/metadata) — awaiting Planner agreement before probe authoring. Machine-availability scaling follows. Owner policies + browser unchanged.'
+  next_action: 'Preparation read-isolation EXECUTED: 18 PASS/2 FAIL — P-L2 mixed-bundle window aggregates runtime-confirmed defect (foreign qty+part names; admitted-only expectation). Header metadata/dests/defaults OBSERVED (Owner policy unresolved). Smallest P-L2 correction proposed in brief, awaiting agreement (precedes machine-availability scaling per Planner §6). Containment 4/4 PASS.'
   provenance:
     derived_from: []
   extensions:
