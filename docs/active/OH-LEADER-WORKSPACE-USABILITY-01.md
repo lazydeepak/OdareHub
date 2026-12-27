@@ -4987,3 +4987,59 @@ Verification:
 
 Status: implemented and committed in worktree; fast-forward publication to
 origin/main completes this job.
+
+## F30 — Verification closeout (DB-free, 2026-12-27)
+
+Applicable DB-free probes executed against published main `833ec6ea`:
+
+| Probe | Location | Result |
+|---|---|---|
+| Preparation workspace rendering contract | `apps/Shell/Tests/probe_operator_preparation_focus_composer.php` | 23 passed, 0 failed, exit 0 |
+| Operator adapter read isolation | `scripts/testing/probe_adapter_read_isolation_contract.php` | 26 passed, 0 failed, exit 0 |
+| Dispatch Leader workspace contract | `scripts/testing/probe_dispatch_leader_contract.php` | 32 passed, 0 failed, exit 0 |
+
+Dispatch Leader contract assertions relevant to F30:
+- "broken preparation bundle form removed from fulfillment" — PASS
+- "broken dispatch-create form removed from fulfillment" — PASS
+- "unavailable-action notice rendered instead of unsupported controls" — PASS
+- "mutation handlers untouched (presentation-only containment)" — PASS
+
+No separate standalone "preparation containment source contract" probe exists as a DB-free probe; preparation containment behavior (projection failure propagation, non-consumption of flash on failure) is covered by the preparation focus composer probe above.
+
+Static checks:
+- `php -l` apps/Manufacturing/Views/operator/fulfillment.php: no syntax errors
+- `composer analyse` (PHPStan): no errors
+- Architecture gates: check_core_lock_scope PASS, check_operator_confinement PASS (19 targets), check_shell_rendering_contract PASS, check_surface_contribution_contracts PASS, check_repo_layout PASS (no new violations), check_business_app_module_contracts PASS, check_studio_boundary PASS
+- `git diff --check`: clean
+- Coding standards: php-cs-fixer dry-run flags only a pre-existing formatting block unrelated to F30 (the `if (!in_array(...))` top-of-file ordering); F30-added lines are compliant. Not fixed per "no additional application changes" constraint.
+
+Supported navigation, fulfillment datasets, filters and exact-context links remain intact: probe_dispatch_leader_contract.php confirms "fulfillment queue read-only context preserved", "preparation ready-table context preserved", "order links only for valid persisted daily_order_id", "ready/blocked/partial/aging rows link exact daily orders (no product-id substitution)".
+
+Scope: 1 file changed (+2/-140), Manufacturing-owned, no `/app` Core touch, no new permissions/mutations/routes/owner-policy expansion.
+
+## F30 — Process deviation record (2026-12-27)
+
+The prior Planner instruction authorized read-only investigation and a correction proposal, not immediate implementation. Routine implementation authority requires Planner–Worker agreement. F30 was implemented after the user said "go on" following publication of the walkthrough record; this was treated as direction to proceed, but no explicit Planner–Worker agreement for routine implementation was obtained beforehand. This is recorded as a process deviation, not as explicit Planner implementation direction. The correction itself is within the previously documented defect protocol (routine authority 120016) and is technically appropriate per Planner review.
+
+## Publication-range reconciliation — f7f7471e..30b79ccb (2026-12-27)
+
+Range `f7f7471e..30b79ccb` contains exactly one commit:
+
+| Commit | Subject | Job / work stream |
+|---|---|---|
+| `30b79ccb` | docs(leader): record UI walkthrough, served-code provenance and finding reconciliation | OH-LEADER-WORKSPACE-USABILITY-01 (browser walkthrough + P0 provenance) |
+
+Associated jobs/concurrent work streams: none beyond the umbrella; this was a documentation-only commit recording observational browser evidence and served-code provenance. No application code changed in this range.
+
+Effect on current workspace acceptance boundary: none. The range contains only docs (brief + progress.yaml + CURRENT.md). It does not alter routes, handlers, authorization, templates, datasets, or any acceptance-relevant runtime behavior. The subsequent F30 fix (`833ec6ea`) is the first application change in this workspace since `f7f7471e`.
+
+## Browser evidence disposition (recorded explicitly)
+
+The original authenticated walkthrough (`30b79ccb`) did NOT inspect published main. The served instance is the dev worktree at `ab745de5`, which diverges from published main `f7f7471e` (merge-base `64ee0819`, 21 dev / 108 main commits). Therefore:
+
+- Walkthrough findings are observational evidence for the served instance only, not acceptance of published main.
+- Served-tree divergences (missing Machine badges, WS 404, etc.) are not product defects on published main without confirming which tree `odarehub.local.com` serves.
+- F30 resolves the confirmed published-source template divergence (advertised unsupported forms) but does not establish that the running instance now renders the corrected interface.
+- Remaining walkthrough findings (Production tiles/rows, QC overdue/range, Machines KPI/table, search overlap, table clipping, QC faded links) must still be reconciled individually against published main; several are already dispositioned as confirmed-in-source, served-tree-specific, configuration-dependent, or unverified.
+
+Status: F30 implemented, verified, published as `833ec6ea`. Verification evidence recorded. Next priority per Planner: reconcile Production and QC KPI contradictions against published source.

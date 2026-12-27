@@ -1157,7 +1157,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'F30 implemented: Manufacturing fulfillment template aligned to Shell reference — advertised dispatch-create and preparation-bundle forms replaced with unavailable-action notices (worktree at origin/main 30b79ccb, +2/-140, PHP lint/PHPStan/diff-check clean). Fast-forward publication to origin/main pending; dashboard qualification grant + WS endpoint config decision still pending.'
+  next_action: 'F30 verification closeout complete: DB-free probes pass (preparation focus composer 23/23, adapter read isolation 26/26, dispatch leader contract 32/32 incl. "broken forms removed / unavailable notice rendered / mutation handlers untouched"); PHP lint clean; PHPStan no errors; architecture gates PASS (core lock, operator confinement, shell rendering, surface contribution, repo layout, business app module contracts, studio boundary); git diff --check clean; fast-forward published as 833ec6ea. Process deviation recorded (routine implementation proceeded on user direction without explicit Planner–Worker agreement). f7f7471e..30b79ccb reconciled (single docs commit, no acceptance-boundary effect). Browser evidence disposition recorded (walkthrough inspected dev worktree ab745de5, not published main). Next priority: reconcile Production and QC KPI contradictions against published source.'
   provenance:
     derived_from: []
   extensions:
