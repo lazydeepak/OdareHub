@@ -3602,3 +3602,12 @@ Status: Pass 25 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution/shell-css-ownership/asset-registry PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 26 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 27 — Queue progress bars + coverage create-plan wiring (served dev tree, 2026-12-28)
+
+- **Queue progress:** the queue query now LEFT JOINs a posted-good aggregate (`production_entries` grouped by plan, Posted status) as `posted_good_qty`; each queue row renders a multicolored progress bar (posted-good gradient + gap remainder) with the posted quantity. Row visibility/admission unchanged (aggregate rides the already-admitted queue rows; no entry rows disclosed).
+- **Coverage wiring:** the bottom Coverage risk table gains a coverage bar per row (supply/gap fills from `coverage_pct`) and an Action column with a **Create plan** link (mutating users, known part) prefilling the create panel with that part for today — the coverage basis date — mirroring the urgent-parts prompt. Empty-state colspan updated. No new localization keys (existing `posted_good`, `common.coverage`, `common.action`, `urgent.create` reused).
+
+Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution/shell-css-ownership PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 27 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
