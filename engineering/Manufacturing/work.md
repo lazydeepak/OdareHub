@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 63 Bar width fallback (integrated onto published main)
+
+- All 23 production h-bar fills carry inline width fallback alongside data-bar-width (JS hydration unchanged); bars render without JS and in early print.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates incl CSS PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 62 Dynamic localization audit (integrated onto published main, docs-only)
 
 - Verified all dynamic tr() suffix families in production.php exist en/ja/ne (disposition kinds, QC actions, workflow states, handoff stage states entered/ready/blocked/released per HandoffBoardService). No change needed.

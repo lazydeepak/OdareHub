@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 62 integrated (docs-only): dynamic localization suffix audit complete — all families present en/ja/ne. Register validates. Authenticated browser acceptance remains outstanding — Owner to open/connect browse profile or accept in signed-in session. Planner review pending.'
+  next_action: 'Pass 63 integrated onto published main: inline bar-width fallback on all 23 production h-bar fills (no-JS/print-safe; JS hydration unchanged). Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Authenticated browser acceptance remains outstanding — Owner to open/connect browse profile or accept in signed-in session. Planner review pending.'
   provenance:
     derived_from: []
   extensions:
