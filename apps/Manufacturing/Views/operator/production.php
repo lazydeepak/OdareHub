@@ -817,6 +817,7 @@
                                                     <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/entry/lifecycle" class="u-inline-form">
                                                         <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                         <input type="hidden" name="id" value="<?php echo (int)($lifecycleEntry['id'] ?? 0); ?>">
+                                                        <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars('/u/' . urlencode((string)($data['username'] ?? '')) . '/production?production_plan_id=' . (int)($production['production_plan_id'] ?? 0)); ?>">
                                                         <input type="hidden" name="expected_status" value="<?php echo htmlspecialchars((string)($lifecycleEntry['status'] ?? '')); ?>">
                                                         <input type="hidden" name="target_status" value="<?php echo htmlspecialchars($lifecycleTarget); ?>">
                                                         <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.entry_action.' . strtolower($lifecycleTarget), $lifecycleTarget)); ?></button>

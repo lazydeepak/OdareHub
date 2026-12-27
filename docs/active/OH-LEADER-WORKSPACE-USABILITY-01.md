@@ -3647,3 +3647,12 @@ Status: Pass 30 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 31 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 32 — Entry lifecycle landing wiring (served dev tree, 2026-12-28)
+
+- Form audit found the recorded-entry lifecycle forms were the last POST forms without a landing target: the route always redirected to the bare production list. The lifecycle forms now carry `redirect_to` to the selected plan, and the Shell route honors it through the same confined `$normalizeOperatorRedirect` normalization used by sibling production POST routes (empty/invalid values keep the previous `?focus=production` fallback).
+- Remaining POST forms audited: create (server-side post-create landing, Pass 17), dispatch preparation (intentional cross-workspace handoff to Dispatch with flash), all others already carry confined landings.
+
+Verification: `php -l` clean (routes, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, processing redirect context 21/21, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/admin-route PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 32 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
