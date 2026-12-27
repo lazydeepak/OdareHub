@@ -131,7 +131,7 @@
                         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?>">
                             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?></h3>
                             <div class="production-focus-actions u-mb-10">
-                                <button class="btn ok" type="button" data-panel-toggle="productionCreatePanel" aria-expanded="false"><?php echo htmlspecialchars($this->tr('operator.production.create.button', 'Create Production Plan')); ?></button>
+                                <button class="btn ok" type="button" data-panel-toggle="productionCreatePanel" aria-expanded="<?php echo (((int)($production['create_product_id'] ?? 0) > 0) || ((int)($production['create_machine_id'] ?? 0) > 0) || (trim((string)($production['create_date'] ?? '')) !== '')) ? 'true' : 'false'; ?>"><?php echo htmlspecialchars($this->tr('operator.production.create.button', 'Create Production Plan')); ?></button>
                             </div>
                             <div class="ui-block" id="productionCreatePanel"<?php echo (((int)($production['create_product_id'] ?? 0) > 0) || ((int)($production['create_machine_id'] ?? 0) > 0) || (trim((string)($production['create_date'] ?? '')) !== '')) ? '' : ' hidden'; ?>>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.create.subtitle', 'Create a plan quickly and continue from the same queue view.')); ?></p>
@@ -447,7 +447,7 @@
                                                             $editNotes = $editMatchesPlan ? (string)($editOld['notes'] ?? '') : (string)($planRow['notes'] ?? '');
                                                         ?>
                                                         <details class="u-inline-form plan-edit-details">
-                                                            <summary><?php echo htmlspecialchars($this->tr('operator.production.action.edit', 'Edit')); ?></summary>
+                                                            <summary><?php echo htmlspecialchars($this->tr('operator.production.action.edit', 'Edit')); ?> #<?php echo $planId; ?></summary>
                                                             <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/edit" class="u-inline-form">
                                                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                                 <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
