@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 37 Record remaining hint + print counts (served dev tree)
+
+- Record forms show posted/remaining balance hint; print assignments show per-machine plan-count badges. Display-only.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 36 Briefing schedule table (served dev tree)
 
 - Briefing machine schedule renders as compact table; booked day runtime total now displayed. Display-only.
