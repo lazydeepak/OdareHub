@@ -3630,3 +3630,12 @@ Status: Pass 28 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 29 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 30 — Consistent post-action landing + recorded-entry quality bars (served dev tree, 2026-12-28)
+
+- **Landing consistency:** queue Start and Complete status forms previously redirected to the bare production list (losing plan context), unlike Submit/Edit which return to `?production_plan_id=N`. All lifecycle forms now land back on the acted plan's Planning workspace (same confined redirect normalization at the shared status route).
+- **Recorded-entry quality bars:** each recorded entry's Good qty cell renders a descriptive good/rejected share bar against produced qty (progress gradient + gap remainder), only when produced > 0. Descriptive ratio only; no coverage semantics implied.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 30 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

@@ -465,7 +465,7 @@
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
                                                             <input type="hidden" name="new_status" value="InProgress">
-                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl); ?>">
+                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.start', 'Start')); ?></button>
                                                         </form>
                                                     <?php elseif (!empty($production['can_mutate']) && !empty($planRow['can_complete'])): ?>
@@ -473,7 +473,7 @@
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
                                                             <input type="hidden" name="new_status" value="Completed">
-                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl); ?>">
+                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.complete', 'Complete')); ?></button>
                                                         </form>
                                                     <?php else: ?>
@@ -868,7 +868,15 @@
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['shift'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['produced_qty'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['rejected_qty'] ?? '')); ?></td>
-                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['good_qty'] ?? '')); ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['good_qty'] ?? '')); ?>
+                                                        <?php $entryProducedVal = is_numeric($recordedEntry['produced_qty'] ?? null) ? (float)$recordedEntry['produced_qty'] : 0.0; $entryGoodVal = is_numeric($recordedEntry['good_qty'] ?? null) ? (float)$recordedEntry['good_qty'] : 0.0; $entryRejectedVal = is_numeric($recordedEntry['rejected_qty'] ?? null) ? (float)$recordedEntry['rejected_qty'] : 0.0; ?>
+                                                        <?php if ($entryProducedVal > 0): ?>
+                                                            <?php $entryGoodPct = min(100.0, ($entryGoodVal / $entryProducedVal) * 100.0); $entryRejectedPct = min(100.0 - $entryGoodPct, ($entryRejectedVal / $entryProducedVal) * 100.0); ?>
+                                                            <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.recorded.good', 'Good qty')); ?>">
+                                                                <?php if ($entryGoodPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($entryGoodPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                                <?php if ($entryRejectedPct > 0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format($entryRejectedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                            </div>
+                                                        <?php endif; ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['setup_minutes'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['changeover_minutes'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['status'] ?? '-')); ?></td>

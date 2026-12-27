@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 30 Landing consistency + entry quality bars (served dev tree)
+
+- Start/Complete queue forms now redirect back to the acted plan (like Submit/Edit). Recorded entries show good/rejected share bars when produced > 0.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 29 Create prefill + print-pack progress (served dev tree)
 
 - POST part prefill falls back to payload create_product_id. Print pack plans carry posted_good_qty with progress bars in print table.
