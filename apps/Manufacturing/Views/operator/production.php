@@ -346,7 +346,7 @@
                                 </label>
                                 <label class="production-focus-field">
                                     <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.sequence', 'Sequence')); ?></span>
-                                    <input class="daily-order-date-input" type="number" min="1" step="1" name="sequence_no" value="<?php echo htmlspecialchars((string)(($production['create_sequence_no'] ?? 0) > 0 ? (int)$production['create_sequence_no'] : 1)); ?>">
+                                    <input class="daily-order-date-input" type="number" min="1" step="1" name="sequence_no" value="<?php echo htmlspecialchars((string)(($production['create_sequence_no'] ?? 0) > 0 ? (int)$production['create_sequence_no'] : '')); ?>" placeholder="Auto">
                                 </label>
                                 <label class="production-focus-field">
                                     <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.runtime', 'Runtime (hours)')); ?></span>

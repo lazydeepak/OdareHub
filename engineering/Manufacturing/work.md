@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 18 QC admission + auto-sequence fix (served dev tree)
+
+- QC leader datasets now apply product-organization admission (membership for owned products, legacy null-owned visible, null-user/display behavior unchanged; backlog via scalar subquery predicate).
+- Operator create auto-assigns next free sequence when none is explicitly given (route forwards null, form defaults empty/Auto); explicit sequences remain guard-enforced. Found by governed disposable qualification: first run failed on the slot-conflict regression, after fix leader-plan-intake passes 188/188 (cleanup=true, installed preserved).
+- Verification: probes 25/25 + 48/48 + 44/44 + 51/51, PHPStan OK (--memory-limit=2G), core-lock/confinement/display/business-module/contribution gates PASS.
+
 ## 2026-12-28 — Pass 17 creation capacity preview + post-create landing (served dev tree)
 
 - Briefing previews 24h day-capacity overflow (known scheduled runtimes + requested runtime) before save, mirrors Pass 7 guard; earliest-required date shown in briefing/planning demand lanes; machine catalog capacity shown when recorded.

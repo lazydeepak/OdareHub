@@ -5495,3 +5495,14 @@ Focus remains plan creation. Remaining creation-time gaps closed (dev commit `0a
 Verification: `php -l` clean on service/composer/route/view/locales; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering PASS. Browser re-check on the served instance: Production loads cleanly with KPI cards (create section correctly absent for the read-only demo profile). Locale keys `operator.production.create_briefing.day_overflow` / `.catalog_capacity` (en/ja/ne). No Core touch, no schema change, no new routes.
 
 Status: Pass 17 integrated onto published main and verified; Planner technical review pending.
+
+## Pass 18 — QC membership admission + auto-sequence fix (integrated onto published main, 2026-12-28)
+
+Two production-readiness items closed together, because the second exists to verify the first (dev commit `5db6a371`):
+
+- **QC leader admission:** `QcLeaderDashboardService` datasets (RunNow, Pending, Failed/Recheck, Ready-to-Dispatch, Backlog) now apply product-organization admission: owned products require membership (`eligibleMembershipsForCurrentUser`), legacy null-owned products remain visible (documented legacy policy, consistent with Pass 14), and a null user (display/legacy callers) keeps the previous unfiltered behavior (display organization policy remains the recorded unresolved Q-M3 item). Backlog uses a scalar-subquery predicate since it has no products join.
+- **Auto-sequence on operator create (regression fix found by qualification):** the Pass 7 slot guard initially blocked legitimate second same-day plans because operator creates defaulted to sequence 1. `createOperatorPlan()` now assigns the next free sequence (`MAX(sequence_no)+1` for machine+date among non-terminal plans) when no explicit sequence is given; the route forwards absence as null and the form field defaults to empty ("Auto"). Explicit sequence choices remain guard-enforced.
+
+Verification: `php -l` clean; `git diff --check` clean; probes QC visibility 25/25 (26/26 on published-lineage trees), QC approval 48/48, operator production authorization 44/44, extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. **Governed disposable qualification** (`OH_TEST_ONLY=leader-plan-intake`): **188 passed, 0 failed** on both the served dev tree and this integrated tree (SUITE PASS, cleanup=true, installed_service_preserved=true). The first dev run failed exactly on the auto-sequence regression above (slot conflict fatal in the probe's second same-day creation); after the fix both trees pass fully.
+
+Status: Pass 18 integrated onto published main and qualified; Planner technical review pending.
