@@ -3573,3 +3573,11 @@ Status: Pass 22 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean; `git diff --check` clean; probes operator parts scope 14/14, operator parts search filter 18/18, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
 Status: Pass 23 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 24 — WorkProcessSummary admission audit (served dev tree, 2026-12-28; docs-only)
+
+- `OperatorWorkProcessSummaryService` performs no direct queries: it summarizes only the `ProcessingAdapter::getData()` projection, which delegates to `ProcessingOperationService::operatorFocus()`. Pass 20 applied owned-or-legacy product-organization admission inside that projection (product selector, assembly rows, QC rows), so this summary surface inherits admission transitively. No code change in this pass; the audit conclusion is recorded so the surface is not listed as unaudited. The operator adapter family audit is now complete: Coverage (pre-existing), Materials (pre-existing), QC (Pass 18), Machines (Pass 19), Assembly/Processing (Pass 20), Dispatch (published 3e3a5108, Pass 21 reconciliation), DailyOrders (Pass 22), Demand snapshot (Pass 23), WorkProcessSummary (Pass 24, transitive).
+
+Verification: probe operator work/process summary **23/23 passed**; no code files changed (`git diff --stat` docs only).
+
+Status: Pass 24 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

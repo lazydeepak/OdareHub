@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 24 WorkProcessSummary audit (served dev tree, docs-only)
+
+- OperatorWorkProcessSummaryService has no direct queries; it summarizes the Processing operatorFocus projection, so Pass 20 admission applies transitively. Adapter-family audit complete. Probe 23/23.
+
 ## 2026-12-28 — Pass 23 Demand snapshot admission (served dev tree)
 
 - PartsMasterSnapshotService applies explicit-actor org admission in baseRows when userId > 0 (owned-or-legacy; fail-closed evidence; userId 0 legacy). Covers DemandAdapter/ProductsController/ProductWidgetRegistry callers.
