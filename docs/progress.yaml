@@ -1157,8 +1157,8 @@ jobs:
     history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     decisions: []
   conversation: null
-  blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'QC linkage TECHNICALLY ACCEPTED (bounded, Planner 2026-12-27; limitations recorded). Pending-row navigation verified already-published (no change needed). No independent implementation-ready job remains \u2014 next increments await Owner decisions (preparation containment, release, draft-edit, pool, QC aggregation) + disposable/browser qualification. Preserved dev range reconciliation follows Planner sequencing.'
+  blockers: []
+  next_action: 'Preparation blocker clarified RESOLVED (containment published+qualified; no distinct residual exposure in published code; stale blocker removed). Adapter row-isolation qualification proposal recorded awaiting Planner agreement (coverage/materials/dispatch/realtime fixture matrix). Planning+QC linkage published; draft-edit/release held on preserved range pending Owner decisions.'
   provenance:
     derived_from: []
   extensions:

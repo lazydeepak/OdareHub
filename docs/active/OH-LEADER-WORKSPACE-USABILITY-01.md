@@ -3904,3 +3904,38 @@ shared-pool policy, disposable row-level families not yet probed,
 browser environment) or backend-capability decisions (consumption
 actuals do not exist). NotificationsService dead-path removal remains
 the only identified cleanup, explicitly deferred by Planner priority.
+
+## Preparation Blocker Clarification + Adapter Qualification Proposal (2026-12-27, Planner assignment 22400be6)
+
+### "D1-part-2" blocker label — clarified, no distinct residual exposure
+
+The register blocker ("Preparation bundle-create route lacks mutation
+admission — fail-closed containment awaiting Owner authorization") was
+written BEFORE D1 was granted/executed and is now STALE. Verified on
+published main (dec0b54a lineage): exactly one registration of
+POST /u/preparation/bundle/create exists and it is the fail-closed
+containment stub (resolver + CSRF retained, zero writes, runtime-
+qualified 4/4). No other bundle-write surface exists in published code:
+header/line INSERT/UPDATE statements occur only in tests and in the
+preserved dev-range copy (pre-containment source, unpublished).
+Dispatch-create governed handler and admin DispatchOpsService reads are
+pre-existing governed paths, unchanged. Residual items are presentation
+only (legacy preparation view form posts to the contained endpoint and
+receives the contained error) — not a security exposure. Blocker
+removed from the register this round; historical record retained here.
+
+### Adapter row-isolation qualification proposal (agreement required; no probes written yet)
+
+Fixture matrix (service-level workers reusing existing probe patterns;
+OH_IPM disposable under D2 family (b)/(g); no new runner):
+
+| Surface | Actors | Data | Expected |
+|---|---|---|---|
+| CoverageAdapter | OrgA leader; OrgB leader; no-membership user; null actor | Orders: orgA, orgB, NULL-owned product, orphan (missing product) | A sees A+NULL only; B sees B+NULL only; no-membership sees NULL only (legacy); orphan NOWHERE (INNER JOIN); null -> empty+error |
+| MaterialsAdapter | OrgA, OrgB, null | Materials: A-only, B-only, A+B mapped, NULL-product mapped, unmapped | A: A-only+A+B+NULL+unmapped (global master), B-only excluded; symmetric B; null fail-closed |
+| DispatchAdapter | OrgA part-scoped; OrgB; null | Ready/blocked/partial/aging/candidate rows per org products | Datasets filtered by actor part scope; null fail-closed (already route-proven for coverage route family pattern) |
+| Realtime provider | Session user A requesting A vs B; privileged admin | Coverage summary via getKpiForView vs direct adapter | A==A identical; B denied at validateAgainstSession (identity mismatch); admin per existing privileged rule; cache keys kpi:{view}:{username}:{key} isolate |
+| Preparation window | OrgA/B actors | Scoped bundle rows (published) | Foreign bundles absent from lists and detail (detail already qualified G2 9/9 DB-free; runtime rows pending) |
+
+Acceptance: each scenario PASS/FAIL recorded; failures = defects to
+report, not fixture-tuned. Browser remains separate.
