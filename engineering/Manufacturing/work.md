@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 34 Overdue queue flags (integrated onto published main)
+
+- Past-due Planned/InProgress queue rows show danger Overdue badge (existing localized key). Display-only.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 33 Edit evidence links + coverage de-clutter (integrated onto published main)
 
 - Inline edit details link to prefilled briefing evidence. Queue coverage scope note shown once above table; cells compact.
