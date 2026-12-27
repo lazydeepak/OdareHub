@@ -388,6 +388,12 @@ case "${OH_TEST_ONLY:-}" in
     coverage-realtime-adapter)
         run_disposable_probe "coverage-realtime-adapter" "OH_IPM" "scripts/testing/probe_coverage_realtime_adapter_database.php"
         ;;
+    materials-adapter-isolation)
+        run_disposable_probe "materials-adapter-isolation" "OH_IPM" "scripts/testing/probe_materials_adapter_database.php"
+        ;;
+    dispatch-adapter-isolation)
+        run_disposable_probe "dispatch-adapter-isolation" "OH_IPM" "scripts/testing/probe_dispatch_adapter_database.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;
