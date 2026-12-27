@@ -519,8 +519,8 @@ final class MachineLeaderDashboardService
                 COALESCE(do_agg.shortage_qty, 0) AS demand_shortage_qty,
                 COALESCE(do_agg.min_coverage_pct, 100) AS min_coverage_pct
             FROM production_plans pp
-            INNER JOIN machines m ON m.id = pp.machine_id
-            INNER JOIN products p ON p.id = pp.product_id
+            INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id <=> pp.organization_id
+            INNER JOIN products p ON p.id = pp.product_id AND p.organization_id <=> pp.organization_id
             LEFT JOIN (
                 SELECT
                     machine_id,

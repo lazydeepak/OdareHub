@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 15 machine dashboard organization parity (served dev tree)
+
+- `MachineLeaderDashboardService` plan-row joins now require null-safe organization parity for machine and product records (legacy null-owned rows preserved; mismatched-org linked rows excluded). QC membership admission remains deferred (qc_plans has no organization column; needs product-org admission contract + disposable qualification).
+- Verification: probes 27/27 + 24/24 + 44/44, PHPStan OK (--memory-limit=2G), core-lock/confinement/display/business-module gates PASS. No Core touch.
+
 ## 2026-12-28 — Pass 14 legacy planning evidence (served dev tree)
 
 - Comparison `forUser()` includes legacy null-organization products inside assignment scope (null-safe product-scoped predicates + `<=>` parity joins for planned/posted lanes; zero-membership leaders fail closed to legacy-only). Admin org-wide path unchanged. Readiness remains membership-context-gated (honest unavailable for legacy plans).
