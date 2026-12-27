@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 42 Disposable admission: Machines dashboard (served dev tree)
+
+- leader-dashboard-admission suite extended to MachineLeaderDashboardService two-org assertions (scoped/filter machines + RunNow plans). 26/26 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 41 Disposable admission: QC dashboard (served dev tree)
 
 - leader-dashboard-admission suite extended to QcLeaderDashboardService RunNow two-org assertions (session actor A: A+legacy, never B; null legacy). 19/19 PASS, warning-free.
