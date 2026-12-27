@@ -5242,4 +5242,77 @@ Coverage rows (`daily_orders.coverage_pct`) are UNCHANGED — legitimate order-l
 - `git diff --check`: clean
 - Scope: 5 files changed, +8/−2, Manufacturing+Shell owned, no `/app` Core touch, no new permissions/mutations/routes/owner-policy expansion
 
-Status: P-K1 fail-honest coverage presentation implemented, verified, ready for publication. Q-K2 evidence closeout complete. Next priority per Planner: Machine KPI population and date-scope reconciliation from the original walkthrough.
+## P-K1 — Verification closeout (focused DB-free, 2026-12-27)
+
+Focused assertions (scenarios from Planner review):
+
+| Input | Expected plan-row output | Result |
+|---|---|---|
+| Stored coverage = 0 | Not calculated | PASS |
+| Stored coverage = 75.50 | Not calculated | PASS |
+| Missing coverage field | Not calculated, no rendering error | PASS |
+| Order coverage = 0 | Existing numeric presentation preserved | PASS |
+| Order coverage = 75.50 | Existing numeric presentation preserved | PASS |
+
+Verification:
+- P-K1 focused probe: 19 passed, 0 failed, exit 0 (`/private/var/folders/_w/4wgfpvdd1_55pjmgt2yt99740000gn/T/opencode/odarehub-pk1-verify.php`)
+- Locale keys `operator.production.coverage_not_calculated` / `operator.production.coverage_scope_note` resolve in en/ja/ne
+- Both Manufacturing (line 138) and Shell (line 172) plan-row templates corrected; counterpart reconciled
+- Coverage rows (`daily_orders.coverage_pct`) unchanged — legitimate order-level risk evidence preserved
+- No additional database queries; service query unchanged
+
+Status: P-K1 verification closeout complete. All 19 focused assertions pass. Technical acceptance established.
+
+## Machine KPI source reconciliation (2026-12-27, source-only, published main `bc773626`)
+
+Investigation basis: original authenticated walkthrough inspected dev worktree `ab745de5`, NOT published main. Walkthrough observations are investigation leads only — not confirmed defects on published main. All findings below traced against published source at `bc773626` using focused source inspection. No application changes, no database execution, no runtime configuration changes in this round.
+
+### Key source locations
+
+- `apps/Shell/Composers/OperatorSurfaceComposer.php:1213` — `buildMachinesFocusData()` delegates to `MachinesAdapter::getData()`
+- `apps/Manufacturing/Services/OperatorLayerAdapters/MachinesAdapter.php` — pure-data adapter; delegates to `MachineLeaderDashboardService`
+- `apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php` — computes all KPIs, row sets, and `quantity_provenance`
+- `apps/Manufacturing/Views/operator/machines.php` — renders KPI strip, run_now, next_queue, waiting_qc, delayed_jobs, shift_exceptions; availability badges via `mchAvailabilityBadge()`
+
+### Findings matrix
+
+| # | Finding | Published source | Authoritative data | Population | Current presentation | Root cause | Business consequence | Proposed correction | Verification |
+|---|---|---|---|---|---|---|---|---|---|
+| M-K1 | Planned/Produced KPI totals zero while run_now rows show nonzero quantities | `MachineLeaderDashboardService::build()` — `$todayPlannedQty`/`$todayProducedQty` accumulate only where `plan_date === $date` (today). `MachinesAdapter::projectScopedData()` zeroes KPI quantities to `null` unless `$quantitiesAreScoped` is true (provenance scope match required). | KPI totals = today's date only. Run_now rows = active plans picked by `pickActivePlan()` (plan_date <= today, remaining > 0) — can include past-due active plans. | KPI totals scoped to `order_date === today`. Run_now rows span today + past-due active plans. | KPI strip shows `planned_qty`/`produced_qty` = `-` (null) or `0`. Run_now table rows show nonzero `produced_qty` per row. | Legitimate population difference: KPI totals are today-only; run_now rows include past-due active plans. Label "Produced" doesn't disclose the date boundary. | Leader may see nonzero row production that doesn't add to KPI total — appears contradictory. | Add localized scope disclosure to KPI strip explaining totals are today-only; row quantities reflect active plans across dates. |
+| M-K2 | Running (4), Delayed (11), Shift Exceptions (15) — overlapping counts | `MachineLeaderDashboardService::build()` — `run_now` (active plan per machine via `pickActivePlan`), `delayed_jobs` (past-due incomplete plans via `fetchDelayedRows`, unbounded history), `shift_exceptions` (combined deduped list of delayed + waiting_qc + risk_jobs via `buildShiftExceptions`, max 20). | run_now = active plans. delayed_jobs = plan_date < today AND good_qty < planned_qty. shift_exceptions = union of distinct machines across delayed/waiting_qc/risk. | Distinct entity sets — not meant to reconcile. | KPI strip: run_now=4, delayed_jobs=11. Shift exceptions section: 15 rows. | Intentional: different populations measured by different rules. Labels don't disclose units. | Leader may assume counts should reconcile. | Add localized scope notes disclosing what each count measures (active plans vs past-due incomplete vs exception union). |
+| M-K3 | Machine availability badges absent | `MachinesAdapter::machineAvailabilityForRows()` — badges only created for machines present in `run_now`/`next_queue`/`delayed_jobs`/`waiting_qc` datasets. Uses `MachineAvailabilityReadService::forOrganization()` (IPM-045 read contract, fail-closed unresolved). | Per-machine availability state from `MachineAvailabilityReadService`. | Machines appearing in scoped datasets only. | No badge DOM rendered when datasets empty or machines not in datasets. | View supports badges; adapter only enriches rows present in datasets. Walkthrough discrepancy was served-tree-specific (`ab745de5` vs `bc773626`). | None on published main — badge rendering logic is present and correct. | Re-verify after served-environment alignment. |
+| M-K4 | Realtime interaction | `MachineLeaderDashboardService` + `MachinesAdapter` — purely server-rendered via DB queries. No realtime extraction in this path. Previous `getKpiMachines` unconditional-null containment remains intact. | N/A — server-rendered. | N/A. | Server-rendered values displayed; no client overwrite. | No realtime extraction exists in Machine dashboard path. | None — containment intact. | None required. |
+
+### Dispositions
+
+- **M-K1**: Confirmed in published source — legitimate population difference (today-only KPI totals vs multi-date run_now rows). Label doesn't disclose date boundary. Presentation improvement: scope disclosure.
+- **M-K2**: Confirmed in published source — intentional distinct entity sets. Labels don't disclose units. Presentation improvement: scope notes.
+- **M-K3**: Confirmed in published source — badge rendering logic present; adapter only enriches rows in datasets. Served-tree-specific divergence. No correction on published main.
+- **M-K4**: Confirmed in published source — no realtime extraction in Machine dashboard path; containment intact. No correction needed.
+
+### Recommended single correction (proposal only)
+
+**Add localized scope disclosures to the Machine operator dashboard:**
+1. KPI strip: `planned_qty`/`produced_qty` totals are today-only (`plan_date = today`); row quantities reflect active plans across dates.
+2. run_now/delayed_jobs/shift_exceptions counts: disclose what each measures (active plans vs past-due incomplete vs exception union).
+
+New localization keys: `operator.machines.kpi.planned_qty_scope`, `operator.machines.kpi.produced_qty_scope`, `operator.machines.kpi.run_now_scope`, `operator.machines.kpi.delayed_scope` in `en/ja/ne`.
+
+Properties:
+- Presentation-only — no calculation, auth, route, or dataset changes
+- DB-free — existing probes cover adapter/service contracts
+- Uses `$this->tr()` localization (en/ja/ne parity)
+- Operator-confinement compliant
+- Independently eligible — no new organization-isolation qualification
+- No Core (`/app`) touch
+
+**Not implemented in this round** — pending Planner–Worker agreement per defect protocol.
+
+### Remaining items
+
+- Served-environment alignment: `odarehub.local.com` serves dev worktree `ab745de5`, not published main `bc773626`. Browser acceptance on published main requires serving the published tree.
+- Dashboard isolation qualification (Machine/QC/Assembly) pending Owner authorization.
+- WS endpoint environment decision pending.
+- Existing functional Owner decisions unchanged.
+
+Status: P-K1 verification closeout complete (19/19). Machine KPI reconciliation complete. One correction proposed for agreement. No application changes in this round.
