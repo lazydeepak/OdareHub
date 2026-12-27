@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 12 multicolored horizontal bars (served dev tree)
+
+- Shared Shell `.h-bar-*` primitives (semantic tone tokens) + JS hydration for `.h-bar-fill[data-bar-width]`; published shell-forms asset regenerated.
+- Bars: urgent parts stock/gap stack, briefing + planning planned-vs-gap bars with legends, virgin/regrind supply composition, execution progress bar. All widths from `data-bar-width` (existing convention); no inline styles. `leaderUrgentParts()` now also returns stock_qty.
+- Verification: probes 44/44 + 51/51 + 10/10, PHPStan OK (--memory-limit=2G), gates PASS incl. CSS ownership/style parity; browser re-check clean (bars correctly absent without admitted evidence).
+
 ## 2026-12-28 — Pass 11 demand-gap visibility (served dev tree)
 
 - Briefing and planning-panel demand lanes now show Gap to plan = max(0, open-order demand − planned supply) at KPI scale with Suggested quantity; omitted when either component is unavailable (never fabricated).
