@@ -5814,3 +5814,14 @@ Dev commit `0612f589`:
 Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 47 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 48 — Briefing link parameter preservation (integrated onto published main, 2026-12-28)
+
+Dev commit `ee118fb1`:
+
+- Free-machine briefing links now carry `create_runtime`, so switching machine in the briefing does not silently reset the runtime input (day-overflow evidence stays comparable).
+- Inline-edit evidence links now carry the plan's pinned `mold_id`/`mold_revision_id`, so the briefing material estimate resolves for the exact pinned revision instead of a generic empty selection. Link-parameter wiring only; server guards unchanged.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 48 integrated onto published main and qualified; Planner technical review pending.
