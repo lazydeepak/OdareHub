@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Machine-availability qualification DESIGN recorded (correctness matrix incl. precedence + 24h boundary, 1/10/30/60 scaling via session-status statement counting, D2 family (i)). Awaiting Planner agreement before probe implementation. Preparation closed (15af5dfd). Owner policies + browser unchanged.'
+  next_action: 'Machine-availability qualification EXECUTED 53/53 PASS (classification matrix + calibrated scaling: direct 2/machine exact, ctx 1/org, adapter 42+2N, cap-60 verified). Next: Leader Workspace milestone completion assessment vs remaining measured gaps + Owner-dependent decisions (release, draft-edit, QC aggregation, shared pool/header, browser).'
   provenance:
     derived_from: []
   extensions:

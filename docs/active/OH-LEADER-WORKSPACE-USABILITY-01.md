@@ -4401,3 +4401,53 @@ workers: classify (direct dumps) + scale (1/10/30/60 x3 runs).
 No application changes, instrumentation, batching, reservation,
 safety or release semantics in this design. Failures preserved as
 defect evidence with bounded correction proposals.
+
+## Machine Availability Qualification Execution (2026-12-27, Planner assignment 418c2f98)
+
+Executed under D2 family (i), OH_IPM disposable, tested commit on
+baseline bdfb07a1: machine-availability **53/53 PASS**, cleanup
+attested (cleanup=true, installed preserved).
+
+Calibration (Planner-required): known 4 prepared + 3 direct SELECTs
+reproduced exactly by ΔCom_select (=7; ΔCom_stmt_prepare/execute=4;
+snapshot SHOW statements do not pollute Com_select). Metric is
+SELECT executions on this build; raw counter deltas recorded per run
+in DIAG lines. Exact-count assertions were gated on calibration PASS.
+
+Classification (direct service, orgA context): all 24 fixtures PASS
+incl. intervention precedence over stale/future/unknown, down over
+stale, closed-intervention ignored, NULL-org and foreign-org ->
+unavailable/not-in-org, null context -> unresolved, id 0 ->
+unavailable/invalid, window none/start-only/both. At-24h seeded
+-86400 measured age interval [86401,86401] (1 attempt, no straddle)
+-> stale, consistent with strict-> semantics; -86340 available,
+-86460 stale. semantics/safety asserted on every case.
+
+Scaling (3 runs/case, min/median/max ms; no latency threshold):
+- Direct service: exactly 2N executions (2/20/60/120 for
+  N=1/10/30/60; medians 0.5/3.1/7.6/14.4ms); mixed A-only 45
+  (15x2 admitted + 15x1 org-rejected); repeated rows unchanged (20).
+- Context resolution: exactly 1 statement/org (0.24ms / 0.42ms).
+- Adapter totals: 42+2N exactly (44/62/102/162 for N=1/10/30/60;
+  medians 26.4/28.2/32.0/37.4ms). Display baseline constant 21
+  executions across N (dashboard retrieval is set-based; operator
+  surface adds constant context overhead + 2/machine availability).
+  Display run executes the same dashboard build path with null user
+  and surface flag; attribution caveat recorded — exact component
+  assertions rest on direct/ctx measurements.
+- Mixed adapter: AB evidence 30; A-only evidence 30 entries
+  (foreign unresolved, zero evidence queries for denied org).
+- Cap: 61 distinct row machines -> evidence 60 = first 60 in
+  row-iteration order; omitted machine id recorded (31 in this run);
+  coverage beyond cap explicitly incomplete.
+
+Redressals during execution (probe-side, recorded): initial counter
+metric (Com_query-based) falsified by calibration and replaced;
+fixture actor authorization required user_module_visibility seeding
+(context visibility is table-driven, not assignment-column-driven)
+— discovered via auth_diag, no application defect. Regressions:
+machine availability contract 18/18, machine leader workspace 20/20,
+machine scope projection 27/27, adapter isolation 26/26, operator
+recording 56/56. PHPStan [OK]; CS clean; gates PASS. Browser
+unverified. No application changes; published probe+docs under
+120018. Umbrella not accepted; next: milestone completion assessment.
