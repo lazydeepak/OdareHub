@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 50 Disposable admission: Materials adapter (integrated onto published main)
+
+- leader-dashboard-admission suite extended to MaterialsAdapter mapping-derived visibility (A+legacy+unmapped visible, foreign-mapped excluded; unresolved fail-closed). 51/51 PASS. Admission family disposable evidence complete.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 49 Disposable admission: Coverage adapter (integrated onto published main)
 
 - leader-dashboard-admission suite extended to CoverageAdapter explicit-actor two-org assertions (summary counts + critical orders; unresolved fail-closed). 47/47 PASS.

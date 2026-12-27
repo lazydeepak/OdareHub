@@ -17,7 +17,8 @@ declare(strict_types=1);
  * the Assembly operator adapter dataset, and the Processing operator
  * projection (products, assembly rows, QC rows), and the Dispatch leader
  * dashboard ready queue (published explicit-actor contract), and the
- * Coverage operator adapter (pre-existing explicit-actor pattern).
+ * Coverage operator adapter (pre-existing explicit-actor pattern), and
+ * the Materials operator adapter (mapping-derived visibility).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -48,6 +49,7 @@ use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
 use Apps\Manufacturing\Services\ProcessingOperationService;
 use Plugins\DispatchEntries\Services\DispatchLeaderDashboardService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\CoverageAdapter;
+use Apps\Manufacturing\Services\OperatorLayerAdapters\MaterialsAdapter;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
@@ -57,6 +59,8 @@ require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/Asse
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/CoverageAdapter.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/MaterialsAdapter.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
 
 // QC dashboard assignment scope comes from the platform user-context
 // contract; stub only that shape (everyone unrestricted assignment) so the
@@ -474,6 +478,46 @@ $check(in_array($productA, $coverageCriticalIds, true) && !in_array($productB, $
 $coverageForNull = CoverageAdapter::getData(null);
 $check(($coverageForNull['error'] ?? '') !== '' && (int)($coverageForNull['summary']['open_orders'] ?? -1) === 0,
     'coverage adapter: unresolved actor fails closed');
+
+// Materials adapter (pre-existing explicit-actor admission): visibility
+// derives through active part_material_map rows; unmapped materials stay
+// global/visible, foreign-only mapped materials are excluded.
+\Plugins\MaterialManagement\Services\MaterialSchemaService::ensureSchema();
+$insertMaterial = static function (string $label) use ($suffix): int {
+    DB::query(
+        'INSERT INTO materials (material_number, material_name, reorder_point_qty) VALUES (?, ?, 5)',
+        [$label . '-' . $suffix . '-' . bin2hex(random_bytes(3)), $label]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$materialA = $insertMaterial('Admission material A');
+$materialB = $insertMaterial('Admission material B');
+$materialLegacy = $insertMaterial('Admission material legacy');
+$materialGlobal = $insertMaterial('Admission material global');
+$insertMap = static function (int $productId, int $materialId): void {
+    DB::query('INSERT INTO part_material_map (product_id, material_id, is_active) VALUES (?, ?, 1)', [$productId, $materialId]);
+};
+$insertMap($productA, $materialA);
+$insertMap($productB, $materialB);
+$insertMap($productLegacy, $materialLegacy);
+$check($materialA > 0 && $materialB > 0 && $materialLegacy > 0 && $materialGlobal > 0, 'materials seeded for A, B, legacy and global');
+
+$materialsForA = MaterialsAdapter::getData(['id' => $actorAId]);
+$check((int)($materialsForA['kpi']['total_materials'] ?? -1) === 3,
+    'materials adapter: organization-A actor sees own + legacy + unmapped materials only',
+    (string)($materialsForA['kpi']['total_materials'] ?? 'none'));
+$materialsLowIds = [];
+foreach ((array)($materialsForA['low_stock'] ?? []) as $materialRow) {
+    if (is_array($materialRow) && isset($materialRow['id'])) {
+        $materialsLowIds[] = (int)$materialRow['id'];
+    }
+}
+$check(in_array($materialA, $materialsLowIds, true) && !in_array($materialB, $materialsLowIds, true) && in_array($materialLegacy, $materialsLowIds, true) && in_array($materialGlobal, $materialsLowIds, true),
+    'materials adapter: low-stock rows exclude foreign-mapped material', json_encode($materialsLowIds));
+
+$materialsForNull = MaterialsAdapter::getData(null);
+$check(($materialsForNull['error'] ?? '') !== '' && (int)($materialsForNull['kpi']['total_materials'] ?? -1) === 0,
+    'materials adapter: unresolved actor fails closed');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
