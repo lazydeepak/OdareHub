@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 5 inline creation evidence briefing (served dev tree)
+
+- `leaderCreateBriefing()` composes same-page create evidence under operator scope: comparison demand/stock for the selected product, SBAIO scheduled HR day/night counts for the date, and machine availability for the selected machine/date (membership-context gated, fail-closed per lane).
+- Operator create panel: "Evidence for your selections" checker (same-page GET refresh) above the create form, with the form prefilled from checked selections — leaders no longer leave the page to check demand/stock/HR/machines before creating. Read-only profiles do not render the create section (unchanged authority).
+- Verification: probes 44/44 + 51/51 + 10/10, PHPStan OK (--memory-limit=2G), confinement/rendering/contribution/core-lock gates PASS, browser re-check clean. No Core touch.
+
 ## 2026-12-28 — Pass 4 leader print pack (served dev tree `ab745de5`)
 
 - `ProductionOperationService::leaderPrintPack()` composes date-exact plans, machine assignments, coverage-risk rows, and the SBAIO day/night roster inside existing operator scope/admission (read-only). Operator Production view renders the pack (plans/assignments/stock/HR day-night tables) behind a print toolbar; 16 new `operator.production.print.*` locale keys (en/ja/ne).

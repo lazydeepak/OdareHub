@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Passes 1-4 integrated onto published main (dev commit f31f132e reconciled): KPI scope note + No-action state, selected-plan Planning workspace, SBAIO staffing seam + evidence values, Draft+Planned operator adjustment restored with guards, leader print pack with Shell print rules; published F30/Q-K2/P-K1 corrections kept where equivalent. Verified on integrated tree: probes 44/44 + 51/51 + QC 26/26 + KPI 10/10 + readiness 50/50 + dispatch leader 32/32, PHPStan OK (2G), all architecture gates PASS incl core-lock. Follow-ups registered: OH-LEADER-RECONCILE-PUBLISHED-01 (claimed, pending Planner review), OH-LEADER-MACHINE-BADGES-01, OH-LEADER-LEGACY-PLANNING-01 (decision-gated). Browser acceptance on published tree outstanding. No Core touch.'
+  next_action: 'Pass 5 integrated onto published main: inline creation evidence briefing inside operator create panel (demand/stock comparison, SBAIO scheduled HR day/night counts, machine availability for current selections; same-page refresh, create form prefilled; mutating scopes only). Verified: php -l clean, probes 44/44 + 51/51, PHPStan OK (2G), core-lock/confinement gates PASS, browser re-check clean on served instance. No Core touch, no new routes. Planner review of Passes 1-5 integration pending; OH-LEADER-MACHINE-BADGES-01 and OH-LEADER-LEGACY-PLANNING-01 remain queued; browser acceptance on published tree outstanding.'
   provenance:
     derived_from: []
   extensions:

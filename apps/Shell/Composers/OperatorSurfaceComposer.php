@@ -1424,6 +1424,26 @@ final class OperatorSurfaceComposer
             }
         }
 
+        $createBriefing = [];
+        $createDate = '';
+        $rawCreateDate = $_GET['create_date'] ?? null;
+        if (is_string($rawCreateDate) && $rawCreateDate !== '') {
+            $parsedCreateDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $rawCreateDate);
+            if ($parsedCreateDate !== false && $parsedCreateDate->format('Y-m-d') === $rawCreateDate) {
+                $createDate = $rawCreateDate;
+            }
+        }
+        $createMachineId = ProductionOperationService::normalizeOperatorId($_GET['create_machine_id'] ?? null) ?? 0;
+        $createProductId = ProductionOperationService::normalizeOperatorId($_GET['create_product_id'] ?? null) ?? 0;
+        if ($createDate !== '' || $createMachineId > 0 || $createProductId > 0) {
+            $createBriefing = ProductionOperationService::leaderCreateBriefing(
+                $createDate !== '' ? $createDate : $today,
+                $createProductId,
+                $createMachineId,
+                Auth::user()
+            );
+        }
+
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
             'subtitle' => $this->tr('operator.production.subtitle', 'Plans queue, coverage, and quick plan creation in one workspace.'),
@@ -1446,6 +1466,10 @@ final class OperatorSurfaceComposer
             'planning' => (array)($projection['planning'] ?? []),
             'print_pack' => $printPack,
             'print_date' => $printDate,
+            'create_briefing' => $createBriefing,
+            'create_date' => $createDate,
+            'create_machine_id' => $createMachineId,
+            'create_product_id' => $createProductId,
             'products' => (array)($projection['products'] ?? []),
             'machines' => (array)($projection['machines'] ?? []),
             'today' => $today,
