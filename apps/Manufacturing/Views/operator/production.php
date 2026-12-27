@@ -789,6 +789,15 @@
                                         · <?php echo htmlspecialchars((string)($planSelectedRow['machine_label'] ?? '-')); ?>
                                         · <?php echo htmlspecialchars((string)($planSelectedRow['status'] ?? '-')); ?>
                                     </div>
+                                    <?php $currentPlannedVal = is_numeric($planSelectedRow['planned_qty'] ?? null) ? (float)$planSelectedRow['planned_qty'] : 0.0; $currentPostedVal = is_numeric($planSelectedRow['posted_good_qty'] ?? null) ? (float)$planSelectedRow['posted_good_qty'] : 0.0; ?>
+                                    <?php if ($currentPlannedVal > 0): ?>
+                                        <?php $currentProgressPct = min(100.0, ($currentPostedVal / $currentPlannedVal) * 100.0); ?>
+                                        <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>">
+                                            <?php if ($currentProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($currentProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                            <?php if ($currentProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $currentProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                        </div>
+                                        <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format($currentPostedVal, 2); ?> · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo number_format(max(0.0, $currentPlannedVal - $currentPostedVal), 2); ?></div>
+                                    <?php endif; ?>
                                     <div class="production-focus-actions u-mt-6">
                                         <?php if (!empty($planSelectedRow['can_edit'])): ?>
                                             <a class="btn ok" href="#plan-row-<?php echo (int)($planSelectedRow['id'] ?? 0); ?>"><?php echo htmlspecialchars($this->tr('operator.production.planning.adjust', 'Adjust this plan')); ?></a>
@@ -813,7 +822,7 @@
                                 <?php if ((array)($production['recorded_status_summary'] ?? []) !== []): ?>
                                     <div class="u-muted-compact">
                                         <?php foreach ((array)$production['recorded_status_summary'] as $recordedStatusRow): ?>
-                                            <span><?php echo htmlspecialchars((string)($recordedStatusRow['status'] ?? '-')); ?>: <?php echo (int)($recordedStatusRow['n'] ?? 0); ?><?php if ((string)($recordedStatusRow['status'] ?? '') === 'Posted'): ?> (<?php echo !empty($recordedStatusRow['incomplete_posted']) ? htmlspecialchars($this->tr('operator.production.recorded.posted_incomplete', 'quantities incomplete')) : number_format((float)($recordedStatusRow['posted_good_qty'] ?? 0)) . ' ' . htmlspecialchars($this->tr('operator.production.recorded.posted_good', 'posted good qty')); ?>)<?php endif; ?></span>
+                                            <span><?php echo htmlspecialchars((string)($recordedStatusRow['status'] ?? '-')); ?>: <?php echo (int)($recordedStatusRow['n'] ?? 0); ?><?php if ((string)($recordedStatusRow['status'] ?? '') === 'Posted'): ?><?php if (!empty($recordedStatusRow['incomplete_posted'])): ?> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.recorded.posted_incomplete', 'quantities incomplete')); ?></span><?php else: ?> (<?php echo number_format((float)($recordedStatusRow['posted_good_qty'] ?? 0)) . ' ' . htmlspecialchars($this->tr('operator.production.recorded.posted_good', 'posted good qty')); ?>)<?php endif; ?><?php endif; ?></span>
                                         <?php endforeach; ?>
                                     </div>
                                 <?php endif; ?>
