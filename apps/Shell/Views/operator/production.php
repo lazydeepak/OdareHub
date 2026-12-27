@@ -33,22 +33,22 @@
                         <?php if (($production['flash'] ?? '') !== ''): ?><div class="flash-ok" role="status"><?php echo htmlspecialchars((string)$production['flash']); ?></div><?php endif; ?>
                         <?php if (($production['error'] ?? '') !== ''): ?><div class="flash-err" role="alert"><?php echo htmlspecialchars($this->tr((string)$production['error'], 'Unable to load this data right now.')); ?></div><?php endif; ?>
 
-                        <div class="recent-focus-summary">
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">📶 <?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['low_coverage'] ?? 0) > 0): ?><span class="badge badge--warn"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?><?php endif; ?></span>
+                        <div class="coverage-kpi-strip">
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['low_coverage'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
+                                <span class="coverage-kpi-label">📶 <?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span>
                             </div>
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">⚠️ <?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['shortage_parts'] ?? 0) > 0): ?><span class="badge badge--danger"><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?><?php endif; ?></span>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['shortage_parts'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
+                                <span class="coverage-kpi-label">⚠️ <?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?></span>
                             </div>
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">🔥 <?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['at_risk_today'] ?? 0) > 0): ?><span class="badge badge--danger"><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?><?php endif; ?></span>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['at_risk_today'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
+                                <span class="coverage-kpi-label">🔥 <?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?></span>
                             </div>
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['overstock_parts'] ?? 0) > 0): ?><span class="badge badge--warn"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?><?php endif; ?></span>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['overstock_parts'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
+                                <span class="coverage-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span>
                             </div>
                         </div>
                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.kpi_scope_note', 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.')); ?></p>

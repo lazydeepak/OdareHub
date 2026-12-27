@@ -5394,3 +5394,16 @@ Implementation (dev commit `0ab9f4b2`):
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/business-module PASS. Browser re-check on the served instance: Production loads cleanly; the alert section is correctly absent for demo data (no SBAIO leave/schedule evidence — nothing fabricated).
 
 Status: Pass 9 integrated onto published main and verified; Planner technical review pending.
+
+## Pass 10 — Visual richness overhaul (integrated onto published main, 2026-12-28)
+
+Owner feedback: icon additions alone do not justify visual quality. The Production workspace was restructured around the design system's rich components — still no new CSS, tokens, inline styles, or page-local color systems (dev commit `583f37f2`):
+
+- KPI strip rebuilt as tone-coded metric cards (`coverage-kpi-strip`/`coverage-kpi-card`, the same component family as operator Coverage/QC): large values, icon-marked labels, warn/danger card tones when counts are nonzero. Shell fallback template reconciled identically.
+- Planning workspace lanes are now individual `surface-card` panels (demand/stock, supplies, people, machine, execution, current plan) instead of flat text blocks, with tone state badges (Pass 6 helper) inside each card.
+- Execution lane gained a headline progress figure (posted-good % of target) rendered at KPI scale from the readiness packet quantities.
+- Queue Status column renders tone pills by plan status (completed success, in-progress active, planned warn, cancelled danger, draft neutral) using existing Shell badge primitives.
+
+Verification: `php -l` clean on both templates; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot of the selected-plan page confirms KPI cards, status pill, and carded planning lanes render live (4 KPI cards, 7 surface cards; lane evidence remains honestly unavailable for the legacy demo plan).
+
+Status: Pass 10 integrated onto published main and verified; Planner technical review pending.
