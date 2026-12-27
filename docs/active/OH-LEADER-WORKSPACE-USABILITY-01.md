@@ -3775,3 +3775,12 @@ Status: Pass 45 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 46 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 47 — Urgent demand header honesty + roster count badges (served dev tree, 2026-12-28)
+
+- The urgent-parts table headed its quantity column "Planned Qty" while rendering open demand quantities (`demand_qty`) — no plan exists for these rows by definition. Header now reads **Demand** (new localized key `operator.production.urgent.demand`, en/ja/ne).
+- Briefing and print-pack day/night roster counts now render as badges, consistent with assignment counts. Display-only.
+
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 47 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

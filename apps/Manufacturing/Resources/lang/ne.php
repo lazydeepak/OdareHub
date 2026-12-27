@@ -85,6 +85,7 @@ return [
     'operator.production.urgent.title' => 'तुरुन्त योजना चाहिने पार्टहरू',
     'operator.production.urgent.note' => 'तुरुन्त माग वा अभाव छ र योजनाबद्ध आपूर्ति छैन। स्टक सकिनु अघि योजना बनाउनुहोस्।',
     'operator.production.urgent.create' => 'योजना बनाउनुहोस्',
+    'operator.production.urgent.demand' => 'माग',
     'operator.production.urgent.earliest' => 'सबैभन्दा पहिले आवश्यक मिति',
     'operator.production.leave_alerts.title' => 'बिदा प्रभाव अलर्ट',
     'operator.production.leave_alerts.note' => 'यी योजना मितिहरूमा तय गरिएका कर्मचारी बिदामा छन् र उपलब्ध कर्मचारी प्रयोगमा रहेका मेसिनभन्दा कम छन्। योजना खोल्नुहोस् र माग तथा आपूर्तिको आधारमा समायोजन गर्नुहोस्।',

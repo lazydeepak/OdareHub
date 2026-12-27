@@ -74,7 +74,7 @@
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.urgent.note', 'Urgent demand or shortage with no planned supply yet. Create a plan before stock runs out.')); ?></p>
                             <div class="recent-focus-table-wrap">
                                 <table class="recent-focus-table">
-                                    <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.production.plan.part', 'Part')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.plan.qty', 'Planned Qty')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.urgent.earliest', 'Earliest required')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                    <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.production.plan.part', 'Part')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.urgent.demand', 'Demand')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.urgent.earliest', 'Earliest required')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
                                     <tbody>
                                         <?php foreach ((array)$production['urgent_parts'] as $urgentPart): ?>
                                             <tr>
@@ -266,8 +266,8 @@
                                     <?php endif; ?>
                                     <div class="u-muted-compact">
                                         <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?>:</strong>
-                                        <?php echo htmlspecialchars($this->tr('operator.production.print.day', 'Day shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['day_count'] ?? null) ? (string)(int)$briefRoster['day_count'] : '-'); ?>
-                                        · <?php echo htmlspecialchars($this->tr('operator.production.print.night', 'Night shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['night_count'] ?? null) ? (string)(int)$briefRoster['night_count'] : '-'); ?>
+                                        <?php echo htmlspecialchars($this->tr('operator.production.print.day', 'Day shift')); ?>: <span class="badge"><?php echo htmlspecialchars(is_numeric($briefRoster['day_count'] ?? null) ? (string)(int)$briefRoster['day_count'] : '-'); ?></span>
+                                        · <?php echo htmlspecialchars($this->tr('operator.production.print.night', 'Night shift')); ?>: <span class="badge"><?php echo htmlspecialchars(is_numeric($briefRoster['night_count'] ?? null) ? (string)(int)$briefRoster['night_count'] : '-'); ?></span>
                                         <?php $briefOnLeave = is_array($createBriefing['on_leave'] ?? null) ? $createBriefing['on_leave'] : []; ?>
                                         <?php if ((int)($briefOnLeave['count'] ?? 0) > 0): ?>
                                             <?php $briefLeaveNames = []; foreach ((array)($briefOnLeave['rows'] ?? []) as $briefLeaveRow): if (is_array($briefLeaveRow) && trim((string)($briefLeaveRow['name'] ?? '')) !== '') { $briefLeaveNames[] = (string)$briefLeaveRow['name']; } endforeach; ?>
@@ -588,7 +588,7 @@
                                     <?php $printRoster = is_array($printPack['roster'] ?? null) ? $printPack['roster'] : []; ?>
                                     <?php foreach (['day' => 'operator.production.print.day', 'night' => 'operator.production.print.night'] as $shiftKey => $shiftLabelKey): ?>
                                         <?php $shiftRows = is_array($printRoster[$shiftKey] ?? null) ? $printRoster[$shiftKey] : []; ?>
-                                        <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr($shiftLabelKey, $shiftKey === 'day' ? 'Day shift' : 'Night shift')); ?> (<?php echo count($shiftRows); ?>)</div>
+                                        <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr($shiftLabelKey, $shiftKey === 'day' ? 'Day shift' : 'Night shift')); ?> <span class="badge"><?php echo count($shiftRows); ?></span></div>
                                         <?php if ($shiftRows === []): ?>
                                             <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.print.empty_roster', 'No scheduled staff found for this date.')); ?></p>
                                         <?php else: ?>

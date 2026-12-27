@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 47 Urgent header honesty + roster badges (served dev tree)
+
+- Urgent table quantity header corrected Planned Qty -> Demand (new en/ja/ne key). Briefing/print roster counts render as badges.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 46 Edit machine preservation (served dev tree)
 
 - Inline edit select prepends current machine when absent from membership-filtered list (legacy plans), preventing silent machine switch on untouched edits. Display-only.

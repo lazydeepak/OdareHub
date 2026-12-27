@@ -85,6 +85,7 @@ return [
     'operator.production.urgent.title' => '早急な計画が必要な部品',
     'operator.production.urgent.note' => '緊急需要または在庫不足で、計画供給がまだありません。在庫がなくなる前に計画を作成してください。',
     'operator.production.urgent.create' => '計画を作成',
+    'operator.production.urgent.demand' => '需要数',
     'operator.production.urgent.earliest' => '最早期日',
     'operator.production.leave_alerts.title' => '休暇影響アラート',
     'operator.production.leave_alerts.note' => 'これらの計画日には予定スタッフが休暇中で、利用可能なスタッフが使用中の機械数に不足しています。計画を開き、需要と供給に基づいて調整してください。',
