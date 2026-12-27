@@ -74,6 +74,8 @@ return [
     'operator.production.create_briefing.mold' => '金型',
     'operator.production.create_briefing.revision' => 'リビジョン',
     'operator.production.create_briefing.free_machines' => 'この時間枠で空いている機械',
+    'operator.production.create_briefing.day_overflow' => '1日の能力を超過',
+    'operator.production.create_briefing.catalog_capacity' => 'カタログ能力',
     'operator.production.urgent.title' => '早急な計画が必要な部品',
     'operator.production.urgent.note' => '緊急需要または在庫不足で、計画供給がまだありません。在庫がなくなる前に計画を作成してください。',
     'operator.production.urgent.create' => '計画を作成',

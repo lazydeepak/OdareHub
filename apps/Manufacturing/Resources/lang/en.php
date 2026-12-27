@@ -74,6 +74,8 @@ return [
     'operator.production.create_briefing.mold' => 'Mold',
     'operator.production.create_briefing.revision' => 'Revision',
     'operator.production.create_briefing.free_machines' => 'Free machines for this slot',
+    'operator.production.create_briefing.day_overflow' => 'Day capacity exceeded',
+    'operator.production.create_briefing.catalog_capacity' => 'Catalog capacity',
     'operator.production.urgent.title' => 'Parts needing plans soon',
     'operator.production.urgent.note' => 'Urgent demand or shortage with no planned supply yet. Create a plan before stock runs out.',
     'operator.production.urgent.create' => 'Create plan',

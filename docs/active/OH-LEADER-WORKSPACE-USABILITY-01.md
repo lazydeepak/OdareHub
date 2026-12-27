@@ -3497,3 +3497,16 @@ Implementation:
 Verification: `php -l` clean on service/composer/view/locales (two markup faults found during verification — a missing closing paren in revision labels and a dead `is_array` guard — were repaired and re-linted); `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check on the served instance: Production loads cleanly (create section correctly absent for the read-only demo profile, so briefing surfaces verify for mutating scopes).
 
 Status: Pass 16 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 17 — Creation capacity preview + earliest-required + post-create landing (served dev tree, 2026-12-28)
+
+Focus remains plan creation. Remaining creation-time gaps closed:
+
+- **Day-capacity preview:** the briefing checker gained a Runtime (hours) input; `leaderCreateBriefing()` now sums known runtimes of the selected machine's dated schedule and flags overflow before saving (`Day capacity exceeded` danger badge) when existing known runtime plus requested runtime exceeds 24h — mirroring the Pass 7 server guard so leaders see the block coming instead of discovering it on submit. Unknown runtimes skip the preview (cannot prove overflow).
+- **Earliest-required date** from comparison urgency/coverage evidence is now shown in both the briefing and planning-panel demand lanes, so urgency timing is visible while deciding quantity/date.
+- **Catalog capacity** for the selected machine (`machines.capacity_per_hour`) is shown in the briefing machine lane when recorded.
+- **Post-create landing:** the confined create route now captures the new plan id and redirects to the Production page with `production_plan_id` set, opening the Planning workspace for the just-created plan immediately (previously dropped back at the unfiltered queue).
+
+Verification: `php -l` clean on service/composer/route/view/locales; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering PASS. Browser re-check on the served instance: Production loads cleanly with KPI cards (create section correctly absent for the read-only demo profile). Locale keys `operator.production.create_briefing.day_overflow` / `.catalog_capacity` (en/ja/ne). No Core touch, no schema change, no new routes.
+
+Status: Pass 17 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
