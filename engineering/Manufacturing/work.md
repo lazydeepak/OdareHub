@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 61 Complete view localization coverage (served dev tree)
+
+- Full tr() key scan of production.php: added missing Shell en/ja/ne keys common.action, select_mold/revision, dispatch draft_action.*, workflow.draft. 209/209 static keys resolve. Lang-only.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 60 Localize lifecycle labels (served dev tree)
 
 - Added Shell en/ja/ne keys for entry_actions.title + entry_action.{draft,open,posted,cancelled} (previously English fallback only). Lang-only.
