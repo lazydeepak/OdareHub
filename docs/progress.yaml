@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 15 integrated onto published main: machine dashboard organization-parity joins (null-safe; legacy preserved). Verified: probes 27/27 + 24/24 + 44/44, PHPStan OK (2G), gates PASS. Remaining distance recorded in brief: QC membership admission (qc_plans has no org column; needs contract + disposable qualification), legacy readiness context-gating, inventory lane blocked, realtime endpoint decision, published-tree browser acceptance, Planner/Owner acceptance. No Core touch.'
+  next_action: 'Pass 16 integrated onto published main: guided machine selection (free machines for checked slot as briefing chips) + material evidence at creation (mold/revision selects in checker and create form; live MoldMaterialContext estimate for suggested gap in briefing Supplies lane). Verified: php -l clean, probes 44/44 + 51/51, PHPStan OK (2G), gates PASS, browser re-check clean. Planner review of Passes 1-16 pending; browser acceptance on published tree outstanding. No Core touch.'
   provenance:
     derived_from: []
   extensions:
