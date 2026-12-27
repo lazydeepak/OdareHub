@@ -870,6 +870,8 @@ final class OperatorSurfaceComposer
         $admissionParams = [];
         $bundleAdmissionParams = [];
         $bundleAdmissionSql = '';
+        $lineAggregateSql = '';
+        $lineAggregateParams = [];
         try {
             $actorUser = Auth::user();
             $actorId = is_array($actorUser) ? (int)($actorUser['id'] ?? 0) : 0;
@@ -879,6 +881,9 @@ final class OperatorSurfaceComposer
                 $admissionPredicate = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), '');
                 $admissionParams = $admissionPredicate['params'];
                 $bundleAdmissionParams = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), 'bp')['params'];
+                $lineAggregatePredicate = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), 'p');
+                $lineAggregateSql = $lineAggregatePredicate['sql'];
+                $lineAggregateParams = $lineAggregatePredicate['params'];
             }
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildDispatchFocusData admission: ' . $e->getMessage());
@@ -896,37 +901,51 @@ final class OperatorSurfaceComposer
                     $admissionParams
                 );
 
+                // Line-derived aggregates (MIN/SUM/GROUP_CONCATs) are
+                // restricted to admitted lines via CASE guards, mirroring
+                // the exact-detail contract; header EXISTS admission,
+                // grouping and header fields are unchanged.
                 $sql =
                     "SELECT
                     h.id AS bundle_id,
-                    MIN(l.dispatch_date) AS dispatch_date,
+                    MIN(CASE WHEN {$lineAggregateSql} THEN l.dispatch_date END) AS dispatch_date,
                     COALESCE(NULLIF(TRIM(h.destination), ''), 'Unspecified Destination') AS destination,
                     COALESCE(NULLIF(TRIM(h.driver_name), ''), '-') AS driver_name,
                     COALESCE(NULLIF(TRIM(h.truck_no), ''), '-') AS truck_no,
                     COALESCE(NULLIF(TRIM(h.bundle_code), ''), CONCAT('B-', h.id)) AS load_reference,
                     COALESCE(NULLIF(TRIM(h.pallet_code), ''), '') AS pallet_code,
                     h.eta_load_at,
-                    ROUND(COALESCE(SUM(l.qty), 0), 2) AS dispatchable_qty,
-                    GROUP_CONCAT(DISTINCT COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', l.product_id)) ORDER BY p.parts_name ASC SEPARATOR ', ') AS part_name,
-                    GROUP_CONCAT(DISTINCT COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') ORDER BY p.parts_number ASC SEPARATOR ', ') AS part_number,
+                    ROUND(COALESCE(SUM(CASE WHEN {$lineAggregateSql} THEN l.qty ELSE 0 END), 0), 2) AS dispatchable_qty,
+                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', l.product_id)) END ORDER BY p.parts_name ASC SEPARATOR ', ') AS part_name,
+                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') END ORDER BY p.parts_number ASC SEPARATOR ', ') AS part_number,
                     COALESCE(NULLIF(TRIM(h.status), ''), 'draft') AS bundle_status,
-                    GROUP_CONCAT(DISTINCT COALESCE(NULLIF(TRIM(d.dispatch_status), ''), 'Ready') ORDER BY d.dispatch_status ASC SEPARATOR ', ') AS dispatch_statuses,
-                    GROUP_CONCAT(DISTINCT COALESCE(NULLIF(TRIM(d.completion_status), ''), 'draft') ORDER BY d.completion_status ASC SEPARATOR ', ') AS completion_statuses
+                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(d.dispatch_status), ''), 'Ready') END ORDER BY d.dispatch_status ASC SEPARATOR ', ') AS dispatch_statuses,
+                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(d.completion_status), ''), 'draft') END ORDER BY d.completion_status ASC SEPARATOR ', ') AS completion_statuses
                  FROM mfg_dispatch_bundle_headers h
                  INNER JOIN mfg_dispatch_bundle_lines l ON l.bundle_id = h.id
                  INNER JOIN products p ON p.id = l.product_id
                  LEFT JOIN dispatch_entries d ON d.id = l.dispatch_entry_id
                  WHERE l.dispatch_date BETWEEN ? AND ?";
-                $params = [$selectedDate, $toDate];
+                // Positional binding order: the six SELECT CASE predicates
+                // (MIN, SUM, part_name, part_number, dispatch_statuses,
+                // completion_statuses) precede the WHERE parameters; the
+                // ORDER BY CASE copy is appended after them below.
+                $params = [];
+                for ($caseIndex = 0; $caseIndex < 6; $caseIndex++) {
+                    $params = array_merge($params, $lineAggregateParams);
+                }
+                $params[] = $selectedDate;
+                $params[] = $toDate;
                 if ($selectedProductId > 0) {
                     $sql .= ' AND l.product_id = ?';
                     $params[] = $selectedProductId;
                 }
                 $sql .= " AND {$bundleAdmissionSql}";
                 $params = array_merge($params, $bundleAdmissionParams);
+                $params = array_merge($params, $lineAggregateParams);
                 $sql .=
                     " GROUP BY h.id, destination, driver_name, truck_no, load_reference, h.eta_load_at, bundle_status
-                  ORDER BY COALESCE(h.eta_load_at, CONCAT(MIN(l.dispatch_date), ' 23:59:59')) ASC, destination ASC, h.id ASC
+                  ORDER BY COALESCE(h.eta_load_at, CONCAT(MIN(CASE WHEN {$lineAggregateSql} THEN l.dispatch_date END), ' 23:59:59')) ASC, destination ASC, h.id ASC
                   LIMIT 240";
                 $rows = DB::fetchAll($sql, $params);
 
