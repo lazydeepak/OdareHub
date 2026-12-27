@@ -10,7 +10,9 @@ declare(strict_types=1);
  * (eligibleMembershipsForUserId + indexOrganizationPredicate): an actor
  * admitted to organization A sees A-owned and legacy orders but never
  * B-owned orders; a null actor keeps the legacy unfiltered behavior; a
- * malformed actor fails closed with no rows.
+ * malformed actor fails closed with no rows. The Demand snapshot
+ * (PartsMasterSnapshotService) receives the same two-organization
+ * assertions.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -29,8 +31,10 @@ require_once APP_ROOT . '/vendor/autoload.php';
 use App\Core\DB;
 use App\Services\AppMigrationService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\DailyOrdersAdapter;
+use Plugins\Products\Services\PartsMasterSnapshotService;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
 
 $passed = 0;
 $failed = 0;
@@ -76,6 +80,13 @@ foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql'
 }
 $migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+
+// user_operational_scopes has no migration (created inline by existing
+// probes); the snapshot assignment lookup needs the minimal shape.
+DB::query("CREATE TABLE IF NOT EXISTS user_operational_scopes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, machine_id INT NULL,
+    part_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
 $suffix = bin2hex(random_bytes(4));
 $insertOrganization = static function (string $label) use ($suffix): int {
@@ -153,6 +164,31 @@ $check(
 $forMalformed = DailyOrdersAdapter::getData([], ['username' => 'no-id']);
 $check(($forMalformed['rows'] ?? []) === [], 'malformed actor fails closed with no rows');
 $check(($forMalformed['error'] ?? '') !== '', 'malformed actor surfaces an error state');
+
+// Demand snapshot (PartsMasterSnapshotService, Pass 23 admission):
+// identified actor sees own + legacy parts, never foreign; userId 0 legacy.
+$snapshotPartIds = static function (array $snapshot): array {
+    $ids = [];
+    foreach ((array)($snapshot['rows'] ?? []) as $row) {
+        if (is_array($row) && isset($row['part_id'])) {
+            $ids[] = (int)$row['part_id'];
+        }
+    }
+    return $ids;
+};
+$snapshotForA = PartsMasterSnapshotService::build('', '1', date('Y-m-d'), $actorAId, 'all', 'coverage_balance_qty', 'asc');
+$snapshotForAIds = $snapshotPartIds($snapshotForA);
+$check(in_array($productA, $snapshotForAIds, true), 'demand snapshot: organization-A actor sees own-organization parts', json_encode($snapshotForAIds));
+$check(!in_array($productB, $snapshotForAIds, true), 'demand snapshot: organization-A actor never sees foreign-organization parts', json_encode($snapshotForAIds));
+$check(in_array($productLegacy, $snapshotForAIds, true), 'demand snapshot: organization-A actor keeps legacy NULL-owned visibility', json_encode($snapshotForAIds));
+
+$snapshotForAnon = PartsMasterSnapshotService::build('', '1', date('Y-m-d'), 0, 'all', 'coverage_balance_qty', 'asc');
+$snapshotForAnonIds = $snapshotPartIds($snapshotForAnon);
+$check(
+    in_array($productA, $snapshotForAnonIds, true) && in_array($productB, $snapshotForAnonIds, true) && in_array($productLegacy, $snapshotForAnonIds, true),
+    'demand snapshot: unidentified actor keeps legacy unfiltered behavior',
+    json_encode($snapshotForAnonIds)
+);
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

@@ -5733,3 +5733,13 @@ Dev commit `2e7752ae`:
 Verification: `php -l` clean (probe); `bash -n` clean (runner); governed suite **SUITE PASS (10/10)** on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 39 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 40 — Disposable admission coverage extended to Demand snapshot (integrated onto published main, 2026-12-28)
+
+Dev commit `97cfb54b`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `PartsMasterSnapshotService` (Pass 23): an identified A actor's snapshot (scope=all) contains A-owned and legacy parts and never B-owned parts; userId 0 keeps legacy unfiltered behavior. Suite now **14 passed, 0 failed**. The probe creates the minimal `user_operational_scopes` table inline (no migration exists; established probe pattern).
+
+Verification: governed suite **SUITE PASS (14/14)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 40 integrated onto published main and qualified; Planner technical review pending.
