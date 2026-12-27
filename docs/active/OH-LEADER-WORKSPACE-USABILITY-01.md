@@ -5996,3 +5996,14 @@ Dev commit `66b597ea`:
 Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 65 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 66 — Disposable coverage for production focus queue + payload fix (integrated onto published main, 2026-12-28)
+
+Dev commit `0bda86d9`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::operatorFocus` queue admission and the Pass 57 status filter against the seeded plans: A actor queue contains own + legacy plans and never the foreign plan, product selector excludes foreign products, draft filter yields an empty queue, planned filter keeps admitted plans, null actor fails closed. Suite now **59 passed, 0 failed**.
+- The new assertions caught a real payload gap: the authorized return shape lacked `plan_status_filter` (only the unauthorized empty shape carried it; the composer fallback masked it). Service now stamps it in both shapes.
+
+Verification: governed suite **SUITE PASS (59/59)** on this tree; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 66 integrated onto published main and qualified; Planner technical review pending.

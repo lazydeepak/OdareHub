@@ -894,6 +894,7 @@ final class ProductionOperationService
                 'machines' => $machines,
                 'production_plan_id' => $planFilterInvalid ? 0 : max(0, $productionPlanId),
                 'plan_filter_invalid' => $planFilterInvalid,
+                'plan_status_filter' => $planStatusFilter,
                 'recorded_entries' => $recordedEntries,
                 'recorded_status_summary' => $recordedStatusSummary,
                 'recorded_entries_state' => $recordedState,

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 66 Disposable: production focus queue (integrated onto published main)
+
+- leader-dashboard-admission suite extended to operatorFocus queue + status filter two-org assertions (59/59). Caught+fixed missing plan_status_filter in authorized payload shape.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 65 Invalid briefing-date feedback (integrated onto published main)
 
 - Composer flags create_date_invalid; briefing shows localized danger badge (using today). Valid dates unchanged.
