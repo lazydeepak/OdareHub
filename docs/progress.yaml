@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 12 integrated onto published main: multicolored horizontal bars (shared Shell h-bar primitives + JS hydration; urgent stock/gap stacks, briefing/planning planned-vs-gap bars, virgin/regrind supply composition, execution progress bar). Verified: php -l clean, probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), gates PASS incl CSS ownership/style parity, browser re-check clean (bars dormant without admitted evidence). Planner review of Passes 1-12 pending; browser acceptance on published tree outstanding. No Core touch.'
+  next_action: 'Pass 13 integrated onto published main: Machines availability badges parity verified (published adapter enrichment + badge rendering already present; locale keys added; IPM-045 contract unchanged, display excluded). Verified: probes 27/27 + 24/24 + 44/44, PHPStan OK (2G), gates PASS incl display readonly, browser shows live Availability unknown badges on served instance. OH-LEADER-MACHINE-BADGES-01 claimed pending Planner review; OH-LEADER-LEGACY-PLANNING-01 remains Owner-decision-gated. Browser acceptance on published tree outstanding. No Core touch.'
   provenance:
     derived_from: []
   extensions:
@@ -2325,7 +2325,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Machines availability badges parity in served tree
   objective: Bring published-main machine availability enrichment (adapter plus badge rendering) to the served dev tree template so Machines rows show Available/Unavailable/Unresolved with reason and observation, reusing the IPM-045 read contract unchanged
-  status: proposed
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2361,7 +2361,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Port adapter enrichment and badge rendering from published main to the served tree; verify with existing machine probes and browser re-check'
+  next_action: 'Implemented and integrated (Pass 13): published badge implementation verified on integrated tree; served-tree parity via dev commit f8f320b3. Pending Planner review/technical acceptance'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
