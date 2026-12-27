@@ -4861,3 +4861,13 @@ fallback is per-process). Null results are never cached, so no new
 zero entries can be created after this change; legacy entries
 self-extinguish at expiry. Published fast-forward under 120018
 after remote revalidation. No realtime acceptance granted.
+
+## Machine Realtime Containment Acceptance (2026-12-27, Planner assignment 02a00ca5)
+
+Planner BOUNDED TECHNICAL ACCEPTANCE recorded for the false-zero
+containment (181/181 reported; cache lifetime <=90s acceptable).
+Distinguish published correction from live deployment: legacy cache
+expiry depends on corrected code actually running (live adoption
+unverified). Realtime functionality itself remains unaccepted;
+browser behavior source-verified only. Architecture-plan eligibility
+inspection recorded in the plan document §8 (separate job).

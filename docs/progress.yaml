@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Machine realtime false-zero containment PUBLISHED (unconditional null, executable probe 10/10; legacy cache zeros bounded <=90s, no clearing). Next: OH-ARCH-PLAN-01 bounded-review eligibility inspection. Dashboard disposable qualification still pending explicit Owner grant.'
+  next_action: 'Machine realtime containment bounded-accepted (Planner); ARCH-PLAN-01 eligibility inspected (eligible for bounded doc review; C1 residual-dir ruling + D1-D4 + Owner acceptance outstanding). Dashboard disposable qualification still pending explicit Owner grant.'
   provenance:
     derived_from: []
   extensions:

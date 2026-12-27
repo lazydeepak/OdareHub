@@ -154,3 +154,41 @@ Measures re-run at authoring time (2026-12-25):
   slices touch admin/user flows (probe before each slice); P5 waits on
   Owner token decision; `apps/Generated` relocation must repoint Studio
   service references (§3, D3).
+
+## 8. Review-eligibility inspection (2026-12-27, Planner assignment 02a00ca5)
+
+Read-only verification against current tree (baseline de6c9291):
+
+| Criterion | Classification | Evidence |
+|---|---|---|
+| C1 owner map vs top-level dirs | Evidenced, requires judgment | §3 ten owner rows cover Core/Shell/Platform×2/Apps/Shared/Studio/Plugins/System Tools/Generated. Residual top-level dirs not owner-mapped: audit, bin, docs, engineering, etc, packages, public, resources, storage, tests, tools, vendor, work. Ruling needed: in-scope source dirs vs out-of-scope (docs/engineering/storage/vendor/public plausibly excluded; audit/packages/tools/tests/bin/etc need explicit disposition). |
+| C2 phased ledger P0-P7 fields | Measured and satisfied | §5: 8/8 phases carry owner, Core flag, validation/exit, blocker. |
+| C3 quantified inventory | Measured at authoring; drift noted | Re-run 2026-12-27: vendor tracked 4,545 (exact), app/ 130 PHP (exact), apps/ 1,769 (was 1,768), check_*.sh 104 (was 100), probe_*.php 646 (was 594). Drift is subsequent published work (qualification probes/gates), orders of magnitude unchanged; no material assumption invalidated. |
+| C4 register validates + CURRENT lists job | Measured and satisfied | progress_tool check ok (re-run this round); OH-ARCH-PLAN-01 present in docs/CURRENT.md. |
+| C5 zero code change | Measured and satisfied | Commit 8ab8358f touches only this plan, docs/progress.yaml, generated docs/CURRENT.md. |
+
+Job contract: objective/scope per register (read-only plan, no code
+moves; scope_out P1-P7 execution, Core changes, M3/M4 lane files,
+schema). Authorization: Owner instruction 2026-12-25 "ok go on" for
+planning+registration only. Lifecycle: claimed; technical pending
+(auto_on_verify); Owner pending. Dependencies: P5 waits on Owner
+operator-token decision; D1-D4 (Base end-state, Platform naming,
+Generated home, locale split) undecided with no decision records;
+P0 exit criteria in §5 ("Owner accepts plan") not yet met.
+
+Assumption revalidation: ShellCompositionService still absent
+(P0 record-fix outstanding); deptrac.yaml starter only, absent from
+composer.json; SidebarBuilder still referenced from public/index.php;
+engineering overviews still template-length — plan assumptions hold.
+
+Relevance (review dimensions, not criteria): ownership boundaries §3-4;
+cross-module dependencies §4 law 2 + P2 Deptrac baseline; large-file
+decomposition §2 hotspots + P3; file/folder organization §3/P1;
+documentation/indexing §2 discrepancies + P0 overview fill; enforcement
+§5 gates per phase + P7 probe consolidation planning.
+
+Eligibility verdict: ELIGIBLE for one bounded technical review of
+this plan document (C2-C5 measured; C1 residual-dir ruling is itself
+a review outcome). Review does NOT authorize P1-P7 execution, D1-D4
+decisions, or Owner acceptance. Smallest outstanding evidence if
+review is deferred: C1 residual-directory disposition addendum.
