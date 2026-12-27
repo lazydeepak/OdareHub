@@ -3898,3 +3898,11 @@ Status: Pass 60 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (all three lang files); `git diff --check` clean; key scan 209/209 resolved in en (ja/ne added in parity); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 61 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 62 — Dynamic localization suffix audit (served dev tree, 2026-12-28; docs-only)
+
+- Verified every dynamic `tr()` suffix family used by the Production view exists in en/ja/ne: disposition kinds (rework/reject/scrap/unknown), QC approval actions (submit/approve/reject/reopen/finalize/cancel), plan workflow states (draft/submitted/approved/rejected/reopened), and handoff stage states. Handoff stage states are exactly `entered`/`ready`/`blocked`/`released` per `HandoffBoardService::trackingStateForRow` — all keyed; engine ownership states (pending_assignment etc.) never reach these keys. No code or lang change; audit recorded so localization coverage (Pass 61 static scan) is known-complete for dynamic keys too.
+
+Verification: enumerated suffixes checked against Shell + Manufacturing lang files for en/ja/ne (all present); docs-only diff.
+
+Status: Pass 62 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
