@@ -1157,7 +1157,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'F30 verification closeout complete: DB-free probes pass (preparation focus composer 23/23, adapter read isolation 26/26, dispatch leader contract 32/32 incl. "broken forms removed / unavailable notice rendered / mutation handlers untouched"); PHP lint clean; PHPStan no errors; architecture gates PASS (core lock, operator confinement, shell rendering, surface contribution, repo layout, business app module contracts, studio boundary); git diff --check clean; fast-forward published as 833ec6ea. Process deviation recorded (routine implementation proceeded on user direction without explicit Planner–Worker agreement). f7f7471e..30b79ccb reconciled (single docs commit, no acceptance-boundary effect). Browser evidence disposition recorded (walkthrough inspected dev worktree ab745de5, not published main). Next priority: reconcile Production and QC KPI contradictions against published source.'
+  next_action: 'KPI reconciliation complete (source-only, published main 1d88b0f5): P-K1 confirmed legitimate population difference (tiles=daily_orders today, rows=production_plans.coverage_pct default 0); P-K2 intentional fallback by design; Q-K1 consistent on published main (discrepancy was served-tree-specific); Q-K2 intentional all-dates Pending population; Q-K3 intentional partial-dispatch semantics. One correction proposed: localized scope disclosure on Production operator dashboard (new key operator.production.coverage.scope_note, en/ja/ne). Presentation-only, DB-free, independently eligible. Pending Planner–Worker agreement before implementation. Next priority: highest-impact confirmed and independently authorized correction.'
   provenance:
     derived_from: []
   extensions:

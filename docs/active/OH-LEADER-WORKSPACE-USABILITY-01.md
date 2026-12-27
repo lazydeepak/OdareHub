@@ -5043,3 +5043,54 @@ The original authenticated walkthrough (`30b79ccb`) did NOT inspect published ma
 - Remaining walkthrough findings (Production tiles/rows, QC overdue/range, Machines KPI/table, search overlap, table clipping, QC faded links) must still be reconciled individually against published main; several are already dispositioned as confirmed-in-source, served-tree-specific, configuration-dependent, or unverified.
 
 Status: F30 implemented, verified, published as `833ec6ea`. Verification evidence recorded. Next priority per Planner: reconcile Production and QC KPI contradictions against published source.
+
+## Production and QC KPI source reconciliation (2026-12-27, source-only, published main `1d88b0f5`)
+
+Investigation basis: original authenticated walkthrough inspected dev worktree `ab745de5`, NOT published main. Walkthrough observations are investigation leads only — not confirmed defects on published main. All findings below are traced against published source at `1d88b0f5` using focused source inspection and existing DB-free probes. No application changes, no database execution, no runtime configuration changes in this round.
+
+### Findings matrix
+
+| # | Finding | Published source | Authoritative data | Population | Current presentation | Root cause | Business consequence | Proposed correction | Qualification |
+|---|---|---|---|---|---|---|---|---|---|
+| P-K1 | Production risk tiles all 0 while plan rows show 0.00% coverage | `apps/Manufacturing/Services/ProductionOperationService.php::operatorFocus()` (summary lines ~208-258; queue lines ~330-440); `apps/Manufacturing/Views/operator/production.php` (KPI strip + coverage_pct display); migration `apps/Manufacturing/modules/ProductionPlans/migrations/001_production_plans.sql` | Tiles: `daily_orders` WHERE `order_date = today`, counting `coverage_status='low'` / `shortage_qty>0` / overstock. Rows: `production_plans.coverage_pct` (stored plan field) | Tiles = today's open orders only. Rows = production plans queue (drafts any date + past-due + upcoming), NOT date-filtered to today | All 4 tiles = 0. All plan rows coverage_pct = 0.00% | Legitimate population difference (different tables + date windows) + `coverage_pct` column is `NOT NULL DEFAULT 0` and never recalculated. Not a calculation bug. | Leader cannot distinguish "no coverage issues" from "coverage never calculated"; may miss at-risk plans | Add localized scope disclosure to Production operator dashboard (tile basis vs row basis) | `probe_kpi_scope_disclosure` 10/10 (scope-note pattern established); `probe_operator_production_authorization` 44/44 (confirms coverage_pct defaults to 0 when absent) |
+| P-K2 | Production Actions column shows duplicated status text / clipped | `apps/Manufacturing/Views/operator/production.php` (Actions cell, conditional submit/start/complete/record forms + status-text fallback) | Workflow action eligibility: `can_submit` (draft), `can_start` (planned→InProgress), `can_complete` (inprogress→Completed), `can_record` | Plans in operator scope with assignment/membership/locking checks | When no action eligible, `<span>` renders status text (duplicates Status column); table clipped at 588px | Intentional fallback — no supported workflow transition for that plan state. Clipping is by design (`overflow:auto` wrapper) | No decision impact — correctly indicates no action available | None required. Do not add release/approve/draft-edit actions while authority unresolved | Source inspection only; no probe needed (presentation logic confirmed in view) |
+| Q-K1 | QC KPI Overdue=0 vs Overdue badges on Pending rows | `apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php` — `buildSlaIndicators()` (KPI overdue) vs `fetchPendingQc()` (row `is_overdue`) | KPI overdue = overdue runNow + overdue pendingQc (`is_overdue` = date < selected date). Pending badges = same `is_overdue` per row | RunNow = open QC plans; Pending = production entries with `good_qty > checked_qty` | Walkthrough showed KPI=0 with Overdue badges on pending rows dated 2026-12-18..21 | On published main both use identical `is_overdue` logic — should be consistent. Discrepancy observed was served-tree-specific (`ab745de5` diverges from `1d88b0f5`) | None on published main (logic consistent); served instance may render differently | None required on published main. Re-verify after served-environment alignment | Source inspection; `probe_kpi_scope_disclosure` 10/10 (QC scope) |
+| Q-K2 | QC Pending table range: today-only label vs historical rows | `fetchPendingQc()` in `QcLeaderDashboardService.php` | `production_entries` WHERE `good_qty > checked_qty`; `is_overdue` = `production_date < selected date` | NO date window filter — ALL production entries with pending work across all dates | Pending section labeled without disclosing it includes carried-forward historical work | Intentional design (per Q-K2 guidance: do not exclude historical unfinished work). Labels do not disclose the all-dates population | Leader may assume all pending work is current/due today | Add localized scope disclosure to QC Pending section | `probe_kpi_scope_disclosure` 10/10 (QC pending scope note exists in admin layer; operator view lacks it) |
+| Q-K3 | QC Failed/Recheck vs Ready-to-Dispatch | `fetchReadyForDispatch()` in `QcLeaderDashboardService.php` | `qc_entries` WHERE `pass_qty > dispatched_qty` AND status not cancelled | All QC entries with passing quantity not yet dispatched, regardless of QC status | Failed/recheck QC entries can appear in Ready-to-Dispatch if `pass_qty > dispatched_qty` | Intentional partial-dispatch semantics (passing portion can dispatch despite failures elsewhere). Exclusion reasons not visible to leader | Leader might dispatch from a failed QC entry without seeing the failure context | Add localized scope disclosure to QC Ready-to-Dispatch section | Source inspection only |
+
+### Dispositions
+
+- **P-K1**: Confirmed in published source — legitimate population difference, not a defect. Presentation improvement: scope disclosure.
+- **P-K2**: Confirmed in published source — intentional fallback, by design. No correction.
+- **Q-K1**: Consistent on published source (same `is_overdue` logic). Walkthrough discrepancy was served-tree-specific. No correction on published main.
+- **Q-K2**: Confirmed in published source — intentional all-dates population. Presentation improvement: scope disclosure.
+- **Q-K3**: Confirmed in published source — intentional partial-dispatch semantics. Presentation improvement: scope disclosure.
+
+### Recommended single correction (proposal only)
+
+**Add a localized scope disclosure to the Production operator dashboard** beneath the KPI strip / above the queue table, explaining:
+1. Risk tiles measure today's open orders (`daily_orders`, `order_date = today`, low coverage / shortage / overstock).
+2. Plan rows show stored `production_plans.coverage_pct` (column default 0, not recalculated by any service).
+
+New localization key: `operator.production.coverage.scope_note` in `apps/Manufacturing/Resources/lang/{en,ja,ne}.php`, rendered via `$this->tr()`.
+
+Rationale: This is the highest-impact finding (P-K1, the most visible contradiction flagged in the walkthrough). It addresses priority #3 (misleading labels / unavailable-evidence representation) without changing calculations, authorization, routes, or datasets. Follows the established F28 scope-note pattern (`probe_kpi_scope_disclosure` 10/10).
+
+Properties:
+- Presentation-only — no calculation, auth, route, or dataset changes
+- DB-free — no probes required beyond existing evidence
+- Uses `$this->tr()` localization (en/ja/ne parity)
+- Operator-confinement compliant — stays within `/u/{user}/*`
+- Independently eligible — no new organization-isolation qualification, no Owner policy expansion
+- No Core (`/app`) touch
+
+**Not implemented in this round** — pending Planner–Worker agreement per defect protocol.
+
+### Remaining items
+
+- Served-environment alignment: `odarehub.local.com` serves dev worktree `ab745de5`, not published main `1d88b0f5`. Browser acceptance on published main requires serving the published tree.
+- Dashboard isolation qualification (Machine/QC/Assembly) pending Owner authorization.
+- WS endpoint environment decision pending (nginx/Ratchet or disable realtime bootstrap).
+- Existing functional Owner decisions unchanged.
+
+Status: KPI reconciliation complete. Findings matrix recorded. One correction proposed for agreement. No application changes in this round.
