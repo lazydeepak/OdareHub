@@ -4271,3 +4271,36 @@ preparation workspace 23/23, detail isolation 9/9, dispatch leader
 Cleanup attested. Candidate branch
 candidate/preparation-aggregate-isolation from a6eca782; NOT
 published pending Planner review. Umbrella not accepted.
+
+## Preparation Boundary Checks + Publication (2026-12-27, Planner assignment 07079c17)
+
+Boundary fixture BEDGE (admitted A line today-10 outside window,
+foreign B line inside today, eta NULL) and product-filter branch
+exercised on the candidate: expanded probe **34/34 PASS**.
+- Header visible via EXISTS-admitted line outside window (existing
+  contract preserved); admitted in-window qty 0 for A.
+- Part names/numbers and dispatch/completion statuses empty for A
+  (foreign B line 50 contributes nothing).
+- Aggregate dispatch_date NULL for A (no foreign date); fulfillment
+  view casts null to empty string (source-verified) — no rendering
+  error or substitution at composer/view boundary measured.
+- Ordering deterministic: [EDGE, BA, BMIX, BNULL] — NULL eta/MIN key
+  first (MySQL ASC), then eta + destination + id secondary keys.
+- B actor on same header: qty 50, dispatch_date today (admitted
+  in-window line only).
+- Product filter PA: ids [BA, BMIX], mix qty 7. Product filter PB:
+  ids [BMIX, BEDGE], both qty 0 with empty aggregates for A —
+  optional placeholder binding order verified in both branches.
+Two initial probe assertion bugs (null-coalescing, sort expectation)
+were corrected during execution and are recorded here; no product
+defect was found in the boundary cases. Containment rerun 4/4 PASS;
+regressions 23/23 + 9/9 + 32/32 + 26/26 + 56/56; PHPStan [OK]; CS
+clean; gates PASS. Original 18/2 failure evidence preserved.
+
+Planner TECHNICAL ACCEPTANCE recorded (bounded): Preparation
+line-derived aggregate isolation within the measured service-level
+boundary. Shared-header metadata, mixed-header defaults, scope
+differences and browser behavior remain outside acceptance.
+Published fast-forward under 120018Z-01 after remote revalidation;
+umbrella not accepted. Next: machine-availability correctness +
+1/10/30/60 scaling qualification proposal.
