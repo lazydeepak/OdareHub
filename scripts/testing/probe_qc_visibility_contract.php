@@ -51,5 +51,7 @@ foreach (['operator.qc.recorded_note', 'operator.qc.ready_note', 'operator.qc.sh
     $check(str_contains($lang, "'" . $key . "'"), 'lang en defines ' . $key);
 }
 
+$check(str_contains($view, "production?production_plan_id=<?php echo (int)\$qcRow['production_plan_id']; ?>\"") && substr_count($view, 'operator.qc.open_production') >= 2, 'pending and failed rows link exact production context conditionally (authoritative ids only)');
+
 echo sprintf("QC visibility contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
