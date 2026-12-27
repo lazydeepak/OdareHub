@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 16 guided machine selection + material at creation (served dev tree)
+
+- Briefing computes free machines for the checked slot (scoped active machines without a same-date+sequence conflict; IPM-045 availability state each, bounded) rendered as clickable re-check chips.
+- Checker + create forms expose Mold/Revision selects from existing product mold/revision options; briefing Supplies lane computes live material estimate via MoldMaterialContextService for the suggested gap quantity (fail-closed without org context/mold/revision evidence) with virgin/regrind bar.
+- Verification: probes 44/44 + 51/51, PHPStan OK (--memory-limit=2G), core-lock/confinement/rendering/contribution gates PASS, browser re-check clean. No Core touch, no new routes.
+
 ## 2026-12-28 — Pass 15 machine dashboard organization parity (served dev tree)
 
 - `MachineLeaderDashboardService` plan-row joins now require null-safe organization parity for machine and product records (legacy null-owned rows preserved; mismatched-org linked rows excluded). QC membership admission remains deferred (qc_plans has no organization column; needs product-org admission contract + disposable qualification).

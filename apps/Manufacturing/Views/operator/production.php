@@ -125,6 +125,7 @@
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.create.subtitle', 'Create a plan quickly and continue from the same queue view.')); ?></p>
                             <?php $prefillProductId = (int)($currentQuery['create_product_id'] ?? $currentQuery['prefill_product_id'] ?? 0); ?>
                             <?php $createBriefing = is_array($production['create_briefing'] ?? null) ? $production['create_briefing'] : []; ?>
+                            <?php $briefProductRow = []; foreach ($productionProducts as $briefProductCandidate) { if ((int)($briefProductCandidate['id'] ?? 0) === (int)($production['create_product_id'] ?? 0)) { $briefProductRow = $briefProductCandidate; break; } } ?>
                             <div class="ui-block">
                                 <strong>🔎 <?php echo htmlspecialchars($this->tr('operator.production.create_briefing.title', 'Evidence for your selections')); ?></strong>
                                 <form method="get" action="/u/<?php echo $_prodSubUser; ?>/production" class="production-focus-form">
@@ -147,6 +148,25 @@
                                             <option value="0"><?php echo htmlspecialchars($this->tr('select_part', 'Select Part')); ?></option>
                                             <?php foreach ($productionProducts as $briefProduct): ?>
                                                 <option value="<?php echo (int)($briefProduct['id'] ?? 0); ?>"<?php echo (int)($briefProduct['id'] ?? 0) === (int)($production['create_product_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($briefProduct['parts_name'] ?? '')) . ' (' . trim((string)($briefProduct['parts_number'] ?? '-')) . ')'); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                    <label class="production-focus-field">
+                                        <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.mold', 'Mold')); ?></span>
+                                        <select class="daily-order-select" name="create_mold_id">
+                                            <option value="0"><?php echo htmlspecialchars($this->tr('select_mold', 'Select Mold')); ?></option>
+                                            <?php foreach ((array)($briefProductRow['mold_options'] ?? []) as $briefMold): ?>
+                                                <option value="<?php echo (int)($briefMold['id'] ?? 0); ?>"<?php echo (int)($briefMold['id'] ?? 0) === (int)($production['create_mold_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($briefMold['mold_code'] ?? '')) . ' - ' . trim((string)($briefMold['mold_name'] ?? ''))); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                    <label class="production-focus-field">
+                                        <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.revision', 'Revision')); ?></span>
+                                        <select class="daily-order-select" name="create_revision_id">
+                                            <option value="0"><?php echo htmlspecialchars($this->tr('select_revision', 'Select Revision')); ?></option>
+                                            <?php foreach ((array)($briefProductRow['revision_options'] ?? []) as $briefRevisionOption): ?>
+                                                <?php if ((int)($production['create_mold_id'] ?? 0) > 0 && (int)($briefRevisionOption['mold_id'] ?? 0) !== (int)($production['create_mold_id'] ?? 0)) { continue; } ?>
+                                                <option value="<?php echo (int)($briefRevisionOption['revision_id'] ?? 0); ?>"<?php echo (int)($briefRevisionOption['revision_id'] ?? 0) === (int)($production['create_revision_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($this->tr('operator.production.create_briefing.revision', 'Revision')) . ' ' . (string)($briefRevisionOption['revision_no'] ?? '')) . (trim((string)($briefRevisionOption['released_at'] ?? '')) !== '' ? ' · ' . trim((string)($briefRevisionOption['released_at'])) : '')); ?></option>
                                             <?php endforeach; ?>
                                         </select>
                                     </label>
@@ -201,6 +221,26 @@
                                         <?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
+                                        <strong>📦 <?php echo htmlspecialchars($this->tr('operator.production.planning.supplies', 'Supplies and materials')); ?>:</strong>
+                                        <?php $briefMaterial = is_array($createBriefing['material_estimate'] ?? null) ? $createBriefing['material_estimate'] : []; ?>
+                                        <?php if ($briefMaterial !== []): ?>
+                                            <?php echo htmlspecialchars($this->tr('operator.production.planning.gross', 'Gross')); ?>: <?php echo htmlspecialchars(is_numeric($briefMaterial['gross_material'] ?? null) ? number_format((float)$briefMaterial['gross_material'], 2) : '-'); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.net', 'Net')); ?>: <?php echo htmlspecialchars(is_numeric($briefMaterial['net_material'] ?? null) ? number_format((float)$briefMaterial['net_material'], 2) : '-'); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.virgin', 'Virgin')); ?>: <?php echo htmlspecialchars(is_numeric($briefMaterial['virgin_material'] ?? null) ? number_format((float)$briefMaterial['virgin_material'], 2) : '-'); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.regrind', 'Regrind')); ?>: <?php echo htmlspecialchars(is_numeric($briefMaterial['regrind_material'] ?? null) ? number_format((float)$briefMaterial['regrind_material'], 2) : '-'); ?>
+                                            <?php if (trim((string)($briefMaterial['unit'] ?? '')) !== ''): ?>(<?php echo htmlspecialchars((string)$briefMaterial['unit']); ?>)<?php endif; ?>
+                                            <?php $briefVirginQty = is_numeric($briefMaterial['virgin_material'] ?? null) ? (float)$briefMaterial['virgin_material'] : 0.0; $briefRegrindQty = is_numeric($briefMaterial['regrind_material'] ?? null) ? (float)$briefMaterial['regrind_material'] : 0.0; $briefMixTotal = $briefVirginQty + $briefRegrindQty; ?>
+                                            <?php if ($briefMixTotal > 0): ?>
+                                                <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.virgin', 'Virgin')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.regrind', 'Regrind')); ?>">
+                                                    <?php if ($briefVirginQty > 0): ?><div class="h-bar-fill h-bar-fill--virgin" data-bar-width="<?php echo number_format(($briefVirginQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                    <?php if ($briefRegrindQty > 0): ?><div class="h-bar-fill h-bar-fill--regrind" data-bar-width="<?php echo number_format(($briefRegrindQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                </div>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="u-muted-compact">
                                         <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?>:</strong>
                                         <?php echo htmlspecialchars($this->tr('operator.production.print.day', 'Day shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['day_count'] ?? null) ? (string)(int)$briefRoster['day_count'] : '-'); ?>
                                         · <?php echo htmlspecialchars($this->tr('operator.production.print.night', 'Night shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['night_count'] ?? null) ? (string)(int)$briefRoster['night_count'] : '-'); ?>
@@ -228,6 +268,15 @@
                                             <div><span class="badge badge--success"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.slot_free', 'Time slot is free')); ?></span></div>
                                         <?php elseif (($createBriefing['slot_state'] ?? '') === 'occupied'): ?>
                                             <div><span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.slot_occupied', 'Time slot is occupied')); ?></span></div>
+                                        <?php endif; ?>
+                                        <?php $briefFreeMachines = is_array($createBriefing['free_machines'] ?? null) ? $createBriefing['free_machines'] : []; ?>
+                                        <?php if ($briefFreeMachines !== []): ?>
+                                            <div>
+                                                <?php echo htmlspecialchars($this->tr('operator.production.create_briefing.free_machines', 'Free machines for this slot')); ?>:
+                                                <?php foreach ($briefFreeMachines as $briefFreeMachine): ?>
+                                                    <a class="badge badge--success" href="/u/<?php echo $_prodSubUser; ?>/production?create_date=<?php echo urlencode((string)($createBriefing['date'] ?? $production['create_date'] ?? date('Y-m-d'))); ?>&amp;create_machine_id=<?php echo (int)($briefFreeMachine['id'] ?? 0); ?>&amp;create_product_id=<?php echo (int)($production['create_product_id'] ?? 0); ?>&amp;create_sequence_no=<?php echo (int)($production['create_sequence_no'] ?? 0); ?>&amp;create_mold_id=<?php echo (int)($production['create_mold_id'] ?? 0); ?>&amp;create_revision_id=<?php echo (int)($production['create_revision_id'] ?? 0); ?>#productionCreatePanel"><?php echo htmlspecialchars((string)($briefFreeMachine['label'] ?? '')); ?> · <?php echo htmlspecialchars((string)($briefFreeMachine['state'] ?? 'unresolved')); ?></a>
+                                                <?php endforeach; ?>
+                                            </div>
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
@@ -260,6 +309,25 @@
                                     </select>
                                 </label>
 
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.mold', 'Mold')); ?></span>
+                                    <select class="daily-order-select" name="mold_id">
+                                        <option value="0"><?php echo htmlspecialchars($this->tr('select_mold', 'Select Mold')); ?></option>
+                                        <?php foreach ((array)($briefProductRow['mold_options'] ?? []) as $postMold): ?>
+                                            <option value="<?php echo (int)($postMold['id'] ?? 0); ?>"<?php echo (int)($postMold['id'] ?? 0) === (int)($production['create_mold_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($postMold['mold_code'] ?? '')) . ' - ' . trim((string)($postMold['mold_name'] ?? ''))); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.revision', 'Revision')); ?></span>
+                                    <select class="daily-order-select" name="mold_revision_id">
+                                        <option value="0"><?php echo htmlspecialchars($this->tr('select_revision', 'Select Revision')); ?></option>
+                                        <?php foreach ((array)($briefProductRow['revision_options'] ?? []) as $postRevisionOption): ?>
+                                            <?php if ((int)($production['create_mold_id'] ?? 0) > 0 && (int)($postRevisionOption['mold_id'] ?? 0) !== (int)($production['create_mold_id'] ?? 0)) { continue; } ?>
+                                            <option value="<?php echo (int)($postRevisionOption['revision_id'] ?? 0); ?>"<?php echo (int)($postRevisionOption['revision_id'] ?? 0) === (int)($production['create_revision_id'] ?? 0) ? ' selected' : ''; ?>><?php echo htmlspecialchars(trim((string)($this->tr('operator.production.create_briefing.revision', 'Revision')) . ' ' . (string)($postRevisionOption['revision_no'] ?? '')) . (trim((string)($postRevisionOption['released_at'] ?? '')) !== '' ? ' · ' . trim((string)($postRevisionOption['released_at'])) : '')); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
                                 <label class="production-focus-field">
                                     <span><?php echo htmlspecialchars($this->tr('module.production_plans.planned_qty_required', 'Planned Qty *')); ?></span>
                                     <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="planned_qty" required value="<?php echo htmlspecialchars(($briefGap ?? null) !== null && $briefGap > 0 ? number_format($briefGap, 2, '.', '') : ''); ?>">

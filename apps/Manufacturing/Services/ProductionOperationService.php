@@ -1137,7 +1137,7 @@ final class ProductionOperationService
      *
      * @return array<string,mixed>
      */
-    public static function leaderCreateBriefing(string $date, int $productId, int $machineId, ?array $user, int $sequenceNo = 0): array
+    public static function leaderCreateBriefing(string $date, int $productId, int $machineId, ?array $user, int $sequenceNo = 0, int $moldId = 0, int $revisionId = 0): array
     {
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
@@ -1236,6 +1236,134 @@ final class ProductionOperationService
             }
         }
 
+        $materialEstimate = [];
+        if ($productInScope && $moldId > 0 && $revisionId > 0) {
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
+                require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
+                $briefProductRow = DB::fetchOne('SELECT organization_id FROM products WHERE id = ? LIMIT 1', [$productId]) ?: [];
+                $briefOrganizationId = self::normalizeOperatorId($briefProductRow['organization_id'] ?? null);
+                $briefContext = null;
+                if ($briefOrganizationId !== null && $briefOrganizationId > 0) {
+                    $briefMembership = ProductOrganizationScope::resolve(
+                        $briefOrganizationId,
+                        static fn (): ?array => $user
+                    );
+                    $candidateContext = $briefMembership['context'] ?? null;
+                    if (($briefMembership['allowed'] ?? false) === true
+                        && $candidateContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                        && $candidateContext->organizationId() === $briefOrganizationId) {
+                        $briefContext = $candidateContext;
+                    }
+                }
+                if ($briefContext !== null) {
+                    $briefMold = \Plugins\InjectionMolding\Services\MoldRevisionReadService::findMold($moldId, $briefContext);
+                    $briefRevision = \Plugins\InjectionMolding\Services\MoldRevisionReadService::findByRevisionId($revisionId, $moldId, $briefContext);
+                    if (is_array($briefMold) && is_array($briefRevision)) {
+                        $briefDemandValue = $comparisonRow['open_order_demand']['value'] ?? $comparisonRow['open_order_demand']['qty'] ?? null;
+                        $briefPlannedValue = $comparisonRow['planned_supply_intention']['value'] ?? $comparisonRow['planned_supply_intention']['qty'] ?? null;
+                        $briefTargetQty = (is_numeric($briefDemandValue) && is_numeric($briefPlannedValue))
+                            ? max(0.0, (float)$briefDemandValue - (float)$briefPlannedValue)
+                            : null;
+                        $materialContext = \Plugins\InjectionMolding\Services\MoldMaterialContextService::forRevision(
+                            $briefMold,
+                            $briefRevision,
+                            $briefContext,
+                            $briefTargetQty
+                        );
+                        $calculation = is_array($materialContext['calculation'] ?? null) ? $materialContext['calculation'] : [];
+                        $requirement = is_array($calculation['material_requirement'] ?? null) ? $calculation['material_requirement'] : $calculation;
+                        if (isset($requirement['gross_material'])) {
+                            $materialEstimate = [
+                                'status' => (string)($requirement['status'] ?? ($materialContext['status'] ?? '')),
+                                'gross_material' => $requirement['gross_material'] ?? null,
+                                'net_material' => $requirement['net_material'] ?? null,
+                                'virgin_material' => $requirement['virgin_material'] ?? null,
+                                'regrind_material' => $requirement['regrind_material'] ?? null,
+                                'unit' => $requirement['unit'] ?? null,
+                                'mode' => $requirement['mode'] ?? null,
+                            ];
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                $materialEstimate = [];
+            }
+        }
+
+        $freeMachines = [];
+        if ($sequenceNo > 0) {
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
+                [$freeMachineSql, $freeMachineParams] = self::scopeFilter('m', 'id', $scope['machine_ids']);
+                $candidateRows = DB::fetchAll(
+                    "SELECT m.id, m.machine_no, m.machine_name, m.organization_id
+                     FROM machines m
+                     WHERE m.is_active = 1 AND {$freeMachineSql}
+                     ORDER BY m.machine_no ASC LIMIT 20",
+                    $freeMachineParams
+                ) ?: [];
+                $occupiedRows = DB::fetchAll(
+                    "SELECT DISTINCT machine_id FROM production_plans
+                     WHERE plan_date = ? AND sequence_no = ?
+                       AND LOWER(COALESCE(status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')",
+                    [$date, $sequenceNo]
+                ) ?: [];
+                $occupiedMachineIds = [];
+                foreach ($occupiedRows as $occupiedRow) {
+                    if (is_array($occupiedRow)) {
+                        $occupiedMachineIds[(int)($occupiedRow['machine_id'] ?? 0)] = true;
+                    }
+                }
+                $freeContextCache = [];
+                foreach ($candidateRows as $candidateRow) {
+                    if (!is_array($candidateRow)) {
+                        continue;
+                    }
+                    $candidateMachineId = (int)($candidateRow['id'] ?? 0);
+                    if ($candidateMachineId <= 0 || isset($occupiedMachineIds[$candidateMachineId])) {
+                        continue;
+                    }
+                    $candidateOrgId = self::normalizeOperatorId($candidateRow['organization_id'] ?? null) ?? 0;
+                    if (!array_key_exists($candidateOrgId, $freeContextCache)) {
+                        $freeContextCache[$candidateOrgId] = null;
+                        if ($candidateOrgId > 0) {
+                            try {
+                                $freeMembership = ProductOrganizationScope::resolve(
+                                    $candidateOrgId,
+                                    static fn (): ?array => $user
+                                );
+                                $freeCandidateContext = $freeMembership['context'] ?? null;
+                                if (($freeMembership['allowed'] ?? false) === true
+                                    && $freeCandidateContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                                    && $freeCandidateContext->organizationId() === $candidateOrgId) {
+                                    $freeContextCache[$candidateOrgId] = $freeCandidateContext;
+                                }
+                            } catch (\Throwable) {
+                                $freeContextCache[$candidateOrgId] = null;
+                            }
+                        }
+                    }
+                    $candidateAvailability = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization(
+                        $candidateMachineId,
+                        $freeContextCache[$candidateOrgId],
+                        $date,
+                        null
+                    );
+                    $freeMachines[] = [
+                        'id' => $candidateMachineId,
+                        'label' => trim((string)($candidateRow['machine_no'] ?? '')) . ' - ' . trim((string)($candidateRow['machine_name'] ?? '')),
+                        'state' => (string)($candidateAvailability['state'] ?? 'unresolved'),
+                    ];
+                    if (count($freeMachines) >= 8) {
+                        break;
+                    }
+                }
+            } catch (\Throwable) {
+                $freeMachines = [];
+            }
+        }
+
         return [
             'date' => $date,
             'product_id' => $productId,
@@ -1244,8 +1372,10 @@ final class ProductionOperationService
             'comparison_row' => $comparisonRow,
             'roster' => $roster,
             'on_leave' => $onLeave,
+            'material_estimate' => $materialEstimate,
             'machine_availability' => $machineAvailability,
             'machine_schedule' => $machineSchedule,
+            'free_machines' => $freeMachines,
             'slot_state' => $slotState,
             'sequence_no' => $sequenceNo,
         ];

@@ -3483,3 +3483,17 @@ Remaining distance to production-ready (not hidden): QC leader queries still lac
 Verification: `php -l` clean; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS.
 
 Status: Pass 15 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 16 — Guided machine selection + material evidence at creation (served dev tree, 2026-12-28)
+
+Requirement (focus): the leader workspace exists to create production plans; everything needed must interface during creation.
+
+Implementation:
+
+- **Free-machine suggestions:** when a sequence is checked, the briefing computes scoped active machines with no conflicting plan in that slot (bounded candidate scan, availability state per machine via the IPM-045 contract, context cached per organization) and renders them as clickable chips that re-check the briefing with that machine preselected — no page hunting to find a free machine.
+- **Material evidence at creation:** the checker and the create form now expose Mold + Revision selects (options from the selected product's existing `mold_options`/`revision_options` payload; backend pinned-creation support already existed). When both are selected, the briefing computes a live material estimate via `MoldMaterialContextService::forRevision()` targeted at the suggested gap quantity and renders gross/net/virgin/regrind figures with the virgin/regrind composition bar in a new Supplies lane. Fail-closed to unavailable when organization context, mold, or revision evidence is absent.
+- All other briefing lanes unchanged (demand/gap, HR day/night + leave, machine schedule/slot verdict). Locale keys `operator.production.create_briefing.mold` / `.revision` / `.free_machines` (en/ja/ne).
+
+Verification: `php -l` clean on service/composer/view/locales (two markup faults found during verification — a missing closing paren in revision labels and a dead `is_array` guard — were repaired and re-linted); `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check on the served instance: Production loads cleanly (create section correctly absent for the read-only demo profile, so briefing surfaces verify for mutating scopes).
+
+Status: Pass 16 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
