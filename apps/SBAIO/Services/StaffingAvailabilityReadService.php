@@ -43,6 +43,28 @@ final class StaffingAvailabilityReadService
                    AND LOWER(COALESCE(a.assignment_status, '')) NOT IN ('cancelled', 'canceled', 'void')",
                 [$date]
             ) ?: [];
+            try {
+                $adjusted = DB::fetchOne(
+                    "SELECT COUNT(*) AS c
+                     FROM sbaio_schedule_assignments a
+                     INNER JOIN sbaio_staff s ON s.id = a.staff_id
+                     WHERE a.schedule_date = ?
+                       AND LOWER(COALESCE(s.employment_status, '')) = 'active'
+                       AND LOWER(COALESCE(a.assignment_status, '')) NOT IN ('cancelled', 'canceled', 'void')
+                       AND NOT EXISTS (
+                           SELECT 1 FROM sbaio_leave_requests l
+                           WHERE l.staff_id = a.staff_id
+                             AND LOWER(COALESCE(l.leave_status, '')) = 'approved'
+                             AND l.start_date <= ? AND l.end_date >= ?
+                       )",
+                    [$date, $date, $date]
+                ) ?: [];
+                if (isset($adjusted['c'])) {
+                    $row = $adjusted;
+                }
+            } catch (\Throwable) {
+                // Leave evidence unavailable: keep the unadjusted count.
+            }
 
             return [
                 'state' => 'recorded',
@@ -87,7 +109,7 @@ final class StaffingAvailabilityReadService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT s.full_name, a.job_label, t.job_label AS template_job_label,
+                "SELECT a.staff_id, s.full_name, a.job_label, t.job_label AS template_job_label,
                         a.expected_start_time, a.expected_end_time, t.shift_code
                  FROM sbaio_schedule_assignments a
                  INNER JOIN sbaio_staff s ON s.id = a.staff_id
@@ -100,6 +122,26 @@ final class StaffingAvailabilityReadService
             ) ?: [];
         } catch (\Throwable) {
             return $unavailable;
+        }
+
+        try {
+            $leaveIdRows = DB::fetchAll(
+                "SELECT staff_id FROM sbaio_leave_requests
+                 WHERE LOWER(COALESCE(leave_status, '')) = 'approved'
+                   AND start_date <= ? AND end_date >= ?",
+                [$date, $date]
+            ) ?: [];
+            $leaveStaffIds = [];
+            foreach ($leaveIdRows as $leaveIdRow) {
+                if (is_array($leaveIdRow) && (int)($leaveIdRow['staff_id'] ?? 0) > 0) {
+                    $leaveStaffIds[(int)$leaveIdRow['staff_id']] = true;
+                }
+            }
+            if ($leaveStaffIds !== []) {
+                $rows = array_values(array_filter($rows, static fn ($row): bool => !is_array($row) || !isset($leaveStaffIds[(int)($row['staff_id'] ?? 0)])));
+            }
+        } catch (\Throwable) {
+            // Leave evidence unavailable: roster remains unfiltered.
         }
 
         $day = [];
@@ -116,6 +158,7 @@ final class StaffingAvailabilityReadService
                 $job = trim((string)($row['template_job_label'] ?? ''));
             }
             $entry = [
+                'staff_id' => (int)($row['staff_id'] ?? 0),
                 'name' => (string)($row['full_name'] ?? ''),
                 'job_label' => $job,
                 'start' => $start,
@@ -136,6 +179,66 @@ final class StaffingAvailabilityReadService
             'day_count' => count($day),
             'night_count' => count($night),
             'semantics' => 'sbaio_scheduled_staff_by_shift',
+        ];
+    }
+
+    /**
+     * Approved leave overlapping a date (sudden-leave evidence).
+     * Descriptive only; pending/draft requests are not absence proof.
+     *
+     * @return array<string,mixed>
+     */
+    public static function staffOnLeaveForDate(string $date): array
+    {
+        $unavailable = [
+            'state' => 'unavailable',
+            'reason' => 'sbaio_leave_evidence_unavailable',
+            'date' => $date,
+            'rows' => [],
+            'count' => 0,
+            'semantics' => 'sbaio_approved_leave_for_date',
+        ];
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            $unavailable['reason'] = 'invalid_schedule_date';
+            return $unavailable;
+        }
+
+        try {
+            $rows = DB::fetchAll(
+                "SELECT l.staff_id, COALESCE(NULLIF(s.full_name, ''), l.legacy_name_ref, '') AS staff_name,
+                        l.leave_type, l.start_date, l.end_date, l.leave_status
+                 FROM sbaio_leave_requests l
+                 LEFT JOIN sbaio_staff s ON s.id = l.staff_id
+                 WHERE LOWER(COALESCE(l.leave_status, '')) = 'approved'
+                   AND l.start_date <= ? AND l.end_date >= ?
+                 ORDER BY staff_name ASC",
+                [$date, $date]
+            ) ?: [];
+        } catch (\Throwable) {
+            return $unavailable;
+        }
+
+        $leaveRows = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $leaveRows[] = [
+                'staff_id' => (int)($row['staff_id'] ?? 0),
+                'name' => trim((string)($row['staff_name'] ?? '')),
+                'leave_type' => (string)($row['leave_type'] ?? ''),
+                'start_date' => (string)($row['start_date'] ?? ''),
+                'end_date' => (string)($row['end_date'] ?? ''),
+                'status' => (string)($row['leave_status'] ?? ''),
+            ];
+        }
+
+        return [
+            'state' => 'recorded',
+            'date' => $date,
+            'rows' => $leaveRows,
+            'count' => count($leaveRows),
+            'semantics' => 'sbaio_approved_leave_for_date',
         ];
     }
 }

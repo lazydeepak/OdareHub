@@ -70,6 +70,11 @@ return [
     'operator.production.urgent.note' => 'तुरुन्त माग वा अभाव छ र योजनाबद्ध आपूर्ति छैन। स्टक सकिनु अघि योजना बनाउनुहोस्।',
     'operator.production.urgent.create' => 'योजना बनाउनुहोस्',
     'operator.production.urgent.earliest' => 'सबैभन्दा पहिले आवश्यक मिति',
+    'operator.production.leave_alerts.title' => 'बिदा प्रभाव अलर्ट',
+    'operator.production.leave_alerts.note' => 'यी योजना मितिहरूमा तय गरिएका कर्मचारी बिदामा छन् र उपलब्ध कर्मचारी प्रयोगमा रहेका मेसिनभन्दा कम छन्। योजना खोल्नुहोस् र माग तथा आपूर्तिको आधारमा समायोजन गर्नुहोस्।',
+    'operator.production.leave_alerts.open' => 'योजना खोल्नुहोस्',
+    'operator.production.leave_alerts.on_leave' => 'बिदामा',
+    'operator.production.leave_alerts.shortfall' => 'तय बनाम आवश्यक',
 
     'module.machines.intervention.title' => 'सञ्चालन अवस्था र हस्तक्षेप',
     'module.machines.intervention.availability_note' => 'रेकर्ड गरिएको सञ्चालन प्रमाण मात्र। यो मेसिन उपलब्धता, तालिका, आरक्षण वा उत्पादन रिलिज होइन।',

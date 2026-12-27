@@ -3393,3 +3393,17 @@ Implementation:
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check on the served instance: Production loads cleanly; the section is correctly absent for the demo data (comparison returns no admitted rows — nothing fabricated).
 
 Status: Pass 8 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 9 — Sudden-leave impact alerts (served dev tree, 2026-12-28)
+
+Requirement: if someone takes sudden leave, impacted plans get a red alert; the leader then adjusts plans based on demand/supply or other measures.
+
+Implementation:
+
+- SBAIO seam extended: `staffOnLeaveForDate()` returns approved-leave staff overlapping a date (pending/draft are not absence proof); scheduled rosters/counts now exclude approved-leave staff when leave evidence is recorded (unfiltered fallback retained when the Leave table is absent).
+- `ProductionOperationService::leaderLeaveAlerts()` (next-14-days window over the scoped queue): a date alerts when approved leave exists **and** available scheduled staff fall below distinct machines in use that date (conservative lower-bound staffing need, documented in code). Each impacted plan carries leave names, scheduled-available vs required counts, and an Open-plan deep link into the Planning workspace — where demand/supply evidence and adjust actions already live.
+- Operator Production renders a 🔴 "Leave impact alerts" section (only when nonempty) with scheduled-vs-required danger badges and on-leave names. The creation briefing People lane also flags on-leave staff for the checked date with a danger badge. Locale keys `operator.production.leave_alerts.*` (en/ja/ne). Composer forwards `leave_alerts` fail-closed.
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/business-module PASS. Browser re-check on the served instance: Production loads cleanly; the alert section is correctly absent for demo data (no SBAIO leave/schedule evidence — nothing fabricated).
+
+Status: Pass 9 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

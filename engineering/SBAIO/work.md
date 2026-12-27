@@ -1,5 +1,11 @@
 # SBAIO — Work
 
+## 2026-12-28 — Approved-leave evidence seam (Pass 9)
+
+- `StaffingAvailabilityReadService::staffOnLeaveForDate()`: approved leave overlapping a date (staff id/name/type/dates), fail-closed unavailable otherwise; pending/draft excluded as non-proof.
+- Scheduled counts/rosters now exclude approved-leave staff when leave evidence is recorded (nested fallback to unfiltered counts when the Leave table is absent), so Manufacturing availability/impact lanes reflect sudden leave.
+- Verification: php -l clean, PHPStan OK (--memory-limit=2G), business-module contracts gate PASS, browser re-check clean. No Core touch.
+
 ## 2026-12-28 — Scheduled roster by shift (Pass 4 print-pack seam)
 
 - `StaffingAvailabilityReadService::scheduledStaffForDate()` returns day/night scheduled rosters (name, shift time, job label) for a date from schedule assignments joined to active staff/templates; night = start 18:00-04:59 or night-indicating label. Fail-closed unavailable on invalid date or missing evidence. Site-level descriptive evidence only (no organization dimension in SBAIO schema).

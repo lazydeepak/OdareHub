@@ -70,6 +70,11 @@ return [
     'operator.production.urgent.note' => 'Urgent demand or shortage with no planned supply yet. Create a plan before stock runs out.',
     'operator.production.urgent.create' => 'Create plan',
     'operator.production.urgent.earliest' => 'Earliest required',
+    'operator.production.leave_alerts.title' => 'Leave impact alerts',
+    'operator.production.leave_alerts.note' => 'Scheduled staff are on leave for these plan dates and available staff fall short of machines in use. Open a plan and adjust it based on demand and supply.',
+    'operator.production.leave_alerts.open' => 'Open plan',
+    'operator.production.leave_alerts.on_leave' => 'On leave',
+    'operator.production.leave_alerts.shortfall' => 'Scheduled vs required',
 
     'module.machines.intervention.title' => 'Operational state and interventions',
     'module.machines.intervention.availability_note' => 'Recorded operational evidence only. This is not machine availability, scheduling, reservation, or production release.',

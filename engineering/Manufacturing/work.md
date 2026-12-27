@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 9 sudden-leave impact alerts (served dev tree)
+
+- `leaderLeaveAlerts()`: next-14-day scoped plans alert when approved leave overlaps the plan date and available scheduled staff < distinct machines in use (documented lower-bound need). Production page renders 🔴 alerts with shortfall badges, leave names, and Open-plan links into the Planning workspace for demand/supply-based adjustment (Pass 5 briefing also flags on-leave staff).
+- Verification: probes 44/44 + 51/51 + 10/10, PHPStan OK (--memory-limit=2G), core-lock/confinement/rendering/contribution/business-module gates PASS, browser re-check clean (section correctly absent without SBAIO evidence). No Core touch, no new routes.
+
 ## 2026-12-28 — Pass 8 urgent-parts prompting (served dev tree)
 
 - `leaderUrgentParts()`: comparison-derived prompt list (overdue/shortage/due-today demand with zero planned supply), bounded 8, fail-closed. Operator Production renders a 🚨 urgent section with shortage badges, earliest-required dates, and Create-plan deep links that prefill product/date and auto-open the create panel (Pass 5 briefing then applies). Read-only scopes get awareness without dead actions.

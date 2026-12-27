@@ -70,6 +70,11 @@ return [
     'operator.production.urgent.note' => '緊急需要または在庫不足で、計画供給がまだありません。在庫がなくなる前に計画を作成してください。',
     'operator.production.urgent.create' => '計画を作成',
     'operator.production.urgent.earliest' => '最早期日',
+    'operator.production.leave_alerts.title' => '休暇影響アラート',
+    'operator.production.leave_alerts.note' => 'これらの計画日には予定スタッフが休暇中で、利用可能なスタッフが使用中の機械数に不足しています。計画を開き、需要と供給に基づいて調整してください。',
+    'operator.production.leave_alerts.open' => '計画を開く',
+    'operator.production.leave_alerts.on_leave' => '休暇中',
+    'operator.production.leave_alerts.shortfall' => '予定/必要',
 
     'module.machines.intervention.title' => '稼働状態と介入記録',
     'module.machines.intervention.availability_note' => '記録された稼働証拠のみです。機械の可用性、日程計画、予約、製造リリースではありません。',
