@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 20 Assembly/Processing membership admission (served dev tree)
+
+- ProcessingOperationService (operator focus + build datasets incl. coverage/assembly/QC plans and summary maps) and AssemblyAdapter now apply owned-or-legacy product-organization admission; null-user/display unchanged, failures fail closed to legacy-only. Assembly-plan rows filtered via batch product-org lookup.
+- Verification: probes prod-auth 44/44, QC visibility 25/25 (processing 33/35 + assembly-QC 21/22 failures pre-existing/identical on clean tree), PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 19 Machines membership admission (served dev tree)
 
 - MachineLeaderDashboardService resolves eligible memberships once per request (null-user/display unchanged) and applies owned-or-legacy admission to scoped machines, filter list, and dated/delayed plan rows; rows now select machine_organization_id for availability context parity.

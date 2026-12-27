@@ -3532,3 +3532,15 @@ Continuing autonomously on production readiness (recorded after the QC admission
 Verification: `php -l` clean; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake` re-run: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
 Status: Pass 19 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 20 — Assembly/Processing membership admission (served dev tree, 2026-12-28)
+
+Completes the dashboard admission family (QC Pass 18, Machines Pass 19):
+
+- `ProcessingOperationService` resolves eligible memberships once per projection (null user/display/legacy callers keep previous unfiltered behavior; failures fail closed to legacy-only) and applies the same owned-or-legacy product-organization predicate to: the operator focus product selector, assembly demand rows, QC plan rows; and the admin `build()` datasets — coverage rows (daily-order demand), assembly plans, QC plans, plus their summary maps. SQL datasets predicate on the joined `products.organization_id` (scalar subquery where there is no products join); assembly-plan datasets, whose rows come from `AssemblyPlanService::listPlans()` without an organization column, are filtered in PHP by one batch product-organization lookup (missing product = legacy, kept).
+- `AssemblyAdapter` applies the same predicate to both the KPI summary and entry list queries (summary gains the products join); null user keeps previous behavior.
+- Parameter-ordering hazard caught in review: QC-plans organization parameters are appended after part-scope parameters to match SQL placeholder order.
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; processing-scope probe 33/35 and assembly-QC-scope probe 21/22 — both failure sets verified identical on the clean tree (pre-existing, not introduced by this change). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+
+Status: Pass 20 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

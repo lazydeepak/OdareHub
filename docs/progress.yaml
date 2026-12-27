@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 19 implemented in served dev tree (uncommitted on 5db6a371 lineage): Machines dashboard membership admission (scoped/filter/plan-row datasets; legacy null-owned visible; display unchanged) + machine_organization_id selection parity. Verified: probes 27/27 + 24/24 + 44/44 + 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Next: commit and integrate onto published main (43169f05); Assembly/Processing admission + disposable two-org qualification remain queued.'
+  next_action: 'Pass 20 implemented in served dev tree: Assembly/Processing membership admission (ProcessingOperationService operatorFocus + build datasets, AssemblyAdapter; owned-or-legacy, null-user/display unchanged). Verified: probes 44/44 + 25/25 (33/35 + 21/22 pre-existing failures identical on clean tree), PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Next: commit and integrate onto published main (1a64fb8d); disposable two-organization qualification + legacy readiness lanes + inventory lane + realtime decision + published-tree browser acceptance remain queued.'
   provenance:
     derived_from: []
   extensions:

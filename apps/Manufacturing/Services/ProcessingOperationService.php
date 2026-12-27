@@ -63,14 +63,17 @@ final class ProcessingOperationService
         }
 
         try {
+            $memberOrganizationIds = self::memberOrganizationIdsForUser($user);
             [$productWhere, $productParams] = self::productScopeSql($scope['part_ids']);
+            $productOrgParams = $productParams;
+            $productOrgSql = self::productOrgPredicateFromIds($memberOrganizationIds, 'organization_id', $productOrgParams);
             $products = DB::fetchAll(
                 "SELECT id, parts_name, parts_number
                  FROM products
-                 WHERE {$productWhere}
+                 WHERE {$productWhere}{$productOrgSql}
                  ORDER BY parts_name ASC, id ASC
                  LIMIT 300",
-                $productParams
+                $productOrgParams
             );
             $allowedProductIds = array_values(array_filter(array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $products), static fn (int $id): bool => $id > 0));
             if ($selectedProductId > 0 && !in_array($selectedProductId, $allowedProductIds, true)) {
@@ -100,6 +103,7 @@ final class ProcessingOperationService
                     $assemblySql .= ' AND d.product_id = ?';
                     $assemblyParams[] = $selectedProductId;
                 }
+                $assemblySql .= self::productOrgPredicateFromIds($memberOrganizationIds, 'p.organization_id', $assemblyParams);
                 $assemblySql .= ' ORDER BY role_sort ASC, d.demand_date ASC, d.id DESC LIMIT 40';
                 $assemblyRows = DB::fetchAll($assemblySql, $assemblyParams);
             }
@@ -126,6 +130,7 @@ final class ProcessingOperationService
                     $qcSql .= ' AND q.product_id = ?';
                     $qcParams[] = $selectedProductId;
                 }
+                $qcSql .= self::productOrgPredicateFromIds($memberOrganizationIds, 'p.organization_id', $qcParams);
                 $qcSql .= ' ORDER BY role_sort ASC, q.plan_date ASC, q.id DESC LIMIT 40';
                 $qcRows = DB::fetchAll($qcSql, $qcParams);
             }
@@ -805,9 +810,10 @@ final class ProcessingOperationService
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : $today;
         $scope = self::scopeForUser($user);
 
-        $coverageRows = self::coverageRows($date, $scope['part_ids']);
-        $assemblyPlans = self::assemblyPlans($date, $scope['part_ids']);
-        $qcPlans = self::qcPlans($date, $scope['part_ids']);
+        $memberOrganizationIds = self::memberOrganizationIdsForUser($user);
+        $coverageRows = self::coverageRows($date, $scope['part_ids'], $memberOrganizationIds);
+        $assemblyPlans = self::assemblyPlans($date, $scope['part_ids'], $memberOrganizationIds);
+        $qcPlans = self::qcPlans($date, $scope['part_ids'], $memberOrganizationIds);
 
         return [
             'today' => $today,
@@ -1141,9 +1147,9 @@ final class ProcessingOperationService
      * @param array<int,int> $scopePartIds
      * @return array<int,array<string,mixed>>
      */
-    private static function coverageRows(string $date, array $scopePartIds = []): array
+    private static function coverageRows(string $date, array $scopePartIds = [], ?array $memberOrganizationIds = null): array
     {
-        $dailyOrders = self::dailyOrderDemandRows($date, $scopePartIds);
+        $dailyOrders = self::dailyOrderDemandRows($date, $scopePartIds, $memberOrganizationIds);
         if ($dailyOrders === []) {
             return [];
         }
@@ -1153,8 +1159,8 @@ final class ProcessingOperationService
         foreach (MaterialManagementService::partStatusRowsForProduction($date) as $materialRow) {
             $materialMap[(int)($materialRow['product_id'] ?? 0)] = $materialRow;
         }
-        $assemblyMap = self::assemblyPlanSummaryMap($date, $scopePartIds);
-        $qcMap = self::qcPlanSummaryMap($date, $scopePartIds);
+        $assemblyMap = self::assemblyPlanSummaryMap($date, $scopePartIds, $memberOrganizationIds);
+        $qcMap = self::qcPlanSummaryMap($date, $scopePartIds, $memberOrganizationIds);
 
         $rows = [];
         foreach ($dailyOrders as $order) {
@@ -1272,12 +1278,13 @@ final class ProcessingOperationService
      * @param array<int,int> $scopePartIds
      * @return array<int,array<string,mixed>>
      */
-    private static function assemblyPlans(string $date, array $scopePartIds = []): array
+    private static function assemblyPlans(string $date, array $scopePartIds = [], ?array $memberOrganizationIds = null): array
     {
         $rows = AssemblyPlanService::listPlans($date, '', 0, true);
         if ($scopePartIds !== []) {
             $rows = array_values(array_filter($rows, static fn (array $row): bool => in_array((int)($row['product_id'] ?? 0), $scopePartIds, true)));
         }
+        $rows = self::filterRowsByProductOrg($rows, $memberOrganizationIds);
 
         return array_slice(array_map(static function (array $row): array {
             return [
@@ -1298,7 +1305,7 @@ final class ProcessingOperationService
      * @param array<int,int> $scopePartIds
      * @return array<int,array<string,mixed>>
      */
-    private static function qcPlans(string $date, array $scopePartIds = []): array
+    private static function qcPlans(string $date, array $scopePartIds = [], ?array $memberOrganizationIds = null): array
     {
         $params = [$date];
         $partFilterSql = '';
@@ -1309,6 +1316,7 @@ final class ProcessingOperationService
                 $params[] = $partId;
             }
         }
+        $orgSql = self::productOrgPredicateFromIds($memberOrganizationIds, 'p.organization_id', $params);
 
         $rows = DB::fetchAll(
             "SELECT
@@ -1332,7 +1340,7 @@ final class ProcessingOperationService
              ) qe ON qe.qc_plan_id = q.id
              WHERE q.plan_date = ?
                AND LOWER(COALESCE(q.status, 'open')) NOT IN ('cancelled', 'canceled')
-               {$partFilterSql}
+               {$partFilterSql}{$orgSql}
              ORDER BY q.id ASC",
             $params
         );
@@ -1387,7 +1395,7 @@ final class ProcessingOperationService
      * @param array<int,int> $scopePartIds
      * @return array<int,array<string,mixed>>
      */
-    private static function dailyOrderDemandRows(string $date, array $scopePartIds = []): array
+    private static function dailyOrderDemandRows(string $date, array $scopePartIds = [], ?array $memberOrganizationIds = null): array
     {
         $params = [$date];
         $partSql = '';
@@ -1398,6 +1406,7 @@ final class ProcessingOperationService
                 $params[] = $partId;
             }
         }
+        $orgSql = self::productOrgPredicateFromIds($memberOrganizationIds, 'p.organization_id', $params);
 
         return DB::fetchAll(
             "SELECT
@@ -1414,7 +1423,7 @@ final class ProcessingOperationService
              WHERE COALESCE(d.required_date, d.order_date) = ?
                AND LOWER(COALESCE(d.status, 'open')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
                AND ((COALESCE(p.requires_assembly, 0) = 1) OR (COALESCE(p.requires_ipm_qc, 0) = 1))
-               {$partSql}
+               {$partSql}{$orgSql}
              GROUP BY d.product_id, p.parts_name, p.parts_number, p.requires_assembly, p.requires_ipm_qc
              ORDER BY required_date ASC, p.parts_name ASC",
             $params
@@ -1425,10 +1434,11 @@ final class ProcessingOperationService
      * @param array<int,int> $scopePartIds
      * @return array<int,array<string,mixed>>
      */
-    private static function assemblyPlanSummaryMap(string $date, array $scopePartIds = []): array
+    private static function assemblyPlanSummaryMap(string $date, array $scopePartIds = [], ?array $memberOrganizationIds = null): array
     {
         $map = [];
-        foreach (AssemblyPlanService::listPlans($date, '', 0, false) as $row) {
+        $filteredRows = self::filterRowsByProductOrg(AssemblyPlanService::listPlans($date, '', 0, false), $memberOrganizationIds);
+        foreach ($filteredRows as $row) {
             $productId = (int)($row['product_id'] ?? 0);
             if ($scopePartIds !== [] && !in_array($productId, $scopePartIds, true)) {
                 continue;
@@ -1456,7 +1466,7 @@ final class ProcessingOperationService
      * @param array<int,int> $scopePartIds
      * @return array<int,array<string,mixed>>
      */
-    private static function qcPlanSummaryMap(string $date, array $scopePartIds = []): array
+    private static function qcPlanSummaryMap(string $date, array $scopePartIds = [], ?array $memberOrganizationIds = null): array
     {
         $params = [$date];
         $partFilterSql = '';
@@ -1467,6 +1477,7 @@ final class ProcessingOperationService
                 $params[] = $partId;
             }
         }
+        $orgSql = self::productOrgPredicateFromIds($memberOrganizationIds, '(SELECT p2.organization_id FROM products p2 WHERE p2.id = q.product_id)', $params);
 
         $rows = DB::fetchAll(
             "SELECT
@@ -1481,7 +1492,7 @@ final class ProcessingOperationService
                 GROUP BY qc_plan_id
              ) qe ON qe.qc_plan_id = q.id
              WHERE q.plan_date = ?
-               {$partFilterSql}
+               {$partFilterSql}{$orgSql}
              GROUP BY q.product_id",
             $params
         );
@@ -1647,6 +1658,103 @@ final class ProcessingOperationService
         return array_intersect($mutationProfiles, $profiles) !== []
             || array_intersect($mutationRoles, $appRoles) !== []
             || in_array($resolvedDashboardType, $mutationDashboards, true);
+    }
+
+    /**
+     * Eligible organization memberships for admission filtering.
+     * Null user (display/legacy callers) returns null = no filtering,
+     * preserving previous behavior. Failures fail closed to legacy-only ([]).
+     *
+     * @return array<int,int>|null
+     */
+    private static function memberOrganizationIdsForUser(?array $user): ?array
+    {
+        if ($user === null) {
+            return null;
+        }
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        } catch (\Throwable) {
+            return [];
+        }
+        $ids = [];
+        if (($memberships['state'] ?? '') === 'ok') {
+            foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                $membershipId = (int)$membershipId;
+                if ($membershipId > 0) {
+                    $ids[] = $membershipId;
+                }
+            }
+        }
+        return $ids;
+    }
+
+    /**
+     * Owned-or-legacy product organization predicate. Null ids = no filter;
+     * empty ids = legacy null-owned only.
+     *
+     * @param array<int,int>|null $memberOrganizationIds
+     * @param array<int,mixed> $params
+     */
+    private static function productOrgPredicateFromIds(?array $memberOrganizationIds, string $orgColumn, array &$params): string
+    {
+        if ($memberOrganizationIds === null) {
+            return '';
+        }
+        if ($memberOrganizationIds === []) {
+            return ' AND (' . $orgColumn . ' IS NULL)';
+        }
+        $placeholders = implode(',', array_fill(0, count($memberOrganizationIds), '?'));
+        foreach ($memberOrganizationIds as $id) {
+            $params[] = (int)$id;
+        }
+        return ' AND (' . $orgColumn . " IN ({$placeholders}) OR {$orgColumn} IS NULL)";
+    }
+
+    /**
+     * PHP-side owned-or-legacy filter for row sets that carry product_id
+     * but no organization column (AssemblyPlanService::listPlans rows).
+     * One batch lookup; products missing from the lookup are treated as
+     * legacy and kept.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     * @param array<int,int>|null $memberOrganizationIds
+     * @return array<int,array<string,mixed>>
+     */
+    private static function filterRowsByProductOrg(array $rows, ?array $memberOrganizationIds): array
+    {
+        if ($memberOrganizationIds === null || $rows === []) {
+            return $rows;
+        }
+        $productIds = [];
+        foreach ($rows as $row) {
+            $productId = (int)($row['product_id'] ?? 0);
+            if ($productId > 0) {
+                $productIds[$productId] = true;
+            }
+        }
+        if ($productIds === []) {
+            return $rows;
+        }
+        $ids = array_keys($productIds);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $orgRows = DB::fetchAll(
+            "SELECT id, organization_id FROM products WHERE id IN ({$placeholders})",
+            $ids
+        ) ?: [];
+        $orgByProduct = [];
+        foreach ($orgRows as $orgRow) {
+            $orgByProduct[(int)($orgRow['id'] ?? 0)] = $orgRow['organization_id'] ?? null;
+        }
+        return array_values(array_filter($rows, static function (array $row) use ($orgByProduct, $memberOrganizationIds): bool {
+            $productId = (int)($row['product_id'] ?? 0);
+            if (!array_key_exists($productId, $orgByProduct)) {
+                return true;
+            }
+            $orgId = $orgByProduct[$productId];
+            return $orgId === null || in_array((int)$orgId, $memberOrganizationIds, true);
+        }));
     }
 
     /** @return array{0:string,1:array<int,int>} */
