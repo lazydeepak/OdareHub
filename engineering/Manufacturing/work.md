@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 26 Queue-Planning wiring + selected-row highlight (served dev tree)
+
+- Per-row Planning action anchors queue to #productionPlanningPanel; selected/:target rows highlight via shell-forms.css primitives, published asset regenerated. New planning.open key en/ja/ne.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates incl CSS ownership PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 25 Production readiness honesty + KPI wiring (served dev tree)
 
 - planning.readiness_state (legacy_plan/membership_required/admitted); legacy/non-admitted plans show explicit readiness note instead of unavailable badges. KPI strip gains urgent/leave danger cards anchored to their sections. New en/ja/ne keys.

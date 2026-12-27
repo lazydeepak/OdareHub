@@ -17,6 +17,7 @@ return [
     'operator.machines.availability.available' => '利用可能',
     'operator.machines.availability.unavailable' => '利用不可',
     'operator.machines.availability.unresolved' => '可用性不明',
+    'operator.production.planning.open' => '計画',
     'operator.production.planning.title' => '計画ワークスペース',
     'operator.production.planning.subtitle' => '選択した計画に対する需要、在庫、供給、人材、機械の証拠を一箇所に表示します。各数値はそれぞれの日付と範囲の基準を保持します。',
     'operator.production.planning.demand_stock' => '需要と在庫',

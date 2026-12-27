@@ -17,6 +17,7 @@ return [
     'operator.machines.availability.available' => 'उपलब्ध',
     'operator.machines.availability.unavailable' => 'उपलब्ध छैन',
     'operator.machines.availability.unresolved' => 'उपलब्धता अज्ञात',
+    'operator.production.planning.open' => 'योजना',
     'operator.production.planning.title' => 'योजनाबद्ध कार्यक्षेत्र',
     'operator.production.planning.subtitle' => 'छानिएको योजनाका लागि माग, स्टक, आपूर्ति, जनशक्ति र मेसिन प्रमाण एउटै स्थानमा। तथ्याङ्कले आफ्नै मिति र दायरा आधार राख्छ।',
     'operator.production.planning.demand_stock' => 'माग र स्टक',
