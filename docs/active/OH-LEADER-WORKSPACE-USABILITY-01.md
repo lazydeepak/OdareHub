@@ -5700,3 +5700,14 @@ Dev commit `5d1b6d55`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 36 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 37 — Record remaining hint + print assignment counts (integrated onto published main, 2026-12-28)
+
+Dev commit `16ef4ce1`:
+
+- Queue-row Record output forms now show posted-good vs remaining quantities (from the Pass 27 queue aggregate) above the entry fields. Display-only.
+- Print-pack machine assignment rows show a plan-count badge per machine.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 37 integrated onto published main and qualified; Planner technical review pending.
