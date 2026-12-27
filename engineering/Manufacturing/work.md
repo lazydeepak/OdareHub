@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 70 Disposable: leave alerts (integrated onto published main)
+
+- leader-dashboard-admission suite extended to leaderLeaveAlerts with minimal inline SBAIO fixtures (admitted plan alerts w/ staff name; null actor none). 67/67 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 69 Disposable: urgent parts (integrated onto published main)
 
 - leader-dashboard-admission suite extended to leaderUrgentParts two-org assertions (unplanned A shortage surfaces; foreign never; planned excluded). 63/63 PASS.

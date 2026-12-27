@@ -20,7 +20,7 @@ declare(strict_types=1);
  * Coverage operator adapter (pre-existing explicit-actor pattern), and
  * the Materials operator adapter (mapping-derived visibility), and the
  * ProductionOperationService queue/status-filter datasets, and urgent
- * parts evidence.
+ * parts evidence, production focus queue, and leave-impact alerts.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -577,6 +577,43 @@ foreach ($urgentForA as $urgentRow) {
 $check(in_array($productUrgent, $urgentIds, true), 'urgent parts: unplanned shortage product surfaces for organization-A actor', json_encode($urgentIds));
 $check(!in_array($productB, $urgentIds, true), 'urgent parts: foreign-organization product never surfaces', json_encode($urgentIds));
 $check(!in_array($productA, $urgentIds, true), 'urgent parts: planned product does not surface as urgent', json_encode($urgentIds));
+
+// Leave-impact alerts (leaderLeaveAlerts): approved leave covering the
+// plan date with scheduled staff short of machines in use must alert for
+// admitted queue rows; null actor yields no alerts.
+// Minimal SBAIO staffing fixtures (no SQL migrations exist for SBAIO;
+// established inline-create pattern from other probes).
+DB::query("CREATE TABLE IF NOT EXISTS sbaio_staff (id INT AUTO_INCREMENT PRIMARY KEY, full_name VARCHAR(190) NOT NULL, employment_status VARCHAR(40) NOT NULL DEFAULT 'active') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query("CREATE TABLE IF NOT EXISTS sbaio_schedule_templates (id INT AUTO_INCREMENT PRIMARY KEY, shift_code VARCHAR(40) NULL, job_label VARCHAR(120) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query("CREATE TABLE IF NOT EXISTS sbaio_schedule_assignments (id INT AUTO_INCREMENT PRIMARY KEY, staff_id INT NULL, schedule_date DATE NOT NULL, template_id INT NULL, expected_start_time TIME NULL, expected_end_time TIME NULL, job_label VARCHAR(120) NULL, assignment_status VARCHAR(40) NOT NULL DEFAULT 'planned', UNIQUE KEY uniq_adm_schedule_staff_date (staff_id, schedule_date)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query("CREATE TABLE IF NOT EXISTS sbaio_leave_requests (id INT AUTO_INCREMENT PRIMARY KEY, staff_id INT NULL, legacy_name_ref VARCHAR(220) NULL, leave_type VARCHAR(60) NOT NULL DEFAULT 'leave', start_date DATE NOT NULL, end_date DATE NOT NULL, leave_status VARCHAR(40) NOT NULL DEFAULT 'draft') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query('INSERT INTO sbaio_staff (full_name, employment_status) VALUES (?, ?)', ['Admission Staff ' . $suffix, 'Active']);
+$staffId = (int)DB::conn()->insert_id;
+DB::query(
+    'INSERT INTO sbaio_schedule_assignments (staff_id, schedule_date, expected_start_time, expected_end_time, job_label, assignment_status) VALUES (?, ?, ?, ?, ?, ?)',
+    [$staffId, date('Y-m-d'), '08:00:00', '17:00:00', 'Operator', 'planned']
+);
+DB::query(
+    'INSERT INTO sbaio_leave_requests (staff_id, leave_type, start_date, end_date, leave_status) VALUES (?, ?, ?, ?, ?)',
+    [$staffId, 'sick', date('Y-m-d'), date('Y-m-d'), 'approved']
+);
+$check($staffId > 0, 'staff, schedule and approved leave seeded for today');
+
+$alertsForA = ProductionOperationService::leaderLeaveAlerts(['id' => $actorAId], (array)($focusForA['queue_rows'] ?? []));
+$alertPlanIds = [];
+$alertLeaveNames = [];
+foreach ($alertsForA as $alertRow) {
+    if (is_array($alertRow)) {
+        $alertPlanIds[] = (int)($alertRow['plan_id'] ?? 0);
+        foreach ((array)($alertRow['leave_names'] ?? []) as $alertName) {
+            $alertLeaveNames[] = (string)$alertName;
+        }
+    }
+}
+$check(in_array($planA, $alertPlanIds, true), 'leave alerts: admitted plan alerts when scheduled staff are on leave', json_encode($alertPlanIds));
+$check(in_array('Admission Staff ' . $suffix, $alertLeaveNames, true), 'leave alerts: on-leave staff name surfaces', json_encode($alertLeaveNames));
+$alertsForNull = ProductionOperationService::leaderLeaveAlerts(null, (array)($focusForA['queue_rows'] ?? []));
+$check($alertsForNull === [], 'leave alerts: null actor yields no alerts');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
