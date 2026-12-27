@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 59 Chips exact-plan gating (integrated onto published main)
+
+- Status chips render only in browse mode (no exact plan selected); scope note unchanged. Display-only.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 58 Filtered-empty message (integrated onto published main)
 
 - Filtered-empty queue state uses status-specific localized text; unfiltered empty unchanged. Display-only.
