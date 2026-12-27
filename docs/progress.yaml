@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 6 visual enrichment implemented in served dev tree (uncommitted on 9ee85213 lineage): icon-marked KPI/planning/print/briefing headings and tone state badges from existing Shell primitives (no new CSS/tokens/inline styles), Shell fallback KPI strip reconciled. Verified: php -l clean, probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), core-lock/confinement/rendering/contribution/CSS gates PASS, browser screenshot confirms live badges/icons. No Core touch, no new routes. Next: commit and integrate onto published main (dd405e6c); Planner review of Passes 1-6 integration pending.'
+  next_action: 'Pass 7 implemented in served dev tree (uncommitted on b24c9cbf lineage): machine slot guard in canonical ProductionPlanService (same machine+date+sequence conflict; known-runtime 24h overflow) enforced on service create/update and admin direct update; creation briefing shows machine dated schedule + free/occupied verdict with sequence-aware checker; operator create form/route carry sequence/runtime. Verified: php -l clean, probes 44/44 + 51/51 + 10/10 + readiness 50/50, PHPStan OK (2G), gates PASS, live duplicate-slot attempt rejected with conflict message and created nothing. No Core touch, no schema change. Next: commit and integrate onto published main; Planner review pending.'
   provenance:
     derived_from: []
   extensions:

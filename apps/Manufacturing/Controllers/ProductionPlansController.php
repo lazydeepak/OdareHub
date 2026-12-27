@@ -218,6 +218,10 @@ final class ProductionPlansController
             self::flash('err', (string)t('module.production_plans.revision_admission_failed'));
             header('Location: ' . self::revisionAddUrl($data));
             exit;
+        } catch (\RuntimeException $e) {
+            self::flash('err', 'This machine already has a plan in that time slot on this date.');
+            header('Location: ' . self::validationFailureUrl($data));
+            exit;
         }
 
         $created = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$recordId]) ?: [];
@@ -623,6 +627,13 @@ final class ProductionPlansController
         $isPinnedPlan = (int)($existing['mold_revision_id'] ?? 0) > 0;
         $writeProductId = $isPinnedPlan ? $persistedProductId : $data['product_id'];
         $writePlannedQty = $isPinnedPlan ? $persistedPlannedQty : $data['planned_qty'];
+
+        $slotConflict = ProductionPlanService::machineSlotConflict($data, $id);
+        if ($slotConflict !== null) {
+            self::flash('err', 'This machine already has a plan in that time slot on this date.');
+            header('Location: /production-plans/edit?id=' . $id);
+            exit;
+        }
 
         DB::query(
             'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?, updated_at=NOW() WHERE id=? AND organization_id <=> ?',

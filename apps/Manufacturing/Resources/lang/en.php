@@ -61,6 +61,11 @@ return [
     'operator.production.create_briefing.title' => 'Evidence for your selections',
     'operator.production.create_briefing.check' => 'Check evidence',
     'operator.production.create_briefing.note' => 'Change date, machine or part and check again to refresh here — no need to leave this page.',
+    'operator.production.create_briefing.schedule' => 'Machine schedule for this date',
+    'operator.production.create_briefing.slot_free' => 'Time slot is free',
+    'operator.production.create_briefing.slot_occupied' => 'Time slot is occupied',
+    'operator.production.create_briefing.sequence' => 'Sequence',
+    'operator.production.create_briefing.runtime' => 'Runtime (hours)',
 
     'module.machines.intervention.title' => 'Operational state and interventions',
     'module.machines.intervention.availability_note' => 'Recorded operational evidence only. This is not machine availability, scheduling, reservation, or production release.',

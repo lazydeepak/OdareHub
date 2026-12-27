@@ -953,7 +953,7 @@ final class ProductionOperationService
      *
      * @return array<string,mixed>
      */
-    public static function leaderCreateBriefing(string $date, int $productId, int $machineId, ?array $user): array
+    public static function leaderCreateBriefing(string $date, int $productId, int $machineId, ?array $user, int $sequenceNo = 0): array
     {
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
@@ -1022,6 +1022,33 @@ final class ProductionOperationService
             }
         }
 
+        $machineSchedule = [];
+        $slotState = 'unknown';
+        if ($machineInScope) {
+            try {
+                $machineSchedule = DB::fetchAll(
+                    "SELECT pp.id, pp.sequence_no, pp.runtime, pp.planned_qty, pp.status, pp.product_id, p.parts_name, p.parts_number
+                     FROM production_plans pp
+                     LEFT JOIN products p ON p.id = pp.product_id
+                     WHERE pp.machine_id = ? AND pp.plan_date = ?
+                       AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
+                     ORDER BY pp.sequence_no ASC, pp.id ASC LIMIT 20",
+                    [$machineId, $date]
+                ) ?: [];
+                if ($sequenceNo > 0) {
+                    $slotState = 'free';
+                    foreach ($machineSchedule as $scheduledRow) {
+                        if (is_array($scheduledRow) && (int)($scheduledRow['sequence_no'] ?? 0) === $sequenceNo) {
+                            $slotState = 'occupied';
+                            break;
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                $machineSchedule = [];
+            }
+        }
+
         return [
             'date' => $date,
             'product_id' => $productId,
@@ -1030,6 +1057,9 @@ final class ProductionOperationService
             'comparison_row' => $comparisonRow,
             'roster' => $roster,
             'machine_availability' => $machineAvailability,
+            'machine_schedule' => $machineSchedule,
+            'slot_state' => $slotState,
+            'sequence_no' => $sequenceNo,
         ];
     }
 
@@ -1755,7 +1785,8 @@ final class ProductionOperationService
             'machine_id' => $machineId,
             'product_id' => $productId,
             'planned_qty' => (float)($data['planned_qty'] ?? 0),
-            'sequence_no' => 1,
+            'sequence_no' => self::normalizeOperatorId($data['sequence_no'] ?? null) ?? 1,
+            'runtime' => isset($data['runtime']) && is_numeric($data['runtime']) && (float)$data['runtime'] > 0 ? (float)$data['runtime'] : null,
             'status' => 'Planned',
             'plan_type' => 'Manual',
             'coverage_pct' => 0,

@@ -91,6 +91,10 @@
                                             <?php endforeach; ?>
                                         </select>
                                     </label>
+                                    <label class="production-focus-field">
+                                        <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.sequence', 'Sequence')); ?></span>
+                                        <input class="daily-order-date-input" type="number" min="1" step="1" name="create_sequence_no" value="<?php echo htmlspecialchars((string)(($production['create_sequence_no'] ?? 0) > 0 ? (int)$production['create_sequence_no'] : 1)); ?>">
+                                    </label>
                                     <div class="production-focus-actions">
                                         <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.check', 'Check evidence')); ?></button>
                                     </div>
@@ -133,6 +137,20 @@
                                         <?php echo htmlspecialchars((string)($briefMachine['state'] ?? 'unavailable')); ?>
                                         <?php if (trim((string)($briefMachine['reason'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)$briefMachine['reason']); ?><?php endif; ?>
                                         <?php if (trim((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'])); ?><?php endif; ?>
+                                        <?php $briefSchedule = is_array($createBriefing['machine_schedule'] ?? null) ? $createBriefing['machine_schedule'] : []; ?>
+                                        <?php if ($briefSchedule !== []): ?>
+                                            <div>
+                                                <strong><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.schedule', 'Machine schedule for this date')); ?>:</strong>
+                                                <?php foreach ($briefSchedule as $briefScheduled): ?>
+                                                    #<?php echo (int)($briefScheduled['id'] ?? 0); ?> · <?php echo htmlspecialchars($this->tr('operator.production.create_briefing.sequence', 'Sequence')); ?> <?php echo (int)($briefScheduled['sequence_no'] ?? 0); ?> · <?php echo htmlspecialchars(trim((string)($briefScheduled['parts_name'] ?? '-')) . ' (' . trim((string)($briefScheduled['parts_number'] ?? '-')) . ')'); ?> · <?php echo htmlspecialchars((string)($briefScheduled['planned_qty'] ?? '0')); ?> · <?php echo htmlspecialchars(is_numeric($briefScheduled['runtime'] ?? null) ? number_format((float)$briefScheduled['runtime'], 2) . 'h' : '-'); ?> · <?php echo htmlspecialchars((string)($briefScheduled['status'] ?? '-')); ?><br>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <?php if (($createBriefing['slot_state'] ?? '') === 'free'): ?>
+                                            <div><span class="badge badge--success"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.slot_free', 'Time slot is free')); ?></span></div>
+                                        <?php elseif (($createBriefing['slot_state'] ?? '') === 'occupied'): ?>
+                                            <div><span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.slot_occupied', 'Time slot is occupied')); ?></span></div>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -167,6 +185,14 @@
                                 <label class="production-focus-field">
                                     <span><?php echo htmlspecialchars($this->tr('module.production_plans.planned_qty_required', 'Planned Qty *')); ?></span>
                                     <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="planned_qty" required>
+                                </label>
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.sequence', 'Sequence')); ?></span>
+                                    <input class="daily-order-date-input" type="number" min="1" step="1" name="sequence_no" value="<?php echo htmlspecialchars((string)(($production['create_sequence_no'] ?? 0) > 0 ? (int)$production['create_sequence_no'] : 1)); ?>">
+                                </label>
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.runtime', 'Runtime (hours)')); ?></span>
+                                    <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="runtime">
                                 </label>
 
                                 <label class="production-focus-field production-focus-field-wide">
