@@ -3776,3 +3776,39 @@ planning/linkage commits onto current main with conflict/dependency
 report, no publication. Draft-edit publication additionally awaits the
 Owner authority-equivalence answer; release semantics remain open.
 No other independent implementation-ready job identified.
+
+## Planning Publication Evidence Closure (2026-12-27, Planner assignment 2bcd48bf)
+
+Candidate: publication/planning-slice from e73edd25 (commits eb480f48,
+792274df, 2a38f618, a960f092 + probe-fixture adaptation). Original->integrated
+mapping for the full 21-commit preserved range:
+- Planning feat/test/fix/test (1ab122f1, b4b3dbd5, 7ee60f81, 4df43b6e):
+  integrated as eb480f48, 792274df, 2a38f618, a960f092.
+- Continuity feat/test (b812b981, 6ae474e5): published equivalents
+  3e0638f7/fd957c34 on main (skipped).
+- QC visibility feat/test (479f7a8c, 57ab0488): published equivalents
+  8fa5427a/af5dec06 (adapted) on main (skipped).
+- Draft edit feat/test/tx (18d2cdf5, f32e627b, 4827dfb0): EXCLUDED
+  (Owner authority unresolved).
+- QC linkage feat/test (6a2ac8e0, 256d7cca) + leader-gate fix (9b0a081e)
+  + qual fixtures (ab745de5): QC candidate prepared separately (below).
+- Docs commits (61beb8db, cb7a6cc8, 5f96aae7, 32afcc11, 4d53f284,
+  663a8e5a): superseded by published docs; not cherry-picked.
+
+Acceptance (candidate tree, executed): authorized submit -> engine
+transition (workflow submitted, approval Pending, operational Draft
+retained) PASS; unauthorized/no-permission/viewer/foreign/locked/CSRF
+rejections PASS with no persistence; repeat submission rejected;
+queue partitions disjoint (V1-V4), terminal/cancelled/foreign excluded;
+Start preserved (S8); draft editing absent (grep 0 hits for
+updateOperatorDraftPlan/plan/edit/can_edit); operational release absent
+(no release transition in service/route). Commands: DB-free planning
+contract 21/21 (exit 0), operator recording 56/56, disposable
+planning-draft-submit 12/12 (exit 0, cleanup=true,
+installed_service_preserved=true), PHPStan full-project analyse [OK]
+(phpstan.neon configured paths, not changed-files-only), CS clean,
+architecture gates PASS. Queue cap limitation retained: partitions are
+20/category (60 max rendered), service LIMIT 200-era semantics
+unchanged; records beyond caps reachable only via exact-plan context.
+D2 authorization: Owner chat grant 2026-12-26 (Decision 2 enumeration
+a-j as recorded in brief); executed families above fall in (c).

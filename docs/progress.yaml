@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Synchronized 2026-12-27: published main 474c9c7e (D1 containment live, D2 eight families executed green). Next recommended (agreement required): preserved-range reconciliation dry-run (isolated trial cherry-picks of qualified planning/linkage commits, conflict report, no publish). Draft-edit authority + release semantics remain Owner decisions; dev-worktree register is stale by divergence \u2014 published register authoritative.'
+  next_action: 'Planning submission/queue slice PUBLISHED from clean candidate (12/12 disposable re-verified on candidate tree). QC linkage candidate prepared separately for Planner review (not published). Draft-edit + release remain Owner-blocked; preserved range otherwise held.'
   provenance:
     derived_from: []
   extensions:
