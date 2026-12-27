@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 47 implemented in served dev tree: urgent Demand header (was mislabeled Planned Qty) + roster count badges. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser login-blocked. Next: commit and integrate onto published main (215d391a); browser acceptance remains the outstanding evidence item.'
+  next_action: 'Pass 48 implemented in served dev tree: free-machine links preserve runtime; edit-evidence links carry pinned mold/revision. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser login-blocked. Next: commit and integrate onto published main (e1255bde); browser acceptance remains the outstanding evidence item.'
   provenance:
     derived_from: []
   extensions:

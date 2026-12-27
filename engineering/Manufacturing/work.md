@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 48 Briefing link parameters (served dev tree)
+
+- Free-machine links preserve create_runtime; edit-evidence links carry pinned mold/revision ids. Wiring only.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 47 Urgent header honesty + roster badges (served dev tree)
 
 - Urgent table quantity header corrected Planned Qty -> Demand (new en/ja/ne key). Briefing/print roster counts render as badges.
