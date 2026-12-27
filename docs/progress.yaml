@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 28 implemented in served dev tree: briefing auto-sequence evidence (next_free_sequence, free slot for Auto) + briefing form Auto default + POST runtime prefill. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next: commit and integrate onto published main (3eefee9f); disposable two-org qualification + authenticated browser acceptance remain queued.'
+  next_action: 'Pass 29 implemented in served dev tree: POST part prefill payload fallback + print-pack posted progress. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next: commit and integrate onto published main (473d2157), then Owner redirection to next workspace; disposable two-org qualification + browser acceptance remain queued.'
   provenance:
     derived_from: []
   extensions:

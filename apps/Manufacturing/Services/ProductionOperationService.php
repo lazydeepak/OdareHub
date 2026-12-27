@@ -926,6 +926,7 @@ final class ProductionOperationService
                 'id' => (int)($row['id'] ?? 0),
                 'part' => $partLabel,
                 'planned_qty' => $row['planned_qty'] ?? '0',
+                'posted_good_qty' => is_numeric($row['posted_good_qty'] ?? null) ? (float)$row['posted_good_qty'] : 0.0,
                 'machine' => $machineLabel,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
                 'status' => (string)($row['status'] ?? '-'),
