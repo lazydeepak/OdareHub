@@ -5896,3 +5896,13 @@ Dev commit `38cabc1f`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed — print output itself needs the signed-in session to visually confirm.
 
 Status: Pass 55 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 56 — Print color fidelity for print-pack bars/badges (integrated onto published main, 2026-12-28)
+
+Dev commit `368c09ae`:
+
+- Browsers strip background colors in print by default, which would blank the progress-bar fills (and badge fills) in the leader print pack. `.leader-print-pack .h-bar-fill` and `.badge` now request exact color adjustment (`print-color-adjust: exact`), scoped to the print pack so screen rendering elsewhere is untouched. Published CSS asset regenerated via `publish_registered_css.php --apply`.
+
+Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; print output itself still needs the signed-in session to visually confirm. No browser acceptance claimed.
+
+Status: Pass 56 integrated onto published main and qualified; Planner technical review pending.

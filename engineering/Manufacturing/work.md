@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 56 Print color fidelity (integrated onto published main)
+
+- Print-pack h-bar fills/badges use print-color-adjust:exact so progress survives paper; scoped to .leader-print-pack. Asset republished.
+- Verification: probes 44/44 + 26/26, PHPStan OK (2G), gates incl CSS PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 55 Print isolation (integrated onto published main)
 
 - Non-print-pack workspace blocks carry no-print so browser printing emits only the leader print pack. Screen unchanged.
