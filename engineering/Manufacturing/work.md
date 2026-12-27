@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 40 Disposable admission: Demand snapshot (served dev tree)
+
+- leader-dashboard-admission suite extended to PartsMasterSnapshotService two-org assertions; 14/14 PASS. Inline user_operational_scopes fixture.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 39 Disposable two-org admission qualification (served dev tree)
 
 - New governed suite leader-dashboard-admission: two orgs + legacy product vs DailyOrdersAdapter explicit-actor admission (A sees A+legacy, never B; null legacy; malformed fail-closed). 10/10 PASS. Seed with PHP dates (DB TZ skew noted).

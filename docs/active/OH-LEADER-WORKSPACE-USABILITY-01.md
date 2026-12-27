@@ -3719,3 +3719,11 @@ First governed disposable-database evidence for the dashboard admission family (
 Verification: `php -l` clean (probe); `bash -n` clean (runner); `git diff --check` clean; governed suite **SUITE PASS** (10/10); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; existing `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 39 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 40 — Disposable admission coverage extended to Demand snapshot (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies `PartsMasterSnapshotService` (Pass 23): with the seeded two organizations, an identified A actor's snapshot (scope=all) contains A-owned and legacy parts and never B-owned parts; userId 0 keeps legacy unfiltered behavior. Suite now **14 passed, 0 failed**. The probe creates the minimal `user_operational_scopes` table inline (no migration exists; established probe pattern).
+
+Verification: governed suite **SUITE PASS (14/14)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 40 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
