@@ -3581,3 +3581,15 @@ Status: Pass 23 implemented and verified on the served dev tree; to be committed
 Verification: probe operator work/process summary **23/23 passed**; no code files changed (`git diff --stat` docs only).
 
 Status: Pass 24 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 25 — Production workspace readiness honesty + KPI wiring (served dev tree, 2026-12-28)
+
+Functional/visual improvement pass on the leader Production workspace:
+
+- **Honest readiness state:** `ProductionOperationService` now stamps `planning.readiness_state` (`legacy_plan` / `membership_required` / `admitted`). For legacy null-organization and membership-non-admitted selected plans, the Planning workspace previously rendered Supplies/People/Machine/Execution cards with misleading `unavailable` badges (empty resources). It now renders one explicit note card (localized en/ja/ne) explaining readiness needs an admitted organization context while demand/stock evidence remains available. Admitted plans render all lanes unchanged. No admission boundary weakened: readiness projection still requires organization membership context.
+- **KPI wiring:** the KPI strip gains 🚨 urgent-parts and 🔴 leave-alert cards (danger tone, anchor links to `#productionUrgentPanel` / `#productionLeavePanel`, sections given matching ids) whenever those payloads are non-empty — previously these only appeared as mid-page sections with no at-a-glance count.
+- New localization keys (en/ja/ne): `operator.production.planning.readiness_legacy`, `.readiness_legacy_note`, `.readiness_membership`, `.readiness_membership_note`.
+
+Verification: `php -l` clean (service, view, all three lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; lang key parity 4/4 keys in en/ja/ne; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render check attempted via fetch: served instance requires authenticated session (login page returned); no browser acceptance claimed.
+
+Status: Pass 25 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

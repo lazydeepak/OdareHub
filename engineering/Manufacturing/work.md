@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 25 Production readiness honesty + KPI wiring (served dev tree)
+
+- planning.readiness_state (legacy_plan/membership_required/admitted); legacy/non-admitted plans show explicit readiness note instead of unavailable badges. KPI strip gains urgent/leave danger cards anchored to their sections. New en/ja/ne keys.
+- Verification: probes 44/44 + 39/39 + 25/25, lang parity 4/4 x3, PHPStan OK (2G), gates PASS, disposable 188/188. Browser check blocked by login (no acceptance claimed).
+
 ## 2026-12-28 — Pass 24 WorkProcessSummary audit (served dev tree, docs-only)
 
 - OperatorWorkProcessSummaryService has no direct queries; it summarizes the Processing operatorFocus projection, so Pass 20 admission applies transitively. Adapter-family audit complete. Probe 23/23.

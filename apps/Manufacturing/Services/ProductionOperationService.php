@@ -560,6 +560,13 @@ final class ProductionOperationService
                                 'comparison_complete' => (bool)($planningComparison['complete'] ?? false),
                                 'comparison_row' => $comparisonRow,
                                 'readiness' => [],
+                                // Readiness lanes require an admitted
+                                // organization context (Pass 25): legacy
+                                // null-organization plans and
+                                // membership-non-admitted plans keep demand
+                                // evidence above, but must not render as
+                                // failed/unavailable readiness evidence.
+                                'readiness_state' => $selectedOrganizationId === null ? 'legacy_plan' : 'membership_required',
                             ];
                         } catch (\Throwable) {
                             $planning = [];
@@ -799,6 +806,7 @@ final class ProductionOperationService
                                 $planningReadiness = \Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService::build($productionPlanId, $memberContext);
                                 $planning['product_id'] = (int)($selectedPlan['product_id'] ?? 0);
                                 $planning['readiness'] = $planningReadiness;
+                                $planning['readiness_state'] = 'admitted';
                                 if (!isset($planning['comparison_state'])) {
                                     $planningComparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(
                                         $user,
