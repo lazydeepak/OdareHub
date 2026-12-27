@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 55 Print isolation (integrated onto published main)
+
+- Non-print-pack workspace blocks carry no-print so browser printing emits only the leader print pack. Screen unchanged.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 54 Localize Auto placeholders (integrated onto published main)
 
 - Sequence Auto placeholders + free-slot (Auto) label now localized en/ja/ne via create_briefing.sequence_auto. Display-only.
