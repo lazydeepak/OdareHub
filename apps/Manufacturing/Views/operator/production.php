@@ -163,6 +163,11 @@
                                             $value = $component['value'] ?? $component['qty'] ?? null;
                                             return is_numeric($value) ? number_format((float)$value) : '-';
                                         };
+                                        $briefDemandComponent = $briefComparisonRow['open_order_demand'] ?? null;
+                                        $briefPlannedComponent = $briefComparisonRow['planned_supply_intention'] ?? null;
+                                        $briefDemandQty = is_array($briefDemandComponent) && is_numeric($briefDemandComponent['value'] ?? $briefDemandComponent['qty'] ?? null) ? (float)($briefDemandComponent['value'] ?? $briefDemandComponent['qty']) : null;
+                                        $briefPlannedQty = is_array($briefPlannedComponent) && is_numeric($briefPlannedComponent['value'] ?? $briefPlannedComponent['qty'] ?? null) ? (float)($briefPlannedComponent['value'] ?? $briefPlannedComponent['qty']) : null;
+                                        $briefGap = ($briefDemandQty !== null && $briefPlannedQty !== null) ? max(0.0, $briefDemandQty - $briefPlannedQty) : null;
                                         $briefRoster = is_array($createBriefing['roster'] ?? null) ? $createBriefing['roster'] : [];
                                         $briefMachine = is_array($createBriefing['machine_availability'] ?? null) ? $createBriefing['machine_availability'] : [];
                                     ?>
@@ -177,6 +182,7 @@
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_undated', 'Undated')); ?>: <?php echo htmlspecialchars($briefQty($briefBuckets['undated'] ?? null)); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['stock_observation'] ?? null)); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['shortage_observation'] ?? null)); ?>
+                                            <?php if ($briefGap !== null): ?>· <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>: <span class="coverage-kpi-value"><?php echo number_format($briefGap, 2); ?></span> · <?php echo htmlspecialchars($this->tr('operator.production.planning.suggested', 'Suggested quantity')); ?>: <?php echo number_format($briefGap, 2); ?><?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
@@ -241,7 +247,7 @@
 
                                 <label class="production-focus-field">
                                     <span><?php echo htmlspecialchars($this->tr('module.production_plans.planned_qty_required', 'Planned Qty *')); ?></span>
-                                    <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="planned_qty" required>
+                                    <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="planned_qty" required value="<?php echo htmlspecialchars(($briefGap ?? null) !== null && $briefGap > 0 ? number_format($briefGap, 2, '.', '') : ''); ?>">
                                 </label>
                                 <label class="production-focus-field">
                                     <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.sequence', 'Sequence')); ?></span>
@@ -522,9 +528,17 @@
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_later', 'Later')); ?>: <?php echo htmlspecialchars($planQty($demandBuckets['later'] ?? null)); ?>
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_undated', 'Undated')); ?>: <?php echo htmlspecialchars($planQty($demandBuckets['undated'] ?? null)); ?>
                                     </div>
+                                    <?php
+                                        $planDemandComponent = $planComparisonRow['open_order_demand'] ?? null;
+                                        $planPlannedComponent = $planComparisonRow['planned_supply_intention'] ?? null;
+                                        $planDemandQty = is_array($planDemandComponent) && is_numeric($planDemandComponent['value'] ?? $planDemandComponent['qty'] ?? null) ? (float)($planDemandComponent['value'] ?? $planDemandComponent['qty']) : null;
+                                        $planPlannedQty = is_array($planPlannedComponent) && is_numeric($planPlannedComponent['value'] ?? $planPlannedComponent['qty'] ?? null) ? (float)($planPlannedComponent['value'] ?? $planPlannedComponent['qty']) : null;
+                                        $planGap = ($planDemandQty !== null && $planPlannedQty !== null) ? max(0.0, $planDemandQty - $planPlannedQty) : null;
+                                    ?>
                                     <div class="u-muted-compact">
                                         <?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?>: <?php echo htmlspecialchars($planQty($planComparisonRow['planned_supply_intention'] ?? null)); ?>
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.posted_actual', 'Posted actual')); ?>: <?php echo htmlspecialchars($planQty($planComparisonRow['posted_actual'] ?? null)); ?>
+                                        <?php if ($planGap !== null): ?>· <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>: <span class="coverage-kpi-value"><?php echo number_format($planGap, 2); ?></span> · <?php echo htmlspecialchars($this->tr('operator.production.planning.suggested', 'Suggested quantity')); ?>: <?php echo number_format($planGap, 2); ?><?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
                                         <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars(is_numeric($stockObservation['value'] ?? null) ? number_format((float)$stockObservation['value']) : '-'); ?> (<?php echo htmlspecialchars((string)($stockObservation['state'] ?? 'unavailable')); ?><?php if (trim((string)($stockObservation['observed_at'] ?? '')) !== ''): ?> · <?php echo htmlspecialchars((string)$stockObservation['observed_at']); ?><?php endif; ?>)

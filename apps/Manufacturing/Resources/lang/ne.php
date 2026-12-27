@@ -42,6 +42,8 @@ return [
     'operator.production.planning.scheduled_staff' => 'तय गरिएको कर्मचारी',
     'operator.production.planning.posted_good' => 'पोस्ट गरिएको राम्रो मात्रा',
     'operator.production.planning.remaining' => 'बाँकी लक्ष्य',
+    'operator.production.planning.gap' => 'योजना अन्तर',
+    'operator.production.planning.suggested' => 'सुझाव गरिएको मात्रा',
     'operator.production.print.title' => 'नेता प्रिन्ट प्याक',
     'operator.production.print.show' => 'प्रिन्ट प्याक देखाउनुहोस्',
     'operator.production.print.print' => 'प्रिन्ट',

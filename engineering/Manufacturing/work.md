@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 11 demand-gap visibility (served dev tree)
+
+- Briefing and planning-panel demand lanes now show Gap to plan = max(0, open-order demand − planned supply) at KPI scale with Suggested quantity; omitted when either component is unavailable (never fabricated).
+- Operator create Planned Qty prefilled with the suggested gap for the checked product (still editable; slot guard applies on save).
+- Verification: probes 44/44 + 51/51, PHPStan OK (--memory-limit=2G), core-lock/confinement gates PASS, browser re-check clean. No Core touch, no new queries.
+
 ## 2026-12-28 — Pass 10 visual richness overhaul (served dev tree)
 
 - KPI strip rebuilt as tone-coded coverage-kpi cards (large values, warn/danger tones when nonzero) in Manufacturing + Shell fallback templates.
