@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 60 integrated onto published main: entry lifecycle action/title keys localized in Shell en/ja/ne (were English fallback only). Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Authenticated browser acceptance remains outstanding — Owner to open/connect browse profile or accept in signed-in session. Planner review pending.'
+  next_action: 'Pass 61 integrated onto published main: Production view localization key coverage complete (209/209 static keys resolve). Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Authenticated browser acceptance remains outstanding — Owner to open/connect browse profile or accept in signed-in session. Planner review pending.'
   provenance:
     derived_from: []
   extensions:

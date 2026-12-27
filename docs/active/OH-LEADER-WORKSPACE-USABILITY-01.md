@@ -5946,3 +5946,13 @@ Dev commit `894ae1b1`:
 Verification: `php -l` clean (all three lang files); `git diff --check` clean; key parity 5/5 per locale; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 60 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 61 — Complete Production view localization key coverage (integrated onto published main, 2026-12-28)
+
+Dev commit `01d6d87e`:
+
+- A full static scan of every `tr()` key in the Production view (209 static keys) found the remaining fallback-only keys: `common.action`, `select_mold`, `select_revision`, `operator.dispatch.draft_action.title`, `operator.dispatch.draft_action.submit`, and `operator.production.workflow.draft` existed in no locale file. Added all six to Shell en/ja/ne with real translations. Dynamic-prefix keys (disposition kinds, handoff states, QC actions, workflow states) verified present in all locales. Re-scan: zero missing static keys. Language files only.
+
+Verification: `php -l` clean (all three lang files); `git diff --check` clean; key scan 209/209 resolved in en (ja/ne added in parity); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 61 integrated onto published main and qualified; Planner technical review pending.
