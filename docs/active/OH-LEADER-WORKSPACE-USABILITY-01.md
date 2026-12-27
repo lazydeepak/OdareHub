@@ -5763,3 +5763,13 @@ Dev commit `f43686c4`:
 Verification: governed suite **SUITE PASS (26/26)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 42 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 43 — Disposable admission coverage extended to Assembly adapter (integrated onto published main, 2026-12-28)
+
+Dev commit `bb433aa4`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `AssemblyAdapter` (Pass 20): with the Processing assignment scope stubbed unrestricted, a session actor admitted to organization A sees A-owned and legacy assembly entries (KPI today_total = 2) and never B-owned entries; a null user keeps previous unfiltered behavior (today_total = 3). Suite now **32 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (32/32)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 43 integrated onto published main and qualified; Planner technical review pending.
