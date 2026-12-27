@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 53 implemented in served dev tree: create toggle initial aria-expanded matches rendered panel + per-row Edit #id labels. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser still disconnected. Next: commit and integrate onto published main (b36b8a72).'
+  next_action: 'Pass 54 implemented in served dev tree: Sequence Auto placeholders/badge localized (en/ja/ne). Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (e92672da).'
   provenance:
     derived_from: []
   extensions:

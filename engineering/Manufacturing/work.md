@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 54 Localize Auto placeholders (served dev tree)
+
+- Sequence Auto placeholders + free-slot (Auto) label now localized en/ja/ne via create_briefing.sequence_auto. Display-only.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 53 Toggle state + Edit labels (served dev tree)
 
 - Create toggle aria-expanded matches server-rendered open state; queue Edit summaries include plan id. Display-only.
