@@ -9,7 +9,6 @@ use Apps\Shell\Services\OperatorLayerWidgetService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\CoverageAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\QcAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\DispatchAdapter;
-use Apps\Manufacturing\Services\OperatorLayerAdapters\MachinesAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\MaterialsAdapter;
 
@@ -246,25 +245,21 @@ final class OperatorRealtimeKpiProvider
     /**
      * Extract machines KPI summary
      */
-    private function getKpiMachines(string $username, string $key): ?array
+    private function getKpiMachines(string $username, string $key): null
     {
         if ($key !== 'summary') {
             return null;
         }
 
-        try {
-            $adapter = new MachinesAdapter();
-            $userId = DB::fetchOne('SELECT id FROM users WHERE username = ?', [$username])['id'] ?? 0;
-            $data = $adapter->getData(['user_id' => $userId]);
-
-            return [
-                'active_machines' => (int)($data['summary']['active_machines'] ?? 0),
-                'idle_machines' => (int)($data['summary']['idle_machines'] ?? 0),
-                'maintenance' => (int)($data['summary']['maintenance'] ?? 0),
-            ];
-        } catch (\Throwable $e) {
-            return null;
-        }
+        // Containment (2026-12-27): this extractor never produced
+        // authoritative measurements (adapter emits no 'summary' shape and
+        // rejects the user stub), so it fabricated zero-valued KPIs.
+        // Unavailable evidence must be omitted (null), never zero.
+        // Restoration requires dashboard organization-isolation
+        // qualification, an agreed actor/realtime dataset contract, and
+        // measured provider/consumer behavior. See umbrella brief
+        // OH-LEADER-WORKSPACE-USABILITY-01.
+        return null;
     }
 
     /**
