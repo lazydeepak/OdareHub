@@ -3656,3 +3656,12 @@ Status: Pass 31 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (routes, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, processing redirect context 21/21, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/admin-route PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 32 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 33 — Edit evidence links + queue coverage-note de-clutter (served dev tree, 2026-12-28)
+
+- Inline Edit details now carry a **Check evidence before editing** link (localized en/ja/ne) that opens the create briefing prefilled with the row's date/machine/part, so leaders can review machine schedule/slot/material evidence before changing a plan blind. Server-side slot guard remains authoritative.
+- Queue Coverage cells no longer repeat the full scope note on every row (up to 60 rows); cells show the compact "Not calculated" and the scope note appears once above the queue table. Honesty unchanged (P-K1).
+
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 33 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
