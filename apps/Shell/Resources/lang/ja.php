@@ -808,6 +808,7 @@ return [
     'operator.production.recorded.changeover' => '段替え (分)',
     'operator.production.recorded.qc' => 'QCエビデンス',
     'operator.production.recorded.qc_none' => '関連する検査なし',
+    'operator.production.recorded.qc_preview_limited' => '最新の10件の関連検査を表示しています。',
     'operator.production.recorded.qc_unavailable' => '検査エビデンスへの権限がありません',
     'operator.production.recorded.qc_read_model_unavailable' => '検査エビデンスを利用できません',
     'operator.production.recorded.qc_approved' => '承認済み',

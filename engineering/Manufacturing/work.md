@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 68 Cap QC evidence rows (served dev tree)
+
+- Per-entry QC evidence displays 10 most recent inspections + localized truncation note. Display-only.
+- Verification: probes 44/44 + 25/25 (QC recording failure pre-existing), PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 67 Cap on-leave name lists (served dev tree)
 
 - Briefing badge + leave-alert cells show first 5 on-leave names + remainder count. Display-only.

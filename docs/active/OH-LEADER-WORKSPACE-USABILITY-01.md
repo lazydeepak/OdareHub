@@ -3947,3 +3947,11 @@ Status: Pass 66 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 67 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 68 — Cap per-entry QC evidence rows (served dev tree, 2026-12-28)
+
+- Recorded-entry QC evidence rendered every linked inspection (service bound 200/entry) with full governance forms. Display now caps at the 10 most recent inspections (traceability orders by id DESC) with a localized note when truncated (new Shell en/ja/ne key). Server-side governance unchanged for shown rows.
+
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; operator QC recording 44/45 — single failure pre-existing and identical on the clean tree (verified Pass 35). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 68 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
