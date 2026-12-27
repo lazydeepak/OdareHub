@@ -4,12 +4,20 @@ declare(strict_types=1);
 /**
  * Governed disposable-database qualification for DispatchAdapter
  * organization/part-scope isolation (D2 family (g) dispatch part):
- * ready/blocked/partial/aging/release-candidate datasets must exclude
- * foreign-organization and out-of-scope records for admitted actors,
- * include multi-org actors' full authorized scope, and fail closed for
- * unresolved actors. Quantities use distinct per-org values.
+ * ready/blocked/partial/aging/backlog/release-candidate datasets must
+ * exclude foreign-organization and out-of-scope records for admitted
+ * actors, include multi-org actors' full authorized scope, enforce
+ * organization AND part scope conjunctively, keep NULL-owned legacy
+ * visibility, keep platform administrators membership-bound (no global
+ * bypass — sibling-surface precedent), and fail closed for unresolved
+ * actors at both adapter and service level. Distinct quantities per org.
  *
- * Worker mode: service-level DispatchAdapter::getData(actor) dump.
+ * Expanded 2026-12-27 for the DispatchLeaderDashboardService org-
+ * admission correction candidate; original 4/6 failure evidence is
+ * preserved in the umbrella brief and remains the pre-correction record.
+ *
+ * Worker mode: service-level DispatchAdapter::getData(actor) dump plus
+ * direct DispatchLeaderDashboardService::build dumps (backlog, null).
  * A FAIL is a measured defect (evidence preserved, not fixture-tuned).
  */
 
@@ -63,6 +71,8 @@ if (($argv[1] ?? '') === 'dispatch') {
     require APP_ROOT . '/apps/Shell/routes.php';
     $user = \App\Core\Auth::user();
     $data = \Apps\Manufacturing\Services\OperatorLayerAdapters\DispatchAdapter::getData(is_array($user) ? $user : null);
+    $service = \Plugins\DispatchEntries\Services\DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], is_array($user) ? $user : null);
+    $directNull = \Plugins\DispatchEntries\Services\DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], null);
     $pick = static function (array $rows, string $qtyKey): array {
         $out = [];
         foreach ($rows as $row) {
@@ -78,6 +88,13 @@ if (($argv[1] ?? '') === 'dispatch') {
         'partial' => $pick((array)($data['partial_queue'] ?? []), 'balance_qty'),
         'aging' => $pick((array)($data['aging_overdue'] ?? []), 'dispatchable_qty'),
         'candidates' => $pick((array)($data['release_candidates'] ?? []), 'releasable_qty'),
+        'backlog' => array_map(static fn (array $r): array => [
+            'bucket' => (string)($r['due_bucket'] ?? ''),
+            'orders' => (int)($r['orders'] ?? 0),
+            'qty' => (float)($r['outstanding_qty'] ?? 0),
+        ], (array)($service['backlog_by_due'] ?? [])),
+        'service_kpi' => $service['kpi'] ?? [],
+        'direct_null_kpi' => $directNull['kpi'] ?? [],
     ]) . "\n";
     exit(0);
 }
@@ -151,10 +168,10 @@ foreach (['A', 'B'] as $code) {
     ${'org' . $code} = (int)DB::conn()->insert_id;
 }
 
-$makeUser = static function (string $handle, array $orgIds, string $dashboardType = 'dispatch_leader', string $accessProfiles = 'dispatch_operations') use ($suffix): int {
+$makeUser = static function (string $handle, array $orgIds, string $dashboardType = 'dispatch_leader', string $accessProfiles = 'dispatch_operations', string $authorityRole = 'app_user', string $role = 'Dispatch Leader', string $tier = 'editor') use ($suffix): int {
     DB::query(
         'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
-        [$handle . '-' . $suffix . '@example.test', 'not-used', $handle . $suffix, 'Dispatch Leader', 'app_user', 'editor']
+        [$handle . '-' . $suffix . '@example.test', 'not-used', $handle . $suffix, $role, $authorityRole, $tier]
     );
     $id = (int)DB::conn()->insert_id;
     foreach ($orgIds as $orgId) {
@@ -162,13 +179,15 @@ $makeUser = static function (string $handle, array $orgIds, string $dashboardTyp
     }
     DB::query(
         "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, assigned_apps, permissions, operator_views, module_visibility, access_profiles) VALUES (?,?,?,?,?,?,?,?,?)",
-        [$id, $dashboardType, 'app_user', 'manufacturing', 'manufacturing', '', 'dispatch,production', 'dispatch,production', $accessProfiles]
+        [$id, $dashboardType, $authorityRole, 'manufacturing', 'manufacturing', '', 'dispatch,production', 'dispatch,production', $accessProfiles]
     );
     return $id;
 };
 $actorA = $makeUser('dispa', [$orgA]);
 $actorB = $makeUser('dispb', [$orgB]);
 $actorAB = $makeUser('dispab', [$orgA, $orgB]);
+$actorNone = $makeUser('dispnone', []);
+$actorAdmin = $makeUser('dispadmin', [$orgA], 'dispatch_leader', 'dispatch_operations', 'platform_admin', 'Platform Admin', 'admin');
 
 $insertFiltered = static function (string $table, array $row): int {
     $cols = DB::fetchAll("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?", [$table]);
@@ -183,6 +202,17 @@ DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALU
 $productA = (int)DB::conn()->insert_id;
 DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)', ['DispIso B', 'DIB-' . $suffix, $orgB]);
 $productB = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,NULL)', ['DispIso NULL', 'DIN-' . $suffix]);
+$productNull = (int)DB::conn()->insert_id;
+
+// Restricted part-scope actors (scope rows read by the platform context):
+// multi-org member scoped to product A only; org-A member scoped to the
+// foreign product B only (conjunctive org+part denial must yield empty).
+$actorRestrictedAB = $makeUser('disprest', [$orgA, $orgB]);
+$actorOutOfPart = $makeUser('dispout', [$orgA]);
+
+$insertFiltered('user_operational_scopes', ['user_id' => $actorRestrictedAB, 'part_id' => $productA, 'is_active' => 1]);
+$insertFiltered('user_operational_scopes', ['user_id' => $actorOutOfPart, 'part_id' => $productB, 'is_active' => 1]);
 
 $makeOrder = static function (int $productId, float $qty, ?int $orgId) use ($insertFiltered): int {
     $row = [
@@ -197,6 +227,7 @@ $makeOrder = static function (int $productId, float $qty, ?int $orgId) use ($ins
 };
 $orderA = $makeOrder($productA, 100, $orgA);
 $orderB = $makeOrder($productB, 200, $orgB);
+$orderNull = $makeOrder($productNull, 300, null);
 
 $makeEntry = static function (int $productId, ?int $orderId, float $qty, string $status, string $date) use ($insertFiltered): int {
     return $insertFiltered('dispatch_entries', [
@@ -213,6 +244,8 @@ $blockedA = $makeEntry($productA, $orderA, 30, 'Blocked', $today);
 $blockedB = $makeEntry($productB, $orderB, 40, 'Blocked', $today);
 $partialA = $makeEntry($productA, $orderA, 30, 'Partial', $today);
 $agingA = $makeEntry($productA, $orderA, 5, 'Ready', $yesterday);
+$readyNull = $makeEntry($productNull, $orderNull, 60, 'Ready', $today);
+$partialNull = $makeEntry($productNull, $orderNull, 40, 'Partial', $today);
 
 $makeQc = static function (int $productId, float $pass) use ($insertFiltered): int {
     return $insertFiltered('qc_entries', [
@@ -223,6 +256,7 @@ $makeQc = static function (int $productId, float $pass) use ($insertFiltered): i
 };
 $candidateA = $makeQc($productA, 15);
 $candidateB = $makeQc($productB, 25);
+$candidateNull = $makeQc($productNull, 70);
 
 $runDispatch = static function (?int $userId): array {
     $spec = base64_encode((string)json_encode(['user_id' => $userId]));
@@ -245,6 +279,14 @@ $expect = static function (?int $userId, array $expected, string $label) use ($r
     $d = $r['data'];
     $ok = true;
     foreach ($expected as $dataset => $expectedIds) {
+        if ($dataset === 'backlog') {
+            $actualBacklog = [];
+            foreach ((array)($d['backlog'] ?? []) as $row) {
+                $actualBacklog[(string)($row['bucket'] ?? '')] = [(int)($row['orders'] ?? 0), (float)($row['qty'] ?? 0)];
+            }
+            $ok = $ok && $actualBacklog === $expectedIds;
+            continue;
+        }
         $sorted = $expectedIds;
         sort($sorted);
         $ok = $ok && $idsOf((array)($d[$dataset] ?? [])) === $sorted;
@@ -252,33 +294,72 @@ $expect = static function (?int $userId, array $expected, string $label) use ($r
     $check($ok, $label, json_encode($d));
 };
 
-$expect($actorA, [
+$orgAExpectation = [
+    'ready' => [$readyA, $agingA, $readyNull],
+    'blocked' => [$blockedA],
+    'partial' => [$orderA, $orderNull],
+    'aging' => [$agingA],
+    'candidates' => [$candidateA, $candidateNull],
+    'backlog' => ['Next 48h' => [2, 330.0]],
+];
+
+$expect($actorA, $orgAExpectation, 'D-A orgA actor datasets scoped to A+NULL legacy');
+
+$expect($actorB, [
+    'ready' => [$readyB, $readyNull],
+    'blocked' => [$blockedB],
+    'partial' => [$orderNull],
+    'aging' => [],
+    'candidates' => [$candidateB, $candidateNull],
+    'backlog' => ['Next 48h' => [2, 460.0]],
+], 'D-B orgB actor datasets scoped to B+NULL legacy');
+
+$expect($actorAB, [
+    'ready' => [$readyA, $readyB, $agingA, $readyNull],
+    'blocked' => [$blockedA, $blockedB],
+    'partial' => [$orderA, $orderNull],
+    'aging' => [$agingA],
+    'candidates' => [$candidateA, $candidateB, $candidateNull],
+    'backlog' => ['Next 48h' => [3, 530.0]],
+], 'D-AB multi-org actor sees both scopes+NULL');
+
+$expect($actorNone, [
+    'ready' => [$readyNull],
+    'blocked' => [],
+    'partial' => [$orderNull],
+    'aging' => [],
+    'candidates' => [$candidateNull],
+    'backlog' => ['Next 48h' => [1, 260.0]],
+], 'D-N no-membership actor sees NULL-owned legacy only');
+
+$expect($actorRestrictedAB, [
     'ready' => [$readyA, $agingA],
     'blocked' => [$blockedA],
     'partial' => [$orderA],
     'aging' => [$agingA],
     'candidates' => [$candidateA],
-], 'D-A orgA actor datasets scoped to A');
+    'backlog' => ['Next 48h' => [1, 70.0]],
+], 'D-R multi-org actor with part-A scope: org AND part enforced');
 
-$expect($actorB, [
-    'ready' => [$readyB],
-    'blocked' => [$blockedB],
-    'partial' => [$orderB] === [$orderB] ? [] : [],
+$expect($actorOutOfPart, [
+    'ready' => [],
+    'blocked' => [],
+    'partial' => [],
     'aging' => [],
-    'candidates' => [$candidateB],
-], 'D-B orgB actor datasets scoped to B');
+    'candidates' => [],
+    'backlog' => [],
+], 'D-O orgA actor scoped to foreign product B: conjunctive denial empty');
 
-$expect($actorAB, [
-    'ready' => [$readyA, $readyB, $agingA],
-    'blocked' => [$blockedA, $blockedB],
-    'partial' => [$orderA],
-    'aging' => [$agingA],
-    'candidates' => [$candidateA, $candidateB],
-], 'D-AB multi-org actor sees both scopes');
+$expect($actorAdmin, $orgAExpectation, 'D-ADM platform_admin membership-bound to orgA+NULL (no global bypass)');
 
 // Quantity spot-checks on the A actor view (authoritative service values).
 $rA = $runDispatch($actorA);
-$partialRow = ($rA['data']['partial'][0] ?? null);
+$partialRow = null;
+foreach ((array)($rA['data']['partial'] ?? []) as $row) {
+    if ((int)($row['id'] ?? 0) === $orderA) {
+        $partialRow = $row;
+    }
+}
 $check(is_array($partialRow) && abs(((float)($partialRow['qty'] ?? -1)) - 70.0) < 0.001,
     'D-Q1 partial outstanding = demand 100 - dispatched 30 = 70', json_encode($partialRow));
 $candidateRow = null;
@@ -293,7 +374,12 @@ $check(is_array($candidateRow) && abs(((float)($candidateRow['qty'] ?? -1)) - 15
 $rNull = $runDispatch(null);
 $diag('d_null_raw', $rNull['out']);
 $check(($rNull['data']['ready'] ?? null) === [] && ($rNull['data']['error'] ?? '') !== '',
-    'D-NULL unresolved actor fails closed (no datasets)');
+    'D-NULL unresolved actor fails closed at adapter (no datasets)');
+$nullKpi = (array)($rNull['data']['direct_null_kpi'] ?? []);
+$check(($nullKpi['ready_now'] ?? null) === 0 && ($nullKpi['blocked_hold'] ?? null) === 0
+    && ($nullKpi['partial_queue'] ?? null) === 0 && ($nullKpi['aging_overdue'] ?? null) === 0
+    && ($nullKpi['release_candidates'] ?? null) === 0 && ($nullKpi['urgent'] ?? null) === 0,
+    'D-NULL2 direct service build(null actor) returns zero-KPI empty payload', json_encode($nullKpi));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);

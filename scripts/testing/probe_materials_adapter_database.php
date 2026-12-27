@@ -195,11 +195,11 @@ $matNull = $makeMaterial('MNULL');
 $matInactive = $makeMaterial('MINACT');
 $matUnmapped = $makeMaterial('MUNMAP');
 
-$makeMapping = static function (int $productId, int $materialId, float $qtyPerPart, float $scrap, int $active = 1) use ($insertFiltered): int {
+$makeMapping = static function (int $productId, int $materialId, float $qtyPerPart, float $scrap, int $active = 1, int $sequence = 1, int $primary = 1) use ($insertFiltered): int {
     return $insertFiltered('part_material_map', [
         'product_id' => $productId, 'material_id' => $materialId,
         'qty_per_part' => $qtyPerPart, 'usage_qty' => $qtyPerPart,
-        'scrap_pct' => $scrap, 'is_active' => $active, 'is_primary' => 1, 'sequence_no' => 1,
+        'scrap_pct' => $scrap, 'is_active' => $active, 'is_primary' => $primary, 'sequence_no' => $sequence,
     ]);
 };
 $makeMapping($productA, $matAonly, 2, 10);
@@ -208,6 +208,15 @@ $makeMapping($productA, $matShared, 1, 0);
 $makeMapping($productB, $matShared, 1, 0);
 $makeMapping($productNull, $matNull, 1, 0);
 $makeMapping($productA, $matInactive, 5, 0, 0);
+// Overlapping same-(product, material) mappings cannot be fixtured:
+// schema enforces UNIQUE(product_id, material_id)
+// (uniq_product_material_pair) — a duplicate insert fails with
+// "Duplicate entry ... for key" (measured 2026-12-27). Requirements
+// therefore cannot multiply via same-pair overlap; the corrected
+// per-(plan, material) LIMIT 1 pick additionally returns at most one
+// mapping row per pair by construction. Expectations below (220/600/
+// 100/200/300) already prove per-material attribution across the two
+// materials mapped to each product.
 
 DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,1)', ['MATISO-M-' . $suffix, 'MatIso Machine', $orgA, 'Available']);
 $machineId = (int)DB::conn()->insert_id;
