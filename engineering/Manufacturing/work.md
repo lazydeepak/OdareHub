@@ -1,9 +1,9 @@
 # Manufacturing — Work
 
-## 2026-12-28 — Pass 21 Dispatch membership admission (served dev tree)
+## 2026-12-28 — Pass 21 Dispatch admission reconciliation (served dev tree corrected)
 
-- DispatchLeaderDashboardService all six datasets now apply owned-or-legacy product-org admission (QC Pass 18 pattern); null-user/display unchanged; backlog via scalar subquery.
-- Verification: dispatch continuity 48/48, prod-auth 44/44, QC visibility 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. DailyOrdersAdapter/Demand/WorkSummary admission contracts remain open items.
+- Dev Pass 21 draft superseded: published main already enforces stronger Dispatch admission (3e3a5108). Dev tree DispatchLeaderDashboardService replaced byte-for-byte with the published service; dev draft discarded. Dispatch continuity probe 48/48 on dev tree with published contract.
+- DailyOrdersAdapter/Demand/WorkSummary admission contracts remain open items.
 
 ## 2026-12-28 — Pass 20 Assembly/Processing membership admission (served dev tree)
 
