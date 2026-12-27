@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'D1 containment published + D2 disposable qualification EXECUTED (8 families green: containment 4/4, coverage 18/18, submit 12/12, edit 11/11, qc-auth 10/10, workentry 6/6, linkage 11/11, plan-create 22/22). AclPolicy app-grant systemic finding recorded (leader gates need context layer). Awaiting Planner technical review; preserved-range reconciliation + remaining Owner decisions (release, draft-edit equivalence, Coverage D2, shared pool, QC aggregation, dispatch, browser) open.'
+  next_action: 'Synchronized 2026-12-27: published main 474c9c7e (D1 containment live, D2 eight families executed green). Next recommended (agreement required): preserved-range reconciliation dry-run (isolated trial cherry-picks of qualified planning/linkage commits, conflict report, no publish). Draft-edit authority + release semantics remain Owner decisions; dev-worktree register is stale by divergence \u2014 published register authoritative.'
   provenance:
     derived_from: []
   extensions:

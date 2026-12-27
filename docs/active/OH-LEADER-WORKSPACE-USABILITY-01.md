@@ -3751,3 +3751,28 @@ dispatch dataset row-level, materials projected-requirement rows,
 preparation read rows (no disposable probes written for those yet);
 browser remains unverified. Technical acceptance for all slices rests
 with Planner review of this evidence.
+
+## Session Restart Synchronization (2026-12-27, Planner assignment 6a6eaf78)
+
+Verified state: published main = 474c9c7e (the kickoff baseline 8b0b12d3
+is superseded: containment 938b5691, containment probe 0a116769 and D2
+qualification record 474c9c7e all published after it). D1+D2 grants
+(chat-recorded 2026-12-26) are recorded above and implemented:
+preparation containment is live on main; eight disposable families were
+executed green under D2. Preserved dev range intact at
+preservation/dev-663a8e5a (663a8e5a) plus two local qualification-fix
+commits on the dev worktree (9b0a081e qc leader-context gate, ab745de5
+probe fixture fidelity) — dev worktree register is stale by design
+(diverged at 64ee0819) and must not be treated as canonical; published
+register (this tree) is authoritative: 59 jobs (proposed 35,
+technically_accepted 11 incl. LP-P0/LP-M2 corrected, active 4,
+blocked 4, claimed 1 = OH-ARCH-PLAN-01, deferred 3). Read-only
+integration worktree recreated from prunable registration
+(git worktree prune + add at 474c9c7e); no history changed.
+
+Next assignment recommendation (agreement required): preserved-range
+reconciliation dry-run — isolated trial cherry-picks of the qualified
+planning/linkage commits onto current main with conflict/dependency
+report, no publication. Draft-edit publication additionally awaits the
+Owner authority-equivalence answer; release semantics remain open.
+No other independent implementation-ready job identified.
