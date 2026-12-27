@@ -1026,6 +1026,109 @@ final class ProductionOperationService
     }
 
     /**
+     * Leave impact alerts (Pass 9): active plans whose date has
+     * approved-leave scheduled staff and fewer available scheduled
+     * staff than machines in use that date. Read-only.
+     *
+     * @param array<int,mixed> $queueRows
+     * @return array<int,array<string,mixed>>
+     */
+    public static function leaderLeaveAlerts(?array $user, array $queueRows): array
+    {
+        $scope = self::operatorScope($user);
+        if ($scope === null || $scope['denied']) {
+            return [];
+        }
+        $today = date('Y-m-d');
+        $windowEnd = date('Y-m-d', strtotime($today . ' +14 days'));
+        $plansByDate = [];
+        foreach ($queueRows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $planDate = trim((string)($row['plan_date'] ?? ''));
+            if ($planDate < $today || $planDate > $windowEnd) {
+                continue;
+            }
+            $plansByDate[$planDate][] = $row;
+        }
+        if ($plansByDate === []) {
+            return [];
+        }
+        ksort($plansByDate);
+
+        try {
+            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $alerts = [];
+        foreach ($plansByDate as $planDate => $planRows) {
+            try {
+                $roster = \SBAIO\Services\StaffingAvailabilityReadService::scheduledStaffForDate($planDate);
+                $leave = \SBAIO\Services\StaffingAvailabilityReadService::staffOnLeaveForDate($planDate);
+            } catch (\Throwable) {
+                continue;
+            }
+            if (($roster['state'] ?? '') !== 'recorded' || ($leave['state'] ?? '') !== 'recorded' || (int)($leave['count'] ?? 0) <= 0) {
+                continue;
+            }
+            $leaveIds = [];
+            $leaveNames = [];
+            foreach ((array)($leave['rows'] ?? []) as $leaveRow) {
+                if (!is_array($leaveRow)) {
+                    continue;
+                }
+                $leaveStaffId = (int)($leaveRow['staff_id'] ?? 0);
+                if ($leaveStaffId > 0) {
+                    $leaveIds[$leaveStaffId] = true;
+                }
+                $leaveName = trim((string)($leaveRow['name'] ?? ''));
+                if ($leaveName !== '') {
+                    $leaveNames[] = $leaveName;
+                }
+            }
+            $available = 0;
+            foreach (['day', 'night'] as $shiftKey) {
+                foreach ((array)($roster[$shiftKey] ?? []) as $rosterRow) {
+                    if (is_array($rosterRow) && (int)($rosterRow['staff_id'] ?? 0) > 0 && !isset($leaveIds[(int)$rosterRow['staff_id']])) {
+                        $available++;
+                    }
+                }
+            }
+            $machines = [];
+            foreach ($planRows as $planRow) {
+                if ((int)($planRow['machine_id'] ?? 0) > 0) {
+                    $machines[(int)$planRow['machine_id']] = true;
+                }
+            }
+            $required = count($machines);
+            if ($available >= $required) {
+                continue;
+            }
+            foreach ($planRows as $planRow) {
+                $alerts[] = [
+                    'plan_id' => (int)($planRow['id'] ?? 0),
+                    'date' => $planDate,
+                    'part' => trim((string)($planRow['part_name'] ?? '-')) . ' (' . trim((string)($planRow['part_number'] ?? '-')) . ')',
+                    'machine' => (string)($planRow['machine_label'] ?? '-'),
+                    'status' => (string)($planRow['status'] ?? '-'),
+                    'leave_names' => $leaveNames,
+                    'leave_count' => (int)($leave['count'] ?? 0),
+                    'scheduled_available' => $available,
+                    'required_machines' => $required,
+                ];
+                if (count($alerts) >= 20) {
+                    break 2;
+                }
+            }
+        }
+
+        return $alerts;
+    }
+
+    /**
      * Inline creation evidence (Pass 5): demand/stock, scheduled HR and
      * machine availability for the planner's current create selections,
      * without leaving the page. Read-only; each lane fails closed to
@@ -1070,11 +1173,14 @@ final class ProductionOperationService
         }
 
         $roster = [];
+        $onLeave = [];
         try {
             require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
             $roster = \SBAIO\Services\StaffingAvailabilityReadService::scheduledStaffForDate($date);
+            $onLeave = \SBAIO\Services\StaffingAvailabilityReadService::staffOnLeaveForDate($date);
         } catch (\Throwable) {
             $roster = [];
+            $onLeave = [];
         }
 
         $machineAvailability = [];
@@ -1136,6 +1242,7 @@ final class ProductionOperationService
             'comparison_state' => $comparisonState,
             'comparison_row' => $comparisonRow,
             'roster' => $roster,
+            'on_leave' => $onLeave,
             'machine_availability' => $machineAvailability,
             'machine_schedule' => $machineSchedule,
             'slot_state' => $slotState,

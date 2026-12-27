@@ -84,6 +84,30 @@
                         </section>
                         <?php endif; ?>
 
+                        <?php if ((array)($production['leave_alerts'] ?? []) !== []): ?>
+                        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?>">
+                            <h3 class="work-entry-embed-title">🔴 <?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?></h3>
+                            <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.note', 'Scheduled staff are on leave for these plan dates and available staff fall short of machines in use. Open a plan and adjust it based on demand and supply.')); ?></p>
+                            <div class="recent-focus-table-wrap">
+                                <table class="recent-focus-table">
+                                    <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.production.plan.part', 'Part')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.plan.date', 'Plan Date')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.plan.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.shortfall', 'Scheduled vs required')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.on_leave', 'On leave')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                    <tbody>
+                                        <?php foreach ((array)$production['leave_alerts'] as $leaveAlert): ?>
+                                            <tr>
+                                                <td><?php echo htmlspecialchars((string)($leaveAlert['part'] ?? '-')); ?> #<?php echo (int)($leaveAlert['plan_id'] ?? 0); ?></td>
+                                                <td><?php echo htmlspecialchars((string)($leaveAlert['date'] ?? '')); ?></td>
+                                                <td><?php echo htmlspecialchars((string)($leaveAlert['machine'] ?? '-')); ?></td>
+                                                <td><span class="badge badge--danger"><?php echo (int)($leaveAlert['scheduled_available'] ?? 0); ?>/<?php echo (int)($leaveAlert['required_machines'] ?? 0); ?></span></td>
+                                                <td><?php echo htmlspecialchars(implode(', ', (array)($leaveAlert['leave_names'] ?? []))); ?></td>
+                                                <td><a class="btn ok" href="/u/<?php echo $_prodSubUser; ?>/production?production_plan_id=<?php echo (int)($leaveAlert['plan_id'] ?? 0); ?>#plan-row-<?php echo (int)($leaveAlert['plan_id'] ?? 0); ?>"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.open', 'Open plan')); ?></a></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                        <?php endif; ?>
+
                         <?php if (!empty($production['can_mutate'])): ?>
                         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?>">
                             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?></h3>
@@ -159,6 +183,11 @@
                                         <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?>:</strong>
                                         <?php echo htmlspecialchars($this->tr('operator.production.print.day', 'Day shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['day_count'] ?? null) ? (string)(int)$briefRoster['day_count'] : '-'); ?>
                                         · <?php echo htmlspecialchars($this->tr('operator.production.print.night', 'Night shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['night_count'] ?? null) ? (string)(int)$briefRoster['night_count'] : '-'); ?>
+                                        <?php $briefOnLeave = is_array($createBriefing['on_leave'] ?? null) ? $createBriefing['on_leave'] : []; ?>
+                                        <?php if ((int)($briefOnLeave['count'] ?? 0) > 0): ?>
+                                            <?php $briefLeaveNames = []; foreach ((array)($briefOnLeave['rows'] ?? []) as $briefLeaveRow): if (is_array($briefLeaveRow) && trim((string)($briefLeaveRow['name'] ?? '')) !== '') { $briefLeaveNames[] = (string)$briefLeaveRow['name']; } endforeach; ?>
+                                            · <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.on_leave', 'On leave')); ?>: <?php echo (int)$briefOnLeave['count']; ?><?php if ($briefLeaveNames !== []): ?> (<?php echo htmlspecialchars(implode(', ', $briefLeaveNames)); ?>)<?php endif; ?></span>
+                                        <?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
                                         <strong>🛠️ <?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?>:</strong>

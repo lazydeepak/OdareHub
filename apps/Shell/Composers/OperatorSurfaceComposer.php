@@ -1453,6 +1453,13 @@ final class OperatorSurfaceComposer
             $urgentParts = [];
         }
 
+        $leaveAlerts = [];
+        try {
+            $leaveAlerts = ProductionOperationService::leaderLeaveAlerts(Auth::user(), (array)($projection['queue_rows'] ?? []));
+        } catch (\Throwable) {
+            $leaveAlerts = [];
+        }
+
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
             'subtitle' => $this->tr('operator.production.subtitle', 'Plans queue, coverage, and quick plan creation in one workspace.'),
@@ -1481,6 +1488,7 @@ final class OperatorSurfaceComposer
             'create_product_id' => $createProductId,
             'create_sequence_no' => $createSequenceNo,
             'urgent_parts' => array_values($urgentParts),
+            'leave_alerts' => array_values($leaveAlerts),
             'products' => (array)($projection['products'] ?? []),
             'machines' => (array)($projection['machines'] ?? []),
             'today' => $today,
