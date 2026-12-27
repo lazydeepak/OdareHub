@@ -69,6 +69,7 @@ return [
     'operator.production.print.shift_time' => 'Shift time',
     'operator.production.print.job' => 'Assignment',
     'operator.production.print.unavailable' => 'Print pack is not available for this date.',
+    'operator.production.create_briefing.unavailable' => 'Evidence is not available for these selections.',
     'operator.production.create_briefing.title' => 'Evidence for your selections',
     'operator.production.create_briefing.check' => 'Check evidence',
     'operator.production.create_briefing.note' => 'Change date, machine or part and check again to refresh here — no need to leave this page.',
