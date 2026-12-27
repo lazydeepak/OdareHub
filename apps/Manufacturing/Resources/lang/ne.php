@@ -74,6 +74,8 @@ return [
     'operator.production.create_briefing.mold' => 'मोल्ड',
     'operator.production.create_briefing.revision' => 'रिभिजन',
     'operator.production.create_briefing.free_machines' => 'यो समय स्लटका लागि खाली मेसिनहरू',
+    'operator.production.create_briefing.day_overflow' => 'दैनिक क्षमता नाघ्यो',
+    'operator.production.create_briefing.catalog_capacity' => 'क्याटलग क्षमता',
     'operator.production.urgent.title' => 'तुरुन्त योजना चाहिने पार्टहरू',
     'operator.production.urgent.note' => 'तुरुन्त माग वा अभाव छ र योजनाबद्ध आपूर्ति छैन। स्टक सकिनु अघि योजना बनाउनुहोस्।',
     'operator.production.urgent.create' => 'योजना बनाउनुहोस्',

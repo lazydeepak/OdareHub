@@ -1438,6 +1438,7 @@ final class OperatorSurfaceComposer
         $createSequenceNo = ProductionOperationService::normalizeOperatorId($_GET['create_sequence_no'] ?? null) ?? 0;
         $createMoldId = ProductionOperationService::normalizeOperatorId($_GET['create_mold_id'] ?? null) ?? 0;
         $createRevisionId = ProductionOperationService::normalizeOperatorId($_GET['create_revision_id'] ?? null) ?? 0;
+        $createRuntime = isset($_GET['create_runtime']) && is_numeric($_GET['create_runtime']) && (float)$_GET['create_runtime'] > 0 ? (float)$_GET['create_runtime'] : 0.0;
         if ($createDate !== '' || $createMachineId > 0 || $createProductId > 0) {
             $createBriefing = ProductionOperationService::leaderCreateBriefing(
                 $createDate !== '' ? $createDate : $today,
@@ -1446,7 +1447,8 @@ final class OperatorSurfaceComposer
                 Auth::user(),
                 $createSequenceNo,
                 $createMoldId,
-                $createRevisionId
+                $createRevisionId,
+                $createRuntime
             );
         }
 
@@ -1493,6 +1495,7 @@ final class OperatorSurfaceComposer
             'create_sequence_no' => $createSequenceNo,
             'create_mold_id' => $createMoldId,
             'create_revision_id' => $createRevisionId,
+            'create_runtime' => $createRuntime,
             'urgent_parts' => array_values($urgentParts),
             'leave_alerts' => array_values($leaveAlerts),
             'products' => (array)($projection['products'] ?? []),

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 17 creation capacity preview + post-create landing (served dev tree)
+
+- Briefing previews 24h day-capacity overflow (known scheduled runtimes + requested runtime) before save, mirrors Pass 7 guard; earliest-required date shown in briefing/planning demand lanes; machine catalog capacity shown when recorded.
+- Operator create route redirects to the new plan (`production_plan_id`) so the Planning workspace opens immediately after booking.
+- Verification: probes 44/44 + 51/51 + 10/10, PHPStan OK (--memory-limit=2G), core-lock/confinement/rendering gates PASS, browser re-check clean. No Core touch, no schema change.
+
 ## 2026-12-28 — Pass 16 guided machine selection + material at creation (served dev tree)
 
 - Briefing computes free machines for the checked slot (scoped active machines without a same-date+sequence conflict; IPM-045 availability state each, bounded) rendered as clickable re-check chips.

@@ -991,7 +991,7 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
         }
 
         $user = $operatorRoute['user'];
-        ProductionOperationService::createOperatorPlan([
+        $createdPlanId = ProductionOperationService::createOperatorPlan([
             'plan_date' => $planDate,
             'machine_id' => $machineId,
             'product_id' => $productId,
@@ -1009,7 +1009,11 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
         $_SESSION['operator_production_flash_err'] = $e->getMessage();
     }
 
-    header('Location: /u/' . rawurlencode($normalized) . '/production?focus=production&production_date=' . rawurlencode($planDate), true, 302);
+    $redirectTarget = '/u/' . rawurlencode($normalized) . '/production?focus=production&production_date=' . rawurlencode($planDate);
+    if (($createdPlanId ?? 0) > 0) {
+        $redirectTarget .= '&production_plan_id=' . $createdPlanId;
+    }
+    header('Location: ' . $redirectTarget, true, 302);
     exit;
 });
 

@@ -171,6 +171,10 @@
                                         </select>
                                     </label>
                                     <label class="production-focus-field">
+                                        <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.runtime', 'Runtime (hours)')); ?></span>
+                                        <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="create_runtime" value="<?php echo htmlspecialchars((string)(($production['create_runtime'] ?? 0) > 0 ? number_format((float)$production['create_runtime'], 2, '.', '') : '')); ?>">
+                                    </label>
+                                    <label class="production-focus-field">
                                         <span><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.sequence', 'Sequence')); ?></span>
                                         <input class="daily-order-date-input" type="number" min="1" step="1" name="create_sequence_no" value="<?php echo htmlspecialchars((string)(($production['create_sequence_no'] ?? 0) > 0 ? (int)$production['create_sequence_no'] : 1)); ?>">
                                     </label>
@@ -210,6 +214,8 @@
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['stock_observation'] ?? null)); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['shortage_observation'] ?? null)); ?>
                                             <?php if ($briefGap !== null): ?>· <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>: <span class="coverage-kpi-value"><?php echo number_format($briefGap, 2); ?></span> · <?php echo htmlspecialchars($this->tr('operator.production.planning.suggested', 'Suggested quantity')); ?>: <?php echo number_format($briefGap, 2); ?><?php endif; ?>
+                                        <?php $briefEarliest = trim((string)($briefComparisonRow['urgency']['earliest_required_date'] ?? $briefComparisonRow['coverage_observation']['required_date'] ?? '')); ?>
+                                        <?php if ($briefEarliest !== ''): ?>· <?php echo htmlspecialchars($this->tr('operator.production.urgent.earliest', 'Earliest required')); ?>: <?php echo htmlspecialchars($briefEarliest); ?><?php endif; ?>
                                         <?php if ($briefDemandQty !== null && $briefDemandQty > 0 && $briefPlannedQty !== null): ?>
                                             <?php $briefPlannedPct = min(100.0, ($briefPlannedQty / $briefDemandQty) * 100.0); ?>
                                             <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>">
@@ -240,6 +246,12 @@
                                             <?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?>
                                         <?php endif; ?>
                                     </div>
+                                    <?php if (($createBriefing['runtime_overflow'] ?? false) === true): ?>
+                                        <div><span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.day_overflow', 'Day capacity exceeded')); ?></span></div>
+                                    <?php endif; ?>
+                                    <?php if (is_numeric($createBriefing['machine_catalog_capacity'] ?? null)): ?>
+                                        <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.catalog_capacity', 'Catalog capacity')); ?>: <?php echo number_format((float)$createBriefing['machine_catalog_capacity'], 2); ?>/h</div>
+                                    <?php endif; ?>
                                     <div class="u-muted-compact">
                                         <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?>:</strong>
                                         <?php echo htmlspecialchars($this->tr('operator.production.print.day', 'Day shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['day_count'] ?? null) ? (string)(int)$briefRoster['day_count'] : '-'); ?>
@@ -622,6 +634,8 @@
                                         <?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?>: <?php echo htmlspecialchars($planQty($planComparisonRow['planned_supply_intention'] ?? null)); ?>
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.posted_actual', 'Posted actual')); ?>: <?php echo htmlspecialchars($planQty($planComparisonRow['posted_actual'] ?? null)); ?>
                                         <?php if ($planGap !== null): ?>· <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>: <span class="coverage-kpi-value"><?php echo number_format($planGap, 2); ?></span> · <?php echo htmlspecialchars($this->tr('operator.production.planning.suggested', 'Suggested quantity')); ?>: <?php echo number_format($planGap, 2); ?><?php endif; ?>
+                                        <?php $planEarliest = trim((string)($planComparisonRow['urgency']['earliest_required_date'] ?? $planComparisonRow['coverage_observation']['required_date'] ?? '')); ?>
+                                        <?php if ($planEarliest !== ''): ?>· <?php echo htmlspecialchars($this->tr('operator.production.urgent.earliest', 'Earliest required')); ?>: <?php echo htmlspecialchars($planEarliest); ?><?php endif; ?>
                                     </div>
                                     <?php if ($planDemandQty !== null && $planDemandQty > 0 && $planPlannedQty !== null): ?>
                                         <?php $planPlannedPct = min(100.0, ($planPlannedQty / $planDemandQty) * 100.0); ?>

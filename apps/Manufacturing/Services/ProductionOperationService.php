@@ -1137,7 +1137,7 @@ final class ProductionOperationService
      *
      * @return array<string,mixed>
      */
-    public static function leaderCreateBriefing(string $date, int $productId, int $machineId, ?array $user, int $sequenceNo = 0, int $moldId = 0, int $revisionId = 0): array
+    public static function leaderCreateBriefing(string $date, int $productId, int $machineId, ?array $user, int $sequenceNo = 0, int $moldId = 0, int $revisionId = 0, float $runtimeHours = 0.0): array
     {
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
@@ -1185,6 +1185,7 @@ final class ProductionOperationService
         }
 
         $machineAvailability = [];
+        $machineCatalogCapacity = null;
         if ($machineInScope) {
             try {
                 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
@@ -1204,6 +1205,8 @@ final class ProductionOperationService
                     }
                 }
                 $machineAvailability = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineId, $machineContext, $date, null);
+                $machineCapacityRow = DB::fetchOne('SELECT capacity_per_hour FROM machines WHERE id = ? LIMIT 1', [$machineId]) ?: [];
+                $machineCatalogCapacity = is_numeric($machineCapacityRow['capacity_per_hour'] ?? null) ? (float)$machineCapacityRow['capacity_per_hour'] : null;
             } catch (\Throwable) {
                 $machineAvailability = [];
             }
@@ -1364,6 +1367,17 @@ final class ProductionOperationService
             }
         }
 
+        $dayRuntimeTotal = 0.0;
+        $dayRuntimeKnown = true;
+        foreach ($machineSchedule as $scheduledForRuntime) {
+            if (!is_array($scheduledForRuntime) || !is_numeric($scheduledForRuntime['runtime'] ?? null)) {
+                $dayRuntimeKnown = false;
+                break;
+            }
+            $dayRuntimeTotal += (float)$scheduledForRuntime['runtime'];
+        }
+        $runtimeOverflow = $runtimeHours > 0 && $dayRuntimeKnown && ($dayRuntimeTotal + $runtimeHours) > 24.0;
+
         return [
             'date' => $date,
             'product_id' => $productId,
@@ -1375,6 +1389,9 @@ final class ProductionOperationService
             'material_estimate' => $materialEstimate,
             'machine_availability' => $machineAvailability,
             'machine_schedule' => $machineSchedule,
+            'machine_catalog_capacity' => $machineCatalogCapacity ?? null,
+            'day_runtime_total' => $dayRuntimeKnown ? $dayRuntimeTotal : null,
+            'runtime_overflow' => $runtimeOverflow,
             'free_machines' => $freeMachines,
             'slot_state' => $slotState,
             'sequence_no' => $sequenceNo,
