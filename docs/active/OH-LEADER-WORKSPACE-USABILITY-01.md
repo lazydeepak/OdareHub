@@ -5506,3 +5506,14 @@ Two production-readiness items closed together, because the second exists to ver
 Verification: `php -l` clean; `git diff --check` clean; probes QC visibility 25/25 (26/26 on published-lineage trees), QC approval 48/48, operator production authorization 44/44, extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. **Governed disposable qualification** (`OH_TEST_ONLY=leader-plan-intake`): **188 passed, 0 failed** on both the served dev tree and this integrated tree (SUITE PASS, cleanup=true, installed_service_preserved=true). The first dev run failed exactly on the auto-sequence regression above (slot conflict fatal in the probe's second same-day creation); after the fix both trees pass fully.
 
 Status: Pass 18 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 19 — Machines dashboard membership admission (integrated onto published main, 2026-12-28)
+
+Continuing autonomously on production readiness (dev commit `574be8ae`):
+
+- `MachineLeaderDashboardService` resolves eligible memberships once per request (null user/display keeps previous behavior) and applies the same admission contract as QC/comparison: owned machines/plans require membership, legacy null-owned records remain visible. Applied consistently to the scoped machine list, the filter machine list (`organization_id` now selected and filtered in PHP), and plan-row datasets (dated window and delayed query) via a threaded predicate. Plan rows also select `machine_organization_id` (parity with the published service, restoring correct availability context resolution for the Pass 13 badges).
+- Assembly/Processing operator data still flows through the shared `ProcessingOperationService` scope model without membership admission — recorded as the next admission increment under the dashboard-isolation qualification umbrella, together with disposable two-organization qualification for Machine/QC (static/mock probes + leader-plan-intake disposable are the current evidence level).
+
+Verification: `php -l` clean; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake` re-run on both trees: **188 passed, 0 failed** (cleanup=true, installed preserved).
+
+Status: Pass 19 integrated onto published main and qualified; Planner technical review pending.

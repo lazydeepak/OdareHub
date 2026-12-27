@@ -40,6 +40,25 @@ final class MachineLeaderDashboardService
             $scopePartIds = [-1];
         }
 
+        $memberOrganizationIds = null;
+        if ($user !== null) {
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+                $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+                $memberOrganizationIds = [];
+                if (($memberships['state'] ?? '') === 'ok') {
+                    foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                        $membershipId = (int)$membershipId;
+                        if ($membershipId > 0) {
+                            $memberOrganizationIds[] = $membershipId;
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                $memberOrganizationIds = [];
+            }
+        }
+
         if (!$filters['valid']) {
             return self::emptyFilteredProjection(
                 $today,
@@ -53,12 +72,21 @@ final class MachineLeaderDashboardService
             );
         }
 
-        $scopedMachines = self::fetchScopedMachines($date, $machineId, $section, $email, $scopeMachineIds);
+        $scopedMachines = self::fetchScopedMachines($date, $machineId, $section, $email, $scopeMachineIds, $memberOrganizationIds);
         $machineIds = array_values(array_map(static fn (array $m): int => (int)$m['id'], $scopedMachines));
 
         $allMachines = DB::fetchAll(
-            'SELECT id, machine_no, machine_name, section FROM machines WHERE is_active=1 ORDER BY machine_no ASC LIMIT 1000'
+            'SELECT id, machine_no, machine_name, section, organization_id FROM machines WHERE is_active=1 ORDER BY machine_no ASC LIMIT 1000'
         );
+        if ($memberOrganizationIds !== null) {
+            $allMachines = array_values(array_filter($allMachines, static function ($machine) use ($memberOrganizationIds): bool {
+                if (!is_array($machine)) {
+                    return false;
+                }
+                $orgId = $machine['organization_id'] ?? null;
+                return $orgId === null || in_array((int)$orgId, $memberOrganizationIds, true);
+            }));
+        }
         $filterMachines = $scopeMachineIds === []
             ? $allMachines
             : array_values(array_filter($allMachines, static fn (array $machine): bool => in_array((int)($machine['id'] ?? 0), $scopeMachineIds, true)));
@@ -66,7 +94,7 @@ final class MachineLeaderDashboardService
 
         $rows = [];
         if (!empty($machineIds)) {
-            $rows = self::fetchPlanRows($machineIds, $date, $scopePartIds);
+            $rows = self::fetchPlanRows($machineIds, $date, $scopePartIds, $memberOrganizationIds);
         }
 
         $groupedByMachine = [];
@@ -133,7 +161,7 @@ final class MachineLeaderDashboardService
         // +-7 day dashboard window above.
         $delayedJobs = array_map(
             static fn (array $row): array => self::decoratePlanRow($row, $date),
-            self::fetchDelayedRows($machineIds, $date, $scopePartIds)
+            self::fetchDelayedRows($machineIds, $date, $scopePartIds, $memberOrganizationIds)
         );
 
         usort($runNow, static fn (array $a, array $b): int => strcmp((string)$a['machine_no'], (string)$b['machine_no']));
@@ -375,7 +403,7 @@ final class MachineLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchScopedMachines(string $date, int $machineId, string $section, string $email, array $allowedMachineIds = []): array
+    private static function fetchScopedMachines(string $date, int $machineId, string $section, string $email, array $allowedMachineIds = [], ?array $memberOrganizationIds = null): array
     {
         $params = [$date, $date];
         $sql = "SELECT
@@ -421,6 +449,18 @@ final class MachineLeaderDashboardService
             }
         }
 
+        if ($memberOrganizationIds !== null) {
+            if ($memberOrganizationIds === []) {
+                $sql .= ' AND m.organization_id IS NULL';
+            } else {
+                $orgPlaceholders = implode(',', array_fill(0, count($memberOrganizationIds), '?'));
+                $sql .= " AND (m.organization_id IN ({$orgPlaceholders}) OR m.organization_id IS NULL)";
+                foreach ($memberOrganizationIds as $memberOrganizationId) {
+                    $params[] = (int)$memberOrganizationId;
+                }
+            }
+        }
+
         $sql .= ' ORDER BY note_match DESC, COALESCE(mp.open_jobs,0) DESC, m.machine_no ASC LIMIT 200';
         $rows = DB::fetchAll($sql, $params);
 
@@ -449,19 +489,19 @@ final class MachineLeaderDashboardService
      * @param array<int,int> $machineIds
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchPlanRows(array $machineIds, string $date, array $allowedPartIds = []): array
+    private static function fetchPlanRows(array $machineIds, string $date, array $allowedPartIds = [], ?array $memberOrganizationIds = null): array
     {
         $windowStart = date('Y-m-d', strtotime($date . ' -7 day'));
         $windowEnd = date('Y-m-d', strtotime($date . ' +7 day'));
-        return self::fetchPlanRowsWhere($machineIds, $windowStart, $windowEnd, null, $allowedPartIds);
+        return self::fetchPlanRowsWhere($machineIds, $windowStart, $windowEnd, null, $allowedPartIds, $memberOrganizationIds);
     }
 
-    private static function fetchDelayedRows(array $machineIds, string $date, array $allowedPartIds = []): array
+    private static function fetchDelayedRows(array $machineIds, string $date, array $allowedPartIds = [], ?array $memberOrganizationIds = null): array
     {
-        return self::fetchPlanRowsWhere($machineIds, null, null, $date, $allowedPartIds);
+        return self::fetchPlanRowsWhere($machineIds, null, null, $date, $allowedPartIds, $memberOrganizationIds);
     }
 
-    private static function fetchPlanRowsWhere(array $machineIds, ?string $fromDate, ?string $toDate, ?string $beforeDate, array $allowedPartIds = []): array
+    private static function fetchPlanRowsWhere(array $machineIds, ?string $fromDate, ?string $toDate, ?string $beforeDate, array $allowedPartIds = [], ?array $memberOrganizationIds = null): array
     {
         if (empty($machineIds)) {
             return [];
@@ -488,6 +528,19 @@ final class MachineLeaderDashboardService
             $partSql = " AND pp.product_id IN ({$partPlaceholders})";
             foreach ($allowedPartIds as $partId) {
                 $params[] = (int)$partId;
+            }
+        }
+
+        $orgSql = '';
+        if ($memberOrganizationIds !== null) {
+            if ($memberOrganizationIds === []) {
+                $orgSql = ' AND pp.organization_id IS NULL';
+            } else {
+                $orgPlaceholders = implode(',', array_fill(0, count($memberOrganizationIds), '?'));
+                $orgSql = " AND (pp.organization_id IN ({$orgPlaceholders}) OR pp.organization_id IS NULL)";
+                foreach ($memberOrganizationIds as $memberOrganizationId) {
+                    $params[] = (int)$memberOrganizationId;
+                }
             }
         }
 
@@ -561,7 +614,7 @@ final class MachineLeaderDashboardService
             WHERE {$dateClause}
               AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
               AND pp.machine_id IN ({$placeholders})
-                            {$partSql}
+                            {$partSql}{$orgSql}
             ORDER BY pp.plan_date ASC, pp.sequence_no ASC, pp.id ASC",
             $params
         );
