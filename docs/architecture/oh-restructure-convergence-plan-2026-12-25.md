@@ -192,3 +192,109 @@ this plan document (C2-C5 measured; C1 residual-dir ruling is itself
 a review outcome). Review does NOT authorize P1-P7 execution, D1-D4
 decisions, or Owner acceptance. Smallest outstanding evidence if
 review is deferred: C1 residual-directory disposition addendum.
+
+## 9. Bounded technical review evidence (2026-12-27, Planner assignment 9cbecdfb)
+
+### 9.1 Residual top-level directory classification (C1 clarification)
+
+Original §3 ten rows map the named owner layers. Residual directories
+classified by inspection 2026-12-27 (no new owners invented, no moves
+proposed):
+
+| Directory | Purpose (evidence) | App architecture? | Classification | Plan effect |
+|---|---|---|---|---|
+| `audit/` (15 files) | Dated theme/CSS audit reports (2026-06-05 series, decomposition 2026-09-19) | No (historical evidence) | Historical material | None |
+| `bin/` (1 file) | `operator-realtime-server` launcher for optional WS process | Supporting runtime entry point | Supporting infrastructure | None (realtime deferred on its own track) |
+| `docs/` | Architecture/active/history/backlog docs; `CURRENT.md` generated | No | Supporting documentation | Hosts this plan |
+| `engineering/` | Per-owner workspace docs (mostly template stubs) | Governance process, not runtime | Supporting documentation | P0 already flags template overviews |
+| `etc/` (2 files) | systemd/supervisor unit templates | Deployment only | Supporting infrastructure | None |
+| `packages/` (7 files) | Install/export/import/release lifecycle dirs + `AGENTS.md` (generic lifecycle, no business logic) | Lifecycle mechanism runtime state (temp/installed/exports/uploaded = generated state) | Generated/runtime state under a documented contract | None beyond hygiene |
+| `public/` | Web root (`index.php`, assets, views); `public/assets/apps` is generated delivery output | Entry point + generated output | Generated output | P1 payload verification touches |
+| `resources/themes` (31) | Theme CSS resources consumed by style chain (gate-covered) | Supporting assets | Supporting infrastructure | None |
+| `storage/` | `db_config.php` secrets, logs, appstudio runtime state | Never source | Excluded runtime state | None |
+| `tests/` (57) | PHPUnit integration tests + `probes/` population | Verification infrastructure | Supporting infrastructure | P7 probe consolidation touches population |
+| `tools/` (20) | Dev utilities (module health, db reset, dev-router, mail diagnostics) | Developer tooling; boundary with `scripts/system` unresolved | Supporting infrastructure (ownership overlap noted, not resolved here) | None proposed |
+| `vendor/` (4,545 tracked) | Composer dependencies, tracked despite CI reinstall | No | Generated content | P1 untrack target |
+| `work/` (1 dir) | `shared-parties-foundation` docs/contracts singleton | No runtime role found | Historical material | None |
+
+C1 scope preservation: the original criterion covers named application
+layers; this table is a coverage clarification, not a retroactive
+expansion. Intentional exclusions above are now explicit.
+
+### 9.2 Phased ledger excerpts (from §5, condensed)
+
+| Phase | Objective | Change boundary | Prerequisites | Exit criteria | Verification | Authorization |
+|---|---|---|---|---|---|---|
+| P0 Plan & freeze | This plan; D1-D4; fix ShellCompositionService record; fill overview gaps | Docs only | — | progress check ok; Owner accepts plan | Register validation | Owner instruction (recorded) |
+| P1 Hygiene | Untrack vendor; relocate Generated per D3; probe index | Repo hygiene files only | D3 | Fresh composer install; layout+readiness green; cloud payload verified | Gates + build payload | Separate job; no Core |
+| P2 Deptrac enforce | AST dependency rules report-only -> baseline -> block new | Tooling config + baseline file | P1 | Deptrac exits per baseline; zero new violations | Deptrac analyse in readiness | Separate job; no Core |
+| P3 Base extraction | Slice UDAS + RoleDashboardsController behind bridges | plugins/Base -> Platform/Shell slices | D1, P2 baseline | Existing probes green per slice; PHPStan no-new-baseline | Shell/Base probe suites | Separate job per slice |
+| P4 Studio bridges retire | Remove Base design-studio views + Platform ops bridges | Legacy bridge surfaces | P3 stability, zero-primary-link proof | Studio-boundary + migration-debt gates green | Gates | Separate job |
+| P5 Experience convergence | ResolvedExperience sole pipeline; retire ACL layout truth | Shell/Platform composition | Owner operator-token decision | Resolved-experience truth gate + parity probes | Gates + Effective Preview | Separate job |
+| P6 Core diet | Delete/extract SidebarBuilder + leftovers; locale split if D4 | Core `app/` (only Core phase) | P5 + explicit Core approval per slice | Caller grep = 0; parity probes; core-lock gate w/ recorded approval | Gates + probes | EXPLICIT Owner/Core approval per slice |
+| P7 Probe consolidation | Migrate high-value probes to PHPUnit gradually | Test infrastructure | P1 inventory | Suite counts before/after; CI composer test green | CI suite | Separate job |
+
+Sequencing note for review: each phase is independently gate-verifiable
+and reversibly scoped; P3 is the risk concentrator (governance code
+with 38 referencing files), hence its bridge+slice design and P2
+baseline prerequisite. P6 is deliberately last and approval-fenced.
+
+### 9.3 Decisions D1-D4 (exact, from §3)
+
+- D1 `plugins/Base` end-state: shrink-to-bridge-then-retire (plan
+  assumption) vs keep as permanent extension host with governance
+  extracted. Affects P3 (shape), P4.
+- D2 Platform naming: keep `platform/` + `apps/Platform` documented
+  (assumption) vs rename one. Affects no phase structurally; P2 only
+  if duplication is measured.
+- D3 `apps/Generated` home: `tests/` fixtures vs `tools/`; Studio
+  references repointed either way. Blocks P1.
+- D4 Locale monoliths: split by domain (Core-touching loader change)
+  vs defer. Affects P6 optional scope only.
+None are settled by this review; D1/D3 are Planner/Owner decisions
+before their phases, D2/D4 deferrable.
+
+### 9.4 Architecture enforcement — current state
+
+Existing gates: 104 `check_*.sh` (100 in scripts/architecture, 3
+system, 1 dev); aggregate runner `run_architecture_gates.sh` carries
+an explicit expected-vs-actual script inventory (~96 entries) and
+enforces completeness. Gates are read-only source-pattern/boundary
+contracts (core-lock diff scope, operator confinement, display
+readonly, studio boundary, CSS ownership, resolved-experience truth,
+migration-debt diff-focus, capability ownership, layout, CTE safety,
+etc.) with a coverage index. They do NOT enforce general namespace
+dependency direction or runtime behavior.
+Deptrac: `deptrac.yaml` already defines 6 layers + ruleset over
+app/apps/platform/shared/plugins (Charter v1 direction), but the
+binary is not in require-dev/CI and no gate invokes it — enforcement
+today is zero; the file is a drafted ruleset, not a starter stub.
+Duplication: Deptrac (AST class dependencies) overlaps gate intent
+only for class-direction rules; gates additionally cover CSS, routes,
+generated output and diff-scope rules Deptrac cannot express.
+Recommendation stands: Deptrac report-only (P2), baseline committed
+in-tree (legacy couplings enumerated, e.g. Core -> Plugins\Base per
+deptrac.yaml header), block only NEW violations — mirroring the
+existing diff-focused migration-debt gate. Exceptions remain visible
+as committed baseline entries (phpstan-baseline.neon is the existing
+precedent, 5,301 lines); ratchet discipline (baseline may only
+shrink per phase exit) should be explicit in the P2 job record to
+prevent permanent-baseline drift.
+
+### 9.5 Large-file hotspots — prioritization basis
+
+Length alone is not the criterion; measured coupling/churn/responsibility:
+
+| File | LOC | Referencing files | Commits since 2026-10-01 | Assessment |
+|---|---|---|---|---|
+| UserDashboardAssignmentService | 7,000 | 38 | 1 | Highest coupling; mixes context resolution, scope, visibility, assignment admin (Platform governance inside a plugin — law 2). Defect surface proven live (visibility misreads during qualification). P3 first slice. |
+| GuiStudioService | 6,127 | 23 | 9 | Highest churn of code hotspots; legacy GUI surface tied to P4 bridge retirement. |
+| Locale en/ne/ja | ~7,100 ea | loader-wide | 10 | Data monoliths, low responsibility-mixing; D4 defer stands. |
+| RoleDashboardsController | 3,655 | 12 | 2 | Rendering/admin surface coupled to UDAS contexts; slice with P3. |
+| SidebarBuilder | 1,781 | 8 | 0 | Frozen legacy in Core; zero churn lowers urgency; P6 last with explicit approval. |
+
+Selection basis: responsibility mixing (UDAS) > churn x legacy surface
+(GuiStudio) > approval-fenced deletion (SidebarBuilder). Testability:
+UDAS/RoleDashboards have extensive existing probe coverage (Shell/Base
+suites referenced in P3 exit criteria); GuiStudio guarded by studio
+boundary gates.

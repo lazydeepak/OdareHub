@@ -196,8 +196,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Owner reviews plan and decides D1-D4 (plan section 3); on acceptance register the P1 hygiene
-    job. No execution phase starts without separate authorization.
+  next_action: 'Bounded review evidence completed (section 9 residual-dir classification, ledger excerpts, D1-D4, enforcement and hotspot analysis). Awaiting Planner technical verdict; C1 scope ruling, D1-D4 and Owner P0 acceptance remain separate. No phase authorized.'
   provenance:
     derived_from: []
   extensions: {}
