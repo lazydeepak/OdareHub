@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 23 integrated onto published main: Demand snapshot membership admission (PartsMasterSnapshotService; explicit-actor + shared index predicate; userId 0 legacy). Verified on integrated tree: probes 14/14 + 18/18 + 44/44 + 26/26, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Next autonomous increment: OperatorWorkProcessSummary admission audit/contract; disposable two-org qualification still queued. Planner review pending.'
+  next_action: 'Pass 24 integrated onto published main (docs-only): WorkProcessSummary admission audit complete — transitive via Processing operatorFocus (Pass 20); probe 23/23. Operator adapter admission family audit complete (Coverage/Materials pre-existing; QC P18; Machines P19; Assembly/Processing P20; Dispatch published 3e3a5108; DailyOrders P22; Demand P23). Next evidence increment: disposable two-organization qualification probes for the dashboard family. Planner review pending.'
   provenance:
     derived_from: []
   extensions:
