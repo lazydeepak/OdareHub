@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 64 Invalid print-date feedback (integrated onto published main)
+
+- Composer flags print_date_invalid; view shows localized danger badge. Valid dates unchanged.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 63 Bar width fallback (integrated onto published main)
 
 - All 23 production h-bar fills carry inline width fallback alongside data-bar-width (JS hydration unchanged); bars render without JS and in early print.

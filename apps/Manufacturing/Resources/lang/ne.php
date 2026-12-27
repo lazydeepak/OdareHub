@@ -59,6 +59,7 @@ return [
     'operator.production.planning.gap' => 'योजना अन्तर',
     'operator.production.planning.suggested' => 'सुझाव गरिएको मात्रा',
     'operator.production.print.title' => 'नेता प्रिन्ट प्याक',
+    'operator.production.print.invalid_date' => 'छपाइ मिति अमान्य छ — कृपया मान्य मिति छान्नुहोस्।',
     'operator.production.print.show' => 'प्रिन्ट प्याक देखाउनुहोस्',
     'operator.production.print.print' => 'प्रिन्ट',
     'operator.production.print.plans' => 'उत्पादन योजनाहरू',

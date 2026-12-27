@@ -59,6 +59,7 @@ return [
     'operator.production.planning.gap' => '計画不足量',
     'operator.production.planning.suggested' => '推奨数量',
     'operator.production.print.title' => 'リーダー印刷パック',
+    'operator.production.print.invalid_date' => '印刷日が無効です。有効な日付を選んでください。',
     'operator.production.print.show' => '印刷パックを表示',
     'operator.production.print.print' => '印刷',
     'operator.production.print.plans' => '生産計画',

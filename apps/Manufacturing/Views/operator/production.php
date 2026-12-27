@@ -63,6 +63,9 @@
                                 <label><?php echo htmlspecialchars($this->tr('operator.production.record.date', 'Date')); ?><input type="date" name="print_date" value="<?php echo htmlspecialchars((string)(($production['print_date'] ?? '') !== '' ? $production['print_date'] : date('Y-m-d'))); ?>"></label>
                                 <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.print.show', 'Show print pack')); ?></button>
                             </form>
+                            <?php if (!empty($production['print_date_invalid'])): ?>
+                                <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.print.invalid_date', 'Invalid print date — pick a valid date.')); ?></span>
+                            <?php endif; ?>
                             <?php if ((array)($production['print_pack'] ?? []) !== []): ?>
                                 <button class="btn ok" type="button" onclick="window.print()"><?php echo htmlspecialchars($this->tr('operator.production.print.print', 'Print')); ?></button>
                             <?php endif; ?>
