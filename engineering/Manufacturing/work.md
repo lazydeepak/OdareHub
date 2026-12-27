@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 10 visual richness overhaul (served dev tree)
+
+- KPI strip rebuilt as tone-coded coverage-kpi cards (large values, warn/danger tones when nonzero) in Manufacturing + Shell fallback templates.
+- Planning lanes are now individual surface-card panels with tone state badges; execution lane shows headline posted-% figure; queue Status renders tone pills by status. Existing Shell primitives only — no new CSS/tokens/inline styles.
+- Verification: probes 44/44 + 51/51 + 10/10, PHPStan OK (--memory-limit=2G), core-lock/confinement/rendering/contribution/CSS gates PASS, browser screenshot confirms live rendering (4 KPI cards, carded lanes).
+
 ## 2026-12-28 — Pass 9 sudden-leave impact alerts (served dev tree)
 
 - `leaderLeaveAlerts()`: next-14-day scoped plans alert when approved leave overlaps the plan date and available scheduled staff < distinct machines in use (documented lower-bound need). Production page renders 🔴 alerts with shortfall badges, leave names, and Open-plan links into the Planning workspace for demand/supply-based adjustment (Pass 5 briefing also flags on-leave staff).

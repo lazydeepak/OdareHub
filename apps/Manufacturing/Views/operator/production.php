@@ -27,22 +27,22 @@
                         <?php if (($production['flash'] ?? '') !== ''): ?><div class="flash-ok" role="status"><?php echo htmlspecialchars((string)$production['flash']); ?></div><?php endif; ?>
                         <?php if (($production['error'] ?? '') !== ''): ?><div class="flash-err" role="alert"><?php echo htmlspecialchars((string)$production['error']); ?></div><?php endif; ?>
 
-                        <div class="recent-focus-summary">
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">📶 <?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['low_coverage'] ?? 0) > 0): ?><span class="badge badge--warn"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?><?php endif; ?></span>
+                        <div class="coverage-kpi-strip">
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['low_coverage'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
+                                <span class="coverage-kpi-label">📶 <?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span>
                             </div>
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">⚠️ <?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['shortage_parts'] ?? 0) > 0): ?><span class="badge badge--danger"><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?><?php endif; ?></span>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['shortage_parts'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
+                                <span class="coverage-kpi-label">⚠️ <?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?></span>
                             </div>
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">🔥 <?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['at_risk_today'] ?? 0) > 0): ?><span class="badge badge--danger"><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?><?php endif; ?></span>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['at_risk_today'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
+                                <span class="coverage-kpi-label">🔥 <?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?></span>
                             </div>
-                            <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['overstock_parts'] ?? 0) > 0): ?><span class="badge badge--warn"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?><?php endif; ?></span>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['overstock_parts'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
+                                <span class="coverage-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span>
                             </div>
                         </div>
                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.kpi_scope_note', 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.')); ?></p>
@@ -298,7 +298,7 @@
                                                 <td><?php echo htmlspecialchars((string)($planRow['plan_date'] ?? '')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['machine_label'] ?? '-')); ?></td>
-                                                <td><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?><?php if (isset($planRow['workflow_state']) && (string)$planRow['workflow_state'] !== '' && (string)$planRow['workflow_state'] !== 'draft'): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.workflow.' . (string)$planRow['workflow_state'], ucfirst((string)$planRow['workflow_state']))); ?></div><?php endif; ?></td>
+                                                <td><span class="badge<?php echo match (strtolower(trim((string)($planRow['status'] ?? '')))) { 'completed' => ' badge--success', 'inprogress', 'in progress' => ' badge--active', 'planned' => ' badge--warn', 'cancelled', 'canceled' => ' badge--danger', default => '' }; ?>"><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></span><?php if (isset($planRow['workflow_state']) && (string)$planRow['workflow_state'] !== '' && (string)$planRow['workflow_state'] !== 'draft'): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.workflow.' . (string)$planRow['workflow_state'], ucfirst((string)$planRow['workflow_state']))); ?></div><?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars($this->tr('operator.production.coverage_not_calculated', 'Not calculated')) . ' '; ?><span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></span></td>
                                                 <td>
                                                     <?php
@@ -514,7 +514,7 @@
                             <?php if ($planPlanning === []): ?>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?></p>
                             <?php else: ?>
-                                <div class="ui-block">
+                                <div class="surface-card">
                                     <strong>📶 <?php echo htmlspecialchars($this->tr('operator.production.planning.demand_stock', 'Demand and stock')); ?></strong>
                                     <div class="u-muted-compact">
                                         <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_overdue', 'Overdue')); ?>: <?php echo htmlspecialchars($planQty($demandBuckets['overdue'] ?? null)); ?>
@@ -532,7 +532,7 @@
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.coverage', 'Order coverage')); ?>: <?php echo htmlspecialchars(is_numeric($coverageObservation['value'] ?? null) ? number_format((float)$coverageObservation['value'], 1) . '%' : '-'); ?>
                                     </div>
                                 </div>
-                                <div class="ui-block">
+                                <div class="surface-card">
                                     <strong>📦 <?php echo htmlspecialchars($this->tr('operator.production.planning.supplies', 'Supplies and materials')); ?></strong>
                                     <div class="u-muted-compact">
                                         <?php echo $planBadge($planResources['material_requirements'] ?? null); ?>
@@ -550,7 +550,7 @@
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                                <div class="ui-block">
+                                <div class="surface-card">
                                     <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.planning.people', 'People')); ?></strong>
                                     <div class="u-muted-compact"><?php echo $planBadge($planResources['staffing'] ?? null); ?> · <?php echo $planBadge($planResources['production_capacity'] ?? null); ?></div>
                                     <?php
@@ -570,7 +570,7 @@
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                                <div class="ui-block">
+                                <div class="surface-card">
                                     <strong>🛠️ <?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?></strong>
                                     <div class="u-muted-compact">
                                         <?php echo $planBadge($planResources['machine_availability'] ?? null); ?>
@@ -593,19 +593,26 @@
                                         <div class="u-muted-compact"><?php echo htmlspecialchars(implode(' · ', $machineDetailParts)); ?></div>
                                     <?php endif; ?>
                                 </div>
-                                <div class="ui-block">
+                                <div class="surface-card">
                                     <strong>🏭 <?php echo htmlspecialchars($this->tr('operator.production.planning.execution', 'Execution')); ?></strong>
                                     <div class="u-muted-compact"><?php echo $planBadge($planReadiness['execution'] ?? null); ?> · <?php echo $planBadge($planReadiness['release'] ?? null); ?></div>
-                                    <?php if (is_numeric($planReadiness['execution']['posted_good_qty'] ?? null) || is_numeric($planReadiness['execution']['remaining_target_qty'] ?? null)): ?>
+                                    <?php
+                                        $executionPostedQty = $planReadiness['execution']['posted_good_qty'] ?? null;
+                                        $executionRemainingQty = $planReadiness['execution']['remaining_target_qty'] ?? null;
+                                        $executionPct = (is_numeric($executionPostedQty) && is_numeric($executionRemainingQty) && ((float)$executionPostedQty + (float)$executionRemainingQty) > 0)
+                                            ? round(((float)$executionPostedQty / ((float)$executionPostedQty + (float)$executionRemainingQty)) * 100, 1)
+                                            : null;
+                                    ?>
+                                    <?php if ($executionPct !== null || is_numeric($executionPostedQty) || is_numeric($executionRemainingQty)): ?>
                                         <div class="u-muted-compact">
-                                            <?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo htmlspecialchars(is_numeric($planReadiness['execution']['posted_good_qty'] ?? null) ? number_format((float)$planReadiness['execution']['posted_good_qty'], 2) : '-'); ?>
-                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo htmlspecialchars(is_numeric($planReadiness['execution']['remaining_target_qty'] ?? null) ? number_format((float)$planReadiness['execution']['remaining_target_qty'], 2) : '-'); ?>
+                                            <?php if ($executionPct !== null): ?><span class="coverage-kpi-value"><?php echo number_format($executionPct, 1); ?>%</span> · <?php endif; ?><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo htmlspecialchars(is_numeric($executionPostedQty) ? number_format((float)$executionPostedQty, 2) : '-'); ?>
+                                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo htmlspecialchars(is_numeric($executionRemainingQty) ? number_format((float)$executionRemainingQty, 2) : '-'); ?>
                                         </div>
                                     <?php endif; ?>
                                 </div>
                             <?php endif; ?>
                             <?php if ($planSelectedRow !== []): ?>
-                                <div class="ui-block">
+                                <div class="surface-card">
                                     <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.current', 'Current plan')); ?></strong>
                                     <div class="u-muted-compact">
                                         <?php echo htmlspecialchars((string)($planSelectedRow['plan_date'] ?? '')); ?>
