@@ -385,6 +385,9 @@ case "${OH_TEST_ONLY:-}" in
     preparation-containment)
         run_disposable_probe "preparation-containment" "OH_IPM" "scripts/testing/probe_preparation_containment_route_database.php"
         ;;
+    coverage-realtime-adapter)
+        run_disposable_probe "coverage-realtime-adapter" "OH_IPM" "scripts/testing/probe_coverage_realtime_adapter_database.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;
