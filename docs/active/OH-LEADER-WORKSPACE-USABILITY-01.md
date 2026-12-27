@@ -3682,3 +3682,11 @@ Status: Pass 34 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; operator QC recording 44/45 — the single failure (confined inspection form selection assertion) verified identical on the clean tree, pre-existing and unrelated. PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 35 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 36 — Briefing machine schedule table + day runtime total (served dev tree, 2026-12-28)
+
+- The briefing machine schedule (previously `<br>`-separated text lines) now renders as a compact table (#, Sequence, Part, Planned Qty, Runtime, Status) reusing existing localized headers, followed by the booked day runtime total (`day_runtime_total`, already supplied by the briefing service but never displayed). Display-only; schedule query unchanged.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 36 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
