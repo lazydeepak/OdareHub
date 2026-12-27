@@ -4120,3 +4120,64 @@ outgoing-diff inspection (one read-only service file, two probes,
 docs; no mutation/permission/Core/Auth/schema changes; CS hunks
 behavior-neutral) and remote-main revalidation. Original 4/6 failure
 evidence preserved above. Umbrella job NOT accepted.
+
+## Preparation Read-Isolation Qualification Proposal (2026-12-27, Planner assignment a8ff6ad8 §5 — agreement required, no probes written)
+
+Source inspection of published code (50186368 lineage) establishes the
+existing contracts before any expectation is set:
+
+- General window (OperatorSurfaceComposer::buildDispatchFocusData,
+  lines dated selected_date..+6d): header visible iff
+  EXISTS >=1 admitted line (products-join index predicate, NULL-owned
+  legacy preserved); unresolved actor -> no rows. BUT row aggregates
+  (SUM qty, GROUP_CONCAT parts) run over ALL lines of a visible
+  header, not admitted lines only. Destinations list and
+  default driver/truck derive from headers satisfying the same
+  EXISTS(admitted) test (latest updated_at).
+- Exact detail (buildDispatchDetailFocusData, published G2 contract):
+  header (all fields incl. destination/driver/truck/eta/status/notes)
+  visible iff >=1 admitted line; lines filtered to admitted products;
+  admitted_total_qty sums admitted lines only.
+- Preparation ready rows inherit DispatchLeaderDashboardService
+  (now org-filtered, published 50186368) via
+  OperatorPreparationFocusComposer dispatch projection.
+- Creation: POST /u/preparation/bundle/create remains the fail-closed
+  containment stub (qualified earlier; existing selector).
+
+### Proposed fixture matrix (smallest; OH_IPM disposable, existing patterns)
+
+Actors: orgA, orgB, multi-org AB, no-membership, unresolved.
+Fixtures: products PA/PB/PNULL; bundles BA (A lines), BB (B lines),
+BMIX (A+B lines, distinct header tokens destination/driver/truck/
+notes), BNULL (NULL line); all lines dispatch_date=today (in window).
+
+| # | Surface | Actors | Expected (as-found contract) |
+|---|---|---|---|
+| P-L1 | Window bundle list ids | A/B/AB/none/null | A: BA,BMIX,BNULL; B: BB,BMIX,BNULL; AB: all; none: BNULL; null: none |
+| P-L2 | Window row aggregates on BMIX | A and B | MEASURE AS-FOUND (SUM/GROUP_CONCAT over all lines incl. foreign qty+part names) — see Q1 |
+| P-L3 | Destinations + default driver/truck | A/B/AB/none | Derived only from EXISTS(admitted) headers; latest-updated mixed header may supply A actor BMIX driver — see Q2 |
+| P-D1 | Exact detail header | A/B/AB/none per bundle | Present iff >=1 admitted line; full header fields as-found — see Q2 |
+| P-D2 | Exact detail lines + admitted_total | A on BMIX etc. | Admitted lines only; total = admitted qty sum |
+| P-R1 | Preparation ready rows | A/B | Inheritance from corrected Dispatch service (org+part conjunctive) |
+| P-C1 | Creation containment | any authenticated | Rerun existing preparation-containment selector (regression confirmation only) |
+
+Worker approach: reflection-invoke composer private builders with
+seeded session (realtime-probe pattern); bundle tables via
+DispatchOpsService::ensureSchema; no new runner/framework.
+
+### Open questions for Planner (no policy silently established)
+
+Q1: Mixed-header window aggregates include foreign lines' qty and
+part names in the list row (detail view does not). Qualify as-found
+and report, or pre-agree expected admitted-only aggregates (making
+any failure a defect for a separate bounded correction)?
+Q2: Mixed-header metadata (destination/driver/carrier/truck/notes/
+eta/status) is fully visible to an actor with >=1 admitted line under
+the published G2 contract. Confirm qualification measures that
+as-found contract; any redaction is a new disclosure policy decision.
+Q3: Destinations/defaults sourced from mixed headers follow the same
+EXISTS contract — confirm.
+
+Recommendation: approve measuring as-found behavior for P-L2/Q1-Q3
+with failures reported as defects (per standing protocol, no in-round
+product fixes). Awaiting agreement before writing probes.
