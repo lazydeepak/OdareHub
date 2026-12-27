@@ -4783,3 +4783,57 @@ Owner; PENDING explicit grant. The prepared request in the previous
 section is not approved and no new disposable execution is
 authorized by the Planner message. Draft-editing remains excluded
 pending Owner editing-authority decision.
+
+## Ownership Dispositions + Machine False-Zero Proposal (2026-12-27, Planner assignment 8ab5e529 follow-on 0a098063/8dec74d4 — proposal only)
+
+Recorded dispositions (Planner 8dec74d4): Q-M1 conjunctive admission
+(machine-list via machines.organization_id; plan records via persisted
+production_plans.organization_id; product evidence via product
+contract; assignment scope additional; anomalous cross-org pairings
+qualified as-found, never repaired by qualification). Q-M2 distinct
+NULL contracts preserved (list: indexOrganizationPredicate incl.
+legacy NULL; availability evidence: equality). Q-M3 display:
+audience auth != dataset authorization; unrestricted display path is
+existing behavior recorded as separate confidentiality risk, preserved
+unchanged pending Owner disposition. QC realtime deferral accepted
+with release conditions (dashboard qualification + agreed realtime
+contract); no realtime acceptance granted. DB-free evidence recorded:
+adapter isolation 26/26, diagnostic redaction 89/89, php -l PASS.
+
+### Machine realtime false-zero investigation (source-only)
+
+Emitted: getKpiMachines always returns
+{active_machines,idle_machines,maintenance} with ?? 0 coalescing over
+$data['summary'] — MachinesAdapter emits no 'summary' key and its
+operator gate rejects the user_id stub, so payloads are literal zeros,
+cached under kpi:machines:{username}:summary and broadcast.
+Consumer (public/assets/operator-realtime.js): onKpiUpdate consumes
+only data.summary.{open_orders,critical,low_coverage,coverage_pct,
+due_today} (coverage keys) into #kpi-* elements; machine keys match
+nothing (no #kpi-* elements in machines view; no other kpi-updated
+listeners found). Absent summary -> update skipped entirely; absent
+per-key -> skipped. Server-rendered values therefore survive both
+current zeros and omission identically today; the hazard is payload/
+cache semantics (false measurement) and any future consumer.
+Suppression via null follows the existing QC-path convention in
+getKpiForView (null -> key omitted, never cached) and cannot affect
+other extractors (per-view match arms are independent).
+
+Proposed smallest correction (NOT implemented, agreement required):
+in getKpiMachines, after getData, return null unless summary is an
+array containing all three numeric keys; remove ahead-of-guard zero
+coalescing. No dashboard retrieval change, no schema/payload change
+for other views, subscriptions untouched.
+Focused DB-free acceptance criteria: (1) source-contract assertions —
+guard precedes zero-coalesced return; null returned on
+missing/incomplete summary; QC extractor unchanged; (2) php -l
+provider; (3) adapter isolation 26/26, diagnostic redaction 89/89,
+operator recording 56/56 rerun; (4) client-guard behavior cited from
+operator-realtime.js (browser unverified). If Planner prefers
+immediate unconditional null (deferred-cleanup form) over the guard,
+either is safe; guard preferred as self-correcting if the adapter
+contract is ever legitimately restored post-qualification.
+
+Authorization status unchanged: Machine/QC/Assembly disposable
+qualification pending explicit Owner grant; prepared request is not
+approved; no probes written under it.
