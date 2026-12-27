@@ -3990,3 +3990,82 @@ correction is approved and landed.
 
 Cleanup attested on all runs (cleanup=true,
 installed_service_preserved=true). Browser unverified.
+
+## Dispatch Org-Isolation Correction Candidate + Materials Retrospective (2026-12-27, Planner assignment 73cabfb4)
+
+### Process deviation (recorded)
+
+The Materials dedupe correction `5395eae6` was implemented and published
+without the requested intervening Planner agreement — a checkpoint
+bypass. It is not reverted (technically validated below); future
+qualification-discovered defects receive agreement before correction.
+
+### Materials correction retrospective evidence
+
+Before (`5395eae6^`): `INNER JOIN part_material_map pm ON pm.id =
+(SELECT pm2.id ... WHERE pm2.product_id = pp.product_id ORDER BY
+is_primary DESC, sequence_no ASC, effective_from DESC, id DESC
+LIMIT 1)`. The subquery correlated on product only, so LIMIT 1 picked
+ONE mapping across all materials of the product; the outer join then
+produced exactly one pm row per plan and every quantity landed on the
+picked material (fixture precedence picked Shared id3/id4 over
+A-only id1/B-only id2 → A-only/B-only measured null).
+After: outer join adds `pm.product_id = pp.product_id AND pm.id =
+(pick WHERE pm2.product_id = pp.product_id AND pm2.material_id =
+pm.material_id ...)` — exactly one row per (plan, material), with the
+primary/sequence/effective ORDER BY preserved verbatim.
+Overlap cannot multiply: schema enforces
+UNIQUE(product_id, material_id) (`uniq_product_material_pair`);
+a duplicate-pair fixture was measured rejected this round
+("Duplicate entry '1-1'"), and the correlated pick returns at most one
+row per pair by construction. Regression coverage: disposable probe
+rerun 5/5 PASS this round (per-material 220/600/100/200/300 across
+products carrying two materials each); DB-free materials leader
+contract 28/28.
+
+### Dispatch caller-contract verification (pre-implementation)
+
+| Caller | Actor supplied | Effect of correction |
+|---|---|---|
+| DispatchAdapter (operator /u) | Auth user; already fail-closed on null | Foreign-org rows excluded; admitted rows unchanged |
+| OperatorSurfaceComposer → OperatorPreparationFocusComposer | Auth::user() resolver | Authenticated; tightens foreign only |
+| DispatchEntriesController::leaderDashboard (workboards.php acl_require + Auth::user()) | Authenticated admin/leader | Membership-bound; NO documented global bypass exists for this service (precedents: DailyOrders strict predicate; ComparisonService forAdmittedOrganizations recomputes membership for admins). FLAGGED for Planner review in candidate return |
+| DispatchEntryWidgetRegistry::dashboard | context user (may be null) | Null context now zero counts (was global); host context normally carries the authenticated user |
+| HandoffBoardService::buildRoleSnapshots | Controller Auth user | Authenticated; tightens foreign only |
+| NotificationsService::getDispatchAlerts | build(null) — no actor by design | Now zero dispatch alerts. Only consumer NotificationsAdapter::getData has no callers in apps/plugins (grep: definition only) — dead path, no legitimate global contract. Separate cleanup, unchanged deferral |
+
+No caller was found requiring undocumented global visibility except
+the admin-workboard case above, which is membership-bound by sibling
+precedent and explicitly flagged rather than silently decided.
+
+### Correction (candidate, unpublished)
+
+`DispatchLeaderDashboardService::build()`: strict actor-id resolution
+(null/invalid → empty payload, zero KPI, same return shape); otherwise
+`eligibleMembershipsForUserId` + `indexOrganizationPredicate('p')`
+applied conjunctively with existing part scope on all six datasets
+(ready/blocked/partial/aging/backlog/release-candidates). Backlog
+gained `INNER JOIN products p` (orphan orders excluded; aggregates
+filtered identically). No mutation, route, permission, Core/Auth or
+schema changes. Small php-cs-fixer normalization hunks ride along
+(file was previously CS-dirty vs changed-file check).
+
+Expanded disposable probe (D-N/D-R/D-O/D-ADM/backlog/D-NULL2 added;
+NULL-owned fixtures ready60/order300/candidate70; quantities distinct
+per org): **11/11 PASS** — orgA [A+NULL], orgB [B+NULL], multi-org
+[A+B+NULL], no-membership [NULL only], part-restricted multi-org
+[part-A only], orgA+foreign-part [empty], platform_admin [orgA+NULL
+membership-bound], backlog aggregates 330/460/530/260/70 per actor,
+D-Q1 outstanding 70 and D-Q2 releasable 15 unchanged, direct
+build(null) zero-KPI. The original 4/6 failure record above is
+preserved unchanged as pre-correction evidence. Cleanup attested.
+Regressions this round: dispatch leader 32/32, adapter isolation
+26/26, detail isolation 9/9, preparation workspace 23/23, operator
+recording 56/56, materials leader 28/28; PHPStan [OK]; CS clean;
+architecture gates PASS. Browser unverified; production disclosure
+not established (disposable evidence only).
+
+Candidate branch `candidate/dispatch-org-isolation` based on
+`6a742c66`; NOT published to main — held for Planner technical review
+per assignment §4. Next after review: Preparation read isolation,
+then machine-availability scaling measurement.

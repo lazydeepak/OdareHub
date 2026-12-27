@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Materials row-isolation QUALIFIED 5/5 (dedupe defect found+corrected in-slice). Dispatch row-isolation CONFIRMED DEFECT (no org predicate in DispatchLeaderDashboardService; evidence preserved, correction proposal recorded — Planner agreement required before product fix). Next per sequence: Preparation read isolation, then machine-availability scaling. Owner decisions unchanged.'
+  next_action: 'Dispatch org-isolation correction implemented on UNPUBLISHED candidate branch candidate/dispatch-org-isolation (based 6a742c66): expanded probe 11/11 PASS (was 4/6), materials retrospective+process deviation recorded. Awaiting Planner technical review before publication (admin membership-bound callout flagged). Next: Preparation read isolation, then machine-availability scaling.'
   provenance:
     derived_from: []
   extensions:
