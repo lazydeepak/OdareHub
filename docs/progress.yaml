@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Machine-availability qualification EXECUTED 53/53 PASS (classification matrix + calibrated scaling: direct 2/machine exact, ctx 1/org, adapter 42+2N, cap-60 verified). Next: Leader Workspace milestone completion assessment vs remaining measured gaps + Owner-dependent decisions (release, draft-edit, QC aggregation, shared pool/header, browser).'
+  next_action: 'Milestone completion assessment recorded (workspace matrix, D2 a-j reconciliation, 11-item Owner decision package, preserved-range mapping). Umbrella recommended ACTIVE. Next proposed (agreement required): Machine+QC leader dashboard org-isolation qualification (source-verified missing org predicates). Owner acceptance pending.'
   provenance:
     derived_from: []
   extensions:

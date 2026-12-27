@@ -4451,3 +4451,122 @@ machine scope projection 27/27, adapter isolation 26/26, operator
 recording 56/56. PHPStan [OK]; CS clean; gates PASS. Browser
 unverified. No application changes; published probe+docs under
 120018. Umbrella not accepted; next: milestone completion assessment.
+
+## Milestone Completion Assessment (2026-12-27, Planner assignment 909f0f03 — read-only)
+
+Machine availability TECHNICAL ACCEPTANCE recorded (bounded, Planner
+§1: 200/200 reported; limitations: exact 86400s boundary executed at
+86401s, SELECT-only counts, display-baseline attribution caveat,
+disposable-environment timings, 60-machine cap, browser unverified,
+evidence-only semantics). No optimization job created (linear growth,
+no demonstrated operational problem).
+
+### Workspace completion matrix
+
+| Workspace | Purpose / workflow | Backend wiring | Implementation | Qualification | Acceptance | Remaining gap | Dependency |
+|---|---|---|---|---|---|---|---|
+| Planning (/u + workboards) | Create/submit plans from demand; admin approve; (release absent) | ProductionPlanRecordAdmissionService, engine lifecycle, Coverage builder | Submission PUBLISHED; draft-edit PRESERVED-ONLY; release MISSING | Disposable submit 12/12; edit 11/11 dev-range only | Submission tech-accepted (bounded); edit/release none | Edit authority + release semantics undecided; 20/cat caps; browser | Owner decisions |
+| Production (entries/workboard) | Execute plans, record entries, delayed follow-up | ProductionEntries, QueueBoard, DemandExecution | Corrections PUBLISHED (good_qty, org admission, prefill, delayed query) | Disposable probes (entry-form, prefill, delayed, plan-create) | Bounded acceptances recorded per slice | Browser; upstream release | Browser env; release decision |
+| Assembly | Assemble to plan; leader queues | AssemblyEntries/Plans, DemandExecution | Containment + P1 isolation PUBLISHED | WorkEntry 6/6; P1 probe 7/7 (demand) | Not separately recorded at workspace level | AssemblyAdapter datasets not row-qualified under D2 (not enumerated); browser | Possible new qual scope |
+| QC | Inspect/record; RunNow/pending/failed; leader verify/approve | QcEntryRecordingService, QcLeaderDashboardService, ProcessingOperationService | Linkage+leader gate+containment PUBLISHED | Linkage 11/11, qc-auth 10/10, workentry 6/6, DB-free suites | Linkage tech-accepted (bounded) | Aggregation semantics (Owner); assembly qc_status sibling lacks org check; QcLeaderDashboardService has NO organization predicate (part-scope only, source-verified) — row-level org isolation unqualified | Owner aggregation decision; possible new qual scope |
+| Machine | Machine queues + availability evidence | MachineLeaderDashboardService, MachineAvailabilityReadService | Availability PUBLISHED; dashboard rows have NO org WHERE predicate (organization_id is projection-only, line 503) | Availability 53/53 (accepted); dashboard rows not org-qualified | Availability tech-accepted (bounded) | Same dashboard org-isolation gap class as pre-fix Dispatch | Possible new qual scope |
+| Materials | Stock visibility, projected requirements | MaterialsAdapter, MaterialManagement | Visibility + requirement dedupe PUBLISHED | Materials 5/5 | Dedupe tech-accepted (retrospective) | Shared-pool ownership; replenishment viewing authority | Owner decisions |
+| Preparation | Bundle windows/detail, ready-work inheritance | OperatorSurfaceComposer focus builders, DispatchLeaderDashboardService | Read workspace PUBLISHED; creation CONTAINED | Read-isolation 34/34, containment 4/4 | Aggregate isolation tech-accepted (bounded) | Header metadata/defaults policy; membership-only vs part-scope difference; creation restoration | Owner decisions |
+| Dispatch | Ready/blocked/partial/aging/candidates/backlog | DispatchLeaderDashboardService + DispatchAdapter | Org isolation PUBLISHED; broken create/release forms replaced with unavailable notices (handlers untouched) | Dispatch 11/11, leader contract 32/32 | Tech-accepted (bounded) | Mutation authority deferred; fulfillment-create/release restoration | Owner dispatch decision |
+| Coverage | Demand coverage review; draft-from-coverage | CoverageAdapter, coverage builder | Published incl. continuity link | coverage-draft-route 18/18; adapter 11/11 | Adapter tech-accepted; draft-route correction Planner-approved pre-implementation (no separate post-hoc verdict recorded) | Shortage semantics (Owner D2 exact question, §2246); browser | Owner decision |
+| Demand/Portal | Demand execution views | DemandExecutionService | P1 isolation PUBLISHED | P1 probe 7/7 | Bounded sub-scope recorded | Browser | Browser env |
+| Shell Operator/Admin | Frame/composition for /u, /admin, /displays | OperatorSurface/AdminSurface composers | Long-standing published | Source/rendered checks in slices | Per-slice | Browser across surfaces | Browser env |
+| Hospitality, SBAIO, Procurement, Parties, Platform, Studio, Shared | Inventoried only | — | No corrections in this job | None in this job | n/a | Hospitality disposable provisioning absent (Decision H) | Separate decisions |
+
+### D2 reconciliation (families (a)-(j), grant 2026-12-26)
+
+| Fam | Selector | Final result | Historical failure -> correction | Acceptance | Remaining |
+|---|---|---|---|---|---|
+| (a) Coverage draft route | coverage-draft-route | 18/18 PASS | Original 10P/4F (S2/S5/S6/S7 unauthorized creation) -> builder admission+token correction 38120e6c chain | Pre-approved design; no separate family verdict | Shortage semantics Owner; browser |
+| (b) Coverage adapter+realtime | coverage-realtime-adapter | 11/11 PASS | — (first execution green) | Tech-accepted bounded | Transport/browser unverified |
+| (c) Planning submit/queues | planning-draft-submit | 12/12 PASS | Queue starvation + submit semantics fixed pre-publication (2a38f618) | Tech-accepted bounded | Caps; release; browser |
+| (d) Draft editing | planning-draft-edit (dev-range only, NOT registered on main) | 11/11 PASS on preserved range | — | None (unpublished) | Owner authority decision; transfer+registration after |
+| (e) QC auth + linkage | qc-authorization-route 10/10; qc-plan-linkage 11/11; workentry-approval-route 6/6 | All PASS final | Worker verify/approve bypass + missing import-class defects corrected pre-qualification | Linkage tech-accepted bounded | Contention unverified; aggregation Owner |
+| (f) Prod/Assembly WorkEntry containment | workentry-approval-route | 6/6 PASS | Direct approvals incl. update/plan_status removed (f177b78f equiv.) | Published+qualified; no separate verdict recorded | Browser |
+| (g) Materials/Dispatch rows | materials-adapter-isolation 5/5; dispatch-adapter-isolation 11/11 | PASS final | Materials dedupe misattribution -> 5395eae6; Dispatch org leak 4/6 -> org predicate correction | Both tech-accepted | Shared-pool Owner (materials) |
+| (h) Preparation read+detail+containment | preparation-read-isolation 34/34; preparation-containment 4/4 | PASS final | P-L2 aggregate leak 18/2 -> conditional aggregation correction | Tech-accepted bounded (aggregates) | Header/defaults policy Owner |
+| (i) Machine availability | machine-availability | 53/53 PASS | Counter-metric + fixture-visibility probe redressals (no app defect) | Tech-accepted bounded (this round) | Cap 60; browser; dashboard rows (below) |
+| (j) Dispatch leader datasets/quantities/navigation | dispatch-adapter-isolation (datasets) + DB-free leader/visibility contracts 32/32, 26/26 | PASS measured parts | Ready/Blocked qty-key rendering defect corrected pre-D2 | Via (g) acceptance; navigation DB-free only | Rendered/browser navigation unverified |
+
+No milestone-wide summed total is claimed (suites overlap by design).
+Fully executed: (a)(b)(c)(e)(f)(g)(h)(i); partially: (d) preserved-range
+only, (j) navigation/rendering source-level only.
+
+### Remaining Owner decision package (consolidated; stale items removed)
+
+1. Operational release semantics (separate governed release recommended
+   over approval-implies-release): current — approval never sets
+   Planned, no release transition exists; consequence — approved plans
+   non-executable via governed path; authorization — Owner picks model
+   + release authority definition before any implementation.
+2. Draft-edit authority (can_mutate leaders vs admin-only; exact
+   equivalence answer outstanding): current — admin-only field editing,
+   leaders lifecycle-only; preserved implementation ready (11/11 dev);
+   authorization — Owner equivalence decision enables transfer+qual.
+3. QC rejected/cancelled aggregation: current — status-blind SUMs
+   everywhere; consequence — workload/pass metrics include rejected
+   evidence; authorization — Owner semantics (exclude vs keep) before
+   any aggregation change.
+4. Shared-material pool: exact question recorded (§2602) global pool
+   vs per-org partition (schema change); current — master-level
+   containment only; authorization — Owner policy.
+5. Materials replenishment viewing: read-only replenishment for
+   Leaders without procurement authority (current — admin-gated
+   fields blocked in /u); authorization — Owner grant decision.
+6. Coverage submitted-qty semantics (exact question §2246 a/b/c):
+   current — trusted-as-submitted labeled; authorization — Owner pick.
+7. Mixed-bundle header metadata + transport defaults: current —
+   EXISTS-admitted visibility, full header fields, MIX-sourced
+   defaults (OBSERVED); authorization — Owner disclosure policy
+   (redaction/partitioning options) before any change.
+8. Preparation membership-only vs part-scope: current — window/detail
+   membership-only, ready-work org+part (documented difference);
+   authorization — Owner harmonization decision if desired.
+9. Preparation creation restoration: current — fail-closed containment
+   (D1); authorization — separate Owner decision (not implied by D1).
+10. Dispatch mutation authority: current — deferred
+    (OWNER-DEC-20261225T124536Z-03), broken forms notice-only;
+    authorization — Owner decision before any handler repair.
+11. Authenticated isolated browser environment (provisioning, not
+    policy): blocks all rendered/browser acceptance incl. dark-mode,
+    small viewports, /displays. Authorization — Owner environment
+    provision decision (test actors/fixtures on disposable HTTP env).
+Removed as stale/resolved: preparation containment blocker (published
+938b5691, qualified), dispatch org-isolation (published 50186368),
+P-L2 aggregates (published 15af5dfd), machine availability (accepted).
+
+### Preserved range reconciliation (64ee0819..ab745de5, 21 commits)
+
+Published equivalents on main: planning feat/fix/tests (1ab122f1,
+b4b3dbd5, 7ee60f81, 4df43b6e -> eb480f48 chain incl. 2a38f618);
+continuity (b812b981, 6ae474e5 -> 3e0638f7, fd957c34); QC visibility
+(479f7a8c, 57ab0488 -> 8fa5427a chain); QC linkage + leader gate +
+qual fixtures (6a2ac8e0, 256d7cca, 9b0a081e, ab745de5 -> 0eb6f7d3 chain).
+Superseded docs commits (61beb8db, cb7a6cc8, 5f96aae7, 32afcc11,
+4d53f284, 663a8e5a): content absorbed into published brief sections.
+UNPUBLISHED functionality: draft editing only (18d2cdf5 feat,
+f32e627b contract+probe, 4827dfb0 transactional fix) — Owner-blocked
+(decision 2 above); probe files exist only in dev worktree
+(probe_planning_draft_edit_*), selector unregistered on main.
+Remaining integration dependency: none technical for published
+equivalents; draft-edit transfer depends solely on Owner decision.
+References preserved untouched; no cherry-pick/reset performed.
+
+### Recommendation
+
+Umbrella remains ACTIVE (not bounded-review closure): functional
+incompleteness remains (release, draft-edit), two dashboard services
+share the proven org-isolation defect class without runtime
+qualification, browser evidence absent everywhere, Owner acceptance
+pending. Slice-level bounded acceptances already recorded stand.
+Next independently eligible assignment (agreement required):
+Machine + QC leader dashboard organization-isolation disposable
+qualification (probe-first, source-verified absence of org predicates
+in both services; P1-isolation precedent 124536 + 120016 correction
+path subject to agreement — D2 enumeration does not name these
+dashboard rows, so scope confirmation needed).
