@@ -4304,3 +4304,100 @@ differences and browser behavior remain outside acceptance.
 Published fast-forward under 120018Z-01 after remote revalidation;
 umbrella not accepted. Next: machine-availability correctness +
 1/10/30/60 scaling qualification proposal.
+
+## Machine Availability Qualification Proposal (2026-12-27, Planner assignment 24a1c2f1 — designed, not implemented)
+
+Authority revalidated: D2 family (i) "Machine availability workspace
+integration" (Decision 2 enumeration above). Entry points:
+MachineAvailabilityReadService::forOrganization (direct) and
+MachinesAdapter::getData -> machineAvailabilityForRows (workspace;
+distinct-machine dedupe, 60 cap, per-distinct-org context cache via
+ProductOrganizationScope::resolve). Prior partial runtime coverage
+exists in probe_leader_plan_intake_database_qualification (available/
+stale/unrecorded/down/cross-org for the readiness path); this design
+extends to the full classification matrix + scaling, reusing its
+fixture patterns. DB-free contract probe_machine_availability_contract
+(18 assertions) remains the source-level gate, not duplicated.
+
+### Source-derived classification contract (forOrganization)
+
+- id<=0 -> unavailable/machine_identity_invalid (0 queries);
+  context null/invalid -> unresolved/organization_context_unavailable
+  (0 queries).
+- Machine fetch is org-equality scoped: foreign/NULL-owned/missing ->
+  unavailable/machine_not_available_in_organization (1 query, no
+  legacy NULL allowance — unlike product predicates; recorded).
+- Precedence (measured order): intervention-read failure ->
+  unresolved/fail-closed; open intervention -> unavailable (reason
+  machine_unavailable_{down,maintenance} else open_machine_intervention)
+  beats unknown/stale/future; down/maintenance -> unavailable beats
+  stale/future; unknown -> unresolved/unrecorded; unrecognized ->
+  unresolved; future -> unresolved/future; invalid ts -> unresolved;
+  stale (age > 86400s, strict) -> unresolved/stale; else
+  running/idle/setup -> available/operational_state_observed.
+  Always semantics=operational_evidence_only, safety_certified=false.
+- Freshness boundary: age == 86400 exactly is NOT stale (strict >).
+  Service uses time() internally, so the at-boundary case is seeded
+  at now-86400 and asserted self-consistently against measured age
+  at call; below/above use -86340/-86460 deterministic offsets.
+
+### Correctness fixture matrix (direct service, orgA context)
+
+running/idle/setup fresh -> available; down/maintenance fresh ->
+unavailable; running+open intervention -> unavailable/open...;
+down+intervention -> unavailable (down reason); unknown+intervention
+-> unavailable (intervention beats unknown); stale+intervention ->
+unavailable (beats stale); future+intervention -> unavailable;
+down stale -> unavailable (beats stale); unknown fresh ->
+unresolved/unrecorded; running NULL ts -> unresolved/invalid;
+running stale (-90000 and -86460) -> unresolved/stale; running fresh
+future (+3600) -> unresolved/future; 'paused' fresh ->
+unresolved/unrecognized; closed intervention only -> available;
+below/at/above 24h; orgB machine + NULL-owned machine + missing id
+-> unavailable/not-in-org; id 0 -> unavailable/invalid; null context
+-> unresolved/context; window variants (none/start-only/both).
+Adapter level: repeated machine rows (3 plans/machine) -> one
+evidence entry per distinct machine; foreign-org rows under A-only
+actor -> unresolved (denied context); AB actor -> both orgs resolved;
+null actor -> error + empty availability; display surface -> no
+enrichment (empty map).
+
+### Scaling design (1/10/30/60 distinct machines)
+
+Levels: (a) direct forOrganization loop with prebuilt context —
+source bound exactly 2 statements/machine admitted (machine +
+intervention fetchOne), 1 foreign, 0 context-denied;
+(b) ProductOrganizationScope::resolve per distinct org — source
+bound 1 statement/org (single listEvidenceForUser fetchAll);
+(c) MachinesAdapter::getData end-to-end totals with display-surface
+run as baseline separator (adapter availability component is
+additive: dashboard + org resolves + per-machine service calls).
+Mixed-org variant at 30 (15 A + 15 B): AB actor -> ctx 2, service
+60; A-only actor -> ctx 2, service 30 (B machines 0 queries via
+null context). Repeated-row variant at 10 (3 plans/machine):
+distinct stays 10, service statements stay 20. Assertions only on
+exact source-derived bounds (a)/(b) and adapter evidence counts;
+elapsed times reported min/median/max over 3 fresh worker runs per
+case with NO latency threshold.
+
+### Measurement method
+
+No query counter exists in App\Core\DB. Test-local technique: in each
+fresh worker subprocess, snapshot SHOW SESSION STATUS deltas
+(Com_select + Com_query + Com_stmt_prepare + Com_stmt_execute)
+immediately before/after the measured section on the same connection;
+fixture setup and bootstrap excluded by delta-window placement;
+logical statements = prepare+execute pairs (reported alongside raw
+counter sums). Cache state: fresh subprocess per run (cold PHP
+statics); adapter org-context cache is per-call by construction.
+Timing: microtime(true) around measured section only. Covers BOTH
+direct service and complete adapter (separated as above); rendered
+browser behavior not covered.
+
+### Proposed execution (after agreement)
+
+New selector machine-availability (OH_IPM) via existing runner;
+workers: classify (direct dumps) + scale (1/10/30/60 x3 runs).
+No application changes, instrumentation, batching, reservation,
+safety or release semantics in this design. Failures preserved as
+defect evidence with bounded correction proposals.

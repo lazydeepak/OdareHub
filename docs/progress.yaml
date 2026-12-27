@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Preparation aggregate correction PUBLISHED with bounded Planner technical acceptance (34/34 incl. boundary+product-filter checks). Next: machine-availability correctness + 1/10/30/60 scaling qualification proposal. Owner policies (shared header/defaults) + browser unchanged.'
+  next_action: 'Machine-availability qualification DESIGN recorded (correctness matrix incl. precedence + 24h boundary, 1/10/30/60 scaling via session-status statement counting, D2 family (i)). Awaiting Planner agreement before probe implementation. Preparation closed (15af5dfd). Owner policies + browser unchanged.'
   provenance:
     derived_from: []
   extensions:
