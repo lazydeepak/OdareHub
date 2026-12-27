@@ -29,7 +29,32 @@ final class PartsMasterSnapshotService
         $dir = self::normalizeDirection($dir);
 
         $assignedPartIds = $userId > 0 ? self::assignedPartIds($userId) : [];
-        $baseRows = self::baseRows($search, $active, $userId);
+
+        // Organization admission (Pass 23): with an identified actor, owned
+        // parts are restricted to the actor's eligible organizations via the
+        // shared index predicate; legacy NULL-owned parts keep interim
+        // visibility and non-ok evidence fails closed to legacy-only. An
+        // unidentified actor (userId 0) keeps the previous behavior.
+        $orgPredicateSql = '';
+        $orgPredicateParams = [];
+        if ($userId > 0) {
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+                $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($userId);
+                $orgPredicate = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+                    (string)($memberships['state'] ?? ''),
+                    (array)($memberships['ids'] ?? []),
+                    'p'
+                );
+                $orgPredicateSql = ' AND ' . $orgPredicate['sql'];
+                $orgPredicateParams = $orgPredicate['params'];
+            } catch (\Throwable) {
+                $orgPredicateSql = ' AND (p.organization_id IS NULL)';
+                $orgPredicateParams = [];
+            }
+        }
+
+        $baseRows = self::baseRows($search, $active, $userId, $orgPredicateSql, $orgPredicateParams);
         $rows = self::hydrateOperationalMetrics($baseRows, $anchorDate, $assignedPartIds);
 
         $scopeMode = in_array($requestedScope, ['my', 'all'], true)
@@ -69,7 +94,10 @@ final class PartsMasterSnapshotService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function baseRows(string $search, string $active, int $userId): array
+    /**
+     * @param array<int,int> $orgPredicateParams
+     */
+    private static function baseRows(string $search, string $active, int $userId, string $orgPredicateSql = '', array $orgPredicateParams = []): array
     {
         $params = [];
         $columns = self::productColumnMap();
@@ -139,7 +167,9 @@ final class PartsMasterSnapshotService
             $params[] = (int)$active;
         }
 
+        $sql .= $orgPredicateSql;
         $sql .= ' ORDER BY p.updated_at DESC, p.id DESC LIMIT 500';
+        $params = array_merge($params, $orgPredicateParams);
 
         return DB::fetchAll($sql, $params);
     }

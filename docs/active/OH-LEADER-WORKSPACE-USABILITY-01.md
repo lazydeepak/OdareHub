@@ -3564,3 +3564,12 @@ Status: Pass 21 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
 Status: Pass 22 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 23 — Demand snapshot membership admission (served dev tree, 2026-12-28)
+
+- `PartsMasterSnapshotService::build()` (Products-owned; callers: `DemandAdapter`, `ProductsController`, `ProductWidgetRegistry`) now applies organization admission in `baseRows()` when an actor is identified (userId > 0): explicit-actor memberships via `eligibleMembershipsForUserId` + shared `indexOrganizationPredicate` on the products alias. Legacy NULL-owned parts keep interim visibility; non-ok evidence fails closed to legacy-only; resolution failure = legacy-only. Unidentified actor (userId 0) keeps previous behavior. This also constrains the `scope=all` and top-risk fallback populations, which previously drew from the global parts master.
+- `OperatorWorkProcessSummaryService` remains the last unaudited operator summary surface (next contract increment).
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator parts scope 14/14, operator parts search filter 18/18, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+
+Status: Pass 23 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
