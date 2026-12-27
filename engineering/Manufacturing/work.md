@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 7 machine slot guard + creation schedule (served dev tree)
+
+- `ProductionPlanService::machineSlotConflict()`: same machine+date+sequence among non-terminal plans conflicts; known runtimes over 24h/day overflow conflict. Enforced in canonical create/update and admin direct-SQL update (flash/redirect); coverage auto-drafts bypass by design (placeholder sequence, direct insert).
+- Creation briefing shows the selected machine's dated schedule and free/occupied slot verdict (sequence-aware); operator create form/route now carry sequence_no + runtime into the canonical create path.
+- Verification: probes 44/44 + 51/51 + 10/10 + readiness 50/50, PHPStan OK (--memory-limit=2G), core-lock/confinement/rendering/contribution gates PASS; live browser duplicate-slot attempt rejected with conflict message, nothing created. No Core touch, no schema change.
+
 ## 2026-12-28 — Pass 6 visual enrichment (served dev tree)
 
 - Production KPI tiles: icon-marked labels + tone badges for nonzero shortage/risk values (existing Shell badge primitives, Manufacturing+Shell templates).

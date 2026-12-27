@@ -16,6 +16,7 @@ use App\Core\EntitySlaEngine;
 use App\Core\EntityWorkflowGuard;
 use App\Core\EntityDefinitionValidator;
 use App\Core\ManufacturingGateway;
+use App\Core\DB;
 
 class ProductionPlanService
 {
@@ -78,6 +79,59 @@ class ProductionPlanService
         self::$validator = null;
     }
 
+    /**
+     * Machine time-slot guard (Pass 7): a machine cannot carry two
+     * non-terminal plans in the same sequence slot on the same date,
+     * and known runtimes for that machine/date may not exceed 24h.
+     * Sequence is the schema's time-order field; when runtimes are
+     * unknown the day-overflow check is skipped (cannot prove overlap).
+     * Returns a conflict reason code, or null when the slot is free.
+     * System coverage drafts (placeholder sequence) bypass this guard
+     * by using the direct controller insert path.
+     *
+     * @param array<string,mixed> $data
+     */
+    public static function machineSlotConflict(array $data, ?int $excludeId = null): ?string
+    {
+        $machineId = (int)($data['machine_id'] ?? 0);
+        $planDate = trim((string)($data['plan_date'] ?? ''));
+        if ($machineId <= 0 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $planDate) !== 1) {
+            return null;
+        }
+        $sequence = max(1, (int)($data['sequence_no'] ?? 1));
+        $runtimeRaw = $data['runtime'] ?? null;
+        $newRuntime = is_numeric($runtimeRaw) ? (float)$runtimeRaw : null;
+        try {
+            $rows = DB::fetchAll(
+                "SELECT id, sequence_no, runtime FROM production_plans
+                 WHERE machine_id = ? AND plan_date = ?
+                   AND LOWER(COALESCE(status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')",
+                [$machineId, $planDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return null;
+        }
+        $totalRuntime = $newRuntime ?? 0.0;
+        $runtimeKnown = $newRuntime !== null;
+        foreach ($rows as $row) {
+            if (!is_array($row) || ($excludeId !== null && (int)($row['id'] ?? 0) === $excludeId)) {
+                continue;
+            }
+            if ((int)($row['sequence_no'] ?? 0) === $sequence) {
+                return 'production_plan_machine_slot_conflict';
+            }
+            if (is_numeric($row['runtime'] ?? null)) {
+                $totalRuntime += (float)$row['runtime'];
+            } else {
+                $runtimeKnown = false;
+            }
+        }
+        if ($runtimeKnown && $totalRuntime > 24.0) {
+            return 'production_plan_machine_day_overflow';
+        }
+        return null;
+    }
+
     public static function create(array $data, EntityContext $context): int
     {
         if (self::hasRevisionAdmissionInput($data)) {
@@ -90,6 +144,10 @@ class ProductionPlanService
             );
             $data = array_merge($data, $admitted);
         }
+        $slotConflict = self::machineSlotConflict($data);
+        if ($slotConflict !== null) {
+            throw new \RuntimeException($slotConflict);
+        }
         return self::getStore()->create('ProductionPlan', $data, $context);
     }
 
@@ -100,6 +158,11 @@ class ProductionPlanService
         }
         if ($original !== null) {
             self::assertPinnedFieldsImmutable($data, $original);
+        }
+        $mergedForSlot = array_merge(is_array($original) ? $original : [], $data);
+        $slotConflict = self::machineSlotConflict($mergedForSlot, $id);
+        if ($slotConflict !== null) {
+            throw new \RuntimeException($slotConflict);
         }
         return self::getStore()->update('ProductionPlan', $id, $data, $context, $original);
     }

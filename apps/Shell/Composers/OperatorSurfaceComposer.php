@@ -1435,12 +1435,14 @@ final class OperatorSurfaceComposer
         }
         $createMachineId = ProductionOperationService::normalizeOperatorId($_GET['create_machine_id'] ?? null) ?? 0;
         $createProductId = ProductionOperationService::normalizeOperatorId($_GET['create_product_id'] ?? null) ?? 0;
+        $createSequenceNo = ProductionOperationService::normalizeOperatorId($_GET['create_sequence_no'] ?? null) ?? 0;
         if ($createDate !== '' || $createMachineId > 0 || $createProductId > 0) {
             $createBriefing = ProductionOperationService::leaderCreateBriefing(
                 $createDate !== '' ? $createDate : $today,
                 $createProductId,
                 $createMachineId,
-                Auth::user()
+                Auth::user(),
+                $createSequenceNo
             );
         }
 
@@ -1470,6 +1472,7 @@ final class OperatorSurfaceComposer
             'create_date' => $createDate,
             'create_machine_id' => $createMachineId,
             'create_product_id' => $createProductId,
+            'create_sequence_no' => $createSequenceNo,
             'products' => (array)($projection['products'] ?? []),
             'machines' => (array)($projection['machines'] ?? []),
             'today' => $today,

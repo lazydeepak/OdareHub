@@ -5353,3 +5353,16 @@ The Production workspace now uses existing design-system components for visual h
 Verification: `php -l` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot on the served instance confirms icon-marked lanes and state badges render live (lanes honestly unavailable for the legacy demo plan; KPI badges appear only when values are nonzero).
 
 Status: Pass 6 integrated onto published main and verified; Planner technical review pending.
+
+## Pass 7 — Machine slot protection + creation schedule evidence (integrated, 2026-12-28)
+
+Requirement: demand coverage, machine, material, and HR availability interface during plan creation, and date/time cannot overlap on the same machine.
+
+Before this pass no overlap validation existed in any create/update path; the schema carries `plan_date` + `sequence_no` (time order) + `runtime` hours with no start-time column. Implementation (dev commit `2ebc299a`):
+
+- Canonical guard `ProductionPlanService::machineSlotConflict()`: same machine + same date + same `sequence_no` among non-terminal plans is a slot conflict; when all runtimes are known, cumulative runtime over 24h for the machine/date is a day-overflow conflict. Enforced in service `create()`/`update()` (admin add and operator create/edit) and in the admin controller's direct-SQL update path with a flash/redirect. System coverage drafts (direct insert, placeholder sequence) intentionally bypass the guard and are documented as such.
+- Creation briefing includes the selected machine's schedule for the date (existing plans with sequence/qty/runtime/status) and a free/occupied slot verdict for the chosen sequence (`create_sequence_no` checker parameter). The operator create form gained Sequence + Runtime (hours) fields, forwarded through the confined create route into the canonical create path, so the checked slot is the slot actually booked. Briefing still shows demand/stock, scheduled HR day/night counts, and machine availability on the same page (Pass 5).
+
+Verification: `php -l` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope 10/10, readiness 50/50; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement PASS. Live browser test on the served instance: attempting a second Machine 01 / 2026-12-28 / sequence-1 plan (plan #12 already occupies it) was rejected with "This machine already has a plan in that time slot on this date." and created nothing. A markup fault found during verification (unterminated runtime input) was repaired before that test.
+
+Status: Pass 7 integrated onto published main and verified; Planner technical review pending.

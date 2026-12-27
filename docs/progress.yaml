@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 6 integrated onto published main: visual enrichment of Production workspace (icon-marked KPI/planning/print/briefing headings, tone state/KPI badges from existing Shell primitives; no new CSS/tokens/inline styles). Verified: probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), gates PASS, browser screenshot confirms live rendering. Planner review of Passes 1-6 integration pending; OH-LEADER-MACHINE-BADGES-01 and OH-LEADER-LEGACY-PLANNING-01 remain queued; browser acceptance on published tree outstanding. No Core touch.'
+  next_action: 'Pass 7 integrated onto published main: canonical machine slot guard (same machine+date+sequence conflict; known-runtime 24h overflow) enforced on service create/update and admin direct update; creation briefing shows machine dated schedule + free/occupied verdict; operator create carries sequence/runtime end-to-end. Verified: probes 44/44 + 51/51 + 10/10 + readiness 50/50, PHPStan OK (2G), gates PASS, live duplicate-slot attempt rejected with conflict message and created nothing. Coverage auto-drafts bypass guard by design (placeholder sequence). No Core touch, no schema change. Planner review of Passes 1-7 pending; browser acceptance on published tree outstanding.'
   provenance:
     derived_from: []
   extensions:
