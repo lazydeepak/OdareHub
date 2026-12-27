@@ -5690,3 +5690,13 @@ Dev commit `2679571c`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; operator QC recording single failure verified identical on the clean tree (pre-existing). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 35 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 36 — Briefing machine schedule table + day runtime total (integrated onto published main, 2026-12-28)
+
+Dev commit `5d1b6d55`:
+
+- The briefing machine schedule (previously `<br>`-separated text lines) now renders as a compact table (#, Sequence, Part, Planned Qty, Runtime, Status) reusing existing localized headers, followed by the booked day runtime total (`day_runtime_total`, already supplied by the briefing service but never displayed). Display-only; schedule query unchanged.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 36 integrated onto published main and qualified; Planner technical review pending.

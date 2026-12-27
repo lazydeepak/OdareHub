@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 36 Briefing schedule table (integrated onto published main)
+
+- Briefing machine schedule renders as compact table; booked day runtime total now displayed. Display-only.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 35 QC prefill + disposition/SLA visuals (integrated onto published main)
 
 - QC checked qty prefills from entry good qty. Disposition disposed/remaining bar; SLA warning/breach badges in handoff lines.
