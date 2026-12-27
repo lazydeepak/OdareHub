@@ -3930,3 +3930,12 @@ Status: Pass 64 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 65 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 66 — Disposable coverage for production focus queue + payload fix (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::operatorFocus` queue admission and the Pass 57 status filter against the seeded plans: A actor queue contains own + legacy plans and never the foreign plan, product selector excludes foreign products, draft filter yields an empty queue, planned filter keeps admitted plans, null actor fails closed. Suite now **59 passed, 0 failed**.
+- The new assertions caught a real payload gap: the authorized return shape lacked `plan_status_filter` (only the unauthorized empty shape carried it; the composer fallback masked it). Service now stamps it in both shapes. Probe stub scope now includes `machine_ids` (required by the production scope resolver).
+
+Verification: governed suite **SUITE PASS (59/59)**; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 66 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

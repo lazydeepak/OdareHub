@@ -18,7 +18,8 @@ declare(strict_types=1);
  * projection (products, assembly rows, QC rows), and the Dispatch leader
  * dashboard ready queue (published explicit-actor contract), and the
  * Coverage operator adapter (pre-existing explicit-actor pattern), and
- * the Materials operator adapter (mapping-derived visibility).
+ * the Materials operator adapter (mapping-derived visibility), and the
+ * ProductionOperationService queue/status-filter datasets.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -50,6 +51,7 @@ use Apps\Manufacturing\Services\ProcessingOperationService;
 use Plugins\DispatchEntries\Services\DispatchLeaderDashboardService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\CoverageAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\MaterialsAdapter;
+use Apps\Manufacturing\Services\ProductionOperationService;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
@@ -65,7 +67,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services
 // QC dashboard assignment scope comes from the platform user-context
 // contract; stub only that shape (everyone unrestricted assignment) so the
 // membership-admission layer under test is the deciding boundary.
-$GLOBALS['dashboardAdmissionContext'] = ['scope' => ['part_ids' => [], 'task_types' => []]];
+$GLOBALS['dashboardAdmissionContext'] = ['scope' => ['machine_ids' => [], 'part_ids' => [], 'task_types' => []]];
 if (!function_exists('platform_user_access_policy_contract')) {
     function platform_user_access_policy_contract(): object
     {
@@ -356,7 +358,7 @@ $check(
 $GLOBALS['dashboardAdmissionContext'] = [
     'active_assigned_apps' => ['manufacturing'],
     'assigned_apps' => ['manufacturing'],
-    'scope' => ['part_ids' => [], 'task_types' => []],
+    'scope' => ['machine_ids' => [], 'part_ids' => [], 'task_types' => []],
     'access_profiles' => ['assembly_operations'],
     'duty_codes' => '',
     'app_roles' => [],
@@ -518,6 +520,44 @@ $check(in_array($materialA, $materialsLowIds, true) && !in_array($materialB, $ma
 $materialsForNull = MaterialsAdapter::getData(null);
 $check(($materialsForNull['error'] ?? '') !== '' && (int)($materialsForNull['kpi']['total_materials'] ?? -1) === 0,
     'materials adapter: unresolved actor fails closed');
+
+// Production focus queue (operatorFocus): queue rows are organization
+// filtered (legacy NULL always, owned by membership); the Pass 57 status
+// filter narrows queue branches only.
+$GLOBALS['dashboardAdmissionContext']['access_profiles'] = ['production_operations'];
+$_SESSION['user_id'] = $actorAId;
+$focusForA = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$check(($focusForA['authorized'] ?? false) === true, 'production focus: organization-A actor authorized');
+$focusPlanIds = [];
+foreach ((array)($focusForA['queue_rows'] ?? []) as $focusRow) {
+    if (is_array($focusRow) && isset($focusRow['id'])) {
+        $focusPlanIds[] = (int)$focusRow['id'];
+    }
+}
+$check(in_array($planA, $focusPlanIds, true), 'production focus: A actor queue contains own-organization plan', json_encode($focusPlanIds));
+$check(!in_array($planB, $focusPlanIds, true), 'production focus: A actor queue never contains foreign-organization plan', json_encode($focusPlanIds));
+$check(in_array($planLegacy, $focusPlanIds, true), 'production focus: A actor queue keeps legacy NULL-owned plan', json_encode($focusPlanIds));
+$focusProductIds = [];
+foreach ((array)($focusForA['products'] ?? []) as $focusProduct) {
+    if (is_array($focusProduct) && isset($focusProduct['id'])) {
+        $focusProductIds[] = (int)$focusProduct['id'];
+    }
+}
+$check(!in_array($productB, $focusProductIds, true) && in_array($productA, $focusProductIds, true), 'production focus: product selector excludes foreign organization', json_encode($focusProductIds));
+
+$focusDraft = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'draft');
+$check(($focusDraft['queue_rows'] ?? null) === [] && ($focusDraft['plan_status_filter'] ?? '') === 'draft', 'production focus: draft status filter yields empty queue for planned seeds');
+$focusPlanned = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'planned');
+$focusPlannedIds = [];
+foreach ((array)($focusPlanned['queue_rows'] ?? []) as $focusRow) {
+    if (is_array($focusRow) && isset($focusRow['id'])) {
+        $focusPlannedIds[] = (int)$focusRow['id'];
+    }
+}
+$check(in_array($planA, $focusPlannedIds, true) && !in_array($planB, $focusPlannedIds, true), 'production focus: planned status filter keeps admitted plans only', json_encode($focusPlannedIds));
+
+$focusForNull = ProductionOperationService::operatorFocus(date('Y-m-d'), null);
+$check(($focusForNull['authorized'] ?? true) === false, 'production focus: null actor fails closed unauthorized');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
