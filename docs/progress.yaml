@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Preparation read-isolation EXECUTED: 18 PASS/2 FAIL — P-L2 mixed-bundle window aggregates runtime-confirmed defect (foreign qty+part names; admitted-only expectation). Header metadata/dests/defaults OBSERVED (Owner policy unresolved). Smallest P-L2 correction proposed in brief, awaiting agreement (precedes machine-availability scaling per Planner §6). Containment 4/4 PASS.'
+  next_action: 'Preparation aggregate-isolation correction on UNPUBLISHED candidate candidate/preparation-aggregate-isolation (from a6eca782): conditional aggregation, expanded probe 24/24 PASS (pre-fix 18/2 preserved). Awaiting Planner review before publication. Next after acceptance: machine-availability 1/10/30/60 scaling qualification. Shared-header policy + browser unchanged.'
   provenance:
     derived_from: []
   extensions:

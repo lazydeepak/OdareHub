@@ -4233,3 +4233,41 @@ precedes machine-availability scaling.
 Tested commit: probe c0f2f045 on baseline 56a71d48; published
 fast-forward under 120018 with the FAIL preserved as standing defect
 evidence. Umbrella not accepted.
+
+## Preparation Aggregate-Isolation Correction Candidate (2026-12-27, Planner assignment 84119e6a)
+
+Approach comparison: filtering the joined line dataset in WHERE was
+rejected because it would drop headers whose in-window lines are all
+foreign while an admitted line exists outside the window (the EXISTS
+admission has no date bound) — changing published header sets.
+Conditional aggregation chosen: header admission, grouping, window
+and defaults untouched; only line-derived values change.
+
+Changed SQL (OperatorSurfaceComposer::buildDispatchFocusData window
+query): all six line-derived expressions wrapped in
+`CASE WHEN <indexOrganizationPredicate('p')> THEN ... END` —
+MIN(dispatch_date), SUM(qty), GROUP_CONCAT part_name, part_number,
+dispatch_statuses, completion_statuses — plus the ORDER BY MIN copy.
+GROUP_CONCAT FALSE branches yield NULL (ignored by the aggregate);
+SUM uses ELSE 0; MIN ignores NULL. Parameter binding order (positional):
+6 SELECT CASE copies (identical id lists) -> WHERE dates ->
+optional product -> EXISTS bundle params -> ORDER BY CASE copy
+appended last. An initial alias-based ORDER BY variant failed
+("Column 'dispatch_date' ambiguous", measured) and was replaced by
+the repeated expression.
+
+Qualification on candidate (expanded probe; original 18/2 evidence
+preserved above at a6eca782): **24/24 PASS** — orgA mix qty 7/PrepA
+only, orgB 70/PrepB only, AB 77/both parts, foreign statuses excluded
+(ForeignStatusB/completed absent for A; Ready absent for B), A-only
+12 unchanged, header sets identical to pre-fix (P-L1 sets), window
+qty == detail admitted totals for identical populations (7 and 12),
+unresolved empty. Header metadata/destinations/default unchanged
+(OBSERVED MIX fields; default DRV-MIX) — shared-header policy
+questions untouched. Containment rerun 4/4 PASS; regressions:
+preparation workspace 23/23, detail isolation 9/9, dispatch leader
+32/32, adapter isolation 26/26, operator recording 56/56. PHPStan
+[OK]; CS clean (both changed PHP files); architecture gates PASS.
+Cleanup attested. Candidate branch
+candidate/preparation-aggregate-isolation from a6eca782; NOT
+published pending Planner review. Umbrella not accepted.
