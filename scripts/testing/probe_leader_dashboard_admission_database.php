@@ -13,7 +13,8 @@ declare(strict_types=1);
  * malformed actor fails closed with no rows. The Demand snapshot
  * (PartsMasterSnapshotService) receives the same two-organization
  * assertions, the QC leader dashboard RunNow dataset (session actor), and
- * the Machine leader dashboard machine/plan datasets (session actor).
+ * the Machine leader dashboard machine/plan datasets (session actor), and
+ * the Assembly operator adapter dataset.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -40,16 +41,34 @@ use Apps\Manufacturing\Services\OperatorLayerAdapters\DailyOrdersAdapter;
 use Plugins\Products\Services\PartsMasterSnapshotService;
 use Plugins\QCEntries\Services\QcLeaderDashboardService;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
+use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/AssemblyAdapter.php';
 
 // QC dashboard assignment scope comes from the platform user-context
 // contract; stub only that shape (everyone unrestricted assignment) so the
 // membership-admission layer under test is the deciding boundary.
 $GLOBALS['dashboardAdmissionContext'] = ['scope' => ['part_ids' => [], 'task_types' => []]];
+if (!function_exists('platform_user_access_policy_contract')) {
+    function platform_user_access_policy_contract(): object
+    {
+        return new class {
+            public function isAppEnabled(string $app): bool
+            {
+                return $app === 'manufacturing';
+            }
+
+            public function canAccessModule(?array $user, string $module): bool
+            {
+                return in_array(strtolower($module), ['assembly', 'qc', 'production'], true);
+            }
+        };
+    }
+}
 if (!function_exists('platform_user_context_contract')) {
     function platform_user_context_contract(): object
     {
@@ -112,6 +131,7 @@ $migration->runMigrations('manufacturing.qc_plans', 'qualification', APP_ROOT . 
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
 $migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
+$migration->runMigrations('manufacturing.assembly_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/migrations');
 
 // user_operational_scopes has no migration (created inline by existing
 // probes); the snapshot assignment lookup needs the minimal shape.
@@ -315,6 +335,44 @@ $check(
     'machine dashboard: null actor keeps legacy unfiltered behavior',
     json_encode($assignedForNull)
 );
+
+// Assembly adapter (Pass 20 admission): Processing read scope via stubbed
+// assignment context; membership predicate decides organization visibility.
+$GLOBALS['dashboardAdmissionContext'] = [
+    'active_assigned_apps' => ['manufacturing'],
+    'assigned_apps' => ['manufacturing'],
+    'scope' => ['part_ids' => [], 'task_types' => []],
+    'access_profiles' => ['assembly_operations'],
+    'duty_codes' => '',
+    'app_roles' => [],
+];
+$insertAssemblyEntry = static function (int $productId): int {
+    DB::query(
+        'INSERT INTO mfg_assembly_entries (product_id, assembly_date, planned_qty, completed_qty, rejected_qty, status) VALUES (?, ?, 10, 4, 0, ?)',
+        [$productId, date('Y-m-d'), 'in_progress']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$assemblyA = $insertAssemblyEntry($productA);
+$assemblyB = $insertAssemblyEntry($productB);
+$assemblyLegacy = $insertAssemblyEntry($productLegacy);
+$check($assemblyA > 0 && $assemblyB > 0 && $assemblyLegacy > 0, 'assembly entries seeded for A, B and legacy products');
+
+$_SESSION['user_id'] = $actorAId;
+$assemblyForA = AssemblyAdapter::getData(0, ['id' => $actorAId]);
+$assemblyNamesForA = [];
+foreach ((array)($assemblyForA['today_entries'] ?? []) as $assemblyRow) {
+    if (is_array($assemblyRow) && isset($assemblyRow['product_name'])) {
+        $assemblyNamesForA[] = (string)$assemblyRow['product_name'];
+    }
+}
+$check(in_array('Admission A part', $assemblyNamesForA, true), 'assembly adapter: organization-A actor sees own-organization entries', json_encode($assemblyNamesForA));
+$check(!in_array('Admission B part', $assemblyNamesForA, true), 'assembly adapter: organization-A actor never sees foreign-organization entries', json_encode($assemblyNamesForA));
+$check(in_array('Admission legacy part', $assemblyNamesForA, true), 'assembly adapter: organization-A actor keeps legacy NULL-owned visibility', json_encode($assemblyNamesForA));
+$check((int)($assemblyForA['kpi']['today_total'] ?? 0) === 2, 'assembly adapter: A actor KPI counts only admitted entries', (string)($assemblyForA['kpi']['today_total'] ?? 'none'));
+
+$assemblyForNull = AssemblyAdapter::getData(0, null);
+$check((int)($assemblyForNull['kpi']['today_total'] ?? 0) === 3, 'assembly adapter: null actor keeps legacy unfiltered behavior', (string)($assemblyForNull['kpi']['today_total'] ?? 'none'));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 43 Disposable admission: Assembly adapter (served dev tree)
+
+- leader-dashboard-admission suite extended to AssemblyAdapter two-org assertions (A+legacy visible/KPI 2, never B; null legacy KPI 3). 32/32 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 42 Disposable admission: Machines dashboard (served dev tree)
 
 - leader-dashboard-admission suite extended to MachineLeaderDashboardService two-org assertions (scoped/filter machines + RunNow plans). 26/26 PASS.
