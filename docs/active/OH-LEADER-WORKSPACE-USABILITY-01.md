@@ -3639,3 +3639,11 @@ Status: Pass 29 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 30 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 31 — Record-output landing targets the recorded plan (served dev tree, 2026-12-28)
+
+- Queue-row Record output forms previously redirected to the currently filtered plan (or bare list), which could land the operator on a different plan's workspace than the one just recorded. They now always return to `?production_plan_id=<recorded plan>`, consistent with Pass 30 lifecycle landings.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 31 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

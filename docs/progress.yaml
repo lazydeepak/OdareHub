@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 30 implemented in served dev tree: Start/Complete landings return to acted plan + recorded-entry good/rejected quality bars. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next: commit and integrate onto published main (997720b2); disposable two-org qualification + browser acceptance remain queued.'
+  next_action: 'Pass 31 implemented in served dev tree: record-output forms land on the recorded plan. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next: commit and integrate onto published main (e3646351); disposable two-org qualification + browser acceptance remain queued.'
   provenance:
     derived_from: []
   extensions:
