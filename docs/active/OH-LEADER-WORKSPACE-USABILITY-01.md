@@ -3963,3 +3963,11 @@ Status: Pass 68 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (63/63)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 69 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 70 — Disposable coverage for leave-impact alerts (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderLeaveAlerts` against minimal inline SBAIO fixtures (staff, schedule assignment, approved leave for today — SBAIO has no SQL migrations): with the admitted production-focus queue, the organization-A plan alerts with the on-leave staff name surfaced; a null actor yields no alerts. Suite now **67 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (67/67)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 70 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
