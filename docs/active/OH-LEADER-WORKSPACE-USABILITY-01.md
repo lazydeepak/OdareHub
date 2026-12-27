@@ -4871,3 +4871,78 @@ expiry depends on corrected code actually running (live adoption
 unverified). Realtime functionality itself remains unaccepted;
 browser behavior source-verified only. Architecture-plan eligibility
 inspection recorded in the plan document §8 (separate job).
+
+## Authenticated UI Walkthrough + Served-Code Provenance (2026-12-27, Planner assignment 50aad0be follow-on)
+
+Observational browser evidence only (not acceptance of published
+main). Actor admin via existing browser session; viewport 588x816;
+sections visited: dashboard, production, coverage, machines,
+processing, assembly, qc, fulfillment dispatch+prepare, materials,
+demand, orders, parts, work-entry, critical, recent, handoff, tasks,
+data-exchange, notifications, messages, account, preferences, sbaio.
+Interactions: hamburger drawer opens (real click, sidebar link
+x 0 visible); QC Open production -> /u/admin/production?
+production_plan_id=3 exact context SUCCESS; dashboard Model filter
+change inconclusive (single demo model, series unchanged 98/74/49/25);
+NO form submissions (forms inspected by attributes only). Navigation
+may have generated session/audit activity; zero DB writes NOT claimed.
+No horizontal document overflow at 588px (scrollWidth == clientWidth
+on sampled pages); inner table wrappers clip (overflow auto).
+
+### Served-code provenance (P0, resolved)
+
+- /etc/hosts 127.0.0.1 odarehub.local.com; ServBay nginx vhost
+  /Applications/ServBay/etc/nginx/vhosts/odarehub.local.com.conf
+  root /Users/lazydeepak/dev/OdareHub/public (auto-generated,
+  modified 2026-12-27), try_files -> /index.php, no WS upgrade
+  location, access log under ServBay logs.
+- Served worktree: /Users/lazydeepak/dev/OdareHub, branch main
+  (local), HEAD ab745de5 (preserved range tip). Relationship to
+  published main f7f7471e: merge-base 64ee0819, divergence 21 dev /
+  108 main commits. Uncommitted: tracked modification only
+  storage/logs/app-lifecycle-dedupe.json; 28 untracked (DS_Store,
+  scratch docs/pdf/backup). No tracked source modifications.
+- OPcache: zend_extension commented in both ServBay php.ini and
+  conf.d/opcache.ini for php-fpm 8.3 (not loaded); validate_timestamps
+  defaults on regardless. Generated assets: operator-realtime.js and
+  shell-navigation.css identical between dev tree and published main
+  (diff empty). php-fpm 8.3 ServBay per process listing.
+
+### Finding reconciliation vs published main (f7f7471e)
+
+| Finding | Observed | Disposition |
+|---|---|---|
+| WS handshake 404 repeated | wss same-origin /operator/admin/{view} failed 404 repeatedly (console), graceful fallback to server-rendered values | CONFIGURATION-DEPENDENT, confirmed in source+config: client uses port 443 same-origin expecting upgrade proxy (OperatorSurfaceComposer realtime init; operator-realtime.js URL build); vhost has none; Ratchet server is separate bin/operator-realtime-server process (none observed running). Bounded retries with backoff in client. |
+| Auth token in WS URL | auth query param present in browser network/console errors (value redacted) | CONFIRMED IN PUBLISHED SOURCE (by design compat protocol): session CSRF token (Auth::csrfToken) as ?auth=. Server validation requires session cookie + logged-in session + hash_equals(CSRF) + identity/privilege + routeAccess (validateAgainstSession); token alone insufficient. Exposure: browser-generated error URLs in devtools despite app suppressing its own debug log (comment in operator-realtime.js), and nginx access log records request line incl. query for failed handshakes. Session-scoped token; residual risk moderate-low, log hygiene issue. |
+| Machine availability badges missing | No Available/Unresolved text or badge DOM in served Machines rows | SERVED-TREE-SPECIFIC: dev tree machines.php has zero badge-helper references; published main has helper + adapter enrichment (machine_availability). Not a main defect on this evidence. |
+| Production tiles 0 vs rows 0.00% | Tiles LowCoverage/Shortage/AtRisk/Overstocked all 0; every plan row Coverage 0.00% | CONFIRMED IN PUBLISHED SOURCE: tiles aggregate daily_orders WHERE order_date=today (scoped); rows display stored production_plans.coverage_pct. Different populations/dates legitimately differ; view does not disclose basis next to tiles. Presentation/semantics P2, no formula change proposed. |
+| Production Actions plain Planned | No links/buttons in tbody; clipped at 588px | CONFIRMED IN PUBLISHED SOURCE: conditional submit/start/complete/record forms render only when eligible flags set; else status text duplicated in Actions cell. Eligibility depends on release/submit lifecycle (Owner-blocked semantics). P2 discoverability. |
+| QC OVERDUE 0 vs pending Overdue rows; Today-only vs Dec18-21 pending | KPI 0; 8 pending rows badged Overdue dated 2026-12-18..21 | CONFIRMED IN PUBLISHED SOURCE: KPI overdue_plans counts RunNow SLA only; fetchPendingQc has no date predicate (good>checked product+date join only); view-range refDate drives RunNow selection. Populations legitimately differ; labels do not disclose. P2. |
+| QC Open production pale | Links rendered light/faded in screenshot; functional (exact-context verified) | UNVERIFIED presentation: plain anchors, no dedicated class in source; contrast not measured this round. P3. |
+| Machines Planned/Produced KPI 0 vs table 42-52 | KPI tiles 0/0; Running rows show planned=produced 42..52 | CONFIRMED IN PUBLISHED SOURCE: KPI accumulators count only plan_date == selected date; pickActivePlan selects across +-7d window. Semantics differ; unlabelled on screen. P2. |
+| Dispatch form cannot succeed | POST /u/admin/dispatch/create fields product_id/dispatchable_qty (inspected only) | CONFIRMED IN PUBLISHED SOURCE: Manufacturing fulfillment template (with forms) wins focus-view resolution via contribution map over the corrected Shell copy (08fa... dispatch slice notices). Handler requires exact production_entry_id. Template drift defect. |
+| Preparation form advertised | POST /u/admin/preparation/bundle/create full form rendered | CONFIRMED IN PUBLISHED SOURCE: same template/resolution; endpoint is fail-closed containment. UI advertises creation the server refuses. |
+| Search icon overlap | Magnifier strikes S of placeholder in all screenshots | RENDERED-CONFIRMED on served instance; mechanism UNVERIFIED: static CSS identical both trees incl. generated asset (icon left 12px/16px, input padding-left 38px). P3. |
+| Table clipping 588px | Actions column clipped, inner scroll required; no doc overflow | CONFIRMED BY DESIGN in source (.recent-focus-table-wrap overflow auto) + rendered. P3 action discoverability. |
+
+### Recommended independently eligible correction (proposal only)
+
+Align Manufacturing fulfillment template with the Shell copy: replace
+the advertised dispatch-create and preparation-bundle forms with the
+existing unavailable-action notices (handlers untouched, read datasets
+unchanged), mirroring published dispatch slice 44e568d2 intent that
+the contribution-map resolution currently bypasses. DB-free contract
+assertions (no form actions to those endpoints in rendered template)
++ preparation/dispatch regressions. Routine authority 120016;
+Planner agreement required before implementation per defect protocol.
+
+### Remaining authorization/environment requirements
+
+Dashboard (Machine/QC/Assembly) disposable qualification grant still
+pending Owner; WS endpoint needs environment decision (nginx upgrade
+proxy to Ratchet :8001 or disable realtime bootstrap) outside repo
+authority; browser acceptance on published main requires serving the
+published tree (current instance is dev worktree ab745de5); display
+org policy + functional Owner decisions unchanged. No further
+authenticated runtime testing until environment authorization is
+established.
