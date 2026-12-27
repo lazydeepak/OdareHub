@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 35 QC prefill + disposition/SLA visuals (integrated onto published main)
+
+- QC checked qty prefills from entry good qty. Disposition disposed/remaining bar; SLA warning/breach badges in handoff lines.
+- Verification: probes 44/44 + 39/39 + 26/26 (QC recording failure pre-existing), PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 34 Overdue queue flags (integrated onto published main)
 
 - Past-due Planned/InProgress queue rows show danger Overdue badge (existing localized key). Display-only.
