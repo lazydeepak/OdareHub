@@ -1004,6 +1004,7 @@ final class ProductionOperationService
                 'part' => trim((string)($row['product_name'] ?? '')) . ' (' . trim((string)($row['product_number'] ?? '-')) . ')',
                 'demand_qty' => $componentValue($row['open_order_demand'] ?? null) ?? $overdueQty,
                 'shortage_qty' => $shortageQty,
+                'stock_qty' => $componentValue($row['stock_observation'] ?? null),
                 'coverage_pct' => $coveragePct,
                 'earliest_required_date' => $earliest !== '' ? $earliest : null,
                 'urgency' => $urgencyState,

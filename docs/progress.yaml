@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 11 integrated onto published main: demand-gap visibility (Gap to plan = max(0, open-order demand - planned supply) with Suggested quantity) in creation briefing and planning panel; operator create Planned Qty prefilled with suggested gap. View-only, fail-closed when components unavailable. Verified: php -l clean, probes 44/44 + 51/51, PHPStan OK (2G), gates PASS, register regenerated/validated. Planner review of Passes 1-11 pending; browser acceptance on published tree outstanding. No Core touch.'
+  next_action: 'Pass 12 integrated onto published main: multicolored horizontal bars (shared Shell h-bar primitives + JS hydration; urgent stock/gap stacks, briefing/planning planned-vs-gap bars, virgin/regrind supply composition, execution progress bar). Verified: php -l clean, probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), gates PASS incl CSS ownership/style parity, browser re-check clean (bars dormant without admitted evidence). Planner review of Passes 1-12 pending; browser acceptance on published tree outstanding. No Core touch.'
   provenance:
     derived_from: []
   extensions:

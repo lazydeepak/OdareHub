@@ -1570,6 +1570,46 @@ td code{word-break:break-all;font-size:12px}
                     background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, var(--text)), var(--accent));
                 }
 
+.h-bar-track {
+                    display: flex;
+                    height: 10px;
+                    border-radius: 999px;
+                    background: var(--style-subtle-bg-hover);
+                    border: 1px solid var(--shell-surface-border);
+                    overflow: hidden;
+                    margin-top: 6px;
+                }
+
+.h-bar-fill {
+                    height: 100%;
+                    width: 0;
+                    border-radius: 999px;
+                }
+
+.h-bar-fill--supply {
+                    background: linear-gradient(90deg, var(--style-active-border), color-mix(in srgb, var(--style-active-border) 62%, var(--tone-success-text)));
+                }
+
+.h-bar-fill--gap {
+                    background: linear-gradient(90deg, var(--tone-danger-text), var(--tone-danger-bg));
+                }
+
+.h-bar-fill--stock {
+                    background: linear-gradient(90deg, var(--tone-warning-text), var(--tone-warning-bg));
+                }
+
+.h-bar-fill--virgin {
+                    background: linear-gradient(90deg, var(--style-active-border), color-mix(in srgb, var(--style-active-border) 62%, var(--tone-success-text)));
+                }
+
+.h-bar-fill--regrind {
+                    background: linear-gradient(90deg, var(--tone-warning-text), var(--tone-warning-bg));
+                }
+
+.h-bar-fill--progress {
+                    background: linear-gradient(90deg, var(--accent), var(--tone-success-text));
+                }
+
 .recent-focus-table {
                     width: 100%;
                     border-collapse: collapse;

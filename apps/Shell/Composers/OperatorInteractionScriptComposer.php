@@ -857,7 +857,7 @@ final class OperatorInteractionScriptComposer
 
         function hydrateOperatorBars(root) {
             const host = root || document;
-            host.querySelectorAll('.overview-bar-fill[data-bar-width], .critical-focus-bar-fill[data-bar-width], .recent-focus-bar-fill[data-bar-width]').forEach((bar) => {
+            host.querySelectorAll('.overview-bar-fill[data-bar-width], .critical-focus-bar-fill[data-bar-width], .recent-focus-bar-fill[data-bar-width], .h-bar-fill[data-bar-width]').forEach((bar) => {
                 const raw = Number(bar.getAttribute('data-bar-width') || 0);
                 const width = Math.max(0, Math.min(100, raw));
                 bar.style.width = width + '%';

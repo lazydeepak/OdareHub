@@ -66,7 +66,14 @@
                                     <tbody>
                                         <?php foreach ((array)$production['urgent_parts'] as $urgentPart): ?>
                                             <tr>
-                                                <td><?php echo htmlspecialchars((string)($urgentPart['part'] ?? '-')); ?><?php if (is_numeric($urgentPart['shortage_qty'] ?? null) && (float)$urgentPart['shortage_qty'] > 0): ?> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?> <?php echo number_format((float)$urgentPart['shortage_qty']); ?></span><?php endif; ?></td>
+                                                <td><?php echo htmlspecialchars((string)($urgentPart['part'] ?? '-')); ?><?php if (is_numeric($urgentPart['shortage_qty'] ?? null) && (float)$urgentPart['shortage_qty'] > 0): ?> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?> <?php echo number_format((float)$urgentPart['shortage_qty']); ?></span><?php endif; ?>
+                                                    <?php if (is_numeric($urgentPart['demand_qty'] ?? null) && (float)$urgentPart['demand_qty'] > 0): ?>
+                                                        <?php $urgentStockPct = is_numeric($urgentPart['stock_qty'] ?? null) ? min(100.0, ((float)$urgentPart['stock_qty'] / (float)$urgentPart['demand_qty']) * 100.0) : 0.0; ?>
+                                                        <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>">
+                                                            <?php if ($urgentStockPct > 0): ?><div class="h-bar-fill h-bar-fill--stock" data-bar-width="<?php echo number_format($urgentStockPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                            <div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $urgentStockPct), 2, '.', ''); ?>"></div>
+                                                        </div>
+                                                    <?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars(is_numeric($urgentPart['demand_qty'] ?? null) ? number_format((float)$urgentPart['demand_qty']) : '-'); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($urgentPart['earliest_required_date'] ?? '-')); ?></td>
                                                 <td>
@@ -183,6 +190,14 @@
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['stock_observation'] ?? null)); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?>: <?php echo htmlspecialchars($briefQty($briefComparisonRow['shortage_observation'] ?? null)); ?>
                                             <?php if ($briefGap !== null): ?>· <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>: <span class="coverage-kpi-value"><?php echo number_format($briefGap, 2); ?></span> · <?php echo htmlspecialchars($this->tr('operator.production.planning.suggested', 'Suggested quantity')); ?>: <?php echo number_format($briefGap, 2); ?><?php endif; ?>
+                                        <?php if ($briefDemandQty !== null && $briefDemandQty > 0 && $briefPlannedQty !== null): ?>
+                                            <?php $briefPlannedPct = min(100.0, ($briefPlannedQty / $briefDemandQty) * 100.0); ?>
+                                            <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>">
+                                                <?php if ($briefPlannedPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" data-bar-width="<?php echo number_format($briefPlannedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                <div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $briefPlannedPct), 2, '.', ''); ?>"></div>
+                                            </div>
+                                            <div class="u-muted-compact"><span class="badge badge--success"><?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?></span> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?></span></div>
+                                        <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
@@ -540,6 +555,14 @@
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.posted_actual', 'Posted actual')); ?>: <?php echo htmlspecialchars($planQty($planComparisonRow['posted_actual'] ?? null)); ?>
                                         <?php if ($planGap !== null): ?>· <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>: <span class="coverage-kpi-value"><?php echo number_format($planGap, 2); ?></span> · <?php echo htmlspecialchars($this->tr('operator.production.planning.suggested', 'Suggested quantity')); ?>: <?php echo number_format($planGap, 2); ?><?php endif; ?>
                                     </div>
+                                    <?php if ($planDemandQty !== null && $planDemandQty > 0 && $planPlannedQty !== null): ?>
+                                        <?php $planPlannedPct = min(100.0, ($planPlannedQty / $planDemandQty) * 100.0); ?>
+                                        <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>">
+                                            <?php if ($planPlannedPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" data-bar-width="<?php echo number_format($planPlannedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                            <div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $planPlannedPct), 2, '.', ''); ?>"></div>
+                                        </div>
+                                        <div class="u-muted-compact"><span class="badge badge--success"><?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?></span> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?></span></div>
+                                    <?php endif; ?>
                                     <div class="u-muted-compact">
                                         <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars(is_numeric($stockObservation['value'] ?? null) ? number_format((float)$stockObservation['value']) : '-'); ?> (<?php echo htmlspecialchars((string)($stockObservation['state'] ?? 'unavailable')); ?><?php if (trim((string)($stockObservation['observed_at'] ?? '')) !== ''): ?> · <?php echo htmlspecialchars((string)$stockObservation['observed_at']); ?><?php endif; ?>)
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?>: <?php echo htmlspecialchars(is_numeric($shortageObservation['value'] ?? null) ? number_format((float)$shortageObservation['value']) : '-'); ?> (<?php echo htmlspecialchars((string)($shortageObservation['state'] ?? 'unavailable')); ?>)
@@ -561,6 +584,13 @@
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.virgin', 'Virgin')); ?>: <?php echo htmlspecialchars(is_numeric($materialEstimate['virgin_material'] ?? null) ? number_format((float)$materialEstimate['virgin_material'], 2) : '-'); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.regrind', 'Regrind')); ?>: <?php echo htmlspecialchars(is_numeric($materialEstimate['regrind_material'] ?? null) ? number_format((float)$materialEstimate['regrind_material'], 2) : '-'); ?>
                                             <?php if (trim((string)($materialEstimate['unit'] ?? '')) !== ''): ?>(<?php echo htmlspecialchars((string)$materialEstimate['unit']); ?>)<?php endif; ?>
+                                            <?php $virginQty = is_numeric($materialEstimate['virgin_material'] ?? null) ? (float)$materialEstimate['virgin_material'] : 0.0; $regrindQty = is_numeric($materialEstimate['regrind_material'] ?? null) ? (float)$materialEstimate['regrind_material'] : 0.0; $materialMixTotal = $virginQty + $regrindQty; ?>
+                                            <?php if ($materialMixTotal > 0): ?>
+                                                <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.virgin', 'Virgin')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.regrind', 'Regrind')); ?>">
+                                                    <?php if ($virginQty > 0): ?><div class="h-bar-fill h-bar-fill--virgin" data-bar-width="<?php echo number_format(($virginQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                    <?php if ($regrindQty > 0): ?><div class="h-bar-fill h-bar-fill--regrind" data-bar-width="<?php echo number_format(($regrindQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                </div>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
                                 </div>
@@ -619,7 +649,8 @@
                                     ?>
                                     <?php if ($executionPct !== null || is_numeric($executionPostedQty) || is_numeric($executionRemainingQty)): ?>
                                         <div class="u-muted-compact">
-                                            <?php if ($executionPct !== null): ?><span class="coverage-kpi-value"><?php echo number_format($executionPct, 1); ?>%</span> · <?php endif; ?><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo htmlspecialchars(is_numeric($executionPostedQty) ? number_format((float)$executionPostedQty, 2) : '-'); ?>
+                                            <?php if ($executionPct !== null): ?><span class="coverage-kpi-value"><?php echo number_format($executionPct, 1); ?>%</span> · <?php endif; ?>
+                                        <?php if ($executionPct !== null): ?><div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>"><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($executionPct, 2, '.', ''); ?>"></div></div><?php endif; ?><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo htmlspecialchars(is_numeric($executionPostedQty) ? number_format((float)$executionPostedQty, 2) : '-'); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo htmlspecialchars(is_numeric($executionRemainingQty) ? number_format((float)$executionRemainingQty, 2) : '-'); ?>
                                         </div>
                                     <?php endif; ?>

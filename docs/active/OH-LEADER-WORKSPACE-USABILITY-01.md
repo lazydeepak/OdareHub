@@ -5419,3 +5419,19 @@ Owner feedback: without proper visibility, plans cannot be created well enough t
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44 and extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement PASS. Browser re-check on the served instance confirms the page still loads cleanly (gap line correctly absent for demo data with no admitted comparison row).
 
 Status: Pass 11 integrated onto published main and verified; Planner technical review pending.
+
+## Pass 12 — Multicolored horizontal bars (integrated onto published main, 2026-12-28)
+
+Requirement: multicolored horizontal bars for demanding parts and supplies increase visibility, as do plan-progress bars.
+
+Implementation (dev commit `ef00654e`), following the existing `data-bar-width` chart convention (fills hydrated by Shell JS, no inline styles):
+
+- New shared Shell bar primitives in `shell-forms.css`: `.h-bar-track` + `.h-bar-fill` tone variants (`--supply`, `--gap`, `--stock`, `--virgin`, `--regrind`, `--progress`) built from semantic tone tokens; `OperatorInteractionScriptComposer` hydration extended to `.h-bar-fill[data-bar-width]`. Published CSS asset regenerated (`shell.forms` updated only).
+- Urgent-parts rows: stacked stock (warning) + gap (danger) bar sized to demand, with new `stock_qty` evidence from `leaderUrgentParts()`.
+- Briefing and Planning demand lanes: planned-supply vs gap two-segment bars with legend badges, widths from the same comparison components as the numeric gap (Pass 11).
+- Supplies lane: virgin-vs-regrind composition bar when a material estimate is calculated.
+- Execution lane: progress bar at the exact posted-% figure (Pass 10).
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership/style-chain parity PASS. Browser re-check on the served instance: Production loads with KPI cards; bars correctly dormant for demo data (no admitted demand/material/execution evidence — nothing fabricated). A parse fault found during verification (unbalanced `if` in the planning demand segment) was repaired and re-linted clean.
+
+Status: Pass 12 integrated onto published main and verified; Planner technical review pending.
