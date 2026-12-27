@@ -3809,3 +3809,11 @@ Status: Pass 49 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (51/51)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 50 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 51 — KPI anchor card + section scroll-margin polish (served dev tree, 2026-12-28)
+
+- Pass 25 urgent/leave KPI cards render as anchors styled by the shared `coverage-kpi-card` primitive; they now explicitly suppress link underline/color so they match sibling KPI cards. Anchored workspace sections (`#productionPlanningPanel`, `#productionUrgentPanel`, `#productionLeavePanel`, `#productionCreatePanel`) gain a small scroll margin so anchor landings do not sit flush against the top edge. CSS lives with the existing row-state primitives in `shell-forms.css`; published asset regenerated via `publish_registered_css.php --apply`.
+
+Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Authenticated browser acceptance attempted via the paired browser: extension not connected (relay per browse skill; no retry loop). No browser acceptance claimed.
+
+Status: Pass 51 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

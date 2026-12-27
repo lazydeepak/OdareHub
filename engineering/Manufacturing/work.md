@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 51 KPI anchor + scroll-margin polish (served dev tree)
+
+- a.coverage-kpi-card link reset + .surface-card[id] scroll-margin in shell-forms.css; asset republished. Browser paired extension not connected (acceptance still outstanding).
+- Verification: probes 44/44 + 25/25, PHPStan OK (2G), gates incl CSS ownership PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 50 Disposable admission: Materials adapter (served dev tree)
 
 - leader-dashboard-admission suite extended to MaterialsAdapter mapping-derived visibility (A+legacy+unmapped visible, foreign-mapped excluded; unresolved fail-closed). 51/51 PASS. Admission family disposable evidence complete.
