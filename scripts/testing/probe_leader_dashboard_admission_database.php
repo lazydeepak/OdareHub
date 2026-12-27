@@ -1,0 +1,158 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Governed disposable-database qualification for leader dashboard
+ * organization admission on the DailyOrders operator surface (Pass 39).
+ *
+ * Seeds two organizations plus a legacy NULL-owned product and exercises
+ * the real DailyOrdersAdapter explicit-actor admission
+ * (eligibleMembershipsForUserId + indexOrganizationPredicate): an actor
+ * admitted to organization A sees A-owned and legacy orders but never
+ * B-owned orders; a null actor keeps the legacy unfiltered behavior; a
+ * malformed actor fails closed with no rows.
+ */
+
+$repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
+require_once $repositoryRoot . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
+
+try {
+    $guard = DisposableDbTestEntryPointGuard::authorize('OH_IPM', $repositoryRoot);
+} catch (Throwable $e) {
+    echo "INCONCLUSIVE: leader dashboard admission authorization unavailable: {$e->getMessage()}\n";
+    exit(2);
+}
+
+define('APP_ROOT', $guard['app_root']);
+require_once APP_ROOT . '/vendor/autoload.php';
+
+use App\Core\DB;
+use App\Services\AppMigrationService;
+use Apps\Manufacturing\Services\OperatorLayerAdapters\DailyOrdersAdapter;
+
+require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
+    if ($condition) {
+        $passed++;
+        echo "PASS: {$label}\n";
+        return;
+    }
+    $failed++;
+    echo "FAIL: {$label}" . ($detail !== '' ? ": {$detail}" : '') . "\n";
+};
+
+$migration = new AppMigrationService();
+$migration->ensureCoreTables();
+DB::query("CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(190) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL DEFAULT '',
+    display_name VARCHAR(190) NULL,
+    username VARCHAR(190) NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'User',
+    authority_role VARCHAR(50) NULL,
+    role_tier VARCHAR(50) NULL,
+    account_status VARCHAR(30) NOT NULL DEFAULT 'active',
+    twofa_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    twofa_secret VARCHAR(255) NULL,
+    auth_session_version INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+$migration->runMigrations('shared', 'qualification', APP_ROOT . '/apps/Shared/migrations');
+
+$productsFixture = APP_ROOT . '/storage/dashboard-admission-products-' . bin2hex(random_bytes(6));
+mkdir($productsFixture, 0700, true);
+foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql') ?: [] as $file) {
+    if (basename($file) === '007_products_processing_dispatch_mode.sql') {
+        continue;
+    }
+    copy($file, $productsFixture . '/' . basename($file));
+}
+$migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
+$migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+
+$suffix = bin2hex(random_bytes(4));
+$insertOrganization = static function (string $label) use ($suffix): int {
+    DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', [$label . '-' . $suffix, 'Dashboard admission ' . $label]);
+    return (int)DB::conn()->insert_id;
+};
+$orgA = $insertOrganization('A');
+$orgB = $insertOrganization('B');
+$check($orgA > 0 && $orgB > 0 && $orgA !== $orgB, 'two organizations seeded');
+
+DB::query(
+    'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
+    ['dashboard-admission-' . $suffix . '@example.test', 'not-used', 'dashadm' . $suffix, 'Production Leader', 'app_user', 'editor']
+);
+$actorAId = (int)DB::conn()->insert_id;
+DB::query(
+    'INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())',
+    [$actorAId, $orgA, 'active']
+);
+$check($actorAId > 0, 'organization-A actor seeded');
+
+$insertProduct = static function (?int $organizationId, string $label): int {
+    DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+        [$label, $label . '-' . bin2hex(random_bytes(3)), $organizationId]);
+    return (int)DB::conn()->insert_id;
+};
+$productA = $insertProduct($orgA, 'Admission A part');
+$productB = $insertProduct($orgB, 'Admission B part');
+$productLegacy = $insertProduct(null, 'Admission legacy part');
+
+$insertOrder = static function (int $productId, string $label) use ($suffix): int {
+    // PHP date (not CURDATE()) so seeded rows fall inside the adapter's
+    // week window even when disposable MySQL timezone differs from PHP.
+    DB::query(
+        'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, status)
+         VALUES (?, ?, ?, ?, 10, 50, ?, 5, ?)',
+        [date('Y-m-d'), date('Y-m-d'), 'Admission customer ' . $label . '-' . $suffix, $productId, 'Low', 'Open']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$orderA = $insertOrder($productA, 'A');
+$orderB = $insertOrder($productB, 'B');
+$orderLegacy = $insertOrder($productLegacy, 'legacy');
+$check($orderA > 0 && $orderB > 0 && $orderLegacy > 0, 'daily orders seeded for A, B and legacy products');
+
+$rowProductIds = static function (array $result): array {
+    $ids = [];
+    foreach ((array)($result['rows'] ?? []) as $row) {
+        if (is_array($row) && isset($row['product_id'])) {
+            $ids[] = (int)$row['product_id'];
+        }
+    }
+    return $ids;
+};
+
+
+// Actor admitted to A only: sees A + legacy, never B.
+$forA = DailyOrdersAdapter::getData([], ['id' => $actorAId]);
+$forAIds = $rowProductIds($forA);
+$check(in_array($productA, $forAIds, true), 'organization-A actor sees own-organization orders', json_encode($forAIds));
+$check(!in_array($productB, $forAIds, true), 'organization-A actor never sees foreign-organization orders', json_encode($forAIds));
+$check(in_array($productLegacy, $forAIds, true), 'organization-A actor keeps legacy NULL-owned visibility', json_encode($forAIds));
+$check(($forA['error'] ?? '') === '', 'organization-A actor read has no error', (string)($forA['error'] ?? ''));
+
+// Null actor (legacy/non-operator callers): previous unfiltered behavior.
+$forNull = DailyOrdersAdapter::getData([], null);
+$forNullIds = $rowProductIds($forNull);
+$check(
+    in_array($productA, $forNullIds, true) && in_array($productB, $forNullIds, true) && in_array($productLegacy, $forNullIds, true),
+    'null actor keeps legacy unfiltered behavior',
+    json_encode($forNullIds)
+);
+
+// Malformed actor: fails closed with no rows.
+$forMalformed = DailyOrdersAdapter::getData([], ['username' => 'no-id']);
+$check(($forMalformed['rows'] ?? []) === [], 'malformed actor fails closed with no rows');
+$check(($forMalformed['error'] ?? '') !== '', 'malformed actor surfaces an error state');
+
+echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
+exit($failed > 0 ? 1 : 0);

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 39 Disposable two-org admission qualification (served dev tree)
+
+- New governed suite leader-dashboard-admission: two orgs + legacy product vs DailyOrdersAdapter explicit-actor admission (A sees A+legacy, never B; null legacy; malformed fail-closed). 10/10 PASS. Seed with PHP dates (DB TZ skew noted).
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 38 Current-plan progress + incomplete badge (served dev tree)
 
 - Current plan card shows posted/remaining bar. Incomplete posted status renders danger badge. Display-only.
