@@ -1157,7 +1157,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Walkthrough recorded as observational evidence; provenance resolved (served dev worktree ab745de5, diverged 21/108 from main f7f7471e). Findings reconciled to published main in brief. Recommended correction proposed (Manufacturing fulfillment forms alignment). Dashboard qualification grant + WS endpoint config decision pending.'
+  next_action: 'F30 implemented: Manufacturing fulfillment template aligned to Shell reference — advertised dispatch-create and preparation-bundle forms replaced with unavailable-action notices (worktree at origin/main 30b79ccb, +2/-140, PHP lint/PHPStan/diff-check clean). Fast-forward publication to origin/main pending; dashboard qualification grant + WS endpoint config decision still pending.'
   provenance:
     derived_from: []
   extensions:

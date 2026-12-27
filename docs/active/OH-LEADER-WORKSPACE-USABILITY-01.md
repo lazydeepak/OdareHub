@@ -4946,3 +4946,44 @@ published tree (current instance is dev worktree ab745de5); display
 org policy + functional Owner decisions unchanged. No further
 authenticated runtime testing until environment authorization is
 established.
+
+## F30 — Manufacturing fulfillment template alignment (implemented 2026-12-27)
+
+Defect: `apps/Manufacturing/Views/operator/fulfillment.php` on published main
+(`30b79ccb`) advertised two operator forms the server cannot correctly fulfill:
+
+- `POST /u/{user}/preparation/bundle/create` — preparation bundle creation;
+  fail-closed containment (server refuses).
+- `POST /u/{user}/dispatch/create` — dispatch entry insert; operator
+  eligibility/scope decisions unresolved (engineering/Manufacturing work.md,
+  confined creation-path finding), so advertising it oversteps unresolved
+  authority.
+
+Both forms post within `/u/{user}/*` (operator-confinement compliant) but the
+UI advertised actions with no supported operator path, contradicting the
+operator-layer principle of not advertising unavailable actions.
+
+Fix: replaced both advertised forms with the existing unavailable-action
+notice (`operator.dispatch_adapter.unavailable_action`), matching the Shell
+reference template (`apps/Shell/Views/operator/fulfillment.php`) on the same
+commit. Handlers, routes, datasets, and authorization untouched — the endpoints
+themselves are left intact per the recorded confined creation-path finding;
+only their advertisement in this view is removed.
+
+Authority: database-free view-only change; Manufacturing-owned file; no core
+(`/app`) touch; no new permissions, mutations, routes, or owner-policy
+expansion. Implemented under routine authority 120016 with user direction to
+proceed (OH-LEADER-WORKSPACE-USABILITY-01 next priority).
+
+Verification:
+- grep: zero `action=` form posts to `/preparation/bundle/create` or
+  `/dispatch/create` remain in the Manufacturing fulfillment template.
+- two `operator.dispatch_adapter.unavailable_action` notices rendered
+  (preparation panel, dispatch panel), matching the Shell reference.
+- `php -l`: no syntax errors.
+- `composer analyse` (PHPStan): no errors.
+- `git diff --check`: clean.
+- Scope: 1 file changed, +2/-140 lines.
+
+Status: implemented and committed in worktree; fast-forward publication to
+origin/main completes this job.
