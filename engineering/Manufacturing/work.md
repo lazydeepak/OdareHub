@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 27 Queue progress + coverage create wiring (integrated onto published main)
+
+- Queue rows carry posted_good_qty aggregate + progress/gap bars. Coverage table gains coverage bars and per-row Create plan links (today basis, mutating users).
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 26 Queue-Planning wiring + selected-row highlight (integrated onto published main)
 
 - Per-row Planning action anchors queue to #productionPlanningPanel; selected/:target rows highlight via shell-forms.css primitives, published asset regenerated. New planning.open key en/ja/ne.

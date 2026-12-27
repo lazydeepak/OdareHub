@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 26 integrated onto published main: queue-row Planning action wired to #productionPlanningPanel + selected/:target row highlight (shell-forms primitives, asset republished). Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates incl CSS ownership PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next: continue Production workspace wiring (create-panel evidence anchors, queue progress) + disposable two-org qualification. Planner review pending.'
+  next_action: 'Pass 27 integrated onto published main: queue posted-good progress bars + coverage bars/create-plan actions. Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next: continue workspace wiring/visuals; disposable two-org qualification + authenticated browser acceptance remain queued. Planner review pending.'
   provenance:
     derived_from: []
   extensions:

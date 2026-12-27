@@ -5592,3 +5592,14 @@ Dev commit `9f7c9d5b`:
 Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/shell-css-ownership/asset-registry PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 26 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 27 — Queue progress bars + coverage create-plan wiring (integrated onto published main, 2026-12-28)
+
+Dev commit `a5cff3d1`:
+
+- **Queue progress:** the queue query now LEFT JOINs a posted-good aggregate (`production_entries` grouped by plan, Posted status) as `posted_good_qty`; each queue row renders a multicolored progress bar (posted-good gradient + gap remainder) with the posted quantity. Row visibility/admission unchanged.
+- **Coverage wiring:** the Coverage risk table gains a coverage bar per row and an Action column with a **Create plan** link (mutating users, known part) prefilling the create panel with that part for today, mirroring the urgent-parts prompt. No new localization keys.
+
+Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 27 integrated onto published main and qualified; Planner technical review pending.

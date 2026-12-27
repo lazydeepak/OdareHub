@@ -346,10 +346,17 @@ final class ProductionOperationService
                             COALESCE(pp.shortage_qty, 0) AS shortage_qty,
                             COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pp.product_id)) AS part_name,
                             COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') AS part_number,
-                            COALESCE(NULLIF(TRIM(m.machine_name), ''), COALESCE(NULLIF(TRIM(m.machine_no), ''), '-')) AS machine_label
+                            COALESCE(NULLIF(TRIM(m.machine_name), ''), COALESCE(NULLIF(TRIM(m.machine_no), ''), '-')) AS machine_label,
+                            COALESCE(pe_agg.posted_good_qty, 0) AS posted_good_qty
                      FROM production_plans pp
                      LEFT JOIN products p ON p.id = pp.product_id
                      LEFT JOIN machines m ON m.id = pp.machine_id
+                     LEFT JOIN (
+                        SELECT production_plan_id,
+                               COALESCE(SUM(CASE WHEN LOWER(COALESCE(status, '')) = 'posted' THEN good_qty END), 0) AS posted_good_qty
+                        FROM production_entries
+                        GROUP BY production_plan_id
+                     ) pe_agg ON pe_agg.production_plan_id = pp.id
                      WHERE 1=1 AND {$planFilter} AND {$machineFilter} AND {$organizationFilter}";
                 if ($productionPlanId > 0) {
                     // Exact-plan context: unchanged single-record reachability.

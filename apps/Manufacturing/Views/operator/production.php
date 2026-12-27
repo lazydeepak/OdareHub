@@ -409,7 +409,16 @@
                                             <tr id="plan-row-<?php echo (int)($planRow['id'] ?? 0); ?>"<?php echo ((int)($production['production_plan_id'] ?? 0) > 0 && (int)($production['production_plan_id'] ?? 0) === (int)($planRow['id'] ?? 0)) ? ' class="row-selected"' : ''; ?>>
                                                 <td><?php echo htmlspecialchars(trim((string)($planRow['part_name'] ?? '-')) . ' (' . trim((string)($planRow['part_number'] ?? '-')) . ')'); ?><div class="u-muted-compact">#<?php echo (int)($planRow['id'] ?? 0); ?></div></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['plan_date'] ?? '')); ?></td>
-                                                <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?></td>
+                                                <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?>
+                                                    <?php $planPlannedQtyVal = is_numeric($planRow['planned_qty'] ?? null) ? (float)$planRow['planned_qty'] : 0.0; $planPostedQtyVal = is_numeric($planRow['posted_good_qty'] ?? null) ? (float)$planRow['posted_good_qty'] : 0.0; ?>
+                                                    <?php if ($planPlannedQtyVal > 0): ?>
+                                                        <?php $planProgressPct = min(100.0, ($planPostedQtyVal / $planPlannedQtyVal) * 100.0); ?>
+                                                        <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>">
+                                                            <?php if ($planProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($planProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                            <?php if ($planProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $planProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                        </div>
+                                                        <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format($planPostedQtyVal, 2); ?></div>
+                                                    <?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['machine_label'] ?? '-')); ?></td>
                                                 <td><span class="badge<?php echo match (strtolower(trim((string)($planRow['status'] ?? '')))) { 'completed' => ' badge--success', 'inprogress', 'in progress' => ' badge--active', 'planned' => ' badge--warn', 'cancelled', 'canceled' => ' badge--danger', default => '' }; ?>"><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></span><?php if (isset($planRow['workflow_state']) && (string)$planRow['workflow_state'] !== '' && (string)$planRow['workflow_state'] !== 'draft'): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.workflow.' . (string)$planRow['workflow_state'], ucfirst((string)$planRow['workflow_state']))); ?></div><?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars($this->tr('operator.production.coverage_not_calculated', 'Not calculated')) . ' '; ?><span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></span></td>
@@ -1012,20 +1021,33 @@
                                         <th><?php echo htmlspecialchars($this->tr('operator.production.coverage.part', 'Coverage Part')); ?></th>
                                         <th><?php echo htmlspecialchars($this->tr('common.coverage', 'Coverage')); ?></th>
                                         <th><?php echo htmlspecialchars($this->tr('common.shortage', 'Shortage')); ?></th>
+                                        <th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php if ($productionCoverageRows === []): ?>
                                         <tr>
-                                            <td colspan="3"><?php echo htmlspecialchars($this->tr('operator.production.coverage.empty', 'No coverage risk items for today.')); ?></td>
+                                            <td colspan="4"><?php echo htmlspecialchars($this->tr('operator.production.coverage.empty', 'No coverage risk items for today.')); ?></td>
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($productionCoverageRows as $coverageRow): ?>
                                             <?php $cvRowPartId = (int)($coverageRow['part_id'] ?? 0); $cvRowHref = $cvRowPartId > 0 ? '/u/' . urlencode((string)($data['username'] ?? '')) . '/parts/detail?part_id=' . $cvRowPartId : ''; ?>
                                             <tr<?php if ($cvRowHref !== ''): ?> data-href="<?php echo htmlspecialchars($cvRowHref); ?>" tabindex="0"<?php endif; ?>>
                                                 <td><?php echo htmlspecialchars(trim((string)($coverageRow['part_name'] ?? '-')) . ' (' . trim((string)($coverageRow['part_number'] ?? '-')) . ')'); ?></td>
-                                                <td><?php echo htmlspecialchars((string)($coverageRow['coverage_pct'] ?? '0')); ?>%</td>
+                                                <td><?php echo htmlspecialchars((string)($coverageRow['coverage_pct'] ?? '0')); ?>%
+                                                    <?php $cvPct = is_numeric($coverageRow['coverage_pct'] ?? null) ? max(0.0, min(100.0, (float)$coverageRow['coverage_pct'])) : 0.0; ?>
+                                                    <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('common.coverage', 'Coverage')); ?>">
+                                                        <?php if ($cvPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" data-bar-width="<?php echo number_format($cvPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                        <?php if ($cvPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $cvPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                    </div></td>
                                                 <td><?php echo htmlspecialchars((string)($coverageRow['shortage_qty'] ?? '0')); ?></td>
+                                                <td>
+                                                    <?php if (!empty($production['can_mutate']) && $cvRowPartId > 0): ?>
+                                                        <a class="btn ok" href="/u/<?php echo $_prodSubUser; ?>/production?create_product_id=<?php echo $cvRowPartId; ?>&amp;create_date=<?php echo urlencode(date('Y-m-d')); ?>#productionCreatePanel"><?php echo htmlspecialchars($this->tr('operator.production.urgent.create', 'Create plan')); ?></a>
+                                                    <?php else: ?>
+                                                        <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.action.none', 'No action available')); ?></span>
+                                                    <?php endif; ?>
+                                                </td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
