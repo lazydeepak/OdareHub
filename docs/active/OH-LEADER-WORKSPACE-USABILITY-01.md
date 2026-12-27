@@ -6027,3 +6027,13 @@ Dev commit `b5406097`:
 Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; operator QC recording single failure pre-existing (verified identical on clean tree, Pass 35). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 68 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 69 — Disposable coverage for urgent-parts evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `7bca7a6d`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderUrgentParts`: a seeded unplanned shortage product in organization A surfaces for the A actor, the foreign-organization product never surfaces, and an already-planned A product does not surface as urgent. Suite now **63 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (63/63)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 69 integrated onto published main and qualified; Planner technical review pending.
