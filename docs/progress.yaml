@@ -1157,7 +1157,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'KPI reconciliation complete (source-only, published main 1d88b0f5): P-K1 confirmed legitimate population difference (tiles=daily_orders today, rows=production_plans.coverage_pct default 0); P-K2 intentional fallback by design; Q-K1 consistent on published main (discrepancy was served-tree-specific); Q-K2 intentional all-dates Pending population; Q-K3 intentional partial-dispatch semantics. One correction proposed: localized scope disclosure on Production operator dashboard (new key operator.production.coverage.scope_note, en/ja/ne). Presentation-only, DB-free, independently eligible. Pending Planner–Worker agreement before implementation. Next priority: highest-impact confirmed and independently authorized correction.'
+  next_action: 'Q-K2 implemented: Pending QC date-scope disclosure added to operator QC view (apps/Manufacturing/Views/operator/qc.php) + locale keys operator.qc.pending_scope_note in en/ja/ne. Verification: PHP lint clean on all 4 files, PHPStan no errors, architecture gates PASS (core lock, operator confinement, shell rendering, surface contribution), QC visibility probe 26/26, QC approval probe 48/48, git diff --check clean, +7 lines across 4 files. Published under 120018. P-K1 investigation complete: production_plans.coverage_pct stores literal 0 on INSERT, user form input on UPDATE, never recalculated by any service — stored zero indistinguishable from genuine zero. Fail-honest presentation warranted; correction proposal pending. Browser acceptance remains unverified against published main.'
   provenance:
     derived_from: []
   extensions:

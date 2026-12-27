@@ -8,6 +8,8 @@ return [
     'operator.machines.exceptions.kind.risk' => 'जोखिम',
     'operator.machines.exceptions.open' => 'खोल्नुहोस्',
 
+    'operator.qc.pending_scope_note' => 'लम्बित QC मा चयनित मिति दायरासँग सम्बन्ध नराखी पहिलेका मितिहरूबाटको सम्पूर्ण भएको निरीक्षण कार्य समावेश छ। चयनित मिति अझै पनि म्याद नाघेको वर्गीकरणमा प्रयोग हुन्छ।',
+
     'module.machines.intervention.title' => 'सञ्चालन अवस्था र हस्तक्षेप',
     'module.machines.intervention.availability_note' => 'रेकर्ड गरिएको सञ्चालन प्रमाण मात्र। यो मेसिन उपलब्धता, तालिका, आरक्षण वा उत्पादन रिलिज होइन।',
     'module.machines.intervention.state' => 'सञ्चालन अवस्था',

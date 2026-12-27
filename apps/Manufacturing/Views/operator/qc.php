@@ -88,6 +88,7 @@
                     </div>
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.qc.kpi.pending', 'Pending')); ?> <span class="badge badge--warn"><?php echo count($qcPending); ?></span></h3>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.qc.pending_scope_note', 'Pending QC includes unfinished inspection work from earlier dates, independently of the selected date range. The selected date still drives overdue classification.')); ?></p>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
                                 <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.qc.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.production_date', 'Production Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.good_qty', 'Good Qty')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.checked', 'Checked')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>

@@ -5094,3 +5094,79 @@ Properties:
 - Existing functional Owner decisions unchanged.
 
 Status: KPI reconciliation complete. Findings matrix recorded. One correction proposed for agreement. No application changes in this round.
+
+## Q-K2 — Pending QC date-scope disclosure correction (implemented 2026-12-27, authority `120016`, publication `120018`)
+
+Approved bounded correction: add localized scope disclosure to the QC Pending section explaining that Pending QC includes unfinished inspection work from earlier dates, independently of the selected date range. The selected date remains relevant to overdue classification.
+
+### Change (4 files, +7 lines)
+
+| File | Change |
+|---|---|
+| `apps/Manufacturing/Views/operator/qc.php` | Added `<p class="u-muted-compact">` scope note after the Pending section heading, before the table |
+| `apps/Manufacturing/Resources/lang/en.php` | New key `operator.qc.pending_scope_note` (English) |
+| `apps/Manufacturing/Resources/lang/ja.php` | New key `operator.qc.pending_scope_note` (Japanese) |
+| `apps/Manufacturing/Resources/lang/ne.php` | New key `operator.qc.pending_scope_note` (Nepali) |
+
+### Implementation requirements verified
+
+- Reuses the established scope-note presentation pattern (`<div class="muted">`/`<p class="u-muted-compact">` with `t()`/`$this->tr()`)
+- English, Japanese and Nepali translations provided
+- Applied to the operator QC surface (`apps/Manufacturing/Views/operator/qc.php`)
+- No Shell QC view exists (Manufacturing template wins focus-view resolution) — no counterpart divergence
+- Existing queries, filters, quantities, overdue calculations and navigation preserved
+- QC aggregation policy and organization admission unchanged
+
+### Acceptance criteria verification
+
+| Criterion | Expected | Actual |
+|---|---|---|
+| Pending scope disclosure | Explicitly describes carried-forward unfinished work | PASS — added scope note text |
+| Selected date semantics | Accurately explains overdue classification | PASS — note references selected date |
+| Localization | All three locale keys resolve | PASS — keys added to en/ja/ne |
+| Dataset behavior | Unchanged | PASS — no query changes |
+| Existing navigation | Preserved | PASS — no link changes |
+| Authorization | Unchanged | PASS — no auth changes |
+| Template consistency | Relevant counterparts reconciled | PASS — no Shell QC view exists |
+
+### Verification
+
+- `php -l` on all 4 changed files: no syntax errors
+- `composer analyse` (PHPStan): no errors
+- Architecture gates: check_core_lock_scope PASS, check_operator_confinement PASS (19 targets), check_shell_rendering_contract PASS, check_surface_contribution_contracts PASS
+- Coding standards: php-cs-fixer dry-run flags only a pre-existing ternary formatting block unrelated to Q-K2
+- QC visibility probe `scripts/testing/probe_qc_visibility_contract.php`: 26 passed, 0 failed
+- Operator QC approval probe `apps/Manufacturing/Tests/probe_operator_qc_approval.php`: 48 passed, 0 failed
+- `git diff --check`: clean
+- Scope: 4 files changed, +7 lines, Manufacturing-owned, no `/app` Core touch, no new permissions/mutations/routes/owner-policy expansion
+
+## P-K1 — Production coverage evidence integrity (investigation only, no correction proposed)
+
+Deeper investigation into `production_plans.coverage_pct` writers (all on published main `fdb3b35d`):
+
+| Writer | Location | Value stored | Behavior |
+|---|---|---|---|
+| INSERT | `apps/Manufacturing/Controllers/ProductionPlansController.php:333` | literal `0` | Every new plan starts with `coverage_pct = 0` |
+| UPDATE | `apps/Manufacturing/Controllers/ProductionPlansController.php:628` | `$data['coverage_pct']` (form input, default 0) | Edited plans store user-supplied value |
+| Default | `apps/Manufacturing/Controllers/ProductionPlansController.php:178` | `$data['coverage_pct'] = 0` | Falls back to 0 when not provided |
+
+Key findings:
+- `coverage_pct` is **never recalculated by any service** — no CoverageService invocation for `production_plans`
+- Stored zero **cannot be distinguished** from genuinely calculated zero — every plan starts at 0
+- Ordinary manual plans, coverage-derived plans, and imported plans all populate it the same way (literal 0 on insert)
+- Subsequent demand, inventory, or production changes do **not** invalidate stored values
+- The field represents a **creation-time default**, not current coverage evidence
+
+This confirms P-K1 is more than a presentation issue: `0.00%` coverage on plan rows is a stored default, not an operational measurement. A scope note alone would not make the number reliable. Fail-honest presentation (e.g., "unavailable" or snapshot labelling) is warranted before any correction is proposed.
+
+P-K1 remains an open investigation. No schema change, no new calculation, no additional per-row queries — per Planner constraints. Proposed fail-honest presentation to follow as a separate correction proposal.
+
+## Technical distinction recorded
+
+**Legitimate population difference** (P-K1 tiles vs rows, Q-K3 partial dispatch): different data sources or date windows produce different but valid numbers. Addressed by scope disclosure.
+
+**Potentially misleading default measurement** (P-K1 `coverage_pct = 0`): stored default presented as if it were a calculated measurement. Not addressable by scope note alone — requires fail-honest presentation.
+
+This distinction is recorded in the umbrella brief for the Production coverage evidence integrity follow-up.
+
+Status: Q-K2 implemented, verified, ready for publication under `120018`. P-K1 investigation complete, correction proposal pending. Next priority: Production coverage evidence integrity correction proposal.

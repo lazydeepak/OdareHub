@@ -8,6 +8,8 @@ return [
     'operator.machines.exceptions.kind.risk' => 'At risk',
     'operator.machines.exceptions.open' => 'Open',
 
+    'operator.qc.pending_scope_note' => 'Pending QC includes unfinished inspection work from earlier dates, independently of the selected date range. The selected date still drives overdue classification.',
+
     'module.machines.intervention.title' => 'Operational state and interventions',
     'module.machines.intervention.availability_note' => 'Recorded operational evidence only. This is not machine availability, scheduling, reservation, or production release.',
     'module.machines.intervention.state' => 'Operational state',

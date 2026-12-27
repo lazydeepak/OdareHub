@@ -8,6 +8,8 @@ return [
     'operator.machines.exceptions.kind.risk' => 'リスク',
     'operator.machines.exceptions.open' => '開く',
 
+    'operator.qc.pending_scope_note' => '保留中のQCには、選択した日付範囲に関係なく、以前の日付からの未完了の検査作業が含まれます。選択された日付は依然として経過超過判定に適用されます。',
+
     'module.machines.intervention.title' => '稼働状態と介入記録',
     'module.machines.intervention.availability_note' => '記録された稼働証拠のみです。機械の可用性、日程計画、予約、製造リリースではありません。',
     'module.machines.intervention.state' => '稼働状態',
