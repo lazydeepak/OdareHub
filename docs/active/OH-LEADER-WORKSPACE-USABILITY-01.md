@@ -3448,3 +3448,15 @@ Implementation (following the existing `data-bar-width` chart convention — fil
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership/style-chain parity PASS. Browser re-check on the served instance: Production loads with 4 KPI cards; bars correctly absent for demo data (no admitted demand/material/execution evidence — nothing fabricated). A parse fault found during verification (unbalanced `if` in the planning demand segment) was repaired and re-linted clean before this check.
 
 Status: Pass 12 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 13 — Machines availability badges parity (served dev tree, 2026-12-28)
+
+Completes `OH-LEADER-MACHINE-BADGES-01`: the served dev tree's Machines surface now matches published main's qualified availability implementation.
+
+- `MachinesAdapter` ported to the published revision: bounded per-machine availability enrichment (`machineAvailabilityForRows`, max 60 distinct machines already present in scoped datasets) via the unchanged IPM-045 `MachineAvailabilityReadService` contract (organization membership context per distinct organization, fail-closed unresolved), plus the `unallocated_qc` passthrough. Display surface receives no enrichment (readonly contract preserved); evidence only — never safety certification, readiness, or authorization.
+- Operator machines view gained the published badge closure and calls on Running, Delayed, and Shift-exception rows: tone badge (Available/Unavailable/Availability unknown) with reason, open-intervention code, and observation timestamp details. Locale keys `operator.machines.availability.*` (en/ja/ne).
+- No new queries beyond the existing bounded enrichment (per distinct machine already in datasets, context cached per organization); no authorization, route, or schema changes.
+
+Verification: `php -l` clean on adapter/view/locales; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell rendering/surface contribution/business-module PASS. Browser re-check on the served instance: Machines rows now render "Availability unknown" badges (honest unresolved for demo machines without organization evidence).
+
+Status: Pass 13 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow. Remaining queue: `OH-LEADER-LEGACY-PLANNING-01` (Owner decision-gated) and Planner/Owner acceptance.

@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 56 · fully_accepted: 0 · claimed: 3 · verified: 0 · technically_accepted: 8 · active: 1 · ready: 0 · proposed: 37 · blocked: 4
+- Jobs: 56 · fully_accepted: 0 · claimed: 4 · verified: 0 · technically_accepted: 8 · active: 1 · ready: 0 · proposed: 36 · blocked: 4
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -40,6 +40,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-MFG-DISPATCH-RELEASE-01** (technically_accepted) — Atomic dispatch release (conditional, lock-before-write boundaries)
 - **OH-LP-P0-ACCEPTANCE** (claimed) — Leader Planning P0 exact acceptance + published follow-up review (M1)
 - **OH-LP-M2-INTEGRITY-CORRECTION** (claimed) — Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
+- **OH-LEADER-MACHINE-BADGES-01** (claimed) — Machines availability badges parity in served tree
 
 ## Milestones
 

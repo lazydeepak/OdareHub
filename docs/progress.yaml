@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 8 implemented in served dev tree (uncommitted on 2ebc299a lineage): urgent-parts prompting on operator Production (comparison-derived overdue/shortage parts with no planned supply, Create-plan deep links prefilling product/date with panel auto-open; fail-closed, read-only aware). Verified: php -l clean, probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), gates PASS, browser re-check clean (section correctly absent without admitted urgent parts). No Core touch, no new routes. Next: commit and integrate onto published main (65c12629); Planner review pending.'
+  next_action: 'Pass 13 implemented in served dev tree (uncommitted on ef00654e lineage): Machines availability badges parity (published adapter enrichment + badge rendering ported; IPM-045 contract unchanged; display excluded). Verified: php -l clean, probes 27/27 + 24/24 + 44/44, PHPStan OK (2G), gates PASS incl display readonly, browser shows live Availability unknown badges on demo machines. OH-LEADER-MACHINE-BADGES-01 implementation complete pending review. Next: commit and integrate onto published main (2ae0e00b); OH-LEADER-LEGACY-PLANNING-01 remains Owner-decision-gated.'
   provenance:
     derived_from: []
   extensions:
@@ -2329,7 +2329,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Machines availability badges parity in served tree
   objective: Bring published-main machine availability enrichment (adapter plus badge rendering) to the served dev tree template so Machines rows show Available/Unavailable/Unresolved with reason and observation, reusing the IPM-045 read contract unchanged
-  status: proposed
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2365,7 +2365,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Port adapter enrichment and badge rendering from published main to the served tree; verify with existing machine probes and browser re-check'
+  next_action: 'Implemented in served dev tree (Pass 13): adapter enrichment and badge rendering ported from published main; browser-verified live badges. Pending Planner review/technical acceptance'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01

@@ -20,6 +20,32 @@
                     $mchRunNow = (array)($mch['run_now'] ?? []);
                     $mchDelayed = (array)($mch['delayed_jobs'] ?? []);
                      $mchWaitingQc = (array)($mch['waiting_qc'] ?? []);
+$mchAvailability = (array)($mch['machine_availability'] ?? []);
+                     $mchAvailabilityBadge = function (int $machineId) use ($mchAvailability): string {
+                         $evidence = $mchAvailability[$machineId] ?? null;
+                         if (!is_array($evidence)) {
+                             return '';
+                         }
+                         $state = (string)($evidence['state'] ?? 'unresolved');
+                         $labelKey = 'operator.machines.availability.' . $state;
+                         $labelFallback = $state === 'available' ? 'Available' : ($state === 'unavailable' ? 'Unavailable' : 'Availability unknown');
+                         $badgeClass = $state === 'available' ? 'badge--success' : ($state === 'unavailable' ? 'badge--danger' : 'badge--warn');
+                         $html = ' <span class="badge ' . $badgeClass . '">' . htmlspecialchars($this->tr($labelKey, $labelFallback)) . '</span>';
+                         $detailParts = [];
+                         if (trim((string)($evidence['reason'] ?? '')) !== '') {
+                             $detailParts[] = (string)$evidence['reason'];
+                         }
+                         if (is_array($evidence['open_intervention'] ?? null) && trim((string)($evidence['open_intervention']['reason_code'] ?? '')) !== '') {
+                             $detailParts[] = (string)$evidence['open_intervention']['reason_code'];
+                         }
+                         if (trim((string)($evidence['operational_state_observed_at'] ?? '')) !== '') {
+                             $detailParts[] = (string)$evidence['operational_state_observed_at'];
+                         }
+                         if ($detailParts !== []) {
+                             $html .= ' <span class="u-muted-compact">' . htmlspecialchars(implode(' · ', $detailParts)) . '</span>';
+                         }
+                         return $html;
+                     };
                      $mchFilters = (array)($mch['filters'] ?? []);
                      $mchFilterMachines = (array)($mchFilters['machines'] ?? []);
                      $mchFilterSections = (array)($mchFilters['sections'] ?? []);
@@ -99,7 +125,7 @@
                                 <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.planned', 'Planned')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.produced', 'Produced')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th></tr></thead>
                                 <tbody>
                                     <?php foreach (array_slice($mchRunNow, 0, 20) as $mRow): ?>
-                                    <tr><td><?php echo htmlspecialchars((string)($mRow['machine_no'] ?? $mRow['machine_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['product_name'] ?? $mRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['planned_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($mRow['produced_qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['status'] ?? '-')); ?></td></tr>
+                                    <tr><td><?php echo htmlspecialchars((string)($mRow['machine_no'] ?? $mRow['machine_name'] ?? '-')); ?><?php echo $mchAvailabilityBadge((int)($mRow['machine_id'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['product_name'] ?? $mRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['planned_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($mRow['produced_qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['status'] ?? '-')); ?></td></tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
@@ -114,7 +140,7 @@
                                 <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.planned', 'Planned')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th></tr></thead>
                                 <tbody>
                                     <?php foreach (array_slice($mchDelayed, 0, 20) as $mRow): ?>
-                                    <tr><td><?php echo htmlspecialchars((string)($mRow['machine_no'] ?? $mRow['machine_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['product_name'] ?? $mRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['planned_qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['status'] ?? '-')); ?></td></tr>
+                                    <tr><td><?php echo htmlspecialchars((string)($mRow['machine_no'] ?? $mRow['machine_name'] ?? '-')); ?><?php echo $mchAvailabilityBadge((int)($mRow['machine_id'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['product_name'] ?? $mRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['planned_qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($mRow['status'] ?? '-')); ?></td></tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
@@ -142,7 +168,7 @@
                                     ?>
                                     <tr>
                                         <td><?php echo htmlspecialchars((string)($mchExceptionLabels[$mchExceptionKind] ?? $mchExceptionKind)); ?></td>
-                                        <td><?php echo htmlspecialchars((string)($mchException['machine'] ?? '-')); ?></td>
+                                        <td><?php echo htmlspecialchars((string)($mchException['machine'] ?? '-')); ?><?php echo $mchAvailabilityBadge($mchExceptionMachineId); ?></td>
                                         <td><?php echo htmlspecialchars((string)($mchException['product'] ?? '-')); ?></td>
                                         <td class="num"><?php echo number_format((float)($mchException['planned_qty'] ?? 0)); ?></td>
                                         <td><?php echo htmlspecialchars((string)($mchException['status'] ?? '-')); ?></td>

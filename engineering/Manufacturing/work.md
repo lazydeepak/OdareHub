@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 13 Machines availability badges parity (served dev tree)
+
+- `MachinesAdapter` ported to published revision: bounded per-machine availability enrichment via unchanged IPM-045 read contract (display surface excluded) + unallocated-QC passthrough.
+- Operator machines view: published badge closure + calls on Running/Delayed/exception rows (tone badge + reason/intervention/observation details); availability locale keys en/ja/ne.
+- Verification: probes 27/27 + 24/24 + 44/44, PHPStan OK (--memory-limit=2G), core-lock/confinement/display/rendering/contribution/business-module gates PASS, browser re-check shows live badges. Completes OH-LEADER-MACHINE-BADGES-01 implementation scope.
+
 ## 2026-12-28 — Pass 12 multicolored horizontal bars (served dev tree)
 
 - Shared Shell `.h-bar-*` primitives (semantic tone tokens) + JS hydration for `.h-bar-fill[data-bar-width]`; published shell-forms asset regenerated.
