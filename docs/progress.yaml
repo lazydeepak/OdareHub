@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 44 implemented in served dev tree: disposable admission suite extended to Processing projection (38/38). Verified: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188; browser login-blocked. Next: commit and integrate onto published main (1084eccf); browser acceptance remains the outstanding evidence item.'
+  next_action: 'Pass 45 implemented in served dev tree: disposable admission suite extended to Dispatch dashboard (43/43). Verified: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188; browser login-blocked. Next: commit and integrate onto published main (5c171fbc); browser acceptance remains the outstanding evidence item.'
   provenance:
     derived_from: []
   extensions:

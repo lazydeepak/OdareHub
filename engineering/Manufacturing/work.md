@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 45 Disposable admission: Dispatch dashboard (served dev tree)
+
+- leader-dashboard-admission suite extended to DispatchLeaderDashboardService published explicit-actor contract (A+legacy ready rows, never B; null fail-closed empty). 43/43 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 44 Disposable admission: Processing projection (served dev tree)
 
 - leader-dashboard-admission suite extended to ProcessingOperationService::operatorFocus (products/assembly/QC rows, two-org). 38/38 PASS.
