@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 22 DailyOrders membership admission (integrated onto published main)
+
+- DailyOrdersAdapter gains optional actor parameter; with actor it applies explicit-actor memberships + shared indexOrganizationPredicate (Coverage fail-closed pattern). Composer threads authenticated actor. Null actor keeps legacy behavior.
+- Verification: probes 44/44 + 26/26, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Demand/WorkSummary contracts remain open.
+
 ## 2026-12-28 — Pass 21 Dispatch admission reconciliation
 
 - Dev-tree audit finding corrected at integration: published main already enforces Dispatch leader organization admission (3e3a5108; explicit actor, shared index predicate, fail-closed unresolved actor) — stronger than the dev Pass 21 draft, which was discarded. No Dispatch code change integrated.

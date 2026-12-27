@@ -1156,7 +1156,8 @@ final class OperatorSurfaceComposer
                 }
             }
 
-            return DailyOrdersAdapter::getData($query);
+            $actor = Auth::user();
+            return DailyOrdersAdapter::getData($query, is_array($actor) ? $actor : null);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildOrdersFocusData: ' . $e->getMessage());
             return ['summary' => [], 'rows' => [], 'date' => date('Y-m-d'), 'status' => 'open', 'range_mode' => 'week', 'empty' => true, 'error' => 'operator.orders.error.load'];
