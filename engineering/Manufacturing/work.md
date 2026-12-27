@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 57 Queue status filter (integrated onto published main)
+
+- operatorFocus optional plan_status filter (canonical allowlist; exact-plan/print unaffected) + composer threading + queue chips (new en/ja/ne keys). Probe signature assertion updated.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 56 Print color fidelity (integrated onto published main)
 
 - Print-pack h-bar fills/badges use print-color-adjust:exact so progress survives paper; scoped to .leader-print-pack. Asset republished.

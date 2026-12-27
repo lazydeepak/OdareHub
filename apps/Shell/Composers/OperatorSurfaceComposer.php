@@ -1390,11 +1390,17 @@ final class OperatorSurfaceComposer
                 $productionPlanId = $normalizedPlanId;
             }
         }
+        $rawPlanStatus = strtolower(trim((string)($_GET['plan_status'] ?? '')));
+        if ($rawPlanStatus === 'in progress') {
+            $rawPlanStatus = 'inprogress';
+        }
+        $planStatusFilter = in_array($rawPlanStatus, ['draft', 'planned', 'inprogress'], true) ? $rawPlanStatus : '';
         $projection = ProductionOperationService::operatorFocus(
             $today,
             Auth::user(),
             $productionPlanId,
-            $planFilterInvalid
+            $planFilterInvalid,
+            $planStatusFilter
         );
 
         $rawQcPlanId = $_GET['qc_plan_id'] ?? null;
@@ -1478,6 +1484,7 @@ final class OperatorSurfaceComposer
             'production_plan_id' => (int)($projection['production_plan_id'] ?? 0),
             'qc_plan_id' => $qcPlanId,
             'plan_filter_invalid' => !empty($projection['plan_filter_invalid']),
+            'plan_status_filter' => (string)($projection['plan_status_filter'] ?? $planStatusFilter),
             'record_old' => is_array($recordOld) ? $recordOld : [],
             'qc_old' => is_array($qcOld) ? $qcOld : [],
             'disposition_old' => is_array($dispositionOld) ? $dispositionOld : [],

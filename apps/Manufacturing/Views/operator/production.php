@@ -391,8 +391,13 @@
                             <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.active', 'Showing plan')); ?> #<?php echo (int)$production['production_plan_id']; ?> <a href="<?php echo htmlspecialchars((string)($production['list_url'] ?? '/u/' . urlencode((string)($data['username'] ?? '')) . '/production')); ?>"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.clear', 'Clear filter')); ?></a></p>
                         <?php endif; ?>
 
-                        <?php if ($productionQueueRows !== []): ?>
+                        <?php if ($productionQueueRows !== [] || (string)($production['plan_status_filter'] ?? '') !== ''): ?>
                             <p class="u-muted-compact no-print"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></p>
+                            <div class="production-focus-actions no-print" role="group" aria-label="<?php echo htmlspecialchars($this->tr('common.status', 'Status')); ?>">
+                                <?php foreach ([['', 'operator.production.plan_filter_status.all', 'All Status'], ['draft', 'operator.production.plan_filter_status.draft', 'Draft'], ['planned', 'operator.production.plan_filter_status.planned', 'Planned'], ['inprogress', 'operator.production.plan_filter_status.in_progress', 'In Progress']] as [$statusChipKey, $statusChipLabelKey, $statusChipFallback]): ?>
+                                    <a class="btn<?php echo (string)($production['plan_status_filter'] ?? '') === $statusChipKey ? ' ok' : ''; ?>" href="/u/<?php echo $_prodSubUser; ?>/production<?php echo $statusChipKey !== '' ? '?plan_status=' . urlencode($statusChipKey) : ''; ?>"><?php echo htmlspecialchars($this->tr($statusChipLabelKey, $statusChipFallback)); ?></a>
+                                <?php endforeach; ?>
+                            </div>
                         <?php endif; ?>
                         <div class="recent-focus-table-wrap no-print">
                             <table class="recent-focus-table">

@@ -51,9 +51,10 @@ $check(($valid['authorized'] ?? true) === false,
 
 // --- Signature defaults keep existing callers compatible ---
 $focusParams = (new ReflectionMethod(ProductionOperationService::class, 'operatorFocus'))->getParameters();
-$check(count($focusParams) === 4
+$check(count($focusParams) === 5
     && $focusParams[2]->isDefaultValueAvailable() && $focusParams[2]->getDefaultValue() === 0
-    && $focusParams[3]->isDefaultValueAvailable() && $focusParams[3]->getDefaultValue() === false,
+    && $focusParams[3]->isDefaultValueAvailable() && $focusParams[3]->getDefaultValue() === false
+    && $focusParams[4]->isDefaultValueAvailable() && $focusParams[4]->getDefaultValue() === '',
     'operatorFocus exact-plan parameters are optional with safe defaults');
 $buildParams = (new ReflectionMethod(ProductionOperationService::class, 'build'))->getParameters();
 $check(count($buildParams) === 4 && $buildParams[3]->isDefaultValueAvailable() && $buildParams[3]->getDefaultValue() === 0,
