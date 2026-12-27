@@ -5783,3 +5783,13 @@ Dev commit `82bc09ba`:
 Verification: governed suite **SUITE PASS (38/38)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 44 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 45 — Disposable admission coverage extended to Dispatch dashboard (integrated onto published main, 2026-12-28)
+
+Dev commit `a32f0844`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `DispatchLeaderDashboardService` under its published explicit-actor contract (3e3a5108): an A-only actor's ReadyNow rows contain A-owned and legacy products and never B-owned products; an unresolved (null) actor fails closed to the empty payload (no legacy passthrough, unlike the session-based surfaces). Suite now **43 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (43/43)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 45 integrated onto published main and qualified; Planner technical review pending.

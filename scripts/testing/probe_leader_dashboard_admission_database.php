@@ -15,7 +15,8 @@ declare(strict_types=1);
  * assertions, the QC leader dashboard RunNow dataset (session actor), and
  * the Machine leader dashboard machine/plan datasets (session actor), and
  * the Assembly operator adapter dataset, and the Processing operator
- * projection (products, assembly rows, QC rows).
+ * projection (products, assembly rows, QC rows), and the Dispatch leader
+ * dashboard ready queue (published explicit-actor contract).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -44,6 +45,7 @@ use Plugins\QCEntries\Services\QcLeaderDashboardService;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
 use Apps\Manufacturing\Services\ProcessingOperationService;
+use Plugins\DispatchEntries\Services\DispatchLeaderDashboardService;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
@@ -51,6 +53,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeader
 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/AssemblyAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchLeaderDashboardService.php';
 
 // QC dashboard assignment scope comes from the platform user-context
 // contract; stub only that shape (everyone unrestricted assignment) so the
@@ -136,6 +139,7 @@ $migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 $migration->runMigrations('manufacturing.assembly_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/migrations');
 $migration->runMigrations('manufacturing.assembly_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/migrations');
+$migration->runMigrations('manufacturing.ledger', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Ledger/migrations');
 
 // user_operational_scopes has no migration (created inline by existing
 // probes); the snapshot assignment lookup needs the minimal shape.
@@ -418,6 +422,36 @@ $check(in_array($productA, $processingQcIds, true) && !in_array($productB, $proc
 
 $processingForNull = ProcessingOperationService::operatorFocus(date('Y-m-d'), null, 0, 'operator');
 $check(($processingForNull['authorized'] ?? true) === false, 'processing projection: null actor fails closed unauthorized');
+
+// Dispatch leader dashboard (published 3e3a5108 contract): explicit actor
+// memberships via the shared index predicate; unresolved actor fails
+// closed to the empty payload (no legacy passthrough).
+$insertDispatch = static function (int $productId): int {
+    DB::query(
+        'INSERT INTO dispatch_entries (dispatch_date, product_id, dispatchable_qty, dispatch_status) VALUES (?, ?, 5, ?)',
+        [date('Y-m-d'), $productId, 'Ready']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$dispatchA = $insertDispatch($productA);
+$dispatchB = $insertDispatch($productB);
+$dispatchLegacy = $insertDispatch($productLegacy);
+$check($dispatchA > 0 && $dispatchB > 0 && $dispatchLegacy > 0, 'dispatch entries seeded for A, B and legacy products');
+
+$dispatchForA = DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], ['id' => $actorAId]);
+$dispatchReadyIds = [];
+foreach ((array)($dispatchForA['ready_now'] ?? []) as $dispatchRow) {
+    if (is_array($dispatchRow) && isset($dispatchRow['product_id'])) {
+        $dispatchReadyIds[] = (int)$dispatchRow['product_id'];
+    }
+}
+$check(in_array($productA, $dispatchReadyIds, true), 'dispatch dashboard: organization-A actor sees own-organization ready rows', json_encode($dispatchReadyIds));
+$check(!in_array($productB, $dispatchReadyIds, true), 'dispatch dashboard: organization-A actor never sees foreign-organization ready rows', json_encode($dispatchReadyIds));
+$check(in_array($productLegacy, $dispatchReadyIds, true), 'dispatch dashboard: organization-A actor keeps legacy NULL-owned visibility', json_encode($dispatchReadyIds));
+
+$dispatchForNull = DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], null);
+$check(($dispatchForNull['ready_now'] ?? null) === [] && (int)($dispatchForNull['kpi']['ready_now'] ?? -1) === 0,
+    'dispatch dashboard: unresolved actor fails closed to empty payload');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
