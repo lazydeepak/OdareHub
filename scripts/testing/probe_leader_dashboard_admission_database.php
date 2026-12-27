@@ -21,7 +21,7 @@ declare(strict_types=1);
  * the Materials operator adapter (mapping-derived visibility), and the
  * ProductionOperationService queue/status-filter datasets, and urgent
  * parts evidence, production focus queue, leave-impact alerts, and the
- * leader print pack.
+ * leader print pack, and creation-briefing slot/comparison evidence.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -641,6 +641,23 @@ $check($printAssignmentMachines !== [] && !in_array('Admission machine B', array
 $printPackForNull = ProductionOperationService::leaderPrintPack(date('Y-m-d'), null);
 $check(($printPackForNull['state'] ?? '') === 'unavailable' && ($printPackForNull['plans'] ?? null) === [],
     'print pack: null actor yields unavailable empty pack');
+
+// Creation briefing (leaderCreateBriefing): comparison evidence is
+// membership-filtered; auto slot evidence reports the next free sequence
+// for the seeded machine/date; explicit occupied sequence stays occupied.
+$_SESSION['user_id'] = $actorAId;
+$briefingA = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId]);
+$check(($briefingA['slot_state'] ?? '') === 'free' && (int)($briefingA['next_free_sequence'] ?? 0) === 2,
+    'briefing: auto slot free at next sequence for seeded machine/date',
+    (string)($briefingA['slot_state'] ?? '') . '/' . (string)($briefingA['next_free_sequence'] ?? 'none'));
+$check((int)(($briefingA['comparison_row']['product_id'] ?? 0)) === $productA,
+    'briefing: comparison evidence resolves for admitted product');
+$briefingOccupied = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 1);
+$check(($briefingOccupied['slot_state'] ?? '') === 'occupied', 'briefing: explicit seeded sequence reports occupied');
+$briefingB = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productB, $machineB, ['id' => $actorAId]);
+$check(($briefingB['comparison_row'] ?? null) === [], 'briefing: foreign product comparison evidence is withheld');
+$briefingNull = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, null);
+$check($briefingNull === [], 'briefing: null actor yields empty briefing');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
