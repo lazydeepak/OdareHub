@@ -3801,3 +3801,11 @@ Status: Pass 48 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (47/47)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 49 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 50 — Disposable admission coverage extended to Materials adapter (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies the pre-existing `MaterialsAdapter` mapping-derived visibility: materials mapped only to foreign-owned products are excluded for an A-only actor (total_materials = own + legacy-mapped + unmapped/global = 3, low-stock rows likewise), legacy NULL-owned mappings keep visibility, unmapped materials stay global, and an unresolved actor fails closed. Suite now **51 passed, 0 failed**. With this pass the disposable two-organization evidence covers the full implemented admission family: DailyOrders, Demand snapshot, QC, Machines, Assembly, Processing, Dispatch, Coverage, Materials.
+
+Verification: governed suite **SUITE PASS (51/51)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 50 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
