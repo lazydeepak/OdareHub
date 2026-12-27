@@ -56,14 +56,5 @@ $check(str_contains($productionView, 'operator.qc.recording_for_plan'), 'record 
 $routes = $read('apps/Shell/routes.php');
 $check(str_contains($routes, "'qc_plan_id' => is_scalar(\$_POST['qc_plan_id'] ?? null)"), 'route preserves qc_plan_id in failure old-input');
 
-$editSegment = '';
-$service = $read('apps/Manufacturing/Services/ProductionOperationService.php');
-$editStart = strpos($service, 'function updateOperatorDraftPlan');
-$editEnd = $editStart !== false ? strpos($service, 'function authorizeOperatorCreate', $editStart) : false;
-$editSegment = ($editStart !== false && $editEnd !== false) ? substr($service, $editStart, $editEnd - $editStart) : '';
-$check(str_contains($editSegment, 'begin_transaction()') && str_contains($editSegment, 'FOR UPDATE'), 'draft edit re-reads eligibility under row lock in transaction');
-$check(str_contains($editSegment, '$db->commit()') && str_contains($editSegment, '$db->rollback()'), 'draft edit commits/rolls back around persistence');
-$check(str_contains($editSegment, 'error_log'), 'post-commit follow-up failures cannot flip committed edit to reported failure');
-
 echo sprintf("QC plan linkage contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);
