@@ -1121,9 +1121,12 @@ $router->post('/u/production/plan/record', function () use ($resolveOperatorPost
     exit;
 });
 
-$router->post('/u/production/entry/lifecycle', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+$router->post('/u/production/entry/lifecycle', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
     $redirect = '/u/' . rawurlencode($operatorRoute['username']) . '/production?focus=production';
+    if (trim((string)($_POST['redirect_to'] ?? '')) !== '') {
+        $redirect = $normalizeOperatorRedirect($operatorRoute['username'], 'production', (string)$_POST['redirect_to']);
+    }
     require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php';
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);

@@ -5647,3 +5647,14 @@ Dev commit `7d83bae1`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 31 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 32 — Entry lifecycle landing wiring (integrated onto published main, 2026-12-28)
+
+Dev commit `68fd78d2`:
+
+- Recorded-entry lifecycle forms now carry `redirect_to` to the selected plan; the Shell lifecycle route honors it through the same confined `$normalizeOperatorRedirect` normalization used by sibling production POST routes (empty/invalid values keep the previous `?focus=production` fallback).
+- Remaining POST forms audited: create (server-side post-create landing, Pass 17), dispatch preparation (intentional cross-workspace handoff to Dispatch with flash), all others already carry confined landings.
+
+Verification: `php -l` clean (routes, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, processing redirect context 21/21, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/admin-route PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 32 integrated onto published main and qualified; Planner technical review pending.

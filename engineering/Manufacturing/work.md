@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 32 Lifecycle landing wiring (integrated onto published main)
+
+- Entry lifecycle forms carry redirect_to selected plan; Shell route normalizes confined redirect (fallback preserved). Form audit complete.
+- Verification: probes 44/44 + 39/39 + 21/21 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 31 Record-output landing (integrated onto published main)
 
 - Record output forms redirect to the recorded plan id (was current filter/bare list).
