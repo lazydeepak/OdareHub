@@ -3882,3 +3882,11 @@ Status: Pass 58 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 59 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 60 — Localize entry lifecycle action labels (served dev tree, 2026-12-28)
+
+- Recorded-entry lifecycle buttons rendered raw English status names (ucfirst fallback) and the section title had no translations, because `operator.production.entry_action.*` and `entry_actions.title` keys existed in no locale file (view already referenced them with English fallbacks). Added all keys to Shell en/ja/ne (where sibling `recorded.*` keys live): title + draft/open/posted/cancelled. View unchanged.
+
+Verification: `php -l` clean (all three lang files); `git diff --check` clean; key parity 5/5 per locale; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 60 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

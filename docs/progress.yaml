@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 59 implemented in served dev tree: status chips hidden in exact-plan mode. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (24719321).'
+  next_action: 'Pass 60 implemented in served dev tree: entry lifecycle action/title keys localized in Shell en/ja/ne (were English fallback only). Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (bba9ec60).'
   provenance:
     derived_from: []
   extensions:
