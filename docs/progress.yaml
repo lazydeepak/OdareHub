@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 5 inline creation evidence briefing implemented in served dev tree (uncommitted on f31f132e lineage): same-page Evidence for your selections checker inside operator create panel (demand/stock comparison, SBAIO scheduled HR day/night counts, machine availability) with create form prefilled from checked selections; mutating scopes only. Verified: php -l clean, probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), core-lock/confinement/rendering/contribution gates PASS, browser re-check clean (read-only demo profile correctly hides create section). No Core touch, no new routes. Next: commit and integrate onto published main; OH-LEADER-MACHINE-BADGES-01 and OH-LEADER-LEGACY-PLANNING-01 remain queued.'
+  next_action: 'Pass 6 visual enrichment implemented in served dev tree (uncommitted on 9ee85213 lineage): icon-marked KPI/planning/print/briefing headings and tone state badges from existing Shell primitives (no new CSS/tokens/inline styles), Shell fallback KPI strip reconciled. Verified: php -l clean, probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), core-lock/confinement/rendering/contribution/CSS gates PASS, browser screenshot confirms live badges/icons. No Core touch, no new routes. Next: commit and integrate onto published main (dd405e6c); Planner review of Passes 1-6 integration pending.'
   provenance:
     derived_from: []
   extensions:

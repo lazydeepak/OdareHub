@@ -3350,3 +3350,16 @@ Honest limits: the briefing lives inside the existing mutating-scope create sect
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`; one dead `is_array` guard in new composer code found and fixed at the cause); architecture gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check (read-only navigation): Production loads cleanly with briefing parameters; create section correctly absent for the read-only demo profile.
 
 Status: Pass 5 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 6 — Visual enrichment of the leader workspace (served dev tree, 2026-12-28)
+
+The Production workspace now uses the existing design-system components for visual hierarchy — no new color systems, inline styles, or page-local CSS:
+
+- Coverage KPI tiles carry icon-marked labels (📶 low coverage, ⚠️ shortage, 🔥 at-risk, 📦 overstocked) consistent with the operator sidebar iconography, and nonzero values render in tone badges (warn/danger) instead of plain numerals; zero values stay plain.
+- Planning workspace, print pack, and creation-briefing lanes carry matching icon-marked headings (📶 demand/stock, 📦 supplies, 👥 people, 🛠️ machine, 🏭 execution/plans).
+- Readiness lane states render as tone badges via a shared view helper (success for available/recorded/calculated/historical evidence, warn for unresolved/incomplete/not-authorized, neutral otherwise), reusing Shell badge primitives (`badge--success/warn/danger`) already used by QC surfaces.
+- Shell fallback production template reconciled for the KPI strip treatment; Manufacturing template remains the resolved operator surface.
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot of selected plan #12 confirms icon-marked lanes and state badges render live (lanes honestly unavailable for the legacy demo plan; KPI badges appear only when values are nonzero).
+
+Status: Pass 6 implemented and browser-verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

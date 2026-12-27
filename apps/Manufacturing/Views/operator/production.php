@@ -29,20 +29,20 @@
 
                         <div class="recent-focus-summary">
                             <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label"><?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span>
+                                <span class="recent-focus-kpi-label">📶 <?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
+                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['low_coverage'] ?? 0) > 0): ?><span class="badge badge--warn"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?><?php endif; ?></span>
                             </div>
                             <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label"><?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?></span>
+                                <span class="recent-focus-kpi-label">⚠️ <?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></span>
+                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['shortage_parts'] ?? 0) > 0): ?><span class="badge badge--danger"><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?><?php endif; ?></span>
                             </div>
                             <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label"><?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?></span>
+                                <span class="recent-focus-kpi-label">🔥 <?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></span>
+                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['at_risk_today'] ?? 0) > 0): ?><span class="badge badge--danger"><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?><?php endif; ?></span>
                             </div>
                             <div class="recent-focus-kpi">
-                                <span class="recent-focus-kpi-label"><?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
-                                <span class="recent-focus-kpi-value"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span>
+                                <span class="recent-focus-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
+                                <span class="recent-focus-kpi-value"><?php if ((int)($productionSummary['overstock_parts'] ?? 0) > 0): ?><span class="badge badge--warn"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span><?php else: ?><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?><?php endif; ?></span>
                             </div>
                         </div>
                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.kpi_scope_note', 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.')); ?></p>
@@ -67,7 +67,7 @@
                             <?php $prefillProductId = (int)($currentQuery['create_product_id'] ?? $currentQuery['prefill_product_id'] ?? 0); ?>
                             <?php $createBriefing = is_array($production['create_briefing'] ?? null) ? $production['create_briefing'] : []; ?>
                             <div class="ui-block">
-                                <strong><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.title', 'Evidence for your selections')); ?></strong>
+                                <strong>🔎 <?php echo htmlspecialchars($this->tr('operator.production.create_briefing.title', 'Evidence for your selections')); ?></strong>
                                 <form method="get" action="/u/<?php echo $_prodSubUser; ?>/production" class="production-focus-form">
                                     <label class="production-focus-field">
                                         <span><?php echo htmlspecialchars($this->tr('operator.production.record.date', 'Date')); ?></span>
@@ -111,7 +111,7 @@
                                         $briefMachine = is_array($createBriefing['machine_availability'] ?? null) ? $createBriefing['machine_availability'] : [];
                                     ?>
                                     <div class="u-muted-compact">
-                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.demand_stock', 'Demand and stock')); ?>:</strong>
+                                        <strong>📶 <?php echo htmlspecialchars($this->tr('operator.production.planning.demand_stock', 'Demand and stock')); ?>:</strong>
                                         <?php if ($briefComparisonRow === []): ?>
                                             <?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?>
                                         <?php else: ?>
@@ -124,12 +124,12 @@
                                         <?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
-                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?>:</strong>
+                                        <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?>:</strong>
                                         <?php echo htmlspecialchars($this->tr('operator.production.print.day', 'Day shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['day_count'] ?? null) ? (string)(int)$briefRoster['day_count'] : '-'); ?>
                                         · <?php echo htmlspecialchars($this->tr('operator.production.print.night', 'Night shift')); ?>: <?php echo htmlspecialchars(is_numeric($briefRoster['night_count'] ?? null) ? (string)(int)$briefRoster['night_count'] : '-'); ?>
                                     </div>
                                     <div class="u-muted-compact">
-                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?>:</strong>
+                                        <strong>🛠️ <?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?>:</strong>
                                         <?php echo htmlspecialchars((string)($briefMachine['state'] ?? 'unavailable')); ?>
                                         <?php if (trim((string)($briefMachine['reason'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)$briefMachine['reason']); ?><?php endif; ?>
                                         <?php if (trim((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'])); ?><?php endif; ?>
@@ -308,12 +308,12 @@
                         <?php $printPack = is_array($production['print_pack'] ?? null) ? $production['print_pack'] : []; ?>
                         <?php if (trim((string)($production['print_date'] ?? '')) !== ''): ?>
                         <section class="surface-card leader-print-pack" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.print.title', 'Leader print pack')); ?>">
-                            <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.print.title', 'Leader print pack')); ?> · <?php echo htmlspecialchars((string)$production['print_date']); ?></h3>
+                            <h3 class="work-entry-embed-title">🖨️ <?php echo htmlspecialchars($this->tr('operator.production.print.title', 'Leader print pack')); ?> · <?php echo htmlspecialchars((string)$production['print_date']); ?></h3>
                             <?php if (($printPack['state'] ?? '') !== 'available'): ?>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.print.unavailable', 'Print pack is not available for this date.')); ?></p>
                             <?php else: ?>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.print.plans', 'Production plans')); ?></strong>
+                                    <strong>🏭 <?php echo htmlspecialchars($this->tr('operator.production.print.plans', 'Production plans')); ?></strong>
                                     <?php if ((array)($printPack['plans'] ?? []) === []): ?>
                                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.print.empty_plans', 'No production plans for this date.')); ?></p>
                                     <?php else: ?>
@@ -330,7 +330,7 @@
                                     <?php endif; ?>
                                 </div>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.print.assignments', 'Machine assignments')); ?></strong>
+                                    <strong>🛠️ <?php echo htmlspecialchars($this->tr('operator.production.print.assignments', 'Machine assignments')); ?></strong>
                                     <?php if ((array)($printPack['assignments'] ?? []) === []): ?>
                                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.print.empty_plans', 'No production plans for this date.')); ?></p>
                                     <?php else: ?>
@@ -347,7 +347,7 @@
                                     <?php endif; ?>
                                 </div>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.print.stock', 'Stock and coverage')); ?></strong>
+                                    <strong>📶 <?php echo htmlspecialchars($this->tr('operator.production.print.stock', 'Stock and coverage')); ?></strong>
                                     <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.print.coverage_basis', 'Coverage risk counts open orders for today.')); ?></p>
                                     <?php if ((array)($printPack['coverage_rows'] ?? []) === []): ?>
                                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage.empty', 'No coverage risk items for today.')); ?></p>
@@ -365,7 +365,7 @@
                                     <?php endif; ?>
                                 </div>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?></strong>
+                                    <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.print.hr', 'Human resources by shift')); ?></strong>
                                     <?php $printRoster = is_array($printPack['roster'] ?? null) ? $printPack['roster'] : []; ?>
                                     <?php foreach (['day' => 'operator.production.print.day', 'night' => 'operator.production.print.night'] as $shiftKey => $shiftLabelKey): ?>
                                         <?php $shiftRows = is_array($printRoster[$shiftKey] ?? null) ? $printRoster[$shiftKey] : []; ?>
@@ -413,19 +413,26 @@
                             $planState = static function ($lane): string {
                                 return is_array($lane) ? (string)($lane['state'] ?? 'unavailable') : 'unavailable';
                             };
+                            $planBadge = static function ($lane) use ($planState): string {
+                                $state = $planState($lane);
+                                $tone = in_array($state, ['available', 'recorded', 'calculated', 'historical_evidence', 'complete'], true)
+                                    ? 'badge--success'
+                                    : (in_array($state, ['unresolved', 'incomplete', 'not_authorized'], true) ? 'badge--warn' : '');
+                                return '<span class="badge' . ($tone !== '' ? ' ' . $tone : '') . '">' . htmlspecialchars($state) . '</span>';
+                            };
                             $demandBuckets = is_array($planComparisonRow['demand_buckets'] ?? null) ? $planComparisonRow['demand_buckets'] : [];
                             $stockObservation = is_array($planComparisonRow['stock_observation'] ?? null) ? $planComparisonRow['stock_observation'] : [];
                             $shortageObservation = is_array($planComparisonRow['shortage_observation'] ?? null) ? $planComparisonRow['shortage_observation'] : [];
                             $coverageObservation = is_array($planComparisonRow['coverage_observation'] ?? null) ? $planComparisonRow['coverage_observation'] : [];
                         ?>
                         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?>">
-                            <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
+                            <h3 class="work-entry-embed-title">🏭 <?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.planning.subtitle', 'Demand, stock, supplies, people and machine evidence for the selected plan in one place. Figures keep their own date and scope basis.')); ?></p>
                             <?php if ($planPlanning === []): ?>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.unavailable', 'Planning evidence is not available for this plan.')); ?></p>
                             <?php else: ?>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.demand_stock', 'Demand and stock')); ?></strong>
+                                    <strong>📶 <?php echo htmlspecialchars($this->tr('operator.production.planning.demand_stock', 'Demand and stock')); ?></strong>
                                     <div class="u-muted-compact">
                                         <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_overdue', 'Overdue')); ?>: <?php echo htmlspecialchars($planQty($demandBuckets['overdue'] ?? null)); ?>
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_in_window', 'In window')); ?>: <?php echo htmlspecialchars($planQty($demandBuckets['in_window'] ?? null)); ?>
@@ -443,11 +450,11 @@
                                     </div>
                                 </div>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.supplies', 'Supplies and materials')); ?></strong>
+                                    <strong>📦 <?php echo htmlspecialchars($this->tr('operator.production.planning.supplies', 'Supplies and materials')); ?></strong>
                                     <div class="u-muted-compact">
-                                        <?php echo htmlspecialchars($planState($planResources['material_requirements'] ?? null)); ?>
-                                        <?php if (isset($planResources['material_live_estimate'])): ?>· <?php echo htmlspecialchars($planState($planResources['material_live_estimate'])); ?><?php endif; ?>
-                                        · <?php echo htmlspecialchars($planState($planResources['inventory'] ?? null)); ?>
+                                        <?php echo $planBadge($planResources['material_requirements'] ?? null); ?>
+                                        <?php if (isset($planResources['material_live_estimate'])): ?>· <?php echo $planBadge($planResources['material_live_estimate']); ?><?php endif; ?>
+                                        · <?php echo $planBadge($planResources['inventory'] ?? null); ?>
                                     </div>
                                     <?php $materialEstimate = is_array($planResources['material_requirements']['estimate'] ?? null) ? $planResources['material_requirements']['estimate'] : []; ?>
                                     <?php if ($materialEstimate !== []): ?>
@@ -461,8 +468,8 @@
                                     <?php endif; ?>
                                 </div>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.people', 'People')); ?></strong>
-                                    <div class="u-muted-compact"><?php echo htmlspecialchars($planState($planResources['staffing'] ?? null)); ?> · <?php echo htmlspecialchars($planState($planResources['production_capacity'] ?? null)); ?></div>
+                                    <strong>👥 <?php echo htmlspecialchars($this->tr('operator.production.planning.people', 'People')); ?></strong>
+                                    <div class="u-muted-compact"><?php echo $planBadge($planResources['staffing'] ?? null); ?> · <?php echo $planBadge($planResources['production_capacity'] ?? null); ?></div>
                                     <?php
                                         $laborLive = is_array($planResources['production_capacity_live']['labor'] ?? null) ? $planResources['production_capacity_live']['labor'] : [];
                                         $laborHist = is_array($planResources['production_capacity']['labor'] ?? null) ? $planResources['production_capacity']['labor'] : [];
@@ -481,10 +488,10 @@
                                     <?php endif; ?>
                                 </div>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?></strong>
+                                    <strong>🛠️ <?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?></strong>
                                     <div class="u-muted-compact">
-                                        <?php echo htmlspecialchars($planState($planResources['machine_availability'] ?? null)); ?>
-                                        · <?php echo htmlspecialchars($planState($planResources['machine_compatibility'] ?? null)); ?>
+                                        <?php echo $planBadge($planResources['machine_availability'] ?? null); ?>
+                                        · <?php echo $planBadge($planResources['machine_compatibility'] ?? null); ?>
                                     </div>
                                     <?php
                                         $machineAvailability = is_array($planResources['machine_availability'] ?? null) ? $planResources['machine_availability'] : [];
@@ -504,8 +511,8 @@
                                     <?php endif; ?>
                                 </div>
                                 <div class="ui-block">
-                                    <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.execution', 'Execution')); ?></strong>
-                                    <div class="u-muted-compact"><?php echo htmlspecialchars($planState($planReadiness['execution'] ?? null)); ?> · <?php echo htmlspecialchars($planState($planReadiness['release'] ?? null)); ?></div>
+                                    <strong>🏭 <?php echo htmlspecialchars($this->tr('operator.production.planning.execution', 'Execution')); ?></strong>
+                                    <div class="u-muted-compact"><?php echo $planBadge($planReadiness['execution'] ?? null); ?> · <?php echo $planBadge($planReadiness['release'] ?? null); ?></div>
                                     <?php if (is_numeric($planReadiness['execution']['posted_good_qty'] ?? null) || is_numeric($planReadiness['execution']['remaining_target_qty'] ?? null)): ?>
                                         <div class="u-muted-compact">
                                             <?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo htmlspecialchars(is_numeric($planReadiness['execution']['posted_good_qty'] ?? null) ? number_format((float)$planReadiness['execution']['posted_good_qty'], 2) : '-'); ?>
