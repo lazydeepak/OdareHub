@@ -5711,3 +5711,14 @@ Dev commit `16ef4ce1`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 37 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 38 — Current-plan progress + incomplete-posted badge (integrated onto published main, 2026-12-28)
+
+Dev commit `94f474a7`:
+
+- The Planning workspace Current plan card now shows posted-good vs remaining progress (queue aggregate, Pass 27 data) under the plan summary line.
+- Recorded status summary renders incomplete posted quantities as a danger badge instead of plain parenthetical text. Display-only.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 38 integrated onto published main and qualified; Planner technical review pending.

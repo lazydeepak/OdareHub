@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 38 Current-plan progress + incomplete badge (integrated onto published main)
+
+- Current plan card shows posted/remaining bar. Incomplete posted status renders danger badge. Display-only.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 37 Record remaining hint + print counts (integrated onto published main)
 
 - Record forms show posted/remaining balance hint; print assignments show per-machine plan-count badges. Display-only.
