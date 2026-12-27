@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 53 Toggle state + Edit labels (integrated onto published main)
+
+- Create toggle aria-expanded matches server-rendered open state; queue Edit summaries include plan id. Display-only.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 52 Briefing copy honesty (integrated onto published main)
 
 - Briefing unavailable states use dedicated create_briefing.unavailable key (selections wording); planning workspace copy unchanged.
