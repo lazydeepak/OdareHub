@@ -5626,3 +5626,14 @@ Dev commit `6471caa6`:
 Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 29 integrated onto published main and qualified; Planner technical review pending. Production workspace increments paused here pending Owner redirection to the next workspace.
+
+## Pass 30 — Consistent post-action landing + recorded-entry quality bars (integrated onto published main, 2026-12-28)
+
+Dev commit `87b887c3` (production increments resumed per Owner instruction):
+
+- **Landing consistency:** queue Start and Complete status forms previously redirected to the bare production list (losing plan context), unlike Submit/Edit which return to `?production_plan_id=N`. All lifecycle forms now land back on the acted plan's Planning workspace.
+- **Recorded-entry quality bars:** each recorded entry's Good qty cell renders a descriptive good/rejected share bar against produced qty, only when produced > 0.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 30 integrated onto published main and qualified; Planner technical review pending.
