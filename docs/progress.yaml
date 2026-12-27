@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 46 integrated onto published main: edit form preserves current machine when outside membership-filtered list. Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS; browser login-blocked. Authenticated browser acceptance on the published tree remains the outstanding evidence item. Planner review pending.'
+  next_action: 'Pass 47 integrated onto published main: urgent Demand header (was mislabeled Planned Qty) + roster count badges. Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS; browser login-blocked. Authenticated browser acceptance on the published tree remains the outstanding evidence item. Planner review pending.'
   provenance:
     derived_from: []
   extensions:
