@@ -42,6 +42,8 @@ return [
     'operator.production.planning.scheduled_staff' => 'Scheduled staff',
     'operator.production.planning.posted_good' => 'Posted good',
     'operator.production.planning.remaining' => 'Remaining',
+    'operator.production.planning.gap' => 'Gap to plan',
+    'operator.production.planning.suggested' => 'Suggested quantity',
     'operator.production.print.title' => 'Leader print pack',
     'operator.production.print.show' => 'Show print pack',
     'operator.production.print.print' => 'Print',

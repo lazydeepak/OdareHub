@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 10 integrated onto published main: Production workspace visual overhaul (tone-coded KPI cards, surface-card planning lanes with state badges, execution progress figure, queue status pills; Shell fallback reconciled; existing primitives only, no new CSS/tokens). Verified: probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), gates PASS, browser screenshot confirms live rendering. Planner review of Passes 1-10 pending; OH-LEADER-MACHINE-BADGES-01 and OH-LEADER-LEGACY-PLANNING-01 remain queued; browser acceptance on published tree outstanding. No Core touch.'
+  next_action: 'Pass 11 integrated onto published main: demand-gap visibility (Gap to plan = max(0, open-order demand - planned supply) with Suggested quantity) in creation briefing and planning panel; operator create Planned Qty prefilled with suggested gap. View-only, fail-closed when components unavailable. Verified: php -l clean, probes 44/44 + 51/51, PHPStan OK (2G), gates PASS, register regenerated/validated. Planner review of Passes 1-11 pending; browser acceptance on published tree outstanding. No Core touch.'
   provenance:
     derived_from: []
   extensions:

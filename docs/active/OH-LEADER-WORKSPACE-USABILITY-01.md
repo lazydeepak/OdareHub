@@ -5407,3 +5407,15 @@ Owner feedback: icon additions alone do not justify visual quality. The Producti
 Verification: `php -l` clean on both templates; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot of the selected-plan page confirms KPI cards, status pill, and carded planning lanes render live (4 KPI cards, 7 surface cards; lane evidence remains honestly unavailable for the legacy demo plan).
 
 Status: Pass 10 integrated onto published main and verified; Planner technical review pending.
+
+## Pass 11 — Demand-gap visibility and suggested quantity (integrated onto published main, 2026-12-28)
+
+Owner feedback: without proper visibility, plans cannot be created well enough to meet demand. The quantity decision now has explicit gap evidence everywhere demand is shown (dev commit `3e62b69a`):
+
+- Creation briefing demand lane and selected-plan Planning panel compute **Gap to plan = max(0, open-order demand − planned supply intention)** from the same comparison components already displayed, rendered as a headline KPI-scale figure alongside **Suggested quantity** (the gap). When either component is unavailable the gap line is omitted — never fabricated from partial evidence.
+- The operator create form's Planned Qty field is prefilled with the suggested gap when the checked product has a positive gap, so the evidence-driven quantity is the default booking quantity (leader can still change it; slot guard and all authorization checks still apply on save).
+- Locale keys `operator.production.planning.gap` / `.suggested` (en/ja/ne). View-only change; datasets, queries, and authorization unchanged.
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44 and extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement PASS. Browser re-check on the served instance confirms the page still loads cleanly (gap line correctly absent for demo data with no admitted comparison row).
+
+Status: Pass 11 integrated onto published main and verified; Planner technical review pending.
