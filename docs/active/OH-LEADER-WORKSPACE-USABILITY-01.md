@@ -3767,3 +3767,11 @@ Status: Pass 44 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (43/43)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 45 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 46 — Edit form preserves current machine outside membership list (served dev tree, 2026-12-28)
+
+- Queue inline Edit machine selects are built from the membership-filtered machine payload, which excludes legacy NULL-owned machines. Editing a legacy plan (e.g. notes only) would silently submit the first listed machine. The edit form now prepends the plan's current machine as a selected option when it is absent from the offered list, so an untouched edit round-trips the same machine (server admission remains authoritative). Display-only; no service change.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 46 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

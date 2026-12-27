@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 46 Edit machine preservation (served dev tree)
+
+- Inline edit select prepends current machine when absent from membership-filtered list (legacy plans), preventing silent machine switch on untouched edits. Display-only.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables 188/188 + suite PASS.
+
 ## 2026-12-28 — Pass 45 Disposable admission: Dispatch dashboard (served dev tree)
 
 - leader-dashboard-admission suite extended to DispatchLeaderDashboardService published explicit-actor contract (A+legacy ready rows, never B; null fail-closed empty). 43/43 PASS.
