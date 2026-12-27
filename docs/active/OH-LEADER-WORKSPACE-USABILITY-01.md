@@ -5753,3 +5753,13 @@ Dev commit `cc1db99b`:
 Verification: governed suite **SUITE PASS (19/19, zero warnings)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 41 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 42 — Disposable admission coverage extended to Machines dashboard (integrated onto published main, 2026-12-28)
+
+Dev commit `f43686c4`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies `MachineLeaderDashboardService` (Pass 19): seeded A/B/legacy machines with matching production plans assert that a session actor admitted to organization A sees A-owned and legacy machines (scoped list and filter list) and their RunNow plans, never B-owned machines/plans; a null user keeps previous unfiltered behavior. Suite now **26 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (26/26)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 42 integrated onto published main and qualified; Planner technical review pending.

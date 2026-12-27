@@ -12,7 +12,8 @@ declare(strict_types=1);
  * B-owned orders; a null actor keeps the legacy unfiltered behavior; a
  * malformed actor fails closed with no rows. The Demand snapshot
  * (PartsMasterSnapshotService) receives the same two-organization
- * assertions, plus the QC leader dashboard RunNow dataset (session actor).
+ * assertions, the QC leader dashboard RunNow dataset (session actor), and
+ * the Machine leader dashboard machine/plan datasets (session actor).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -38,10 +39,12 @@ use App\Services\AppMigrationService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\DailyOrdersAdapter;
 use Plugins\Products\Services\PartsMasterSnapshotService;
 use Plugins\QCEntries\Services\QcLeaderDashboardService;
+use Plugins\Machines\Services\MachineLeaderDashboardService;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php';
 
 // QC dashboard assignment scope comes from the platform user-context
 // contract; stub only that shape (everyone unrestricted assignment) so the
@@ -108,6 +111,7 @@ $migration->runMigrations('manufacturing.production_entries', 'qualification', A
 $migration->runMigrations('manufacturing.qc_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCPlans/migrations');
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
 $migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
+$migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 
 // user_operational_scopes has no migration (created inline by existing
 // probes); the snapshot assignment lookup needs the minimal shape.
@@ -255,6 +259,61 @@ $check(
     in_array($productA, $qcForNullIds, true) && in_array($productB, $qcForNullIds, true) && in_array($productLegacy, $qcForNullIds, true),
     'qc dashboard: null actor keeps legacy unfiltered behavior',
     json_encode($qcForNullIds)
+);
+
+// Machine leader dashboard (Pass 19 admission): actor A sees A-owned and
+// legacy machines/plans, never B-owned; null user keeps previous behavior.
+$insertMachine = static function (?int $organizationId, string $label) use ($suffix): int {
+    DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,1)',
+        [$label . '-' . $suffix . '-' . bin2hex(random_bytes(3)), $label, $organizationId, 'Available']);
+    return (int)DB::conn()->insert_id;
+};
+$machineA = $insertMachine($orgA, 'Admission machine A');
+$machineB = $insertMachine($orgB, 'Admission machine B');
+$machineLegacy = $insertMachine(null, 'Admission machine legacy');
+$insertPlan = static function (?int $organizationId, int $machineId, int $productId): int {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id) VALUES (?, ?, ?, 10, 1, ?, ?)',
+        [date('Y-m-d'), $machineId, $productId, 'Planned', $organizationId]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$planA = $insertPlan($orgA, $machineA, $productA);
+$planB = $insertPlan($orgB, $machineB, $productB);
+$planLegacy = $insertPlan(null, $machineLegacy, $productLegacy);
+$check($machineA > 0 && $machineB > 0 && $machineLegacy > 0 && $planA > 0 && $planB > 0 && $planLegacy > 0, 'machines and production plans seeded for A, B and legacy');
+
+$_SESSION['user_id'] = $actorAId;
+$machineForA = MachineLeaderDashboardService::build(['date' => date('Y-m-d')], ['id' => $actorAId]);
+$machineIdsOf = static function (array $rows): array {
+    $ids = [];
+    foreach ($rows as $row) {
+        if (is_array($row) && isset($row['id'])) {
+            $ids[] = (int)$row['id'];
+        }
+    }
+    return $ids;
+};
+$assignedForA = $machineIdsOf((array)($machineForA['assigned_machines'] ?? []));
+$check(in_array($machineA, $assignedForA, true), 'machine dashboard: organization-A actor sees own-organization machines', json_encode($assignedForA));
+$check(!in_array($machineB, $assignedForA, true), 'machine dashboard: organization-A actor never sees foreign-organization machines', json_encode($assignedForA));
+$check(in_array($machineLegacy, $assignedForA, true), 'machine dashboard: organization-A actor keeps legacy NULL-owned machinery visibility', json_encode($assignedForA));
+$filterForA = $machineIdsOf((array)($machineForA['filters']['machines'] ?? []));
+$check(!in_array($machineB, $filterForA, true) && in_array($machineA, $filterForA, true), 'machine dashboard: A actor filter list excludes foreign machine', json_encode($filterForA));
+$runNowMachineIds = [];
+foreach ((array)($machineForA['run_now'] ?? []) as $machineRow) {
+    if (is_array($machineRow) && isset($machineRow['machine_id'])) {
+        $runNowMachineIds[] = (int)$machineRow['machine_id'];
+    }
+}
+$check(in_array($machineA, $runNowMachineIds, true) && !in_array($machineB, $runNowMachineIds, true), 'machine dashboard: A actor RunNow plans exclude foreign machine plans', json_encode($runNowMachineIds));
+
+$machineForNull = MachineLeaderDashboardService::build(['date' => date('Y-m-d')], null);
+$assignedForNull = $machineIdsOf((array)($machineForNull['assigned_machines'] ?? []));
+$check(
+    in_array($machineA, $assignedForNull, true) && in_array($machineB, $assignedForNull, true) && in_array($machineLegacy, $assignedForNull, true),
+    'machine dashboard: null actor keeps legacy unfiltered behavior',
+    json_encode($assignedForNull)
 );
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
