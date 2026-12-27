@@ -3665,3 +3665,11 @@ Status: Pass 32 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 33 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 34 — Overdue queue flags (served dev tree, 2026-12-28)
+
+- Queue rows whose plan date is before today with Planned/InProgress status now render a danger **Overdue** badge beside the status (reusing the existing localized `planning.bucket_overdue` key, en/ja/ne). Draft and terminal rows are not flagged, matching the queue's past-due branch semantics. Date comparison is display-only over payload fields; no service/query change.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 34 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
