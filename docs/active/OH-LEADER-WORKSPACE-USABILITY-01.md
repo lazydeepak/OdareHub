@@ -3830,3 +3830,46 @@ architecture gates PASS. Explicit invalid linkage fails without silent
 fallback; unlinked recording preserved; qc_plans.status untouched by
 recording; leader-context + org admission enforced. Awaiting Planner
 review before any publication. Draft editing and release absent.
+
+## Planning Technical Acceptance + QC Linkage Publication Evidence (2026-12-27, Planner assignment 8b7dc241)
+
+Planning submission slice (d7292d16): Planner TECHNICAL ACCEPTANCE
+recorded for the bounded deliverable (governed Draft submission, queue
+partitioning, organization admission). Limitations preserved: operational
+status remains Draft after submission; approval does not establish
+release authority; queue capped at 20/category (60 rendered max);
+browser unverified; Owner acceptance pending. Umbrella job is NOT
+technically accepted as a whole.
+
+QC linkage criterion evidence (candidate tree, executed this round):
+- Explicit invalid linkage rejected without fallback/persistence:
+  disposable L6 (malformed id) + L2-L5 counts unchanged — PASS (runtime).
+- Foreign-organization linkage rejected: L2 (foreign product plan) +
+  qc-authorization Q5 (foreign plan verify) — PASS (runtime).
+- Locked QC-plan revalidation in transaction: source-verified guard
+  FOR UPDATE revalidation inside recordExactInspection transaction
+  [S]; contention race itself UNVERIFIED (no concurrent-writer fixture).
+- Terminal/incompatible linkage rejected: L3 terminal, L5 other-entry
+  binding, product mismatch in L2 — PASS (runtime).
+- Unlinked recording preserved: L7 — PASS (runtime).
+- Leader-context admission: Q1 worker verify rejected, Q4 worker
+  approve rejected, Q2/Q3 leader transitions accepted — PASS (runtime).
+- RunNow links resolve authoritative context: DB-free visibility
+  contract 25/25 (adapted assertion: link present via integrated
+  resolver) + L1 remaining decrement proves end-to-end linkage;
+  rendered-link runtime/browser UNVERIFIED.
+- Quantities unchanged: visibility quantities are the published service
+  fields (no aggregation change in diff); recorded-vs-approved labeling
+  retained.
+Diff inspection: no draft-edit symbols (grep 0), no release transition,
+no qc_plans.status writes in recording path, aggregation queries
+untouched, preparation containment intact (contained throw present),
+dispatch detail isolation intact. Fixture adaptations are probe-only
+(snapshot chain, dual-profile actor, entity registration, migrations,
+deny-override, DailyOrder seeding, mfg_part_demands rows).
+Published fast-forward under 120018Z-01 after remote re-verification;
+technical acceptance of QC linkage remains pending Planner review.
+
+Next candidate (agreement required): Pending-row exact-production
+navigation in QC workspace (pending rows already carry
+production_plan_id; link mirrors failed-row pattern; view-only).
