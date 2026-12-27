@@ -77,6 +77,7 @@ return [
     'operator.production.create_briefing.slot_free' => 'Time slot is free',
     'operator.production.create_briefing.slot_occupied' => 'Time slot is occupied',
     'operator.production.create_briefing.sequence' => 'Sequence',
+    'operator.production.create_briefing.sequence_auto' => 'Auto',
     'operator.production.create_briefing.runtime' => 'Runtime (hours)',
     'operator.production.create_briefing.mold' => 'Mold',
     'operator.production.create_briefing.revision' => 'Revision',

@@ -77,6 +77,7 @@ return [
     'operator.production.create_briefing.slot_free' => '時間枠は空いています',
     'operator.production.create_briefing.slot_occupied' => '時間枠は占有されています',
     'operator.production.create_briefing.sequence' => '順序',
+    'operator.production.create_briefing.sequence_auto' => '自動',
     'operator.production.create_briefing.runtime' => '稼働時間（時間）',
     'operator.production.create_briefing.mold' => '金型',
     'operator.production.create_briefing.revision' => 'リビジョン',

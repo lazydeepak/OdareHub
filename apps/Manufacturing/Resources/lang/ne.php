@@ -77,6 +77,7 @@ return [
     'operator.production.create_briefing.slot_free' => 'समय स्लट खाली छ',
     'operator.production.create_briefing.slot_occupied' => 'समय स्लट भरिएको छ',
     'operator.production.create_briefing.sequence' => 'क्रम',
+    'operator.production.create_briefing.sequence_auto' => 'स्वतः',
     'operator.production.create_briefing.runtime' => 'रनटाइम (घण्टा)',
     'operator.production.create_briefing.mold' => 'मोल्ड',
     'operator.production.create_briefing.revision' => 'रिभिजन',
