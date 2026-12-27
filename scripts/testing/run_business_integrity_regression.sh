@@ -397,6 +397,9 @@ case "${OH_TEST_ONLY:-}" in
     preparation-read-isolation)
         run_disposable_probe "preparation-read-isolation" "OH_IPM" "scripts/testing/probe_preparation_read_isolation_database.php"
         ;;
+    machine-availability)
+        run_disposable_probe "machine-availability" "OH_IPM" "scripts/testing/probe_machine_availability_database.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;
