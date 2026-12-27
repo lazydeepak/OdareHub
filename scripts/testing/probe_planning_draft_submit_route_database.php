@@ -64,7 +64,15 @@ if (($argv[1] ?? '') === 'focus') {
     require_once APP_ROOT . '/apps/Platform/bootstrap.php';
     require APP_ROOT . '/apps/Shell/routes.php';
     $user = \App\Core\Auth::user();
+    try {
+        $scopeMethod = new \ReflectionMethod(\Apps\Manufacturing\Services\ProductionOperationService::class, 'operatorScope');
+        $scopeMethod->setAccessible(true);
+        echo 'WORKER_DIAG scope=' . json_encode($scopeMethod->invoke(null, is_array($user) ? $user : null)) . "\n";
+    } catch (\Throwable $e) {
+        echo 'WORKER_DIAG scope_error=' . $e->getMessage() . "\n";
+    }
     $focus = \Apps\Manufacturing\Services\ProductionOperationService::operatorFocus(date('Y-m-d'), is_array($user) ? $user : null);
+    echo 'WORKER_DIAG focus_keys=' . json_encode(array_keys($focus)) . ' authorized=' . json_encode($focus['authorized'] ?? null) . "\n";
     $rows = array_map(static fn (array $r): array => [
         'id' => (int)($r['id'] ?? 0),
         'status' => (string)($r['status'] ?? ''),
@@ -75,6 +83,20 @@ if (($argv[1] ?? '') === 'focus') {
     ], (array)($focus['queue_rows'] ?? []));
     echo 'WORKER_FOCUS ' . json_encode($rows) . "\n";
     echo 'WORKER_DIAG submit_perm=' . json_encode(\App\Core\AclPolicy::can('workflow.production_plan.submit', is_array($user) ? $user : null)) . "\n";
+    try {
+        $ctx = platform_user_context_contract()->resolveUserContext(is_array($user) ? $user : []);
+        echo 'WORKER_DIAG ctx=' . json_encode([
+            'dashboard_type' => $ctx['dashboard_type'] ?? null,
+            'access_profiles' => $ctx['access_profiles'] ?? null,
+            'app_roles' => $ctx['app_roles'] ?? null,
+            'scope' => $ctx['scope'] ?? null,
+            'assigned_apps' => $ctx['assigned_apps'] ?? ($ctx['active_assigned_apps'] ?? null),
+        ]) . "\n";
+        $mem = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId((int)($user['id'] ?? 0));
+        echo 'WORKER_DIAG memberships=' . json_encode($mem) . "\n";
+    } catch (\Throwable $e) {
+        echo 'WORKER_DIAG ctx_error=' . $e->getMessage() . "\n";
+    }
     exit(0);
 }
 
@@ -152,6 +174,7 @@ $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . 
 $migration->runMigrations('manufacturing.part_machine_map', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/migrations');
 $migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
 $migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
+$migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
 $migration->runMigrations('manufacturing.workflow', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Workflow/migrations');
 $migration->runMigrations('manufacturing.app_operational', 'qualification', APP_ROOT . '/apps/Manufacturing/migrations');
 foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(APP_ROOT . '/plugins/Base/migrations/009_user_surface_overrides.sql')))) as $stmt) {
@@ -172,22 +195,26 @@ $orgA = (int)DB::conn()->insert_id;
 DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', ['PLS-B-' . $suffix, 'PlanSubmit org B']);
 $orgB = (int)DB::conn()->insert_id;
 
-$makeUser = static function (string $handle, int $orgId, string $permissions, string $accessProfiles) use ($suffix): int {
+$makeUser = static function (string $handle, int $orgId, string $permissions, string $accessProfiles, string $role = 'Production Leader', string $dashboardType = 'production_leader') use ($suffix): int {
     DB::query(
         'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
-        [$handle . '-' . $suffix . '@example.test', 'not-used', $handle . $suffix, 'Production Leader', 'app_user', 'editor']
+        [$handle . '-' . $suffix . '@example.test', 'not-used', $handle . $suffix, $role, 'app_user', 'editor']
     );
     $id = (int)DB::conn()->insert_id;
     DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$id, $orgId, 'active']);
     DB::query(
-        "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, assigned_apps, permissions, operator_views, module_visibility, access_profiles, scope_part_ids, scope_machine_ids) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        [$id, 'production_leader', 'app_user', 'manufacturing', 'manufacturing', $permissions, 'production,coverage', 'production', $accessProfiles, '', '']
+        "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, assigned_apps, permissions, operator_views, module_visibility, access_profiles) VALUES (?,?,?,?,?,?,?,?,?)",
+        [$id, $dashboardType, 'app_user', 'manufacturing', 'manufacturing', $permissions, 'production,coverage', 'production', $accessProfiles]
     );
     return $id;
 };
 $leaderSubmit = $makeUser('plsubmit', $orgA, 'workflow.production_plan.submit', 'production_operations');
-$leaderNoSubmit = $makeUser('plnosubmit', $orgA, '', 'production_operations');
-$viewer = $makeUser('plviewer', $orgA, '', '');
+$leaderNoSubmit = $makeUser('plnosubmit', $orgA, '', 'production_operations', 'Submitless Operator', 'my_work');
+// Deterministic fixture denial: AclPolicy role-permission overrides are
+// its own deny mechanism (effectiveRoleDenials applied last).
+DB::query("CREATE TABLE IF NOT EXISTS acl_role_permission_overrides (role VARCHAR(100) NOT NULL, perm_key VARCHAR(190) NOT NULL, state VARCHAR(20) NOT NULL DEFAULT 'deny')");
+DB::query("INSERT INTO acl_role_permission_overrides (role, perm_key, state) VALUES ('submitless_operator', 'workflow.production_plan.submit', 'deny')");
+$viewer = $makeUser('plviewer', $orgA, '', '', 'Production Worker', 'my_work');
 $foreignLeader = $makeUser('plforeign', $orgB, 'workflow.production_plan.submit', 'production_operations');
 
 DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)', ['PlanSubmit Product A', 'PSA-' . $suffix, $orgA]);
@@ -286,6 +313,7 @@ $diag('s5_worker', trim($r['out']));
 $check(($planRow($draftPast)['approval_status'] ?? '') === $row['approval_status'] && ($r['flash']['ok'] ?? null) === null,
     'S5 repeated submission rejected, state unchanged');
 
+$diag('s2_focus', trim($runFocus($leaderNoSubmit)['out']));
 // S2: actor without submit permission rejected.
 $before = $planRow($draftFuture);
 $r = $runRoute($leaderNoSubmit, ['plan_id' => $draftFuture, 'action' => 'submit']);
@@ -312,6 +340,7 @@ $check(($planRow($draftLocked)['approval_status'] ?? '') === ($beforeL['approval
     'S6 locked Draft submission rejected');
 
 // S7: invalid CSRF rejected.
+$before = $planRow($draftFuture);
 $r = $runRoute($leaderSubmit, ['plan_id' => $draftFuture, 'action' => 'submit'], true);
 $check(($planRow($draftFuture)['approval_status'] ?? '') === ($before['approval_status'] ?? ''),
     'S7 invalid CSRF rejected, no persistence');
