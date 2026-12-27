@@ -3939,3 +3939,22 @@ OH_IPM disposable under D2 family (b)/(g); no new runner):
 
 Acceptance: each scenario PASS/FAIL recorded; failures = defects to
 report, not fixture-tuned. Browser remains separate.
+
+## Coverage + Realtime Adapter Qualification (2026-12-27, Planner assignment 22400be6)
+
+Executed under D2 (family (b) coverage adapter + realtime), OH_IPM
+disposable, cleanup attested: coverage-realtime-adapter 11/11 PASS.
+Coverage matrix (distinct quantities A=10+11, B=20, NULL=30, orphan=99):
+orgA actor ids [A1,A2,NULL] demand 51; orgB [B,NULL] 50; multi-org
+[A,B,NULL,A2] 71; no-membership and empty-org actors NULL-only 30
+(legacy interim per published predicate; route admission for such
+actors is assignment-based and unchanged); orphan excluded from rows
+AND summary (INNER JOIN products in both); unresolved actor fail-closed.
+Realtime: validateAgainstSession accepts own handle, rejects foreign
+handle for non-privileged session, retains privileged-admin rule;
+provider summaries match direct adapter per actor; cache isolation
+proven at runtime with asymmetric counts (A=3/B=2, B insert does not
+disturb A entry; stale-while-revalidate semantics observed on B's own
+entry). DB-free adapter contract 26/26 rerun PASS; PHPStan [OK]; CS
+clean; gates PASS. Browser unverified; websocket transport itself not
+exercised (admission/provider/cache service-level only).

@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Preparation blocker clarified RESOLVED (containment published+qualified; no distinct residual exposure in published code; stale blocker removed). Adapter row-isolation qualification proposal recorded awaiting Planner agreement (coverage/materials/dispatch/realtime fixture matrix). Planning+QC linkage published; draft-edit/release held on preserved range pending Owner decisions.'
+  next_action: 'Coverage+Realtime adapter qualification EXECUTED 11/11 PASS under D2 (org matrix incl. orphan exclusion + realtime admission/cache isolation). Next per sequence: Materials/Dispatch row-isolation probes, then Preparation read + machine-availability scaling. Owner decisions open: release, draft-edit, Coverage D2, shared pool, QC aggregation, dispatch, browser.'
   provenance:
     derived_from: []
   extensions:
