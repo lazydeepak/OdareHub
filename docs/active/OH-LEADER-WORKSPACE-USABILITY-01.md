@@ -3906,3 +3906,11 @@ Status: Pass 61 implemented and verified on the served dev tree; to be committed
 Verification: enumerated suffixes checked against Shell + Manufacturing lang files for en/ja/ne (all present); docs-only diff.
 
 Status: Pass 62 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 63 — No-JS/print bar width fallback (served dev tree, 2026-12-28)
+
+- Production horizontal bars relied solely on JS hydration (`data-bar-width` → inline width at init): without JS, or if printing before hydration, fills rendered at width 0. All 23 bar fills in the view now also carry the same value as an inline `style="width:…%"` fallback; the existing JS hydration overwrites with the identical clamped value. Values/semantics unchanged, including print (complements Pass 56 exact-color printing).
+
+Verification: `php -l` clean (view); `git diff --check` clean; all 23 fills converted (diff spot-checked); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 63 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

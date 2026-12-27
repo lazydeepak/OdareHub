@@ -82,8 +82,8 @@
                                                     <?php if (is_numeric($urgentPart['demand_qty'] ?? null) && (float)$urgentPart['demand_qty'] > 0): ?>
                                                         <?php $urgentStockPct = is_numeric($urgentPart['stock_qty'] ?? null) ? min(100.0, ((float)$urgentPart['stock_qty'] / (float)$urgentPart['demand_qty']) * 100.0) : 0.0; ?>
                                                         <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>">
-                                                            <?php if ($urgentStockPct > 0): ?><div class="h-bar-fill h-bar-fill--stock" data-bar-width="<?php echo number_format($urgentStockPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                            <div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $urgentStockPct), 2, '.', ''); ?>"></div>
+                                                            <?php if ($urgentStockPct > 0): ?><div class="h-bar-fill h-bar-fill--stock" style="width:<?php echo number_format($urgentStockPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($urgentStockPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                            <div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(max(0.0, 100.0 - $urgentStockPct), 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $urgentStockPct), 2, '.', ''); ?>"></div>
                                                         </div>
                                                     <?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars(is_numeric($urgentPart['demand_qty'] ?? null) ? number_format((float)$urgentPart['demand_qty']) : '-'); ?></td>
@@ -231,8 +231,8 @@
                                         <?php if ($briefDemandQty !== null && $briefDemandQty > 0 && $briefPlannedQty !== null): ?>
                                             <?php $briefPlannedPct = min(100.0, ($briefPlannedQty / $briefDemandQty) * 100.0); ?>
                                             <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>">
-                                                <?php if ($briefPlannedPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" data-bar-width="<?php echo number_format($briefPlannedPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                <div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $briefPlannedPct), 2, '.', ''); ?>"></div>
+                                                <?php if ($briefPlannedPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" style="width:<?php echo number_format($briefPlannedPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($briefPlannedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                <div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(max(0.0, 100.0 - $briefPlannedPct), 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $briefPlannedPct), 2, '.', ''); ?>"></div>
                                             </div>
                                             <div class="u-muted-compact"><span class="badge badge--success"><?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?></span> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?></span></div>
                                         <?php endif; ?>
@@ -250,8 +250,8 @@
                                             <?php $briefVirginQty = is_numeric($briefMaterial['virgin_material'] ?? null) ? (float)$briefMaterial['virgin_material'] : 0.0; $briefRegrindQty = is_numeric($briefMaterial['regrind_material'] ?? null) ? (float)$briefMaterial['regrind_material'] : 0.0; $briefMixTotal = $briefVirginQty + $briefRegrindQty; ?>
                                             <?php if ($briefMixTotal > 0): ?>
                                                 <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.virgin', 'Virgin')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.regrind', 'Regrind')); ?>">
-                                                    <?php if ($briefVirginQty > 0): ?><div class="h-bar-fill h-bar-fill--virgin" data-bar-width="<?php echo number_format(($briefVirginQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                    <?php if ($briefRegrindQty > 0): ?><div class="h-bar-fill h-bar-fill--regrind" data-bar-width="<?php echo number_format(($briefRegrindQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                    <?php if ($briefVirginQty > 0): ?><div class="h-bar-fill h-bar-fill--virgin" style="width:<?php echo number_format(($briefVirginQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(($briefVirginQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                    <?php if ($briefRegrindQty > 0): ?><div class="h-bar-fill h-bar-fill--regrind" style="width:<?php echo number_format(($briefRegrindQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(($briefRegrindQty / $briefMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
                                                 </div>
                                             <?php endif; ?>
                                         <?php else: ?>
@@ -429,8 +429,8 @@
                                                     <?php if ($planPlannedQtyVal > 0): ?>
                                                         <?php $planProgressPct = min(100.0, ($planPostedQtyVal / $planPlannedQtyVal) * 100.0); ?>
                                                         <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>">
-                                                            <?php if ($planProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($planProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                            <?php if ($planProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $planProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                            <?php if ($planProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" style="width:<?php echo number_format($planProgressPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($planProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                            <?php if ($planProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(100.0 - $planProgressPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(100.0 - $planProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
                                                         </div>
                                                         <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format($planPostedQtyVal, 2); ?></div>
                                                     <?php endif; ?></td>
@@ -548,7 +548,7 @@
                                                 <tbody>
                                                     <?php foreach ((array)$printPack['plans'] as $printPlan): ?>
                                                         <?php $printPlannedVal = is_numeric($printPlan['planned_qty'] ?? null) ? (float)$printPlan['planned_qty'] : 0.0; $printPostedVal = is_numeric($printPlan['posted_good_qty'] ?? null) ? (float)$printPlan['posted_good_qty'] : 0.0; ?>
-                                                        <tr><td><?php echo htmlspecialchars((string)($printPlan['part'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($printPlan['planned_qty'] ?? '0')); ?><?php if ($printPlannedVal > 0): ?><?php $printProgressPct = min(100.0, ($printPostedVal / $printPlannedVal) * 100.0); ?><div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>"><?php if ($printProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($printProgressPct, 2, '.', ''); ?>"></div><?php endif; ?><?php if ($printProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $printProgressPct, 2, '.', ''); ?>"></div><?php endif; ?></div><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format($printPostedVal, 2); ?></div><?php endif; ?></td><td><?php echo htmlspecialchars((string)($printPlan['machine'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($printPlan['status'] ?? '-')); ?></td></tr>
+                                                        <tr><td><?php echo htmlspecialchars((string)($printPlan['part'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($printPlan['planned_qty'] ?? '0')); ?><?php if ($printPlannedVal > 0): ?><?php $printProgressPct = min(100.0, ($printPostedVal / $printPlannedVal) * 100.0); ?><div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>"><?php if ($printProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" style="width:<?php echo number_format($printProgressPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($printProgressPct, 2, '.', ''); ?>"></div><?php endif; ?><?php if ($printProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(100.0 - $printProgressPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(100.0 - $printProgressPct, 2, '.', ''); ?>"></div><?php endif; ?></div><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format($printPostedVal, 2); ?></div><?php endif; ?></td><td><?php echo htmlspecialchars((string)($printPlan['machine'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($printPlan['status'] ?? '-')); ?></td></tr>
                                                     <?php endforeach; ?>
                                                 </tbody>
                                             </table>
@@ -682,8 +682,8 @@
                                     <?php if ($planDemandQty !== null && $planDemandQty > 0 && $planPlannedQty !== null): ?>
                                         <?php $planPlannedPct = min(100.0, ($planPlannedQty / $planDemandQty) * 100.0); ?>
                                         <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?>">
-                                            <?php if ($planPlannedPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" data-bar-width="<?php echo number_format($planPlannedPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                            <div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $planPlannedPct), 2, '.', ''); ?>"></div>
+                                            <?php if ($planPlannedPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" style="width:<?php echo number_format($planPlannedPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($planPlannedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                            <div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(max(0.0, 100.0 - $planPlannedPct), 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(max(0.0, 100.0 - $planPlannedPct), 2, '.', ''); ?>"></div>
                                         </div>
                                         <div class="u-muted-compact"><span class="badge badge--success"><?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?></span> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?></span></div>
                                     <?php endif; ?>
@@ -717,8 +717,8 @@
                                             <?php $virginQty = is_numeric($materialEstimate['virgin_material'] ?? null) ? (float)$materialEstimate['virgin_material'] : 0.0; $regrindQty = is_numeric($materialEstimate['regrind_material'] ?? null) ? (float)$materialEstimate['regrind_material'] : 0.0; $materialMixTotal = $virginQty + $regrindQty; ?>
                                             <?php if ($materialMixTotal > 0): ?>
                                                 <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.virgin', 'Virgin')); ?> / <?php echo htmlspecialchars($this->tr('operator.production.planning.regrind', 'Regrind')); ?>">
-                                                    <?php if ($virginQty > 0): ?><div class="h-bar-fill h-bar-fill--virgin" data-bar-width="<?php echo number_format(($virginQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                    <?php if ($regrindQty > 0): ?><div class="h-bar-fill h-bar-fill--regrind" data-bar-width="<?php echo number_format(($regrindQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                    <?php if ($virginQty > 0): ?><div class="h-bar-fill h-bar-fill--virgin" style="width:<?php echo number_format(($virginQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(($virginQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                    <?php if ($regrindQty > 0): ?><div class="h-bar-fill h-bar-fill--regrind" style="width:<?php echo number_format(($regrindQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(($regrindQty / $materialMixTotal) * 100.0, 2, '.', ''); ?>"></div><?php endif; ?>
                                                 </div>
                                             <?php endif; ?>
                                         </div>
@@ -780,7 +780,7 @@
                                     <?php if ($executionPct !== null || is_numeric($executionPostedQty) || is_numeric($executionRemainingQty)): ?>
                                         <div class="u-muted-compact">
                                             <?php if ($executionPct !== null): ?><span class="coverage-kpi-value"><?php echo number_format($executionPct, 1); ?>%</span> · <?php endif; ?>
-                                        <?php if ($executionPct !== null): ?><div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>"><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($executionPct, 2, '.', ''); ?>"></div></div><?php endif; ?><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo htmlspecialchars(is_numeric($executionPostedQty) ? number_format((float)$executionPostedQty, 2) : '-'); ?>
+                                        <?php if ($executionPct !== null): ?><div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>"><div class="h-bar-fill h-bar-fill--progress" style="width:<?php echo number_format($executionPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($executionPct, 2, '.', ''); ?>"></div></div><?php endif; ?><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo htmlspecialchars(is_numeric($executionPostedQty) ? number_format((float)$executionPostedQty, 2) : '-'); ?>
                                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo htmlspecialchars(is_numeric($executionRemainingQty) ? number_format((float)$executionRemainingQty, 2) : '-'); ?>
                                         </div>
                                     <?php endif; ?>
@@ -800,8 +800,8 @@
                                     <?php if ($currentPlannedVal > 0): ?>
                                         <?php $currentProgressPct = min(100.0, ($currentPostedVal / $currentPlannedVal) * 100.0); ?>
                                         <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>">
-                                            <?php if ($currentProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($currentProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                            <?php if ($currentProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $currentProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                            <?php if ($currentProgressPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" style="width:<?php echo number_format($currentProgressPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($currentProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                            <?php if ($currentProgressPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(100.0 - $currentProgressPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(100.0 - $currentProgressPct, 2, '.', ''); ?>"></div><?php endif; ?>
                                         </div>
                                         <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format($currentPostedVal, 2); ?> · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo number_format(max(0.0, $currentPlannedVal - $currentPostedVal), 2); ?></div>
                                     <?php endif; ?>
@@ -902,8 +902,8 @@
                                                         <?php if ($entryProducedVal > 0): ?>
                                                             <?php $entryGoodPct = min(100.0, ($entryGoodVal / $entryProducedVal) * 100.0); $entryRejectedPct = min(100.0 - $entryGoodPct, ($entryRejectedVal / $entryProducedVal) * 100.0); ?>
                                                             <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.recorded.good', 'Good qty')); ?>">
-                                                                <?php if ($entryGoodPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($entryGoodPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                                <?php if ($entryRejectedPct > 0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format($entryRejectedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                                <?php if ($entryGoodPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" style="width:<?php echo number_format($entryGoodPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($entryGoodPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                                <?php if ($entryRejectedPct > 0): ?><div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format($entryRejectedPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($entryRejectedPct, 2, '.', ''); ?>"></div><?php endif; ?>
                                                             </div>
                                                         <?php endif; ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['setup_minutes'] ?? '')); ?></td>
@@ -1018,8 +1018,8 @@
                                                             <?php if ($dispTotalVal > 0): ?>
                                                                 <?php $dispDisposedPct = min(100.0, ($dispDisposedVal / $dispTotalVal) * 100.0); ?>
                                                                 <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.disposition.disposed', 'Dispositioned')); ?>">
-                                                                    <?php if ($dispDisposedPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" data-bar-width="<?php echo number_format($dispDisposedPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                                    <?php if ($dispDisposedPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $dispDisposedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                                    <?php if ($dispDisposedPct > 0): ?><div class="h-bar-fill h-bar-fill--progress" style="width:<?php echo number_format($dispDisposedPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($dispDisposedPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                                    <?php if ($dispDisposedPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(100.0 - $dispDisposedPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(100.0 - $dispDisposedPct, 2, '.', ''); ?>"></div><?php endif; ?>
                                                                 </div>
                                                             <?php endif; ?>
                                                             <?php if ((array)($recordedEntry['disposition_preview'] ?? []) === []): ?>
@@ -1083,8 +1083,8 @@
                                                 <td><?php echo htmlspecialchars((string)($coverageRow['coverage_pct'] ?? '0')); ?>%
                                                     <?php $cvPct = is_numeric($coverageRow['coverage_pct'] ?? null) ? max(0.0, min(100.0, (float)$coverageRow['coverage_pct'])) : 0.0; ?>
                                                     <div class="h-bar-track" role="img" aria-label="<?php echo htmlspecialchars($this->tr('common.coverage', 'Coverage')); ?>">
-                                                        <?php if ($cvPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" data-bar-width="<?php echo number_format($cvPct, 2, '.', ''); ?>"></div><?php endif; ?>
-                                                        <?php if ($cvPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" data-bar-width="<?php echo number_format(100.0 - $cvPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                        <?php if ($cvPct > 0): ?><div class="h-bar-fill h-bar-fill--supply" style="width:<?php echo number_format($cvPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format($cvPct, 2, '.', ''); ?>"></div><?php endif; ?>
+                                                        <?php if ($cvPct < 100.0): ?><div class="h-bar-fill h-bar-fill--gap" style="width:<?php echo number_format(100.0 - $cvPct, 2, '.', ''); ?>%" data-bar-width="<?php echo number_format(100.0 - $cvPct, 2, '.', ''); ?>"></div><?php endif; ?>
                                                     </div></td>
                                                 <td><?php echo htmlspecialchars((string)($coverageRow['shortage_qty'] ?? '0')); ?></td>
                                                 <td>
