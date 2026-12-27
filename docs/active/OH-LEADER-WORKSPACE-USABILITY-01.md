@@ -5569,3 +5569,15 @@ Dev commit `cae2461b`. Audit conclusion, no code change:
 Verification: probe operator work/process summary **23/23 passed** on this tree; docs-only change.
 
 Status: Pass 24 integrated onto published main; Planner technical review pending.
+
+## Pass 25 — Production workspace readiness honesty + KPI wiring (integrated onto published main, 2026-12-28)
+
+Dev commit `45b0ebf6`:
+
+- **Honest readiness state:** `ProductionOperationService` now stamps `planning.readiness_state` (`legacy_plan` / `membership_required` / `admitted`). For legacy null-organization and membership-non-admitted selected plans, the Planning workspace previously rendered Supplies/People/Machine/Execution cards with misleading `unavailable` badges (empty resources). It now renders one explicit note card (localized en/ja/ne) explaining readiness needs an admitted organization context while demand/stock evidence remains available. Admitted plans render all lanes unchanged. No admission boundary weakened.
+- **KPI wiring:** the KPI strip gains 🚨 urgent-parts and 🔴 leave-alert cards (danger tone, anchor links to `#productionUrgentPanel` / `#productionLeavePanel`, sections given matching ids) whenever those payloads are non-empty.
+- New localization keys (en/ja/ne): `operator.production.planning.readiness_legacy`, `.readiness_legacy_note`, `.readiness_membership`, `.readiness_membership_note`.
+
+Verification: `php -l` clean (service, view, all three lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; lang key parity 4/4 in en/ja/ne; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render check on the served instance was login-blocked (no authenticated session in this context); no browser acceptance claimed.
+
+Status: Pass 25 integrated onto published main and qualified; Planner technical review pending.

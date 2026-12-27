@@ -44,6 +44,18 @@
                                 <span class="coverage-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span>
                             </div>
+                            <?php if ((array)($production['urgent_parts'] ?? []) !== []): ?>
+                            <a class="coverage-kpi-card coverage-kpi-card--danger" href="#productionUrgentPanel">
+                                <span class="coverage-kpi-label">🚨 <?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo count((array)$production['urgent_parts']); ?></span>
+                            </a>
+                            <?php endif; ?>
+                            <?php if ((array)($production['leave_alerts'] ?? []) !== []): ?>
+                            <a class="coverage-kpi-card coverage-kpi-card--danger" href="#productionLeavePanel">
+                                <span class="coverage-kpi-label">🔴 <?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo count((array)$production['leave_alerts']); ?></span>
+                            </a>
+                            <?php endif; ?>
                         </div>
                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.kpi_scope_note', 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.')); ?></p>
                         <div class="production-focus-actions no-print">
@@ -57,7 +69,7 @@
                         </div>
 
                         <?php if ((array)($production['urgent_parts'] ?? []) !== []): ?>
-                        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?>">
+                        <section class="surface-card" id="productionUrgentPanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?>">
                             <h3 class="work-entry-embed-title">🚨 <?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?></h3>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.urgent.note', 'Urgent demand or shortage with no planned supply yet. Create a plan before stock runs out.')); ?></p>
                             <div class="recent-focus-table-wrap">
@@ -92,7 +104,7 @@
                         <?php endif; ?>
 
                         <?php if ((array)($production['leave_alerts'] ?? []) !== []): ?>
-                        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?>">
+                        <section class="surface-card" id="productionLeavePanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?>">
                             <h3 class="work-entry-embed-title">🔴 <?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?></h3>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.note', 'Scheduled staff are on leave for these plan dates and available staff fall short of machines in use. Open a plan and adjust it based on demand and supply.')); ?></p>
                             <div class="recent-focus-table-wrap">
@@ -651,6 +663,12 @@
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.coverage', 'Order coverage')); ?>: <?php echo htmlspecialchars(is_numeric($coverageObservation['value'] ?? null) ? number_format((float)$coverageObservation['value'], 1) . '%' : '-'); ?>
                                     </div>
                                 </div>
+                                <?php if ($planReadiness === []): ?>
+                                <div class="surface-card">
+                                    <strong>🧭 <?php echo htmlspecialchars(((string)($planPlanning['readiness_state'] ?? '') === 'legacy_plan') ? $this->tr('operator.production.planning.readiness_legacy', 'Legacy plan readiness') : $this->tr('operator.production.planning.readiness_membership', 'Organization membership required')); ?></strong>
+                                    <p class="u-muted-compact"><?php echo htmlspecialchars(((string)($planPlanning['readiness_state'] ?? '') === 'legacy_plan') ? $this->tr('operator.production.planning.readiness_legacy_note', 'This is a legacy plan without an organization. Supplies, people, machine and execution readiness need an admitted organization context and are not shown; demand and stock evidence above remains available.') : $this->tr('operator.production.planning.readiness_membership_note', 'Readiness lanes need an admitted organization membership for this plan and are not shown. Demand and stock evidence above remains available.')); ?></p>
+                                </div>
+                                <?php else: ?>
                                 <div class="surface-card">
                                     <strong>📦 <?php echo htmlspecialchars($this->tr('operator.production.planning.supplies', 'Supplies and materials')); ?></strong>
                                     <div class="u-muted-compact">
@@ -737,6 +755,7 @@
                                         </div>
                                     <?php endif; ?>
                                 </div>
+                                <?php endif; ?>
                             <?php endif; ?>
                             <?php if ($planSelectedRow !== []): ?>
                                 <div class="surface-card">

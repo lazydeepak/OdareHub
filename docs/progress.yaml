@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 24 integrated onto published main (docs-only): WorkProcessSummary admission audit complete — transitive via Processing operatorFocus (Pass 20); probe 23/23. Operator adapter admission family audit complete (Coverage/Materials pre-existing; QC P18; Machines P19; Assembly/Processing P20; Dispatch published 3e3a5108; DailyOrders P22; Demand P23). Next evidence increment: disposable two-organization qualification probes for the dashboard family. Planner review pending.'
+  next_action: 'Pass 25 integrated onto published main: Production workspace readiness honesty (readiness_state; explicit legacy/membership note) + urgent/leave KPI cards anchored to sections. Verified on integrated tree: probes 44/44 + 39/39 + 26/26, lang parity en/ja/ne, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser check login-blocked. Next evidence increments: disposable two-org qualification probes; authenticated browser acceptance on published tree. Planner review pending.'
   provenance:
     derived_from: []
   extensions:
