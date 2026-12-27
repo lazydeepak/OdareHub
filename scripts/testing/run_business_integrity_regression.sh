@@ -394,6 +394,9 @@ case "${OH_TEST_ONLY:-}" in
     dispatch-adapter-isolation)
         run_disposable_probe "dispatch-adapter-isolation" "OH_IPM" "scripts/testing/probe_dispatch_adapter_database.php"
         ;;
+    preparation-read-isolation)
+        run_disposable_probe "preparation-read-isolation" "OH_IPM" "scripts/testing/probe_preparation_read_isolation_database.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;
