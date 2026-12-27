@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 17 implemented in served dev tree (uncommitted on f7f75188 lineage): creation capacity preview (24h overflow badge mirroring slot guard), earliest-required date in briefing/planning demand lanes, machine catalog capacity hint, post-create redirect landing on the new plan Planning workspace. Verified: php -l clean, probes 44/44 + 51/51 + 10/10, PHPStan OK (2G), gates PASS, browser re-check clean. No Core touch, no schema change. Next: commit and integrate onto published main (f1cfaa22).'
+  next_action: 'Pass 18 implemented in served dev tree (uncommitted on 0a3fb084 lineage): QC leader membership admission (owned products membership-filtered, legacy null-owned visible, display/null-user unchanged) + auto-sequence on operator create (next free slot when unspecified). Governed disposable leader-plan-intake PASSES 188/188 (cleanup=true, installed preserved) after fixing the slot-guard regression it caught. Verified: probes green, PHPStan OK (2G), gates PASS. Next: commit and integrate onto published main (ceca1d55); Planner review pending.'
   provenance:
     derived_from: []
   extensions:

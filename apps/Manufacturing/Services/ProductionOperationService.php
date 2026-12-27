@@ -2115,12 +2115,23 @@ final class ProductionOperationService
             throw new \RuntimeException('operator.production.error.revision_incomplete');
         }
 
+        $requestedSequence = self::normalizeOperatorId($data['sequence_no'] ?? null);
+        if ($requestedSequence === null || $requestedSequence < 1) {
+            $nextSequenceRow = DB::fetchOne(
+                "SELECT COALESCE(MAX(sequence_no), 0) + 1 AS nxt FROM production_plans
+                 WHERE machine_id = ? AND plan_date = ?
+                   AND LOWER(COALESCE(status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')",
+                [$machineId, (string)($data['plan_date'] ?? date('Y-m-d'))]
+            ) ?: [];
+            $requestedSequence = is_numeric($nextSequenceRow['nxt'] ?? null) ? (int)$nextSequenceRow['nxt'] : 1;
+        }
+
         $planData = [
             'plan_date' => (string)($data['plan_date'] ?? date('Y-m-d')),
             'machine_id' => $machineId,
             'product_id' => $productId,
             'planned_qty' => (float)($data['planned_qty'] ?? 0),
-            'sequence_no' => self::normalizeOperatorId($data['sequence_no'] ?? null) ?? 1,
+            'sequence_no' => $requestedSequence,
             'runtime' => isset($data['runtime']) && is_numeric($data['runtime']) && (float)$data['runtime'] > 0 ? (float)$data['runtime'] : null,
             'status' => 'Planned',
             'plan_type' => 'Manual',

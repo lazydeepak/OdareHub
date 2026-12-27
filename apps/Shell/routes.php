@@ -998,7 +998,7 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
             'mold_id' => $rawMoldId,
             'mold_revision_id' => $rawRevisionId,
             'planned_qty' => $plannedQty,
-            'sequence_no' => ProductionOperationService::normalizeOperatorId($_POST['sequence_no'] ?? null) ?? 1,
+            'sequence_no' => ProductionOperationService::normalizeOperatorId($_POST['sequence_no'] ?? null),
             'runtime' => isset($_POST['runtime']) && is_numeric($_POST['runtime']) && (float)$_POST['runtime'] > 0 ? (float)$_POST['runtime'] : null,
             'notes' => (string)($_POST['notes'] ?? ''),
             'added_by' => trim((string)($user['email'] ?? $user['username'] ?? 'operator')),
