@@ -5825,3 +5825,13 @@ Dev commit `ee118fb1`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 48 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 49 — Disposable admission coverage extended to Coverage adapter (integrated onto published main, 2026-12-28)
+
+Dev commit `fc1de756`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the pre-existing `CoverageAdapter` explicit-actor pattern: an A-only actor's summary counts only A-owned + legacy orders (open_orders 2, demand 20, shortage 10) and critical orders exclude B-owned products; an unresolved actor fails closed with an error state and zeroed summary. Suite now **47 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (47/47)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 49 integrated onto published main and qualified; Planner technical review pending.

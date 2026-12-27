@@ -16,7 +16,8 @@ declare(strict_types=1);
  * the Machine leader dashboard machine/plan datasets (session actor), and
  * the Assembly operator adapter dataset, and the Processing operator
  * projection (products, assembly rows, QC rows), and the Dispatch leader
- * dashboard ready queue (published explicit-actor contract).
+ * dashboard ready queue (published explicit-actor contract), and the
+ * Coverage operator adapter (pre-existing explicit-actor pattern).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -46,6 +47,7 @@ use Plugins\Machines\Services\MachineLeaderDashboardService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
 use Apps\Manufacturing\Services\ProcessingOperationService;
 use Plugins\DispatchEntries\Services\DispatchLeaderDashboardService;
+use Apps\Manufacturing\Services\OperatorLayerAdapters\CoverageAdapter;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
@@ -54,6 +56,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLe
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/AssemblyAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchLeaderDashboardService.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/CoverageAdapter.php';
 
 // QC dashboard assignment scope comes from the platform user-context
 // contract; stub only that shape (everyone unrestricted assignment) so the
@@ -452,6 +455,25 @@ $check(in_array($productLegacy, $dispatchReadyIds, true), 'dispatch dashboard: o
 $dispatchForNull = DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], null);
 $check(($dispatchForNull['ready_now'] ?? null) === [] && (int)($dispatchForNull['kpi']['ready_now'] ?? -1) === 0,
     'dispatch dashboard: unresolved actor fails closed to empty payload');
+
+// Coverage adapter (pre-existing explicit-actor admission): A actor sees
+// A + legacy demand only; unresolved actor fails closed with error state.
+$coverageForA = CoverageAdapter::getData(['id' => $actorAId]);
+$check((int)($coverageForA['summary']['open_orders'] ?? -1) === 2, 'coverage adapter: organization-A actor counts own + legacy orders only', (string)($coverageForA['summary']['open_orders'] ?? 'none'));
+$check((float)($coverageForA['summary']['demand_qty'] ?? -1) === 20.0 && (float)($coverageForA['summary']['shortage_qty'] ?? -1) === 10.0,
+    'coverage adapter: A actor demand/shortage exclude foreign organization');
+$coverageCriticalIds = [];
+foreach ((array)($coverageForA['critical_orders'] ?? []) as $coverageRow) {
+    if (is_array($coverageRow) && isset($coverageRow['product_id'])) {
+        $coverageCriticalIds[] = (int)$coverageRow['product_id'];
+    }
+}
+$check(in_array($productA, $coverageCriticalIds, true) && !in_array($productB, $coverageCriticalIds, true) && in_array($productLegacy, $coverageCriticalIds, true),
+    'coverage adapter: critical orders exclude foreign organization', json_encode($coverageCriticalIds));
+
+$coverageForNull = CoverageAdapter::getData(null);
+$check(($coverageForNull['error'] ?? '') !== '' && (int)($coverageForNull['summary']['open_orders'] ?? -1) === 0,
+    'coverage adapter: unresolved actor fails closed');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

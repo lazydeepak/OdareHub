@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 49 Disposable admission: Coverage adapter (integrated onto published main)
+
+- leader-dashboard-admission suite extended to CoverageAdapter explicit-actor two-org assertions (summary counts + critical orders; unresolved fail-closed). 47/47 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
+
 ## 2026-12-28 — Pass 48 Briefing link parameters (integrated onto published main)
 
 - Free-machine links preserve create_runtime; edit-evidence links carry pinned mold/revision ids. Wiring only.
