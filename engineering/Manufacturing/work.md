@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 23 Demand snapshot admission (integrated onto published main)
+
+- PartsMasterSnapshotService applies explicit-actor org admission in baseRows when userId > 0 (owned-or-legacy; fail-closed evidence; userId 0 legacy). Covers DemandAdapter/ProductsController/ProductWidgetRegistry callers.
+- Verification: parts probes 14/14 + 18/18, prod-auth 44/44, QC visibility 26/26, PHPStan OK (2G), gates PASS, disposable 188/188. WorkSummary remains next.
+
 ## 2026-12-28 — Pass 22 DailyOrders membership admission (integrated onto published main)
 
 - DailyOrdersAdapter gains optional actor parameter; with actor it applies explicit-actor memberships + shared indexOrganizationPredicate (Coverage fail-closed pattern). Composer threads authenticated actor. Null actor keeps legacy behavior.

@@ -5548,3 +5548,14 @@ Dev commit `84c22a91`:
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
 Status: Pass 22 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 23 — Demand snapshot membership admission (integrated onto published main, 2026-12-28)
+
+Dev commit `c226e1e2`:
+
+- `PartsMasterSnapshotService::build()` (Products-owned; callers: `DemandAdapter`, `ProductsController`, `ProductWidgetRegistry`) now applies organization admission in `baseRows()` when an actor is identified (userId > 0): explicit-actor memberships via `eligibleMembershipsForUserId` + shared `indexOrganizationPredicate` on the products alias. Legacy NULL-owned parts keep interim visibility; non-ok evidence fails closed to legacy-only; resolution failure = legacy-only. Unidentified actor (userId 0) keeps previous behavior. This also constrains the `scope=all` and top-risk fallback populations, which previously drew from the global parts master.
+- `OperatorWorkProcessSummaryService` remains the last unaudited operator summary surface (next contract increment).
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator parts scope 14/14, operator parts search filter 18/18, operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+
+Status: Pass 23 integrated onto published main and qualified; Planner technical review pending.
