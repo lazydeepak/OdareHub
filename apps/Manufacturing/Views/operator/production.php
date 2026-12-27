@@ -386,6 +386,9 @@
                             <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.active', 'Showing plan')); ?> #<?php echo (int)$production['production_plan_id']; ?> <a href="<?php echo htmlspecialchars((string)($production['list_url'] ?? '/u/' . urlencode((string)($data['username'] ?? '')) . '/production')); ?>"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.clear', 'Clear filter')); ?></a></p>
                         <?php endif; ?>
 
+                        <?php if ($productionQueueRows !== []): ?>
+                            <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></p>
+                        <?php endif; ?>
                         <div class="recent-focus-table-wrap">
                             <table class="recent-focus-table">
                                 <thead>
@@ -421,7 +424,7 @@
                                                     <?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['machine_label'] ?? '-')); ?></td>
                                                 <td><span class="badge<?php echo match (strtolower(trim((string)($planRow['status'] ?? '')))) { 'completed' => ' badge--success', 'inprogress', 'in progress' => ' badge--active', 'planned' => ' badge--warn', 'cancelled', 'canceled' => ' badge--danger', default => '' }; ?>"><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></span><?php if (isset($planRow['workflow_state']) && (string)$planRow['workflow_state'] !== '' && (string)$planRow['workflow_state'] !== 'draft'): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.workflow.' . (string)$planRow['workflow_state'], ucfirst((string)$planRow['workflow_state']))); ?></div><?php endif; ?></td>
-                                                <td><?php echo htmlspecialchars($this->tr('operator.production.coverage_not_calculated', 'Not calculated')) . ' '; ?><span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></span></td>
+                                                <td><span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_not_calculated', 'Not calculated')); ?></span></td>
                                                 <td>
                                                     <?php
                                                         $planStatus = strtolower(trim((string)($planRow['status'] ?? '')));
@@ -450,6 +453,9 @@
                                                                 <label><?php echo htmlspecialchars($this->tr('operator.production.record.notes', 'Notes')); ?><input type="text" name="notes" maxlength="1000" value="<?php echo htmlspecialchars($editNotes); ?>"></label>
                                                                 <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.edit', 'Edit')); ?></button>
                                                             </form>
+                                                            <?php if ((int)($planRow['product_id'] ?? 0) > 0): ?>
+                                                                <a class="u-muted-compact" href="/u/<?php echo $_prodSubUser; ?>/production?create_date=<?php echo urlencode((string)($planRow['plan_date'] ?? '')); ?>&amp;create_machine_id=<?php echo (int)($planRow['machine_id'] ?? 0); ?>&amp;create_product_id=<?php echo (int)($planRow['product_id'] ?? 0); ?>#productionCreatePanel"><?php echo htmlspecialchars($this->tr('operator.production.action.edit_evidence', 'Check evidence before editing')); ?></a>
+                                                            <?php endif; ?>
                                                         </details>
                                                     <?php endif; ?>
                                                     <?php if (!empty($production['can_mutate']) && !empty($planRow['can_submit'])): ?>

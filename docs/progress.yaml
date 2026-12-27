@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 32 integrated onto published main: entry lifecycle forms land on selected plan via confined redirect normalization; POST-form landing audit complete. Verified on integrated tree: probes 44/44 + 39/39 + 21/21 + 26/26, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next evidence increments: disposable two-org qualification probes; authenticated browser acceptance. Planner review pending.'
+  next_action: 'Pass 33 integrated onto published main: inline-edit evidence links (prefilled briefing) + queue coverage scope note shown once. Verified on integrated tree: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188; browser login-blocked. Next evidence increments: disposable two-org qualification probes; authenticated browser acceptance. Planner review pending.'
   provenance:
     derived_from: []
   extensions:

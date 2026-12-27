@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 33 Edit evidence links + coverage de-clutter (integrated onto published main)
+
+- Inline edit details link to prefilled briefing evidence. Queue coverage scope note shown once above table; cells compact.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 32 Lifecycle landing wiring (integrated onto published main)
 
 - Entry lifecycle forms carry redirect_to selected plan; Shell route normalizes confined redirect (fallback preserved). Form audit complete.

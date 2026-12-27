@@ -11,6 +11,7 @@ return [
     'operator.production.coverage_not_calculated' => '未計算',
     'operator.production.coverage_scope_note' => 'プランレベルのカバレッジは計算されません。注文レベルのカバレッジはカバータブに表示されます。',
     'operator.production.kpi_scope_note' => 'カバレッジタイルは本日の未処理注文を数えます。下の計画キューはすべての有効な計画を対象とし、プランレベルのカバレッジは計算されません。',
+    'operator.production.action.edit_evidence' => '編集前に証拠を確認',
     'operator.production.action.none' => '利用可能なアクションはありません',
     'operator.qc.pending_scope_note' => '保留中のQCには、選択した日付範囲に関係なく、以前の日付からの未完了の検査作業が含まれます。選択された日付は依然として経過超過判定に適用されます。',
     'operator.machines.kpi_scope_note' => '計画と生産量の合計は本日のみを対象とします。稼働中は機械ごとの有効な計画を表示し、遅延は期日を過ぎた未完了計画を数え、シフト例外は遅延・QC待ち・リスクのある作業をまとめます。',

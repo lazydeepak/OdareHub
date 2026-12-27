@@ -11,6 +11,7 @@ return [
     'operator.production.coverage_not_calculated' => 'Not calculated',
     'operator.production.coverage_scope_note' => 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.',
     'operator.production.kpi_scope_note' => 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.',
+    'operator.production.action.edit_evidence' => 'Check evidence before editing',
     'operator.production.action.none' => 'No action available',
     'operator.qc.pending_scope_note' => 'Pending QC includes unfinished inspection work from earlier dates, independently of the selected date range. The selected date still drives overdue classification.',
     'operator.machines.kpi_scope_note' => 'Planned and Produced totals cover today only. Running shows the active plan per machine; Delayed counts past-due unfinished plans; Shift exceptions combines delayed, waiting-QC and at-risk work.',

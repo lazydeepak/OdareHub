@@ -5658,3 +5658,14 @@ Dev commit `68fd78d2`:
 Verification: `php -l` clean (routes, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, processing redirect context 21/21, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/admin-route PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 32 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 33 — Edit evidence links + queue coverage-note de-clutter (integrated onto published main, 2026-12-28)
+
+Dev commit `2dcf6e64`:
+
+- Inline Edit details now carry a **Check evidence before editing** link (localized en/ja/ne) that opens the create briefing prefilled with the row's date/machine/part, so leaders can review machine schedule/slot/material evidence before changing a plan blind. Server-side slot guard remains authoritative.
+- Queue Coverage cells no longer repeat the full scope note on every row; cells show the compact "Not calculated" and the scope note appears once above the queue table. Honesty unchanged (P-K1).
+
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 33 integrated onto published main and qualified; Planner technical review pending.
