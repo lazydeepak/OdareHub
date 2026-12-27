@@ -4069,3 +4069,54 @@ Candidate branch `candidate/dispatch-org-isolation` based on
 `6a742c66`; NOT published to main — held for Planner technical review
 per assignment §4. Next after review: Preparation read isolation,
 then machine-availability scaling measurement.
+
+## Publication: Dispatch Correction + Bounded Acceptances (2026-12-27, Planner assignment a8ff6ad8)
+
+### Five-vs-six dataset reconciliation
+
+The original qualification round described five datasets — the five
+exposed by DispatchAdapter (ready_now, blocked_hold, partial_queue,
+aging_overdue, release_candidates). The service itself returns a sixth,
+backlog_by_due (due-bucket aggregates), which the correction also
+predicate-filters (plus its new products join). Qualification
+assertions in the expanded probe, per actor scenario
+(D-A/D-B/D-AB/D-N/D-R/D-O/D-ADM): ready/blocked/partial/aging/
+candidates asserted by row id + quantity through DispatchAdapter;
+backlog asserted by bucket orders/outstanding through direct service
+build in the worker (330/460/530/260/70). All six datasets therefore
+carry runtime assertions in the 11/11 run — at service level, not as
+rendered/browser evidence.
+
+### Administrator scope interpretation (recorded)
+
+Authenticated administrators remain subject to organization admission;
+membership-less administrators receive only NULL-owned legacy records;
+unresolved actors receive empty datasets. Basis: no documented global
+bypass exists for this service; ProductionPlanRecordAdmissionService::
+eligibleMembershipsForUserId/indexOrganizationPredicate contain no
+role bypass; DailyOrdersController applies its strict predicate to
+all actors; ProductionPlanningComparisonService::
+forAdmittedOrganizations recomputes membership even for admins.
+Planner records this as a technical interpretation of existing
+admission contracts, not a new Owner-level policy; any future
+cross-organization exception requires separately documented authority.
+
+### Bounded technical acceptances (Planner)
+
+- Dispatch org-isolation correction (candidate f96a7a6d): TECHNICALLY
+  ACCEPTED within the measured service-level boundary (185/185 across
+  disposable + DB-free suites; PHPStan/CS/gates/progress PASS).
+  Limitations: service-level evidence only; browser unverified;
+  actual production disclosure not established.
+- Materials dedupe correction 5395eae6: TECHNICALLY ACCEPTED within
+  its measured boundary (5/5 PASS rerun; schema uniqueness and query
+  structural protection recorded as distinct mechanisms). Process
+  deviation remains on record; retrospective acceptance does not waive
+  future checkpoints. Shared-material stock ownership remains
+  Owner-dependent.
+
+Published fast-forward under OWNER-DEC-20261225T120018Z-01 after
+outgoing-diff inspection (one read-only service file, two probes,
+docs; no mutation/permission/Core/Auth/schema changes; CS hunks
+behavior-neutral) and remote-main revalidation. Original 4/6 failure
+evidence preserved above. Umbrella job NOT accepted.

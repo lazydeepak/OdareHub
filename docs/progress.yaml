@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Dispatch org-isolation correction implemented on UNPUBLISHED candidate branch candidate/dispatch-org-isolation (based 6a742c66): expanded probe 11/11 PASS (was 4/6), materials retrospective+process deviation recorded. Awaiting Planner technical review before publication (admin membership-bound callout flagged). Next: Preparation read isolation, then machine-availability scaling.'
+  next_action: 'Dispatch correction PUBLISHED with bounded Planner technical acceptance (admin membership-bound interpretation recorded; six-dataset reconciliation recorded). Materials correction technically accepted retrospectively (deviation on record). Next: Preparation read-isolation qualification proposal (agreement required before probes). Machine-availability scaling after. Owner policies + browser unchanged.'
   provenance:
     derived_from: []
   extensions:
