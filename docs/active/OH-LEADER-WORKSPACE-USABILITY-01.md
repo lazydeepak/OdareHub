@@ -4837,3 +4837,27 @@ contract is ever legitimately restored post-qualification.
 Authorization status unchanged: Machine/QC/Assembly disposable
 qualification pending explicit Owner grant; prepared request is not
 approved; no probes written under it.
+
+## Machine Realtime False-Zero Containment (2026-12-27, Planner assignment 1c089641)
+
+Implemented unconditional-null variant: getKpiMachines returns null
+for every key, adapter invocation and DB touch removed, unused
+MachinesAdapter import removed, return type narrowed to null
+(PHPStan return.unusedType), concise containment comment with
+restoration prerequisites (dashboard org-isolation qualification,
+agreed actor/realtime dataset contract, measured provider/consumer
+behavior). View registration retained; QC extractor untouched.
+Focused executable DB-free probe (reflection, DB-less process):
+10/10 PASS — null returns, getKpiForView omits key, no cache entry
+written, method body free of adapter/DB/zero-coalescing, QC line
+unchanged. Regressions: adapter isolation 26/26, diagnostic
+redaction 89/89, operator recording 56/56. PHPStan [OK]; CS clean;
+architecture gates PASS. Browser unverified.
+Cache survival (reported, no clearing performed): entries written
+before this correction remain servable via the cache-read path for
+their bounded lifetime — fresh 30s TTL plus 60s stale grace (<=90s
+from last set; Redis stale copy mirrors the same bounds; memory
+fallback is per-process). Null results are never cached, so no new
+zero entries can be created after this change; legacy entries
+self-extinguish at expiry. Published fast-forward under 120018
+after remote revalidation. No realtime acceptance granted.
