@@ -406,7 +406,7 @@
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($productionQueueRows as $planRow): ?>
-                                            <tr id="plan-row-<?php echo (int)($planRow['id'] ?? 0); ?>">
+                                            <tr id="plan-row-<?php echo (int)($planRow['id'] ?? 0); ?>"<?php echo ((int)($production['production_plan_id'] ?? 0) > 0 && (int)($production['production_plan_id'] ?? 0) === (int)($planRow['id'] ?? 0)) ? ' class="row-selected"' : ''; ?>>
                                                 <td><?php echo htmlspecialchars(trim((string)($planRow['part_name'] ?? '-')) . ' (' . trim((string)($planRow['part_number'] ?? '-')) . ')'); ?><div class="u-muted-compact">#<?php echo (int)($planRow['id'] ?? 0); ?></div></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['plan_date'] ?? '')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?></td>
@@ -419,6 +419,7 @@
                                                         $planId = (int)($planRow['id'] ?? 0);
                                                         $productionReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/production';
                                                     ?>
+                                                    <a class="btn" href="/u/<?php echo $_prodSubUser; ?>/production?production_plan_id=<?php echo $planId; ?>#productionPlanningPanel"><?php echo htmlspecialchars($this->tr('operator.production.planning.open', 'Planning')); ?></a>
                                                     <?php if (!empty($production['can_mutate']) && !empty($planRow['can_edit'])): ?>
                                                         <?php
                                                             $editOld = $production['plan_edit_old'] ?? [];
@@ -621,7 +622,7 @@
                             $shortageObservation = is_array($planComparisonRow['shortage_observation'] ?? null) ? $planComparisonRow['shortage_observation'] : [];
                             $coverageObservation = is_array($planComparisonRow['coverage_observation'] ?? null) ? $planComparisonRow['coverage_observation'] : [];
                         ?>
-                        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?>">
+                        <section class="surface-card" id="productionPlanningPanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?>">
                             <h3 class="work-entry-embed-title">🏭 <?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.planning.subtitle', 'Demand, stock, supplies, people and machine evidence for the selected plan in one place. Figures keep their own date and scope basis.')); ?></p>
                             <?php if ($planPlanning === []): ?>

@@ -17,6 +17,7 @@ return [
     'operator.machines.availability.available' => 'Available',
     'operator.machines.availability.unavailable' => 'Unavailable',
     'operator.machines.availability.unresolved' => 'Availability unknown',
+    'operator.production.planning.open' => 'Planning',
     'operator.production.planning.title' => 'Planning workspace',
     'operator.production.planning.subtitle' => 'Demand, stock, supplies, people and machine evidence for the selected plan in one place. Figures keep their own date and scope basis.',
     'operator.production.planning.demand_stock' => 'Demand and stock',

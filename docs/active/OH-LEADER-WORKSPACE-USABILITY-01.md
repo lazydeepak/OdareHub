@@ -5581,3 +5581,14 @@ Dev commit `45b0ebf6`:
 Verification: `php -l` clean (service, view, all three lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; lang key parity 4/4 in en/ja/ne; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render check on the served instance was login-blocked (no authenticated session in this context); no browser acceptance claimed.
 
 Status: Pass 25 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 26 — Queue to Planning workspace wiring + selected-row highlight (integrated onto published main, 2026-12-28)
+
+Dev commit `9f7c9d5b`:
+
+- Every plan queue row now carries an operator-confined **Planning** action linking to `?production_plan_id=N#productionPlanningPanel` (planning section gains that anchor id) — previously the Planning workspace was reachable only via leave-alert links or post-action redirects. New localized key `operator.production.planning.open` (en/ja/ne).
+- The selected plan's queue row renders with `row-selected` styling, and `:target` rows (e.g. leave-alert "Open plan" anchors) highlight — generic table-row state primitives added beside the existing h-bar styles in `apps/Shell/styles/shell-forms.css` and published to `public/assets` via `publish_registered_css.php --apply`.
+
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/shell-css-ownership/asset-registry PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 26 integrated onto published main and qualified; Planner technical review pending.
