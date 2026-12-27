@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 71 Disposable: print pack (served dev tree)
+
+- leader-dashboard-admission suite extended to leaderPrintPack two-org assertions (available pack own+legacy, foreign excluded; null unavailable). 71/71 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 70 Disposable: leave alerts (served dev tree)
 
 - leader-dashboard-admission suite extended to leaderLeaveAlerts with minimal inline SBAIO fixtures (admitted plan alerts w/ staff name; null actor none). 67/67 PASS.

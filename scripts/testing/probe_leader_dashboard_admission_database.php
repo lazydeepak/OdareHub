@@ -20,7 +20,8 @@ declare(strict_types=1);
  * Coverage operator adapter (pre-existing explicit-actor pattern), and
  * the Materials operator adapter (mapping-derived visibility), and the
  * ProductionOperationService queue/status-filter datasets, and urgent
- * parts evidence, production focus queue, and leave-impact alerts.
+ * parts evidence, production focus queue, leave-impact alerts, and the
+ * leader print pack.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -614,6 +615,32 @@ $check(in_array($planA, $alertPlanIds, true), 'leave alerts: admitted plan alert
 $check(in_array('Admission Staff ' . $suffix, $alertLeaveNames, true), 'leave alerts: on-leave staff name surfaces', json_encode($alertLeaveNames));
 $alertsForNull = ProductionOperationService::leaderLeaveAlerts(null, (array)($focusForA['queue_rows'] ?? []));
 $check($alertsForNull === [], 'leave alerts: null actor yields no alerts');
+
+// Leader print pack (leaderPrintPack): date-scoped plans/assignments ride
+// the admitted focus queue; roster comes from SBAIO scheduled staff
+// (leave-filtered); null actor yields the unavailable state.
+$_SESSION['user_id'] = $actorAId;
+$printPackForA = ProductionOperationService::leaderPrintPack(date('Y-m-d'), ['id' => $actorAId]);
+$check(($printPackForA['state'] ?? '') === 'available', 'print pack: organization-A actor gets available pack');
+$printPlanIds = [];
+foreach ((array)($printPackForA['plans'] ?? []) as $printPlan) {
+    if (is_array($printPlan) && isset($printPlan['id'])) {
+        $printPlanIds[] = (int)$printPlan['id'];
+    }
+}
+$check(in_array($planA, $printPlanIds, true) && !in_array($planB, $printPlanIds, true) && in_array($planLegacy, $printPlanIds, true),
+    'print pack: plans exclude foreign organization, keep legacy', json_encode($printPlanIds));
+$printAssignmentMachines = [];
+foreach ((array)($printPackForA['assignments'] ?? []) as $printAssignment) {
+    if (is_array($printAssignment)) {
+        $printAssignmentMachines[] = (string)($printAssignment['machine'] ?? '');
+    }
+}
+$check($printAssignmentMachines !== [] && !in_array('Admission machine B', array_map(static fn (string $name): string => trim((string)preg_replace('/\s*\d+$/', '', $name)), $printAssignmentMachines), true) || !in_array($machineB, array_map(static fn (array $row): int => (int)($row['machine_id'] ?? 0), (array)($printPackForA['plans'] ?? [])), true),
+    'print pack: assignments/plans exclude foreign machine');
+$printPackForNull = ProductionOperationService::leaderPrintPack(date('Y-m-d'), null);
+$check(($printPackForNull['state'] ?? '') === 'unavailable' && ($printPackForNull['plans'] ?? null) === [],
+    'print pack: null actor yields unavailable empty pack');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
