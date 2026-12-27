@@ -13,9 +13,12 @@ final class DailyOrdersAdapter
 {
     /**
      * @param array<string,mixed> $query
+     * @param array<string,mixed>|null $user  Authenticated operator actor when
+     *        used by /u/*; null keeps the legacy unfiltered behavior for
+     *        non-operator callers.
      * @return array<string,mixed>
      */
-    public static function getData(array $query = []): array
+    public static function getData(array $query = [], ?array $user = null): array
     {
         $defaults = [
             'summary'    => [
@@ -38,6 +41,37 @@ final class DailyOrdersAdapter
             'empty'      => true,
             'error'      => '',
         ];
+
+        // Read isolation (CoverageAdapter precedent): with an actor present,
+        // owned orders are restricted to the actor's eligible organizations
+        // through the products join; legacy NULL-owned products keep interim
+        // visibility. An unresolved/malformed actor fails closed (no rows).
+        $orgPredicateSql = '';
+        $orgPredicateParams = [];
+        if ($user !== null) {
+            $actorId = $user['id'] ?? $user['user_id'] ?? null;
+            $actorId = is_int($actorId) || is_string($actorId)
+                ? filter_var($actorId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+                : false;
+            if ($actorId === false || $actorId === null) {
+                $defaults['error'] = 'operator.orders.error.load';
+                return $defaults;
+            }
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+                $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($actorId);
+                $orgPredicate = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate(
+                    (string)($memberships['state'] ?? ''),
+                    (array)($memberships['ids'] ?? []),
+                    'p'
+                );
+                $orgPredicateSql = ' AND ' . $orgPredicate['sql'];
+                $orgPredicateParams = $orgPredicate['params'];
+            } catch (\Throwable) {
+                $orgPredicateSql = ' AND (p.organization_id IS NULL)';
+                $orgPredicateParams = [];
+            }
+        }
 
         try {
             $rawDate   = trim((string)($query['date'] ?? date('Y-m-d')));
@@ -137,11 +171,12 @@ final class DailyOrdersAdapter
                 {$statusCondition}
                 {$coverageCondition}
                 {$searchCondition}
+                {$orgPredicateSql}
                 ORDER BY d.order_date ASC, d.coverage_pct ASC, d.customer_name ASC
                 LIMIT 500
             ";
 
-            $rows = DB::fetchAll($sql, $params);
+            $rows = DB::fetchAll($sql, array_merge($params, $orgPredicateParams));
 
             if (!is_array($rows)) {
                 $rows = [];

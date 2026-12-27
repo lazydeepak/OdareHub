@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 22 DailyOrders membership admission (served dev tree)
+
+- DailyOrdersAdapter gains optional actor parameter; with actor it applies explicit-actor memberships + shared indexOrganizationPredicate (Coverage fail-closed pattern). Composer threads authenticated actor. Null actor keeps legacy behavior.
+- Verification: probes 44/44 + 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Demand/WorkSummary contracts remain open.
+
 ## 2026-12-28 — Pass 21 Dispatch admission reconciliation (served dev tree corrected)
 
 - Dev Pass 21 draft superseded: published main already enforces stronger Dispatch admission (3e3a5108). Dev tree DispatchLeaderDashboardService replaced byte-for-byte with the published service; dev draft discarded. Dispatch continuity probe 48/48 on dev tree with published contract.

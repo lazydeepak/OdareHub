@@ -3555,3 +3555,12 @@ Operator-adapter audit after Pass 20 found the Dispatch leader dataset still wit
 Verification: `php -l` clean; `git diff --check` clean; probes dispatch continuity 48/48, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
 Status: Pass 21 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 22 — DailyOrders operator membership admission (served dev tree, 2026-12-28)
+
+- `DailyOrdersAdapter::getData()` gains an optional authenticated-actor parameter (null = legacy unfiltered for non-operator callers). With an actor, it resolves explicit-actor memberships (`eligibleMembershipsForUserId`) and applies the shared `indexOrganizationPredicate` on the products join — the CoverageAdapter fail-closed pattern: malformed actor = no rows, non-ok evidence = legacy-only, owned foreign-organization orders excluded. The existing LEFT JOIN population is preserved (orphan orders have no product organization and keep legacy visibility).
+- `OperatorSurfaceComposer::buildOrdersFocusData()` now threads the authenticated Shell actor into the adapter (generic data threading only; Shell owns no admission logic).
+
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+
+Status: Pass 22 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
