@@ -4690,3 +4690,96 @@ Independently eligible documented work while pending (not started):
 realtime provider dead KPI extractors (source-traced wrong-arg/
 shape mismatch, bounded Shell fix, no policy); NotificationsAdapter
 dead-path removal (previously deferred by Planner priority).
+
+## Ownership Rulings Investigation + Realtime QC Extractor (2026-12-27, Planner assignment 0a098063 — source-only)
+
+### Q-M1 cross-organization production plans
+
+Existing contracts separate the boundaries: production-record
+visibility is governed by persisted production_plans.organization_id
+(ProductionPlanRecordAdmissionService::decide/indexOrganizationPredicate;
+QueueBoardService applies the pp-alias predicate to plan rows
+regardless of machine, totals following rows); machine-list
+visibility is governed by machines.organization_id (QueueBoardService
+machinePredicate, '' alias). Product admission ties product org to
+plan org at mutation time. No contract found authorizes disclosing
+production records merely because their machine is visible, and no
+legitimate cross-organization operating arrangement (shared-capacity
+exception) is documented in these contracts — cross-org plan/machine
+pairings are anomalies under the admission model, not a supported
+arrangement. Candidate qualification expectation (Planner to confirm
+at agreement): machine-dashboard plan row admitted only when BOTH
+machine-list admission AND plan-record admission pass (conjunctive,
+each with its own legacy-NULL rule per its contract).
+
+### Q-M2 NULL-owned machines
+
+Authoritative machine-LIST contract located: QueueBoardService
+machines list + ProductionPlansController::machines() selector both
+use indexOrganizationPredicate on machines.organization_id —
+eligible orgs plus legacy NULL-owned visible. This is distinct from
+MachineAvailabilityReadService equality (NULL-owned -> not available
+in org for EVIDENCE). Dashboard assigned_machines/filters are lists,
+so the candidate expectation is list-contract admission (NULL legacy
+visible) with availability evidence still equality-scoped. Not
+silently harmonized: qualification agreement must confirm.
+
+### Q-M3 display/kiosk surface
+
+Audience contract explicit: /displays requires authentication;
+tv_display users jailed to own user/device display, platform_admin/
+app_admin may preview any (DisplayLayerService guards; wrapper
+registry WRAPPER_DISPLAY). Dataset boundary NOT implemented:
+display surface builds dashboards with null user (unrestricted
+scope), and no per-display organization configuration is applied in
+the build path (display_surfaces CSV exists as transitional
+configuration input; AGENTS.md records admin configuration as
+future). Verdict: authorized audience, incidental global dataset —
+preserve unchanged pending review; candidate boundary for later
+qualification is the display account's own memberships.
+
+### Realtime QC extractor investigation (source + DB-free only)
+
+Signatures: OperatorRealtimeKpiProvider::getKpiQc calls
+QcAdapter::getData(['user_id' => $id]) — array into int $days
+(QcAdapter::getData(int $days = 0, ?array $user = null)) under
+strict_types=1 in the provider file: deterministic TypeError before
+the adapter body executes (zero queries), caught by getKpiQc's own
+catch -> null -> getKpiForView omits the key (not cached). Registered
+and reachable: 'qc'/'machines' views in provider match map;
+OperatorSurfaceComposer enables realtime for qc/machines focuses
+when user pref realtime_enabled='1'; WS server is the optional
+bin/operator-realtime-server process with graceful fallback;
+subscriptions pass validateAgainstSession (identity + route access,
+qualified earlier for coverage at service level).
+Second defect: even arg-corrected, getKpiQc reads
+$data['summary'][...] which QcAdapter never emits (it emits kpi/
+run_now/...), and passes a user_id-only stub that
+ProcessingOperationService::operatorScope rejects (no 'id' key ->
+null scope -> empty defaults). The machines extractor has a
+compatible signature but the same shape mismatch -> returns cached
+zeros (executes queries, broadcasts misleading zeros, discloses
+nothing). Coverage extractor (the qualified path) uses full
+actorRowById + matching summary shape.
+Safety: correcting the QC argument alone activates nothing (stub
+rejected + shape absent). Correcting arg+stub+shape WOULD surface
+QcLeaderDashboardService counts (org-unqualified datasets) into
+realtime — unsafe before dashboard isolation qualification.
+RECOMMENDATION: retain the inert path as deferred cleanup. Do not
+correct the argument. Revisit only after (a) Owner-authorized
+dashboard org-isolation qualification and (b) an agreed realtime
+contract (full actor row + adapter-shaped keys). Containment is
+unnecessary: the QC path executes zero queries and discloses
+nothing; machines-extractor zeros are misleading but safe and are
+recorded here for the same deferred cleanup. DB-free evidence this
+round: adapter isolation contract 26/26, realtime diagnostic
+redaction probe 89/89, php -l clean on both files. No browser or
+disposable execution performed (authority pending per §2).
+
+### Authority status
+
+Machine/QC/Assembly disposable qualification request presented to
+Owner; PENDING explicit grant. The prepared request in the previous
+section is not approved and no new disposable execution is
+authorized by the Planner message. Draft-editing remains excluded
+pending Owner editing-authority decision.
