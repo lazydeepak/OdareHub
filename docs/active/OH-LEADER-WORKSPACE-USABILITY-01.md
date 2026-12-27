@@ -3842,3 +3842,11 @@ Status: Pass 53 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (view, lang files); `git diff --check` clean; zero remaining hardcoded Auto literals in the view; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 54 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 55 — Print pack print isolation (served dev tree, 2026-12-28)
+
+- The leader Print button previously printed the entire workspace (forms, queue, planning, recorded entries) with only the header/actions hidden by generic print CSS. All non-print-pack workspace blocks (KPI strip, scope notes, urgent, leave alerts, create panel, queue, planning workspace, recorded entries, coverage table) now carry the existing shared `no-print` class, so browser printing emits the print pack section only. Screen rendering unchanged.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed — print output itself needs the signed-in session to visually confirm.
+
+Status: Pass 55 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

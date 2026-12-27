@@ -27,7 +27,7 @@
                         <?php if (($production['flash'] ?? '') !== ''): ?><div class="flash-ok" role="status"><?php echo htmlspecialchars((string)$production['flash']); ?></div><?php endif; ?>
                         <?php if (($production['error'] ?? '') !== ''): ?><div class="flash-err" role="alert"><?php echo htmlspecialchars((string)$production['error']); ?></div><?php endif; ?>
 
-                        <div class="coverage-kpi-strip">
+                        <div class="coverage-kpi-strip no-print">
                             <div class="coverage-kpi-card<?php echo (int)($productionSummary['low_coverage'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
                                 <span class="coverage-kpi-label">📶 <?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span>
@@ -57,7 +57,7 @@
                             </a>
                             <?php endif; ?>
                         </div>
-                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.kpi_scope_note', 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.')); ?></p>
+                        <p class="u-muted-compact no-print"><?php echo htmlspecialchars($this->tr('operator.production.kpi_scope_note', 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.')); ?></p>
                         <div class="production-focus-actions no-print">
                             <form method="get" action="/u/<?php echo $_prodSubUser; ?>/production" class="u-inline-form">
                                 <label><?php echo htmlspecialchars($this->tr('operator.production.record.date', 'Date')); ?><input type="date" name="print_date" value="<?php echo htmlspecialchars((string)(($production['print_date'] ?? '') !== '' ? $production['print_date'] : date('Y-m-d'))); ?>"></label>
@@ -69,7 +69,7 @@
                         </div>
 
                         <?php if ((array)($production['urgent_parts'] ?? []) !== []): ?>
-                        <section class="surface-card" id="productionUrgentPanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?>">
+                        <section class="surface-card no-print" id="productionUrgentPanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?>">
                             <h3 class="work-entry-embed-title">🚨 <?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?></h3>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.urgent.note', 'Urgent demand or shortage with no planned supply yet. Create a plan before stock runs out.')); ?></p>
                             <div class="recent-focus-table-wrap">
@@ -104,7 +104,7 @@
                         <?php endif; ?>
 
                         <?php if ((array)($production['leave_alerts'] ?? []) !== []): ?>
-                        <section class="surface-card" id="productionLeavePanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?>">
+                        <section class="surface-card no-print" id="productionLeavePanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?>">
                             <h3 class="work-entry-embed-title">🔴 <?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.title', 'Leave impact alerts')); ?></h3>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.leave_alerts.note', 'Scheduled staff are on leave for these plan dates and available staff fall short of machines in use. Open a plan and adjust it based on demand and supply.')); ?></p>
                             <div class="recent-focus-table-wrap">
@@ -128,7 +128,7 @@
                         <?php endif; ?>
 
                         <?php if (!empty($production['can_mutate'])): ?>
-                        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?>">
+                        <section class="surface-card no-print" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?>">
                             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?></h3>
                             <div class="production-focus-actions u-mb-10">
                                 <button class="btn ok" type="button" data-panel-toggle="productionCreatePanel" aria-expanded="<?php echo (((int)($production['create_product_id'] ?? 0) > 0) || ((int)($production['create_machine_id'] ?? 0) > 0) || (trim((string)($production['create_date'] ?? '')) !== '')) ? 'true' : 'false'; ?>"><?php echo htmlspecialchars($this->tr('operator.production.create.button', 'Create Production Plan')); ?></button>
@@ -392,9 +392,9 @@
                         <?php endif; ?>
 
                         <?php if ($productionQueueRows !== []): ?>
-                            <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></p>
+                            <p class="u-muted-compact no-print"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></p>
                         <?php endif; ?>
-                        <div class="recent-focus-table-wrap">
+                        <div class="recent-focus-table-wrap no-print">
                             <table class="recent-focus-table">
                                 <thead>
                                     <tr>
@@ -644,7 +644,7 @@
                             $shortageObservation = is_array($planComparisonRow['shortage_observation'] ?? null) ? $planComparisonRow['shortage_observation'] : [];
                             $coverageObservation = is_array($planComparisonRow['coverage_observation'] ?? null) ? $planComparisonRow['coverage_observation'] : [];
                         ?>
-                        <section class="surface-card" id="productionPlanningPanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?>">
+                        <section class="surface-card no-print" id="productionPlanningPanel" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?>">
                             <h3 class="work-entry-embed-title">🏭 <?php echo htmlspecialchars($this->tr('operator.production.planning.title', 'Planning workspace')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
                             <p class="work-entry-embed-subtitle"><?php echo htmlspecialchars($this->tr('operator.production.planning.subtitle', 'Demand, stock, supplies, people and machine evidence for the selected plan in one place. Figures keep their own date and scope basis.')); ?></p>
                             <?php if ($planPlanning === []): ?>
@@ -811,7 +811,7 @@
                         <?php endif; ?>
 
                         <?php if ((int)($production['production_plan_id'] ?? 0) > 0): ?>
-                        <div class="recent-focus-table-wrap">
+                        <div class="recent-focus-table-wrap no-print">
                             <h3><?php echo htmlspecialchars($this->tr('operator.production.recorded.title', 'Recorded entries')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
                             <?php if ((string)($production['recorded_entries_state'] ?? '') === 'denied'): ?>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.denied', 'Recorded entries are not available for your assignments.')); ?></p>
@@ -1053,7 +1053,7 @@
                         </div>
                         <?php endif; ?>
 
-                        <div class="recent-focus-table-wrap">
+                        <div class="recent-focus-table-wrap no-print">
                             <table class="recent-focus-table">
                                 <thead>
                                     <tr>
