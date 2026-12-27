@@ -3471,3 +3471,15 @@ Completes `OH-LEADER-LEGACY-PLANNING-01` under the Owner's completion direction,
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check: selected legacy plan #1 planning demand lane renders recorded quantities and gap 0.00.
 
 Status: Pass 14 implemented and verified on the served dev tree; `OH-LEADER-LEGACY-PLANNING-01` claimed pending Planner review. To be committed and integrated onto published main with the standing publish flow.
+
+## Pass 15 — Machine dashboard organization parity (served dev tree, 2026-12-28)
+
+Owner feedback recorded: the workspace remains far from the goal despite many passes. This pass closes the next concrete integrity gap and records the remaining distance honestly.
+
+Closed now: `MachineLeaderDashboardService::fetchPlanRowsWhere()` joins machines/products with null-safe organization parity (`m.organization_id <=> pp.organization_id`, `p.organization_id <=> pp.organization_id`), so a plan can only surface with machine/product records of its own organization (legacy null-owned rows still match null-to-null, preserving documented legacy visibility). No membership widening or narrowing; assignment scope unchanged.
+
+Remaining distance to production-ready (not hidden): QC leader queries still lack membership admission (`qc_plans` carries no organization column, so parity joins are impossible without a product-organization admission contract — deferred to the dashboard-isolation qualification job); readiness supplies/people/machine lanes remain context-gated for legacy plans; inventory authority lane remains unavailable (blocked job); realtime endpoint remains undecided (machine/QC extractors contained/inert); authenticated browser acceptance on the published tree has not happened (served instance runs this dev tree); Planner technical acceptance and Owner acceptance are pending. Disposable two-organization qualification for Machine/QC/Assembly dashboards remains the gating evidence step.
+
+Verification: `php -l` clean; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS.
+
+Status: Pass 15 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
