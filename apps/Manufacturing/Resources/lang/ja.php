@@ -10,6 +10,10 @@ return [
 
     'operator.production.coverage_not_calculated' => '未計算',
     'operator.production.coverage_scope_note' => 'プランレベルのカバレッジは計算されません。注文レベルのカバレッジはカバータブに表示されます。',
+    'operator.production.plan_filter_status.all' => 'すべてのステータス',
+    'operator.production.plan_filter_status.draft' => '下書き',
+    'operator.production.plan_filter_status.planned' => '計画済み',
+    'operator.production.plan_filter_status.in_progress' => '進行中',
     'operator.production.kpi_scope_note' => 'カバレッジタイルは本日の未処理注文を数えます。下の計画キューはすべての有効な計画を対象とし、プランレベルのカバレッジは計算されません。',
     'operator.production.action.edit_evidence' => '編集前に証拠を確認',
     'operator.production.action.none' => '利用可能なアクションはありません',

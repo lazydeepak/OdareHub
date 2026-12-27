@@ -197,9 +197,18 @@ final class ProductionOperationService
      *
      * @return array<string,mixed>
      */
-    public static function operatorFocus(string $date, ?array $user, int $productionPlanId = 0, bool $planFilterInvalid = false): array
+    public static function operatorFocus(string $date, ?array $user, int $productionPlanId = 0, bool $planFilterInvalid = false, string $planStatusFilter = ''): array
     {
         $today = date('Y-m-d');
+        // Optional queue status filter (Pass 57): canonicalized here so
+        // every caller shares one allowlist; unknown values mean no filter.
+        $planStatusFilter = strtolower(trim($planStatusFilter));
+        if ($planStatusFilter === 'in progress') {
+            $planStatusFilter = 'inprogress';
+        }
+        if (!in_array($planStatusFilter, ['draft', 'planned', 'inprogress'], true)) {
+            $planStatusFilter = '';
+        }
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : $today;
         $scope = self::operatorScope($user);
         $empty = [
@@ -212,6 +221,7 @@ final class ProductionOperationService
             'machines' => [],
             'production_plan_id' => $planFilterInvalid ? 0 : max(0, $productionPlanId),
             'plan_filter_invalid' => $planFilterInvalid,
+            'plan_status_filter' => $planStatusFilter,
             'recorded_entries' => [],
             'recorded_status_summary' => [],
             'recorded_entries_state' => 'not_selected',
@@ -337,6 +347,13 @@ final class ProductionOperationService
             // applied inside the assignment scope filters below, so a plan
             // outside the operator's machine/Product assignment never lists.
             $queueRows = [];
+            $queueStatusSql = '';
+            $queueStatusParams = [];
+            if ($planStatusFilter !== '' && $productionPlanId <= 0) {
+                $statusValues = $planStatusFilter === 'inprogress' ? ['inprogress', 'in progress'] : [$planStatusFilter];
+                $queueStatusSql = ' AND LOWER(pp.status) IN (' . implode(',', array_fill(0, count($statusValues), '?')) . ')';
+                $queueStatusParams = $statusValues;
+            }
             if (!$planFilterInvalid) {
                 $queueSelect = "SELECT pp.id, pp.plan_date, pp.planned_qty, pp.status, pp.approval_status, pp.locked_at, pp.organization_id, pp.product_id,
                         pp.machine_id, pp.mold_id, pp.mold_revision_id, pp.mold_revision_no, pp.notes,
@@ -357,7 +374,7 @@ final class ProductionOperationService
                         FROM production_entries
                         GROUP BY production_plan_id
                      ) pe_agg ON pe_agg.production_plan_id = pp.id
-                     WHERE 1=1 AND {$planFilter} AND {$machineFilter} AND {$organizationFilter}";
+                     WHERE 1=1 AND {$planFilter} AND {$machineFilter} AND {$organizationFilter}{$queueStatusSql}";
                 if ($productionPlanId > 0) {
                     // Exact-plan context: unchanged single-record reachability.
                     $queueRows = DB::fetchAll(
@@ -382,7 +399,7 @@ final class ProductionOperationService
                     $queueParams = [];
                     foreach ($queueBranches as [$branchCondition, $branchParams]) {
                         $queueSqlParts[] = 'SELECT * FROM (' . $queueSelect . " AND ({$branchCondition}) ORDER BY pp.plan_date ASC, pp.id DESC LIMIT 20) q";
-                        $queueParams = array_merge($queueParams, $planParams, $machineParams, $organizationParams, $branchParams);
+                        $queueParams = array_merge($queueParams, $planParams, $machineParams, $organizationParams, $queueStatusParams, $branchParams);
                     }
                     $queueRows = DB::fetchAll(implode(' UNION ALL ', $queueSqlParts), $queueParams);
                 }

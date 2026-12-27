@@ -10,6 +10,10 @@ return [
 
     'operator.production.coverage_not_calculated' => 'गणना गरिएको छैन',
     'operator.production.coverage_scope_note' => 'योजना-स्तरको कभरेज गणना गरिएको छैन। आदेश-स्तरको कभरेज कभर टैबमा देखाइएको छ।',
+    'operator.production.plan_filter_status.all' => 'सबै स्थिति',
+    'operator.production.plan_filter_status.draft' => 'मस्यौदा',
+    'operator.production.plan_filter_status.planned' => 'योजनाबद्ध',
+    'operator.production.plan_filter_status.in_progress' => 'प्रगतिमा',
     'operator.production.kpi_scope_note' => 'कभरेज टाइलहरूले आजका खुला आदेशहरू गणना गर्छन्। तलको योजना कतारले सबै सक्रिय योजनाहरू समेट्छ; योजना-स्तरको कभरेज गणना गरिएको छैन।',
     'operator.production.action.edit_evidence' => 'सम्पादन गर्नु अघि प्रमाण जाँच्नुहोस्',
     'operator.production.action.none' => 'कुनै कार्य उपलब्ध छैन',

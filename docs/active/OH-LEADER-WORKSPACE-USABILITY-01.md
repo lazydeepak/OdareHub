@@ -3858,3 +3858,11 @@ Status: Pass 55 implemented and verified on the served dev tree; to be committed
 Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; print output itself still needs the signed-in session to visually confirm. No browser acceptance claimed.
 
 Status: Pass 56 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 57 — Queue status filter chips (served dev tree, 2026-12-28)
+
+- The 60-row queue had only exact-plan URL filtering. `operatorFocus` gains an optional canonical status filter (`draft`/`planned`/`inprogress`, unknown = no filter; exact-plan mode unaffected), threaded by the composer from `?plan_status=` and rendered as All Status / Draft / Planned / In Progress chips above the queue (active chip highlighted, new en/ja/ne keys `plan_filter_status.*`). Print pack calls remain unfiltered. The plan-filter probe's signature assertion was updated for the intentional optional fifth parameter (safe `''` default).
+
+Verification: `php -l` clean (service, composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39 (updated signature assertion), QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed.
+
+Status: Pass 57 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

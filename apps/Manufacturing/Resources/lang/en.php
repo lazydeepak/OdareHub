@@ -10,6 +10,10 @@ return [
 
     'operator.production.coverage_not_calculated' => 'Not calculated',
     'operator.production.coverage_scope_note' => 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.',
+    'operator.production.plan_filter_status.all' => 'All Status',
+    'operator.production.plan_filter_status.draft' => 'Draft',
+    'operator.production.plan_filter_status.planned' => 'Planned',
+    'operator.production.plan_filter_status.in_progress' => 'In Progress',
     'operator.production.kpi_scope_note' => 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.',
     'operator.production.action.edit_evidence' => 'Check evidence before editing',
     'operator.production.action.none' => 'No action available',
