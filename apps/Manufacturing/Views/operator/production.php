@@ -486,7 +486,7 @@
                                                             $recordIdentity = $recordMatchesPlan && is_string($recordOld['submission_identity'] ?? null) && trim($recordOld['submission_identity']) !== ''
                                                                 ? $recordOld['submission_identity']
                                                                 : 'ipm-' . bin2hex(random_bytes(16));
-                                                            $recordReturnUrl = $productionReturnUrl . ((int)($production['production_plan_id'] ?? 0) > 0 ? '?production_plan_id=' . (int)$production['production_plan_id'] : '');
+                                                            $recordReturnUrl = $productionReturnUrl . '?production_plan_id=' . $planId;
                                                         ?>
                                                         <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/record" class="u-inline-form">
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 31 Record-output landing (integrated onto published main)
+
+- Record output forms redirect to the recorded plan id (was current filter/bare list).
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 30 Landing consistency + entry quality bars (integrated onto published main)
 
 - Start/Complete queue forms now redirect back to the acted plan (like Submit/Edit). Recorded entries show good/rejected share bars when produced > 0.
