@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 53 · fully_accepted: 0 · claimed: 1 · verified: 0 · technically_accepted: 10 · active: 1 · ready: 0 · proposed: 34 · blocked: 4
+- Jobs: 53 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 11 · active: 1 · ready: 0 · proposed: 34 · blocked: 4
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -29,7 +29,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Awaiting Owner acceptance (not fully accepted)
 
-- **OH-ARCH-PLAN-01** (claimed) — OdareHub restructure convergence plan (owner map + phased ledger)
+- **OH-ARCH-PLAN-01** (technically_accepted) — OdareHub restructure convergence plan (owner map + phased ledger)
 - **OH-OPS-BUSINESS-CONTINUITY-01** (technically_accepted) — Bounded read-only demand-to-request continuity on administrative Demand Workspace
 - **OH-OPS-WORKSPACE-INTEGRATION-01** (technically_accepted) — Operational home tiles and workspace integration closeout
 - **OH-PROC-REPORT-01** (technically_accepted) — Procurement reporting, trace, and integrity closeouts

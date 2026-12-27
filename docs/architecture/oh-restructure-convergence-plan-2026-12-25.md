@@ -59,6 +59,12 @@ Documentation discrepancies found:
 - AGENTS.md lists `apps/Shell/Services/ShellCompositionService` as frozen
   legacy, but no such file exists (only reference is AGENTS.md itself) —
   deleted or renamed; Phase 0 must record which.
+  **Resolved 2026-12-27 (documentation-only):** `git log --all
+  --full-history` shows the class never existed in repository history;
+  no code references it (sole code-adjacent hit is the migration-debt
+  gate's detection-pattern string, retained intentionally). The
+  AGENTS.md frozen-list entry is removed; dated historical docs retain
+  the name as history. No application behavior implicated.
 - 6 of 8 engineering workspaces (`Shell`, `Platform`, `Plugin`,
   `Procurement`, `SBAIO`, `Manufacturing`) still have template
   `overview.md` files; `Hospitality`/`Studio` overviews are short stubs.

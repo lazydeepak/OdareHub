@@ -151,7 +151,7 @@ jobs:
   title: OdareHub restructure convergence plan (owner map + phased ledger)
   objective: Read-only restructure plan mapping every owner layer to its canonical home and ledgering
     phased convergence P0-P7 with owner, approval, and validation per phase; no code moves
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -180,9 +180,9 @@ jobs:
       - 'Register validates and generated view lists the job. Measure: python3 scripts/progress_tool.py check exits 0 and docs/CURRENT.md regenerated. Expected: check-progress ok; OH-ARCH-PLAN-01 present in CURRENT.'
       - 'Zero code change. Measure: git diff --name-only for the change. Expected: only the plan doc, docs/progress.yaml, and generated docs/CURRENT.md.'
     technical:
-      mode: auto_on_verify
-      state: pending
-      by: null
+      mode: planner_required
+      state: accepted
+      by: Planner
     verification: null
     owner:
       state: pending
@@ -196,7 +196,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Bounded review evidence completed (section 9 residual-dir classification, ledger excerpts, D1-D4, enforcement and hotspot analysis). Awaiting Planner technical verdict; C1 scope ruling, D1-D4 and Owner P0 acceptance remain separate. No phase authorized.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (bounded planning-document scope, 5/5 criteria); Owner acceptance pending. ShellCompositionService record corrected 2026-12-27 (documentation-only). No phase authorized; D1-D4 undecided.'
   provenance:
     derived_from: []
   extensions: {}
