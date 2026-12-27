@@ -51,6 +51,7 @@
                                 <span class="recent-focus-kpi-value"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span>
                             </div>
                         </div>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.kpi_scope_note', 'Coverage tiles count open orders for today. The plan queue below covers all active plans; plan-level coverage is not calculated.')); ?></p>
 
                         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?>">
                             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.production.create.title', 'Create Production Plan')); ?></h3>
@@ -169,7 +170,7 @@
                                                 <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['machine_label'] ?? '-')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></td>
-                                                <td><?php echo htmlspecialchars((string)($planRow['coverage_pct'] ?? '0')); ?>%</td>
+                                                <td><?php echo htmlspecialchars($this->tr('operator.production.coverage_not_calculated', 'Not calculated')) . ' '; ?><span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_scope_note', 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.')); ?></span></td>
                                                 <td>
                                                     <?php
                                                         $planStatus = strtolower(trim((string)($planRow['status'] ?? '')));
@@ -193,7 +194,7 @@
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.complete', 'Complete')); ?></button>
                                                         </form>
                                                     <?php else: ?>
-                                                        <span class="u-muted-compact"><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></span>
+                                                        <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.action.none', 'No action available')); ?></span>
                                                     <?php endif; ?>
                                                 </td>
                                             </tr>

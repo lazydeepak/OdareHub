@@ -1,5 +1,23 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 4 print primitives + pack forwarding (served dev tree `ab745de5`)
+
+- Shared `@media print` rules in `shell-layout.css`: hide operator chrome/toolbars (`.no-print`, `.u-header`, `.operator-subnav`, `.sidebar-toggle`), expand table wrappers, avoid card splits. Tokens unchanged; published asset regenerated (`shell-layout` only).
+- `OperatorSurfaceComposer::buildProductionFocusData()` forwards validated `print_date`/`print_pack` payload keys (composition only; Manufacturing owns pack logic).
+- Verification: php -l clean, extracted composers 51/51, PHPStan OK (--memory-limit=2G), confinement/rendering/contribution/CSS-ownership/style-parity/display gates PASS, browser re-check live.
+
+## 2026-12-28 — Pass 2 planning payload forwarding (served dev tree `ab745de5`)
+
+- `OperatorSurfaceComposer::buildProductionFocusData()` now forwards the service `planning` payload key to the operator Production view (the composer rebuilds the payload key-by-key; omission was caught in browser verification and fixed).
+- Shell owns composition only — no business logic, authorization, or rendering-law changes; admin/display surfaces untouched.
+- Verification: php -l clean, extracted composers probe 51/51, PHPStan OK (--memory-limit=2G), operator confinement/shell rendering/surface contribution gates PASS, browser re-check live.
+
+## 2026-12-28 — Pass 1 production-leader workspace upgrade (Shell counterparts, served dev tree `ab745de5`)
+
+- Shell `production.php` fallback template reconciled with Manufacturing-owned view: same fail-honest "Not calculated" plan coverage, KPI scope note, and "No action available" fallback.
+- Shell `fulfillment.php` fallback template reconciled: unsupported Preparation/Dispatch create forms replaced with unavailable-action notices (winning Manufacturing template carries the same correction; no presentation divergence).
+- Verification: php -l clean, operator confinement PASS (19 targets), shell rendering PASS, surface contribution PASS, browser re-check live on served instance. Shell owns composition only — no business logic, authorization, or data changes. Uncommitted in served tree.
+
 ## 2026-12-25 — Operator navigation token gating + realtime-over-HTTPS repair
 
 - Operator sidebar/dashboard emission now mirrors the route gate's resolved

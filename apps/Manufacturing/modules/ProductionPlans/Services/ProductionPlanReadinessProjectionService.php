@@ -138,6 +138,22 @@ final class ProductionPlanReadinessProjectionService
         $packet['resources']['material_live_estimate'] = self::liveMaterialEstimate($plan, $liveIdentity, $context);
         $packet['resources']['production_capacity_live'] = self::liveCapacityEstimate($plan, $liveIdentity, $assumptionSnapshot);
 
+        // SBAIO-owned scheduled-staff evidence seam (Pass 3): descriptive
+        // scheduled count for the plan date only. The staffing lane's
+        // requirement/authorization semantics are unchanged; absence of
+        // SBAIO evidence leaves the unavailable stub intact.
+        try {
+            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+            $scheduledStaffing = \SBAIO\Services\StaffingAvailabilityReadService::scheduledForDate((string)($plan['plan_date'] ?? ''));
+            if (($scheduledStaffing['state'] ?? '') === 'recorded') {
+                $packet['resources']['staffing']['scheduled_count'] = $scheduledStaffing['scheduled_count'] ?? null;
+                $packet['resources']['staffing']['scheduled_date'] = $scheduledStaffing['scheduled_date'] ?? null;
+                $packet['resources']['staffing']['scheduled_semantics'] = $scheduledStaffing['semantics'] ?? null;
+            }
+        } catch (\Throwable) {
+            // Staffing lane remains in its unavailable stub state.
+        }
+
         return $packet;
     }
 

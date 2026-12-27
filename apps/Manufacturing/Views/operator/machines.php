@@ -90,6 +90,7 @@
                             <span class="coverage-kpi-value"><?php echo is_numeric($mchKpi['produced_qty'] ?? null) ? number_format((float)$mchKpi['produced_qty']) : '-'; ?></span>
                         </div>
                     </div>
+                    <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.machines.kpi_scope_note', 'Planned and Produced totals cover today only. Running shows the active plan per machine; Delayed counts past-due unfinished plans; Shift exceptions combines delayed, waiting-QC and at-risk work.')); ?></p>
                     <?php if (!empty($mchRunNow)): ?>
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.machines.running', 'Currently Running')); ?> <span class="badge badge--active"><?php echo count($mchRunNow); ?></span></h3>

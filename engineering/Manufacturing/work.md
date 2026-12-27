@@ -1,5 +1,32 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 4 leader print pack (served dev tree `ab745de5`)
+
+- `ProductionOperationService::leaderPrintPack()` composes date-exact plans, machine assignments, coverage-risk rows, and the SBAIO day/night roster inside existing operator scope/admission (read-only). Operator Production view renders the pack (plans/assignments/stock/HR day-night tables) behind a print toolbar; 16 new `operator.production.print.*` locale keys (en/ja/ne).
+- Grounded in Report Resource/Runtime/Validation contracts: pack lives in the confined operator surface (Manufacturing-owned); no duplicate admin report route registered. Shell supplies shared print primitives only.
+- Verification: probes 44/44 + 51/51 + 25/25 + 10/10 + readiness 50/50; PHPStan OK (--memory-limit=2G); confinement/rendering/contribution/CSS gates PASS; browser re-check live (dated pack renders; empty states honest). No Core touch. Uncommitted in served tree.
+
+## 2026-12-28 — Pass 3 planning backend completion (served dev tree `ab745de5`)
+
+- Readiness staffing lane: SBAIO scheduled-staff evidence merged in `build()` when recorded (site-level descriptive count; stub preserved otherwise). Panel People lane additionally renders workforce requirement (operators/machine, operator hours) from capacity lanes.
+- Panel evidence values: material estimate figures, machine availability reason/observation/intervention, execution posted-good/remaining now rendered from the existing readiness packet.
+- Operator plan adjustment: `can_edit` presentation and `updateOperatorDraftPlan()` handler extended to Planned plans (workflow draft/approved) under unchanged locked/unpinned/membership/scope guards, `FOR UPDATE` lock, and canonical `ProductionPlanService::update()`. InProgress/submitted/rejected/locked/pinned remain excluded; mutating scope still required.
+- Verification: probes 44/44 + 51/51 + 25/25 + 10/10 + IPM-043 readiness 50/50; PHPStan OK (--memory-limit=2G); confinement/rendering/contribution/business-module gates PASS; browser re-check live. No Core touch, no route changes. Uncommitted in served tree.
+
+## 2026-12-28 — Pass 2 interactive planning workspace (selected plan, served dev tree `ab745de5`)
+
+- `ProductionOperationService::operatorFocus()` composes a selected-plan `planning` payload: `ProductionPlanningComparisonService::forUser()` demand/stock/supply evidence (assignment-scoped; computed whenever the selected product is in scope) merged with `ProductionPlanReadinessProjectionService::build()` lanes (material requirements + live estimate, inventory, staffing, capacity, machine availability/compatibility, execution/release) when membership context exists. Fail-closed to an unavailable panel.
+- Operator Production view renders the Planning workspace panel (Demand and stock / Supplies and materials / People / Machine / Execution) with a Current plan line and "Adjust this plan" anchor to the pre-existing draft-only inline editor; queue rows anchored `plan-row-{id}`. Surface intent: existing production focus extended — widget_type informative, placement_zone primary_work, leader/planner operator; no new contribution or routes.
+- 18 new `operator.production.planning.*` locale keys (en/ja/ne). Verification: php -l clean, production authorization 44/44, extracted composers 51/51, QC visibility 25/25, KPI scope 10/10, PHPStan OK (--memory-limit=2G), confinement/rendering/contribution gates PASS, browser re-check live. Legacy null-org demo plans honestly report unavailable lanes (no fabricated values). No Core touch. Uncommitted in served tree.
+
+## 2026-12-28 — Pass 1 production-leader workspace upgrade (served dev tree `ab745de5`, presentation-only)
+
+- Production operator view: plan-level `coverage_pct` (stored default, never recalculated) no longer renders as a percentage — localized "Not calculated" + scope notes; KPI tiles disclose today's-order basis; ineligible Actions show "No action available" instead of duplicating Status. Order-level (`daily_orders.coverage_pct`) coverage-risk rows unchanged.
+- QC operator view: Pending section discloses carried-forward unfinished inspection work independent of the selected range (selected date still drives overdue).
+- Machines operator view: KPI strip note — Planned/Produced totals are today-only; Running/Delayed/Shift-exception counts defined.
+- Fulfillment operator view: unsupported Preparation/Dispatch create forms replaced with unavailable-action notices (handlers/routes/datasets unchanged).
+- Six new locale keys in en/ja/ne. Verification: php -l clean (9 files), production authorization 44/44, QC visibility 25/25, KPI scope disclosure 10/10, PHPStan OK (--memory-limit=2G), confinement/rendering/contribution gates PASS, browser re-check live. No Core touch. Uncommitted in served tree.
+
 ## 2026-12-25 — P1 dispatch aggregate organization isolation (database-free)
 
 - Under recorded Planner-Worker agreement (OWNER-DEC-20261225T120016Z-01): pressureSummary() dispatch sums (ready/prepared, draft, third-party) now INNER JOIN products and apply the same fail-closed admittedOrganizationPredicate(); NULL-owned and orphaned rows excluded. All six identified P1 query paths now isolated (3 demand published in cda78968 + 3 dispatch local candidate).

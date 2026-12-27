@@ -1,5 +1,16 @@
 # SBAIO — Work
 
+## 2026-12-28 — Scheduled roster by shift (Pass 4 print-pack seam)
+
+- `StaffingAvailabilityReadService::scheduledStaffForDate()` returns day/night scheduled rosters (name, shift time, job label) for a date from schedule assignments joined to active staff/templates; night = start 18:00-04:59 or night-indicating label. Fail-closed unavailable on invalid date or missing evidence. Site-level descriptive evidence only (no organization dimension in SBAIO schema).
+- Verification: php -l clean, PHPStan OK (--memory-limit=2G), readiness probe 50/50 unaffected, browser print-pack re-check live (empty roster honestly reported for demo dates). No Core touch. Uncommitted in served tree.
+
+## 2026-12-28 — StaffingAvailabilityReadService (Pass 3 planning seam)
+
+- New SBAIO-owned read-only service `StaffingAvailabilityReadService::scheduledForDate()`: fail-closed count of active staff with schedule assignments on a date (cancelled excluded). SBAIO schema has no organization dimension, so the result is site workforce evidence only (`sbaio_scheduled_active_staff_count`), never sufficiency or authorization.
+- Consumed by Manufacturing readiness projection staffing lane (merged only when recorded) behind the operator Planning workspace People lane.
+- Verification: php -l clean, PHPStan OK (--memory-limit=2G), IPM-043 readiness probe 50/50, business-app-module contracts gate PASS. Uncommitted in served dev tree.
+
 ## 2026-12-20 — OH-ARCH-DOC-NESTED-03 nested SBAIO documentation
 
 - Recount: **25** undocumented nested SBAIO Services/Controllers across Attendance, Customers, Expenses, Leave, Notices, Payroll, Sales, Schedules, Staff, Tasks and Timecards.

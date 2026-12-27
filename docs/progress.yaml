@@ -1157,8 +1157,17 @@ jobs:
     history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     decisions: []
   conversation: null
-  blockers: []
-  next_action: 'QC visibility implemented LOCALLY (Pending/Ready detail tables, RunNow quantities with recorded-vs-approved labeling, failed-row exact navigation, truncation notes; DB-free 25/25). Aggregation research: no existing sum excludes rejected evidence (candidate recorded, semantics preserved). Machine Leader proposal ready (next_queue/waiting_qc rendering + unallocated passthrough + context links). Git proposal: publish continuity then QC visibility as separate reviewed cherry-picks; hold planning mutations for authorization/Owner decisions. Range now 19 unpublished commits on 64ee0819.'
+  blockers:
+    - reason: 'Served dev range (Passes 1-4 on ab745de5) diverged from published main; integration reconciliation outstanding'
+      owner: owner
+      release_condition: 'Reviewed integration onto published main with re-verification (OH-LEADER-RECONCILE-PUBLISHED-01)'
+    - reason: 'Dashboard isolation disposable qualification (Machine/QC/Assembly) requires explicit Owner authorization'
+      owner: owner
+      release_condition: 'Owner grants disposable qualification authority'
+    - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
+      owner: owner
+      release_condition: 'Published tree served under an authorized disposable HTTP environment'
+  next_action: 'Pass 4 leader print pack implemented in served dev tree (ab745de5, uncommitted): operator-confined print pack on Production (date-scoped plans, machine assignments, stock/coverage, SBAIO day/night HR roster) per Report Runtime/Resource contracts and Shell design-token/print primitives; SBAIO scheduledStaffForDate roster seam, Manufacturing leaderPrintPack composition, composer print_date forwarding, Shell @media print chrome rules + published CSS. Verified: php -l clean, probes 44/44 + 51/51 + 25/25 + 10/10 + readiness 50/50, PHPStan OK (2G), confinement/rendering/contribution/CSS-ownership/style-parity/display gates PASS, browser re-check (dated pack renders plans/assignments; HR honestly empty without SBAIO assignments). No Core touch, no new routes. Documentation and job queue reconciled 2026-12-28 (compliance record in brief; core-lock gate PASS after removing pre-existing untracked app/.DS_Store metadata; follow-ups OH-LEADER-RECONCILE-PUBLISHED-01, OH-LEADER-MACHINE-BADGES-01, OH-LEADER-LEGACY-PLANNING-01 registered). Next: reconcile diverged range with published main.'
   provenance:
     derived_from: []
   extensions:
@@ -2268,6 +2277,152 @@ jobs:
     derived_from: []
   extensions:
     migration: drive-import-2026-12-25
+- id: OH-LEADER-RECONCILE-PUBLISHED-01
+  milestone: OH-SHELL-SURFACE
+  title: Reconcile served dev range (Passes 1-4) with published main
+  objective: Integrate the uncommitted served-tree Pass 1-4 changes (ab745de5) onto published main via reviewed cherry-pick or file-level reconciliation, resolving divergence without losing concurrent work, then re-verify probes and gates on the integrated tree
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+    - id: OH-LEADER-WORKSPACE-USABILITY-01
+      min_level: technically_accepted
+      kind: hard
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria:
+      - 'Pass 1-4 changes present on published main with conflicts reviewed; no concurrent work lost'
+      - 'Focused probes and architecture gates pass on the integrated tree; register regenerated and validated'
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - python3 scripts/progress_tool.py check
+  - vendor/bin/phpstan analyse --no-progress --memory-limit=2G
+  records:
+    record: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Planner-executed integration step: extract Pass 1-4 file changes from the served dev tree onto published main, review template/locale/doc conflicts, re-verify before publication'
+  provenance:
+    derived_from:
+      - OH-LEADER-WORKSPACE-USABILITY-01
+  extensions:
+    migration: leader-passes-2026-12-28
+    native:
+      source_file: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+- id: OH-LEADER-MACHINE-BADGES-01
+  milestone: OH-SHELL-SURFACE
+  title: Machines availability badges parity in served tree
+  objective: Bring published-main machine availability enrichment (adapter plus badge rendering) to the served dev tree template so Machines rows show Available/Unavailable/Unresolved with reason and observation, reusing the IPM-045 read contract unchanged
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+    - id: OH-LEADER-WORKSPACE-USABILITY-01
+      min_level: technically_accepted
+      kind: hard
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria:
+      - 'Machines rows render availability badge with state, reason and observation from the existing read service'
+      - 'No new availability semantics, queries beyond the existing bounded enrichment, or authorization changes'
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - python3 scripts/progress_tool.py check
+  - vendor/bin/phpstan analyse --no-progress --memory-limit=2G
+  records:
+    record: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Port adapter enrichment and badge rendering from published main to the served tree; verify with existing machine probes and browser re-check'
+  provenance:
+    derived_from:
+      - OH-LEADER-WORKSPACE-USABILITY-01
+  extensions:
+    migration: leader-passes-2026-12-28
+    native:
+      source_file: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+- id: OH-LEADER-LEGACY-PLANNING-01
+  milestone: OH-SHELL-SURFACE
+  title: Legacy null-organization planning evidence admission contract
+  objective: Decide and, if approved, implement fail-closed planning evidence (comparison and readiness) for legacy null-organization plans and products consistent with the documented legacy index policy, without widening admitted-organization disclosure
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+    - id: OH-LEADER-WORKSPACE-USABILITY-01
+      min_level: technically_accepted
+      kind: hard
+  authorization:
+    ref: null
+    text: null
+    scope_in: []
+    scope_out: []
+  acceptance:
+    criteria:
+      - 'Owner-approved admission contract recorded before any implementation'
+      - 'Legacy evidence either populated under the approved contract or honestly unavailable; no fabricated values'
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+    decisions: []
+  conversation: null
+  blockers:
+    - reason: 'Admission contract for legacy null-organization planning evidence requires an Owner decision'
+      owner: owner
+      release_condition: 'Owner records the legacy admission contract for planning evidence'
+  next_action: 'Owner decision first; no implementation until the contract is recorded. Demo legacy records remain honestly unavailable meanwhile'
+  provenance:
+    derived_from:
+      - OH-LEADER-WORKSPACE-USABILITY-01
+  extensions:
+    migration: leader-passes-2026-12-28
+    native:
+      source_file: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
 blockers:
 - id: OH-IPM-ATTESTATION
   owner: Owner

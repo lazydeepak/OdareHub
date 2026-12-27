@@ -3243,3 +3243,94 @@ separate reviewed fast-forwards extracted by cherry-pick onto the
 published base (Planner-executed in a dedicated integration step);
 hold planning-mutation commits until authorization + decisions land.
 No cherry-pick/rebase/publication executed in this assignment.
+
+## Pass 1 — Production leader workspace upgrade (served dev tree `ab745de5`, 2026-12-28)
+
+Lens: a production leader working the daily queue at `/u/admin/production` (and the linked Machines/QC/Fulfillment tabs), with a read-only browser re-check and no form submissions. The served tree is the diverged dev worktree, so corrections already accepted on published main were applied to the served templates, with counterpart templates reconciled to prevent recurrence of the F30 divergence.
+
+Findings fixed (presentation-only; no queries, authorization, routes, workflow, or persistence changes; no Core (`/app`) touch):
+
+- Production plan rows showed the stored-default `0.00%` coverage as if calculated. Now a localized "Not calculated" indicator plus scope note in both Manufacturing and Shell production views. Coverage-risk rows (legitimate `daily_orders.coverage_pct`) are unchanged.
+- Coverage KPI tiles carried no basis. Added `operator.production.kpi_scope_note` under the KPI strip (tiles = today's open orders; queue = all active plans).
+- The Actions cell duplicated Status text when no transition was eligible. Now shows localized "No action available" (`operator.production.action.none`).
+- QC Pending implied today-only scope. Added `operator.qc.pending_scope_note`: Pending includes carried-forward unfinished inspection work; the selected date still drives overdue classification.
+- Machines Planned/Produced totals appeared to contradict row quantities. Added `operator.machines.kpi_scope_note`: totals are today-only; Running/Delayed/Shift-exception counts are defined.
+- Fulfillment advertised Preparation/Dispatch create forms with no supported operator path. Replaced with the existing unavailable-action notices in the winning Manufacturing template and the Shell counterpart; handlers and routes untouched.
+
+Localization: six new keys in `apps/Manufacturing/Resources/lang/{en,ja,ne}.php` (`operator.production.coverage_not_calculated`, `operator.production.coverage_scope_note`, `operator.production.kpi_scope_note`, `operator.production.action.none`, `operator.qc.pending_scope_note`, `operator.machines.kpi_scope_note`).
+
+Verification (served dev tree):
+
+- `php -l` clean on all 9 changed PHP files; `git diff --check` clean.
+- Grep assertions: zero plan-row `coverage_pct` percentage displays in both production views; zero Preparation/Dispatch create form actions in both fulfillment views; all new locale keys present.
+- DB-free probes: operator production authorization 44/44; QC visibility contract 25/25; KPI scope disclosure 10/10.
+- `vendor/bin/phpstan analyse --memory-limit=2G`: no errors (the default 128M worker limit crashes in this tree — pre-existing environment limit, not a code error).
+- Architecture gates: operator confinement PASS (19 targets), shell rendering PASS, surface contribution PASS. The Core-lock gate FAILs only on the pre-existing untracked `app/.DS_Store`; there are no tracked `app/` changes in this diff, and the file was left untouched.
+- Browser re-check (read-only navigation to Production/QC/Machines/Fulfillment prepare+dispatch): "Not calculated", KPI scope note, and "No action available" present; `0.00%` absent from Production; QC Pending scope note present; Machines KPI scope note present; both Fulfillment tabs show the unavailable notice with zero create forms.
+
+Status: Pass 1 implemented and browser-verified on the served dev tree; changes are uncommitted in the working tree (9 files; the pre-existing `storage/logs/app-lifecycle-dedupe.json` modification is untouched). Reconciliation of the diverged range with published main remains a separate integration step. Next passes: Machines availability badges in the served tree, narrow-viewport action discoverability, and authenticated acceptance once the published tree is served.
+
+## Pass 2 — Interactive planning workspace for the selected plan (served dev tree `ab745de5`, 2026-12-28)
+
+Lens: a production planner selecting a plan at `/u/admin/production?production_plan_id={id}` needs demand, stock, supplies, people, and machine evidence in one place to decide, then adjust the plan without leaving the workspace.
+
+Surface-contribution intent (Manufacturing modules AGENTS.md): no new widget contribution or route is registered. The existing Production operator focus (`view_kind` queue/table, contribution-owned by Manufacturing; Manufacturing template wins resolution) gains one in-view panel: `widget_type` informative, `placement_zone` primary_work, `interaction_profiles` leader/planner operator. Mutation remains exclusively through the pre-existing `can_edit`-gated inline row editor (draft-only authority unchanged). Admin/display contributions and canonical module routes are unchanged.
+
+Implementation:
+
+- `ProductionOperationService::operatorFocus()` composes a `planning` payload only when an exact plan is selected: demand/stock/supply evidence from `ProductionPlanningComparisonService::forUser()` (assignment-scoped, membership-filtered; computed whenever the selected product is in assignment scope, including legacy plans) merged with the `ProductionPlanReadinessProjectionService::build()` packet when organization membership context exists (material requirements + live estimate, inventory lane, staffing lane, production capacity, machine availability/compatibility, execution/release). Read-only; grants nothing; failures fail closed to an unavailable panel note.
+- `OperatorSurfaceComposer::buildProductionFocusData()` forwards the `planning` key (found during verification: the composer rebuilds the payload key-by-key).
+- Operator Production view renders a "Planning workspace" panel for the selected plan: Demand and stock (overdue/in-window/later/undated buckets, planned supply, posted actual, stock/shortage observations, order coverage), Supplies and materials, People, Machine, Execution — each lane showing its authoritative state, never fabricated zeroes — plus a Current plan line and an "Adjust this plan" anchor to the queue row's existing inline editor (`plan-row-{id}` anchors added). Unselected queue view is unchanged.
+- 18 new locale keys (`operator.production.planning.*`) in en/ja/ne.
+
+Verification (served dev tree): `php -l` clean on changed files; `git diff --check` clean; DB-free probes — operator production authorization 44/44, extracted composers 51/51, QC visibility 25/25, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`; one dead `is_array` guard in the new code found and fixed at the cause); architecture gates operator confinement/shell rendering/surface contribution PASS (core-lock still fails only on the pre-existing untracked `app/.DS_Store`). Browser re-check (read-only): selected-plan panel renders all lanes; for legacy null-organization demo plans the lanes honestly report unavailable with `-` quantities (comparison returns no admitted product row; readiness requires membership context) and adjustment shows "No action available" (operator edit is draft-only) — no values fabricated. Temporary debug instrumentation used during diagnosis was removed and its log deleted.
+
+Status: Pass 2 implemented and browser-verified on the served dev tree (uncommitted). Known limits: supplies/people/machine lanes populate only for organization-admitted plans; staffing and inventory authority lanes remain unavailable by their existing contracts; operator plan adjustment remains draft-only (planned-plan adjustment stays on the admin Production Plans workspace). Next: reconcile diverged range with published main; Machines availability badges in served tree.
+
+## Pass 3 — Backend completion for the planning workspace (served dev tree `ab745de5`, 2026-12-28)
+
+Missing backend/supportive work completed behind the Pass 2 panel. Presentation lanes now carry real evidence values; no Core (`/app`) changes; canonical module routes unchanged; surface intent unchanged from Pass 2 (existing Production focus, informative/primary_work, leader-planner operator).
+
+- SBAIO staffing seam: new SBAIO-owned `StaffingAvailabilityReadService::scheduledForDate()` returns fail-closed scheduled active-staff counts (`sbaio_schedule_assignments` joined to active `sbaio_staff`, cancelled assignments excluded). SBAIO carries no organization dimension, so the count is site workforce evidence for the date — descriptive only, never sufficiency or authorization. Readiness `build()` merges a recorded count/date into `resources.staffing`; otherwise the unavailable stub stands unchanged.
+- Panel evidence values: Supplies lane renders material-estimate figures (gross/net/virgin/regrind + unit) when calculated; People lane renders workforce requirement (operators/machine, operator hours from the capacity lanes) plus scheduled-staff count when recorded; Machine lane renders availability reason, observation timestamp, and open-intervention code; Execution lane renders posted-good and remaining-target quantities.
+- Plan adjustment backend: operator edit extended from Draft-only to Draft + Planned (workflow draft/approved), with the same locked/unpinned/organization-membership/scope guards revalidated under the existing `FOR UPDATE` lock and canonical `ProductionPlanService::update()`. InProgress, submitted, rejected, locked, and pinned plans remain non-editable through this path. Adjustment still requires a mutating operator scope: the demo admin operator profile is read-only (`can_mutate=false`), so the demo instance correctly shows "No action available"; mutating planner scopes gain Planned adjustment, and the admin Production Plans workspace remains the planned-edit surface for admins.
+
+Verification: `php -l` clean on all changed files; `git diff --check` clean; DB-free probes — operator production authorization 44/44, extracted composers 51/51, QC visibility 25/25, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50; PHPStan no errors (`--memory-limit=2G`); architecture gates operator confinement/shell rendering/surface contribution/business-app-module PASS (core-lock still fails only on the pre-existing untracked `app/.DS_Store`). Browser re-check (read-only, no submission): panel lanes render; legacy demo plans remain honestly unavailable; planned-adjustment affordance correctly absent under the read-only demo profile.
+
+Remaining by existing contracts (not fabricated): inventory authority lane unavailable (blocked inventory-mutation job); organization admission for legacy null-org records unchanged (strict fail-closed); SBAIO scheduled count is site-level because the SBAIO schema has no organization dimension.
+
+Status: Pass 3 implemented and verified on the served dev tree (uncommitted, alongside Passes 1-2). Next: reconcile the diverged range with published main, then Machines availability badges in the served tree.
+
+## Pass 4 — Leader print pack: stock, HR day/night shifts, machine assignments, production plans (served dev tree `ab745de5`, 2026-12-28)
+
+Ground truth read first: `docs/architecture/report-resource-contract.md`, `report-runtime-contract.md`, and `report-validation-contract.md` establish that reports are module-declared `ReportResource`s (plugin.json, 8-field declarations compiled by `ModuleReportRegistryService`) consumed under ACL/wrapper confinement, with Studio ReportDesigner as governed authoring tooling only — never runtime. Existing print surfaces are admin-wrapper module views (`ProductionEntries/shift_print.php`, `ProductionPlans/print_next_two_weeks.php`, PDF plan views) with local `@page` A4-landscape styles. Design-system ground truth (`docs/identity/design-token-stabilization.md`, runtime-style contracts): Shell owns shared tokens/components and print primitives; no page-local color systems or new inline style blocks; wrapper chrome is route-driven. Because production leaders work inside the confined operator layer (`/u/*`), the pack is implemented as an operator-confined, Manufacturing-owned print section rather than a duplicate admin report route (no duplicate dashboards/routes).
+
+Implementation (presentation + read composition only; no new routes, permissions, or Core changes):
+
+- SBAIO: `StaffingAvailabilityReadService::scheduledStaffForDate()` returns the day/night roster for a date (name, shift time, job label) split by start hour (night = 18:00-04:59, or night-indicating shift/job label), fail-closed to unavailable. Site-level evidence only (SBAIO schema has no organization dimension).
+- Manufacturing: `ProductionOperationService::leaderPrintPack(date, user)` reuses `operatorFocus()` scope/admission and assembles date-exact production plans, machine assignments grouped by machine, coverage-risk rows with their today basis, and the SBAIO roster. Read-only.
+- Shell composer forwards `print_pack`/`print_date` only for a strictly validated `?print_date=` (composition only; business logic stays in Manufacturing/SBAIO).
+- Operator Production view: print toolbar (date picker + Show print pack + Print button, `no-print`) and a Leader print pack section (Production plans / Machine assignments / Stock and coverage / Human resources by shift with Day/Night tables). 16 new `operator.production.print.*` locale keys (en/ja/ne).
+- Shell print CSS (chrome ownership only): shared `@media print` rules hide operator chrome/toolbars (`.no-print`, `.u-header`, `.operator-subnav`, `.sidebar-toggle`), expand table wrappers, and avoid splitting cards. Published asset regenerated via `publish_registered_css.php --apply` (shell-layout only).
+
+Verification: `php -l` clean on all changed files; `git diff --check` clean; DB-free probes — operator production authorization 44/44, extracted composers 51/51, QC visibility 25/25, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50; PHPStan no errors (`--memory-limit=2G`; two dead `is_array` guards in new code found and fixed at the cause); architecture gates operator confinement/shell rendering/surface contribution/shell CSS ownership/style-chain parity/display readonly PASS (business-app-module PASS in Pass 3 run; core-lock still fails only on the pre-existing untracked `app/.DS_Store`). Browser re-check (read-only, print dialog not triggered): `?print_date=2026-12-17` renders dated plans + machine assignments + stock/HR sections with Print button; today renders honest empty states; unselected Production unchanged.
+
+Limits (by contract/data, not fabricated): HR roster is empty for demo dates without SBAIO assignments; coverage-risk rows keep their today basis (labelled in the pack); production plans are bounded by the existing operator queue partitions; inventory authority lane remains unavailable (blocked job).
+
+Status: Pass 4 implemented and browser-verified on the served dev tree (uncommitted, alongside Passes 1-3). Next: reconcile the diverged range with published main; consider registering the pack as a module ReportResource for the admin surface only if a second, governed print path is ever required (not duplicated by default).
+
+## Documentation & job-queue reconciliation (Owner notice, 2026-12-28)
+
+Ground-truth compliance for Passes 1-4 (recorded per `docs/architecture/AGENT-COMPLIANCE-CHECKLIST.md`):
+
+- Core touched? **NO** — no `/app` changes; the core-lock gate failure recorded in Passes 1-3 was the pre-existing untracked macOS metadata file `app/.DS_Store`, now removed, and `check_core_lock_scope.sh` PASSes.
+- AGENTS.md followed? **YES** — nearest owner AGENTS + engineering workspace files read before changes; Charter v1 ownership respected (Manufacturing/SBAIO own business evidence, Shell composition only, Studio untouched); Experience Composition pipeline preserved (ACL authorization unchanged, apps/modules own runtime meaning, no new ACL experience fields); Operator confinement `/u/*` preserved (all new navigation/forms stay in `/u/{user}/*`); Wrapper confinement unchanged (route-driven chrome).
+- Routing: all business routes unchanged; no new routes added (print pack reuses the existing operator Production route with a validated query parameter).
+- UI localization: every new user-facing string goes through `tr()` with en/ja/ne keys (Pass 1: 6 keys, Pass 2: 18 keys, Pass 3: 9 keys, Pass 4: 16 keys); no hardcoded labels added.
+- Server-side security: no authorization weakened or expanded; staffing roster is exposed only inside the already-authorized operator scope and fails closed; legacy null-organization admission unchanged (fail-closed).
+- Cleanup: temporary debug instrumentation removed; no orphan code added (SBAIO seam is consumed by readiness + print pack).
+- Reports/design system: pack follows Report Resource/Runtime contracts (module-owned evidence, registry compilation untouched, no duplicate admin report) and design-token rules (semantic/shared Shell primitives, no page-local color systems; Shell CSS limited to print chrome rules).
+
+Job queue (`docs/progress.yaml`) updated: umbrella blockers recorded (diverged-range reconciliation, dashboard isolation qualification authorization, published-tree browser acceptance) and three proposed follow-up jobs registered — `OH-LEADER-RECONCILE-PUBLISHED-01`, `OH-LEADER-MACHINE-BADGES-01`, `OH-LEADER-LEGACY-PLANNING-01` — mirrored in `docs/BACKLOG.md`. Register validated and `CURRENT.md` regenerated with the canonical generator.
+
+Status: documentation and job queue reconciled to ground truths. Implementation remains uncommitted in the served dev tree pending the reconciliation job.

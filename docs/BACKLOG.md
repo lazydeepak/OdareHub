@@ -143,6 +143,29 @@ replacement for the IPM-028 dependency order.
 - Qualification references remain `scripts/testing/README.md` and
   `docs/architecture/ipm/ipm-020-consolidated-database-qualification-readiness.md`.
 
+## Leader workspace follow-ups — reconciled 2026-12-28
+
+From the Pass 1-4 production-leader/planner workspace upgrades on the served
+dev tree (`ab745de5`, uncommitted; canonical record:
+`docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md` and
+`docs/progress.yaml`):
+
+1. **OH-LEADER-RECONCILE-PUBLISHED-01** — Reconcile the diverged served range
+   (Passes 1-4: honest coverage/KPI disclosure, planning workspace, SBAIO
+   staffing seam, planned-plan adjustment, leader print pack) onto published
+   main via reviewed cherry-pick/file-level integration with re-verification.
+2. **OH-LEADER-MACHINE-BADGES-01** — Machines availability badge parity in the
+   served tree (adapter enrichment + badge rendering reusing the IPM-045 read
+   contract unchanged).
+3. **OH-LEADER-LEGACY-PLANNING-01** — Decision-gated: admission contract for
+   planning evidence on legacy null-organization plans/products, consistent
+   with the documented legacy index policy without widening disclosure.
+
+Retained blockers: dashboard (Machine/QC/Assembly) isolation disposable
+qualification pending explicit Owner authorization; inventory authority lane
+blocked under OH-MFG-INVENTORY-MUTATION-01; authenticated browser acceptance
+requires serving the published tree.
+
 ## Documentation Backlog
 
 - ~~Convert the long session-history block currently inside root `AGENTS.md` into a reviewed historical archive when there is a dedicated docs-cleanup task.~~ Done 2026-12-12: root `AGENTS.md` history archived to `docs/history/agents-session-log.md` (7,453 lines, 304 blocks); `AGENTS.md` is now 514 lines of rules.
