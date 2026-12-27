@@ -3812,3 +3812,21 @@ architecture gates PASS. Queue cap limitation retained: partitions are
 unchanged; records beyond caps reachable only via exact-plan context.
 D2 authorization: Owner chat grant 2026-12-26 (Decision 2 enumeration
 a-j as recorded in brief); executed families above fall in (c).
+
+## QC Linkage Publication Candidate (2026-12-27, Planner assignment 2bcd48bf) — UNPUBLISHED
+
+Candidate branch publication/qc-linkage based on published Planning
+slice (d7292d16). Commits: 0eb6f7d3 linkage feat (qc.php merged
+resolution: published visibility quantities + linkage action column;
+lang union), 0f1fc513 linkage test, 62cda71d leader-context gate + org
+check, f7a0509e qual fixture fixes, 95f0833e probe adaptation
+(draft-edit assertions excluded with that slice).
+Verified in candidate tree: DB-free linkage contract 17/17, operator
+recording 56/56, QC integrity 59/59, replay 21/21, admin scope 24/24;
+disposable qc-plan-linkage 11/11 PASS and qc-authorization-route 10/10
+PASS rerun post-integration (cleanup=true,
+installed_service_preserved=true); PHPStan full-project [OK]; CS clean;
+architecture gates PASS. Explicit invalid linkage fails without silent
+fallback; unlinked recording preserved; qc_plans.status untouched by
+recording; leader-context + org admission enforced. Awaiting Planner
+review before any publication. Draft editing and release absent.
