@@ -5529,3 +5529,11 @@ Completes the dashboard admission family (QC Pass 18, Machines Pass 19) (dev com
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; processing-scope probe 33/35 and assembly-QC-scope probe 21/22 — both failure sets verified identical on the clean tree (pre-existing, not introduced by this change). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
 Status: Pass 20 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 21 — Dispatch admission reconciliation (2026-12-28)
+
+The served dev tree audit (dev commit `78989978`) reported Dispatch leader datasets without organization admission and implemented the QC-style predicate there. Integration onto published main conflicted and exposed the truth: published main already carries a **stronger** Dispatch admission contract from `3e3a5108` (explicit resolved actor via `eligibleMembershipsForUserId`, shared `indexOrganizationPredicate`, fail-closed empty payload when the actor is unresolved, no cross-organization bypass). The dev implementation (current-user memberships, null-user passthrough) is weaker and is **discarded**; the published service is kept byte-for-byte. No Dispatch code change is integrated by this pass — the correction is recorded here and in the register so the dev-tree audit finding does not stand as fact. The served dev tree is reconciled to the published service separately.
+
+Verification on the integrated tree: `php -l` clean on the published Dispatch service; probes dispatch continuity 48/48, operator production authorization 44/44, QC visibility 26/26; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; governed disposable `leader-plan-intake` **188 passed, 0 failed** (cleanup=true, installed preserved).
+
+Status: Pass 21 reconciliation integrated onto published main; Planner technical review pending.

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 21 Dispatch admission reconciliation
+
+- Dev-tree audit finding corrected at integration: published main already enforces Dispatch leader organization admission (3e3a5108; explicit actor, shared index predicate, fail-closed unresolved actor) — stronger than the dev Pass 21 draft, which was discarded. No Dispatch code change integrated.
+- DailyOrdersAdapter/Demand/WorkSummary admission contracts remain open items.
+
 ## 2026-12-28 — Pass 20 Assembly/Processing membership admission (served dev tree)
 
 - ProcessingOperationService (operator focus + build datasets incl. coverage/assembly/QC plans and summary maps) and AssemblyAdapter now apply owned-or-legacy product-organization admission; null-user/display unchanged, failures fail closed to legacy-only. Assembly-plan rows filtered via batch product-org lookup.
