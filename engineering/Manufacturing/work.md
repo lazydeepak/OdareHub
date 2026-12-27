@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 28 Briefing auto-sequence evidence (served dev tree)
+
+- Briefing Sequence defaults Auto (was forced 1); service reports next_free_sequence + free slot for auto; POST runtime prefills from briefing runtime.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+
 ## 2026-12-28 — Pass 27 Queue progress + coverage create wiring (served dev tree)
 
 - Queue rows carry posted_good_qty aggregate + progress/gap bars. Coverage table gains coverage bars and per-row Create plan links (today basis, mutating users). No new lang keys.
