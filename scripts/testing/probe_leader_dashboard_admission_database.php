@@ -12,7 +12,7 @@ declare(strict_types=1);
  * B-owned orders; a null actor keeps the legacy unfiltered behavior; a
  * malformed actor fails closed with no rows. The Demand snapshot
  * (PartsMasterSnapshotService) receives the same two-organization
- * assertions.
+ * assertions, plus the QC leader dashboard RunNow dataset (session actor).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -28,13 +28,36 @@ try {
 define('APP_ROOT', $guard['app_root']);
 require_once APP_ROOT . '/vendor/autoload.php';
 
+// QC admission resolves memberships for the ambient session actor; start
+// the session before any output so bootSession stays silent.
+$_SESSION = [];
+\App\Core\Auth::bootSession();
+
 use App\Core\DB;
 use App\Services\AppMigrationService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\DailyOrdersAdapter;
 use Plugins\Products\Services\PartsMasterSnapshotService;
+use Plugins\QCEntries\Services\QcLeaderDashboardService;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/DailyOrdersAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php';
+
+// QC dashboard assignment scope comes from the platform user-context
+// contract; stub only that shape (everyone unrestricted assignment) so the
+// membership-admission layer under test is the deciding boundary.
+$GLOBALS['dashboardAdmissionContext'] = ['scope' => ['part_ids' => [], 'task_types' => []]];
+if (!function_exists('platform_user_context_contract')) {
+    function platform_user_context_contract(): object
+    {
+        return new class {
+            public function resolveUserContext(?array $user): array
+            {
+                return $GLOBALS['dashboardAdmissionContext'];
+            }
+        };
+    }
+}
 
 $passed = 0;
 $failed = 0;
@@ -80,6 +103,11 @@ foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql'
 }
 $migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+$migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
+$migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
+$migration->runMigrations('manufacturing.qc_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCPlans/migrations');
+$migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
+$migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
 
 // user_operational_scopes has no migration (created inline by existing
 // probes); the snapshot assignment lookup needs the minimal shape.
@@ -188,6 +216,45 @@ $check(
     in_array($productA, $snapshotForAnonIds, true) && in_array($productB, $snapshotForAnonIds, true) && in_array($productLegacy, $snapshotForAnonIds, true),
     'demand snapshot: unidentified actor keeps legacy unfiltered behavior',
     json_encode($snapshotForAnonIds)
+);
+
+// QC leader dashboard (Pass 18 admission): session actor A sees A + legacy
+// RunNow rows, never B; null user keeps previous unfiltered behavior.
+$insertQcPlan = static function (int $productId): int {
+    DB::query(
+        'INSERT INTO qc_plans (plan_date, required_date, product_id, planned_qty, priority, status) VALUES (?, ?, ?, 10, ?, ?)',
+        [date('Y-m-d'), date('Y-m-d'), $productId, 'Normal', 'Open']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$qcPlanA = $insertQcPlan($productA);
+$qcPlanB = $insertQcPlan($productB);
+$qcPlanLegacy = $insertQcPlan($productLegacy);
+$check($qcPlanA > 0 && $qcPlanB > 0 && $qcPlanLegacy > 0, 'qc plans seeded for A, B and legacy products');
+
+$_SESSION['user_id'] = $actorAId;
+$qcForA = QcLeaderDashboardService::build(['date' => date('Y-m-d')], ['id' => $actorAId]);
+$qcForAIds = [];
+foreach ((array)($qcForA['run_now'] ?? []) as $qcRow) {
+    if (is_array($qcRow) && isset($qcRow['product_id'])) {
+        $qcForAIds[] = (int)$qcRow['product_id'];
+    }
+}
+$check(in_array($productA, $qcForAIds, true), 'qc dashboard: organization-A actor sees own-organization RunNow rows', json_encode($qcForAIds));
+$check(!in_array($productB, $qcForAIds, true), 'qc dashboard: organization-A actor never sees foreign-organization RunNow rows', json_encode($qcForAIds));
+$check(in_array($productLegacy, $qcForAIds, true), 'qc dashboard: organization-A actor keeps legacy NULL-owned visibility', json_encode($qcForAIds));
+
+$qcForNull = QcLeaderDashboardService::build(['date' => date('Y-m-d')], null);
+$qcForNullIds = [];
+foreach ((array)($qcForNull['run_now'] ?? []) as $qcRow) {
+    if (is_array($qcRow) && isset($qcRow['product_id'])) {
+        $qcForNullIds[] = (int)$qcRow['product_id'];
+    }
+}
+$check(
+    in_array($productA, $qcForNullIds, true) && in_array($productB, $qcForNullIds, true) && in_array($productLegacy, $qcForNullIds, true),
+    'qc dashboard: null actor keeps legacy unfiltered behavior',
+    json_encode($qcForNullIds)
 );
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";

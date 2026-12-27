@@ -3727,3 +3727,11 @@ Status: Pass 39 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (14/14)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
 Status: Pass 40 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 41 — Disposable admission coverage extended to QC leader dashboard (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies `QcLeaderDashboardService` RunNow admission (Pass 18): with the platform user-context contract stubbed to unrestricted assignment, a session actor admitted to organization A sees A-owned and legacy RunNow rows and never B-owned rows; a null user keeps previous unfiltered behavior. Suite now **19 passed, 0 failed**. Probe migrations extended (production plans/entries, QC plans/entries, dispatch entries); session boots before any output to keep the governed run warning-free.
+
+Verification: governed suite **SUITE PASS (19/19, zero warnings)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 41 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
