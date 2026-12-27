@@ -23,6 +23,8 @@ return [
     'module.machines.intervention.closed' => 'हस्तक्षेप बन्द भयो।',
     'module.machines.intervention.failed' => 'हस्तक्षेप रेकर्ड गर्न सकिएन।',
     'module.machines.intervention.unavailable' => 'यो मेसिनको संस्था सन्दर्भ उपलब्ध छैन, त्यसैले हस्तक्षेप रेकर्ड गर्न सकिँदैन।',
+    'operator.production.coverage_not_calculated' => 'गणना गरिएको छैन',
+    'operator.production.coverage_scope_note' => 'योजना-स्तरको कभरेज गणना गरिएको छैन। आदेश-स्तरको कभरेज कभर टैबमा देखाइएको छ।',
     'module.machines.intervention.opened_at' => 'खोलिएको',
     'module.machines.intervention.closed_at' => 'बन्द',
     'module.machines.intervention.state.unknown' => 'अज्ञात',

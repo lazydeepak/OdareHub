@@ -23,6 +23,8 @@ return [
     'module.machines.intervention.closed' => '介入を終了しました。',
     'module.machines.intervention.failed' => '介入を記録できませんでした。',
     'module.machines.intervention.unavailable' => 'この機械の組織コンテキストを利用できないため、介入を記録できません。',
+    'operator.production.coverage_not_calculated' => '未計算',
+    'operator.production.coverage_scope_note' => 'プランレベルのカバレッジは計算されません。注文レベルのカバレッジはカバータブに表示されます。',
     'module.machines.intervention.opened_at' => '開始',
     'module.machines.intervention.closed_at' => '終了',
     'module.machines.intervention.state.unknown' => '不明',

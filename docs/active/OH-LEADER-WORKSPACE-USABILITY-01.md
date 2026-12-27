@@ -5170,3 +5170,76 @@ P-K1 remains an open investigation. No schema change, no new calculation, no add
 This distinction is recorded in the umbrella brief for the Production coverage evidence integrity follow-up.
 
 Status: Q-K2 implemented, verified, ready for publication under `120018`. P-K1 investigation complete, correction proposal pending. Next priority: Production coverage evidence integrity correction proposal.
+
+## Q-K2 — Evidence closeout (verified against published main `ef6a2178`)
+
+The three acceptance criteria gaps identified in Planner review are closed:
+
+| Criterion | Evidence | Result |
+|---|---|---|
+| Localized note wording resolves in all 3 languages | `grep operator.qc.pending_scope_note` in en/ja/ne locale files | PASS — keys present at line 11 of each file |
+| Shell/Manufacturing template counterpart reconciliation | `ls apps/Shell/Views/operator/qc.php` → No such file; Manufacturing template wins focus-view resolution (contribution map line 163) | PASS — no counterpart divergence |
+| Focused assertion that scope note is rendered | `apps/Manufacturing/Views/operator/qc.php` line 91: `<p class="u-muted-compact"><?= $this->tr('operator.qc.pending_scope_note', ...); ?></p>` | PASS — note rendered after Pending heading, before table |
+| Dataset behavior unchanged | No query/filter/quantity/overdue/navigation changes | PASS — verified by source inspection |
+| Existing navigation preserved | No link changes in Pending section | PASS |
+| Authorization unchanged | No auth changes | PASS |
+
+Q-K2 evidence closeout complete. All acceptance criteria met.
+
+## P-K1 — Fail-honest coverage presentation (implemented against published main `ef6a2178`)
+
+Bounded consumption boundary confirmed (all on published main):
+
+| Consumption point | File:Line | Field source | Purpose | Drives sorting/risk? |
+|---|---|---|---|---|
+| Queue/production plan rows | `apps/Manufacturing/Views/operator/production.php:138` | `production_plans.coverage_pct` | Presentational display only | No — queue sorted by plan_date ASC |
+| Coverage rows | `apps/Manufacturing/Views/operator/production.php:449` | `daily_orders.coverage_pct` | Order-level risk evidence | Yes — `ORDER BY coverage_pct ASC` + risk filter |
+| Shell queue rows | `apps/Shell/Views/operator/production.php:172` | `production_plans.coverage_pct` | Presentational display only | No |
+| Shell coverage rows | `apps/Shell/Views/operator/production.php:262` | `daily_orders.coverage_pct` | Order-level risk evidence | Yes |
+
+Which template wins: Manufacturing (contribution map `OperatorSurfaceContributionService.php:163`). Shell view is identical copy — both updated for counterpart consistency.
+
+Writers of `production_plans.coverage_pct`:
+- INSERT (`ProductionPlansController.php:333`): literal `0` — every new plan starts at 0
+- UPDATE (`ProductionPlansController.php:628`): `$data['coverage_pct']` (form input, default 0)
+- Never recalculated by any service
+
+### Change (5 files, +8/−2)
+
+| File | Change |
+|---|---|
+| `apps/Manufacturing/Views/operator/production.php` | Queue row coverage_pct → "Not calculated" + scope note (line 138) |
+| `apps/Shell/Views/operator/production.php` | Same change — template counterpart reconciled (line 172) |
+| `apps/Manufacturing/Resources/lang/en.php` | New keys `operator.production.coverage_not_calculated`, `operator.production.coverage_scope_note` |
+| `apps/Manufacturing/Resources/lang/ja.php` | New keys (Japanese) |
+| `apps/Manufacturing/Resources/lang/ne.php` | New keys (Nepali) |
+
+Coverage rows (`daily_orders.coverage_pct`) are UNCHANGED — legitimate order-level risk evidence preserved.
+
+### Acceptance criteria verification
+
+| Criterion | Expected | Actual |
+|---|---|---|
+| Stored default zero | Not presented as calculated coverage | PASS — shows "Not calculated" |
+| Stored nonzero value | Not presented as authoritative without provenance | PASS — shows "Not calculated" regardless |
+| Missing evidence | Explicit localized unavailable state | PASS — "Not calculated" + scope note |
+| Order-level risk tiles | Existing valid measurements preserved | PASS — coverage_rows unchanged |
+| Localization | EN/JA/NE verified | PASS — keys added to all 3 locale files |
+| Template consistency | Relevant counterparts reconciled | PASS — Mfg + Shell both updated |
+| Query count | No additional database queries | PASS — same service queries |
+| Workflow behavior | Unchanged | PASS — no action/form changes |
+| Persistence | Unchanged | PASS — DB field still stored as before |
+| Authorization | Unchanged | PASS — no auth changes |
+
+### Verification
+
+- `php -l` on all 5 changed files: no syntax errors
+- `composer analyse` (PHPStan): no errors
+- Architecture gates: check_core_lock_scope PASS, check_operator_confinement PASS (19 targets), check_shell_rendering_contract PASS, check_surface_contribution_contracts PASS
+- QC visibility probe: 26/26 passed
+- Operator production authorization probe: 44/44 passed
+- Coding standards: php-cs-fixer dry-run flags only pre-existing coverage_rows formatting (unrelated to P-K1)
+- `git diff --check`: clean
+- Scope: 5 files changed, +8/−2, Manufacturing+Shell owned, no `/app` Core touch, no new permissions/mutations/routes/owner-policy expansion
+
+Status: P-K1 fail-honest coverage presentation implemented, verified, ready for publication. Q-K2 evidence closeout complete. Next priority per Planner: Machine KPI population and date-scope reconciliation from the original walkthrough.

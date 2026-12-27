@@ -23,6 +23,8 @@ return [
     'module.machines.intervention.closed' => 'Intervention closed.',
     'module.machines.intervention.failed' => 'The intervention could not be recorded.',
     'module.machines.intervention.unavailable' => 'Organization context is unavailable for this machine, so no intervention can be recorded.',
+    'operator.production.coverage_not_calculated' => 'Not calculated',
+    'operator.production.coverage_scope_note' => 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.',
     'module.machines.intervention.opened_at' => 'Opened',
     'module.machines.intervention.closed_at' => 'Closed',
     'module.machines.intervention.state.unknown' => 'Unknown',
