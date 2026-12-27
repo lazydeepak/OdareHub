@@ -5986,3 +5986,13 @@ Dev commit `8e6c20fe`:
 Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 64 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 65 — Invalid briefing-date feedback (integrated onto published main, 2026-12-28)
+
+Dev commit `66b597ea`:
+
+- Mirroring Pass 64: an invalid `create_date` was silently replaced with today in the briefing. The composer now flags `create_date_invalid` and the briefing shows a localized danger badge ("Invalid date — using today.", en/ja/ne). Valid-date behavior unchanged.
+
+Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 65 integrated onto published main and qualified; Planner technical review pending.
