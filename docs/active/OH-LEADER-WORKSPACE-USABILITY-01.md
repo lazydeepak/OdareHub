@@ -3873,3 +3873,34 @@ technical acceptance of QC linkage remains pending Planner review.
 Next candidate (agreement required): Pending-row exact-production
 navigation in QC workspace (pending rows already carry
 production_plan_id; link mirrors failed-row pattern; view-only).
+
+## QC Linkage Technical Acceptance + Pending Navigation Verification (2026-12-27, Planner assignment 31103c77)
+
+Planner TECHNICAL ACCEPTANCE recorded for QC linkage (bounded): linkage
+admission, rejection behavior, leader-context gate, org check, and
+preservation of unlinked recording, within the executed evidence
+(DB-free 202 + disposable 21 in the acceptance round; this round
+re-verified linkage 17/17, visibility 26/26, recording 56/56, adapter
+26/26). Limitations preserved: transactional locking source-verified
+only (contention unverified), RunNow rendered-link browser-unverified,
+QC aggregation semantics unchanged (Owner-dependent), Owner acceptance
+pending. Umbrella acceptance unchanged (pending).
+
+Pending-row navigation pre-checks (assignment premise verified against
+published code): fetchPendingQc selects pe.production_plan_id directly
+from the production entry (authoritative FK, not inferred); the
+destination /u/production?production_plan_id= is the existing
+exact-plan context with independent operatorFocus admission; the
+Pending section already renders the conditional Open production action
+(visibility slice 8fa5427a, published) reusing the Failed-row pattern.
+No code change was required; a probe assertion now locks the behavior
+(pending + failed exact-context links conditional on valid ids).
+Quantities, ordering, limits and empty states unchanged; no new queries.
+
+Remaining queue reassessment: no independent implementation-ready
+workspace job identified. Remaining gaps are decision/qualification
+gated (release semantics, draft-edit authority, QC aggregation,
+shared-pool policy, disposable row-level families not yet probed,
+browser environment) or backend-capability decisions (consumption
+actuals do not exist). NotificationsService dead-path removal remains
+the only identified cleanup, explicitly deferred by Planner priority.

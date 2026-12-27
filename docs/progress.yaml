@@ -1158,7 +1158,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: ['Preparation bundle-create route (POST /u/preparation/bundle/create) lacks mutation admission — fail-closed containment awaiting Owner authorization (see brief)']
-  next_action: 'Planning submission slice TECHNICALLY ACCEPTED by Planner (bounded; limitations recorded). QC linkage published pending technical review (11/11 + 10/10 runtime on candidate). Next candidate awaiting agreement: QC Pending-row exact-production navigation (view-only). Owner decisions open: release, draft-edit, Coverage D2, shared pool, QC aggregation, dispatch, browser.'
+  next_action: 'QC linkage TECHNICALLY ACCEPTED (bounded, Planner 2026-12-27; limitations recorded). Pending-row navigation verified already-published (no change needed). No independent implementation-ready job remains \u2014 next increments await Owner decisions (preparation containment, release, draft-edit, pool, QC aggregation) + disposable/browser qualification. Preserved dev range reconciliation follows Planner sequencing.'
   provenance:
     derived_from: []
   extensions:
