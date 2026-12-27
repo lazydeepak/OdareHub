@@ -1579,6 +1579,12 @@ a.coverage-kpi-card {
                     scroll-margin-top: 12px;
                 }
 
+.leader-print-pack .h-bar-fill,
+.leader-print-pack .badge {
+                    print-color-adjust: exact;
+                    -webkit-print-color-adjust: exact;
+                }
+
 .recent-focus-table tr.row-selected {
                     background: color-mix(in srgb, var(--style-active-border) 14%, transparent);
                 }
