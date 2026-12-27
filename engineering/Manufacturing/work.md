@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 19 Machines membership admission (served dev tree)
+
+- MachineLeaderDashboardService resolves eligible memberships once per request (null-user/display unchanged) and applies owned-or-legacy admission to scoped machines, filter list, and dated/delayed plan rows; rows now select machine_organization_id for availability context parity.
+- Verification: probes 27/27 + 24/24 + 44/44 + 25/25, PHPStan OK (--memory-limit=2G), gates PASS incl display readonly, disposable leader-plan-intake 188/188. Assembly/Processing admission remains next under dashboard-isolation qualification.
+
 ## 2026-12-28 — Pass 18 QC admission + auto-sequence fix (served dev tree)
 
 - QC leader datasets now apply product-organization admission (membership for owned products, legacy null-owned visible, null-user/display behavior unchanged; backlog via scalar subquery predicate).
