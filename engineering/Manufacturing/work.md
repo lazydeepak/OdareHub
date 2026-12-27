@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 6 visual enrichment (served dev tree)
+
+- Production KPI tiles: icon-marked labels + tone badges for nonzero shortage/risk values (existing Shell badge primitives, Manufacturing+Shell templates).
+- Planning/print/briefing lanes: icon-marked headings (demand/stock, supplies, people, machine, execution) and tone state badges from a shared view helper (success/warn/neutral by readiness state). No new CSS, tokens, or inline styles.
+- Verification: probes 44/44 + 51/51 + 10/10, PHPStan OK (--memory-limit=2G), confinement/rendering/contribution/CSS/core-lock gates PASS, browser screenshot confirms live rendering.
+
 ## 2026-12-28 — Pass 5 inline creation evidence briefing (served dev tree)
 
 - `leaderCreateBriefing()` composes same-page create evidence under operator scope: comparison demand/stock for the selected product, SBAIO scheduled HR day/night counts for the date, and machine availability for the selected machine/date (membership-context gated, fail-closed per lane).
