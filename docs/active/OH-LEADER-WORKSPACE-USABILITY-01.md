@@ -5916,3 +5916,13 @@ Dev commit `dc040324`:
 Verification: `php -l` clean (service, composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed.
 
 Status: Pass 57 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 58 — Filtered-empty queue message (integrated onto published main, 2026-12-28)
+
+Dev commit `7bc6d8d6`:
+
+- With a status filter active and no matching rows, the queue empty state now reads "No plans with this status right now." (new en/ja/ne key) instead of implying the queue itself is empty; unfiltered empty state unchanged. Display-only.
+
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 58 integrated onto published main and qualified; Planner technical review pending.

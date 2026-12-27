@@ -415,7 +415,7 @@
                                 <tbody>
                                     <?php if ($productionQueueRows === []): ?>
                                         <tr>
-                                            <td colspan="7"><?php echo htmlspecialchars($this->tr('operator.production.plan.empty', 'No production plans in queue.')); ?></td>
+                                            <td colspan="7"><?php echo htmlspecialchars((string)($production['plan_status_filter'] ?? '') !== '' ? $this->tr('operator.production.plan_filter_status.empty', 'No plans with this status right now.') : $this->tr('operator.production.plan.empty', 'No production plans in queue.')); ?></td>
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($productionQueueRows as $planRow): ?>
