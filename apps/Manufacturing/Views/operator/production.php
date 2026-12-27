@@ -198,6 +198,9 @@
                                     </div>
                                 </form>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.note', 'Change date, machine or part and check again to refresh here — no need to leave this page.')); ?></p>
+                                <?php if (!empty($production['create_date_invalid'])): ?>
+                                    <p><span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.create_briefing.invalid_date', 'Invalid date — using today.')); ?></span></p>
+                                <?php endif; ?>
                                 <?php if ($createBriefing !== []): ?>
                                     <?php
                                         $briefComparisonRow = is_array($createBriefing['comparison_row'] ?? null) ? $createBriefing['comparison_row'] : [];

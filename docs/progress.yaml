@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 64 implemented in served dev tree: invalid print_date now surfaces a localized danger badge instead of silence. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (50dcc52e).'
+  next_action: 'Pass 65 implemented in served dev tree: invalid create_date surfaces localized danger badge (using today). Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (7d26a8e9).'
   provenance:
     derived_from: []
   extensions:

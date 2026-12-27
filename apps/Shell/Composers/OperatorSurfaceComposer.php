@@ -1348,11 +1348,14 @@ final class OperatorSurfaceComposer
 
         $createBriefing = [];
         $createDate = '';
+        $createDateInvalid = false;
         $rawCreateDate = $_GET['create_date'] ?? null;
         if (is_string($rawCreateDate) && $rawCreateDate !== '') {
             $parsedCreateDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $rawCreateDate);
             if ($parsedCreateDate !== false && $parsedCreateDate->format('Y-m-d') === $rawCreateDate) {
                 $createDate = $rawCreateDate;
+            } else {
+                $createDateInvalid = true;
             }
         }
         $createMachineId = ProductionOperationService::normalizeOperatorId($_GET['create_machine_id'] ?? null) ?? 0;
@@ -1414,6 +1417,7 @@ final class OperatorSurfaceComposer
             'print_date_invalid' => $printDateInvalid,
             'create_briefing' => $createBriefing,
             'create_date' => $createDate,
+            'create_date_invalid' => $createDateInvalid,
             'create_machine_id' => $createMachineId,
             'create_product_id' => $createProductId,
             'create_sequence_no' => $createSequenceNo,

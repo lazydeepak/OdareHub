@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 65 Invalid briefing-date feedback (served dev tree)
+
+- Composer flags create_date_invalid; briefing shows localized danger badge (using today). Valid dates unchanged.
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 64 Invalid print-date feedback (served dev tree)
 
 - Composer flags print_date_invalid; view shows localized danger badge. Valid dates unchanged.
