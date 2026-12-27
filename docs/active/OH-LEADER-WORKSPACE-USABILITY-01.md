@@ -3939,3 +3939,11 @@ Status: Pass 65 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (59/59)**; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 66 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 67 — Cap on-leave name lists in briefing + leave alerts (served dev tree, 2026-12-28)
+
+- Briefing on-leave badge and leave-alert table cells imploded every on-leave name for the date; on large rosters this produces very long badges/rows. Both now show the first five names plus a `+N` remainder count. Counts unchanged; display-only.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 67 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
