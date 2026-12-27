@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 19 integrated onto published main: Machines dashboard membership admission (scoped/filter/plan-row datasets; legacy null-owned visible; display unchanged) + machine_organization_id selection parity. Verified: probes 27/27 + 24/24 + 44/44, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188 on integrated tree. Next autonomous increment: Assembly/Processing membership admission + disposable two-organization qualification probes. Planner review pending.'
+  next_action: 'Pass 20 integrated onto published main: Assembly/Processing membership admission completes the QC/Machines/Assembly admission family (owned-or-legacy; null-user/display unchanged). Verified on integrated tree: probes 44/44 + 25/25 (33/35 + 21/22 pre-existing failures identical on clean tree), PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Next autonomous increments: disposable two-organization qualification probes; legacy readiness lanes; inventory lane (blocked); realtime endpoint decision; published-tree browser acceptance. Planner review pending.'
   provenance:
     derived_from: []
   extensions:

@@ -52,10 +52,26 @@ final class AssemblyAdapter
         ];
 
         try {
+            $memberOrganizationIds = null;
             if ($user !== null) {
                 $scope = ProcessingOperationService::operatorReadScope($user);
                 if ($scope === null || $scope['denied'] || !$scope['assembly_allowed']) {
                     return $defaults;
+                }
+                try {
+                    require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+                    $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+                    $memberOrganizationIds = [];
+                    if (($memberships['state'] ?? '') === 'ok') {
+                        foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                            $membershipId = (int)$membershipId;
+                            if ($membershipId > 0) {
+                                $memberOrganizationIds[] = $membershipId;
+                            }
+                        }
+                    }
+                } catch (\Throwable) {
+                    $memberOrganizationIds = [];
                 }
             } else {
                 $scope = null;
@@ -79,6 +95,19 @@ final class AssemblyAdapter
                 $scopeSql = " AND ae.product_id IN ({$placeholders})";
                 $scopeParams = $scope['part_ids'];
             }
+            // Owned-or-legacy product organization admission (null user = no filter).
+            $orgSql = '';
+            if ($memberOrganizationIds !== null) {
+                if ($memberOrganizationIds === []) {
+                    $orgSql = ' AND (p.organization_id IS NULL)';
+                } else {
+                    $orgPlaceholders = implode(',', array_fill(0, count($memberOrganizationIds), '?'));
+                    $orgSql = " AND (p.organization_id IN ({$orgPlaceholders}) OR p.organization_id IS NULL)";
+                    foreach ($memberOrganizationIds as $memberOrganizationId) {
+                        $scopeParams[] = (int)$memberOrganizationId;
+                    }
+                }
+            }
 
             $summary = DB::fetchOne(
                 "SELECT
@@ -90,7 +119,8 @@ final class AssemblyAdapter
                     COALESCE(SUM(planned_qty), 0) AS planned_qty,
                     COALESCE(SUM(completed_qty), 0) AS completed_qty
                  FROM mfg_assembly_entries ae
-                  WHERE {$dateFilter}{$scopeSql}",
+                  LEFT JOIN products p ON p.id = ae.product_id
+                  WHERE {$dateFilter}{$scopeSql}{$orgSql}",
                 array_merge([$dateParam], $scopeParams)
             );
 
@@ -112,7 +142,7 @@ final class AssemblyAdapter
                         ae.rejected_qty, ae.status, ae.note
                  FROM mfg_assembly_entries ae
                  LEFT JOIN products p ON p.id = ae.product_id
-                 WHERE {$dateFilter}{$scopeSql}
+                 WHERE {$dateFilter}{$scopeSql}{$orgSql}
                  ORDER BY ae.assembly_date DESC, ae.status ASC, ae.id DESC
                  LIMIT 100",
                 array_merge([$dateParam], $scopeParams)
