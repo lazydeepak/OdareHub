@@ -30,12 +30,12 @@ final class DispatchLeaderDashboardService
             $partIds = [-1];
         }
 
-        $readyNow = self::fetchReadyNow($date, $partIds);
-        $blockedHold = self::fetchBlockedHold($date, $partIds);
-        $partialQueue = self::fetchPartialQueue($partIds);
-        $agingOverdue = self::fetchAgingOverdue($date, $partIds);
-        $backlog = self::fetchBacklogByDueDate($date, $partIds);
-        $releaseCandidates = self::fetchTodayReleaseCandidates($date, $partIds);
+        $readyNow = self::fetchReadyNow($date, $partIds, $user);
+        $blockedHold = self::fetchBlockedHold($date, $partIds, $user);
+        $partialQueue = self::fetchPartialQueue($partIds, $user);
+        $agingOverdue = self::fetchAgingOverdue($date, $partIds, $user);
+        $backlog = self::fetchBacklogByDueDate($date, $partIds, $user);
+        $releaseCandidates = self::fetchTodayReleaseCandidates($date, $partIds, $user);
 
         $urgentCount = count($blockedHold) + count($agingOverdue);
 
@@ -79,10 +79,11 @@ final class DispatchLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchReadyNow(string $date, array $partIds): array
+    private static function fetchReadyNow(string $date, array $partIds, ?array $user = null): array
     {
         $params = [$date];
         $partScopeSql = self::partScopeSql('d.product_id', $partIds, $params);
+        $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
         return DB::fetchAll(
             "SELECT
                 d.id,
@@ -114,7 +115,7 @@ final class DispatchLeaderDashboardService
                 GROUP BY product_id
             ) st ON st.product_id = d.product_id
             WHERE LOWER(COALESCE(d.dispatch_status, '')) = 'ready'
-                            {$partScopeSql}
+                            {$partScopeSql}{$orgPredicate}
             ORDER BY is_overdue DESC, d.dispatch_date ASC, d.id ASC
             LIMIT 250",
                         $params
@@ -124,10 +125,11 @@ final class DispatchLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchBlockedHold(string $date, array $partIds): array
+    private static function fetchBlockedHold(string $date, array $partIds, ?array $user = null): array
     {
         $params = [$date];
         $partScopeSql = self::partScopeSql('d.product_id', $partIds, $params);
+        $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
         return DB::fetchAll(
             "SELECT
                 d.id,
@@ -156,7 +158,7 @@ final class DispatchLeaderDashboardService
             INNER JOIN products p ON p.id = d.product_id
             LEFT JOIN daily_orders o ON o.id = d.daily_order_id
             WHERE LOWER(COALESCE(d.dispatch_status, '')) IN ('hold', 'blocked')
-                            {$partScopeSql}
+                            {$partScopeSql}{$orgPredicate}
             ORDER BY is_overdue DESC, d.dispatch_date ASC, d.id ASC
             LIMIT 250",
                         $params
@@ -166,10 +168,11 @@ final class DispatchLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchPartialQueue(array $partIds): array
+    private static function fetchPartialQueue(array $partIds, ?array $user = null): array
     {
         $params = [];
         $partScopeSql = self::partScopeSql('o.product_id', $partIds, $params);
+        $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
         return DB::fetchAll(
             "SELECT
                 o.id AS daily_order_id,
@@ -194,7 +197,7 @@ final class DispatchLeaderDashboardService
             WHERE LOWER(COALESCE(o.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
               AND COALESCE(disp.dispatched_qty, 0) > 0
               AND COALESCE(disp.dispatched_qty, 0) < COALESCE(o.qty, 0)
-                            {$partScopeSql}
+                            {$partScopeSql}{$orgPredicate}
             ORDER BY COALESCE(o.dispatch_deadline, CONCAT(COALESCE(o.required_date, CURDATE()), ' 23:59:59')) ASC, o.id ASC
                         LIMIT 250",
                         $params
@@ -204,10 +207,11 @@ final class DispatchLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchAgingOverdue(string $date, array $partIds): array
+    private static function fetchAgingOverdue(string $date, array $partIds, ?array $user = null): array
     {
         $params = [$date, $date, $date];
         $partScopeSql = self::partScopeSql('d.product_id', $partIds, $params);
+        $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
         return DB::fetchAll(
             "SELECT
                 d.id,
@@ -229,7 +233,7 @@ final class DispatchLeaderDashboardService
             INNER JOIN products p ON p.id = d.product_id
             LEFT JOIN daily_orders o ON o.id = d.daily_order_id
             WHERE LOWER(COALESCE(d.dispatch_status, '')) IN ('ready', 'hold', 'blocked')
-                            {$partScopeSql}
+                            {$partScopeSql}{$orgPredicate}
             HAVING overdue = 1
             ORDER BY COALESCE(dispatch_deadline, CONCAT(COALESCE(required_date, dispatch_date), ' 23:59:59')) ASC, d.id ASC
             LIMIT 250",
@@ -240,10 +244,11 @@ final class DispatchLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchBacklogByDueDate(string $date, array $partIds): array
+    private static function fetchBacklogByDueDate(string $date, array $partIds, ?array $user = null): array
     {
         $params = [$date, $date, $date, $date, $date, $date];
         $partScopeSql = self::partScopeSql('o.product_id', $partIds, $params);
+        $orgPredicate = self::productOrgPredicate($user, '(SELECT p2.organization_id FROM products p2 WHERE p2.id = o.product_id)', $params);
         return DB::fetchAll(
             "SELECT
                 due_bucket,
@@ -269,7 +274,7 @@ final class DispatchLeaderDashboardService
                     GROUP BY daily_order_id
                 ) disp ON disp.daily_order_id = o.id
                 WHERE LOWER(COALESCE(o.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
-                                    {$partScopeSql}
+                                    {$partScopeSql}{$orgPredicate}
             ) x
             WHERE outstanding_qty > 0
             GROUP BY due_bucket
@@ -287,10 +292,11 @@ final class DispatchLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchTodayReleaseCandidates(string $date, array $partIds): array
+    private static function fetchTodayReleaseCandidates(string $date, array $partIds, ?array $user = null): array
     {
         $params = [$date];
         $partScopeSql = self::partScopeSql('q.product_id', $partIds, $params);
+        $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
         return DB::fetchAll(
             "SELECT
                 q.id AS qc_entry_id,
@@ -320,11 +326,50 @@ final class DispatchLeaderDashboardService
             WHERE LOWER(COALESCE(q.status, '')) NOT IN ('cancelled', 'canceled')
               AND DATE(COALESCE(q.updated_at, q.created_at)) <= ?
               AND q.pass_qty > COALESCE(disp.dispatched_qty, 0)
-              {$partScopeSql}
+              {$partScopeSql}{$orgPredicate}
             ORDER BY releasable_qty DESC, q.id DESC
             LIMIT 250",
             $params
         );
+    }
+
+    /**
+     * Product-organization admission for leader datasets (Pass 21,
+     * same contract as QC Pass 18): owned products require membership;
+     * legacy null-owned products remain visible (documented legacy
+     * policy). A null user (display and legacy callers) keeps the
+     * previous unfiltered behavior.
+     *
+     * @param array<int,mixed> $params
+     */
+    private static function productOrgPredicate(?array $user, string $orgColumn, array &$params): string
+    {
+        if ($user === null) {
+            return '';
+        }
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+        } catch (\Throwable) {
+            return ' AND (' . $orgColumn . ' IS NULL)';
+        }
+        $ids = [];
+        if (($memberships['state'] ?? '') === 'ok') {
+            foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                $membershipId = (int)$membershipId;
+                if ($membershipId > 0) {
+                    $ids[] = $membershipId;
+                }
+            }
+        }
+        if ($ids === []) {
+            return ' AND (' . $orgColumn . ' IS NULL)';
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        foreach ($ids as $id) {
+            $params[] = $id;
+        }
+        return ' AND (' . $orgColumn . " IN ({$placeholders}) OR {$orgColumn} IS NULL)";
     }
 
     private static function partScopeSql(string $column, array $partIds, array &$params): string

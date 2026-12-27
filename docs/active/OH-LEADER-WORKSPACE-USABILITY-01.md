@@ -3544,3 +3544,14 @@ Completes the dashboard admission family (QC Pass 18, Machines Pass 19):
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; processing-scope probe 33/35 and assembly-QC-scope probe 21/22 — both failure sets verified identical on the clean tree (pre-existing, not introduced by this change). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
 Status: Pass 20 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 21 — Dispatch leader membership admission (served dev tree, 2026-12-28)
+
+Operator-adapter audit after Pass 20 found the Dispatch leader dataset still without organization admission (Coverage and Materials already had it; DailyOrders/Demand/WorkSummary remain unaudited/under their own contracts and are recorded below):
+
+- `DispatchLeaderDashboardService` datasets (ReadyNow, BlockedHold, PartialQueue, AgingOverdue, BacklogByDueDate, TodayReleaseCandidates) now apply the same owned-or-legacy product-organization predicate as QC (Pass 18): owned products require membership, legacy null-owned products remain visible, null user (display/legacy callers) unchanged. Backlog uses a scalar-subquery predicate since it has no products join. Organization parameters are appended after part-scope parameters in every fetcher to match SQL placeholder order (SELECT-clause date placeholders precede the WHERE scope predicates in fetcher params).
+- Remaining unaudited operator surfaces recorded, not silently included: `DailyOrdersAdapter` (no user parameter at all; caller is `OperatorSurfaceComposer`), `DemandAdapter`/`PartsMasterSnapshotService`, and `OperatorWorkProcessSummaryService` — each needs its own contract decision (identity threading + legacy policy) before admission. Disposable two-organization qualification for the dashboard family remains queued.
+
+Verification: `php -l` clean; `git diff --check` clean; probes dispatch continuity 48/48, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+
+Status: Pass 21 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

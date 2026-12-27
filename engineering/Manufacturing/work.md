@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 21 Dispatch membership admission (served dev tree)
+
+- DispatchLeaderDashboardService all six datasets now apply owned-or-legacy product-org admission (QC Pass 18 pattern); null-user/display unchanged; backlog via scalar subquery.
+- Verification: dispatch continuity 48/48, prod-auth 44/44, QC visibility 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. DailyOrdersAdapter/Demand/WorkSummary admission contracts remain open items.
+
 ## 2026-12-28 — Pass 20 Assembly/Processing membership admission (served dev tree)
 
 - ProcessingOperationService (operator focus + build datasets incl. coverage/assembly/QC plans and summary maps) and AssemblyAdapter now apply owned-or-legacy product-organization admission; null-user/display unchanged, failures fail closed to legacy-only. Assembly-plan rows filtered via batch product-org lookup.
