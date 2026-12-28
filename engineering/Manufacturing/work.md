@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 136 On-accent contrast (served dev tree)
+
+- Print pack verified rendering. Work Entry Submit paired dark `--text` on solid `--accent` (unreadable; wrong in every theme).
+- Fix: `.we-btn-primary` + Shell avatar badge now `color: var(--bg)` on accent (flips correctly per theme). CSS republished rc=0.
+- Browser-verified legible Submit. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 135 Operator table provisioning (served dev tree)
 
 - Handoff/Tasks permanently load-failed: operator_shift_handoff(_ack)/operator_tasks existed only in restore dump, never provisioned by installers.

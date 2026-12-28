@@ -4512,3 +4512,12 @@ Status: Pass 134 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — Handoff and Tasks load with honest empty states and no error banner (tables auto-provisioned empty in the served DB); Shell worker-dashboard probe **42/42 PASS**; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 135 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 136 — On-accent text contrast for solid accent buttons (served dev tree, 2026-12-28)
+
+- Print-pack tour confirmed the leader print pack renders correctly (plans/progress, assignments, stock/coverage, HR by shift). Work Entry tour found the Submit button pairing dark navy `var(--text)` on solid `var(--accent)` — unreadable in the served theme and wrong in every theme (text tokens are designed for panel backgrounds, and accent luminance flips per theme).
+- Fix: `.we-btn-primary` (ProductionEntries) and `.avatar-quicklink-badge` (Shell) now use `color: var(--bg)` on accent backgrounds — verified per-theme in `theme.css` that `--bg` flips correctly against each theme's accent luminance (dark text on light accents, light text on dark accents). CSS republished (verify rc=0).
+
+Verification: in-browser on the served tree — Submit computes `rgb(238,245,255)` on `rgb(31,94,207)` and renders legibly; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 136 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

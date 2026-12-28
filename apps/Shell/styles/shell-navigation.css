@@ -1112,7 +1112,7 @@ select {
                     padding: 0 5px;
                     border-radius: 999px;
                     background: var(--accent);
-                    color: var(--text);
+                    color: var(--bg);
                     font-size: 10px;
                     font-weight: 700;
                     display: inline-flex;
