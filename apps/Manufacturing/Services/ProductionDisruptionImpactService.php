@@ -153,7 +153,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id,
                         p.parts_name, p.parts_number,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
                  FROM production_plans pp
@@ -205,6 +205,8 @@ final class ProductionDisruptionImpactService
                 'planned_qty' => $planned,
                 'posted_good_qty' => $posted,
                 'remaining_qty' => $remaining,
+                'machine_id' => (int)($row['machine_id'] ?? 0),
+                'mold_id' => (int)($row['mold_id'] ?? 0),
                 'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
             ];
         }
@@ -288,7 +290,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id,
                         p.parts_name, p.parts_number,
                         COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) AS usage_qty,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
@@ -351,6 +353,8 @@ final class ProductionDisruptionImpactService
                 'posted_good_qty' => $posted,
                 'remaining_qty' => $remaining,
                 'required_qty' => $required,
+                'machine_id' => (int)($row['machine_id'] ?? 0),
+                'mold_id' => (int)($row['mold_id'] ?? 0),
                 'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
             ];
         }
@@ -373,6 +377,374 @@ final class ProductionDisruptionImpactService
             'people' => ['state' => 'unknown'],
             'alternatives' => ['state' => 'unknown'],
         ];
+    }
+
+    /**
+     * Unified read-only emergency impact for one selected resource
+     * (machine, material, or mold). Dispatches to the existing
+     * per-resource evidence above and enriches one deduplicated
+     * affected-plan set with connected machines, molds, and material
+     * exposure. Admission is re-established here from the actor's
+     * membership evidence; nothing is mutated or reassigned.
+     *
+     * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>}|null $scope
+     * @return array<string,mixed>
+     */
+    public static function forResource(string $resourceType, int $resourceId, ?array $user, ?array $scope): array
+    {
+        $resourceType = strtolower(trim($resourceType));
+        if ($resourceId <= 0 || !in_array($resourceType, ['machine', 'material', 'mold'], true) || !is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            return ['state' => 'unavailable'];
+        }
+        if (!is_array($scope) || !empty($scope['denied'])) {
+            return ['state' => 'unavailable'];
+        }
+        $actorId = (int)$user['id'];
+        $memberships = [];
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($actorId);
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+        $organizationIds = (($memberships['state'] ?? '') === 'ok') ? array_values(array_filter(array_map('intval', (array)($memberships['ids'] ?? [])))) : [];
+
+        $base = null;
+        $resource = ['type' => $resourceType, 'id' => $resourceId];
+        if ($resourceType === 'machine') {
+            $context = self::contextForResourceOrg($resourceId, 'machine', $user);
+            if ($context === false) {
+                return ['state' => 'unavailable'];
+            }
+            $base = self::forMachine($resourceId, $context, $scope);
+            $resource = ['type' => 'machine'] + (array)($base['machine'] ?? ['id' => $resourceId]);
+        } elseif ($resourceType === 'mold') {
+            $context = self::contextForResourceOrg($resourceId, 'mold', $user);
+            if ($context === false) {
+                return ['state' => 'unavailable'];
+            }
+            $base = self::forMold($resourceId, $context, $scope);
+            $resource = ['type' => 'mold'] + (array)($base['mold'] ?? ['id' => $resourceId]);
+        } else {
+            $base = self::forMaterial($resourceId, $organizationIds, true, $scope);
+            $resource = ['type' => 'material'] + (array)($base['material'] ?? ['id' => $resourceId]);
+        }
+        if (($base['state'] ?? '') !== 'available') {
+            return ['state' => 'unavailable'];
+        }
+
+        $plansById = [];
+        foreach ((array)($base['plans'] ?? []) as $planRow) {
+            if (is_array($planRow) && (int)($planRow['id'] ?? 0) > 0) {
+                $plansById[(int)$planRow['id']] = $planRow;
+            }
+        }
+        $plans = array_values($plansById);
+
+        $remainingTotal = 0.0;
+        $pendingQcTotal = 0.0;
+        $pendingQcKnown = true;
+        foreach ($plans as $planRow) {
+            $remainingTotal += (float)($planRow['remaining_qty'] ?? 0);
+            if (($planRow['pending_qc_qty'] ?? null) === null) {
+                $pendingQcKnown = false;
+            } else {
+                $pendingQcTotal += (float)$planRow['pending_qc_qty'];
+            }
+        }
+
+        return [
+            'state' => 'available',
+            'resource' => $resource,
+            'plans' => $plans,
+            'totals' => [
+                'affected_count' => count($plans),
+                'remaining_qty' => round($remainingTotal, 2),
+                'pending_qc_qty' => $pendingQcKnown ? round($pendingQcTotal, 2) : null,
+            ],
+            'machines' => self::connectedMachines($plans),
+            'molds' => self::connectedMolds($plans),
+            'materials' => $resourceType === 'material'
+                ? [['material' => $base['material'] ?? [], 'required_qty' => (float)(($base['totals'] ?? [])['required_qty'] ?? 0), 'on_hand_qty' => ($base['totals'] ?? [])['on_hand_qty'] ?? null, 'shortfall_qty' => ($base['totals'] ?? [])['shortfall_qty'] ?? null]]
+                : self::materialExposure($plans),
+            'alternatives' => $resourceType === 'mold' ? (array)($base['alternatives'] ?? ['state' => 'unknown', 'machines' => []]) : ['state' => 'unknown', 'machines' => []],
+            'people' => ['state' => 'unknown'],
+        ];
+    }
+
+    /**
+     * Resolve the organization context for a machine/mold resource, or
+     * null for the legacy NULL-organization lane; false when the actor
+     * has no admitted evidence for an owned resource.
+     *
+     * @param array<string,mixed> $user
+     * @return OrganizationMembershipContext|false|null
+     */
+    private static function contextForResourceOrg(int $resourceId, string $resourceType, array $user)
+    {
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+            if ($resourceType === 'machine') {
+                $row = DB::fetchOne('SELECT organization_id FROM machines WHERE id = ? LIMIT 1', [$resourceId]);
+            } else {
+                $row = DB::fetchOne('SELECT organization_id FROM part_molds WHERE id = ? LIMIT 1', [$resourceId]);
+            }
+        } catch (\Throwable) {
+            return false;
+        }
+        if (!is_array($row)) {
+            return false;
+        }
+        $organizationId = (int)($row['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            return null;
+        }
+        try {
+            $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId, static fn () => $user);
+        } catch (\Throwable) {
+            return false;
+        }
+        $context = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true || !$context instanceof OrganizationMembershipContext || $context->organizationId() !== $organizationId) {
+            return false;
+        }
+        return $context;
+    }
+
+    /**
+     * Distinct machines involved in a plan set, with plan counts and
+     * remaining quantities (catalog listing read, same layer as the
+     * candidate enumeration in assessedMachines).
+     *
+     * @param array<int,array<string,mixed>> $plans
+     * @return array<int,array<string,mixed>>
+     */
+    private static function connectedMachines(array $plans): array
+    {
+        $byId = [];
+        foreach ($plans as $plan) {
+            $machineId = (int)($plan['machine_id'] ?? 0);
+            if ($machineId <= 0) {
+                continue;
+            }
+            $byId[$machineId] ??= ['machine_id' => $machineId, 'machine_no' => '', 'machine_name' => '', 'plan_count' => 0, 'remaining_qty' => 0.0];
+            $byId[$machineId]['plan_count']++;
+            $byId[$machineId]['remaining_qty'] += (float)($plan['remaining_qty'] ?? 0);
+        }
+        if ($byId === []) {
+            return [];
+        }
+        try {
+            $ids = array_keys($byId);
+            $rows = DB::fetchAll('SELECT id, machine_no, machine_name FROM machines WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids) ?: [];
+            foreach ($rows as $row) {
+                if (is_array($row) && isset($byId[(int)($row['id'] ?? 0)])) {
+                    $byId[(int)$row['id']]['machine_no'] = (string)($row['machine_no'] ?? '');
+                    $byId[(int)$row['id']]['machine_name'] = (string)($row['machine_name'] ?? '');
+                }
+            }
+        } catch (\Throwable) {
+            // Names stay blank; identity/count evidence remains.
+        }
+        $out = array_values($byId);
+        foreach ($out as &$entry) {
+            $entry['remaining_qty'] = round((float)$entry['remaining_qty'], 2);
+        }
+        unset($entry);
+        return $out;
+    }
+
+    /**
+     * Distinct pinned molds involved in a plan set.
+     *
+     * @param array<int,array<string,mixed>> $plans
+     * @return array<int,array<string,mixed>>
+     */
+    private static function connectedMolds(array $plans): array
+    {
+        $byId = [];
+        foreach ($plans as $plan) {
+            $moldId = (int)($plan['mold_id'] ?? 0);
+            if ($moldId <= 0) {
+                continue;
+            }
+            $byId[$moldId] ??= ['mold_id' => $moldId, 'mold_code' => '', 'mold_name' => '', 'plan_count' => 0, 'remaining_qty' => 0.0];
+            $byId[$moldId]['plan_count']++;
+            $byId[$moldId]['remaining_qty'] += (float)($plan['remaining_qty'] ?? 0);
+        }
+        if ($byId === []) {
+            return [];
+        }
+        try {
+            $ids = array_keys($byId);
+            $rows = DB::fetchAll('SELECT id, mold_code, mold_name FROM part_molds WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids) ?: [];
+            foreach ($rows as $row) {
+                if (is_array($row) && isset($byId[(int)($row['id'] ?? 0)])) {
+                    $byId[(int)$row['id']]['mold_code'] = (string)($row['mold_code'] ?? '');
+                    $byId[(int)$row['id']]['mold_name'] = (string)($row['mold_name'] ?? '');
+                }
+            }
+        } catch (\Throwable) {
+            // Names stay blank; identity/count evidence remains.
+        }
+        $out = array_values($byId);
+        foreach ($out as &$entry) {
+            $entry['remaining_qty'] = round((float)$entry['remaining_qty'], 2);
+        }
+        unset($entry);
+        return $out;
+    }
+
+    /**
+     * Material exposure for a plan set: active mappings of the affected
+     * products, required quantities from remaining plan quantities,
+     * against shared global-pool on-hand (estimated; unknown without
+     * ledger evidence).
+     *
+     * @param array<int,array<string,mixed>> $plans
+     * @return array<int,array<string,mixed>>
+     */
+    private static function materialExposure(array $plans): array
+    {
+        $remainingByProduct = [];
+        foreach ($plans as $plan) {
+            $productId = (int)($plan['product_id'] ?? 0);
+            if ($productId > 0) {
+                $remainingByProduct[$productId] = ($remainingByProduct[$productId] ?? 0.0) + (float)($plan['remaining_qty'] ?? 0);
+            }
+        }
+        if ($remainingByProduct === []) {
+            return [];
+        }
+        try {
+            $productIds = array_keys($remainingByProduct);
+            $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+            $mappings = DB::fetchAll(
+                "SELECT pm.product_id, pm.material_id,
+                        COALESCE(NULLIF(m.material_number, ''), m.material_code, pm.material_code_snapshot) AS material_code,
+                        COALESCE(m.material_name, pm.material_name_snapshot) AS material_name,
+                        COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) AS usage_qty,
+                        COALESCE(pm.uom, pm.usage_unit, m.uom, m.unit, 'kg') AS usage_unit
+                 FROM part_material_map pm
+                 LEFT JOIN materials m ON m.id = pm.material_id
+                 WHERE pm.product_id IN ({$placeholders}) AND pm.is_active = 1",
+                $productIds
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $requiredByMaterial = [];
+        foreach ($mappings as $mapping) {
+            if (!is_array($mapping)) {
+                continue;
+            }
+            $materialId = (int)($mapping['material_id'] ?? 0);
+            $productId = (int)($mapping['product_id'] ?? 0);
+            if ($materialId <= 0 || !isset($remainingByProduct[$productId])) {
+                continue;
+            }
+            $required = round((float)($mapping['usage_qty'] ?? 0) * (float)$remainingByProduct[$productId], 2);
+            if (!isset($requiredByMaterial[$materialId])) {
+                $requiredByMaterial[$materialId] = [
+                    'material_id' => $materialId,
+                    'name' => (string)($mapping['material_name'] ?? ''),
+                    'code' => (string)($mapping['material_code'] ?? ''),
+                    'unit' => (string)($mapping['usage_unit'] ?? ''),
+                    'required_qty' => 0.0,
+                ];
+            }
+            $requiredByMaterial[$materialId]['required_qty'] += $required;
+        }
+        if ($requiredByMaterial === []) {
+            return [];
+        }
+
+        $onHandByMaterial = null;
+        try {
+            $onHandByMaterial = [];
+            foreach (DB::fetchAll('SELECT material_id, COALESCE(SUM(qty_delta), 0) AS on_hand_qty FROM material_ledger GROUP BY material_id') ?: [] as $stockRow) {
+                if (is_array($stockRow)) {
+                    $onHandByMaterial[(int)($stockRow['material_id'] ?? 0)] = (float)($stockRow['on_hand_qty'] ?? 0);
+                }
+            }
+        } catch (\Throwable) {
+            $onHandByMaterial = null;
+        }
+
+        $out = [];
+        foreach ($requiredByMaterial as $materialId => $exposure) {
+            $requiredQty = round((float)$exposure['required_qty'], 2);
+            $onHand = $onHandByMaterial === null ? null : round((float)($onHandByMaterial[$materialId] ?? 0.0), 2);
+            $out[] = [
+                'material_id' => $materialId,
+                'name' => $exposure['name'],
+                'code' => $exposure['code'],
+                'unit' => $exposure['unit'],
+                'required_qty' => $requiredQty,
+                'on_hand_qty' => $onHand,
+                'shortfall_qty' => $onHand === null ? null : round(max(0.0, $requiredQty - $onHand), 2),
+            ];
+        }
+        usort($out, static fn (array $a, array $b): int => ($b['shortfall_qty'] ?? -1.0) <=> ($a['shortfall_qty'] ?? -1.0));
+        return $out;
+    }
+
+    /**
+     * Scoped picker options for the unified workspace: machines and
+     * molds in the actor's admitted organizations (plus legacy
+     * NULL-organization rows), filtered by assignment scope. Materials
+     * options come from the existing Materials adapter lists.
+     *
+     * @param array<string,mixed> $user
+     * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>}|null $scope
+     * @return array<string,mixed>
+     */
+    public static function listResourceOptions(array $user, ?array $scope): array
+    {
+        if (!is_array($scope) || !empty($scope['denied']) || (int)($user['id'] ?? 0) <= 0) {
+            return ['machines' => [], 'molds' => []];
+        }
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId((int)$user['id']);
+        } catch (\Throwable) {
+            return ['machines' => [], 'molds' => []];
+        }
+        $orgIds = (($memberships['state'] ?? '') === 'ok') ? array_values(array_filter(array_map('intval', (array)($memberships['ids'] ?? [])))) : [];
+        $orgCondition = 'organization_id IS NULL';
+        $orgParams = [];
+        if ($orgIds !== []) {
+            $orgCondition = '(organization_id IS NULL OR organization_id IN (' . implode(',', array_fill(0, count($orgIds), '?')) . '))';
+            $orgParams = $orgIds;
+        }
+        $machineIds = array_values(array_filter(array_map('intval', (array)($scope['machine_ids'] ?? []))));
+        $machineScopeSql = '';
+        $machineParams = $orgParams;
+        if ($machineIds !== []) {
+            $machineScopeSql = ' AND id IN (' . implode(',', array_fill(0, count($machineIds), '?')) . ')';
+            $machineParams = array_merge($machineParams, $machineIds);
+        }
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? []))));
+        $partScopeSql = '';
+        $moldParams = $orgParams;
+        if ($partIds !== []) {
+            $partScopeSql = ' AND product_id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')';
+            $moldParams = array_merge($moldParams, $partIds);
+        }
+        try {
+            $machines = DB::fetchAll(
+                "SELECT id, machine_no, machine_name FROM machines WHERE is_active = 1 AND {$orgCondition}{$machineScopeSql} ORDER BY machine_no ASC LIMIT 60",
+                $machineParams
+            ) ?: [];
+            $molds = DB::fetchAll(
+                "SELECT id, mold_code, mold_name, product_id FROM part_molds WHERE {$orgCondition}{$partScopeSql} ORDER BY mold_code ASC LIMIT 60",
+                $moldParams
+            ) ?: [];
+        } catch (\Throwable) {
+            return ['machines' => [], 'molds' => []];
+        }
+        return ['machines' => $machines, 'molds' => $molds];
     }
 
     /**
@@ -464,7 +836,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.mold_revision_id,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.mold_revision_id, pp.machine_id,
                         p.parts_name, p.parts_number,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
                  FROM production_plans pp
@@ -553,6 +925,7 @@ final class ProductionDisruptionImpactService
                 'planned_qty' => $planned,
                 'posted_good_qty' => $posted,
                 'remaining_qty' => $remaining,
+                'machine_id' => (int)($row['machine_id'] ?? 0),
                 'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
                 'changeover_sec' => $changeoverSec === null ? null : round($changeoverSec, 2),
             ];

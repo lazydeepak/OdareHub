@@ -212,7 +212,7 @@ $router->get('/u', function () {
     static $KNOWN_VIEW_SLUGS = [
         'dashboard', 'work-entry', 'critical', 'recent',
         'parts', 'production', 'demand', 'orders', 'processing', 'preparation',
-        'dispatch', 'coverage', 'qc', 'machines', 'assembly', 'materials', 'alerts', 'notifications', 'messages', 'handoff', 'account', 'preferences', 'tasks', 'sbaio', 'data-exchange', 'hospitality', 'procurement',
+        'dispatch', 'coverage', 'qc', 'machines', 'assembly', 'materials', 'alerts', 'notifications', 'messages', 'handoff', 'account', 'preferences', 'tasks', 'sbaio', 'data-exchange', 'hospitality', 'procurement', 'impact',
     ];
 
     $username = trim((string)($_GET['u_username'] ?? ''));
@@ -445,6 +445,7 @@ $resolveOperatorGetRoute = static function (string $viewPath, string $requiredAp
         $viewToken = explode('/', $viewToken)[0] ?? $viewToken;
         $viewToken = match ($viewToken) {
             'parts-detail' => 'parts',
+            'impact' => 'production',
             'dispatch-detail', 'dispatch-adapter' => 'dispatch',
             'alerts' => 'notifications',
             default => $viewToken,
@@ -546,6 +547,7 @@ $resolveOperatorPostRoute = static function (string $viewPath, bool $rememberInt
         $viewToken = explode('/', $viewToken)[0] ?? $viewToken;
         $viewToken = match ($viewToken) {
             'parts-detail' => 'parts',
+            'impact' => 'production',
             'dispatch-detail', 'dispatch-adapter' => 'dispatch',
             'alerts' => 'notifications',
             default => $viewToken,
@@ -1376,6 +1378,15 @@ $router->get('/u/assembly', function () use ($resolveOperatorGetRoute) {
 
     OperatorLayerService::render($operatorRoute['username'], array_merge($_GET, [
         'focus' => 'assembly',
+    ]), $operatorRoute['canonical_path']);
+    return null;
+});
+
+$router->get('/u/impact', function () use ($resolveOperatorGetRoute) {
+    $operatorRoute = $resolveOperatorGetRoute('impact', 'manufacturing');
+
+    OperatorLayerService::render($operatorRoute['username'], array_merge($_GET, [
+        'focus' => 'impact',
     ]), $operatorRoute['canonical_path']);
     return null;
 });

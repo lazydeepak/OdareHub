@@ -277,5 +277,34 @@ $altAInterventionReasons = array_map(static fn ($r): string => (string)($r['reas
 $check(($altAInterventions['state'] ?? '') === 'confirmed_overlap' && count((array)($altAInterventions['overlapping'] ?? [])) === 2 && in_array('breakdown', $altAInterventionReasons, true) && in_array('maintenance', $altAInterventionReasons, true), 'interventions: closed-overlap + open-ended overlap confirmed, past intervention excluded', json_encode($altAInterventions));
 $check(($altById[$machineA2]['interventions']['state'] ?? '') === 'none_recorded', 'interventions: closure exactly at window start does not overlap (half-open boundary)', json_encode($altById[$machineA2]['interventions'] ?? null));
 
+DB::query(
+    'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
+    ['disruption-b-' . $suffix . '@example.test', 'not-used', 'disruptb' . $suffix, 'Production Leader', 'app_user', 'editor']
+);
+$actorBId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$actorBId, $orgB, 'active']);
+
+$unifiedMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forResource('machine', $machineA, ['id' => $actorId], []);
+$unifiedMachineIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($unifiedMachine['plans'] ?? []));
+$check(($unifiedMachine['state'] ?? '') === 'available' && $unifiedMachineIds === [$target, $siblingMachine, $unpinnedPlan], 'unified machine: deduped affected plans across resources', json_encode($unifiedMachineIds));
+$check(abs((float)(($unifiedMachine['totals'] ?? [])['remaining_qty'] ?? -1) - 60.0) < 0.001 && abs((float)(($unifiedMachine['totals'] ?? [])['pending_qc_qty'] ?? -1) - 15.0) < 0.001, 'unified machine: totals remaining 60 / pending QC 15 without double-counting', json_encode($unifiedMachine['totals'] ?? null));
+$check(count((array)($unifiedMachine['machines'] ?? [])) === 1 && count((array)($unifiedMachine['molds'] ?? [])) === 1, 'unified machine: connected machine + mold identified', json_encode([($unifiedMachine['machines'] ?? [])[0]['machine_name'] ?? null, ($unifiedMachine['molds'] ?? [])[0]['mold_code'] ?? null]));
+$unifiedExposure = (array)(($unifiedMachine['materials'] ?? [])[0] ?? []);
+$check((int)($unifiedExposure['material_id'] ?? 0) === $materialId && abs((float)($unifiedExposure['required_qty'] ?? -1) - 90.0) < 0.001 && abs((float)($unifiedExposure['shortfall_qty'] ?? -1) - 40.0) < 0.001, 'unified machine: material exposure required 90 (mapped-product plans only) vs on-hand 50 = shortfall 40', json_encode($unifiedExposure));
+
+$unifiedMaterial = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forResource('material', $materialId, ['id' => $actorId], []);
+$unifiedMaterialIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($unifiedMaterial['plans'] ?? []));
+$check($unifiedMaterialIds === [$target, $siblingMold, $unpinnedPlan], 'unified material: affected plans deduped', json_encode($unifiedMaterialIds));
+$check(count((array)($unifiedMaterial['machines'] ?? [])) === 2, 'unified material: both involved machines identified', json_encode(array_map(static fn ($m): int => (int)($m['machine_id'] ?? 0), (array)($unifiedMaterial['machines'] ?? []))));
+
+$unifiedMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forResource('mold', $moldId, ['id' => $actorId], []);
+$check((array)($unifiedMold['plans'] ?? []) !== [] && (($unifiedMold['alternatives'] ?? [])['state'] ?? '') === 'assessed', 'unified mold: affected plans with assessed alternatives carried through');
+
+$foreignUnified = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forResource('machine', $machineA, ['id' => $actorBId], []);
+$check(($foreignUnified['state'] ?? '') === 'unavailable', 'unified machine: foreign-organization actor denied');
+$scopedUnified = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forResource('machine', $machineA, ['id' => $actorId], ['part_ids' => [$productA2]]);
+$scopedUnifiedIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($scopedUnified['plans'] ?? []));
+$check($scopedUnifiedIds === [$siblingMachine], 'unified machine: part scope restricts affected plans', json_encode($scopedUnifiedIds));
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

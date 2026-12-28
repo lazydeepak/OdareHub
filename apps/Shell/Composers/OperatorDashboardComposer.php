@@ -147,6 +147,7 @@ final class OperatorDashboardComposer
         $isMachinesFocus = ($focus === 'machines');
         $isAssemblyFocus = ($focus === 'assembly');
         $isMaterialsFocus = ($focus === 'materials');
+        $isImpactFocus = ($focus === 'impact');
         $isSbaioFocus = ($focus === 'sbaio');
         $isHospitalityFocus = ($focus === 'hospitality');
         $isAccountFocus = ($focus === 'account');
@@ -160,7 +161,7 @@ final class OperatorDashboardComposer
             || $isPartsFocus || $isPartsDetailFocus || $isProductionFocus || $isDemandFocus
             || $isOrdersFocus || $isProcessingFocus || $isPreparationFocus || $isDispatchFocus
             || $isDispatchDetailFocus || $isFulfillmentFocus || $isCoverageFocus || $isQcFocus
-            || $isDispatchAdapterFocus || $isMachinesFocus || $isAssemblyFocus || $isMaterialsFocus
+            || $isDispatchAdapterFocus || $isMachinesFocus || $isAssemblyFocus || $isMaterialsFocus || $isImpactFocus
             || $isSbaioFocus || $isHospitalityFocus || $isAccountFocus || $isNotificationsFocus
             || $isMessagesFocus || $isHandoffFocus || $isPrefsFocus || $isTasksFocus;
         $isContributedFocus = !$knownFocus && isset($contributedFocusViewMap[strtolower($focus)]);
@@ -229,8 +230,8 @@ final class OperatorDashboardComposer
             <div class="app-stack">
                 <?php
                 $__pqa = (array)($data['profile_quick_actions'] ?? []);
-                if (count($__pqa) > 0):
-                ?>
+        if (count($__pqa) > 0):
+            ?>
                 <div class="profile-quick-actions-strip" role="navigation" aria-label="<?php echo htmlspecialchars($i18n['quick_actions']); ?>">
                     <?php foreach ($__pqa as $__qa): ?>
                     <a href="<?php echo htmlspecialchars((string)($__qa['url'] ?? '#')); ?>" class="profile-qa-btn">
@@ -239,7 +240,8 @@ final class OperatorDashboardComposer
                         <?php endif; ?>
                         <span class="profile-qa-label"><?php echo htmlspecialchars((string)($__qa['label'] ?? '')); ?></span>
                     </a>
-                    <?php endforeach; unset($__pqa, $__qa); ?>
+                    <?php endforeach;
+            unset($__pqa, $__qa); ?>
                 </div>
                 <?php endif; ?>
                 <?php if (!$knownFocus && !$isContributedFocus): include APP_ROOT . '/apps/Shell/Views/operator/dashboard.php'; endif; ?>
@@ -248,21 +250,29 @@ final class OperatorDashboardComposer
 
                 <?php if ($isRecentFocus): include APP_ROOT . '/apps/Shell/Views/operator/recent.php'; endif; ?>
 
-                <?php if ($isProductionFocus): $__focusView = $resolveFocusView('production', APP_ROOT . '/apps/Shell/Views/operator/production.php'); include $__focusView; endif; ?>
+                <?php if ($isProductionFocus): $__focusView = $resolveFocusView('production', APP_ROOT . '/apps/Shell/Views/operator/production.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isDemandFocus): $__focusView = $resolveFocusView('demand', APP_ROOT . '/apps/Shell/Views/operator/demand.php'); include $__focusView; endif; ?>
+                <?php if ($isDemandFocus): $__focusView = $resolveFocusView('demand', APP_ROOT . '/apps/Shell/Views/operator/demand.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isOrdersFocus): $__focusView = $resolveFocusView('orders', APP_ROOT . '/apps/Shell/Views/operator/orders.php'); include $__focusView; endif; ?>
+                <?php if ($isOrdersFocus): $__focusView = $resolveFocusView('orders', APP_ROOT . '/apps/Shell/Views/operator/orders.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isProcessingFocus): $__focusView = $resolveFocusView('processing', APP_ROOT . '/apps/Shell/Views/operator/processing.php'); include $__focusView; endif; ?>
+                <?php if ($isProcessingFocus): $__focusView = $resolveFocusView('processing', APP_ROOT . '/apps/Shell/Views/operator/processing.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isFulfillmentFocus): $__focusView = $resolveFocusView('fulfillment', APP_ROOT . '/apps/Shell/Views/operator/fulfillment.php'); include $__focusView; endif; ?>
+                <?php if ($isFulfillmentFocus): $__focusView = $resolveFocusView('fulfillment', APP_ROOT . '/apps/Shell/Views/operator/fulfillment.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isPreparationFocus): $__focusView = $resolveFocusView('preparation', APP_ROOT . '/apps/Shell/Views/operator/preparation.php'); include $__focusView; endif; ?>
+                <?php if ($isPreparationFocus): $__focusView = $resolveFocusView('preparation', APP_ROOT . '/apps/Shell/Views/operator/preparation.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isDispatchFocus): $__focusView = $resolveFocusView('dispatch', APP_ROOT . '/apps/Shell/Views/operator/dispatch.php'); include $__focusView; endif; ?>
+                <?php if ($isDispatchFocus): $__focusView = $resolveFocusView('dispatch', APP_ROOT . '/apps/Shell/Views/operator/dispatch.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isDispatchDetailFocus): $__focusView = $resolveFocusView('dispatch_detail', APP_ROOT . '/apps/Shell/Views/operator/dispatch-detail.php'); include $__focusView; endif; ?>
+                <?php if ($isDispatchDetailFocus): $__focusView = $resolveFocusView('dispatch_detail', APP_ROOT . '/apps/Shell/Views/operator/dispatch-detail.php');
+                    include $__focusView; endif; ?>
 
                 <?php if ($isWorkEntryFocus): include APP_ROOT . '/apps/Shell/Views/operator/work-entry.php'; endif; ?>
 
@@ -274,26 +284,38 @@ final class OperatorDashboardComposer
 
                 <?php if ($isAccountFocus): include APP_ROOT . '/apps/Shell/Views/operator/account.php'; endif; ?>
 
-                <?php if ($isCoverageFocus): $__focusView = $resolveFocusView('coverage', APP_ROOT . '/apps/Shell/Views/operator/coverage.php'); include $__focusView; endif; ?>
+                <?php if ($isCoverageFocus): $__focusView = $resolveFocusView('coverage', APP_ROOT . '/apps/Shell/Views/operator/coverage.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isQcFocus): $__focusView = $resolveFocusView('qc', APP_ROOT . '/apps/Shell/Views/operator/qc.php'); include $__focusView; endif; ?>
+                <?php if ($isQcFocus): $__focusView = $resolveFocusView('qc', APP_ROOT . '/apps/Shell/Views/operator/qc.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isDispatchAdapterFocus): $__focusView = $resolveFocusView('dispatch_adapter', APP_ROOT . '/apps/Shell/Views/operator/dispatch-adapter.php'); include $__focusView; endif; ?>
+                <?php if ($isDispatchAdapterFocus): $__focusView = $resolveFocusView('dispatch_adapter', APP_ROOT . '/apps/Shell/Views/operator/dispatch-adapter.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isMachinesFocus): $__focusView = $resolveFocusView('machines', APP_ROOT . '/apps/Shell/Views/operator/machines.php'); include $__focusView; endif; ?>
+                <?php if ($isMachinesFocus): $__focusView = $resolveFocusView('machines', APP_ROOT . '/apps/Shell/Views/operator/machines.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isAssemblyFocus): $__focusView = $resolveFocusView('assembly', APP_ROOT . '/apps/Shell/Views/operator/assembly.php'); include $__focusView; endif; ?>
+                <?php if ($isAssemblyFocus): $__focusView = $resolveFocusView('assembly', APP_ROOT . '/apps/Shell/Views/operator/assembly.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isMaterialsFocus): $__focusView = $resolveFocusView('materials', APP_ROOT . '/apps/Shell/Views/operator/materials.php'); include $__focusView; endif; ?>
-                <?php if ($isSbaioFocus): $__focusView = $resolveFocusView('sbaio', APP_ROOT . '/apps/Shell/Views/operator/dashboard.php'); include $__focusView; endif; ?>
+                <?php if ($isMaterialsFocus): $__focusView = $resolveFocusView('materials', APP_ROOT . '/apps/Shell/Views/operator/materials.php');
+                    include $__focusView; endif; ?>
+                <?php if ($isImpactFocus): $__focusView = $resolveFocusView('impact', APP_ROOT . '/apps/Shell/Views/operator/impact.php');
+                    include $__focusView; endif; ?>
+                <?php if ($isSbaioFocus): $__focusView = $resolveFocusView('sbaio', APP_ROOT . '/apps/Shell/Views/operator/dashboard.php');
+                    include $__focusView; endif; ?>
 
-                <?php if ($isHospitalityFocus): $__focusView = $resolveFocusView('hospitality', APP_ROOT . '/apps/Shell/Views/operator/dashboard.php'); include $__focusView; endif; ?>
+                <?php if ($isHospitalityFocus): $__focusView = $resolveFocusView('hospitality', APP_ROOT . '/apps/Shell/Views/operator/dashboard.php');
+                    include $__focusView; endif; ?>
                 <?php if ($isNotificationsFocus): include APP_ROOT . '/apps/Shell/Views/operator/notifications.php'; endif; ?>
                 <?php if ($isMessagesFocus): include APP_ROOT . '/apps/Shell/Views/operator/messages.php'; endif; ?>
-                <?php if ($isHandoffFocus): $__focusView = $resolveFocusView('handoff', APP_ROOT . '/apps/Shell/Views/operator/handoff.php'); include $__focusView; endif; ?>
+                <?php if ($isHandoffFocus): $__focusView = $resolveFocusView('handoff', APP_ROOT . '/apps/Shell/Views/operator/handoff.php');
+                    include $__focusView; endif; ?>
                 <?php if ($isPrefsFocus): include APP_ROOT . '/apps/Shell/Views/operator/preferences.php'; endif; ?>
                 <?php if ($isTasksFocus): include APP_ROOT . '/apps/Shell/Views/operator/tasks.php'; endif; ?>
-                <?php if ($isContributedFocus): $__focusView = $resolveFocusView($focus, ''); if ($__focusView !== ''): include $__focusView; endif; endif; ?>
+                <?php if ($isContributedFocus): $__focusView = $resolveFocusView($focus, '');
+                    if ($__focusView !== ''): include $__focusView; endif; endif; ?>
 
 
         </div>

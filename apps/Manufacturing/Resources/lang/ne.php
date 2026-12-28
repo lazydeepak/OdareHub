@@ -210,6 +210,7 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'यो मेसिन अनुपलब्ध भएमा',
     'operator.production.planning.disrupt.affected' => 'प्रभावित योजनाहरू',
     'operator.production.planning.disrupt.qty_at_risk' => 'जोखिममा रहेको परिमाण',
+    'operator.production.planning.disrupt.view_material' => 'सामग्रीको प्रभाव हेर्नुहोस्',
     'operator.production.planning.disrupt.interventions' => 'हस्तक्षेप ओभरल्याप',
     'operator.production.planning.disrupt.no_interventions' => 'हस्तक्षेप ओभरल्याप रेकर्ड गरिएको छैन',
     'operator.production.planning.disrupt.est_hours' => 'अनुमानित',

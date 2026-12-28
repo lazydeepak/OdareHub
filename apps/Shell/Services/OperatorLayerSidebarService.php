@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Services;
@@ -9,14 +10,14 @@ require_once __DIR__ . '/OperatorSurfaceContributionRegistry.php';
 
 /**
  * OperatorLayerSidebarService
- * 
+ *
  * Manages Gmail-style sidebar composition for operator layer.
- * 
+ *
  * Architecture:
  * - Primary app rail: Major zones (My Work, Manufacturing, SBAIO, etc.)
  * - Contextual sidebar: Views for selected app zone
  * - Smart filtering: By user assignment, role, permissions
- * 
+ *
  * Design principle:
  * "Mimic Gmail's sidebar: app rail for major zones, contextual drawer for current app views,
  *  soft rounded pill navigation, assignment-aware filtering, compact collapse, mobile drawer."
@@ -26,6 +27,7 @@ final class OperatorLayerSidebarService
     private array $context;
     private const OPERATOR_VIEW_ALIASES = [
         'parts-detail' => 'parts',
+        'impact' => 'production',
         'dispatch-detail' => 'dispatch',
         'dispatch-adapter' => 'dispatch',
         'alerts' => 'notifications',
@@ -102,7 +104,7 @@ final class OperatorLayerSidebarService
     /**
      * Get primary app rail items (major zones)
      * Shows only: My Work, Manufacturing, SBAIO, OdareHub governance (if admin), Platform Admin (if admin)
-     * 
+     *
      * @return array<int, array{
      *   id: string,
      *   label: string,
@@ -172,7 +174,7 @@ final class OperatorLayerSidebarService
     /**
      * Get contextual sidebar for selected app zone
      * Unified main sidebar only (no app/role/focus submenus)
-     * 
+     *
      * @param string $selected_app = 'my-work' | 'manufacturing' | 'sbaio' | 'platform-admin'
      * @return array<string, mixed> Organized with sections
      */

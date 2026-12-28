@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Services;
@@ -8,10 +9,10 @@ use Apps\Manufacturing\Services\OperatorWidgetProviderContributionService;
 
 /**
  * OperatorLayerWidgetService
- * 
+ *
  * Aggregates and organizes module-provided widgets, views, charts, diagrams, forms, and tables
  * for display on the operator layer, grouped by provider/module.
- * 
+ *
  * Follows the widget contribution contract:
  * - view_kind: kpi, table, form, chart, cards, queue, timeline, mixed
  * - widget_type: action, informative, alert, queue, progress, chart, etc.
@@ -22,7 +23,7 @@ final class OperatorLayerWidgetService
 {
     /**
      * Discover and aggregate all module-provided widgets
-     * 
+     *
      * @return array<string, array<string, mixed>> Organized as [provider_name => widgets]
      */
     public static function discoverModuleWidgets(array $context = []): array
@@ -59,7 +60,7 @@ final class OperatorLayerWidgetService
             try {
                 // Request widgets for operator layer
                 $widgets = $class::contribute('summary_cards', $context);
-                
+
                 if (is_array($widgets) && !empty($widgets)) {
                     $widgets = self::normalizeOperatorWidgetCollection($widgets, $context);
                     $organized[$provider_name] = array_merge(
@@ -96,7 +97,7 @@ final class OperatorLayerWidgetService
 
     /**
      * Get sidebar menu items from module providers
-     * 
+     *
      * @return array<int, array<string, mixed>>
      */
     public static function getSidebarModuleMenu(): array
@@ -183,7 +184,7 @@ final class OperatorLayerWidgetService
 
     /**
      * Render widgets grouped by provider as HTML
-     * 
+     *
      * @param array<string, array<string, mixed>> $organizedWidgets
      */
     public static function renderWidgetsByProvider(array $organizedWidgets): string
@@ -374,6 +375,7 @@ final class OperatorLayerWidgetService
             'machines' => 'machines',
             'assembly', 'assembly-plans', 'assembly-entries' => 'assembly',
             'materials', 'material-management' => 'materials',
+            'impact' => 'production',
             'production', 'production-operation', 'production-entries', 'production-plans' => 'production',
             'parts', 'part-machine-map', 'parts-detail' => 'parts',
             'demand', 'demands' => 'demand',
@@ -427,7 +429,7 @@ final class OperatorLayerWidgetService
 
     /**
      * Render a single widget based on view_kind
-     * 
+     *
      * @param array<string, mixed> $widget
      */
     private static function renderSingleWidget(array $widget): string

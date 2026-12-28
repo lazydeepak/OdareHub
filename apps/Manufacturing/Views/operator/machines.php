@@ -124,6 +124,7 @@
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.machine_title', 'If this machine becomes unavailable')); ?></h3>
                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.intro', 'If a key resource for this plan becomes unavailable, the effects below are derived from current assignments. Nothing is reassigned automatically.')); ?></p>
+                        <p class="u-muted-compact"><a href="/u/<?php echo $_mchSubUser; ?>/impact?type=machine&id=<?php echo (int)$mchSelectedMachine; ?>"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.view_machine', 'View machine impact')); ?></a></p>
                         <p class="u-muted-compact">
                             <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.affected', 'Affected plans')); ?>: <span class="coverage-kpi-value"><?php echo (int)(($mchDisruption['totals'] ?? [])['affected_count'] ?? 0); ?></span>
                             · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.qty_at_risk', 'Quantity at risk')); ?>: <?php echo number_format((float)(($mchDisruption['totals'] ?? [])['remaining_qty'] ?? 0), 2); ?>

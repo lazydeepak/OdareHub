@@ -15,6 +15,7 @@ use Apps\Manufacturing\Services\OperatorLayerAdapters\MachinesAdapter;
 use Apps\Manufacturing\Services\OperatorPartsWorkspaceService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\ProcessingAdapter;
 use Apps\Manufacturing\Services\ProductionOperationService;
+use Apps\Manufacturing\Services\ProductionDisruptionImpactService;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\WorkProcessSummaryAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\MaterialsAdapter;
 use Apps\Shell\Services\OperatorLayerAdapters\PartDetailAdapter;
@@ -739,6 +740,7 @@ final class OperatorSurfaceComposer
             'machines_focus'  => $hasManufacturing ? $this->buildMachinesFocusData() : [],
             'assembly_focus'  => $hasManufacturing ? $this->buildAssemblyFocusData() : [],
             'materials_focus' => $hasManufacturing ? $this->buildMaterialsFocusData() : [],
+            'impact_focus' => $hasManufacturing ? $this->buildImpactFocusData() : [],
             'notifications_focus' => $notificationsFocus,
             'messages_focus' => $messagesFocus,
             'handoff_focus' => $hasManufacturing ? $this->buildHandoffFocusData() : [],
@@ -1256,6 +1258,77 @@ final class OperatorSurfaceComposer
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildMaterialsFocusData: ' . $e->getMessage());
             return ['kpi' => [], 'low_stock' => [], 'open_orders' => [], 'critical_shortage' => [], 'empty' => true, 'error' => 'operator.common.data_unavailable'];
+        }
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function buildImpactFocusData(): array
+    {
+        $unavailable = [
+            'state' => 'unavailable',
+            'resource_type' => '',
+            'resource_id' => 0,
+            'result' => ['state' => 'unavailable'],
+            'options' => ['machines' => [], 'materials' => [], 'molds' => []],
+            'error' => 'operator.common.data_unavailable',
+        ];
+        try {
+            $actor = Auth::user();
+            $user = is_array($actor) ? $actor : null;
+            if ($user === null || (int)($user['id'] ?? 0) <= 0) {
+                return $unavailable;
+            }
+            $query = (array)($this->context['current_query'] ?? []);
+            $resourceType = strtolower(trim((string)($query['type'] ?? '')));
+            if (!in_array($resourceType, ['machine', 'material', 'mold'], true)) {
+                $resourceType = '';
+            }
+            $resourceId = (int)($query['id'] ?? 0);
+            $scope = ProductionOperationService::operatorAssignmentScope($user);
+            $options = ['machines' => [], 'materials' => [], 'molds' => []];
+            if (is_array($scope) && empty($scope['denied'])) {
+                $options = ProductionDisruptionImpactService::listResourceOptions($user, $scope);
+                try {
+                    $materialsData = MaterialsAdapter::getData($user);
+                    $materialOptions = [];
+                    foreach (array_merge((array)($materialsData['low_stock'] ?? []), (array)($materialsData['critical_shortage'] ?? [])) as $materialOption) {
+                        if (!is_array($materialOption)) {
+                            continue;
+                        }
+                        $optionId = (int)($materialOption['id'] ?? 0);
+                        if ($optionId > 0 && !isset($materialOptions[$optionId])) {
+                            $materialOptions[$optionId] = ['id' => $optionId, 'name' => (string)($materialOption['material_name'] ?? ''), 'code' => (string)($materialOption['material_code'] ?? '')];
+                        }
+                    }
+                    $options['materials'] = array_values($materialOptions);
+                } catch (\Throwable) {
+                    $options['materials'] = [];
+                }
+            }
+            if ($resourceType === '' || $resourceId <= 0) {
+                return [
+                    'state' => 'none',
+                    'resource_type' => $resourceType,
+                    'resource_id' => $resourceId,
+                    'result' => ['state' => 'none'],
+                    'options' => $options,
+                    'error' => '',
+                ];
+            }
+            $result = ProductionDisruptionImpactService::forResource($resourceType, $resourceId, $user, $scope);
+            return [
+                'state' => (string)($result['state'] ?? 'unavailable'),
+                'resource_type' => $resourceType,
+                'resource_id' => $resourceId,
+                'result' => $result,
+                'options' => $options,
+                'error' => (($result['state'] ?? '') === 'unavailable') ? 'operator.common.data_unavailable' : '',
+            ];
+        } catch (\Throwable $e) {
+            error_log('OperatorSurfaceComposer::buildImpactFocusData: ' . $e->getMessage());
+            return $unavailable;
         }
     }
 
@@ -1837,14 +1910,14 @@ final class OperatorSurfaceComposer
         // so the left nav always matches what the user is doing.
         $focusApp = (string)(($this->context['current_query'] ?? [])['focus'] ?? '');
         $renderQuery = (array)($this->context['current_query'] ?? []);
-        $manufacturingFocuses = ['critical', 'parts', 'parts-detail', 'production', 'demand', 'orders', 'processing', 'preparation', 'dispatch', 'dispatch-detail', 'fulfillment', 'coverage', 'qc', 'dispatch-adapter', 'machines', 'assembly', 'materials', 'handoff'];
+        $manufacturingFocuses = ['critical', 'parts', 'parts-detail', 'production', 'demand', 'orders', 'processing', 'preparation', 'dispatch', 'dispatch-detail', 'fulfillment', 'coverage', 'qc', 'dispatch-adapter', 'machines', 'assembly', 'materials', 'handoff', 'impact'];
         if (!$hasManufacturing && in_array($focusApp, $manufacturingFocuses, true)) {
             unset($renderQuery['focus']);
             $renderQuery['notice'] = 'manufacturing_unavailable';
             $focusApp = '';
         }
 
-        $sidebarAppOverride = in_array($focusApp, ['production', 'demand', 'processing', 'preparation', 'dispatch', 'dispatch-detail', 'qc', 'dispatch-adapter', 'machines', 'assembly', 'materials'], true) ? 'manufacturing' : null;
+        $sidebarAppOverride = in_array($focusApp, ['production', 'demand', 'processing', 'preparation', 'dispatch', 'dispatch-detail', 'qc', 'dispatch-adapter', 'machines', 'assembly', 'materials', 'impact'], true) ? 'manufacturing' : null;
 
         // Format sidebar items with username
         $sidebarItems = $sidebarAppOverride !== null
@@ -1887,6 +1960,7 @@ final class OperatorSurfaceComposer
             'dispatch-detail'  => $dispatchSidebarRoute,
             'dispatch-adapter' => '/u/' . rawurlencode($this->username) . '/fulfillment',
             'materials'        => '/u/' . rawurlencode($this->username) . '/materials',
+            'impact'           => '/u/' . rawurlencode($this->username) . '/production',
             'sbaio'            => '/u/' . rawurlencode($this->username) . '/sbaio',
             'hospitality'      => '/u/' . rawurlencode($this->username) . '/hospitality',
             'account'          => '/u/' . rawurlencode($this->username) . '/account',
