@@ -9,7 +9,7 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 
 $machineStateRoot = defined('APP_ROOT') ? constant('APP_ROOT') : dirname(__DIR__, 5);
 require_once $machineStateRoot . '/apps/Platform/Services/OrganizationMembershipContext.php';
-require_once $machineStateRoot . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once $machineStateRoot . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/MachineOperationalStateException.php';
 
 /**
@@ -285,7 +285,7 @@ SQL;
             return ['allowed' => true, 'reason' => '', 'organization_id' => 0];
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn (int $requestedOrganizationId, array $actor): array => \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId, array $actor): array => \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): array => $actor
             );

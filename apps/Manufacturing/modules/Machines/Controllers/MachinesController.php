@@ -10,11 +10,11 @@ use App\Core\DB;
 use App\Core\View;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
 use Plugins\Machines\Services\MachineOperationalStateService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/../Services/MachineLeaderDashboardService.php';
 require_once __DIR__ . '/../Services/MachineOperationalStateService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 /**
  * Responsibility: Machines admin and leader controller: machine CRUD, leader dashboard, and operational-state interventions.
