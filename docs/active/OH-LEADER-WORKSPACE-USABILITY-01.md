@@ -6288,3 +6288,13 @@ Dev commit `a37f2021`:
 Verification: governed suite **SUITE PASS (118/118)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 94 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 95 — Disposable coverage for assignment-scoped focus (integrated onto published main, 2026-12-28)
+
+Dev commit `3cf706a6`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies assignment-scope restriction end-to-end: with stubbed scope limited to the assigned product/machine, the focus queue contains only the assigned plan, summary tiles count only assigned-product orders, and coverage rows contain only the assigned product. Suite now **121 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (121/121)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 95 integrated onto published main and qualified; Planner technical review pending.
