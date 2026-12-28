@@ -27,7 +27,8 @@ declare(strict_types=1);
  * evidence, free-machine slot evidence, and selected-machine
  * availability/capacity/roster evidence, and exact-plan QC evidence
  * withholding without a leader-view grant (incl. handoff/disposition),
- * and production-focus today-aggregate organization filtering.
+ * and production-focus today-aggregate organization filtering
+ * (incl. overstock tile).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -850,6 +851,20 @@ foreach ((array)($focusSummary['coverage_rows'] ?? []) as $focusCoverageRow) {
 $check(in_array($productA, $focusCoverageIds, true) && !in_array($productB, $focusCoverageIds, true) && in_array($productLegacy, $focusCoverageIds, true) && in_array($productUrgent, $focusCoverageIds, true),
     'production focus coverage: foreign product rows excluded, admitted rows present',
     json_encode($focusCoverageIds));
+
+// Overstock tile filtering (Pass 85 sibling query): foreign overstock
+// must not count; admitted overstock must.
+DB::query('UPDATE daily_orders SET usable_stock_qty = 999 WHERE product_id = ?', [$productB]);
+$_SESSION['user_id'] = $actorAId;
+$focusOverstockForeign = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$check((int)($focusOverstockForeign['summary']['overstock_parts'] ?? -1) === 0,
+    'production focus overstock: foreign overstock excluded from tile count',
+    (string)($focusOverstockForeign['summary']['overstock_parts'] ?? 'none'));
+DB::query('UPDATE daily_orders SET usable_stock_qty = 999 WHERE product_id = ?', [$productA]);
+$focusOverstockOwn = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$check((int)($focusOverstockOwn['summary']['overstock_parts'] ?? -1) === 1,
+    'production focus overstock: admitted overstock counted',
+    (string)($focusOverstockOwn['summary']['overstock_parts'] ?? 'none'));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

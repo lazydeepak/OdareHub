@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 86 Disposable: overstock tile (integrated onto published main)
+
+- leader-dashboard-admission suite extended to Pass 85 overstock sibling query (foreign overstock 0, admitted 1). 101/101 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 85 Membership-filter today aggregates (integrated onto published main)
 
 - operatorFocus summary/overstock/coverage queries now carry owned-or-legacy org predicate (membership resolved first); previously assignment-scoped only (foreign counts/rows leaked). Suite 99/99 incl. new assertions.
