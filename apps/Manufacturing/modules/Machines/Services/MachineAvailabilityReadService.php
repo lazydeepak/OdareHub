@@ -87,6 +87,7 @@ final class MachineAvailabilityReadService
         $base['operational_state_observed_at'] = $observedAt === '' ? null : $observedAt;
         $base['operational_state_stale'] = $stale;
         $base['open_intervention'] = is_array($intervention) ? [
+            'id' => (int)($intervention['id'] ?? 0),
             'reason_code' => (string)($intervention['reason_code'] ?? ''),
             'opened_at' => (string)($intervention['opened_at'] ?? ''),
         ] : null;
@@ -95,12 +96,12 @@ final class MachineAvailabilityReadService
         // the operational state itself is unknown.
         if (is_array($intervention)) {
             $base['state'] = 'unavailable';
-            $base['reason'] = in_array($operationalState, ['down', 'maintenance'], true)
+            $base['reason'] = in_array($operationalState, ['down', 'maintenance', 'setup'], true)
                 ? 'machine_unavailable_' . $operationalState
                 : 'open_machine_intervention';
             return $base;
         }
-        if (in_array($operationalState, ['down', 'maintenance'], true)) {
+        if (in_array($operationalState, ['down', 'maintenance', 'setup'], true)) {
             $base['state'] = 'unavailable';
             $base['reason'] = 'machine_unavailable_' . $operationalState;
             return $base;

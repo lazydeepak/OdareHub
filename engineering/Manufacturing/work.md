@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 221 Mold setup recording workspace (direct on main)
+
+- Shop-floor milestone step 1 (mold setup & changeover): `MachineOperationalStateService::openIntervention` now maps `mold_change` to the `setup` operational state (previously every non-maintenance reason became `down`, so setup was indistinguishable from breakdown). Confined technician actions added on the operator machines surface: `POST /u/machines/setup/open|close` (scope + organization admission via the existing membership resolver, mold-change interventions only, session flash surfaced through the machines focus builder). Availability evidence now carries the open intervention id for the close action. Setup duration is the intervention open→close span (existing recorded evidence; no new table).
+- Verification: new disposable probe `probe_machine_setup_recording_database.php` (suite `machine-setup-recording`) — mold_change opens into `setup`, duplicate open refused, close restores prior state, breakdown still maps to `down`, foreign context refused, confined routes/view/evidence contracts. PHPStan OK (one established-pattern baseline route bump); core-lock/confinement/capability gates PASS; CS clean. Browser: confined machines page renders the Mold setup panel live, no fatal (no submit — served actor read-only).
+
 ## 2026-12-28 — Pass 220 Generic dispatch save path gated (direct on main)
 
 - Acceptance re-verification found a real inconsistency in Pass 217's sole-execution-path claim: the generic admin save paths (`DispatchWorkflow::prepareForSave` via controller create/update) could still set `Dispatched` — workflow-validated and quantity-checked, but with no release-evidence boundary and **no stock posting**, leaving executed-looking entries without ledger decrement. Correction at the chokepoint: `prepareForSave` now refuses any Dispatched target (including completed/closed/delivered aliases after normalization) with a directing error; physical execution remains only via `DispatchExecutionService` after boundary verification. The execution service does not call `prepareForSave`, so the governed path is unaffected.

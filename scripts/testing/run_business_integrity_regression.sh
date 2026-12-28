@@ -295,6 +295,9 @@ case "${OH_TEST_ONLY:-}" in
     dispatch-execution)
         run_disposable_probe "dispatch-execution" "OH_IPM" "scripts/testing/probe_dispatch_execution_database.php"
         ;;
+    machine-setup-recording)
+        run_disposable_probe "machine-setup-recording" "OH_IPM" "scripts/testing/probe_machine_setup_recording_database.php"
+        ;;
     manufacturing-e2e-cycle)
         run_disposable_probe "manufacturing-e2e-cycle" "OH_IPM" "scripts/testing/probe_manufacturing_e2e_cycle_database.php"
         ;;

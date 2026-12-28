@@ -2062,6 +2062,105 @@ $router->post('/u/preparation/bundle/create', function () use ($resolveOperatorP
     exit;
 });
 
+$router->post('/u/machines/setup/open', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('machines', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $redirect = '/u/' . rawurlencode($normalized) . '/machines';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
+        $user = (array)$operatorRoute['user'];
+        $machineId = (int)($_POST['machine_id'] ?? 0);
+        $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($user);
+        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])
+            || ($scope['machine_ids'] ?? []) !== [] && !in_array($machineId, array_map('intval', (array)$scope['machine_ids']), true)) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $machineRow = \App\Core\DB::fetchOne('SELECT id, organization_id FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+        $organizationId = is_array($machineRow) ? (int)($machineRow['organization_id'] ?? 0) : 0;
+        if (!is_array($machineRow) || $organizationId <= 0) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            $organizationId,
+            static fn (): array => $user
+        );
+        $context = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $result = \Plugins\Machines\Services\MachineOperationalStateService::openIntervention(
+            $machineId,
+            'mold_change',
+            trim((string)($_POST['note'] ?? '')),
+            (int)($user['id'] ?? 0),
+            $context
+        );
+        if (($result['state'] ?? '') !== 'recorded') {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.failed', 'Could not record the setup.'));
+        }
+        $_SESSION['operator_machines_flash_ok'] = $operatorRouteTr('operator.machines.setup.opened', 'Mold setup started.');
+    } catch (\Throwable $e) {
+        $_SESSION['operator_machines_flash_err'] = $e->getMessage();
+    }
+    header('Location: ' . $redirect, true, 302);
+    exit;
+});
+
+$router->post('/u/machines/setup/close', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('machines', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $redirect = '/u/' . rawurlencode($normalized) . '/machines';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
+        $user = (array)$operatorRoute['user'];
+        $interventionId = (int)($_POST['intervention_id'] ?? 0);
+        $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($user);
+        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $intervention = \App\Core\DB::fetchOne(
+            "SELECT id, machine_id, organization_id, reason_code FROM machine_interventions WHERE id = ? AND intervention_state = 'open' LIMIT 1",
+            [$interventionId]
+        );
+        if (!is_array($intervention) || ($intervention['reason_code'] ?? '') !== 'mold_change') {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $machineId = (int)$intervention['machine_id'];
+        if (($scope['machine_ids'] ?? []) !== [] && !in_array($machineId, array_map('intval', (array)$scope['machine_ids']), true)) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $organizationId = (int)($intervention['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            $organizationId,
+            static fn (): array => $user
+        );
+        $context = $membership['context'] ?? null;
+        if (($membership['allowed'] ?? false) !== true || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        }
+        $result = \Plugins\Machines\Services\MachineOperationalStateService::closeIntervention(
+            $interventionId,
+            (int)($user['id'] ?? 0),
+            $context
+        );
+        if (($result['state'] ?? '') !== 'recorded') {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.failed', 'Could not record the setup.'));
+        }
+        $_SESSION['operator_machines_flash_ok'] = $operatorRouteTr('operator.machines.setup.closed', 'Mold setup completed.');
+    } catch (\Throwable $e) {
+        $_SESSION['operator_machines_flash_err'] = $e->getMessage();
+    }
+    header('Location: ' . $redirect, true, 302);
+    exit;
+});
+
 $router->post('/u/dispatch/create', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('dispatch', false, 'manufacturing');
     $normalized = $operatorRoute['username'];

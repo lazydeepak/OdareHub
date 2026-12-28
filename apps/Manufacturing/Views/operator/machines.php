@@ -90,6 +90,33 @@
                      </form>
                      <?php if ($mchInvalidFilters !== []): ?><p class="coverage-focus-error"><?php echo htmlspecialchars($this->tr('operator.machines.filter.invalid', 'The selected machine filter is invalid. No work is shown.')); ?></p><?php endif; ?>
                      <?php if ($mchError !== ''): ?><p class="coverage-focus-error"><?php echo htmlspecialchars($mchError); ?></p><?php endif; ?>
+                     <?php if ((string)($mch['setup_flash'] ?? '') !== ''): ?><p class="coverage-focus-empty"><?php echo htmlspecialchars((string)$mch['setup_flash']); ?></p><?php endif; ?>
+                     <?php if ((string)($mch['setup_error'] ?? '') !== ''): ?><p class="coverage-focus-error"><?php echo htmlspecialchars((string)$mch['setup_error']); ?></p><?php endif; ?>
+                     <section class="coverage-focus-section" aria-label="<?php echo htmlspecialchars($this->tr('operator.machines.setup.title', 'Mold setup')); ?>">
+                         <h3><?php echo htmlspecialchars($this->tr('operator.machines.setup.title', 'Mold setup')); ?></h3>
+                         <?php foreach ($mchFilterMachines as $mchSetupMachine): ?>
+                             <?php if (!is_array($mchSetupMachine)) { continue; } ?>
+                             <?php $mchSetupMachineId = (int)($mchSetupMachine['id'] ?? 0); if ($mchSetupMachineId <= 0) { continue; } ?>
+                             <?php $mchSetupEvidence = is_array($mchAvailability[$mchSetupMachineId] ?? null) ? (array)$mchAvailability[$mchSetupMachineId] : []; ?>
+                             <?php $mchOpenIntervention = is_array($mchSetupEvidence['open_intervention'] ?? null) ? (array)$mchSetupEvidence['open_intervention'] : []; ?>
+                             <?php if (($mchOpenIntervention['reason_code'] ?? '') === 'mold_change'): ?>
+                                 <form method="post" action="/u/<?php echo $_mchSubUser; ?>/machines/setup/close" class="u-inline-form">
+                                     <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                     <input type="hidden" name="intervention_id" value="<?php echo (int)($mchOpenIntervention['id'] ?? 0); ?>">
+                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?> — <?php echo htmlspecialchars($this->tr('operator.machines.setup.in_progress', 'Setup in progress')); ?> (<?php echo htmlspecialchars((string)($mchOpenIntervention['opened_at'] ?? '')); ?>)</span>
+                                     <button type="submit"><?php echo htmlspecialchars($this->tr('operator.machines.setup.complete', 'Complete setup')); ?></button>
+                                 </form>
+                             <?php elseif (($mchSetupEvidence['open_intervention'] ?? null) === null): ?>
+                                 <form method="post" action="/u/<?php echo $_mchSubUser; ?>/machines/setup/open" class="u-inline-form">
+                                     <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                     <input type="hidden" name="machine_id" value="<?php echo $mchSetupMachineId; ?>">
+                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?></span>
+                                     <input type="text" name="note" maxlength="255" placeholder="<?php echo htmlspecialchars($this->tr('operator.machines.setup.note', 'Setup note (optional)')); ?>">
+                                     <button type="submit"><?php echo htmlspecialchars($this->tr('operator.machines.setup.start', 'Start mold setup')); ?></button>
+                                 </form>
+                             <?php endif; ?>
+                         <?php endforeach; ?>
+                     </section>
                     <?php if ($mchEmpty && $mchError === ''): ?>
                         <p class="coverage-focus-empty"><?php echo htmlspecialchars($this->tr('operator.machines.empty', 'No machine jobs found for today.')); ?></p>
                     <?php else: ?>

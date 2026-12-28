@@ -140,7 +140,7 @@ SQL;
             }
 
             $prior = self::normalizeState($machine['operational_state'] ?? null) ?? 'unknown';
-            $next = $reasonCode === 'planned_maintenance' ? 'maintenance' : 'down';
+            $next = $reasonCode === 'planned_maintenance' ? 'maintenance' : ($reasonCode === 'mold_change' ? 'setup' : 'down');
             $now = date('Y-m-d H:i:s');
 
             DB::query(

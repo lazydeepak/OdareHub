@@ -1220,11 +1220,15 @@ final class OperatorSurfaceComposer
         try {
             $currentQuery = (array)($this->context['current_query'] ?? []);
             $machineQuery = array_intersect_key($currentQuery, array_flip(['machine_id', 'section']));
-            return MachinesAdapter::getData(
+            $machinesData = MachinesAdapter::getData(
                 is_array($this->context['operator_user'] ?? null) ? $this->context['operator_user'] : null,
                 'operator',
                 $machineQuery
             );
+            $machinesData['setup_flash'] = (string)($_SESSION['operator_machines_flash_ok'] ?? '');
+            $machinesData['setup_error'] = (string)($_SESSION['operator_machines_flash_err'] ?? '');
+            unset($_SESSION['operator_machines_flash_ok'], $_SESSION['operator_machines_flash_err']);
+            return $machinesData;
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildMachinesFocusData: ' . $e->getMessage());
             return ['kpi' => [], 'run_now' => [], 'next_queue' => [], 'delayed_jobs' => [], 'waiting_qc' => [], 'sections' => [], 'today' => date('Y-m-d'), 'empty' => true, 'error' => 'operator.common.data_unavailable'];
