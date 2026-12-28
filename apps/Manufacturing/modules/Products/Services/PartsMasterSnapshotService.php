@@ -1,10 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Parts master snapshot/list projection —
+ * coverage-balance-sorted product rows with search/active/scope
+ * filtering for master-data surfaces.
+ * Layer: Plugins\Products\Services
+ * Dependencies: App\Core\DB.
+ * Authorization: caller-supplied scope is applied in SQL; sorting
+ * is allowlisted (default coverage balance).
+ * Key Side Effects: read-only.
+ * Tables: products/daily_orders reads.
+ */
 final class PartsMasterSnapshotService
 {
     private const CLOSED_ORDER_STATUSES = ['closed', 'completed', 'cancelled', 'canceled'];
@@ -70,7 +82,7 @@ final class PartsMasterSnapshotService
             } else {
                 $riskRanked = $rows;
                 self::sortRows($riskRanked, 'coverage_balance_qty', 'asc');
-                $riskIds = array_map(static fn(array $row): int => (int)($row['part_id'] ?? 0), array_slice($riskRanked, 0, 5));
+                $riskIds = array_map(static fn (array $row): int => (int)($row['part_id'] ?? 0), array_slice($riskRanked, 0, 5));
                 $rows = array_values(array_filter($rows, static function (array $row) use ($riskIds): bool {
                     return in_array((int)($row['part_id'] ?? 0), $riskIds, true);
                 }));
@@ -289,7 +301,7 @@ final class PartsMasterSnapshotService
             [$userId]
         );
 
-        return array_values(array_filter(array_map(static fn(array $row): int => (int)($row['part_id'] ?? 0), $rows)));
+        return array_values(array_filter(array_map(static fn (array $row): int => (int)($row['part_id'] ?? 0), $rows)));
     }
 
     /**

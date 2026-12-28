@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 342 Track 2 docblocks: final Manufacturing batch (Track 2 Manufacturing coverage complete)
+
+- Documentation-only: class-level contract headers for the final 9 undocumented Manufacturing classes (`ProductsController`, `Part360Service`, `PartsMasterSnapshotService`, `PartItemRefService`, `PreOrdersController`, app-level `ProductionPlansController`, `OperatorPartDetailContributionService`, `ManufacturingLegacyImportService`, `UpstreamSupplyGenerationService`). Re-scan confirms **0 undocumented Manufacturing services/controllers remain** (class-level docblock coverage complete for the Track 2 Manufacturing scope; views/lang/migrations/tests excluded by the documented criteria). Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Part Detail renders; PHPStan/CS clean; repo-layout PASS.
+
+
 ## 2026-12-28 — Pass 341 Track 2 docblocks: DailyOrders/Order360/Queue
 
 - Documentation-only: class-level contract headers for DailyOrders app+module controllers, `DailyOrderService` (atomic admission gateway + import insert), both `Order360Service` surfaces (app vs module admission contracts noted), and `ProductionQueueController`. No behavior changes (fixer fn-spacing only). Verified: `dailyorders-mutation-isolation` PASS; `dailyorders-import-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Orders page renders; PHPStan/CS clean.

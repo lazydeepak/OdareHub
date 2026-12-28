@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\PreOrders\Controllers;
@@ -13,6 +14,16 @@ use ZipArchive;
 require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Services/DailyOrderReportService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
+/**
+ * Responsibility: Pre-order surface — list, add/import forms and
+ * uploads over the daily-order/coverage owning services.
+ * Layer: Plugins\PreOrders\Controllers
+ * Dependencies: CoverageService, DailyOrderReportService,
+ * ProductionPlanRecordAdmissionService, App\Core\DB/View.
+ * Authorization: admin ACL at the route layer; uploads are
+ * row-capped (IMPORT_MAX_ROWS) and validated before persistence.
+ * Tables: pre-orders/daily orders via owning services.
+ */
 final class PreOrdersController
 {
     private const IMPORT_MAX_ROWS = 5000;
@@ -621,7 +632,7 @@ final class PreOrdersController
         rewind($fh);
 
         while (($line = fgetcsv($fh, 0, $delimiter)) !== false) {
-            $rows[] = array_map(static fn($v) => trim((string)$v), $line);
+            $rows[] = array_map(static fn ($v) => trim((string)$v), $line);
         }
         fclose($fh);
         return $rows;

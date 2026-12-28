@@ -45,6 +45,20 @@ use Plugins\Workflow\Services\WorkflowGovernance;
 use Plugins\Workflow\Services\WorkflowPolicy;
 use Plugins\Workflow\Services\WorkflowTransitionEngine;
 
+/**
+ * Responsibility: App-level production-plans administration —
+ * index/create-draft, readiness/comparison/recommendation
+ * projections, and schedule reporting over the ProductionPlans
+ * module services.
+ * Layer: Apps\Manufacturing\Controllers
+ * Dependencies: ProductionPlanService, readiness/comparison/
+ * recommendation services, MoldRevisionReadService, Catalog
+ * ProductOrganizationScope, OrganizationSelectionInput.
+ * Authorization: organization selection resolves server-side;
+ * readiness output is evidence only and grants no execution
+ * authority (release decisions stay in the confined services).
+ * Tables: production_plans via ProductionPlanService.
+ */
 final class ProductionPlansController
 {
     private const REVISION_INTENT_PARAM = 'revision_admission';

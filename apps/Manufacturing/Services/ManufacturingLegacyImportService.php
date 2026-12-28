@@ -12,6 +12,20 @@ use Apps\Catalog\Services\ProductWriteService;
 require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
 
+/**
+ * Responsibility: Legacy Manufacturing tabular import — preview/
+ * commit of product-master rows through Catalog-owned writes
+ * with stored organization revalidation.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: TabularImportReaderService, Catalog
+ * ProductOrganizationScope/ProductWriteService.
+ * Authorization: selected organization is resolved server-side at
+ * preview and revalidated at commit; raw organization input is
+ * never proof of ownership.
+ * Key Side Effects: commit writes products only via
+ * ProductWriteService::upsertOwned (owner-aware, transactional).
+ * Tables: products via Catalog write service.
+ */
 final class ManufacturingLegacyImportService
 {
     private TabularImportReaderService $reader;

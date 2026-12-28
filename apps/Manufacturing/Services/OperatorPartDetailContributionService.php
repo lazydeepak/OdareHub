@@ -8,6 +8,20 @@ use Plugins\Products\Services\Part360Service;
 use Apps\Catalog\Services\ProductOrganizationScope;
 use Apps\Platform\Services\OrganizationMembershipContext;
 
+/**
+ * Responsibility: Operator Part Detail contribution — shapes the
+ * Part360 payload (metrics, context, materials, molds, orders,
+ * activity) into the confined operator view contract.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: Part360Service, Catalog ProductOrganizationScope,
+ * OperatorPartsWorkspaceService authorized-part resolution.
+ * Authorization: product access resolves through the authorized-
+ * part seam before any aggregation; mold context requires proven
+ * organization membership, otherwise visibility is explicit.
+ * Key Side Effects: read-only shaping (material requirements are
+ * labeled estimates from usage × open demand).
+ * Tables: Part360 sources via Part360Service.
+ */
 final class OperatorPartDetailContributionService
 {
     /**

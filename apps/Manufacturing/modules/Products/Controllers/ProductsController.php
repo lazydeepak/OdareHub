@@ -29,6 +29,22 @@ require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
 require_once __DIR__ . '/../Services/ProductMoldMutationAdmission.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
 
+/**
+ * Responsibility: Manufacturing product-record surface — list,
+ * create/edit, CSV import, mold/material mapping and Part360
+ * detail actions over Catalog-owned product persistence.
+ * Layer: Plugins\Products\Controllers
+ * Dependencies: Part360Service, PartsMasterSnapshotService,
+ * PartItemRefService, PartExecutionRouteResolver, Catalog
+ * ProductOrganizationScope/ProductWriteService,
+ * MaterialSchemaService, SupplyModel.
+ * Authorization: organization selection resolves server-side via
+ * the Catalog scope contract before any read/write; product-master
+ * writes go through Catalog ProductWriteService (context-proof),
+ * never direct inserts here.
+ * Tables: products via Catalog services; Manufacturing subordinate
+ * extensions (molds/material maps) via owning module services.
+ */
 final class ProductsController
 {
     public static function index(View $view): void

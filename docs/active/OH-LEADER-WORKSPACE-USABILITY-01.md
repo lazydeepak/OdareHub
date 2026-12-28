@@ -8238,6 +8238,13 @@ Status: Pass 340 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 341 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 342 — Track 2 docblocks: final Manufacturing batch (2026-12-28)
+
+- Documentation-only: contract headers for the final 9 undocumented Manufacturing classes. Re-scan confirms zero undocumented Manufacturing services/controllers remain — **Track 2 Manufacturing coverage complete** (Passes 333–342). Exclusions by criteria: views, lang catalogs, migrations/installers, routes/bootstrap files, and tests carry no class contracts.
+- Verification: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Part Detail renders; PHPStan OK; CS clean; repo-layout PASS.
+
+Status: Pass 342 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

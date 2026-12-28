@@ -6,6 +6,17 @@ namespace Plugins\Products\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Product item-reference (legacy numeric ref)
+ * validation and assignment against the products master.
+ * Layer: Plugins\Products\Services
+ * Dependencies: App\Core\DB (information_schema column probe).
+ * Key Side Effects: assign/clear update only the item_ref column
+ * for the given product; validation is duplicate-aware and
+ * exclude-self aware.
+ * Tables: products.item_ref (Manufacturing subordinate field;
+ * master ownership stays with Catalog).
+ */
 final class PartItemRefService
 {
     public static function columnExists(): bool

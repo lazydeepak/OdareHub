@@ -17,6 +17,22 @@ require_once __DIR__ . '/PartMoldScopedReadService.php';
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
+/**
+ * Responsibility: Part360 aggregate read model — demand, stock,
+ * planned supply, production/QC/dispatch summaries, timelines,
+ * machine assignment, mold fit, and handoff/risk evidence for one
+ * product.
+ * Layer: Plugins\Products\Services
+ * Dependencies: MaterialSchemaService, PartMoldScopedReadService,
+ * PartExecutionRouteResolver, ProductionPlanRecordAdmissionService,
+ * App\Core\DB.
+ * Authorization: mold visibility requires an opaque organization
+ * membership context (`buildWithScopedMolds`); unscoped legacy
+ * entry points remain for admitted internal callers only.
+ * Key Side Effects: read-only aggregation.
+ * Tables: products/daily_orders/plans/entries/QC/dispatch/ledger
+ * (reads).
+ */
 final class Part360Service
 {
     /**

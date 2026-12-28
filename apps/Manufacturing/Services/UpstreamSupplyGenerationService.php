@@ -8,6 +8,19 @@ use App\Core\Auth;
 use App\Core\DB;
 use Plugins\Products\Services\PartExecutionRouteResolver;
 
+/**
+ * Responsibility: Upstream supply generation — derives supply
+ * candidates from demand route decisions for a target date
+ * (dry-run by default).
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: DemandEngineService previews,
+ * PartExecutionRouteResolver, App\Core\DB/Auth.
+ * Key Side Effects: dry runs are strictly read-only; applied runs
+ * persist generated supply only through the owning demand/supply
+ * paths.
+ * Tables: demand/supply sources (reads); generated rows via
+ * owning services on applied runs.
+ */
 final class UpstreamSupplyGenerationService
 {
     /**
