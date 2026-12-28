@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 121 Disposable: scoped-out exact plan (integrated onto published main)
+
+- leader-dashboard-admission suite extended to assignment-scoped exact-plan denial (foreign product denied entries + empty planning). 158/158 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 120 Disposable: denied exact plan (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope exact-plan fail-closed (unauthorized, not_selected, empty queue). 157/157 PASS.
