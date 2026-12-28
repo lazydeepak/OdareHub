@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionPlans;
@@ -39,11 +40,12 @@ function register_production_plan_entity(): void
             'updated_at' => ['type' => 'datetime'],
         ],
         'workflow' => [
-            'states' => ['Draft', 'Planned', 'InProgress', 'Completed', 'Closed', 'Cancelled'],
+            'states' => ['Draft', 'Planned', 'InProgress', 'Hold', 'Completed', 'Closed', 'Cancelled'],
             'transitions' => [
                 'Draft' => ['Planned', 'Cancelled'],
                 'Planned' => ['InProgress', 'Cancelled'],
-                'InProgress' => ['Completed', 'Cancelled'],
+                'InProgress' => ['Completed', 'Hold', 'Cancelled'],
+                'Hold' => ['InProgress', 'Cancelled'],
                 'Completed' => ['Closed', 'Cancelled'],
                 'Closed' => [],
                 'Cancelled' => [],

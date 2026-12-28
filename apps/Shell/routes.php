@@ -908,12 +908,21 @@ $router->post('/u/production/plan/status', function () use ($resolveOperatorPost
                 throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
             }
             ProductionOperationService::applyOperatorMutation($planId, 'submit', $operatorRoute['user']);
-        } elseif ($planId === null || !in_array($newStatus, ['InProgress', 'Completed', 'Cancelled'], true)) {
+        } elseif ($planId === null || !in_array($newStatus, ['InProgress', 'Completed', 'Cancelled', 'Hold', 'Resume'], true)) {
             throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
         } else {
             $reason = trim((string)($_POST['reason'] ?? ''));
-            if ($newStatus === 'Cancelled' && $reason === '') {
+            if (($newStatus === 'Cancelled' || $newStatus === 'Hold') && $reason === '') {
                 throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
+            }
+            // Stale-submission guard (Pass 248): forms carry the status
+            // they were rendered with; a mismatch means the plan moved.
+            $expectedStatus = trim((string)($_POST['expected_status'] ?? ''));
+            if ($expectedStatus !== '') {
+                $currentRow = \App\Core\DB::fetchOne('SELECT status FROM production_plans WHERE id = ? LIMIT 1', [$planId]) ?: [];
+                if (strtolower(trim((string)($currentRow['status'] ?? ''))) !== strtolower($expectedStatus)) {
+                    throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
+                }
             }
             ProductionOperationService::applyOperatorMutation($planId, $newStatus, $operatorRoute['user'], $reason);
         }

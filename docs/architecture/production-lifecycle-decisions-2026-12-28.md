@@ -58,3 +58,30 @@ with approval and reason, preserving posted stock; L-3A authorized
 Hold/Resume with a reason for Hold; L-4B excess production allowed
 with variance shown. Until that approval is recorded, none of
 L-1..L-4 is implemented and Pass 245 behavior stands.
+
+## Implementation record (Pass 248)
+
+Owner approval recorded ("Approved L-1A, L-2A, L-3A, L-4B" via the
+approved-all reply relayed 2026-12-28, superseding the Pass 246/247
+pending records which remain above as history). Implemented:
+
+- **L-1A:** short-close completion (cumulative produced < planned)
+  requires a reason, enforced in `applyOperatorMutation`.
+- **L-2A:** cancellation from operational Hold with posted output
+  preserved (entries/ledger untouched); unexecuted Draft/Planned
+  cancellation unchanged from Pass 245.
+- **L-3A:** operational Hold/Resume targets on the confined surface
+  (Hold reason required; recording blocked while Hold via the
+  InProgress guard); entity state machine gained Hold
+  (InProgress->Hold, Hold->InProgress, Hold->Cancelled).
+- **L-4B:** overproduction remains allowed; remaining-quantity
+  display is now signed so overage is visible.
+- Stale-submission guard: status forms carry `expected_status`;
+  the route re-validates against the persisted status before apply.
+
+Browser-qualified in the isolated environment (torn down after):
+full arc start -> record -> Hold (reason) -> record blocked ->
+Resume -> record -> Hold -> Cancel (reason, output+ledger
+preserved, chain consistent) and short-close denied without reason
+then completed with reason; overproduction (14 vs planned 10)
+completed normally.

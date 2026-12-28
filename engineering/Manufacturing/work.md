@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 248 Lifecycle decisions L-1A/L-2A/L-3A/L-4B implemented (in progress)
+
+- Owner approved all four recommended options (superseding Pass 246/247 pending records; history preserved in the packet). L-1A: short-close completion (cumulative produced < planned) requires a reason, enforced in applyOperatorMutation. L-2A: cancellation widened to Hold-state plans with posted output preserved (ledger history untouched; Draft/Planned unexecuted path unchanged). L-3A: operational Hold/Resume targets on the confined surface (Hold reason required; recording naturally blocked while Hold via the InProgress recording guard). L-4B: overproduction remains allowed; remaining-quantity display now shows signed variance/overage. Stale-form protection: status forms carry expected_status, route re-validates before apply.
+
+
+
+## 2026-12-28 — Pass 248 Lifecycle decisions L-1A/L-2A/L-3A/L-4B implemented (direct on main)
+
+- Owner approved all four (superseding Pass 246/247 pending records, preserved as history in the packet). L-1A short-close reason enforced in applyOperatorMutation (cumulative produced < planned requires reason); L-2A cancel from Hold with posted output preserved; L-3A operational Hold/Resume (Hold reason required, recording blocked while Hold, entity states extended with Hold); L-4B overproduction allowed with signed variance display. Stale-form guard via expected_status on status forms + route revalidation. Browser-qualified full arc in isolated env (hold->record-denied->resume->record->hold->cancel with ledger preserved; short-close denied without reason, completed with reason; 14 vs planned 10 overproduction completed). Defect caught during qualification: entity state machine lacked Hold (store rejected it) — added Hold state/transitions. PHPStan/CS/gates clean; e2e PASS.
+
 ## 2026-12-28 — Pass 245 Partial completion + controlled cancellation (direct on main)
 
 - Audit: completion currently has no quantity guard (partial completion implicit via accumulating entries); workflow registry already defines cancel (draft/submitted/hold, permission + approval + reason) and hold/resume, but the confined operator surface exposes only submit/start/complete operational targets. Eligible implementation now: Cancelled as an operational target for Draft/Planned plans with zero production entries, gated by the existing `workflow.production_plan.cancel` permission and a required reason (mirrors registry contract; posted-output cancellation stays denied pending the decision packet). Completion accepts an optional reason recorded via quickStatusUpdate. New business rules (short-close guard, cancel-with-output compensating semantics, hold/resume exposure, overproduction cap) go to a decision packet, not unilateral changes.

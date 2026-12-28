@@ -563,8 +563,11 @@ final class ProductionOperationService
                 $row['can_complete'] = $scope['can_mutate'] && $status === 'inprogress';
                 $row['can_cancel'] = $scope['can_mutate']
                     && $canCancelPermission
-                    && in_array($status, ['draft', 'planned'], true)
-                    && ($entryCountsByPlan[(int)($row['id'] ?? 0)] ?? 0) === 0;
+                    && (($status === 'hold')
+                        || (in_array($status, ['draft', 'planned'], true)
+                            && ($entryCountsByPlan[(int)($row['id'] ?? 0)] ?? 0) === 0));
+                $row['can_hold'] = $scope['can_mutate'] && $status === 'inprogress' && self::canHoldProductionPlan($user);
+                $row['can_resume'] = $scope['can_mutate'] && $status === 'hold' && self::canResumeProductionPlan($user);
                 $rowOrganizationId = (int)($row['organization_id'] ?? 0);
                 if ($rowOrganizationId > 0 && !array_key_exists($rowOrganizationId, $membershipByOrganization)) {
                     try {
@@ -2095,10 +2098,28 @@ final class ProductionOperationService
                 && self::canSubmitProductionPlan($user);
             return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
         }
+        if ($target === 'Hold') {
+            // L-3A: operational hold of an in-progress run (reason
+            // enforced at apply/route layer).
+            $allowed = $current === 'inprogress'
+                && self::canHoldProductionPlan($user);
+            return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
+        }
+        if ($target === 'InProgress' && strtolower(trim($newStatus)) === 'resume') {
+            $allowed = $current === 'hold'
+                && self::canResumeProductionPlan($user);
+            return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
+        }
         if ($target === 'Cancelled') {
             // Pass 245: confined cancellation of unexecuted plans only.
             // Posted-output cancellation needs compensating-action rules
             // (decision packet) and stays denied here.
+            if ($current === 'hold') {
+                // L-2A: hold-then-cancel preserves posted output and
+                // ledger history; quantities are never auto-reversed.
+                $allowed = self::canCancelProductionPlan($user);
+                return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
+            }
             $allowed = in_array($current, ['draft', 'planned'], true)
                 && self::canCancelProductionPlan($user);
             if ($allowed) {
@@ -2157,11 +2178,29 @@ final class ProductionOperationService
             }
             return true;
         }
+        $canonicalTarget = self::canonicalOperatorStatus($newStatus) ?? $newStatus;
+        $reason = trim($reason);
+        if ($canonicalTarget === 'Completed') {
+            // L-1A: short-close (cumulative produced below planned)
+            // requires a recorded reason.
+            $planRow = DB::fetchOne('SELECT planned_qty FROM production_plans WHERE id = ? LIMIT 1', [$recordId]) ?: [];
+            $plannedQty = (float)($planRow['planned_qty'] ?? 0);
+            $producedRow = DB::fetchOne(
+                "SELECT COALESCE(SUM(produced_qty), 0) AS produced FROM production_entries WHERE production_plan_id = ? AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'canceled')",
+                [$recordId]
+            ) ?: [];
+            if ($plannedQty > 0 && (float)($producedRow['produced'] ?? 0) < $plannedQty && $reason === '') {
+                throw new \RuntimeException('operator_production_short_close_reason_required');
+            }
+        }
+        if (($canonicalTarget === 'Cancelled' || $canonicalTarget === 'Hold') && $reason === '') {
+            throw new \RuntimeException('operator_production_reason_required');
+        }
         return \Plugins\ProductionPlans\ProductionPlanService::quickStatusUpdate(
             $recordId,
-            self::canonicalOperatorStatus($newStatus) ?? $newStatus,
+            $canonicalTarget,
             EntityContext::fromUser($user),
-            trim($reason)
+            $reason
         );
     }
 
@@ -3148,6 +3187,8 @@ final class ProductionOperationService
             'inprogress' => 'InProgress',
             'completed' => 'Completed',
             'cancelled' => 'Cancelled',
+            'hold' => 'Hold',
+            'resume' => 'InProgress',
             default => null,
         };
     }
@@ -3183,6 +3224,24 @@ final class ProductionOperationService
     {
         try {
             return \App\Core\AclPolicy::can('workflow.production_plan.cancel', $user);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private static function canHoldProductionPlan(?array $user): bool
+    {
+        try {
+            return \App\Core\AclPolicy::can('workflow.production_plan.hold', $user);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private static function canResumeProductionPlan(?array $user): bool
+    {
+        try {
+            return \App\Core\AclPolicy::can('workflow.production_plan.resume', $user);
         } catch (\Throwable) {
             return false;
         }

@@ -508,6 +508,7 @@
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
                                                             <input type="hidden" name="new_status" value="InProgress">
+                                                            <input type="hidden" name="expected_status" value="<?php echo htmlspecialchars((string)($planRow['status'] ?? '')); ?>">
                                                             <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.start', 'Start')); ?></button>
                                                         </form>
@@ -516,6 +517,7 @@
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
                                                             <input type="hidden" name="new_status" value="Completed">
+                                                            <input type="hidden" name="expected_status" value="<?php echo htmlspecialchars((string)($planRow['status'] ?? '')); ?>">
                                                             <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.action.complete_reason', 'Completion note (optional)')); ?><input type="text" name="reason" maxlength="500"></label>
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.complete', 'Complete')); ?></button>
@@ -528,9 +530,31 @@
                                                             <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
                                                             <input type="hidden" name="new_status" value="Cancelled">
+                                                            <input type="hidden" name="expected_status" value="<?php echo htmlspecialchars((string)($planRow['status'] ?? '')); ?>">
                                                             <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.action.cancel_reason', 'Cancellation reason')); ?><input type="text" name="reason" maxlength="500" required></label>
                                                             <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.cancel', 'Cancel plan')); ?></button>
+                                                        </form>
+                                                    <?php endif; ?>
+                                                    <?php if (!empty($production['can_mutate']) && !empty($planRow['can_hold'])): ?>
+                                                        <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/status" class="u-inline-form">
+                                                            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                            <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
+                                                            <input type="hidden" name="new_status" value="Hold">
+                                                            <input type="hidden" name="expected_status" value="<?php echo htmlspecialchars((string)($planRow['status'] ?? '')); ?>">
+                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.action.hold_reason', 'Hold reason')); ?><input type="text" name="reason" maxlength="500" required></label>
+                                                            <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.hold', 'Hold')); ?></button>
+                                                        </form>
+                                                    <?php endif; ?>
+                                                    <?php if (!empty($production['can_mutate']) && !empty($planRow['can_resume'])): ?>
+                                                        <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/status" class="u-inline-form">
+                                                            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                            <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
+                                                            <input type="hidden" name="new_status" value="Resume">
+                                                            <input type="hidden" name="expected_status" value="<?php echo htmlspecialchars((string)($planRow['status'] ?? '')); ?>">
+                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
+                                                            <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.resume', 'Resume')); ?></button>
                                                         </form>
                                                     <?php endif; ?>
                                                     <?php if (!empty($planRow['can_record'])): ?>
@@ -547,7 +571,7 @@
                                                             <input type="hidden" name="production_plan_id" value="<?php echo $planId; ?>">
                                                             <input type="hidden" name="submission_identity" value="<?php echo htmlspecialchars($recordIdentity); ?>">
                                                             <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($recordReturnUrl); ?>">
-                                                            <?php if (is_numeric($planRow['planned_qty'] ?? null) && (float)$planRow['planned_qty'] > 0): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format(is_numeric($planRow['posted_good_qty'] ?? null) ? (float)$planRow['posted_good_qty'] : 0.0, 2); ?> · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo number_format(max(0.0, (float)$planRow['planned_qty'] - (is_numeric($planRow['posted_good_qty'] ?? null) ? (float)$planRow['posted_good_qty'] : 0.0)), 2); ?></div><?php endif; ?>
+                                                            <?php if (is_numeric($planRow['planned_qty'] ?? null) && (float)$planRow['planned_qty'] > 0): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.posted_good', 'Posted good')); ?>: <?php echo number_format(is_numeric($planRow['posted_good_qty'] ?? null) ? (float)$planRow['posted_good_qty'] : 0.0, 2); ?> · <?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?>: <?php echo number_format(((float)$planRow['planned_qty'] - (is_numeric($planRow['posted_good_qty'] ?? null) ? (float)$planRow['posted_good_qty'] : 0.0)), 2); ?></div><?php endif; ?>
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.date', 'Date')); ?><input type="date" name="production_date" required value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['production_date'] ?? date('Y-m-d')) : date('Y-m-d')); ?>"></label>
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.shift', 'Shift')); ?><input type="text" name="shift" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['shift'] ?? 'Day') : 'Day'); ?>"></label>
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.produced', 'Produced qty')); ?><input type="number" step="0.01" min="0" name="produced_qty" required value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['produced_qty'] ?? '') : ''); ?>"></label>
