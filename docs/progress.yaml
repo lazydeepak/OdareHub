@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 81 recorded in served dev tree (docs-only): deployment readiness PASS (read-only verify). Next: commit and integrate onto published main (2615ba68); browser acceptance remains outstanding.'
+  next_action: 'Pass 82 implemented in served dev tree: recorded-entry status badges (posted/open/draft/cancelled tones). Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (db26f1cf).'
   provenance:
     derived_from: []
   extensions:
