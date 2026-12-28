@@ -343,6 +343,7 @@ final class OperatorSurfaceComposer
         $tiles = [
             [
                 'key' => 'orders',
+                'url' => $this->operatorUrl('orders'),
                 'label' => $this->tr('operator.dashboard.orders', 'Orders'),
                 'value' => $metrics['orders'],
                 'primary' => false,
@@ -351,6 +352,7 @@ final class OperatorSurfaceComposer
             ],
             [
                 'key' => 'parts',
+                'url' => $this->operatorUrl('critical'),
                 'label' => $this->tr('operator.dashboard.critical_parts', 'Critical Parts'),
                 'value' => $metrics['parts'],
                 'primary' => false,
@@ -358,6 +360,7 @@ final class OperatorSurfaceComposer
             ],
             [
                 'key' => 'overstock',
+                'url' => $this->operatorUrl('parts'),
                 'label' => $this->tr('operator.dashboard.over_stock', 'Overstock'),
                 'value' => $metrics['overstock'],
                 'primary' => false,
@@ -365,6 +368,7 @@ final class OperatorSurfaceComposer
             ],
             [
                 'key' => 'plans',
+                'url' => $this->operatorUrl('qc'),
                 'label' => $this->tr('operator.dashboard.furyo_waste', 'Waste / Defect'),
                 'value' => $metrics['plans'],
                 'primary' => false,
@@ -372,6 +376,7 @@ final class OperatorSurfaceComposer
             ],
             [
                 'key' => 'processing',
+                'url' => $this->operatorUrl('materials'),
                 'label' => $this->tr('operator.dashboard.zairyo_material', 'Material'),
                 'value' => $metrics['processing'],
                 'primary' => false,
@@ -379,6 +384,7 @@ final class OperatorSurfaceComposer
             ],
             [
                 'key' => 'dispatch',
+                'url' => $this->operatorUrl('fulfillment', ['tab' => 'dispatch']),
                 'label' => $this->tr('operator.dashboard.dispatch', 'Dispatch'),
                 'value' => $metrics['dispatch'],
                 'primary' => false,
@@ -496,6 +502,7 @@ final class OperatorSurfaceComposer
                 'value' => (string)((int)($tasksFocus['open_count'] ?? 0)),
                 'subtitle' => $this->tr('operator.home.tasks.subtitle', 'Tasks waiting for your action'),
                 'items' => [],
+                'url' => $this->operatorViewAllowed('tasks') ? $this->operatorUrl('tasks') : '',
             ],
             [
                 'key' => 'notifications',
@@ -503,6 +510,7 @@ final class OperatorSurfaceComposer
                 'value' => (string)((int)($notificationsFocus['unread'] ?? 0)),
                 'subtitle' => $this->tr('operator.home.notifications.subtitle', 'Operational notifications in your queue'),
                 'items' => [],
+                'url' => $this->operatorViewAllowed('notifications') ? $this->operatorUrl('notifications') : '',
             ],
             [
                 'key' => 'messages',
@@ -512,6 +520,7 @@ final class OperatorSurfaceComposer
                 'items' => [
                     $this->tr('operator.home.recent.subtitle', 'Recent activity entries') . ': ' . (string)((int)($recentActivity['total'] ?? 0)),
                 ],
+                'url' => $this->operatorViewAllowed('messages') ? $this->operatorUrl('messages') : '',
             ],
         ];
 

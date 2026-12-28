@@ -7968,6 +7968,13 @@ Status: Pass 304 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 305 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 306 — Dashboard tile drill-downs (2026-12-28)
+
+- Plant Manager increment from live evaluation (Dashboard): home tiles were dead despite the view's existing linked-label rendering and confinement validator. Wired confined URLs for Open Tasks/Unread Alerts/Messages (view-allowed guarded) and Orders/Critical Parts/Overstock/Waste-Defect/Material/Dispatch role tiles, all through the existing single validation pass. No counts, definitions or ordering changed.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Dashboard live-verified (7 tiles linked); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 306 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
