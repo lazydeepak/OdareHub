@@ -1484,7 +1484,7 @@ final class WorkEntryComposer
         }
         ?>
         <div class="we-field-group">
-          <?php $this->field('Production Plan (optional)', '<select name="production_plan_id"><option value="">-- No plan anchor --</option>'.$planOpts.'</select>'); ?>
+          <?php $this->field('Production Plan', '<select name="production_plan_id" required><option value="">-- Select Production Plan --</option>'.$planOpts.'</select>'); ?>
           <?php $this->field('Work Order / Reference', '<input class="input" type="text" name="work_ref" maxlength="120" placeholder="Order # or plan reference" required>'); ?>
           <?php $this->field('Reason',
               '<select name="delay_reason">
@@ -2168,7 +2168,10 @@ final class WorkEntryComposer
             return;
         }
 
-        if ($entityType === 'delay_report' && (int)($p['production_plan_id'] ?? 0) > 0) {
+        if ($entityType === 'delay_report') {
+            if ((int)($p['production_plan_id'] ?? 0) <= 0) {
+                throw new \InvalidArgumentException($this->tr('work_entry.error.delay_plan_denied', 'This production plan is not available for delay reporting.'));
+            }
             // Anchored path: the operator explicitly selected a scoped
             // production plan. Admission re-runs the owning pair
             // authority on the plan's machine/product plus plan-org
@@ -2214,30 +2217,10 @@ final class WorkEntryComposer
             return;
         }
 
-        $meta = json_encode([
-            'issue_type'          => $issueType,
-            'urgency'             => $urgency,
-            'machine_id'          => $machineId ?: null,
-            'work_ref'            => $workRef,
-            'expected_resolution' => $resDate,
-        ], JSON_UNESCAPED_UNICODE);
 
-        DB::query(
-            'INSERT INTO audit_activity_log (entity_type, entity_id, event_type, action_name, actor_user_id, app_key, module_key, note_text, metadata_json)
-             VALUES (?,?,?,?,?,?,?,?,?)',
-            [$entityType, $machineId > 0 ? $machineId : 0, 'lifecycle', 'reported', $userId, 'manufacturing', 'work_entry', $description, $meta]
-        );
+        throw new \InvalidArgumentException('Unsupported report type.');
     }
 
-    /**
-     * SBAIO submissions route through the owning SBAIO module services
-     * with an explicitly selected active staff member (Pass 207, Owner
-     * approval OWNER-DEC-20261228T095030Z-01). The previous behavior
-     * wrote only audit_activity_log rows, so attendance/leave never
-     * reached the SBAIO modules of record. Timecard clock entries are
-     * recorded as manual attendance rows (timecards generate from
-     * attendance); leave requests are created in draft status.
-     */
     private function saveSbaioAuditEntry(array $p, int $userId, string $entryType): void
     {
         $staffId = (int)($p['staff_id'] ?? 0);

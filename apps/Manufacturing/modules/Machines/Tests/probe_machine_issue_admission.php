@@ -69,17 +69,19 @@ $segment = $pos === false ? '' : substr($composer, $pos, 4200);
 $check(str_contains($segment, 'authorizeMachineIssueReport'), 'machine-issue save delegates admission to the Machines-owned seam');
 $check(str_contains($segment, 'AuditLogService::logEvent'), 'machine-issue save persists through AuditLogService');
 $check(str_contains($segment, '\'machine_issue\', $machineId'), 'machine-issue report is anchored to the admitted machine');
-$check(substr_count($composer, 'INSERT INTO audit_activity_log') === 1, 'only the documented unanchored delay audit insert remains direct (SBAIO types delegated in Pass 207)');
+$check(substr_count($composer, 'INSERT INTO audit_activity_log') === 0, 'no direct audit-log inserts remain in the composer (delay anchored in Pass 210; SBAIO delegated in Pass 207)');
 
 // --- Delay anchoring (Pass 197) ---
-$delayPos = strpos($composer, "'delay_report' &&");
+$delayPos = strpos($composer, "entityType === 'delay_report'");
 $delaySegment = $delayPos === false ? '' : substr($composer, $delayPos, 3000);
 $check(str_contains($delaySegment, 'authorizeCreationScope'), 'anchored delay re-admits the plan machine/product pair through the owning authority');
 $check(str_contains($delaySegment, 'logEvent(\'delay_report\', $planId'), 'anchored delay persists via AuditLogService anchored to the selected plan');
 $check(str_contains($composer, 'function loadDelayPlans') && str_contains($composer, 'pp.organization_id'), 'delay plan loader is scoped and column-qualified');
 $delayFormPos = strpos($composer, 'function fieldsReportDelay');
 $delayForm = $delayFormPos === false ? '' : substr($composer, $delayFormPos, 1600);
-$check(str_contains($delayForm, 'production_plan_id'), 'delay form offers the optional production-plan anchor');
+$check(str_contains($delayForm, 'production_plan_id') && str_contains($delayForm, 'required'), 'delay form requires the production-plan anchor (Pass 210)');
+$check(!str_contains($delayForm, 'No plan anchor'), 'delay form no longer offers the unanchored option');
+$check(str_contains($delaySegment, 'delay_plan_denied'), 'plan-less delay submissions are refused with the localized denial');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

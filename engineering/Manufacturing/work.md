@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 210 Required delay anchor (direct on main)
+
+- T5/D6 implemented: production delay submissions now require a valid anchored production plan. The delay form's plan select is required (no-anchor option removed), and save rejects plan-less delay reports with the existing localized denial before any write. The unanchored direct audit insert for delays is removed — every delay report persists through `AuditLogService` anchored to its admitted plan (Pass 197 admission unchanged). No fabricated anchors: delays without an admissible plan simply cannot be filed from this surface.
+- Verification: machine-issue probe extended to **18/18 PASS** (anchored branch admission + AuditLogService anchoring, required-anchor form contract, plan-less refusal, zero direct audit inserts remaining in the composer); PHPStan OK; CS clean. Browser: delay form plan select is required with 12 scoped options live, no fatal (no submit — served actor read-only).
+
 ## 2026-12-28 — Pass 209 Recorded personnel assignments (Proposal B) (direct on main)
 
 - SBAIO-owned additive link columns (`organization_id`, `machine_id`, `assignment_role`) on `sbaio_schedule_assignments` with explicit validated capture in the Schedules assign form/controller (fail-closed pre-migration; omitted fields keep legacy unlinked capture). Manufacturing impact people lane now reports recorded assignments per affected plan (count + role breakdown) through the SBAIO read contract, `none_recorded` when the contract exists but no linked rows match, and `unknown` pre-migration — descriptive recorded assignments only, never presence/qualification/authorization. Disposable probe `personnel-assignment-link` green (both schema phases, foreign-org isolation, cancelled exclusion). Persistent migration execution remains separately authorized.

@@ -7285,3 +7285,10 @@ Status: Pass 208 implemented and pushed directly on `main`. Umbrella technically
 - Verification: new disposable probe `probe_personnel_assignment_link_database.php` **7/7 PASS** (pre-migration unknown, post-migration recorded count/roles, foreign-organization none_recorded with no leak, cancelled/other-date exclusion), registered as suite `personnel-assignment-link` (full runner green); PHPStan OK; gates PASS (core-lock, confinement, capability ownership, business-app module contracts); CS clean. Browser: Schedules page and impact page render live, no fatal (no submits — served actor read-only; served DB is pre-migration so the people lane renders nothing extra).
 
 Status: Pass 209 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 210 — Required delay anchor (T5/D6) (2026-12-28)
+
+- Production delay submissions now require a valid business anchor: the delay form's production-plan select is required (the no-anchor option is removed) and save refuses plan-less delay reports with the localized denial before any write. The Pass 197 admission path is otherwise unchanged (scoped plan list, pair authority, plan-org consistency, terminal refusal), and the former unanchored direct audit insert is deleted — every delay report persists through `AuditLogService::logEvent` anchored to its admitted plan. No fabricated anchors: a delay without an admissible plan cannot be filed from this surface (the form honestly shows the scoped options it has).
+- Verification: machine-issue probe extended to **18/18 PASS** (anchored admission/persistence, required-anchor form contract, plan-less refusal, zero direct audit inserts left in the composer); PHPStan OK; CS clean; core-lock gate PASS. Browser: delay form plan select renders required with 12 scoped options live, no fatal; no submit exercised (served actor read-only).
+
+Status: Pass 210 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
