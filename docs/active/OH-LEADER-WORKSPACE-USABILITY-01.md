@@ -7877,6 +7877,13 @@ Status: Pass 291 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 292 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 293 — Parts Detail drill-down continuity (2026-12-28)
+
+- Production Planner increment from live evaluation (Demand/Coverage/Orders → Parts Detail chain): context broke at Parts Detail — Materials rows were plain text and Recent Work Production Plan rows were plain text. Implemented: Part360 timeline plan events carry an additive `entity_id`; the Manufacturing contribution service shapes material ids and confined Production Plan activity urls (`production?production_plan_id=`); the Shell parts-detail view links material names to the Materials drill-down and plan notes to the exact plan. Other Recent Work types remain unlinked (no verified confined exact-context parameters). No scope, calculation or authorization changes.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Parts Detail live-verified (material link present; Plan #3 link lands on Production showing “Showing plan #3”); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 293 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

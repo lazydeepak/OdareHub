@@ -150,7 +150,7 @@ final class OperatorPartDetailContributionService
             ],
             'materials' => self::shapeMaterials((array)($payload['part_materials'] ?? [])),
             'orders' => self::shapeOrders((array)($payload['order_timeline'] ?? [])),
-            'activity' => self::shapeActivity((array)($payload['timeline'] ?? [])),
+            'activity' => self::shapeActivity((array)($payload['timeline'] ?? []), $prefix),
             'empty' => false,
             'error' => '',
         ];
@@ -210,6 +210,7 @@ final class OperatorPartDetailContributionService
             }
             $onHand = $row['on_hand_qty'] ?? null;
             $out[] = [
+                'id' => (int)($row['material_id'] ?? 0),
                 'name' => (string)($row['material_name_resolved'] ?? $row['material_name_snapshot'] ?? ''),
                 'code' => (string)($row['material_code_resolved'] ?? $row['material_code_snapshot'] ?? ''),
                 'usage' => self::fmt((float)($row['usage_qty'] ?? 0)),
@@ -252,18 +253,23 @@ final class OperatorPartDetailContributionService
      * @param array<int,array<string,mixed>> $rows
      * @return array<int,array<string,string>>
      */
-    private static function shapeActivity(array $rows): array
+    private static function shapeActivity(array $rows, string $prefix = ''): array
     {
         $out = [];
         foreach ($rows as $row) {
             if (!is_array($row)) {
                 continue;
             }
+            $activityUrl = '';
+            if ($prefix !== '' && ($row['type'] ?? '') === 'Production Plan' && (int)($row['entity_id'] ?? 0) > 0) {
+                $activityUrl = $prefix . '/production?production_plan_id=' . (int)$row['entity_id'];
+            }
             $out[] = [
                 'when' => (string)($row['when'] ?? ''),
                 'type' => (string)($row['type'] ?? ''),
                 'note' => (string)($row['title'] ?? ''),
                 'status' => (string)($row['status'] ?? ''),
+                'url' => $activityUrl,
             ];
             if (count($out) >= 5) {
                 break;

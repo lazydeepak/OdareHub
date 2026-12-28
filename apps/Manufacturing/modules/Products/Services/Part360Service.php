@@ -922,6 +922,7 @@ final class Part360Service
                 'type' => 'Production Plan',
                 'title' => 'Plan #' . (int)($row['id'] ?? 0) . ' planned qty ' . number_format((float)($row['planned_qty'] ?? 0), 2, '.', ','),
                 'status' => (string)($row['status'] ?? ''),
+                'entity_id' => (int)($row['id'] ?? 0),
                 'url' => '/production-plans/edit?id=' . (int)($row['id'] ?? 0),
             ];
         }

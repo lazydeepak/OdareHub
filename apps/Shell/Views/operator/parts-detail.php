@@ -173,7 +173,7 @@
                             <?php foreach ($partMaterials as $material): ?>
                                 <?php if (!is_array($material)) { continue; } ?>
                                 <tr>
-                                    <td><?php echo htmlspecialchars((string)($material['name'] ?? '-')); ?></td>
+                                    <td><?php if ((int)($material['id'] ?? 0) > 0): ?><a href="/u/<?php echo $_pdSubUser; ?>/materials?material_id=<?php echo (int)$material['id']; ?>"><?php echo htmlspecialchars((string)($material['name'] ?? '-')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($material['name'] ?? '-')); ?><?php endif; ?></td>
                                     <td><?php echo htmlspecialchars((string)($material['code'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars(trim((string)($material['usage'] ?? '0.00') . ' ' . (string)($material['unit'] ?? ''))); ?></td>
                                     <td><?php echo htmlspecialchars((string)($material['on_hand'] ?? '-')); ?></td>
@@ -239,7 +239,7 @@
                                 <tr>
                                     <td><?php echo htmlspecialchars((string)($activity['when'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars((string)($activity['type'] ?? '-')); ?></td>
-                                    <td><?php echo htmlspecialchars((string)($activity['note'] ?? '-')); ?></td>
+                                    <td><?php if (trim((string)($activity['url'] ?? '')) !== ''): ?><a href="<?php echo htmlspecialchars((string)$activity['url']); ?>"><?php echo htmlspecialchars((string)($activity['note'] ?? '-')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($activity['note'] ?? '-')); ?><?php endif; ?></td>
                                     <td><?php echo htmlspecialchars($this->tr('operator.parts.detail.handoff_sla.' . (string)($activity['status'] ?? '-'), (string)($activity['status'] ?? '-'))); ?></td>
                                 </tr>
                             <?php endforeach; ?>
