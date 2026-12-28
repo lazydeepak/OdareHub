@@ -8175,6 +8175,13 @@ Status: Pass 331 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 332 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 333 — Track 2 docblocks: production lifecycle batch (2026-12-28)
+
+- Documentation-only: class-level contract headers (responsibility, layer, dependencies, authorization/scope, side effects, table ownership) added to the six production-lifecycle services/controllers that lacked them. No behavior changes; diff verified doc-only.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Production page renders; PHPStan OK; CS clean. Remaining Track 2 batches by priority: machine/mold readiness, material/inventory, QC/disposition, handover/assembly, then remaining Manufacturing services.
+
+Status: Pass 333 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

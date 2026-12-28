@@ -14,6 +14,23 @@ require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService
 require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowRegistry.php';
 
+/**
+ * Responsibility: Confined Processing operator boundary — assembly
+ * and QC-plan projections plus transactional locked mutations
+ * (create/approve/adjust) delegated to DemandEngineService and the
+ * QC recording services.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: MaterialManagementService, QcEntryRecordingService,
+ * ProductionOperationService scope, Catalog ProductOrganizationScope,
+ * WorkflowRegistry.
+ * Authorization: separate assembly/qc lane authority from the
+ * resolved operator scope; mutations revalidate scope, module
+ * authority, product organization membership, and current record
+ * state under lock before delegating.
+ * Key Side Effects: mutations run inside the delegated services'
+ * transactions; projections are read-only and never initialize schema.
+ * Tables: mfg_part_demands (assembly), qc_plans/qc_entries (QC).
+ */
 final class ProcessingOperationService
 {
     /**

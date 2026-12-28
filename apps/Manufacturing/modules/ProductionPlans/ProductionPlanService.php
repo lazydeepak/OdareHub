@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionPlans;
@@ -18,6 +19,19 @@ use App\Core\EntityDefinitionValidator;
 use App\Core\ManufacturingGateway;
 use App\Core\DB;
 
+/**
+ * Responsibility: EntityStore facade for the ProductionPlan entity
+ * used by admin CRUD and confined planning paths.
+ * Layer: Plugins\ProductionPlans
+ * Dependencies: App\Core EntityStore stack (registry, hooks, policy,
+ * SLA, workflow guard, validator, ManufacturingGateway),
+ * InjectionMoldingPlanAdmissionService.
+ * Lifecycle: operational `status` (Draft/Planned/InProgress/Hold/
+ * Completed/Cancelled) advances through the confined surface;
+ * `workflow_state` advances only via workflow transitions — the
+ * duality is documented in the architecture audit (A6).
+ * Tables: production_plans (master owned by this module).
+ */
 class ProductionPlanService
 {
     private static ?EntityStore $store = null;

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 333 Track 2 docblocks: production lifecycle batch
+
+- Documentation-only increment (Track 2, production lifecycle/recording priority): class-level Responsibility/Layer/Dependencies/Authorization/Side-Effects headers added to `ProductionOperationService`, `ProcessingOperationService`, `ProductionEntryService`, `ProductionEntriesController`, `ProductionPlanService`, `ProductionPlansController` — documenting owning contracts (setup gate, lane authorities, entity hooks/ledger boundaries, dual plan-state model). Diff verified doc-only (insertions + fixer blank-line normalization in 2 files). Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Production page renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 332 Repository layout gate: Studio case-drift false positive
 
 - Layout investigation with consumer evidence: `apps/Studio/Tests` and `apps/Studio/tests` are the same inode on this case-insensitive filesystem (git tracks only lowercase `tests/`, 64 files; runners already use lowercase; tracked case-fold check clean) — no repository drift exists. The gate now compares inodes (`os.path.samefile`): same directory = ok, genuinely distinct case-variant directories still warn. Warnings drop 4 → 3. Locale drift investigated: `app/locales/en_US.php` has zero consumers (active catalogs live in `app/Locale/`; `PluginManager` scans multiple lang dir names for plugins) but sits in Core (`app/`) — consolidation/deletion remains Core-gated per Track 1F, recorded dependency. Platform/shared overlap investigated: four distinct roots (`platform/` PSR-4 governed engines, `shared/` PSR-4 foundation items, `apps/Platform` app, `apps/Shared` bundle app) with distinct namespaces and consumers — lexical similarity only, no eligible correction without an architecture decision. Deptrac remains uninstalled (environment limitation, already warned). Verified: `check_repo_layout.sh` PASS (3 warnings, 0 failures); served-bootstrap-loading PASS (35/35).

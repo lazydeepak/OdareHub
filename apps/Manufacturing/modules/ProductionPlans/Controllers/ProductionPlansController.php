@@ -22,6 +22,19 @@ use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 require_once __DIR__ . '/../ProductionPlanService.php';
 require_once __DIR__ . '/../Services/ProductionPlanRecordAdmissionService.php';
 
+/**
+ * Responsibility: Administrative production-plan surface — CRUD,
+ * approval/workflow transitions, capacity comparison, PDF and
+ * export output for production plans.
+ * Layer: Plugins\ProductionPlans\Controllers
+ * Dependencies: ProductionPlanService, CoverageService,
+ * WorkflowGovernance/Policy/TransitionEngine, PackageManager,
+ * PdfService, ExportHistoryService.
+ * Authorization: admin ACL + workflow policy gates evaluated
+ * server-side per transition; organization admission via
+ * ProductionPlanRecordAdmissionService.
+ * Tables: production_plans via ProductionPlanService.
+ */
 final class ProductionPlansController
 {
     public static function index(View $view): void

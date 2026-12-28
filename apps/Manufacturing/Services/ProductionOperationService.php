@@ -23,6 +23,27 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowT
 
 use Apps\Catalog\Services\ProductOrganizationScope;
 
+/**
+ * Responsibility: Confined operator production execution boundary —
+ * queue/focus projections, create-plan briefing, linked recording
+ * admission, lifecycle status actions, setup-gate presentation, and
+ * the bounded handover production context. Shell composers consume
+ * prepared arrays only; presentation stays in Shell.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: ProductionPlans/ProductionEntries/QCEntries module
+ * services, MoldRevisionReadService, Catalog ProductOrganizationScope,
+ * WorkflowPolicy/TransitionEngine.
+ * Authorization: assignment scope (machine/part) + persisted-plan
+ * organization membership; pinned-plan start is refused while mold
+ * setup is open on that machine/organization (mutation gate is
+ * authoritative, presentation mirrors it). Posted entries are
+ * terminal; corrections go through compensating entries.
+ * Key Side Effects: writes flow through owning module services
+ * (recording service owns ledger synchronization inside its
+ * transaction); this class performs no direct ledger writes.
+ * Tables: reads production_plans/production_entries/machines/
+ * products; writes only via the delegated module services.
+ */
 final class ProductionOperationService
 {
     /**

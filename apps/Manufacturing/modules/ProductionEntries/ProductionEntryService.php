@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionEntries;
@@ -12,6 +13,20 @@ use App\Core\EntityWorkflowGuard;
 use App\Core\EntityDefinitionValidator;
 use App\Core\EntityContext;
 
+/**
+ * Responsibility: EntityStore facade for the ProductionEntry entity
+ * (definition, hooks, workflow defaults) used by admin CRUD and
+ * confined recording paths.
+ * Layer: Plugins\ProductionEntries
+ * Dependencies: App\Core EntityStore stack (registry, hooks, policy,
+ * SLA, workflow guard, validator), DBProductionEntryGateway.
+ * Lifecycle: hooks default status to Draft, derive good_qty for
+ * unlinked entries (produced − rejected, floored at 0), and validate
+ * quantities against the pinned plan for linked entries. The
+ * recording service (not this facade) owns ledger synchronization;
+ * Posted is terminal, corrections use compensating entries.
+ * Tables: production_entries (master owned by this module).
+ */
 class ProductionEntryService
 {
     private static ?object $store = null;
@@ -74,12 +89,12 @@ class DBProductionEntryGateway
         $columns = implode(', ', array_keys($row));
         $placeholders = implode(', ', array_fill(0, count($row), '?'));
         $values = array_values($row);
-        
+
         \App\Core\DB::query(
             "INSERT INTO production_entries ({$columns}) VALUES ({$placeholders})",
             $values
         );
-        
+
         return (int)\App\Core\DB::conn()->insert_id;
     }
 
@@ -93,7 +108,7 @@ class DBProductionEntryGateway
         if (empty($row)) {
             return true;
         }
-        
+
         $sets = [];
         $values = [];
         foreach ($row as $col => $val) {
@@ -101,10 +116,10 @@ class DBProductionEntryGateway
             $values[] = $val;
         }
         $values[] = $id;
-        
+
         $sql = 'UPDATE production_entries SET ' . implode(', ', $sets) . ' WHERE id=?';
         \App\Core\DB::query($sql, $values);
-        
+
         return \App\Core\DB::conn()->affected_rows > 0;
     }
 

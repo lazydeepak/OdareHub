@@ -40,6 +40,19 @@ require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 
+/**
+ * Responsibility: Administrative production-entry surface — CRUD,
+ * monitoring/shift reports, disposition, and lifecycle actions
+ * (post/cancel) delegated to the owning Manufacturing services.
+ * Layer: Plugins\ProductionEntries\Controllers
+ * Dependencies: ProductionEntryService/RecordingService/Authority,
+ * HandoffTrackingService, CoverageService, Catalog
+ * ProductOrganizationScope, AuditLogService.
+ * Authorization: admin ACL gates on each action; organization
+ * admission is recomputed server-side and never trusted from input.
+ * Posted entries are terminal (corrections via compensating entries).
+ * Tables: production_entries via owning services only.
+ */
 final class ProductionEntriesController
 {
     public static function index(View $view): void
