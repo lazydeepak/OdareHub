@@ -1,12 +1,19 @@
 <?php
+
 // plugins/Base/bootstrap.php
 declare(strict_types=1);
 
 use App\Core\Auth;
 use App\Core\AclPolicy;
 use App\Core\DB;
+
 require_once __DIR__ . '/Services/SuitePermissionTemplateService.php';
 require_once __DIR__ . '/Services/UserDashboardAssignmentService.php';
+require_once __DIR__ . '/Services/UserScopeResolutionService.php';
+require_once __DIR__ . '/Services/UserAccessDefaultsService.php';
+require_once __DIR__ . '/Services/UserPathClassificationService.php';
+require_once __DIR__ . '/Services/UserPermissionAuditService.php';
+require_once __DIR__ . '/Services/UserLifecycleWriteService.php';
 use Plugins\Base\Services\UserDashboardAssignmentService;
 
 if (!function_exists('base_user_role_slug')) {
@@ -225,7 +232,8 @@ if (!function_exists('base_enforce_assignment_access')) {
 
 // Menu registry helpers
 if (!function_exists('base_register_menus')) {
-    function base_register_menus(array $menus): void {
+    function base_register_menus(array $menus): void
+    {
         foreach ($menus as $m) {
             DB::query(
                 "INSERT INTO menus (menu_key,label,url,parent_key,display_order,perm_key)
@@ -246,7 +254,8 @@ if (!function_exists('base_register_menus')) {
 }
 
 if (!function_exists('base_render_sidebar')) {
-    function base_render_sidebar(): void {
+    function base_render_sidebar(): void
+    {
         $user = Auth::user();
         $accessPolicy = function_exists('platform_user_access_policy_contract') ? platform_user_access_policy_contract() : null;
 
@@ -273,7 +282,9 @@ if (!function_exists('base_render_sidebar')) {
         foreach (($tree['__root__'] ?? []) as $group) {
             $children = $tree[$group['menu_key']] ?? [];
             $perm = $group['perm_key'] ?: null;
-            if ($perm && !can($perm)) continue;
+            if ($perm && !can($perm)) {
+                continue;
+            }
 
             $groupUrl = trim((string)($group['url'] ?? ''));
             $groupAllowed = $groupUrl === '' || $routeAllowed($accessPolicy, $user, $groupUrl);

@@ -7784,6 +7784,14 @@ Status: Pass 278 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 279 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 280 — Corrective: register extracted Base services in plugin bootstrap (2026-12-28)
+
+- Served-site regression found during Manufacturing usability evaluation: authenticated requests returned HTTP 500 (`Class "Plugins\Base\Services\UserAccessDefaultsService" not found` in `seedSystemWorkspaceProfiles` via `ensureSchema`, after the Pass 279 bootstrap-require fix restored anonymous access). Root cause: Base plugin services load only via explicit `require_once` lines in `plugins/Base/bootstrap.php` (no Composer PSR-4/classmap coverage for `Plugins\*`), and the five extracted `User*Service` files from Passes 258–270 were never added there — disposable probes masked this by registering their own autoloaders/requiring files directly.
+- Fix: added `require_once` lines for `UserScopeResolutionService`, `UserAccessDefaultsService`, `UserPathClassificationService`, `UserPermissionAuditService`, and `UserLifecycleWriteService` to `plugins/Base/bootstrap.php` (touched file also fixer-cleaned, style-only). Verified live: authenticated admin dashboard renders (Platform Admin Status), anonymous root 302→login and login 200; `sbaio-independence` PASS; PHPStan/CS clean; core-lock gate PASS without exception.
+- Lesson: any future extracted `Plugins\*` service must be registered in its plugin bootstrap (or covered by a real autoload mapping) in the same change, with a served-environment smoke check — disposable-probe autoloaders can mask bootstrap omissions.
+
+Status: Pass 280 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
