@@ -1690,7 +1690,7 @@ tr[data-href]:hover > td,
 
 .coverage-orders-row--warn td { background: color-mix(in srgb, var(--tone-warning-bg) 55%, transparent); }
 
-.coverage-orders-table a { color: var(--style-active-border); text-decoration: none; font-weight: 700; }
+.coverage-orders-table a { color: var(--accent); text-decoration: none; font-weight: 700; }
 
 .coverage-orders-table a:hover { text-decoration: underline; }
 

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 134 Active-token text fix (integrated onto published main)
+
+- 9 text-color misuses of `--style-active-border` switched to solid `var(--accent)`; CSS republished rc=0.
+- Follow-up: Shell provisioning for operator_shift_handoff/operator_tasks tables (served DB lacks them).
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 133 Parts-detail supply tokens (integrated onto published main)
 
 - Supply/fulfillment codes localized via 9 lang keys (en/ja/ne); Preferences Save base btn class. [i18n: clean]

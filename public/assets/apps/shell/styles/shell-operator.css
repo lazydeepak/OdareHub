@@ -454,7 +454,7 @@
 
 .orders-status-badge { display: inline-flex; align-items: center; min-height: 22px; border-radius: 999px; border: 1px solid var(--shell-surface-border); padding: 2px 8px; font-size: 11px; font-weight: 800; color: var(--text); background: var(--shell-surface-subtle-bg); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
 
-.orders-status-badge--partial { border-color: var(--style-active-border); background: var(--style-active-bg); color: var(--style-active-border); }
+.orders-status-badge--partial { border-color: var(--style-active-border); background: var(--style-active-bg); color: var(--accent); }
 
 /* Notification history */
 .ntf-history-details { border: 1px solid var(--shell-surface-border); border-radius: 8px; padding: 0; overflow: hidden; margin-top: 12px; }
@@ -588,7 +588,7 @@
 
 .work-entry-embed-subtitle { font-size: 12px; color: var(--muted); }
 
-.work-entry-embed-link { font-size: 12px; color: var(--style-active-border); text-decoration: none; font-weight: 600; }
+.work-entry-embed-link { font-size: 12px; color: var(--accent); text-decoration: none; font-weight: 600; }
 
 .work-entry-embed-link:hover { text-decoration: underline; }
 
@@ -666,7 +666,7 @@
 }
 
 .u-company {
-    color: var(--style-active-border);
+    color: var(--accent);
     text-decoration: none;
     font-weight: 700;
     font-size: 14px;
@@ -694,7 +694,7 @@
 }
 
 .u-footer-link {
-    color: var(--style-active-border);
+    color: var(--accent);
     text-decoration: none;
 }
 

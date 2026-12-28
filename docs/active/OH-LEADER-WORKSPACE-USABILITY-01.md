@@ -6679,3 +6679,14 @@ Dev commit `8bfa05f5`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 133 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 134 — Washed-out active text token systemic fix (integrated onto published main, 2026-12-28)
+
+Dev commit `b493d18a`:
+
+- All text-color misuses of the translucent `--style-active-border` token (2 Manufacturing ProductionEntries rules + 7 Shell rules) now use solid `var(--accent)`; border/background usages untouched; repo scan shows zero remaining. CSS republished (verify rc=0).
+- Recorded follow-up: Handoff/Tasks honest load-failure states on the served DB stem from missing `operator_*` tables (schema only in the restore dump; no installer provisions them) — Shell provisioning follow-up, not fixed here.
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 134 integrated onto published main and qualified; Planner technical review pending.
