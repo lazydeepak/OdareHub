@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 300 Actionable QC recording errors
+
+- Same demonstrated pattern as Pass 299 on the QC recording route: `ProcessingOperationService::recordOperatorQcInspection` throws coded reasons but the Shell `/u/production/qc/record` route collapsed them into generic “Unable to record inspection.” Implemented: the route now maps the twelve operator QC codes (invalid entry, unauthorized, evidence denied, cancelled, lifecycle ineligible, product/machine not assigned, not a member, QC plan invalid/not found/mismatch/ineligible) to localized actionable flash messages, generic fallback retained; QC form values were already preserved via `operator_qc_old`. New keys in Shell lang (en/ja/ne). No service or authorization changes. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders after the route change; PHPStan/CS/gates clean.
+
+
 ## 2026-12-28 — Pass 299 Actionable recording errors + downtime preservation
 
 - Code evaluation (Machine Operator recording): the Shell `plan/record` route caught every failure behind one generic “Unable to record production output.” message, discarding the Manufacturing service's coded reasons (`operator_recording_invalid_date`, `_invalid_plan`, `_unauthorized`, `_not_member`, `_machine_not_assigned`, `_product_not_assigned`); and its preserved-form (`operator_production_old`) array omitted `downtime_minutes`, so a failed submit silently lost the entered downtime. Implemented: `downtime_minutes` preserved alongside the other fields, and known codes map to localized actionable messages (check date / refresh queue / authorization / membership / machine not assigned / part not assigned) with the generic message retained for unknown failures; new keys in Shell lang (en/ja/ne, beside the existing generic recording key). No service, authorization or recording-semantics changes. Verified: `probe_operator_recording` 56/56 PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders normally after the route change; PHPStan/CS/gates clean.

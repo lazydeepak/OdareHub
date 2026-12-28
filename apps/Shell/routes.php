@@ -1249,9 +1249,24 @@ $router->post('/u/production/qc/record', function () use ($resolveOperatorPostRo
                 $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.qc_recording_partial', 'Inspection was recorded, but a follow-up step failed. Please review before recording again.');
             }
         }
-    } catch (\Throwable) {
+    } catch (\Throwable $e) {
         $_SESSION['operator_qc_old'] = $qcOld;
-        $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.qc_recording', 'Unable to record inspection.');
+        $qcRecordingErrorKey = match ($e->getMessage()) {
+            'operator_qc_recording_invalid_entry' => 'operator.production.error.qc_recording_invalid_entry',
+            'operator_qc_recording_unauthorized' => 'operator.production.error.qc_recording_unauthorized',
+            'operator_qc_recording_evidence_denied' => 'operator.production.error.qc_recording_evidence_denied',
+            'operator_qc_recording_cancelled' => 'operator.production.error.qc_recording_cancelled',
+            'operator_qc_recording_lifecycle_ineligible' => 'operator.production.error.qc_recording_lifecycle_ineligible',
+            'operator_qc_recording_product_not_assigned' => 'operator.production.error.qc_recording_product_not_assigned',
+            'operator_qc_recording_machine_not_assigned' => 'operator.production.error.qc_recording_machine_not_assigned',
+            'operator_qc_recording_not_member' => 'operator.production.error.qc_recording_not_member',
+            'operator_qc_plan_invalid' => 'operator.production.error.qc_recording_plan_invalid',
+            'operator_qc_plan_not_found' => 'operator.production.error.qc_recording_plan_not_found',
+            'operator_qc_plan_mismatch' => 'operator.production.error.qc_recording_plan_mismatch',
+            'operator_qc_plan_ineligible' => 'operator.production.error.qc_recording_plan_ineligible',
+            default => 'operator.production.error.qc_recording',
+        };
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr($qcRecordingErrorKey, 'Unable to record inspection.');
     }
 
     header('Location: ' . $redirectTo, true, 302);

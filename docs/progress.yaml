@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 299: recording failures now surface coded actionable messages (date/plan/authorization/membership/assignment) and downtime_minutes is preserved on failed submits (operator-recording probe 56/56 + e2e + served-bootstrap-loading PASS). Pass 298 added queue Remaining/mold context. Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 300: QC recording failures now surface coded actionable messages (entry/plan/assignment/membership/lifecycle); Pass 299 did the same for production recording + downtime preservation. Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:
