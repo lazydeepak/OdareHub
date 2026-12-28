@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 148 Decision packets (direct on main)
+
+- Posting packet in its active record: mapping/segregation(none enforced)/terminal-Posted facts; disposable qualification already authorized (124536Z conditions) — slice awaits Planner criteria agreement.
+- Inventory Decision B packet in new active record: A confirm + B dev/disposable-only + C policy + D deferred; exact Owner authorization text; auth remains null.
+- Claimed follow-ups (reconcile/badges/legacy) worker-reviewed with browser evidence; remain claimed for Planner closure.
+
 ## 2026-12-28 — Pass 147 Technical acceptance recorded (direct on main)
 
 - Umbrella OH-LEADER-WORKSPACE-USABILITY-01 -> technically_accepted (Planner, Relay 5ecf90…); criteria reproduced (170/170 this turn). Owner pending; mutation-browser blocker preserved.

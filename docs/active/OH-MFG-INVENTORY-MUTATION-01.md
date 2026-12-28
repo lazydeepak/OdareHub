@@ -1,0 +1,86 @@
+# OH-MFG-INVENTORY-MUTATION-01 — M1 Decision B packet
+
+Recorded 2026-12-28 (Relay e336867245d948469558276d). Register status:
+`blocked`, `authorization: null`. Source package: umbrella brief
+"Skip-unchanged closeout + schema normalization decision package
+(2026-12-26)" in `docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md`.
+Skip-unchanged recalculation is already technically accepted by Planner
+within its measured boundary (`d178d55b`/`f5c63c2b`, limitations preserved
+there); this packet covers only the remaining M1 schema slice.
+
+## Exact decision requested (Decision B)
+
+Approve **B. Migration development + disposable qualification** (development
+only; no persistent execution implied), together with confirming **A**
+below. Policy **C** is recommended for approval as policy only (it does not
+authorize mutating persistent data). **D** (persistent execution) is
+separately authorized per environment later — not part of B.
+
+### A. Canonical identity (confirm)
+`UNIQUE (source_module, source_id, movement_type)` as already declared by
+`ensureSchema`; `product_id` deliberately excluded (identity is per source
+entry + movement; reassignment moves rows via delete+insert). Table
+collation stays existing utf8mb4 (ci): case-variant module spellings
+collide under the unique key (desired); manual rows (`source_id` NULL)
+never conflict under MySQL NULL semantics.
+
+### B. Schema normalization changes proposed (development only)
+Single new migration file `002_ledger_unique_source.sql` containing the
+one plain statement the additive runner accepts:
+`ALTER TABLE stock_ledger_entries ADD UNIQUE KEY uniq_source (source_module, source_id, movement_type);`
+Runner-verified facts: additive allowlist accepts ADD UNIQUE; error 1061
+(index exists) is ignorable (ensureSchema-first DBs idempotent); duplicate
+data (1062) is NOT ignorable — migration fails retryably with table
+unchanged; conflicting same-name index definitions would be silently
+ignored via 1061, so preflight must verify existing `uniq_source` column
+order/uniqueness from `information_schema.statistics` first. Historical
+`001` untouched. ALTER is DDL (implicit commit, metadata lock; online
+index build in MySQL 8, duration scales with table size).
+
+### Disposable qualification procedure and acceptance criteria
+Disposable only, under `OWNER-DEC-20261225T124536Z-01` once B is granted:
+fresh install; migration-first upgrade; ensureSchema-first upgrade;
+double-run idempotence; duplicate-seeded refusal (table unchanged);
+manual NULL preservation; reassignment; unique enforcement; rollback;
+writer-locking; chains; rebuild timing A/B convergence. Criteria: all
+above PASS in governed runner with cleanup=true and installed service
+preserved; PHPStan/gates PASS. Remaining after B (separately gated):
+manual `postEntry` delegation, QRCode participation, 50k requalification.
+
+### C. Duplicate remediation policy (approve as policy; not execution)
+Read-only preflight first (exact duplicates; cross-product subset;
+collation-equivalence via BINARY grouping; orphans per module via
+LEFT JOIN). Remediation exclusively via authorized global rebuild
+(reconstructs synced rows from source truth; deletes orphans/duplicates by
+source) — never blind keep-newest/oldest deletion; conflicting identities
+(differing qty/product) go through rebuild-to-source-truth with preflight
+report retained for audit; manual NULL rows untouched. Policy approval
+does NOT authorize mutating persistent data (Decision D separate).
+Preflight queries are read-only and run only under future authorization.
+
+### D. Persistent execution (separate, deferred — recommended)
+Per-environment authorization with backup, maintenance window, and target
+DB preflight review. Deferred until B qualified (and C policy approved).
+
+## Exclusions, dependencies, rollback
+- Exclusions in B: no persistent DB changes, no production deployment, no
+  Core changes, no data remediation execution (C is policy + read-only
+  preflight design only until separately authorized).
+- Dependencies: B qualification execution rides the existing disposable
+  envelope (`OWNER-DEC-20261225T124536Z-01` conditions: isolation/
+  attestation/cleanup). Parent job remains blocked until B is granted;
+  OH-MFG-DISPATCH-EXECUTE-01 depends on this job at technically_accepted.
+- Rollback: disposable-phase rollback is dropping the disposable DB (no
+  persistent state); migration failure on duplicates (1062) leaves the
+  table unchanged and the failed record cleared for retry after
+  remediation. Persistent-phase rollback (DROP KEY) is DDA-level and
+  requires its own authorization — not part of B.
+
+## Recommendation (not an authorization)
+Approve A (confirm) + B (development + disposable qualification only) now;
+approve C as policy; defer D. This unblocks M1 engineering with zero
+persistent-schema risk. Exact authorization text needed from Owner:
+"Approve Decisions A and B as packaged in the 2026-12-26 schema
+normalization decision package (disposable qualification only under
+OWNER-DEC-20261225T124536Z-01 conditions); C approved as policy only;
+D deferred pending separate per-environment authorization."

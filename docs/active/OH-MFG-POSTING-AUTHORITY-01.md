@@ -162,3 +162,63 @@ the same transaction" and "affected product balances are recalculated after
 contribution removal" (stale source-segment patterns; governed probe behaviorally
 proves delete+sync+audit atomicity). Recorded as stale-assertion debt, not safety
 regressions; none intersect the corrected lines adversely.
+
+## Decision packet (2026-12-28, Relay e336867245d948469558276d)
+
+Authorization on record: `OWNER-DEC-20261225T120006Z-01` (posting model,
+2026-12-17) for implementation authority; `OWNER-DEC-20261225T124536Z-01` for
+governed disposable-MySQL execution (isolation/attestation/cleanup; no
+production DB/migrations/deployment). Verified sub-scope published
+(`9a8baff3`): posting concurrency + rollback, probe 6/6, authority probe
+81/81 (DB-free, re-run PASS on merged tree 2026-12-28).
+
+Who may transition Open → Posted (currently probed mapping,
+`ProductionEntryAuthority::capabilityForTransition` +
+`authorizeTransition`, probe-verified 81/81):
+- Draft→Open and Draft→Cancelled require capability
+  `manufacturing.production_entry.review`; Open→Posted and Open→Cancelled
+  require `manufacturing.production_entry.post`. Draft→Posted is not an
+  authorized path (review cannot be skipped); Posted is terminal.
+- Every transition additionally requires: explicit grant of the capability
+  in the assignment context (automatic/admin-only ACL alone is denied),
+  ACL approval for that capability, proven organization ownership of the
+  record (org 0/malformed denied as `record_ownership_unproven`), admitted
+  organization membership, and — on the confined operator path — matching
+  machine/part assignment scope with `can_mutate`. Creation is always
+  Draft (recording authority); ordinary edit cannot modify Posted records.
+
+Recorder/poster separation: NOT enforced by the probed mapping — one person
+may hold both capabilities and perform Draft→Open→Posted sequentially
+(probe PASS). Transitions are still ordered (no skip), each lock-checked.
+
+Reversal/cancel: Open→Cancelled (poster) and Draft→Cancelled (reviewer)
+exist. Posted has NO authority path back (terminal; `Posted→Open` and any
+Posted→* denied as `transition_not_authorized`); correcting a posted entry
+therefore requires compensating records, not reversal, under current code.
+
+Consequences of the Owner choices:
+- Confirm mapping as-is (recommended): no behavior change; remaining work is
+  qualification evidence only. Posting errors are corrected by compensating
+  entries — auditable, but slower; segregation relies on grants discipline.
+- Require recorder≠poster segregation: new authority rule + grant split;
+  blocks single-operator shifts from posting own entries (staffing impact),
+  strengthens maker/checker control.
+- Add Posted reversal: new lifecycle semantics + ledger compensation design
+  touching inventory balances; highest risk/effort, needs its own design.
+
+Recommendation: confirm the probed mapping as the production rule (it is
+already implemented, grant-gated, org-scoped and scope-checked at every
+transition), and commission only the disposable qualification slice below.
+Segregation/reversal remain Owner-model changes if desired later.
+
+Disposable qualification authorization: independently covered.
+`OWNER-DEC-20261225T124536Z-01` explicitly authorizes governed disposable
+execution (isolation/attestation/cleanup; no production DB/migrations/
+deployment), and `OWNER-DEC-20261225T120006Z-01` covers implementation of
+the probed model. Conditions are satisfiable by the governed runner
+(disposable DB, cleanup=true, installed service preserved). Proposed slice
+(pending Planner agreement on criteria): qualify the operator confined
+lifecycle posting path in disposable DB (exactly-one Posted + one ledger
+effect; authority-deny arms; rollback on ledger failure), reusing existing
+workflow/authority code; exclusions: no new posting model, no segregation/
+reversal design, no schema/Core/live-DB changes.

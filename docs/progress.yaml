@@ -381,12 +381,12 @@ jobs:
       by: null
   verify_commands: []
   records:
-    record: null
-    history: null
+    record: docs/active/OH-MFG-POSTING-AUTHORITY-01.md
+    history: docs/active/OH-MFG-POSTING-AUTHORITY-01.md
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Posting concurrency/rollback sub-scope verified and published (9a8baff3, 192b0f53); LP-P0 and LP-M2 subsequently technically accepted by Planner. Broader posting-authority acceptance remains pending Owner decision; controller correctness defects tracked in OH-MFG-ENTRY-CORRECTNESS-01.'
+  next_action: 'Decision packet recorded 2026-12-28 (docs/active/OH-MFG-POSTING-AUTHORITY-01.md): probed mapping = review cap Draft->Open/Cancelled, post cap Open->Posted/Cancelled, Posted terminal, no recorder/poster segregation enforced. Exact Owner decision needed: confirm mapping as production rule incl. segregation (yes/no) and reversal semantics (currently none; compensating entries). Disposable qualification of existing behavior already authorized (OWNER-DEC-20261225T124536Z-01 conditions satisfiable via governed runner); implementation of proposed slice pending Planner agreement on criteria. Broader acceptance remains pending.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1160,7 +1160,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Pass 147: TECHNICALLY ACCEPTED by Planner (Relay 5ecf90a666d340c985702179) on reproduced evidence (inventory mapped; leader-plan-intake PASS; PHPStan OK; admission 170/170). Owner acceptance pending (separate). Residual mutation-browser limitation preserved in blockers. Next documented priorities are decision-gated: OH-MFG-POSTING-AUTHORITY-01 awaits Owner posting-model acceptance (sub-scope concurrency/rollback verified+published 9a8baff3; broader acceptance undefined in register) and OH-MFG-INVENTORY-MUTATION-01 awaits explicit limited Owner M1 authorization (Decision B disposable-only slice packaged). No eligible implementation job without those decisions; awaiting Planner direction on proposed posting slice.'
+  next_action: 'Technically accepted (Planner, Pass 147); Owner acceptance pending. Residual mutation-browser limitation preserved in blockers. Decision packets recorded: posting (docs/active/OH-MFG-POSTING-AUTHORITY-01.md) awaits Owner posting-model confirmation + Planner agreement on disposable slice; inventory M1 awaits explicit limited Owner authorization (Decision B). No eligible implementation job until those decisions; awaiting Planner/Owner direction.'
   provenance:
     derived_from: []
   extensions:
@@ -2052,15 +2052,15 @@ jobs:
       by: null
   verify_commands: []
   records:
-    record: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
-    history: docs/history/drive-planning-2026-12-25/planning/CURRENT.md
+    record: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
+    history: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
     decisions: []
   conversation: null
   blockers:
   - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
     owner: owner
     release_condition: Explicit limited Owner authorization for M1
-  next_action: 'Skip-unchanged recalculation TECHNICALLY ACCEPTED by Planner within measured boundary (d178d55b/f5c63c2b; limitations preserved in umbrella brief). Schema normalization decision package ready (Decisions A-D + runner-safe migration design); awaiting Owner authorization for development+disposable qualification only (Decision B). Persistent preflight/execution separately authorized. Remaining: manual postEntry delegation, QRCode participation, 50k requalification. HOLD pending Owner M1/schema authorization.'
+  next_action: 'Decision B packet recorded 2026-12-28 (docs/active/OH-MFG-INVENTORY-MUTATION-01.md): approve A (canonical identity UNIQUE source_module+source_id+movement_type) + B (migration development + disposable qualification only) + C as policy only; D persistent execution separate per-environment authorization deferred. Exact Owner authorization text in packet. HOLD pending explicit limited Owner M1 authorization; authorization remains null.'
   provenance:
     derived_from: []
   extensions:
@@ -2310,7 +2310,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Integrated onto published main in the Passes 1-4 integration commit (conflicts resolved keeping equivalent published corrections); pending Planner review and technical acceptance. Re-verification on integrated tree recorded in brief'
+  next_action: 'Worker review 2026-12-28: objective met — served dev range integrated onto published main (Passes 1-4 cherry-picks, then Pass 141 full merge alignment; local main == origin/main). Awaiting Planner technical acceptance/closure.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
@@ -2358,7 +2358,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented and integrated (Pass 13): published badge implementation verified on integrated tree; served-tree parity via dev commit f8f320b3. Pending Planner review/technical acceptance'
+  next_action: 'Worker review 2026-12-28: implemented+integrated (Pass 13); browser re-verified on merged main (Machines rows show Available/Unavailable/Unresolved badge with localized reason, Pass 130). Awaiting Planner technical acceptance/closure.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
@@ -2405,7 +2405,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented and integrated (Pass 14) under Owner completion direction: legacy null-organization comparison evidence within assignment scope; readiness remains context-gated. Pending Planner review/technical acceptance'
+  next_action: 'Worker review 2026-12-28: implemented+integrated (Pass 14; readiness context-gated Pass 25); browser re-verified legacy note with demand/stock evidence retained (Passes 143-144, plans #2/#3). Awaiting Planner technical acceptance/closure.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
