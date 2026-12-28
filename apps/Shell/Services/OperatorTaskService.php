@@ -47,6 +47,7 @@ final class OperatorTaskService
         $result = ['tasks' => [], 'open_count' => 0, 'error' => ''];
 
         try {
+            self::ensureTasksTable();
             $whereExtra = $activeOnly
                 ? " AND t.status IN ('open','in_progress')"
                 : '';
@@ -102,6 +103,7 @@ final class OperatorTaskService
         $result = ['tasks' => [], 'error' => ''];
 
         try {
+            self::ensureTasksTable();
             $where  = ['1=1'];
             $params = [];
 
@@ -161,6 +163,7 @@ final class OperatorTaskService
     public static function getById(int $id): ?array
     {
         try {
+            self::ensureTasksTable();
             $row = DB::fetchOne(
                 "SELECT t.*, ua.display_name AS assigned_to_name, ub.display_name AS assigned_by_name
                    FROM operator_tasks t
@@ -190,6 +193,7 @@ final class OperatorTaskService
     public static function countOpen(int $userId): int
     {
         try {
+            self::ensureTasksTable();
             $row = DB::fetchOne(
                 "SELECT COUNT(*) AS cnt FROM operator_tasks
                   WHERE assigned_to = ? AND status IN ('open','in_progress')",
@@ -231,6 +235,7 @@ final class OperatorTaskService
         }
 
         try {
+            self::ensureTasksTable();
             DB::query(
                 "INSERT INTO operator_tasks
                     (title, description, assigned_to, assigned_by, priority, status, due_date, due_shift, created_at, updated_at)
@@ -285,6 +290,7 @@ final class OperatorTaskService
         }
 
         try {
+            self::ensureTasksTable();
             DB::query(
                 "UPDATE operator_tasks
                     SET title = ?, description = ?, priority = ?, status = ?,
@@ -351,6 +357,7 @@ final class OperatorTaskService
         $completedAt = $next === self::STATUS_DONE ? date('Y-m-d H:i:s') : null;
 
         try {
+            self::ensureTasksTable();
             DB::query(
                 "UPDATE operator_tasks
                     SET status = ?, completed_at = ?, updated_at = NOW()
@@ -375,6 +382,7 @@ final class OperatorTaskService
     {
         $result = ['ok' => false, 'error' => ''];
         try {
+            self::ensureTasksTable();
             DB::query(
                 "UPDATE operator_tasks
                     SET status = 'cancelled', cancelled_at = NOW(), updated_at = NOW()
@@ -398,6 +406,7 @@ final class OperatorTaskService
     {
         $result = ['ok' => false, 'error' => ''];
         try {
+            self::ensureTasksTable();
             // Safety: only allow deleting finished/cancelled tasks
             $task = self::getById($taskId);
             if ($task === null) {
@@ -491,4 +500,22 @@ final class OperatorTaskService
             default                  => 'Open',
         };
     }
+
+    // Provisioning (Pass 135): these operator tables were only present in
+    // restore dumps, so fresh installs failed every read/write with an
+    // honest-but-permanent load error. Create them lazily, mirroring
+    // DataExchangeService::ensureImportJobsTable(); failures surface
+    // through each caller's existing honest error handling.
+    private static function ensureTasksTable(): void
+    {
+        static $ensured = false;
+        if ($ensured) {
+            return;
+        }
+        DB::query(
+            "CREATE TABLE IF NOT EXISTS operator_tasks (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, title VARCHAR(255) NOT NULL, description TEXT NULL, assigned_to INT UNSIGNED NOT NULL, assigned_by INT UNSIGNED NOT NULL, priority ENUM('low','medium','high','urgent') NOT NULL DEFAULT 'medium', status ENUM('open','in_progress','done','cancelled') NOT NULL DEFAULT 'open', due_date DATE NULL, due_shift VARCHAR(60) NULL, completed_at DATETIME NULL, cancelled_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX idx_assigned_to (assigned_to), INDEX idx_assigned_by (assigned_by), INDEX idx_status (status), INDEX idx_due_date (due_date)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $ensured = true;
+    }
+
 }

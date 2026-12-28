@@ -6690,3 +6690,13 @@ Dev commit `b493d18a`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 134 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 135 — Lazy-provision operator_shift_handoff/operator_tasks tables (integrated onto published main, 2026-12-28)
+
+Dev commit `49c70f6c`:
+
+- `ShiftHandoffService` and `OperatorTaskService` now create their tables `IF NOT EXISTS` with the restore-dump schema (inside existing try/catch honest-error handling, following the DataExchange precedent), fixing permanent load failures on fresh installs lacking those tables.
+
+Verification on this tree: Shell worker-dashboard probe 42/42 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 135 integrated onto published main and qualified; Planner technical review pending.

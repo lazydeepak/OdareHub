@@ -39,6 +39,7 @@ final class ShiftHandoffService
         }
 
         try {
+            self::ensureHandoffTables();
             $rows = DB::fetchAll(
                 "SELECT h.id, h.author_user_id, h.author_display,
                         h.note_text, h.shift_date, h.shift_label,
@@ -79,6 +80,7 @@ final class ShiftHandoffService
     public static function countUnacked(int $userId): int
     {
         try {
+            self::ensureHandoffTables();
             $row = DB::fetchOne(
                 "SELECT COUNT(*) AS cnt
                    FROM operator_shift_handoff h
@@ -133,6 +135,7 @@ final class ShiftHandoffService
         }
 
         try {
+            self::ensureHandoffTables();
             DB::execute(
                 "INSERT INTO operator_shift_handoff
                    (author_user_id, author_display, note_text, shift_date, shift_label, updated_at)
@@ -157,6 +160,7 @@ final class ShiftHandoffService
             return ['ok' => false, 'error' => 'Invalid parameters.'];
         }
         try {
+            self::ensureHandoffTables();
             // Verify the note exists and belongs to today (prevent mass ack of old notes)
             $row = DB::fetchOne(
                 "SELECT id FROM operator_shift_handoff WHERE id = ? AND shift_date = CURDATE()",
@@ -188,6 +192,7 @@ final class ShiftHandoffService
             return ['ok' => false, 'error' => 'Invalid user.'];
         }
         try {
+            self::ensureHandoffTables();
             DB::execute(
                 "INSERT IGNORE INTO operator_shift_handoff_ack (handoff_id, user_id, acked_at)
                  SELECT h.id, ?, NOW()
@@ -204,4 +209,25 @@ final class ShiftHandoffService
             return ['ok' => false, 'error' => 'Failed to acknowledge notes.'];
         }
     }
+
+    // Provisioning (Pass 135): these operator tables were only present in
+    // restore dumps, so fresh installs failed every read/write with an
+    // honest-but-permanent load error. Create them lazily, mirroring
+    // DataExchangeService::ensureImportJobsTable(); failures surface
+    // through each caller's existing honest error handling.
+    private static function ensureHandoffTables(): void
+    {
+        static $ensured = false;
+        if ($ensured) {
+            return;
+        }
+        DB::query(
+            "CREATE TABLE IF NOT EXISTS operator_shift_handoff (id INT AUTO_INCREMENT PRIMARY KEY, author_user_id INT NOT NULL, author_display VARCHAR(190) NOT NULL DEFAULT '', note_text TEXT NOT NULL, shift_date DATE NOT NULL, shift_label VARCHAR(40) NOT NULL DEFAULT '', created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX idx_shift_date (shift_date), INDEX idx_author (author_user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        DB::query(
+            "CREATE TABLE IF NOT EXISTS operator_shift_handoff_ack (id INT AUTO_INCREMENT PRIMARY KEY, handoff_id INT NOT NULL, user_id INT NOT NULL, acked_at DATETIME NOT NULL, UNIQUE KEY uq_handoff_user (handoff_id, user_id), INDEX idx_handoff (handoff_id), INDEX idx_user (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $ensured = true;
+    }
+
 }
