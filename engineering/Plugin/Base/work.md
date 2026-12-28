@@ -1,5 +1,10 @@
 # Plugin/Base — Work
 
+## 2026-12-28 — Pass 261 access-defaults extraction (A4)
+
+- Extracted the access-defaults/normalization cluster from UserDashboardAssignmentService (6592 -> 5368 lines) into new Plugins\Base\Services\UserAccessDefaultsService: account-type/class, dashboard, operational-role/mode normalization; access-profile/permission context normalization (admin-only + leader-token denials preserved); compose* defaults (account class, assigned apps, access profiles, cross-functional); suggestedDefaultsForRole/canonicalMapping; resolveDefaultApp/resolveAssignedApps incl. governance registry chain (governanceAppRegistry/allEnabledGovernanceAppKeys/appDisplayLabel/canonicalAppKey); csvTokens/mergeTokenCsv/nullIfEmpty; plus 17 constant tables (remaining original references repointed to the owning service). Module-key normalization now calls UserPathClassificationService directly inside the moved bodies. Original keeps same-signature delegates. Parity asserted before/after via sbaio-independence (incl. denial cases). This unblocks the Pass 262 permission-audit extraction.
+
+
 ## 2026-12-28 — Pass 259 path-classification extraction (A4)
 
 - Extracted the path-classification cluster from UserDashboardAssignmentService (6855 -> 6592 lines) into new Plugins\Base\Services\UserPathClassificationService: normalizeModuleKey, tokensForPath, moduleForPath, appForPath, dashboardTypeForPath, dashboard/app/QC-execution access gates, platform/supervisory/governance path predicates, enabledAppMap/isAppEnabled (cache moved), and the MODULE_SYNONYMS/PATH_MODULE_RULES/PATH_TOKEN_RULES constants (governance registry loop now reads the moved constant). Original class keeps same-signature delegates; routeAccessDecision/context resolution unchanged. Parity asserted before and after via sbaio-independence (reflection path/token/module checks + real routeAccessDecision denials). Permission-audit builders evaluated: 45-method closure through defaults/normalizers — staged behind an access-defaults extraction.
@@ -31,7 +36,9 @@ Not documented yet.
 
 ## In Progress
 
-- None recorded.
+- Pass 262 (A4, next): extract permission-audit construction from
+  UserDashboardAssignmentService into UserPermissionAuditService behind
+  the Pass 261 defaults service; audit-baseline parity already in probe.
 
 ## Next
 
