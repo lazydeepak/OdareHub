@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Apps\Studio\Services;
+namespace Apps\Studio\Tools\LabelDesigner\Services;
 
 use App\Core\Auth;
 use Apps\Studio\Tools\LabelDesigner\Services\LabelDesignerContextCreateService;
@@ -27,7 +27,7 @@ use Apps\Studio\Tools\LabelDesigner\Services\LabelDesignerTemplatePreviewService
  * rendering stay in StudioController, which keeps delegating
  * facades.
  */
-final class StudioLabelDesignerPreviewModelService
+final class LabelDesignerPreviewModelService
 {
     public static function labelDesignerWorkspaceAliases(): array
     {
