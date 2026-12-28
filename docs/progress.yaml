@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 103 implemented in served dev tree: disposable suite extended to exact-plan terminal reachability (136/136). Verified: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS; browser retry still disconnected. Next: commit and integrate onto published main (7d09a573).'
+  next_action: 'Pass 104 implemented in served dev tree: disposable suite extended to cancelled-terminal exclusion/reachability (138/138). Verified: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS; browser retry still disconnected. Next: commit and integrate onto published main (cffad613).'
   provenance:
     derived_from: []
   extensions:

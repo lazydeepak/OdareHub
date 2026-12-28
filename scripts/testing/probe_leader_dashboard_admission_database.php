@@ -38,7 +38,7 @@ declare(strict_types=1);
  * status-filter normalization edges (incl. alias/case canonicalization
  * positive InProgress selection, positive Draft selection, and
  * terminal-status queue exclusion, incl. exact-plan terminal
- * reachability).
+ * reachability, and cancelled-terminal exclusion/reachability).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1217,6 +1217,29 @@ foreach ((array)($focusExactCompleted['queue_rows'] ?? []) as $exactCompletedRow
 $check(in_array($planA, $exactCompletedQueueIds, true) && ($focusExactCompleted['recorded_entries_state'] ?? '') === 'ready',
     'exact plan: completed plan remains reachable by id with ready recorded state',
     json_encode([$exactCompletedQueueIds, $focusExactCompleted['recorded_entries_state'] ?? null]));
+
+// Cancelled terminal handling: browse queues exclude cancelled plans on
+// every branch, while exact-plan navigation still reaches the record.
+DB::query('UPDATE production_plans SET status = ? WHERE id = ?', ['Cancelled', $planLegacy]);
+$_SESSION['user_id'] = $actorAId;
+$focusCancelledBrowse = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$cancelledBrowseIds = [];
+foreach ((array)($focusCancelledBrowse['queue_rows'] ?? []) as $cancelledBrowseRow) {
+    if (is_array($cancelledBrowseRow) && isset($cancelledBrowseRow['id'])) {
+        $cancelledBrowseIds[] = (int)$cancelledBrowseRow['id'];
+    }
+}
+$check(!in_array($planLegacy, $cancelledBrowseIds, true),
+    'queue branches: cancelled legacy plan excluded from unfiltered queue', json_encode($cancelledBrowseIds));
+$focusCancelledExact = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
+$cancelledExactIds = [];
+foreach ((array)($focusCancelledExact['queue_rows'] ?? []) as $cancelledExactRow) {
+    if (is_array($cancelledExactRow) && isset($cancelledExactRow['id'])) {
+        $cancelledExactIds[] = (int)$cancelledExactRow['id'];
+    }
+}
+$check(in_array($planLegacy, $cancelledExactIds, true),
+    'exact plan: cancelled legacy plan remains reachable by id', json_encode($cancelledExactIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

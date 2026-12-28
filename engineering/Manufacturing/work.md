@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 104 Disposable: cancelled-terminal handling (served dev tree)
+
+- leader-dashboard-admission suite extended to cancelled-terminal exclusion + exact-plan reachability. 138/138 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 103 Disposable: exact terminal reachability (served dev tree)
 
 - leader-dashboard-admission suite extended to exact-plan terminal reachability (completed plan loads by id with ready recorded state). 136/136 PASS.
