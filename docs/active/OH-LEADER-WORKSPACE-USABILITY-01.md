@@ -8168,6 +8168,13 @@ Status: Structural refinement milestone technically complete at `bf0f427c`. Umbr
 
 Status: Pass 331 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 332 — Repository layout gate: Studio case-drift false positive (2026-12-28)
+
+- Layout investigation resolved the Studio Tests/tests warning: both names are one directory on this case-insensitive filesystem (git tracks only lowercase `tests/`). The gate now inode-compares (same directory = ok; distinct case-variants still warn). Locale drift investigated (zero consumers for `app/locales/en_US.php`, but Core-gated per Track 1F) and platform/shared overlap documented as four distinct namespaces with live consumers — neither has an eligible correction without/Core decision. Deptrac remains an environment limitation. Gate warnings now 3.
+- Verification: `check_repo_layout.sh` PASS (0 failures); served-bootstrap-loading PASS (35/35); progress check OK.
+
+Status: Pass 332 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

@@ -48,7 +48,15 @@ if [ -d app/Locale ] && [ -d app/locales ]; then
 fi
 
 if [ -d apps/Studio/Tests ] && [ -d apps/Studio/tests ]; then
-  warn "known case drift: apps/Studio/Tests/ and apps/Studio/tests/ (same name, different case)"
+  # On case-insensitive filesystems both names resolve to ONE directory
+  # (git tracks only apps/Studio/tests) — that is not drift. Only warn
+  # when they are genuinely distinct directories (case-sensitive checks
+  # would then carry two divergent test trees).
+  if python3 -c "import os,sys; sys.exit(0 if os.path.samefile('apps/Studio/Tests','apps/Studio/tests') else 1)" 2>/dev/null; then
+    echo "  ok: apps/Studio/Tests and apps/Studio/tests are the same directory (case-insensitive alias; git tracks tests/)"
+  else
+    warn "known case drift: apps/Studio/Tests/ and apps/Studio/tests/ are distinct directories differing only by case"
+  fi
 fi
 
 for parent in app apps/Studio; do

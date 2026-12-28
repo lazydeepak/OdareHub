@@ -133,6 +133,13 @@ transitions. Documented residual duality; no demonstrated defect.
 - Closed on the reported verification evidence: twin retirement (308–311), LabelDesigner gate remediation (312), A1 import delegation/dispatch-disable (313–319), Catalog shim migration + deletion (320–329), and documented baseline-failure resolution (330: setup-state availability defect fixed in the owning service; fixture/assertion contract updates with enforcement preserved). Production-loader checks (`served-bootstrap-loading` 35/35 per increment), affected authenticated-page verification, and baseline comparisons are recorded per pass in the umbrella brief and Manufacturing work log.
 - Retained queue (unchanged, recorded once): tablet viewport and served-demo mutation acceptance (environment), Materials zero-reorder semantics (product decision), exception responsible-role semantics (decision candidate), `sbaio_*` rename (separate authorization), trigger-based Accounting (trigger unmet). Owner acceptance remains separate from this technical completion.
 
+## Repository layout investigation (Pass 332)
+
+- Studio `Tests`/`tests`: single directory (same inode; git tracks lowercase `tests/` only) — gate false positive fixed via inode comparison; genuinely distinct case-variant directories still warn/fail as before.
+- Locale drift: `app/locales/en_US.php` has zero consumers (active catalogs in `app/Locale/`), but it is Core territory — consolidation/deletion stays Core-gated (Track 1F).
+- Platform/shared overlap: `platform/` (PSR-4 governed engines), `shared/` (PSR-4 foundation), `apps/Platform` (app), and `apps/Shared` (bundle app) are four distinct namespaces/purposes with live consumers each — lexical overlap only; no correction without an architecture decision.
+- Deptrac: not installed in project or global bins — environment limitation, gate warns as before.
+
 ## Pending specific decisions
 
 - **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Implemented Pass 277** under `OWNER-DEC-20261228T135224Z-CORE34`: workbook parsing + HR-table seeding in `Apps\Hr\Services\HrWorkbookDemoSeedService`, SBAIO money/timecard seeding in `Apps\SBAIO\Services\SbaioWorkbookDemoSeedService`; Core file removed; disposable suite `sbaio-workbook-demo-seed` PASS (missing-workbook parity, empty-seed safety, full minimal-XLSX seed execution).
