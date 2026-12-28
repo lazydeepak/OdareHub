@@ -95,6 +95,7 @@ return [
     'operator.handoff.notes.title_selected' => 'छानिएको मितिका नोटहरू',
     'operator.handoff.notes.empty_date' => 'यो मितिका लागि अझै नोट छैन।',
     'operator.preparation.contained_hint' => 'तयारी सिर्जना हाल व्यवस्थित तयारी कार्यप्रवाह स्वीकृत नभएसम्म रोकिएको छ। तलका तयार मात्राहरू पढ्न मिल्ने योजना जानकारी हुन्; सिर्जना स्वीकृत भएपछि बन्डलहरू यहाँ देखिनेछन्।',
+    'operator.materials.reorder_not_set' => '(पुनःअर्डर पोइन्ट सेट छैन)',
     'operator.production.planning.remaining' => 'बाँकी लक्ष्य',
     'operator.production.planning.gap' => 'योजना अन्तर',
     'operator.production.planning.suggested' => 'सुझाव गरिएको मात्रा',

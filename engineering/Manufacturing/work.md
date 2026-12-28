@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 287 Materials low-stock display clarity
+
+- Live evaluation (Materials workspace, planner preparing a run): the Low Stock reorder column always rendered 0.00 because the view read `$mRow['reorder_point']` while `MaterialsAdapter` selects `reorder_point_qty` — masking real thresholds (live demo materials actually carry 150.00). Fixed the key (with legacy fallback) and suffix zero thresholds with an explicit localized “(no reorder point set)” note, preserving the adapter calculation exactly (`on_hand <= reorder_point_qty`, non-null) per the ambiguous-contract instruction; new key in Manufacturing lang (en/ja/ne). Served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule. Verified: `materials-adapter-isolation` PASS; served Materials page live-verified (reorder points now read 150.00; no suffix where configured); PHPStan/CS/gates clean.
+
+
 ## 2026-12-28 — Pass 286 runtime-loading regression + fulfillment containment guidance
 
 - Closed the Pass 280 runtime-dependency gap: audited actual production loading (Composer PSR-4 for App/Apps/Platform/Shared; explicit require_once chains for Plugins/* via plugin/module bootstraps and served entry files; no custom autoloaders in production paths). All extracted classes from Passes 258–276 load correctly under the real served mechanism (Base five via bootstrap requires added in Pass 280; DispatchBundleReadService via OperatorSurfaceComposer require; MaterialCoverageCalculationService via MaterialManagementService require; Apps\* via PSR-4). Added committed regression probe `scripts/testing/probe_served_bootstrap_loading.php` (registered as static suite `served-bootstrap-loading`) exercising the real bootstrap chain with NO test-only autoloaders: 35/35 PASS, and verified it detects the gap class (without bootstrap requires, UserScopeResolutionService does not autoload).

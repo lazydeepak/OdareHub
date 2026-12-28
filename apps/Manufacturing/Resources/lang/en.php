@@ -95,6 +95,7 @@ return [
     'operator.handoff.notes.title_selected' => 'Notes for selected date',
     'operator.handoff.notes.empty_date' => 'No notes for this date yet.',
     'operator.preparation.contained_hint' => 'Preparation creation is currently contained pending a governed preparation workflow. Ready quantities below are read-only planning evidence; bundles will appear here once creation is authorized.',
+    'operator.materials.reorder_not_set' => '(no reorder point set)',
     'operator.production.planning.remaining' => 'Remaining',
     'operator.production.planning.gap' => 'Gap to plan',
     'operator.production.planning.suggested' => 'Suggested quantity',
