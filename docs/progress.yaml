@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 199: confined processing mutations delegated to transactional owning-service methods (locked re-authorization; DemandEngine lifecycle; create-branch membership hole fixed; disposable suite green). Remaining documented residuals: plan-less delay/SBAIO unanchored submissions (anchor/SBAIO contracts pending authorization), Proposals A/B (Owner authorization), mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged. Next: Planner-selected backlog slice under recorded authority.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 200: cross-App ownership review recorded (docs/architecture/app-ownership-map-2026-12-28.md) and QRCode direct ledger write delegated to LedgerMutationService (probe 5/5). Pending by recorded boundary: F2 Procurement read-service staging, F4 SBAIO submission contracts, F5 Proposals A/B (Owner authorization), F6 plan-less delay anchoring, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged. Next: Planner-selected backlog slice under recorded authority.'
   provenance:
     derived_from: []
   extensions:

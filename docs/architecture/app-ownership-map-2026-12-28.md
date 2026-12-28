@@ -1,0 +1,73 @@
+# App Ownership Map — Manufacturing / SBAIO / Hospitality (+ Procurement)
+
+Date: 2026-12-28 · Status: review record (evidence from code, manifests, migrations)
+Companion records: `ODAREHUB-OS-ARCHITECTURE-CHARTER-V1.md`,
+`business-app-module-ownership-contract.md`, `current-ownership-inventory.md`
+(2026-12-19 baseline), `OH-MFG-TRACEABILITY-PERSONNEL-CONTRACT-PROPOSAL-01.md`.
+
+Owner clarification applied: **Manufacturing, SBAIO, and Hospitality are
+independent Apps.** Shared-looking names do not imply shared modules.
+Platform = governance (identity, orgs, ACL, audit, QR utilities); Shell =
+composition only.
+
+## Capability ownership
+
+| Capability | Owner (App / module) | Master → child tables | Consumers | Boundary verdict |
+|---|---|---|---|---|
+| Accounting (money records) | SBAIO `Expenses`, `Payroll` (`sbaio_payroll_runs/records/rates/profiles`), `Sales` (`sbaio_sales`) | SBAIO-only tables | SBAIO surfaces | Correct. Manufacturing has **no** GL/journal (grep: none); its `Ledger` module is product-stock ledger, not accounting. No shared accounting module needed. |
+| HR (staff, attendance, leave, schedules, payroll) | SBAIO bundle: `Staff` (`sbaio_staff`), `Attendance` (`sbaio_attendance_daily`), `Leave` (`sbaio_leave_requests`), `Schedules` (`sbaio_schedule_assignments/templates`), `Timecards` (generated), `Payroll` | `sbaio_*` tables, SBAIO migrations | Manufacturing reads via `SBAIO\Services\StaffingAvailabilityReadService` only | Correct separation. No HR tables in Manufacturing; no Manufacturing tables in SBAIO (grep: 0 cross-refs either way except the read service below). Defect: SBAIO tables carry **no organization dimension** and staff has no user link — see F4/F5. |
+| Parts & Products | Manufacturing `Products` (+ `PartMachineMap`, `InjectionMolding` molds) | `products` → `part_molds`, `part_material_map`, `part_machine_map`, `ipm_mold_revisions` | Manufacturing only (no other App reads `products`/`machines`; grep: 0) | Correct, single owner. |
+| Inventory — materials | Manufacturing `MaterialManagement` | `materials` → `material_ledger`, `material_reservations`, `part_material_map` | Manufacturing services | Correct. Distinct master (materials) from product stock — not duplication. |
+| Inventory — product stock | Manufacturing `Ledger` | `stock_ledger_entries` (source_module/source_id/movement identity) | Manufacturing writers via `LedgerMutationService`; QRCode (Platform) now delegates (F1) | Correct after Pass 200. |
+| Inventory — finished/movements | Manufacturing `ProductionEntries`, `QCEntries`, `DispatchEntries` | `production_entries`, `qc_entries`, `dispatch_entries` (each optionally plan/entry-linked) | Manufacturing surfaces | Correct, module-owned lifecycles. |
+| Procurement | **Procurement App** (`suppliers`, `requests`, `purchase_orders(_lines)`, `receipts`) | `procurement_*` tables, own migrations | Procurement surfaces; Manufacturing reads bounded demand previews | App correctly independent. Boundary debt at the Manufacturing-demand seam — see F2. Manufacturing `Supply` module is *supply-mode semantics* (in-house/third-party/hybrid + IPM-QC flags), not procurement — name similarity only, no shared module. |
+| Machines & assets | Manufacturing `Machines` (+ `PartMachineMap` eligibility) | `machines` → `machine_interventions` | Manufacturing only | Correct. No other App references machines (grep: 0). |
+| Planning & execution | Manufacturing app services + modules (`DailyOrders`, `ProductionPlans`, `ProductionQueue`, `Coverage`, `Bom`, `PreOrders`, `AssemblyPlans/Entries`, `QCPlans/Entries`, `DispatchEntries`, `Workflow`) | `daily_orders`, `production_plans`, `mfg_part_demands` (shared demand table, Manufacturing-app-owned per AssemblyPlans contract), `mfg_procurement_demands`, `mfg_assembly_entries`, `qc_plans`, `mfg_work_execution_links` | Manufacturing surfaces; Procurement reads `mfg_procurement_demands` (F2) | Correct single-app ownership of the shared demand table. |
+| Hospitality operations | Hospitality App (`Rooms`, `Guests`, `Reservations`, `FrontDesk`, `Housekeeping`) | `hosp_rooms/guests/reservations/housekeeping_status/folios/folio_charges` | Hospitality surfaces; Shell routes delegate to `Apps\Hospitality\Controllers\OperatorActions` | Correct and independent: zero references to Manufacturing/SBAIO tables or services (grep: 0). |
+| Platform-shared | Platform app (identity/orgs/ACL/audit `audit_activity_log`) | `users`, `org_companies`, `org_user_memberships`, audit log | All Apps via contracts | Correct. `AuditLogService` is Core-owned and locked; consumers must anchor to real entities. |
+
+## Cross-App dependency evidence
+
+- **Manufacturing → SBAIO:** read-only via
+  `SBAIO\Services\StaffingAvailabilityReadService` (roster/leave counts,
+  explicitly descriptive-never-certifying) from `ProductionOperationService`
+  (3 sites) and `ProductionPlanReadinessProjectionService`. **Zero** direct
+  `sbaio_*` table access in Manufacturing (grep: 0). Boundary: acceptable.
+- **SBAIO → Manufacturing/Hospitality:** none (grep: 0).
+- **Hospitality → Manufacturing/SBAIO:** none (grep: 0). Shell operator
+  routes delegate to Hospitality-owned `OperatorActions`.
+- **Procurement → Manufacturing:** guarded direct reads of
+  `mfg_procurement_demands` in `ProcurementOverviewService` (optional-source
+  shape checks; join to own `procurement_requests` by `source_ref`). Read-only.
+- **Manufacturing → Procurement:** bounded demand previews labelled
+  unavailable when Procurement evidence is absent. Read-only.
+- **Platform QRCode → Manufacturing:** product scan admission + coverage
+  services (established), and — until Pass 200 — direct
+  `stock_ledger_entries` writes (F1, fixed).
+
+## Findings (prioritized)
+
+- **F1 (fixed, Pass 200) — Platform wrote Manufacturing's stock ledger
+  directly.** `QRCodeController::postLedgerEntry` computed balance via
+  unlocked `SUM(qty_delta)` and inserted rows itself, bypassing
+  `LedgerMutationService` serialization/idempotency. Now delegates as a
+  transaction participant. Evidence: structural probe
+  `probe_qr_ledger_delegation.php`; ledger service probe 19/19 unchanged.
+- **F2 (staged proposal, P2) — Procurement reads Manufacturing tables
+  directly.** `mfg_procurement_demands` is Manufacturing-owned;
+  Procurement's optional-source reads are guarded and read-only, so this
+  is boundary debt, not a data-integrity defect. Staged correction:
+  (1) add a Manufacturing read method returning bounded demand rows
+  (owner: Manufacturing `UpstreamSupplyGenerationService` area);
+  (2) Procurement consumes it behind the same optional-source guard and
+  joins its own `procurement_requests` without cross-schema SQL;
+  (3) remove direct cross-app reads. Rollback: restore guarded reads.
+  No schema change. Requires Procurement-App change window — not done here.
+- **F3 (registry debt, P3) — Manufacturing manifest classification drift.**
+  `manifest.json` lists 8 capability `modules` and 6 `native_modules`
+  while 20 module directories exist under `legacy_bridge_plugins`.
+  Runtime discovery works; the manifest understates ownership.
+  Correction: documentation/registry alignment only (no runtime change).
+- **F4 (proposal pending, P1 when authorized) — SBAIO submissions from
+  Manufactu
+...[truncated 615 chars]

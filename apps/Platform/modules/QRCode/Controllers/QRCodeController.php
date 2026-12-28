@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QRCode\Controllers;
@@ -9,6 +10,7 @@ use Plugins\Coverage\Services\CoverageService;
 use Plugins\Products\Services\ProductScanAdmissionService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductScanAdmissionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 
 /**
  * Responsibility: QR-code integration controller: renders product labels, admits product scans and serves stock lookup and adjustment forms.
@@ -66,8 +68,7 @@ final class QRCodeController
         int $productId,
         string $partNumber,
         mixed $requestedOrganizationId = null
-    ): void
-    {
+    ): void {
         if (!self::tableExists('products')) {
             $view->render('QRCode::scan_result.php', [
                 'pageTitle' => 'QR Scan',
@@ -272,13 +273,28 @@ final class QRCodeController
 
     private static function postLedgerEntry(int $productId, string $movementType, float $qtyDelta, string $referenceNo, string $sourceModule, int $sourceId, string $notes): void
     {
-        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-        $balanceAfter = $currentBalance + $qtyDelta;
-
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, $movementType, $qtyDelta, $balanceAfter, $referenceNo, $sourceModule, $sourceId, $notes]
+        // Delegate to the owning LedgerMutationService: product-row lock,
+        // in-lock balance computation, and idempotent source identity
+        // replace the previous direct INSERT whose unlocked SUM balance
+        // could race concurrent writers. The caller (stockCreate) owns
+        // the transaction, so this participates in it.
+        \Plugins\Ledger\Services\LedgerMutationService::post(
+            $productId,
+            $movementType,
+            $qtyDelta,
+            $referenceNo,
+            $sourceModule,
+            $sourceId,
+            $notes,
+            null,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true
         );
     }
 
