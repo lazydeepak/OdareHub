@@ -47,7 +47,8 @@ declare(strict_types=1);
  * briefing behavior (both part- and machine-dimension sentinels), and
  * denied-scope urgent-parts behavior, denied-scope leave/print
  * behavior, denied-scope exact-plan fail-closed behavior, and
- * scoped-out exact-plan denial (product- and machine-dimension).
+ * scoped-out exact-plan denial (product- and machine-dimension,
+ * incl. admitted-plan machine-scope downgrade).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1542,6 +1543,19 @@ $check(($focusMachineOutExact['recorded_entries_state'] ?? '') === 'denied',
 $check(($focusMachineOutExact['planning']['readiness_state'] ?? '') === 'membership_required',
     'exact plan: machine-scoped-out foreign plan stamps membership_required planning',
     (string)($focusMachineOutExact['planning']['readiness_state'] ?? 'none'));
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Admitted plan scoped out by machine: recorded entries deny and the
+// planning readiness state stays membership_required (admitted block
+// requires machine scope) even though the organization is admitted.
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [$machineB], 'part_ids' => [], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$focusMachineScopedOutAdmitted = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
+$check(($focusMachineScopedOutAdmitted['recorded_entries_state'] ?? '') === 'denied',
+    'exact plan: admitted plan outside machine scope denies recorded entries');
+$check(($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? '') === 'membership_required',
+    'exact plan: machine-scoped-out admitted plan stamps membership_required planning',
+    (string)($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? 'none'));
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
