@@ -23,7 +23,8 @@ declare(strict_types=1);
  * parts evidence, production focus queue, leave-impact alerts, and the
  * leader print pack, creation-briefing slot/comparison evidence, and
  * exact-plan recorded-entry admission, exact-plan planning readiness
- * states, and briefing material estimates.
+ * states, briefing material estimates, and briefing runtime-overflow
+ * evidence.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -742,6 +743,17 @@ $check(is_numeric($briefingEstimate['material_estimate']['gross_material'] ?? nu
 $briefingForeignEstimate = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, $moldForeign, $revisionForeign);
 $check(($briefingForeignEstimate['material_estimate'] ?? null) === [] || !isset($briefingForeignEstimate['material_estimate']['gross_material']),
     'briefing estimate: foreign mold/revision yields no estimate');
+
+// Briefing runtime overflow (Pass 28 evidence family): seeded plan runtime
+// 23h leaves one hour; a 2h runtime request must flag day overflow.
+DB::query('UPDATE production_plans SET runtime = 23 WHERE id = ?', [$planA]);
+$_SESSION['user_id'] = $actorAId;
+$briefingOverflow = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, 0, 0, 2.0);
+$check(($briefingOverflow['runtime_overflow'] ?? null) === true && is_numeric($briefingOverflow['day_runtime_total'] ?? null) && (float)$briefingOverflow['day_runtime_total'] === 23.0,
+    'briefing: runtime request beyond remaining day capacity flags overflow',
+    json_encode([$briefingOverflow['runtime_overflow'] ?? null, $briefingOverflow['day_runtime_total'] ?? null]));
+$briefingFits = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, 0, 0, 0.5);
+$check(($briefingFits['runtime_overflow'] ?? null) === false, 'briefing: runtime within remaining day capacity does not flag overflow');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
