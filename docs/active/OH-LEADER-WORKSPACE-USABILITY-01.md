@@ -6127,3 +6127,13 @@ Dev commit `8c01d30e`:
 Verification: governed suite **SUITE PASS (93/93)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 78 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 79 — Forward can_prepare_dispatch_draft through composer (integrated onto published main, 2026-12-28)
+
+Dev commit `a78bb120`:
+
+- Payload audit (view keys vs composer return) found `can_prepare_dispatch_draft` computed by `operatorFocus` and consumed by the recorded-entries Prepare Draft section, but never forwarded by `OperatorSurfaceComposer` — the section could never render. Composer now forwards it alongside `can_mutate`. Per-entry eligibility (`can_prepare_dispatch_draft` on each entry) was already wired.
+
+Verification: `php -l` clean (composer); `git diff --check` clean; payload audit re-run shows zero view keys missing from the composer return; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 79 integrated onto published main and qualified; Planner technical review pending.

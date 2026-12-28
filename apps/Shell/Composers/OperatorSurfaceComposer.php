@@ -1484,6 +1484,7 @@ final class OperatorSurfaceComposer
             'subtitle' => $this->tr('operator.production.subtitle', 'Plans queue, coverage, and quick plan creation in one workspace.'),
             'authorized' => !empty($projection['authorized']),
             'can_mutate' => !empty($projection['can_mutate']),
+            'can_prepare_dispatch_draft' => !empty($projection['can_prepare_dispatch_draft']),
             'summary' => (array)($projection['summary'] ?? []),
             'coverage_rows' => (array)($projection['coverage_rows'] ?? []),
             'queue_rows' => (array)($projection['queue_rows'] ?? []),
