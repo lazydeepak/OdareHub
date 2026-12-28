@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 93 Disposable: setup-evidence negatives (integrated onto published main)
+
+- leader-dashboard-admission suite extended to setup-evidence negative paths (identity_mismatch, missing_snapshot on pinned plan). 115/115 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 92 Disposable: pinned setup evidence (integrated onto published main)
 
 - leader-dashboard-admission suite extended to positive setup-evidence path (pinned mold/revision + snapshot identity resolves ok). 113/113 PASS.

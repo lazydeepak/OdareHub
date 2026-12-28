@@ -6268,3 +6268,13 @@ Dev commit `216a9c5e`:
 Verification: governed suite **SUITE PASS (113/113)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 92 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 93 — Disposable coverage for setup-evidence negative paths (integrated onto published main, 2026-12-28)
+
+Dev commit `1713f907`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies setup-evidence negative paths on the pinned admitted plan: a snapshot whose embedded organization identity mismatches the plan reports `identity_mismatch`, and clearing the snapshot reports `missing_snapshot`. Suite now **115 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (115/115)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 93 integrated onto published main and qualified; Planner technical review pending.
