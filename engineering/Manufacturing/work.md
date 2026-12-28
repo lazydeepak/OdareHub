@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 115 Disposable: upcoming tie-break (integrated onto published main)
+
+- leader-dashboard-admission suite extended to upcoming-branch same-date tie-break (newest id takes final slot). All branches covered. 151/151 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 114 Disposable: draft tie-break (integrated onto published main)
 
 - leader-dashboard-admission suite extended to Draft-branch same-date tie-break (newest id takes final window slot). 150/150 PASS.

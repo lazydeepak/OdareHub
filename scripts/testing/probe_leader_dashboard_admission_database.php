@@ -43,7 +43,7 @@ declare(strict_types=1);
  * past-due Draft routing, future InProgress routing, and per-branch
  * LIMIT truncation incl. earliest-date ordering, past-due window
  * included, upcoming window included, same-date tie-breaks included
- * for past-due and draft branches).
+ * for past-due, draft, and upcoming branches).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1454,6 +1454,29 @@ foreach ((array)($focusDraftTie['queue_rows'] ?? []) as $draftTieRow) {
 $check($draftTieShownIds === [$tieDraftIds[24]],
     'queue branches: draft same-date tie-break keeps newest id in final window slot',
     json_encode([$draftTieShownIds, $tieDraftIds[24] ?? null]));
+
+// Upcoming-branch same-date tie-break: 25 plans on the latest window
+// date compete for the final slot; newest id wins.
+$tieUpcomingDate = date('Y-m-d', strtotime('+48 day'));
+$tieUpcomingIds = [];
+for ($tieUpcomingSeq = 200; $tieUpcomingSeq <= 224; $tieUpcomingSeq++) {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id) VALUES (?, ?, ?, 1, ?, ?, ?)',
+        [$tieUpcomingDate, $machineA, $productA, $tieUpcomingSeq, 'Planned', $orgA]
+    );
+    $tieUpcomingIds[] = (int)DB::conn()->insert_id;
+}
+$_SESSION['user_id'] = $actorAId;
+$focusUpcomingTie = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$upcomingTieShownIds = [];
+foreach ((array)($focusUpcomingTie['queue_rows'] ?? []) as $upcomingTieRow) {
+    if (is_array($upcomingTieRow) && (string)($upcomingTieRow['plan_date'] ?? '') === $tieUpcomingDate && strtolower(trim((string)($upcomingTieRow['status'] ?? ''))) === 'planned') {
+        $upcomingTieShownIds[] = (int)$upcomingTieRow['id'];
+    }
+}
+$check($upcomingTieShownIds === [$tieUpcomingIds[24]],
+    'queue branches: upcoming same-date tie-break keeps newest id in final window slot',
+    json_encode([$upcomingTieShownIds, $tieUpcomingIds[24] ?? null]));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
