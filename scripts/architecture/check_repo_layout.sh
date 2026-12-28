@@ -24,10 +24,7 @@ fail() {
 # --- Loose root files -------------------------------------------------------
 # index.php is the sole legitimate root PHP entry point. Known audit debt is
 # allowlisted as warnings; any new loose root script/image fails.
-known_root_debt="
-test_db_conn.php
-test_db_conn_fixed.php
-"
+known_root_debt=""
 
 for file in *.php *.png *.sh; do
   [ -e "$file" ] || continue

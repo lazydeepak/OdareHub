@@ -8161,6 +8161,13 @@ Status: Pass 330 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Structural refinement milestone technically complete at `bf0f427c`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 331 — Loose root diagnostic scripts relocated (2026-12-28)
+
+- Post-milestone hygiene increment (planner handoff Track 1A): last two loose root diagnostic scripts moved to `scripts/diagnostics/` with path adjustments; repo-layout gate allowlist emptied (warnings 6 → 4, remaining items previously recorded). No behavior or runtime changes.
+- Verification: `check_repo_layout.sh` PASS; served-bootstrap-loading PASS (35/35); served Machines page renders with correct legacy availability badges; PHPStan OK; CS clean.
+
+Status: Pass 331 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

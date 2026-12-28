@@ -1,5 +1,6 @@
 <?php
-define('APP_ROOT', __DIR__);
+// Diagnostic script (relocated from repo root, Pass 331): verify DB connectivity + sample counts. Run from repo root: php scripts/diagnostics/test_db_conn_fixed.php
+define('APP_ROOT', dirname(__DIR__, 2));
 require_once 'app/Core/helpers.php';
 require_once 'app/Core/DB.php';
 try {

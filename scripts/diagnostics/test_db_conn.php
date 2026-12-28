@@ -1,4 +1,5 @@
 <?php
+// Diagnostic script (relocated from repo root, Pass 331): verify DB connectivity. Run from repo root: php scripts/diagnostics/test_db_conn.php
 require_once 'app/Core/DB.php';
 try {
     $db = App\Core\DB::conn();

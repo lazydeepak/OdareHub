@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 331 Loose root diagnostic scripts relocated
+
+- Track 1A from the planner handoff (standing authority, non-Core): the last two loose root files (`test_db_conn.php`, `test_db_conn_fixed.php` — gate-warned known debt, zero runtime references beyond the gate's own allowlist) relocated to `scripts/diagnostics/` (precedent: `test_safe_loading.php`); `APP_ROOT` derivation adjusted for the new depth and run-from-root notes added. Repo-layout gate allowlist emptied; warnings drop 6 → 4 (remaining: Locale naming drift, Studio Tests case drift, platform/shared overlap, deptrac not installed — all previously recorded). Verified: `check_repo_layout.sh` PASS (0 failures); served-bootstrap-loading PASS (35/35); served Machines page renders (legacy demo machines correctly show Availability unknown; no misleading badges after the Pass 330 setup-state fix); PHPStan/CS clean.
+
+
 ## 2026-12-28 — Structural refinement milestone technically complete at `bf0f427c`
 
 - Closed per Owner acknowledgement: Catalog namespace migration + structural refinement complete on recorded evidence (Passes 308–330). Resolved baseline findings, production-loader checks, and runtime-safety evidence preserved in the audit addendum and umbrella brief. Owner acceptance remains separate. Remaining queue: recorded decisions/environment gates only; resume on concrete requirement or demonstrated defect.
