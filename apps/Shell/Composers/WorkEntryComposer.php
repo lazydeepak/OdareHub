@@ -1398,11 +1398,11 @@ final class WorkEntryComposer
         ?>
         <input type="hidden" name="receipt_submission_token" value="<?php echo htmlspecialchars($receiptSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
-          <?php $this->field('Material', $this->selectHtml('material_id', $data['materials'] ?? [], 'id', 'material_name', '-- Select Material --', true)); ?>
-          <?php $this->field('Quantity Received', '<input class="input" type="number" name="qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
-          <?php $this->field('PO / Reference', '<input class="input" type="text" name="po_ref" maxlength="120" placeholder="Purchase order or delivery note #">'); ?>
-          <?php $this->field('Condition Note', '<input class="input" type="text" name="condition_note" maxlength="190" placeholder="Good / Damaged / Partial…">'); ?>
-          <?php $this->field('Notes', '<textarea name="notes" rows="2"></textarea>'); ?>
+          <?php $this->field('Material', $this->selectHtml('material_id', $data['materials'] ?? [], 'id', 'material_name', '-- Select Material --', true, (int)$this->oldVal('material_id', '0'))); ?>
+          <?php $this->field('Quantity Received', '<input class="input" type="number" name="qty" min="0.01" step="0.01" placeholder="0.00" required value="'.htmlspecialchars($this->oldVal('qty')).'">'); ?>
+          <?php $this->field('PO / Reference', '<input class="input" type="text" name="po_ref" maxlength="120" placeholder="Purchase order or delivery note #" value="'.htmlspecialchars($this->oldVal('po_ref')).'">'); ?>
+          <?php $this->field('Condition Note', '<input class="input" type="text" name="condition_note" maxlength="190" placeholder="Good / Damaged / Partial…" value="'.htmlspecialchars($this->oldVal('condition_note')).'">'); ?>
+          <?php $this->field('Notes', '<textarea name="notes" rows="2">'.htmlspecialchars($this->oldVal('notes')).'</textarea>'); ?>
         </div>
         <?php
     }
@@ -1420,28 +1420,28 @@ final class WorkEntryComposer
         ?>
         <input type="hidden" name="submission_token" value="<?php echo htmlspecialchars($defectSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
-          <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
+          <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [], (int)$this->oldVal('product_id', '0'))); ?>
           <?php $this->field('Defect Type',
               '<select name="defect_type">
-              <option value="Visual">Visual</option>
-              <option value="Dimensional">Dimensional</option>
-              <option value="Functional">Functional</option>
-              <option value="Assembly">Assembly</option>
-              <option value="Other">Other</option>
+              <option value="Visual"'.($this->oldVal('defect_type', 'Visual') === 'Visual' ? ' selected' : '').'>Visual</option>
+              <option value="Dimensional"'.($this->oldVal('defect_type') === 'Dimensional' ? ' selected' : '').'>Dimensional</option>
+              <option value="Functional"'.($this->oldVal('defect_type') === 'Functional' ? ' selected' : '').'>Functional</option>
+              <option value="Assembly"'.($this->oldVal('defect_type') === 'Assembly' ? ' selected' : '').'>Assembly</option>
+              <option value="Other"'.($this->oldVal('defect_type') === 'Other' ? ' selected' : '').'>Other</option>
             </select>'
           ); ?>
-          <?php $this->field('Qty Affected', '<input class="input" type="number" name="fail_qty" min="1" step="1" placeholder="0" required>'); ?>
-          <?php $this->field('Total Checked', '<input class="input" type="number" name="checked_qty" min="1" step="1" placeholder="0" required>'); ?>
+          <?php $this->field('Qty Affected', '<input class="input" type="number" name="fail_qty" min="1" step="1" placeholder="0" required value="'.htmlspecialchars($this->oldVal('fail_qty')).'">'); ?>
+          <?php $this->field('Total Checked', '<input class="input" type="number" name="checked_qty" min="1" step="1" placeholder="0" required value="'.htmlspecialchars($this->oldVal('checked_qty')).'">'); ?>
           <?php $this->field(
               'Severity',
               '<select name="severity">
-              <option value="Low">Low</option>
-              <option value="Medium">Medium</option>
-              <option value="High">High</option>
-              <option value="Critical">Critical</option>
+              <option value="Low"'.($this->oldVal('severity', 'Low') === 'Low' ? ' selected' : '').'>Low</option>
+              <option value="Medium"'.($this->oldVal('severity') === 'Medium' ? ' selected' : '').'>Medium</option>
+              <option value="High"'.($this->oldVal('severity') === 'High' ? ' selected' : '').'>High</option>
+              <option value="Critical"'.($this->oldVal('severity') === 'Critical' ? ' selected' : '').'>Critical</option>
             </select>'
           ); ?>
-          <?php $this->field('Description', '<textarea name="description" rows="3" placeholder="Describe the defect…" required></textarea>'); ?>
+          <?php $this->field('Description', '<textarea name="description" rows="3" placeholder="Describe the defect…" required>'.htmlspecialchars($this->oldVal('description')).'</textarea>'); ?>
         </div>
         <?php
     }
@@ -1456,20 +1456,20 @@ final class WorkEntryComposer
         ?>
         <input type="hidden" name="waste_submission_token" value="<?php echo htmlspecialchars($wasteSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
-          <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true)); ?>
-          <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
-          <?php $this->field('Waste Qty', '<input class="input" type="number" name="waste_qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
+          <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true, (int)$this->oldVal('machine_id', '0'))); ?>
+          <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [], (int)$this->oldVal('product_id', '0'))); ?>
+          <?php $this->field('Waste Qty', '<input class="input" type="number" name="waste_qty" min="0.01" step="0.01" placeholder="0.00" required value="'.htmlspecialchars($this->oldVal('waste_qty')).'">'); ?>
           <?php $this->field('Reason Code',
               '<select name="reason_code">
-              <option value="Process Defect">Process Defect</option>
-              <option value="Material Defect">Material Defect</option>
-              <option value="Machine Fault">Machine Fault</option>
-              <option value="Operator Error">Operator Error</option>
-              <option value="Setup Loss">Setup Loss</option>
-              <option value="Other">Other</option>
+              <option value="Process Defect"'.($this->oldVal('reason_code', 'Process Defect') === 'Process Defect' ? ' selected' : '').'>Process Defect</option>
+              <option value="Material Defect"'.($this->oldVal('reason_code') === 'Material Defect' ? ' selected' : '').'>Material Defect</option>
+              <option value="Machine Fault"'.($this->oldVal('reason_code') === 'Machine Fault' ? ' selected' : '').'>Machine Fault</option>
+              <option value="Operator Error"'.($this->oldVal('reason_code') === 'Operator Error' ? ' selected' : '').'>Operator Error</option>
+              <option value="Setup Loss"'.($this->oldVal('reason_code') === 'Setup Loss' ? ' selected' : '').'>Setup Loss</option>
+              <option value="Other"'.($this->oldVal('reason_code') === 'Other' ? ' selected' : '').'>Other</option>
             </select>'
           ); ?>
-          <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Additional context…"></textarea>'); ?>
+          <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Additional context…">'.htmlspecialchars($this->oldVal('notes')).'</textarea>'); ?>
         </div>
         <?php
     }
@@ -1621,7 +1621,7 @@ final class WorkEntryComposer
      */
     private static function stashOldInput(array $post, string $action, string $type): void
     {
-        if (!in_array($action . '/' . $type, ['add/production_entry', 'add/material_consumption'], true)) {
+        if (!in_array($action . '/' . $type, ['add/production_entry', 'add/material_consumption', 'receive/material', 'report/defect', 'report/waste'], true)) {
             return;
         }
         $data = [];
@@ -1733,6 +1733,7 @@ final class WorkEntryComposer
                         (string)($post['receipt_submission_token'] ?? ''),
                         purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_RECEIPT
                     )) {
+                        self::stashOldInput($post, $action, $type);
                         self::setFlash('err', $composer->tr('work_entry.flash.receipt_replay', 'This material receipt form was already submitted or has expired. Reopen the form and try again.'));
                         header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
                         exit;
@@ -1744,8 +1745,9 @@ final class WorkEntryComposer
                         (string)($post['submission_token'] ?? ''),
                         purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_DEFECT
                     )) {
+                        self::stashOldInput($post, $action, $type);
                         self::setFlash('err', $composer->tr('work_entry.flash.defect_replay', 'This defect form was already submitted or has expired. Reopen the form and try again.'));
-                        header('Location: /u/'.$uenc.'/work-entry', true, 302);
+                        header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
                         exit;
                     }
                     $composer->saveReportDefect($post, $userId);
@@ -1755,6 +1757,7 @@ final class WorkEntryComposer
                         (string)($post['waste_submission_token'] ?? ''),
                         purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_WASTE
                     )) {
+                        self::stashOldInput($post, $action, $type);
                         self::setFlash('err', $composer->tr('work_entry.flash.waste_replay', 'This waste report form was already submitted or has expired. Reopen the form and try again.'));
                         header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
                         exit;
