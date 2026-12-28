@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 219 Trigger evaluation T1/T3 (documentation)
+
+- Targeted re-evaluation (no new survey): T1 Accounting trigger not met — no Manufacturing valuation consumer exists (grep hits are mold-fit "evaluation" false positives; stock ledgers remain quantity-only). T3 Catalog trigger not met — Hospitality/SBAIO contain zero `products` reads and Procurement holds `product_id` values only. Both remain trigger-deferred per the approved direction; evaluation recorded in the ownership map. No extraction work released.
+
 ## 2026-12-28 — Pass 218 Persistent schema execution on local served target (direct on main)
 
 - Priority 2 executed under OWNER-DEC-20261228T101356Z-01 for the identified local target (`odarehub_demo` @127.0.0.1:3306, this working tree's served environment): pre-flight verified `mfg_assembly_entries` (0 rows) and `sbaio_schedule_assignments` (0 rows) lacked the link columns, and `stock_ledger_entries` (30 rows) already carries `uniq_source (source_module, source_id, movement_type)` with zero duplicate groups (nothing to apply there). Backups of all three tables taken first (mysqldump, stamp 20261228_102447, in the session temp backups dir — not committed). Applied exactly two additive migrations: `002_assembly_plan_link.sql` (production_plan_id + index) and `20261228_personnel_assignment_link.sql` (organization_id/machine_id/assignment_role + index). Post-verified: columns/indexes present, row counts unchanged (0/0/30), uniq_source column order correct. Rollback procedure (recorded, not needed): `ALTER TABLE mfg_assembly_entries DROP INDEX idx_mfg_assembly_production_plan, DROP COLUMN production_plan_id;` / `ALTER TABLE sbaio_schedule_assignments DROP INDEX idx_sbaio_assignment_org_machine_date, DROP COLUMN organization_id, DROP COLUMN machine_id, DROP COLUMN assignment_role;` or restore the per-table mysqldump backups. No other persistent targets touched; deployment remains excluded.

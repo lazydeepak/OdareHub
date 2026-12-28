@@ -221,3 +221,23 @@ Smallest decision set (each independently approvable):
 - **D7 — F3 manifest realignment timing.** Schedule the staged
   contract-generation qualification when convenient; cosmetic until
   then.
+
+## Trigger evaluation (Pass 219, 2026-12-28)
+
+Re-evaluated the two trigger-based decisions against current evidence
+(no new survey — targeted checks only):
+
+- **T1/D3 Accounting trigger: NOT met.** No Manufacturing valuation
+  consumer exists (grep for valuation/unit-cost/standard-cost in
+  Manufacturing finds only mold-fit "evaluation" false positives; stock
+  ledgers remain quantity-only). SBAIO money records remain solely
+  SBAIO-owned. Shared Accounting stays deferred until a real second
+  consumer (e.g. stock valuation posting) is documented.
+- **T3/D4 Product Catalog trigger: NOT met.** No second catalog consumer
+  exists: Hospitality and SBAIO contain zero `products` reads (grep:
+  0), Procurement holds `product_id` values only. Manufacturing remains
+  catalog owner; extraction remains trigger-based with the recorded
+  id-stable migration path.
+
+Both decisions therefore remain in their approved trigger-based posture;
+no extraction work is released by this evaluation.
