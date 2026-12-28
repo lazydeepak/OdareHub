@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 182 Per-plan disruption-window evidence (direct on main)
+
+- Unified view gains per-plan window evidence: each affected plan’s scheduled window (plan date + recorded runtime when present, else the calendar day; `runtime_hours` now threaded through machine/material/mold plan rows) is compared against its own machine’s interventions via the Machines-owned `listInterventions()` seam with half-open semantics — open-ended interventions overlap, a closure exactly at window start does not. Aggregate-window overlaps from Pass 179 no longer imply per-plan overlap. Organization contexts resolve per machine org (foreign/legacy lanes stay unknown, never leaked); quantities remain deduped (Pass 181) and feasibility unclaimed.
+- Verification: disposable probe extended to **64/64 PASS** (target window confirmed_overlap with breakdown+maintenance, boundary calibration closure excluded, runtime-8h window end, foreign-machine plan unknown); PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution gates PASS; CS clean. Browser: combined legacy view shows the Window column with disrupted-by attribution and honest unknown timing for legacy plans, no fatal.
+
 ## 2026-12-28 — Pass 181 Combined multi-resource disruption (direct on main)
 
 - Overlapping disruptions: the unified workspace gains combined selections (`machine_id` + `material_id` + `mold_id` params, legacy single `type`+`id` preserved). `ProductionDisruptionImpactService::forCombined()` unions the per-resource evidence with plans deduplicated by id (each plan attributed to every disrupted resource affecting it via `disrupted_by`) and totals counted once; per-selection breakdowns stay visible so overlapping quantities are never double-counted. Any inadmissible selection fails the combined view closed. Personnel remains explicitly unknown; alternatives carry through only from a mold selection.

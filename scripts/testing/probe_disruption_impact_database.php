@@ -235,6 +235,8 @@ $insertIntervention($machineA, 'breakdown', 'closed', date('Y-m-d 08:00:00', str
 $insertIntervention($machineA, 'maintenance', 'closed', date('Y-m-d 08:00:00', strtotime('-10 days')), date('Y-m-d 08:00:00', strtotime('-9 days')));
 $insertIntervention($machineA, 'maintenance', 'open', date('Y-m-d 07:00:00'), null);
 $insertIntervention($machineA2, 'breakdown', 'closed', date('Y-m-d 08:00:00', strtotime('-1 day')), date('Y-m-d 00:00:00'));
+$insertIntervention($machineA, 'calibration', 'closed', date('Y-m-d 08:00:00', strtotime('-1 day')), date('Y-m-d 00:00:00'));
+DB::query('UPDATE production_plans SET runtime = 8 WHERE id = ?', [$target]);
 $byMoldAssessed = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextA, []);
 $altMachines = (array)(($byMoldAssessed['alternatives'] ?? [])['machines'] ?? []);
 $altById = [];
@@ -335,6 +337,18 @@ $combinedForeign = \Apps\Manufacturing\Services\ProductionDisruptionImpactServic
     ['type' => 'machine', 'id' => $machineA],
 ], ['id' => $actorBId], []);
 $check(($combinedForeign['state'] ?? '') === 'unavailable', 'combined: foreign-organization actor denied closed');
+
+$targetWindow = (array)($combinedById[$target]['window'] ?? []);
+$targetWindowReasons = array_map(static fn ($r): string => (string)($r['reason_code'] ?? ''), (array)($targetWindow['interventions'] ?? []));
+$check(($targetWindow['interventions_state'] ?? '') === 'confirmed_overlap' && in_array('breakdown', $targetWindowReasons, true) && in_array('maintenance', $targetWindowReasons, true) && !in_array('calibration', $targetWindowReasons, true), 'window: target overlaps closed+open interventions, boundary closure at window start excluded', json_encode($targetWindow));
+$check(($targetWindow['end'] ?? '') === date('Y-m-d 08:00:00') && abs((float)($targetWindow['runtime_hours'] ?? -1) - 8.0) < 0.001, 'window: recorded runtime 8h sets window end (descriptive)', json_encode($targetWindow['end'] ?? null));
+$unifiedMoldById = [];
+foreach ((array)($unifiedMold['plans'] ?? []) as $unifiedMoldRow) {
+    if (is_array($unifiedMoldRow)) {
+        $unifiedMoldById[(int)($unifiedMoldRow['id'] ?? 0)] = $unifiedMoldRow;
+    }
+}
+$check((($unifiedMoldById[$siblingMold]['window']['interventions_state'] ?? '') === 'unknown'), 'window: foreign-machine plan window stays unknown (no context leak)', json_encode($unifiedMoldById[$siblingMold]['window'] ?? null));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

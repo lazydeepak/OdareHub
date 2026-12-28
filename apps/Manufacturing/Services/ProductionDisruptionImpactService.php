@@ -153,7 +153,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id, pp.runtime,
                         p.parts_name, p.parts_number,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
                  FROM production_plans pp
@@ -207,6 +207,7 @@ final class ProductionDisruptionImpactService
                 'remaining_qty' => $remaining,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
                 'mold_id' => (int)($row['mold_id'] ?? 0),
+                'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
             ];
         }
@@ -290,7 +291,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id, pp.runtime,
                         p.parts_name, p.parts_number,
                         COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) AS usage_qty,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
@@ -355,6 +356,7 @@ final class ProductionDisruptionImpactService
                 'required_qty' => $required,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
                 'mold_id' => (int)($row['mold_id'] ?? 0),
+                'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
             ];
         }
@@ -452,6 +454,8 @@ final class ProductionDisruptionImpactService
                 $pendingQcTotal += (float)$planRow['pending_qc_qty'];
             }
         }
+
+        $plans = self::enrichPlanWindows($plans, $user);
 
         return [
             'state' => 'available',
@@ -575,6 +579,8 @@ final class ProductionDisruptionImpactService
             ]]
             : self::materialExposure($plans);
 
+        $plans = self::enrichPlanWindows($plans, $user);
+
         return [
             'state' => 'available',
             'selections' => $selectionSummaries,
@@ -604,6 +610,118 @@ final class ProductionDisruptionImpactService
             return trim((string)($resource['code'] ?? '') . ' - ' . trim((string)($resource['name'] ?? '')));
         }
         return trim((string)($resource['name'] ?? '') . ' (' . trim((string)($resource['code'] ?? '')) . ')');
+    }
+
+    /**
+     * Per-plan scheduled-window intervention evidence. Each plan's
+     * window is its plan date plus recorded runtime hours when present
+     * (otherwise the calendar day), compared half-open against its own
+     * machine's intervention history from the Machines-owned seam.
+     * Owned machines resolve their organization context per machine;
+     * legacy or unresolvable lanes stay unknown. Read-only.
+     *
+     * @param array<int,array<string,mixed>> $plans
+     * @param array<string,mixed>|null $user
+     * @return array<int,array<string,mixed>>
+     */
+    private static function enrichPlanWindows(array $plans, ?array $user): array
+    {
+        if ($plans === [] || !is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            foreach ($plans as &$planRow) {
+                $planRow['window'] = ['start' => (string)($planRow['date'] ?? ''), 'end' => null, 'runtime_hours' => $planRow['runtime_hours'] ?? null, 'interventions_state' => 'unknown', 'interventions' => [], 'truncated' => false];
+            }
+            unset($planRow);
+            return $plans;
+        }
+
+        $machineIds = [];
+        foreach ($plans as $planRow) {
+            if (is_array($planRow) && (int)($planRow['machine_id'] ?? 0) > 0) {
+                $machineIds[(int)$planRow['machine_id']] = true;
+            }
+        }
+        $historyByMachine = [];
+        $contextByOrganization = [];
+        foreach (array_keys($machineIds) as $machineId) {
+            $historyByMachine[$machineId] = null;
+            try {
+                require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
+                require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+                $machineRow = DB::fetchOne('SELECT organization_id FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+                if (!is_array($machineRow)) {
+                    continue;
+                }
+                $organizationId = (int)($machineRow['organization_id'] ?? 0);
+                if ($organizationId <= 0) {
+                    continue;
+                }
+                if (!array_key_exists($organizationId, $contextByOrganization)) {
+                    $contextByOrganization[$organizationId] = null;
+                    $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId, static fn () => $user);
+                    $resolved = $membership['context'] ?? null;
+                    if (($membership['allowed'] ?? false) === true && $resolved instanceof OrganizationMembershipContext && $resolved->organizationId() === $organizationId) {
+                        $contextByOrganization[$organizationId] = $resolved;
+                    }
+                }
+                $context = $contextByOrganization[$organizationId];
+                if ($context === null) {
+                    continue;
+                }
+                $historyByMachine[$machineId] = \Plugins\Machines\Services\MachineOperationalStateService::listInterventions($machineId, $context, 50);
+            } catch (\Throwable) {
+                $historyByMachine[$machineId] = null;
+            }
+        }
+
+        foreach ($plans as &$planRow) {
+            if (!is_array($planRow)) {
+                continue;
+            }
+            $planDate = trim((string)($planRow['date'] ?? ''));
+            $runtimeHours = isset($planRow['runtime_hours']) && is_numeric($planRow['runtime_hours']) ? (float)$planRow['runtime_hours'] : null;
+            $window = ['start' => $planDate, 'end' => null, 'runtime_hours' => $runtimeHours, 'interventions_state' => 'unknown', 'interventions' => [], 'truncated' => false];
+            $machineId = (int)($planRow['machine_id'] ?? 0);
+            $history = $machineId > 0 ? ($historyByMachine[$machineId] ?? null) : null;
+            if (is_array($history) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $planDate) === 1) {
+                $startTs = strtotime($planDate . ' 00:00:00');
+                if ($startTs !== false) {
+                    $endTs = $runtimeHours !== null && $runtimeHours > 0
+                        ? $startTs + (int)round($runtimeHours * 3600)
+                        : $startTs + 86400;
+                    $window['end'] = date('Y-m-d H:i:s', $endTs);
+                    $window['truncated'] = count($history) >= 50;
+                    $overlapping = [];
+                    foreach ($history as $historyRow) {
+                        if (!is_array($historyRow)) {
+                            continue;
+                        }
+                        $openedTs = strtotime(trim((string)($historyRow['opened_at'] ?? '')));
+                        if ($openedTs === false) {
+                            continue;
+                        }
+                        $closedRaw = trim((string)($historyRow['closed_at'] ?? ''));
+                        $closedTs = $closedRaw === '' ? null : strtotime($closedRaw);
+                        if ($closedRaw !== '' && $closedTs === false) {
+                            continue;
+                        }
+                        if ($openedTs < $endTs && ($closedTs === null || $closedTs > $startTs)) {
+                            $overlapping[] = [
+                                'reason_code' => (string)($historyRow['reason_code'] ?? ''),
+                                'opened_at' => (string)($historyRow['opened_at'] ?? ''),
+                                'closed_at' => $closedRaw === '' ? null : $closedRaw,
+                                'open_ended' => $closedTs === null,
+                            ];
+                        }
+                    }
+                    $window['interventions'] = array_slice($overlapping, 0, 3);
+                    $window['interventions_state'] = $overlapping !== [] ? 'confirmed_overlap' : 'none_recorded';
+                }
+            }
+            $planRow['window'] = $window;
+        }
+        unset($planRow);
+
+        return $plans;
     }
 
     /**
@@ -970,7 +1088,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.mold_revision_id, pp.machine_id,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.mold_revision_id, pp.machine_id, pp.runtime,
                         p.parts_name, p.parts_number,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
                  FROM production_plans pp
@@ -1060,6 +1178,7 @@ final class ProductionDisruptionImpactService
                 'posted_good_qty' => $posted,
                 'remaining_qty' => $remaining,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
+                'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
                 'changeover_sec' => $changeoverSec === null ? null : round($changeoverSec, 2),
             ];

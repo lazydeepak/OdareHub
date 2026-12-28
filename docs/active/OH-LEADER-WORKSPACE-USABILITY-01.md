@@ -7091,3 +7091,10 @@ Status: Pass 180 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disposable probe extended to **54/54 PASS** (machine+material union [1,2,3,6] totals 90/15 no double-count, dual attribution, duplicate-selection collapse, mold+material with assessed alternatives, foreign denial, scope restriction); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean. Browser: combined legacy machine+material view live — union 5 affected plans / 67.36 at risk (material subset deduped rather than summed), sources breakdown rendered.
 
 Status: Pass 181 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 182 — Per-plan disruption-window evidence (2026-12-28)
+
+- The unified view now shows, per affected plan, whether the disruption overlaps that plan’s own scheduled window: window = plan date + recorded runtime when present (otherwise the calendar day), compared half-open against the plan’s machine interventions from the Machines-owned `listInterventions()` seam (open-ended interventions overlap; a closure exactly at window start does not). Aggregate-window overlaps (Pass 179) no longer imply per-plan overlap. Organization contexts resolve per machine (foreign/legacy lanes stay unknown, never leaked); quantities remain deduplicated and scheduling feasibility unclaimed.
+- Verification: disposable probe extended to **64/64 PASS** (target confirmed_overlap with breakdown+maintenance, boundary calibration closure excluded, runtime-8h window end, foreign-machine plan unknown); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean. Browser: combined legacy view renders the Window column with disrupted-by attribution and honest unknown timing, no fatal.
+
+Status: Pass 182 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
