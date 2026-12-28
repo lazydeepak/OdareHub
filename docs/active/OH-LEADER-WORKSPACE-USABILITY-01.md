@@ -7047,3 +7047,10 @@ Status: Pass 174 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disposable probe extended to **35/35 PASS** (assessed state/revision, compatible+eligible machine, clamp-incompatible machine with reason); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact with no fatal (admitted-only rendering).
 
 Status: Pass 175 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 176 — Availability + workload evidence for assessed machines (2026-12-28)
+
+- Extended the mold-fit alternatives with per-candidate operational evidence, keeping lanes distinct: technical compatibility (Pass 175), operational availability via `MachineAvailabilityReadService::forOrganization()` scoped to the affected-plans window (state/reason/open intervention/staleness; failures degrade to unresolved, never available), and workload (active committed plans on the candidate within scope, remaining quantity, date span, and overlap count against the affected window, batched in one grouped query). Scheduling feasibility remains explicitly unclaimed; changeover estimates stay revision-level.
+- Verification: disposable probe extended to **38/38 PASS** (unresolved availability without fresh evidence, workload 3/60/3-overlap vs zero for the unloaded candidate); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only rendering).
+
+Status: Pass 176 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

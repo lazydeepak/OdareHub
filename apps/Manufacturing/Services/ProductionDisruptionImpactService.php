@@ -567,8 +567,21 @@ final class ProductionDisruptionImpactService
                     break;
                 }
             }
+            $windowFrom = null;
+            $windowTo = null;
+            foreach ($rows as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $planDate = trim((string)($row['plan_date'] ?? ''));
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $planDate) !== 1) {
+                    continue;
+                }
+                $windowFrom = $windowFrom === null || $planDate < $windowFrom ? $planDate : $windowFrom;
+                $windowTo = $windowTo === null || $planDate > $windowTo ? $planDate : $windowTo;
+            }
             $alternatives = $assessmentRevisionId > 0
-                ? self::assessedMachines($moldId, $assessmentRevisionId, $productId, $context, $scope)
+                ? self::assessedMachines($moldId, $assessmentRevisionId, $productId, $context, $scope, $windowFrom, $windowTo)
                 : self::eligibleMachines($productId, $context);
         }
 
@@ -601,13 +614,15 @@ final class ProductionDisruptionImpactService
      * machine engineering snapshots. Classification distinguishes
      * confirmed incompatibility, represented-checks-passed, and
      * unresolved (missing/unrepresented evidence); product eligibility
-     * is reported alongside, never conflated with fit. Availability and
-     * scheduling feasibility are not assessed.
+     * is reported alongside, never conflated with fit. Operational
+     * availability (window-scoped read service) and existing workload
+     * commitments are reported as their own lanes; scheduling
+     * feasibility is still not assessed.
      *
      * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>} $scope
      * @return array<string,mixed>
      */
-    private static function assessedMachines(int $moldId, int $revisionId, int $productId, OrganizationMembershipContext $context, array $scope): array
+    private static function assessedMachines(int $moldId, int $revisionId, int $productId, OrganizationMembershipContext $context, array $scope, ?string $windowFrom = null, ?string $windowTo = null): array
     {
         try {
             require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
@@ -628,8 +643,77 @@ final class ProductionDisruptionImpactService
                  LIMIT 60",
                 $params
             ) ?: [];
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
         } catch (\Throwable) {
             return ['state' => 'unknown', 'machines' => []];
+        }
+
+        // Existing commitments per candidate machine (one batched query):
+        // active plans in scope, remaining quantities, and overlap with
+        // the affected-plans window.
+        $workloadByMachine = [];
+        $candidateIds = [];
+        foreach ($machines as $machine) {
+            if (is_array($machine) && (int)($machine['id'] ?? 0) > 0) {
+                $candidateIds[] = (int)$machine['id'];
+            }
+        }
+        if ($candidateIds !== []) {
+            try {
+                $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? []))));
+                $partScopeSql = '';
+                $workloadParams = [$context->organizationId()];
+                $workloadParams = array_merge($workloadParams, $candidateIds);
+                if ($partIds !== []) {
+                    $partScopeSql = ' AND pp.product_id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')';
+                    $workloadParams = array_merge($workloadParams, $partIds);
+                }
+                $idPlaceholders = implode(',', array_fill(0, count($candidateIds), '?'));
+                $workloadRows = DB::fetchAll(
+                    "SELECT pp.machine_id, pp.plan_date, pp.planned_qty,
+                            COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
+                     FROM production_plans pp
+                     LEFT JOIN (
+                         SELECT production_plan_id, SUM(good_qty) AS posted_good_qty
+                         FROM production_entries
+                         WHERE status = 'Posted'
+                         GROUP BY production_plan_id
+                     ) posted ON posted.production_plan_id = pp.id
+                     WHERE pp.organization_id = ?
+                       AND pp.machine_id IN ({$idPlaceholders})
+                       AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
+                       {$partScopeSql}",
+                    $workloadParams
+                ) ?: [];
+                foreach ($workloadRows as $workloadRow) {
+                    if (!is_array($workloadRow)) {
+                        continue;
+                    }
+                    $wlMachineId = (int)($workloadRow['machine_id'] ?? 0);
+                    $wlDate = trim((string)($workloadRow['plan_date'] ?? ''));
+                    $wlRemaining = max(0.0, (float)($workloadRow['planned_qty'] ?? 0) - (float)($workloadRow['posted_good_qty'] ?? 0));
+                    $entry = $workloadByMachine[$wlMachineId] ?? ['active_count' => 0, 'remaining_qty' => 0.0, 'overlap_count' => 0, 'earliest_date' => null, 'latest_date' => null];
+                    $entry['active_count']++;
+                    $entry['remaining_qty'] += $wlRemaining;
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $wlDate) === 1) {
+                        $entry['earliest_date'] = $entry['earliest_date'] === null || $wlDate < $entry['earliest_date'] ? $wlDate : $entry['earliest_date'];
+                        $entry['latest_date'] = $entry['latest_date'] === null || $wlDate > $entry['latest_date'] ? $wlDate : $entry['latest_date'];
+                        if ($windowFrom !== null && $windowTo !== null && $wlDate >= $windowFrom && $wlDate <= $windowTo) {
+                            $entry['overlap_count']++;
+                        }
+                    }
+                    $workloadByMachine[$wlMachineId] = $entry;
+                }
+                foreach ($workloadByMachine as &$workloadEntry) {
+                    $workloadEntry['remaining_qty'] = round((float)$workloadEntry['remaining_qty'], 2);
+                    if ($windowFrom === null || $windowTo === null) {
+                        $workloadEntry['overlap_count'] = null;
+                    }
+                }
+                unset($workloadEntry);
+            } catch (\Throwable) {
+                $workloadByMachine = [];
+            }
         }
 
         $unrepresented = [
@@ -653,6 +737,21 @@ final class ProductionDisruptionImpactService
             } catch (\Throwable) {
                 continue;
             }
+            $availability = ['state' => 'unresolved', 'reason' => 'availability_evidence_unavailable', 'open_intervention' => null];
+            try {
+                $availabilityRaw = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineId, $context, $windowFrom, $windowTo);
+                $availability = [
+                    'state' => (string)($availabilityRaw['state'] ?? 'unresolved'),
+                    'reason' => (string)($availabilityRaw['reason'] ?? ''),
+                    'open_intervention' => is_array($availabilityRaw['open_intervention'] ?? null) ? [
+                        'reason_code' => (string)(($availabilityRaw['open_intervention'] ?? [])['reason_code'] ?? ''),
+                        'opened_at' => (string)(($availabilityRaw['open_intervention'] ?? [])['opened_at'] ?? ''),
+                    ] : null,
+                    'operational_state_stale' => $availabilityRaw['operational_state_stale'] ?? null,
+                ];
+            } catch (\Throwable) {
+                // Keep the unresolved default: missing evidence is never available.
+            }
             $reasons = array_values(array_map('strval', (array)($assessment['reasons'] ?? [])));
             if (($assessment['state'] ?? '') === 'confirmed_incompatible') {
                 $classification = 'incompatible';
@@ -672,6 +771,8 @@ final class ProductionDisruptionImpactService
                 'eligible' => ($eligibility['state'] ?? '') === 'eligible',
                 'setup_duration_sec' => $assessment['setup_duration_sec'] ?? null,
                 'mold_changeover_duration_sec' => $assessment['mold_changeover_duration_sec'] ?? null,
+                'availability' => $availability,
+                'workload' => $workloadByMachine[$machineId] ?? ['active_count' => 0, 'remaining_qty' => 0.0, 'overlap_count' => ($windowFrom === null || $windowTo === null) ? null : 0, 'earliest_date' => null, 'latest_date' => null],
             ];
             if (count($out) >= 20) {
                 break;

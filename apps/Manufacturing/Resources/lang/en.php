@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'If this machine becomes unavailable',
     'operator.production.planning.disrupt.affected' => 'Affected plans',
     'operator.production.planning.disrupt.qty_at_risk' => 'Quantity at risk',
+    'operator.production.planning.disrupt.workload' => 'active plans',
+    'operator.production.planning.disrupt.overlapping' => 'overlapping',
     'operator.production.planning.disrupt.assessed_title' => 'Compatibility-assessed machines',
     'operator.production.planning.disrupt.assessed_note' => 'Technical compatibility only — availability and schedule feasibility are not assessed.',
     'operator.production.planning.disrupt.compatible' => 'Compatible (represented checks passed)',

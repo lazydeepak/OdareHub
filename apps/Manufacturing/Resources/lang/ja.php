@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'この機械が利用できなくなった場合',
     'operator.production.planning.disrupt.affected' => '影響を受ける計画',
     'operator.production.planning.disrupt.qty_at_risk' => 'リスク数量',
+    'operator.production.planning.disrupt.workload' => 'アクティブな計画',
+    'operator.production.planning.disrupt.overlapping' => '重複',
     'operator.production.planning.disrupt.assessed_title' => '互換性評価済み機械',
     'operator.production.planning.disrupt.assessed_note' => '技術的適合性のみです — 稼働状況とスケジュール実現可能性は評価していません。',
     'operator.production.planning.disrupt.compatible' => '適合（代表チェック合格）',

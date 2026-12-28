@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'यो मेसिन अनुपलब्ध भएमा',
     'operator.production.planning.disrupt.affected' => 'प्रभावित योजनाहरू',
     'operator.production.planning.disrupt.qty_at_risk' => 'जोखिममा रहेको परिमाण',
+    'operator.production.planning.disrupt.workload' => 'सक्रिय योजनाहरू',
+    'operator.production.planning.disrupt.overlapping' => 'ओभरल्याप',
     'operator.production.planning.disrupt.assessed_title' => 'अनुकूलता-मूल्याङ्कन गरिएका मेसिनहरू',
     'operator.production.planning.disrupt.assessed_note' => 'प्राविधिक अनुकूलता मात्र — उपलब्धता र तालिका सम्भाव्यता मूल्याङ्कन गरिएको छैन।',
     'operator.production.planning.disrupt.compatible' => 'अनुकूल (प्रतिनिधित्व गरिएका जाँचहरू पास)',

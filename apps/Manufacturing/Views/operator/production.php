@@ -891,7 +891,23 @@
                                             foreach (array_slice((array)($altMachine['reasons'] ?? []), 0, 3) as $reasonCode) {
                                                 $reasonLabels[] = $this->tr('operator.machines.availability.reason.' . $reasonCode, (string)$reasonCode);
                                             }
-                                            return trim((string)($altMachine['machine_no'] ?? '') . ' - ' . trim((string)($altMachine['machine_name'] ?? ''))) . ($reasonLabels !== [] ? ' · ' . implode(' · ', $reasonLabels) : '');
+                                            $line = trim((string)($altMachine['machine_no'] ?? '') . ' - ' . trim((string)($altMachine['machine_name'] ?? ''))) . ($reasonLabels !== [] ? ' · ' . implode(' · ', $reasonLabels) : '');
+                                            $altAvailability = is_array($altMachine['availability'] ?? null) ? (array)$altMachine['availability'] : [];
+                                            $altState = trim((string)($altAvailability['state'] ?? ''));
+                                            if ($altState !== '') {
+                                                $line .= ' · ' . $this->tr('operator.machines.availability.' . $altState, $altState);
+                                            }
+                                            if (is_array($altAvailability['open_intervention'] ?? null)) {
+                                                $line .= ' · ' . $this->tr('operator.machines.availability.reason.' . trim((string)(($altAvailability['open_intervention'] ?? [])['reason_code'] ?? '')), trim((string)(($altAvailability['open_intervention'] ?? [])['reason_code'] ?? '')));
+                                            }
+                                            $altWorkload = is_array($altMachine['workload'] ?? null) ? (array)$altMachine['workload'] : [];
+                                            if (($altWorkload['active_count'] ?? null) !== null) {
+                                                $line .= ' · ' . (int)$altWorkload['active_count'] . ' ' . $this->tr('operator.production.planning.disrupt.workload', 'active plans');
+                                                if (($altWorkload['overlap_count'] ?? null) !== null) {
+                                                    $line .= ' · ' . (int)$altWorkload['overlap_count'] . ' ' . $this->tr('operator.production.planning.disrupt.overlapping', 'overlapping');
+                                                }
+                                            }
+                                            return $line;
                                         };
                                     ?>
                                     <p class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.assessed_title', 'Compatibility-assessed machines')); ?></strong> <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.assessed_note', 'Technical compatibility only — availability and schedule feasibility are not assessed.')); ?></p>

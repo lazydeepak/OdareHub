@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 176 Availability + workload evidence for assessed machines (direct on main)
+
+- Extended mold-fit alternatives with operational evidence per candidate, keeping the three lanes distinct: technical compatibility (Pass 175 classification), operational availability (`MachineAvailabilityReadService::forOrganization` window-scoped to the affected-plans window: state/reason/open intervention/staleness), and workload (active committed plans on the candidate within scope, remaining quantity, earliest/latest dates, and overlap count against the affected window, batched in one grouped query). Scheduling feasibility itself remains unclaimed; availability read failures degrade that candidate to unresolved evidence, never to available.
+- Verification: disposable probe extended to **38/38 PASS** (candidate availability unresolved without fresh operational evidence; workload 3 active/60 remaining/3 overlapping for the loaded candidate, zero for the unloaded one); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: legacy served panel intact with no mold card and no fatal (admitted-only rendering).
+
 ## 2026-12-28 — Pass 175 Mold-fit assessed alternatives (direct on main)
 
 - Upgraded the mold card alternatives lane from product-eligibility-only to documented mold/machine compatibility evidence: for the pinned revision of affected plans, each in-scope organization machine is assessed via `MoldMachineCompatibilityEvidenceService` with full engineering snapshots (clamp, shot, mold-height window, footprint represented; opening-stroke/ejection/injection-unit/auxiliary checks unrepresented by contract).

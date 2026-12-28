@@ -243,5 +243,10 @@ $check(($legacyMold['state'] ?? '') === 'available' && $legacyIds === [$legacyPl
 $missingMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold(999999, $contextA, []);
 $check(($missingMold['state'] ?? '') === 'unavailable', 'mold-centric: unknown mold unavailable');
 
+$altA = $altById[$machineA] ?? [];
+$check(($altA['availability']['state'] ?? '') === 'unresolved', 'mold-fit: candidate availability unresolved without fresh operational evidence (never inferred available)', json_encode($altA['availability'] ?? null));
+$check((int)(($altA['workload'] ?? [])['active_count'] ?? -1) === 3 && abs((float)(($altA['workload'] ?? [])['remaining_qty'] ?? -1) - 60.0) < 0.001 && (int)(($altA['workload'] ?? [])['overlap_count'] ?? -1) === 3, 'mold-fit: candidate workload 3 active plans / 60 remaining / 3 overlapping the affected window', json_encode($altA['workload'] ?? null));
+$check((int)(($altById[$machineA2]['workload'] ?? [])['active_count'] ?? -1) === 0, 'mold-fit: unloaded candidate workload zero', json_encode($altById[$machineA2]['workload'] ?? null));
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
