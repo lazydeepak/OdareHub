@@ -4092,3 +4092,11 @@ Status: Pass 84 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (99/99)**; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 85 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 86 — Disposable coverage for overstock tile filtering (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies the Pass 85 overstock sibling query: a foreign product seeded with usable stock above demand does not count in the overstock tile (0), while the admitted product overstocked the same way counts (1). Suite now **101 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (101/101)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 86 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
