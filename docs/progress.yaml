@@ -2060,7 +2060,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'A+B slice TECHNICALLY ACCEPTED (Planner Pass 155; 20/20 reproduced, variants baseline identical). Remaining M1 scope analyzed in packet: manual postEntry delegation, QRCode participation, 50k requalification - all outside A+B grant as written; exact additional authorization text recorded (development+disposable qualification only, persistent/production/deployment/remediation excluded, Decision D separate). Awaiting Owner grant. Job remains active under OWNER-DEC-20261228T062941Z-02 for B scope only.'
+  next_action: 'A+B slice technically accepted (Planner Pass 155). Remaining M1 scope presented to Owner 2026-12-28 (Relay 69c534ec51c34adfa0299b12): answer Defer - NO additional grant recorded. Exact authorization text in packet (postEntry delegation + QRCode participation + 50k disposable qualification only, persistent/production/deployment/remediation excluded, Decision D separate). Compatibility confirmed read-only (manual NULL identity + QR bypass documented in packet addendum). Awaiting explicit Owner grant; job active under OWNER-DEC-20261228T062941Z-02 for B scope only.'
   provenance:
     derived_from: []
   extensions:

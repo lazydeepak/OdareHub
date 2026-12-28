@@ -6886,3 +6886,10 @@ Status: Pass 154 recorded and pushed directly on `main`. Posting technically_acc
 - Remaining M1 scope analyzed read-only (details in inventory record): manual `postEntry` delegation (LedgerController manual add bypasses mutation-service identity replay/balance-in-lock), QRCode sync participation (rebuild direct inserts with balance_after=0 placeholder), 50k disposable requalification. All three are outside the A+B grant as written; recommended single additional authorization text recorded in the inventory packet (development + disposable qualification only, exclusions preserved). Not started pending Owner grant.
 
 Status: Pass 155 records pushed directly on `main`. Posting technically_accepted (Owner pending); inventory A+B slice technically accepted (remaining scope + Decision D pending Owner authorization).
+
+## Pass 156 — Remaining M1 authorization presented and deferred (2026-12-28)
+
+- Planner direction (Relay 69c534ec51c34adfa0299b12): A+B slice acceptance already recorded (Pass 155 — register next_action + inventory record; job-level technical state remains pending for remaining scope). Compatibility confirmed read-only: manual postEntry currently bypasses mutation-service identity replay (direct insert after SUM balance under product lock; manual rows carry source_id NULL, so delegation needs synthetic identity allocation under the product lock or a service contract extension — design choice for the authorized slice); QRCode rebuild inserts bypass the mutation boundary with balance_after=0 placeholders (delegation must preserve rebuild delete+resync semantics inside the rebuild transaction via participate=true).
+- Exact additional authorization presented to Owner via question tool; answer recorded verbatim: **Defer**. No grant recorded; A+B authorization (`OWNER-DEC-20261228T062941Z-02`) unchanged; remaining M1 scope (postEntry delegation, QRCode participation, 50k) unstarted pending explicit grant. Decision D excluded; dispatch-execute NO-GO preserved.
+
+Status: Pass 156 records pushed directly on `main`. Queue gated on Owner decisions; no eligible implementation until recorded.

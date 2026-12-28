@@ -215,3 +215,15 @@ and a 50k-row disposable requalification run, under
 OWNER-DEC-20261225T124536Z-01 disposable conditions. Persistent database
 changes, production execution, deployment and automatic remediation
 remain excluded; Decision D remains separate."
+
+## Remaining-scope authorization presented — deferred (2026-12-28, Pass 156)
+
+The exact additional authorization (manual postEntry delegation, QRCode
+participation, 50k disposable requalification; development + disposable
+qualification only under OWNER-DEC-20261225T124536Z-01 conditions;
+persistent/production/deployment/remediation excluded, Decision D separate)
+was presented to the Owner via the question tool (Relay 69c534ec51c34adfa0299b12).
+Answer recorded verbatim: **Defer**. No grant is recorded; `authorization`
+remains the A+B entry (`OWNER-DEC-20261228T062941Z-02`) only, and no
+implementation of the remaining items was started. Release condition
+unchanged: explicit Owner grant of the packet text above.

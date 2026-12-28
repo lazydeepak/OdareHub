@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 156 Remaining M1 authorization deferred
+
+- A+B slice acceptance already recorded (Pass 155). Compatibility read-only check: manual postEntry (source_id NULL) bypasses mutation-service replay/balance-in-lock; QRCode rebuild inserts direct with balance_after=0 — delegation designs identified, none started.
+- Exact additional authorization presented via question tool; answer: Defer. Auth remains A+B only (OWNER-DEC-20261228T062941Z-02); Decision D excluded; dispatch NO-GO.
+
 ## 2026-12-28 — Pass 155 A+B slice accepted; remaining M1 defined
 
 - Inventory A+B slice TECHNICALLY ACCEPTED (Planner): criteria reproduced (`mfg-inventory-schema` 20/20, variants B 22/22, A 22/1 = identical pre-existing digest baseline). Runner applied-without-key exposure mitigated at module boundary (honest ensure failure + retry; participant residual documented).
