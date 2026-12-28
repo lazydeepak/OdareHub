@@ -13,6 +13,7 @@ use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcSubmissionTokenService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 
 /**
  * WorkEntryComposer
@@ -454,12 +455,6 @@ final class WorkEntryComposer
 
         $flash = $this->pullFlash();
         $csrf  = htmlspecialchars(Auth::csrfToken(), ENT_QUOTES);
-        // Purpose-scoped single-use token for the defect report form only.
-        $defectSubmissionToken = $currentAction === 'report/defect'
-            ? \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(
-                purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_DEFECT
-            )
-            : '';
         $uenc  = rawurlencode($this->username);
         $roleLabel = ucwords(str_replace('_', ' ', $this->role));
         $isFragmentOnly = ((string)($query['fragment_only'] ?? '') === '1');
@@ -659,9 +654,6 @@ final class WorkEntryComposer
   <main class="we-content">
     <form method="POST" action="/u/<?php echo $uenc; ?>/work-entry" id="we-form" novalidate>
       <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-      <?php if ($defectSubmissionToken !== ''): ?>
-      <input type="hidden" name="submission_token" value="<?php echo htmlspecialchars($defectSubmissionToken, ENT_QUOTES); ?>">
-      <?php endif; ?>
 
             <section class="we-section we-workflow" id="we-workflow">
                 <div class="we-section-label"><?php echo htmlspecialchars($i18n['workflow_guide']); ?></div>
@@ -1376,7 +1368,16 @@ final class WorkEntryComposer
 
     private function fieldsReportDefect(array $data): void
     {
+        // Purpose-scoped single-use token (consumption/receipt pattern).
+        // Previously issued in buildPage behind a `$currentAction ===
+        // 'report/defect'` condition that can never hold ($currentAction
+        // is validated against bare action keys), so no token was ever
+        // issued and every defect submission failed replay consumption.
+        $defectSubmissionToken = \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(
+            purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_DEFECT
+        );
         ?>
+        <input type="hidden" name="submission_token" value="<?php echo htmlspecialchars($defectSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
           <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
           <?php $this->field('Defect Type',
@@ -1941,13 +1942,32 @@ final class WorkEntryComposer
     {
         $productId   = (int)($p['product_id'] ?? 0);
         $failQty     = max(0.0, (float)($p['fail_qty'] ?? 0));
-        $checkedQty  = max($failQty, (float)($p['checked_qty'] ?? $failQty));
+        $checkedQty  = isset($p['checked_qty']) && (string)$p['checked_qty'] !== '' ? (float)$p['checked_qty'] : $failQty;
         $defectType  = $this->safeText((string)($p['defect_type'] ?? 'Other'), 40);
         $severity    = $this->safeText((string)($p['severity'] ?? 'Medium'), 40);
         $description = $this->safeText((string)($p['description'] ?? ''), 2000);
 
         if ($productId <= 0 || $failQty <= 0) {
             throw new \InvalidArgumentException('Product and qty affected are required.');
+        }
+        if ($checkedQty < $failQty) {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.defect_quantities_invalid', 'Checked quantity cannot be less than the affected quantity.'));
+        }
+
+        // Delegate product admission to the QC-owned traceability seam:
+        // owned products require membership, legacy products require
+        // assignment part-scope. The previous direct INSERT recorded
+        // defects against any product id, existing or not.
+        $user = Auth::user();
+        $userArr = is_array($user) ? $user : null;
+        $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [$productId]);
+        $decision = \Plugins\QCEntries\Services\QcTraceabilityService::authorizeDefectReportProduct(
+            is_array($productRow) ? $productRow : null,
+            $userArr,
+            ProductionOperationService::operatorAssignmentScope($userArr)
+        );
+        if (!($decision['allowed'] ?? false)) {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.defect_product_denied', 'This product is not available for defect reporting.'));
         }
 
         $remarks = '[' . $defectType . ' / ' . $severity . '] ' . $description;

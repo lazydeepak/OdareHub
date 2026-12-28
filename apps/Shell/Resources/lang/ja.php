@@ -219,6 +219,8 @@ return [
     'work_entry.error.production_entry_unavailable' => '',
     'work_entry.error.production_entry_denied' => 'この機械と製品は生産記録に利用できません。',
     'work_entry.error.waste_required' => '機械、製品、廃棄数量が必要です。',
+    'work_entry.error.defect_product_denied' => 'この製品は不良報告に利用できません。',
+    'work_entry.error.defect_quantities_invalid' => '検査数量は影響数量未満にできません。',
     'work_entry.error.production_plan_unavailable' => '',
     'work_entry.error.record_not_pending' => '',
     'work_entry.error.record_unavailable' => '',

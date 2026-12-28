@@ -79,9 +79,11 @@ $check(count($_SESSION[Tokens::SESSION_KEY] ?? []) === Tokens::MAX_TOKENS, 'rete
 $composer = (string)file_get_contents($root . '/apps/Shell/Composers/WorkEntryComposer.php');
 $check(str_contains($composer, "QcSubmissionTokenService.php"),
     'work-entry composer loads the shared token service');
-$check(str_contains($composer, "currentAction === 'report/defect'")
-    && str_contains($composer, 'PURPOSE_WORK_ENTRY_DEFECT'),
-    'defect form issues a defect-purpose token only for its own action');
+$defectFieldsPos = strpos($composer, 'function fieldsReportDefect');
+$defectFields = $defectFieldsPos === false ? '' : substr($composer, $defectFieldsPos, 1400);
+$check(str_contains($defectFields, 'PURPOSE_WORK_ENTRY_DEFECT')
+    && !str_contains($composer, "currentAction === 'report/defect'"),
+    'defect form issues a defect-purpose token in its field renderer (Pass 190: prior composite-action condition could never hold)');
 $check(str_contains($composer, 'name="submission_token"'),
     'defect form submits the token');
 $handlePost = strpos($composer, 'public static function handlePost');

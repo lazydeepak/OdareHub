@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QCEntries\Services;
@@ -7,6 +8,7 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 use App\Core\DB;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 /**
  * IPM-040's bounded QC read/admission seam.
@@ -35,6 +37,65 @@ final class QcTraceabilityService
             throw new \InvalidArgumentException('QC traceability identifier is out of range.');
         }
         return (int)$id;
+    }
+
+    /**
+     * Admission for an UNLINKED defect report against a product (the
+     * confined Work Entry surface). Exact-linked inspection recording
+     * remains the authoritative path when a production entry is known;
+     * this seam only decides whether the named product may be reported
+     * against at all. Owned products require an identity-matching
+     * membership; legacy (NULL-organization) products require assignment
+     * part-scope admission. The caller loads the product row
+     * (id, organization_id, is_active); this method performs no reads.
+     *
+     * @param array<string,mixed>|null $product
+     * @param array<string,mixed>|null $operatorScope
+     * @return array{allowed:bool,reason:string,organization_id:int}
+     */
+    public static function authorizeDefectReportProduct(
+        ?array $product,
+        ?array $user = null,
+        ?array $operatorScope = null,
+        ?callable $organizationScopeResolver = null
+    ): array {
+        if ($product === null) {
+            return ['allowed' => false, 'reason' => 'record_missing', 'organization_id' => 0];
+        }
+        $productId = (int)($product['id'] ?? 0);
+        if ($productId <= 0) {
+            return ['allowed' => false, 'reason' => 'record_identity_missing', 'organization_id' => 0];
+        }
+        if ((int)($product['is_active'] ?? 0) !== 1) {
+            return ['allowed' => false, 'reason' => 'record_missing', 'organization_id' => 0];
+        }
+        if ($operatorScope !== null) {
+            if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
+                return ['allowed' => false, 'reason' => 'assignment_scope_denied', 'organization_id' => 0];
+            }
+            $partIds = array_map('intval', (array)($operatorScope['part_ids'] ?? []));
+            if ($partIds !== [] && !in_array($productId, $partIds, true)) {
+                return ['allowed' => false, 'reason' => 'assignment_scope_denied', 'organization_id' => 0];
+            }
+        }
+
+        $organizationId = (int)($product['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            return ['allowed' => true, 'reason' => '', 'organization_id' => 0];
+        }
+        $resolveOrganization = $organizationScopeResolver
+            ?? static fn (int $requestedOrganizationId, array $actor): array => \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                $requestedOrganizationId,
+                static fn (): array => $actor
+            );
+        $scope = $resolveOrganization($organizationId, is_array($user) ? $user : []);
+        $membership = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$membership instanceof OrganizationMembershipContext
+            || $membership->organizationId() !== $organizationId) {
+            return ['allowed' => false, 'reason' => 'organization_scope_denied', 'organization_id' => 0];
+        }
+        return ['allowed' => true, 'reason' => '', 'organization_id' => $organizationId];
     }
 
     /**
