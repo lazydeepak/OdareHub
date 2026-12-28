@@ -6588,3 +6588,13 @@ Dev commit `364f9f87`:
 Verification: governed suite **SUITE PASS (163/163)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 124 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 125 — Disposable coverage for legacy-plan scope denial (integrated onto published main, 2026-12-28)
+
+Dev commit `83a0957e`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies legacy-plan scope denial: machine-scoped-out legacy plan denies recorded entries while comparison planning still stamps `legacy_plan`; product-scoped-out legacy plan denies entries and leaves planning empty. Suite now **165 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (165/165)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 125 integrated onto published main and qualified; Planner technical review pending.

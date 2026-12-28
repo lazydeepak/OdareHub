@@ -49,7 +49,8 @@ declare(strict_types=1);
  * behavior, denied-scope exact-plan fail-closed behavior, and
  * scoped-out exact-plan denial (product- and machine-dimension,
  * incl. admitted-plan machine-scope downgrade, and admitted-plan
- * product-scope denial).
+ * product-scope denial, and legacy-plan machine/product scope
+ * denial).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1567,6 +1568,27 @@ $_SESSION['user_id'] = $actorAId;
 $focusProductScopedOutAdmitted = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
 $check(($focusProductScopedOutAdmitted['recorded_entries_state'] ?? '') === 'denied' && ($focusProductScopedOutAdmitted['planning'] ?? null) === [],
     'exact plan: admitted plan outside product scope denies entries and planning');
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Legacy plan scoped out by machine: entries deny (null organization
+// never enters the admitted block) while demand comparison still
+// stamps legacy_plan readiness (product in scope).
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [$machineA], 'part_ids' => [], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$focusLegacyMachineOut = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
+$check(($focusLegacyMachineOut['recorded_entries_state'] ?? '') === 'denied' && ($focusLegacyMachineOut['planning']['readiness_state'] ?? '') === 'legacy_plan',
+    'exact plan: legacy plan outside machine scope denies entries and stamps legacy_plan planning',
+    (string)($focusLegacyMachineOut['planning']['readiness_state'] ?? 'none'));
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Legacy plan scoped out by product: entries deny and planning stays
+// empty (comparison block requires product scope), completing the
+// legacy scope matrix.
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [$productA], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$focusLegacyProductOut = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
+$check(($focusLegacyProductOut['recorded_entries_state'] ?? '') === 'denied' && ($focusLegacyProductOut['planning'] ?? null) === [],
+    'exact plan: legacy plan outside product scope denies entries and planning');
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
