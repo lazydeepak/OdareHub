@@ -468,5 +468,127 @@ try {
     $check(false, 'CORE-2 ACL grant resolution', $e->getMessage());
 }
 
+// Lifecycle writes (Pass 270 baseline): create/update/status/save
+// against the disposable DB, incl. self-deactivation and last
+// platform-admin guards. Placed last: mutations are disposable-local.
+$lcCreated = \Plugins\Base\Services\UserDashboardAssignmentService::createUserFromInput([
+    'email' => 'lifecycle-probe-' . $suffix . '@example.test',
+    'display_name' => 'Lifecycle Probe',
+    'operational_role' => 'Production Worker',
+    'default_app' => 'manufacturing',
+], $leader);
+$lcId = (int)($lcCreated['id'] ?? 0);
+$lcRow = DB::fetchOne('SELECT authority_role, account_status, role FROM users WHERE id=? LIMIT 1', [$lcId]);
+$lcAssignment = DB::fetchOne('SELECT dashboard_type, assigned_apps FROM user_dashboard_assignments WHERE user_id=? LIMIT 1', [$lcId]);
+$check($lcId > 0 && ($lcCreated['status'] ?? '') === 'active' && ($lcCreated['verification_status'] ?? '') === 'ready' && ($lcCreated['security_status'] ?? '') === 'standard', 'lifecycle create returns active ready user (Pass 270 baseline)', json_encode($lcCreated));
+$check(($lcRow['authority_role'] ?? '') === 'app_user' && ($lcRow['account_status'] ?? '') === 'active' && is_array($lcAssignment) && ($lcAssignment['dashboard_type'] ?? '') !== '', 'lifecycle create persists user + assignment rows (Pass 270 baseline)', json_encode([$lcRow, $lcAssignment]));
+$lcInvalidEmail = '';
+try {
+    \Plugins\Base\Services\UserDashboardAssignmentService::createUserFromInput(['email' => 'not-an-email'], $leader);
+} catch (\Throwable $e) {
+    $lcInvalidEmail = $e->getMessage();
+}
+$lcDuplicate = '';
+try {
+    \Plugins\Base\Services\UserDashboardAssignmentService::createUserFromInput(['email' => $leader['email']], $leader);
+} catch (\Throwable $e) {
+    $lcDuplicate = $e->getMessage();
+}
+$check($lcInvalidEmail === 'Invalid email address.' && $lcDuplicate === 'Email already exists.', 'lifecycle create denies invalid/duplicate email (Pass 270 baseline)', $lcInvalidEmail . '|' . $lcDuplicate);
+\Plugins\Base\Services\UserDashboardAssignmentService::updateBasicUserFromInput([
+    'user_id' => $lcId,
+    'email' => 'lifecycle-probe-' . $suffix . '@example.test',
+    'display_name' => 'Lifecycle Probe Updated',
+    'account_status' => 'active',
+], $leader);
+$lcUpdatedRow = DB::fetchOne('SELECT display_name, account_status FROM users WHERE id=? LIMIT 1', [$lcId]);
+$check(($lcUpdatedRow['display_name'] ?? '') === 'Lifecycle Probe Updated', 'lifecycle basic update persists display name (Pass 270 baseline)');
+$lcSelfBlock = '';
+try {
+    \Plugins\Base\Services\UserDashboardAssignmentService::updateBasicUserFromInput([
+        'user_id' => $lcId,
+        'email' => 'lifecycle-probe-' . $suffix . '@example.test',
+        'account_status' => 'disabled',
+    ], ['id' => $lcId, 'email' => 'lifecycle-probe-' . $suffix . '@example.test']);
+} catch (\Throwable $e) {
+    $lcSelfBlock = $e->getMessage();
+}
+$lcAfterBlock = DB::fetchOne('SELECT account_status FROM users WHERE id=? LIMIT 1', [$lcId]);
+$check($lcSelfBlock === 'Cannot deactivate your own account.' && ($lcAfterBlock['account_status'] ?? '') === 'active', 'lifecycle update denies self-deactivation (Pass 270 baseline)', $lcSelfBlock);
+$lcInvalidStatus = '';
+try {
+    \Plugins\Base\Services\UserDashboardAssignmentService::setUserStatusFromInput(['user_id' => $lcId, 'account_status' => 'bogus'], $leader);
+} catch (\Throwable $e) {
+    $lcInvalidStatus = $e->getMessage();
+}
+$check($lcInvalidStatus === 'Invalid account status.', 'lifecycle status denies invalid status value (Pass 270 baseline)');
+$lcDisabled = \Plugins\Base\Services\UserDashboardAssignmentService::setUserStatusFromInput(['user_id' => $lcId, 'account_status' => 'disabled'], $leader);
+$lcReenabled = \Plugins\Base\Services\UserDashboardAssignmentService::setUserStatusFromInput(['user_id' => $lcId, 'account_status' => 'active'], $leader);
+$check($lcDisabled === 'disabled' && $lcReenabled === 'active', 'lifecycle status toggles disable/enable (Pass 270 baseline)');
+$lcList = \Plugins\Base\Services\UserDashboardAssignmentService::listLifecycleUsers(['search' => 'lifecycle-probe-' . $suffix]);
+$lcListedIds = array_map(static fn(array $r): int => (int)($r['user_id'] ?? $r['id'] ?? 0), $lcList);
+$check(in_array($lcId, $lcListedIds, true), 'lifecycle list searches created user (Pass 270 baseline)', json_encode($lcListedIds));
+$lcClassList = \Plugins\Base\Services\UserDashboardAssignmentService::listLifecycleUsers(['account_class' => 'app_user']);
+$lcClassIds = array_map(static fn(array $r): int => (int)($r['user_id'] ?? $r['id'] ?? 0), $lcClassList);
+$check(in_array($leaderId, $lcClassIds, true), 'lifecycle list filters by account class (Pass 270 baseline)');
+\Plugins\Base\Services\UserDashboardAssignmentService::saveFromInput([
+    'user_id' => $leaderId,
+    'authority_role' => 'app_user',
+    'operational_role' => 'Production Leader',
+    'dashboard_type' => 'production_leader',
+    'default_app' => 'manufacturing',
+    'assigned_apps' => 'manufacturing',
+    'access_profiles' => 'production_operations',
+    'scope_machine_ids' => (string)$machineId,
+], $leader);
+$lcLeaderAssignment = DB::fetchOne('SELECT dashboard_type FROM user_dashboard_assignments WHERE user_id=? LIMIT 1', [$leaderId]);
+$lcLeaderContext = \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext($leader);
+$check(($lcLeaderAssignment['dashboard_type'] ?? '') === 'production_leader' && in_array($machineId, (array)($lcLeaderContext['scope']['machine_ids'] ?? []), true), 'lifecycle save persists assignment + operational scope (Pass 270 baseline)', json_encode([$lcLeaderAssignment, $lcLeaderContext['scope']['machine_ids'] ?? null]));
+$lcBadProfile = '';
+try {
+    \Plugins\Base\Services\UserDashboardAssignmentService::saveFromInput([
+        'user_id' => $leaderId,
+        'workspace_profile_key' => 'Bad Key!',
+    ], $leader);
+} catch (\Throwable $e) {
+    $lcBadProfile = $e->getMessage();
+}
+$lcAfterBadProfile = DB::fetchOne('SELECT dashboard_type FROM user_dashboard_assignments WHERE user_id=? LIMIT 1', [$leaderId]);
+$check($lcBadProfile === 'Invalid workspace profile key format.' && ($lcAfterBadProfile['dashboard_type'] ?? '') === 'production_leader', 'lifecycle save validates workspace key before writes (Pass 270 baseline)', $lcBadProfile);
+$lcAdmin = \Plugins\Base\Services\UserDashboardAssignmentService::createUserFromInput([
+    'email' => 'lifecycle-admin-' . $suffix . '@example.test',
+    'operational_role' => 'Platform Operations',
+    'authority_role' => 'platform_admin',
+    'default_app' => 'platform',
+], $leader);
+$lcAdminId = (int)($lcAdmin['id'] ?? 0);
+DB::query("UPDATE users SET authority_role='app_admin' WHERE authority_role='platform_admin' AND id<>?", [$lcAdminId]);
+$lcSelfDemote = '';
+try {
+    $pathCall('assertPlatformAdminDemotionAllowed', [$lcAdminId, 'platform_admin', 'app_user', $lcAdminId]);
+} catch (\Throwable $e) {
+    $lcSelfDemote = $e->getMessage();
+}
+$check(str_contains($lcSelfDemote, 'Cannot demote your own platform admin account.'), 'lifecycle demotion guard denies self-demotion (Pass 270 baseline)', $lcSelfDemote);
+$lcLastAdminDisable = '';
+try {
+    \Plugins\Base\Services\UserDashboardAssignmentService::setUserStatusFromInput(['user_id' => $lcAdminId, 'account_status' => 'disabled'], $leader);
+} catch (\Throwable $e) {
+    $lcLastAdminDisable = $e->getMessage();
+}
+$check($lcLastAdminDisable === 'Cannot deactivate the last active platform admin account.', 'lifecycle status guard denies disabling last active platform admin (Pass 270 baseline)', $lcLastAdminDisable);
+$lcLastAdminDemote = '';
+try {
+    \Plugins\Base\Services\UserDashboardAssignmentService::saveFromInput([
+        'user_id' => $lcAdminId,
+        'authority_role' => 'app_user',
+        'operational_role' => 'Production Worker',
+        'assigned_apps' => 'manufacturing',
+    ], $leader);
+} catch (\Throwable $e) {
+    $lcLastAdminDemote = $e->getMessage();
+}
+$check(str_contains($lcLastAdminDemote, 'Cannot demote the only platform admin account.'), 'lifecycle save guard denies demoting only platform admin (Pass 270 baseline)', $lcLastAdminDemote);
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

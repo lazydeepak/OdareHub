@@ -7710,6 +7710,13 @@ Status: Pass 268 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 269 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 270 — Dashboard-assignment lifecycle writes characterized + extracted (2026-12-28)
+
+- Next staged increment: characterized lifecycle writes against the disposable database before extraction (new `sbaio-independence` cases: create success with persisted user/assignment rows, invalid/duplicate-email denials, basic update persistence, self-deactivation denial, invalid-status denial, disable/enable toggle, lifecycle list search/account-class filter, full save with operational-scope persistence, workspace-key validation-before-write atomicity, and self-demotion / last-active-admin / only-admin demotion guards), then extracted the 19-method write cluster verbatim into new `Plugins\Base\Services\UserLifecycleWriteService`. `UserDashboardAssignmentService` keeps same-signature delegates (3821 lines remain); organization scope, permissions, guard behavior and audit writes are unchanged (compatibility predicates remain public facade APIs consumed by the lifecycle service).
+- Verification: `sbaio-independence` suite PASS incl. all Pass 270 lifecycle cases; `lifecycle-decisions`, `plant-performance`, `manufacturing-e2e-cycle` PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement).
+
+Status: Pass 270 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.
