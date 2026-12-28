@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 128 Realtime circuit breaker (served dev tree)
+
+- Operator realtime JS: session-storage breaker after exhausted reconnects stops per-reload WS attempt storms (404 endpoint pending); lifecycle console spam downgraded; bootstrap ?v=2. Clearing on successful connect.
+- Browser-verified (0 attempts when tripped, meta-refresh fallback), Shell probe 89/89, PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 127 Browser walkthrough + queue table fix (served dev tree)
 
 - In-app browser walkthrough on served dev tree: queue/Draft filter/Planning/print pack verified read-only for admin actor (can_mutate=false by assignment gating); realtime WS 404 spam remains the pending endpoint decision. Paired browse profile still `paired-offline`.

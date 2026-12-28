@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 127 implemented in served dev tree: in-app browser walkthrough (served tree) found queue table min-width defeated (computed 100%); Shell :is() overrides now exclude .recent-focus-table (760px restored) + Manufacturing plan-date nowrap; CSS republished, browser-verified. Verified: 10 gates PASS, PHPStan OK (2G), both disposables PASS. Paired browse still paired-offline; realtime WS 404 spam + published-main browser acceptance outstanding. Next: commit and integrate onto published main (df7f4a46).'
+  next_action: 'Pass 128 implemented in served dev tree: realtime client session circuit breaker stops per-reload WebSocket retry storms (endpoint decision still pending); lifecycle console spam downgraded, bootstrap ?v=2. Verified in-browser (0 attempts when tripped), Shell probe 89/89, PHPStan OK (2G), gates PASS, disposables PASS. Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (1e87a555).'
   provenance:
     derived_from: []
   extensions:

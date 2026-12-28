@@ -4438,3 +4438,13 @@ Fix (architecture law: Shell owns the shared table primitive; Manufacturing owns
 Verification: in-browser after fix — computed table `min-width:760px`, table 760px inside 676px wrap (horizontal scroll), date cell `white-space:nowrap`, date text on one line; gates core-lock/operator confinement/display readonly/business-module/shell-CSS-ownership/asset-registry/style-catalog/platform-registry/style-chain/shell-consumption PASS; PHPStan no errors (`--memory-limit=2G`); disposable suites `leader-plan-intake` and `leader-dashboard-admission` (170/170) PASS. This is served-dev-tree browser evidence, not published-main acceptance.
 
 Status: Pass 127 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 128 — Realtime client session circuit breaker (served dev tree, 2026-12-28)
+
+- Browser follow-up to Pass 127: the operator realtime client restarted a fresh WebSocket attempt storm (404 handshake retries + `[OperatorRealtime] Error` console spam) on every auto-refresh reload of every eligible operator page, including Production, because the `/operator/` endpoint decision remains pending in this environment.
+- Fix (`public/assets/operator-realtime.js`, Shell-owned; bootstrap cache-busted to `?v=2` in `OperatorSurfaceComposer`): once reconnect attempts are exhausted, the client records a per-user/view session-storage circuit breaker and enables the existing auto-refresh fallback; later `connect()` calls in the same tab session return immediately with no WebSocket attempt. A successful connection clears the breaker. Connection-lifecycle `console.error`/`warn` spam downgraded to `debug`/`warn`-once; the credential-bearing URL redaction is unchanged.
+- Subnav tour on the served tree confirmed Parts/Orders/Demand/Coverage/Machines/Materials all render with data (read-only for the admin actor).
+
+Verification: in-browser on the served tree — v2 asset served, breaker set blocks `connect()` with 0 new WebSocket attempts, clear removes it, meta-refresh fallback present; `node --check` clean; Shell diagnostic-redaction probe **89/89 PASS**; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. The browser's own per-attempt WebSocket failure line remains until the endpoint decision lands, but attempts now stop after the first exhausted storm per tab session. Served-tree evidence only.
+
+Status: Pass 128 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
