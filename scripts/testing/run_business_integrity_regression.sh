@@ -307,6 +307,9 @@ case "${OH_TEST_ONLY:-}" in
     sbaio-independence)
         run_disposable_probe "sbaio-independence" "OH_IPM" "scripts/testing/probe_sbaio_independence_database.php"
         ;;
+    catalog-independence)
+        run_disposable_probe "catalog-independence" "OH_IPM" "scripts/testing/probe_catalog_independence_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

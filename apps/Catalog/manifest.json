@@ -1,0 +1,34 @@
+{
+  "id": "catalog",
+  "app_key": "catalog",
+  "package_type": "bundle",
+  "directory_name": "Catalog",
+  "name": "Product Catalog",
+  "version": "0.1.0",
+  "type": "business",
+  "min_core_version": "3.0.0",
+  "dependencies": [],
+  "entry": "routes.php",
+  "native_modules": [],
+  "legacy_bridge_plugins": [],
+  "migrations_path": "migrations",
+  "permissions": [
+    "catalog.view",
+    "catalog.manage"
+  ],
+  "modules": [],
+  "routes": [
+    {
+      "path": "/apps/catalog",
+      "kind": "canonical",
+      "feature_key": "catalog_home"
+    }
+  ],
+  "menus": [],
+  "widgets": [],
+  "search_entries": [],
+  "styles": [],
+  "can_disable": true,
+  "can_uninstall": true,
+  "can_export": true
+}

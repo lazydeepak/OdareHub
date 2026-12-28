@@ -10,7 +10,7 @@ use Plugins\Coverage\Services\CoverageService;
 use Plugins\Products\Services\ProductScanAdmissionService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductScanAdmissionService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 
 /**
@@ -103,14 +103,22 @@ final class QRCodeController
     public static function stockIndex(View $view): void
     {
         $rows = [];
-        if (self::tableExists('products')) {
-            $rows = DB::fetchAll(
-                'SELECT s.*, p.parts_name, p.parts_number
+        if (self::tableExists('qr_stock_updates')) {
+            $rawRows = DB::fetchAll(
+                'SELECT s.*
                  FROM qr_stock_updates s
-                 INNER JOIN products p ON p.id = s.product_id
                  ORDER BY s.created_at DESC, s.id DESC
                  LIMIT 200'
+            ) ?: [];
+            $labels = \Apps\Catalog\Services\ProductReadService::adminLabelsByIds(
+                array_map(static fn ($row): int => (int)($row['product_id'] ?? 0), $rawRows)
             );
+            foreach ($rawRows as $rawRow) {
+                $label = $labels[(int)($rawRow['product_id'] ?? 0)] ?? null;
+                $rawRow['parts_name'] = $label['parts_name'] ?? null;
+                $rawRow['parts_number'] = $label['parts_number'] ?? null;
+                $rows[] = $rawRow;
+            }
         }
 
         $view->render('QRCode::stock_index.php', [
@@ -201,7 +209,7 @@ final class QRCodeController
         if (!self::tableExists('products')) {
             return [];
         }
-        return \Plugins\Products\Services\ProductReadService::activeProductOptions();
+        return \Apps\Catalog\Services\ProductReadService::activeProductOptions();
     }
 
     private static function findProduct(int $productId, string $partNumber): ?array
@@ -210,11 +218,11 @@ final class QRCodeController
             return null;
         }
         if ($productId > 0) {
-            return DB::fetchOne('SELECT * FROM products WHERE id=? LIMIT 1', [$productId]);
+            return \Apps\Catalog\Services\ProductReadService::findAnyById($productId);
         }
         $partNumber = trim($partNumber);
         if ($partNumber !== '') {
-            return DB::fetchOne('SELECT * FROM products WHERE parts_number=? LIMIT 1', [$partNumber]);
+            return \Apps\Catalog\Services\ProductReadService::findAnyByPartNumber($partNumber);
         }
         return null;
     }

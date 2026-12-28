@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 230: HR access-boundary regression corrected (level+module gates; legacy SBAIO view-only; export stricter than view; probe 51/51). Remaining by recorded boundary: Core-seeded hr.* role-matrix grants if desired (Core-owned, needs approval), sbaio_* table rename (separate persistent decision), staff org-dimension/user-link gaps F4/F5, trigger-based extractions, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 231: independent Product Catalog App established (apps/Catalog owns products master + read contract; Manufacturing shim; QRCode/Procurement via seam; disposable 12/12; live-verified). Remaining by recorded boundary: Products module UI/write migration from Manufacturing (staged), Core-seeded hr.* grants if desired (Core approval), sbaio_* rename + staff org gaps (separate decisions), trigger-based Accounting extraction, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
   provenance:
     derived_from: []
   extensions:

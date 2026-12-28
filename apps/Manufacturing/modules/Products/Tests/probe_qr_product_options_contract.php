@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 5);
 $controller = (string)file_get_contents($root . '/apps/Platform/modules/QRCode/Controllers/QRCodeController.php');
-$readService = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php');
+$readService = (string)file_get_contents($root . '/apps/Catalog/Services/ProductReadService.php');
 
 $passed = 0;
 $failed = 0;
@@ -30,11 +30,17 @@ $check(!str_contains($productsSegment, 'FROM products'), 'QRCode product list no
 $check(str_contains($readService, 'function activeProductOptions'), 'Products-owned active options read exists for admin utilities');
 $check(str_contains($readService, 'WHERE is_active = 1 ORDER BY parts_name ASC LIMIT 1000'), 'options read preserves the established bounded active-only ordering');
 
-$check(str_contains($readService, 'Product Catalog') && str_contains($readService, 'trigger-based'), 'catalog ownership terms documented on the read seam (Pass 225)');
+$check(str_contains($readService, 'Product Catalog') && str_contains($readService, 'Catalog App owns'), 'catalog ownership terms documented on the read seam (Pass 231)');
 $check(str_contains($readService, 'function labelsByIds'), 'org-scoped batch label read exists on the catalog seam (Pass 227)');
 $reportService = (string)file_get_contents($root . '/apps/Procurement/Services/ProcurementReportService.php');
 $check(!str_contains($reportService, 'JOIN products'), 'Procurement reports no longer JOIN the products master directly (Pass 227)');
 $check(str_contains($reportService, 'fillProductLabels'), 'Procurement reports fill labels through the catalog seam (Pass 227)');
+
+$shim = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php');
+$check(str_contains($shim, 'Apps\\Catalog\\Services\\ProductReadService'), 'Manufacturing ProductReadService is a Catalog compatibility shim (Pass 231)');
+$check(str_contains($readService, 'findAnyById') && str_contains($readService, 'adminLabelsByIds') && str_contains($readService, 'countActiveProducts'), 'admin-utility catalog reads exist for QRCode (Pass 231)');
+$qrcode = (string)file_get_contents($root . '/apps/Platform/modules/QRCode/Controllers/QRCodeController.php');
+$check(!str_contains($qrcode, 'FROM products') && !str_contains($qrcode, 'JOIN products'), 'QRCode no longer queries the products master directly (Pass 231)');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

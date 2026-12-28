@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 231 Product master ownership transferred to Catalog App
+
+- `ProductReadService` moved to `apps/Catalog` (`Apps\Catalog\Services\`); Manufacturing class is an inheritance shim. `products` master schema now owned by Catalog migration (consolidated current schema, IDs/name preserved). Manufacturing subordinate extensions (molds/revisions, machine/material maps, BOM/routing, execution) unchanged and still Manufacturing-owned; Products module screens/writes remain in Manufacturing as the documented staged remainder. Disposable `catalog-independence` 12/12; procurement-report-acceptance PASS; live Manufacturing Parts Master + QRCode pages verified.
+
+
 
 ## 2026-12-28 — Pass 229 HR screens migrated (Manufacturing consumer unaffected)
 

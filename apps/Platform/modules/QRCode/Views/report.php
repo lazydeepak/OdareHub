@@ -3,6 +3,7 @@ $tt = static function (string $key): string {
   return t($key);
 };
 require_once APP_ROOT . '/apps/Platform/Services/ModuleReportRegistryService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
 
 use Apps\Platform\Services\ModuleReportRegistryService;
 use App\Core\DB;
@@ -13,8 +14,7 @@ $labelEligibleProducts = 0;
 $stockEntries = 0;
 if (is_array($report)) {
     try {
-        $row = DB::fetchOne('SELECT COUNT(*) AS n FROM products WHERE is_active = 1');
-        $labelEligibleProducts = (int)($row['n'] ?? 0);
+        $labelEligibleProducts = (int)(\Apps\Catalog\Services\ProductReadService::countActiveProducts() ?? 0);
     } catch (\Throwable $e) {
         $labelEligibleProducts = 0;
     }

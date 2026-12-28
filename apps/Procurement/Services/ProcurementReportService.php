@@ -691,15 +691,15 @@ final class ProcurementReportService
     private static function productLabelsByIds(array $productIds, int $organizationId): array
     {
         try {
-            $servicePath = APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+            $servicePath = APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
             if (!is_file($servicePath)) {
                 return [];
             }
             require_once $servicePath;
-            if (!class_exists('\\Plugins\\Products\\Services\\ProductReadService')) {
+            if (!class_exists('\Apps\Catalog\Services\ProductReadService')) {
                 return [];
             }
-            return \Plugins\Products\Services\ProductReadService::labelsByIds($productIds, $organizationId);
+            return \Apps\Catalog\Services\ProductReadService::labelsByIds($productIds, $organizationId);
         } catch (\Throwable) {
             return [];
         }
