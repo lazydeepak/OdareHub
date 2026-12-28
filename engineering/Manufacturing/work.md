@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 185 Pending QC entry counts per plan (direct on main)
+
+- Downstream QC lane gains pending-inspection entry counts: `pending_qc_entries` per plan counts recorded `qc_entries` in Open/Recheck status via the same owning-module evidence map as checked/fail quantities (null/unknown when the QC map is unavailable, never zero). Closed entries count toward checked quantities but not pending entries. No inspection outcome or hold is inferred beyond recorded status/quantities.
+- Verification: disposable probe extended to **73/73 PASS** (target 1 open entry, sibling closed entry counts checked 2/pending 3 with 0 pending entries, no-entry plan 0; unified/combined pending totals corrected 11→9); PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution gates PASS; CS clean. Browser: combined legacy view shows "QC open entries: 0" per plan live, no fatal.
+
 ## 2026-12-28 — Pass 184 Assembly plan-link contract gap (direct on main)
 
 - Traced assembly ownership end to end and confirmed there is **no reliable production-plan link**: `mfg_assembly_entries` has no `production_plan_id`/`production_entry_id`/lot columns; `assembly_plan_id` references the shared `mfg_part_demands` assembly demand bucket (unique per product+date, shared by every plan for that product/day), and the polymorphic `source_type`/`source_id` is written only as `assembly_plan`/`processing_operation` (both = assembly demand id) or `work_demand` (null ids, linked via `mfg_work_execution_links` on product+date+route key). The table also has no `organization_id` column. Existing consumers (StageTransitionService, AssemblyAdapter) aggregate by product(+date) only. The impact assembly lane therefore stays unknown — now as structured evidence (`state=unknown`, `reason=no_production_plan_link`) instead of a bare flag — and is never inferred from product/date matching, which is ambiguous whenever two plans share a product and day. Closing the gap needs an owner-approved contract change (e.g. a nullable `production_plan_id` on assembly entries captured at execution time), not a read-side inference; no schema change made here.

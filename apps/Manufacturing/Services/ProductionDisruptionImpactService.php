@@ -210,6 +210,7 @@ final class ProductionDisruptionImpactService
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
                 'fail_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['fail'] ?? 0.0),
+                'pending_qc_entries' => $qcEvidenceByPlan === null ? null : (int)(($qcEvidenceByPlan[$planId] ?? [])['pending_entries'] ?? 0),
                 'pending_qc_qty' => $qcEvidenceByPlan === null ? null : max(0.0, $posted - (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0)),
             ];
         }
@@ -361,6 +362,7 @@ final class ProductionDisruptionImpactService
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
                 'fail_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['fail'] ?? 0.0),
+                'pending_qc_entries' => $qcEvidenceByPlan === null ? null : (int)(($qcEvidenceByPlan[$planId] ?? [])['pending_entries'] ?? 0),
                 'pending_qc_qty' => $qcEvidenceByPlan === null ? null : max(0.0, $posted - (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0)),
             ];
         }
@@ -1010,7 +1012,7 @@ final class ProductionDisruptionImpactService
      * evidence is unavailable (callers render pending-QC as unknown then).
      *
      * @param array<int,int> $planIds
-     * @return array<int,array{checked:float,fail:float}>|null
+     * @return array<int,array{checked:float,fail:float,pending_entries:int}>|null
      */
     private static function qcEvidenceByPlan(array $planIds): ?array
     {
@@ -1020,11 +1022,12 @@ final class ProductionDisruptionImpactService
         try {
             $qcEvidenceByPlan = [];
             $placeholders = implode(',', array_fill(0, count($planIds), '?'));
-            foreach (DB::fetchAll("SELECT production_plan_id, COALESCE(SUM(checked_qty), 0) AS checked_qty, COALESCE(SUM(fail_qty), 0) AS fail_qty FROM qc_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $qcRow) {
+            foreach (DB::fetchAll("SELECT production_plan_id, COALESCE(SUM(checked_qty), 0) AS checked_qty, COALESCE(SUM(fail_qty), 0) AS fail_qty, COALESCE(SUM(CASE WHEN LOWER(COALESCE(status, '')) IN ('open', 'recheck') THEN 1 ELSE 0 END), 0) AS pending_entries FROM qc_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $qcRow) {
                 if (is_array($qcRow)) {
                     $qcEvidenceByPlan[(int)($qcRow['production_plan_id'] ?? 0)] = [
                         'checked' => (float)($qcRow['checked_qty'] ?? 0),
                         'fail' => (float)($qcRow['fail_qty'] ?? 0),
+                        'pending_entries' => (int)($qcRow['pending_entries'] ?? 0),
                     ];
                 }
             }
@@ -1276,6 +1279,7 @@ final class ProductionDisruptionImpactService
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
                 'fail_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['fail'] ?? 0.0),
+                'pending_qc_entries' => $qcEvidenceByPlan === null ? null : (int)(($qcEvidenceByPlan[$planId] ?? [])['pending_entries'] ?? 0),
                 'pending_qc_qty' => $qcEvidenceByPlan === null ? null : max(0.0, $posted - (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0)),
                 'changeover_sec' => $changeoverSec === null ? null : round($changeoverSec, 2),
             ];

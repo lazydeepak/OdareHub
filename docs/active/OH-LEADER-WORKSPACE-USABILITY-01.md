@@ -7113,3 +7113,10 @@ Status: Pass 183 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disposable probe extended to **72/72 PASS** (a real demand-bucket assembly entry for product A1 today, completed 5, exists yet both same-product same-day plans remain assembly-unknown with reason); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean. Browser: combined legacy view still renders "Assembly link unknown" per plan, no fatal.
 
 Status: Pass 184 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 185 — Pending QC entry counts per plan (2026-12-28)
+
+- Next eligible increment after the assembly gap (Pass 184): the downstream QC lane now also reports pending-inspection entry counts per plan — recorded `qc_entries` in Open/Recheck status counted through the same owning-module evidence map as checked/fail quantities (`pending_qc_entries`; null/unknown when the QC map is unavailable, never zero). Closed entries contribute to checked quantities but not to pending entries; no inspection outcome or quality hold is inferred beyond recorded status and quantities.
+- Verification: disposable probe extended to **73/73 PASS** (target 1 open entry; sibling closed entry gives checked 2 / pending 3 / pending entries 0; no-entry plan 0; unified/combined pending totals corrected 11→9); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean. Browser: combined legacy view shows the QC open-entries segment live, no fatal.
+
+Status: Pass 185 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

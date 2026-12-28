@@ -937,6 +937,7 @@ return [
     'operator.impact.title' => 'आपतकालीन प्रभाव विश्लेषण',
     'operator.impact.downstream' => 'डाउनस्ट्रीम',
     'operator.impact.qc_checked' => 'QC जाँच गरिएको',
+    'operator.impact.qc_open_entries' => 'QC खुला प्रविष्टिहरू',
     'operator.impact.qc_failed' => 'QC असफल',
     'operator.impact.dispatch_recorded' => 'रेकर्ड गरिएको डिस्प्याच',
     'operator.impact.orders_at_risk' => 'जोखिममा रहेका अर्डरहरू',

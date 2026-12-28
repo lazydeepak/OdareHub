@@ -937,6 +937,7 @@ return [
     'operator.impact.title' => 'Emergency impact analysis',
     'operator.impact.downstream' => 'Downstream',
     'operator.impact.qc_checked' => 'QC checked',
+    'operator.impact.qc_open_entries' => 'QC open entries',
     'operator.impact.qc_failed' => 'QC failed',
     'operator.impact.dispatch_recorded' => 'Dispatch recorded',
     'operator.impact.orders_at_risk' => 'Orders at risk',

@@ -937,6 +937,7 @@ return [
     'operator.impact.title' => '緊急影響分析',
     'operator.impact.downstream' => '下流',
     'operator.impact.qc_checked' => 'QC検査済み',
+    'operator.impact.qc_open_entries' => 'QC未完了件数',
     'operator.impact.qc_failed' => 'QC不良',
     'operator.impact.dispatch_recorded' => '記録済み出荷',
     'operator.impact.orders_at_risk' => 'リスクのある注文',
