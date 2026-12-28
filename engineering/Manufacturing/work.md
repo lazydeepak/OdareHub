@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 81 Deployment readiness (served dev tree, docs-only)
+
+- bash scripts/system/check_deployment_readiness.sh: DEPLOYMENT READINESS PASS (aggregate gates PASS, diff hygiene clean, generated assets current).
+
 ## 2026-12-28 — Pass 80 Full gate/unit baseline (served dev tree, docs-only)
 
 - Aggregate architecture gates PASS. composer test: 470 tests, 7 failures all pre-existing (6 analytics CSRF + 1 resolved-experience inventory), verified identical on clean published-main worktree 7fa83641. Not introduced by production passes.

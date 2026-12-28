@@ -4052,3 +4052,11 @@ Status: Pass 79 implemented and verified on the served dev tree; to be committed
 Verification: aggregate gates PASS (above); unit suite baseline documented; register validates. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 80 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 81 — Deployment readiness verification (served dev tree, 2026-12-28; docs-only)
+
+- Ran the preferred deployment-readiness system tool (`bash scripts/system/check_deployment_readiness.sh`, read-only verify mode): **DEPLOYMENT READINESS: PASS** — architecture aggregate PASS, diff hygiene clean, generated-asset cleanliness PASS (published CSS assets current).
+
+Verification: deployment readiness script exit PASS (output above in session); register validates. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 81 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
