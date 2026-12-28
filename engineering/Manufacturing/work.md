@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 102 Disposable: terminal exclusion (served dev tree)
+
+- leader-dashboard-admission suite extended to terminal-status queue exclusion (completed plan leaves unfiltered queue; completed filter normalizes unfiltered). 135/135 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 101 Disposable: positive Draft filtering (served dev tree)
 
 - leader-dashboard-admission suite extended to positive Draft selection (transitioned legacy plan selected by draft, excluded by planned). 133/133 PASS.

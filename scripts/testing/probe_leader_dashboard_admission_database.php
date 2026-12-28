@@ -36,7 +36,8 @@ declare(strict_types=1);
  * unsupported-contract reasons), assignment-scoped focus datasets, and
  * denied-scope fail-closed behavior, malformed plan-filter handling,
  * status-filter normalization edges (incl. alias/case canonicalization
- * and positive InProgress selection, plus positive Draft selection).
+ * positive InProgress selection, positive Draft selection, and
+ * terminal-status queue exclusion).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1181,6 +1182,25 @@ foreach ((array)($focusPlannedAfterDraft['queue_rows'] ?? []) as $plannedAfterDr
 }
 $check(!in_array($planLegacy, $plannedAfterDraftIds, true),
     'status filter: planned no longer selects the draft legacy plan', json_encode($plannedAfterDraftIds));
+
+// Terminal exclusion: completing the seeded admitted plan removes it
+// from every browse queue (branches exclude terminal statuses), while
+// the unknown 'completed' filter value normalizes to unfiltered.
+DB::query('UPDATE production_plans SET status = ? WHERE id = ?', ['Completed', $planA]);
+$_SESSION['user_id'] = $actorAId;
+$focusCompletedExcluded = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$completedQueueIds = [];
+foreach ((array)($focusCompletedExcluded['queue_rows'] ?? []) as $completedRow) {
+    if (is_array($completedRow) && isset($completedRow['id'])) {
+        $completedQueueIds[] = (int)$completedRow['id'];
+    }
+}
+$check(!in_array($planA, $completedQueueIds, true) && in_array($planLegacy, $completedQueueIds, true),
+    'queue branches: completed plan excluded from unfiltered queue, draft legacy remains',
+    json_encode($completedQueueIds));
+$focusCompletedFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'completed');
+$check(($focusCompletedFilter['plan_status_filter'] ?? null) === '' && !in_array($planA, array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focusCompletedFilter['queue_rows'] ?? [])), true),
+    'status filter: completed is not an allowlisted value and normalizes to unfiltered');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
