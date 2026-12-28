@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 346 Risk-lane responsible ownership
+
+- Risk-kind ownership resolved from existing contracts (no invented rules): `buildShiftExceptions` risk rows now map owner via the documented order-risk defaults (HandoffTrackingContributionService) over signals machine risk rows carry — pending-QC → QC Leader; shortage/coverage (demand_shortage_qty, min_coverage_pct < 80, low/partial orders) → Machine Leader; otherwise explicitly unknown. The dispatch blocked/releasable branch has no signal on machine risk rows, so no Dispatch Leader assignment is inferred. Verified: shift-exceptions probe 16/16 incl. risk-mapping assertions; `machine-availability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Machines renders (delayed rows show Machine Leader live); PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 345 Exception responsible lanes
 
 - Exception-ownership review: established lane owners exist in current contracts (HandoffTracking prod→QC stage → QC Leader; Machine Leader workboard owns the delayed lane; order-risk defaults are conditional). `MachinesAdapter::buildShiftExceptions` now carries `owner_role` (delayed→Machine Leader, waiting_qc→QC Leader, risk→null explicitly unknown) rendered as a Responsible column with localized labels (en/ja/ne). No new assignment rules invented; risk responsibility remains a recorded decision candidate. Verified: shift-exceptions probe 15/15 incl. owner-lane assertion; `materials-adapter-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Machines Shift Exceptions table live-verified (Responsible column, Machine Leader on delayed rows); PHPStan/CS clean.

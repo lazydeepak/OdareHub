@@ -279,6 +279,30 @@ final class MachinesAdapter
         return $out;
     }
 
+    /**
+     * Responsible lane for a risk exception row, mirroring the
+     * documented order-risk ownership defaults
+     * (HandoffTrackingContributionService) over the signals machine
+     * risk rows actually carry. Null when no contract establishes
+     * an owner for the row's signals.
+     *
+     * @param array<string,mixed> $row
+     */
+    private static function riskOwnerRole(array $row): ?string
+    {
+        if ((float)($row['pending_qc_qty'] ?? 0) > 0.0) {
+            return 'QC Leader';
+        }
+        if ((float)($row['demand_shortage_qty'] ?? 0) > 0.0
+            || (float)($row['min_coverage_pct'] ?? 100) < 80.0
+            || (int)($row['low_orders'] ?? 0) > 0
+            || (int)($row['partial_orders'] ?? 0) > 0
+        ) {
+            return 'Machine Leader';
+        }
+        return null;
+    }
+
     public static function buildShiftExceptions(array $delayed, array $waitingQc, array $risk, int $limit = 20): array
     {
         $out = [];
@@ -310,12 +334,17 @@ final class MachinesAdapter
                 // Responsible lane from existing ownership contracts:
                 // delayed plans belong to the Machine Leader workboard
                 // lane; waiting-QC items to the QC Leader prod→QC stage
-                // owner. Risk has no single established lane owner —
-                // keep it explicitly unknown (null) rather than invent
-                // an assignment rule.
+                // owner. Risk rows follow the documented order-risk
+                // defaults (HandoffTrackingContributionService) using
+                // the signals present on machine risk rows: pending QC
+                // → QC Leader; shortage/coverage risk → Machine Leader;
+                // otherwise explicitly unknown (null). The dispatch
+                // blocked/releasable branch has no signal on these rows,
+                // so no Dispatch Leader assignment is inferred.
                 $ownerRole = match ($kind) {
                     'delayed' => 'Machine Leader',
                     'waiting_qc' => 'QC Leader',
+                    'risk' => self::riskOwnerRole($row),
                     default => null,
                 };
                 $out[] = [

@@ -8264,6 +8264,13 @@ Status: Pass 343 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Passes 344–345 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 346 — Risk-lane responsible ownership (2026-12-28)
+
+- Risk exceptions now carry responsible lane from the documented order-risk defaults over available row signals (pending-QC → QC Leader; shortage/coverage → Machine Leader; otherwise explicitly unknown). No assignment rules invented; dispatch-stage signals are absent on machine risk rows so no Dispatch Leader inference is made.
+- Verification: shift-exceptions probe 16/16; `machine-availability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Machines renders; PHPStan OK; CS clean.
+
+Status: Pass 346 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Track 2 Manufacturing documentation — TECHNICALLY COMPLETE at `0c302866` (2026-12-28)
 
 - Closed on the reported zero-undocumented count (re-verified at closeout: 0). Documented exclusions preserved: views, lang catalogs, migrations/installers, routes/bootstrap files, and tests. Per-batch verification evidence (suites, served-bootstrap-loading, served pages, PHPStan/CS) preserved in Passes 333–342. Owner acceptance remains separate from technical completion. Outstanding queue retained unchanged (Core-gated Locale cleanup, deptrac environment, tablet, served-demo mutation acceptance, zero-reorder product decision, exception role semantics, `sbaio_*` rename, trigger-based Accounting). No further documentation churn; new work selected when a substantive eligible requirement becomes available.

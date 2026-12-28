@@ -47,6 +47,14 @@ $ordered = MachinesAdapter::buildShiftExceptions(
 );
 $check(array_column($ordered, 'kind') === ['delayed', 'waiting_qc', 'risk'], 'exceptions are ordered delayed, waiting QC, then at risk');
 $check(array_column($ordered, 'owner_role') === ['Machine Leader', 'QC Leader', null], 'responsible lanes follow existing ownership contracts; risk stays explicitly unknown (Pass 345)');
+$riskQc = $row(21, 'M-21', 'Part R1', 10);
+$riskQc['pending_qc_qty'] = 4;
+$riskShortage = $row(22, 'M-22', 'Part R2', 10);
+$riskShortage['demand_shortage_qty'] = 6;
+$riskCoverage = $row(23, 'M-23', 'Part R3', 10);
+$riskCoverage['min_coverage_pct'] = 50;
+$riskOrdered = MachinesAdapter::buildShiftExceptions([], [], [$riskQc, $riskShortage, $riskCoverage]);
+$check(array_column($riskOrdered, 'owner_role') === ['QC Leader', 'Machine Leader', 'Machine Leader'], 'risk ownership follows documented order-risk defaults (Pass 346)');
 $check(array_column($ordered, 'machine_id') === [1, 2, 3], 'machine identity is preserved in order');
 
 $duplicate = $row(5, 'M-5', 'Part E', 50);
