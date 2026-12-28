@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 232 Product management migrated to Catalog; Manufacturing keeps extensions
+
+- Shared product management (list/add/edit/import/lifecycle) now lives in Catalog at `/apps/catalog/products*`; Manufacturing GET routes compat-redirect there (legacy `/products*` aliases likewise). Manufacturing POST compat handlers remain and now write through `Apps\Catalog\Services\ProductWriteService` (create/update/delete/set-active/set-active-machine/import upsert); `ProductCreationService` and `ProductOrganizationScope` are Catalog shims. Part 360, molds, material maps, machine-compatibility checks, responsible-user and item-ref actions stay Manufacturing-owned. QRCode scan admission (machine/mold fit) and ledger stock posting reviewed: identity resolution already via catalog contract; admission/posting remain Manufacturing services by design.
+
+
 ## 2026-12-28 — Pass 231 Product master ownership transferred to Catalog App
 
 - `ProductReadService` moved to `apps/Catalog` (`Apps\Catalog\Services\`); Manufacturing class is an inheritance shim. `products` master schema now owned by Catalog migration (consolidated current schema, IDs/name preserved). Manufacturing subordinate extensions (molds/revisions, machine/material maps, BOM/routing, execution) unchanged and still Manufacturing-owned; Products module screens/writes remain in Manufacturing as the documented staged remainder. Disposable `catalog-independence` 12/12; procurement-report-acceptance PASS; live Manufacturing Parts Master + QRCode pages verified.

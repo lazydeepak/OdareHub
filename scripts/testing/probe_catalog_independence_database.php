@@ -30,7 +30,10 @@ use App\Core\DB;
 use App\Services\AppMigrationService;
 
 require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductCreationService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 $passed = 0;
 $failed = 0;
@@ -78,6 +81,34 @@ $check(\Apps\Catalog\Services\ProductReadService::findAnyById($productB) !== nul
 $check(count(\Apps\Catalog\Services\ProductReadService::activeProductOptions()) === 3, 'active options list serves all catalog products');
 $check(\Apps\Catalog\Services\ProductReadService::countActiveProducts() === 3, 'active count served by catalog contract');
 $check(is_subclass_of('Plugins\\Products\\Services\\ProductReadService', 'Apps\\Catalog\\Services\\ProductReadService'), 'Manufacturing ProductReadService is a Catalog shim');
+
+// Write service (Pass 232): context-based create, org-guarded update/
+// delete, lifecycle toggle. Contexts are constructed directly here to
+// exercise the service boundary (resolver-issued shape).
+$contextA = new \Apps\Platform\Services\OrganizationMembershipContext($orgA, $orgA, 'probe-a');
+$contextB = new \Apps\Platform\Services\OrganizationMembershipContext($orgB, $orgB, 'probe-b');
+$createdId = \Apps\Catalog\Services\ProductWriteService::create(['parts_name' => 'Written Part', 'parts_number' => 'CPW-' . $suffix, 'is_active' => 1], $contextA);
+$check($createdId > 0, 'catalog write service creates product with verified owner');
+$check(\Apps\Catalog\Services\ProductWriteService::updateById($createdId, ['parts_name' => 'Written Part Renamed'], $contextA), 'write service updates own-org product');
+$foreignDenied = false;
+try {
+    \Apps\Catalog\Services\ProductWriteService::updateById($createdId, ['parts_name' => 'Foreign Rename'], $contextB);
+} catch (\Throwable) {
+    $foreignDenied = true;
+}
+$check($foreignDenied, 'write service denies foreign-organization update');
+$check(\Apps\Catalog\Services\ProductWriteService::setActiveStateById($createdId, false, $contextA), 'write service toggles lifecycle state');
+$check(\Apps\Catalog\Services\ProductWriteService::setActiveMachineById($createdId, null), 'write service clears machine designation');
+$foreignDeleteDenied = false;
+try {
+    \Apps\Catalog\Services\ProductWriteService::deleteById($createdId, $contextB);
+} catch (\Throwable) {
+    $foreignDeleteDenied = true;
+}
+$check($foreignDeleteDenied, 'write service denies foreign-organization delete');
+$check(\Apps\Catalog\Services\ProductWriteService::deleteById($createdId, $contextA), 'write service deletes own-org product');
+$check(is_subclass_of('Plugins\Products\\Services\\ProductCreationService', 'Apps\Catalog\\Services\\ProductWriteService'), 'Manufacturing ProductCreationService is a Catalog write shim');
+$check(is_subclass_of('Plugins\Products\\Services\\ProductOrganizationScope', 'Apps\Catalog\\Services\\ProductOrganizationScope'), 'Manufacturing ProductOrganizationScope is a Catalog shim');
 
 // Structural: external consumers no longer query the master directly.
 foreach ([

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Controllers;
@@ -25,6 +26,7 @@ require_once __DIR__ . '/../Services/PartEngineeringSchemaService.php';
 require_once __DIR__ . '/../Services/PartsMasterSnapshotService.php';
 require_once __DIR__ . '/../Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/../Services/ProductCreationService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
 require_once __DIR__ . '/../Services/ProductMoldMutationAdmission.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
 
@@ -109,13 +111,13 @@ final class ProductsController
             || !is_object($organization['context'] ?? null)
             || !method_exists($organization['context'], 'organizationId')) {
             self::flash('err', 'A valid organization membership selection is required.');
-            header('Location: /products/add');
+            header('Location: /apps/catalog/products/add');
             exit;
         }
 
         if ($data['parts_name'] === '' || $data['parts_number'] === '') {
             self::flash('err', 'Part name and part number are required.');
-            header('Location: /products/add');
+            header('Location: /apps/catalog/products/add');
             exit;
         }
 
@@ -138,7 +140,7 @@ final class ProductsController
             self::flash('ok', 'Part created successfully.');
         } catch (\Throwable $e) {
             self::flash('err', 'Create failed: ' . $e->getMessage());
-            header('Location: /products/add');
+            header('Location: /apps/catalog/products/add');
             exit;
         }
     }
@@ -499,7 +501,7 @@ final class ProductsController
             $compatibleMachines = is_array($payload['machine_assignment']['compatible_machines'] ?? null)
                 ? $payload['machine_assignment']['compatible_machines']
                 : [];
-            $compatibleIds = array_map(static fn(array $row): int => (int)($row['machine_id'] ?? 0), $compatibleMachines);
+            $compatibleIds = array_map(static fn (array $row): int => (int)($row['machine_id'] ?? 0), $compatibleMachines);
             if ($compatibleIds === []) {
                 self::flash('err', 'No compatible machines are available for this part yet.');
                 header('Location: /products/360?id=' . $productId);
@@ -512,10 +514,7 @@ final class ProductsController
             }
         }
 
-        DB::query('UPDATE products SET active_machine_id=?, updated_at=NOW() WHERE id=? LIMIT 1', [
-            $machineId > 0 ? $machineId : null,
-            $productId,
-        ]);
+        \Apps\Catalog\Services\ProductWriteService::setActiveMachineById($productId, $machineId > 0 ? $machineId : null);
 
         self::flash('ok', $machineId > 0 ? 'Active machine updated.' : 'Active machine cleared.');
         header('Location: /products/360?id=' . $productId);
@@ -633,26 +632,20 @@ final class ProductsController
 
         try {
             $sets = [
-                'parts_name=?' => $data['parts_name'],
-                'parts_number=?' => $data['parts_number'],
-                'model=?' => $data['model'],
-                'producer=?' => $data['producer'],
-                '`lead`=?' => $data['lead'],
-                'cycle_time=?' => $data['cycle_time'],
-                'notes=?' => $data['notes'],
-                'is_active=?' => $data['is_active'],
+                'parts_name' => $data['parts_name'],
+                'parts_number' => $data['parts_number'],
+                'model' => $data['model'],
+                'producer' => $data['producer'],
+                'lead' => $data['lead'],
+                'cycle_time' => $data['cycle_time'],
+                'qc_time_per_item' => $data['qc_time_per_item'] ?? null,
+                'notes' => $data['notes'],
+                'is_active' => $data['is_active'],
             ];
 
             self::appendSupplyUpdateSets($sets, $data);
 
-            $setSql = implode(', ', array_keys($sets));
-            $params = array_values($sets);
-            $params[] = $id;
-
-            DB::query(
-                "UPDATE products SET {$setSql}, updated_at=NOW() WHERE id=?",
-                $params
-            );
+            \Apps\Catalog\Services\ProductWriteService::updateById($id, $sets);
             self::flash('ok', 'Part updated.');
         } catch (\Throwable $e) {
             self::flash('err', 'Update failed: ' . $e->getMessage());
@@ -669,7 +662,7 @@ final class ProductsController
             return;
         }
 
-        DB::query('DELETE FROM products WHERE id=? LIMIT 1', [$id]);
+        \Apps\Catalog\Services\ProductWriteService::deleteById($id);
         self::flash('ok', 'Part deleted.');
     }
 
@@ -688,7 +681,7 @@ final class ProductsController
             exit;
         }
 
-        DB::query('UPDATE products SET is_active=?, updated_at=NOW() WHERE id=? LIMIT 1', [$isActive ? 1 : 0, $id]);
+        \Apps\Catalog\Services\ProductWriteService::setActiveStateById($id, $isActive);
         self::flash('ok', $isActive ? 'Part activated.' : 'Part deactivated.');
         header('Location: /products/360?id=' . $id);
         exit;
@@ -972,48 +965,48 @@ final class ProductsController
     private static function appendSupplyUpdateSets(array &$sets, array $data): void
     {
         if (self::hasColumn('supply_mode')) {
-            $sets['supply_mode=?'] = SupplyModel::normalizeSupplyMode((string)($data['supply_mode'] ?? ''));
+            $sets['supply_mode'] = SupplyModel::normalizeSupplyMode((string)($data['supply_mode'] ?? ''));
         }
         if (self::hasColumn('fulfillment_mode')) {
-            $sets['fulfillment_mode=?'] = PartExecutionRouteResolver::normalizeFulfillmentMode((string)($data['fulfillment_mode'] ?? ''));
+            $sets['fulfillment_mode'] = PartExecutionRouteResolver::normalizeFulfillmentMode((string)($data['fulfillment_mode'] ?? ''));
         }
         if (self::hasColumn('requires_ipm_qc')) {
-            $sets['requires_ipm_qc=?'] = SupplyModel::normalizeRequiresIpmQc($data['requires_ipm_qc'] ?? null) ? 1 : 0;
+            $sets['requires_ipm_qc'] = SupplyModel::normalizeRequiresIpmQc($data['requires_ipm_qc'] ?? null) ? 1 : 0;
         }
         if (self::hasColumn('default_supplier')) {
-            $sets['default_supplier=?'] = trim((string)($data['default_supplier'] ?? ''));
+            $sets['default_supplier'] = trim((string)($data['default_supplier'] ?? ''));
         }
         if (self::hasColumn('stocked_at_ipm')) {
-            $sets['stocked_at_ipm=?'] = SupplyModel::normalizeRequiresIpmQc($data['stocked_at_ipm'] ?? null) ? 1 : 0;
+            $sets['stocked_at_ipm'] = SupplyModel::normalizeRequiresIpmQc($data['stocked_at_ipm'] ?? null) ? 1 : 0;
         }
         if (self::hasColumn('default_procurement_lead_days')) {
-            $sets['default_procurement_lead_days=?'] = ((string)($data['default_procurement_lead_days'] ?? '')) !== '' && is_numeric((string)$data['default_procurement_lead_days'])
+            $sets['default_procurement_lead_days'] = ((string)($data['default_procurement_lead_days'] ?? '')) !== '' && is_numeric((string)$data['default_procurement_lead_days'])
                 ? max(0, (float)$data['default_procurement_lead_days'])
                 : null;
         }
         if (self::hasColumn('default_supply_note')) {
-            $sets['default_supply_note=?'] = trim((string)($data['default_supply_note'] ?? ''));
+            $sets['default_supply_note'] = trim((string)($data['default_supply_note'] ?? ''));
         }
         if (self::hasColumn('requires_assembly')) {
-            $sets['requires_assembly=?'] = (int)((string)($data['requires_assembly'] ?? '0') === '0' ? 0 : 1);
+            $sets['requires_assembly'] = (int)((string)($data['requires_assembly'] ?? '0') === '0' ? 0 : 1);
         }
         if (self::hasColumn('requires_processing')) {
-            $sets['requires_processing=?'] = PartExecutionRouteResolver::normalizeRequiresProcessing($data['requires_processing'] ?? null, (string)($data['fulfillment_mode'] ?? '')) ? 1 : 0;
+            $sets['requires_processing'] = PartExecutionRouteResolver::normalizeRequiresProcessing($data['requires_processing'] ?? null, (string)($data['fulfillment_mode'] ?? '')) ? 1 : 0;
         }
         if (self::hasColumn('dispatch_mode')) {
             $dispatchMode = PartExecutionRouteResolver::normalizeDispatchMode((string)($data['dispatch_mode'] ?? ''));
-            $sets['dispatch_mode=?'] = $dispatchMode !== '' ? $dispatchMode : null;
+            $sets['dispatch_mode'] = $dispatchMode !== '' ? $dispatchMode : null;
         }
         if (self::hasColumn('dispatch_as_is')) {
-            $sets['dispatch_as_is=?'] = (int)((string)($data['dispatch_as_is'] ?? '0') === '0' ? 0 : 1);
+            $sets['dispatch_as_is'] = (int)((string)($data['dispatch_as_is'] ?? '0') === '0' ? 0 : 1);
         }
         if (self::hasColumn('essential_stock_qty')) {
-            $sets['essential_stock_qty=?'] = ((string)($data['essential_stock_qty'] ?? '')) !== '' && is_numeric((string)$data['essential_stock_qty'])
+            $sets['essential_stock_qty'] = ((string)($data['essential_stock_qty'] ?? '')) !== '' && is_numeric((string)$data['essential_stock_qty'])
                 ? max(0, (float)$data['essential_stock_qty'])
                 : null;
         }
         if (self::hasColumn('planning_window_days')) {
-            $sets['planning_window_days=?'] = ((string)($data['planning_window_days'] ?? '')) !== '' && is_numeric((string)$data['planning_window_days'])
+            $sets['planning_window_days'] = ((string)($data['planning_window_days'] ?? '')) !== '' && is_numeric((string)$data['planning_window_days'])
                 ? max(0, (int)$data['planning_window_days'])
                 : null;
         }
@@ -1021,27 +1014,27 @@ final class ProductsController
             ? max(0, (float)$data['safety_stock_qty'])
             : null;
         if (self::hasColumn('safety_stock_qty')) {
-            $sets['safety_stock_qty=?'] = $safetyStockValue;
+            $sets['safety_stock_qty'] = $safetyStockValue;
         }
         if (self::hasColumn('max_buffer_qty')) {
-            $sets['max_buffer_qty=?'] = $safetyStockValue;
+            $sets['max_buffer_qty'] = $safetyStockValue;
         }
         if (self::hasColumn('qty_per_case')) {
-            $sets['qty_per_case=?'] = ((string)($data['qty_per_case'] ?? '')) !== '' && is_numeric((string)$data['qty_per_case'])
+            $sets['qty_per_case'] = ((string)($data['qty_per_case'] ?? '')) !== '' && is_numeric((string)$data['qty_per_case'])
                 ? max(0, (int)$data['qty_per_case'])
                 : null;
         }
         if (self::hasColumn('case_spec')) {
-            $sets['case_spec=?'] = trim((string)($data['case_spec'] ?? ''));
+            $sets['case_spec'] = trim((string)($data['case_spec'] ?? ''));
         }
         if (self::hasColumn('case_type')) {
-            $sets['case_type=?'] = trim((string)($data['case_type'] ?? ''));
+            $sets['case_type'] = trim((string)($data['case_type'] ?? ''));
         }
         if (self::hasColumn('default_case_number')) {
-            $sets['default_case_number=?'] = trim((string)($data['default_case_number'] ?? ''));
+            $sets['default_case_number'] = trim((string)($data['default_case_number'] ?? ''));
         }
         if (self::hasColumn('cases_per_pallet')) {
-            $sets['cases_per_pallet=?'] = ((string)($data['cases_per_pallet'] ?? '')) !== '' && is_numeric((string)$data['cases_per_pallet'])
+            $sets['cases_per_pallet'] = ((string)($data['cases_per_pallet'] ?? '')) !== '' && is_numeric((string)$data['cases_per_pallet'])
                 ? max(0, (int)$data['cases_per_pallet'])
                 : null;
         }
