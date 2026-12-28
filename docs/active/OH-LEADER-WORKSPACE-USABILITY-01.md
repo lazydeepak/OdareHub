@@ -7827,6 +7827,14 @@ Status: Pass 284 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 285 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 286 — Runtime-loading regression + fulfillment containment guidance (2026-12-28)
+
+- Closed the runtime dependency gap exposed by Pass 280 before further extraction: audited actual production loading mechanisms (Composer PSR-4 for `App\`/`Apps\`/`Platform\`/`Shared\`; explicit `require_once` chains for `Plugins\*` via plugin/module bootstraps and served entry files; no production custom autoloaders). Verified every extracted class from Passes 258–276 loads under the real served mechanism (Base five via bootstrap requires from Pass 280; `DispatchBundleReadService` via the Shell composer require; `MaterialCoverageCalculationService` via its module service require; `Apps\*` via PSR-4). Added committed regression probe `scripts/testing/probe_served_bootstrap_loading.php` (registered static suite `served-bootstrap-loading`, 35/35) exercising the real bootstrap chain with no test-only autoloaders; confirmed it detects the gap class (without bootstrap requires the extracted Base services do not autoload). Future file moves/removals must include runtime require/bootstrap consumers in impact assessment.
+- Preparation/Dispatch/Materials live evaluation: preparation creation is deliberately contained (Owner D1 fail-closed containment in the POST route), so an initially drafted ready-row deep link into the creation form was reverted before commit; instead both fulfillment templates now replace the dead-end "Prepare Order" toggle/stub with static contained-workflow guidance (ready quantities are read-only planning evidence; bundles appear once creation is authorized), localized in Manufacturing lang. Dispatch tab stub aligns with governed dispatch restrictions (no change). Materials zero-stock/zero-reorder low-stock listing is ambiguous product semantics (recorded, no change without a product decision).
+- Verification: served-bootstrap probe 35/35; `studio-controller-http` PASS; preparation composer probe 23/23; served fulfillment page live-verified (contained guidance present, no dead toggle button, ready table intact); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 286 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

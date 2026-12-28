@@ -86,17 +86,7 @@
 
         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.preparation.form.title', 'Prepare Order')); ?>">
             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.preparation.form.title', 'Prepare Order')); ?></h3>
-            <div class="production-focus-actions u-mb-10">
-                <button
-                    class="btn ok"
-                    type="button"
-                    data-panel-toggle="preparationCreatePanel"
-                    aria-expanded="false"
-                ><?php echo htmlspecialchars($this->tr('operator.preparation.form.create', 'Prepare Order')); ?></button>
-            </div>
-            <div class="ui-block" id="preparationCreatePanel" hidden>
-                <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.unavailable_action', 'This action is not available from this workspace.')); ?></p>
-            </div>
+            <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.preparation.contained_hint', 'Preparation creation is currently contained pending a governed preparation workflow. Ready quantities below are read-only planning evidence; bundles will appear here once creation is authorized.')); ?></p>
         </section>
 
         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.preparation.ready_table.title', 'Ready to Dispatch')); ?>">

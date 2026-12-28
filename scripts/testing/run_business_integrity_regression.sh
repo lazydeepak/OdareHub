@@ -227,6 +227,7 @@ run_static "ipm033-process-configuration" "apps/Manufacturing/modules/InjectionM
 run_static "ipm034-material-bom" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm034_material_bom.php"
 run_static "ipm040-qualification-contract" "apps/Manufacturing/modules/QCEntries/Tests/probe_ipm040_qualification_contract.php"
 run_static "work-entry-creation-admission" "apps/Shell/Tests/probe_work_entry_creation_admission.php"
+run_static "served-bootstrap-loading" "scripts/testing/probe_served_bootstrap_loading.php"
 run_static "work-entry-receipt-contract" "apps/Shell/Tests/probe_work_entry_receipt_contract.php"
 run_static "defect-report-admission" "apps/Manufacturing/modules/QCEntries/Tests/probe_defect_report_admission.php"
 run_static "work-entry-status-contract" "apps/Shell/Tests/probe_work_entry_status_contract.php"
