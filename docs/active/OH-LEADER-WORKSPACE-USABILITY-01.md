@@ -3995,3 +3995,11 @@ Status: Pass 72 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (80/80)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 73 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 74 — Disposable coverage for planning readiness states (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies the Pass 25 readiness-state contract end-to-end in the disposable database: focusing the admitted plan stamps `readiness_state = admitted`, the foreign plan stamps `membership_required`, and the legacy NULL-organization plan stamps `legacy_plan`. Suite now **83 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (83/83)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 74 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
