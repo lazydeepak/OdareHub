@@ -207,4 +207,8 @@ return [
     'operator.production.planning.disrupt.required' => 'आवश्यक',
     'operator.production.planning.disrupt.shortfall' => 'अभाव',
     'operator.production.planning.disrupt.unknown' => 'कर्मचारी अनुपस्थिति र विकल्पको सम्भाव्यता हालको प्रमाणबाट निर्धारण गर्न सकिँदैन (अनुकूलता र अधिकारको पुनः मूल्याङ्कन आवश्यक छ)।',
+    'operator.production.planning.disrupt.machine_title' => 'यो मेसिन अनुपलब्ध भएमा',
+    'operator.production.planning.disrupt.affected' => 'प्रभावित योजनाहरू',
+    'operator.production.planning.disrupt.qty_at_risk' => 'जोखिममा रहेको परिमाण',
+    'operator.machines.col.plan' => 'योजना',
 ];

@@ -207,4 +207,8 @@ return [
     'operator.production.planning.disrupt.required' => '必要量',
     'operator.production.planning.disrupt.shortfall' => '不足',
     'operator.production.planning.disrupt.unknown' => '人員の欠員と代替案の実現可能性は現在の証拠では判断できません（適合性と権限の再評価が必要です）。',
+    'operator.production.planning.disrupt.machine_title' => 'この機械が利用できなくなった場合',
+    'operator.production.planning.disrupt.affected' => '影響を受ける計画',
+    'operator.production.planning.disrupt.qty_at_risk' => 'リスク数量',
+    'operator.machines.col.plan' => '計画',
 ];

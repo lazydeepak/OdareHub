@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
 
+use App\Core\DB;
 use Plugins\Machines\Services\MachineAvailabilityReadService;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
 use Plugins\Products\Services\ProductOrganizationScope;
@@ -55,6 +56,7 @@ final class MachinesAdapter
             'filters'      => ['machines' => [], 'sections' => []],
             'scope'        => ['machine_id' => 0, 'section' => ''],
             'invalid_filters' => [],
+            'disruption'   => ['state' => 'none'],
             'today'        => date('Y-m-d'),
             'empty'        => true,
             'error'        => '',
@@ -94,6 +96,13 @@ final class MachinesAdapter
             $defaults['filters']      = (array)($result['filters'] ?? ['machines' => [], 'sections' => []]);
             $defaults['scope']        = (array)($result['scope'] ?? ['machine_id' => 0, 'section' => '']);
             $defaults['invalid_filters'] = (array)($result['invalid_filters'] ?? []);
+            if ($surface !== 'display' && (int)($defaults['scope']['machine_id'] ?? 0) > 0) {
+                try {
+                    $defaults['disruption'] = self::disruptionForMachine(is_array($user) ? $user : null, (int)$defaults['scope']['machine_id']);
+                } catch (\Throwable) {
+                    $defaults['disruption'] = ['state' => 'unavailable'];
+                }
+            }
             $defaults['today']        = (string)($result['today'] ?? date('Y-m-d'));
             $defaults['kpi'] = [
                 'run_now'      => count($defaults['run_now']),
@@ -124,6 +133,44 @@ final class MachinesAdapter
      * @param array<int,mixed> $risk
      * @return array<int,array<string,mixed>>
      */
+    /**
+     * Disruption impact for the selected machine (operator surface only):
+     * resolves the assignment scope and per-machine organization context
+     * with the same fail-closed patterns as the availability evidence
+     * below, then delegates to the read-only impact service.
+     *
+     * @param array<string,mixed>|null $user
+     * @return array<string,mixed>
+     */
+    private static function disruptionForMachine(?array $user, int $machineId): array
+    {
+        if ($user === null) {
+            return ['state' => 'unavailable'];
+        }
+        $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($user);
+        if (!is_array($scope) || !empty($scope['denied'])) {
+            return ['state' => 'unavailable'];
+        }
+        $machine = DB::fetchOne('SELECT id, organization_id FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+        if (!is_array($machine)) {
+            return ['state' => 'unavailable'];
+        }
+        $organizationId = (int)($machine['organization_id'] ?? 0);
+        $context = null;
+        if ($organizationId > 0) {
+            $membership = ProductOrganizationScope::resolve($organizationId, static fn () => $user);
+            $resolved = $membership['context'] ?? null;
+            if (($membership['allowed'] ?? false) !== true
+                || !$resolved instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                || $resolved->organizationId() !== $organizationId) {
+                return ['state' => 'unavailable'];
+            }
+            $context = $resolved;
+        }
+
+        return \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMachine($machineId, $context, $scope);
+    }
+
     /**
      * Bounded per-machine availability evidence for machines already
      * present in the scoped datasets. Reuses the IPM-045 read contract

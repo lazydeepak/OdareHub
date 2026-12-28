@@ -52,6 +52,7 @@
                      $mchFilterMachines = (array)($mchFilters['machines'] ?? []);
                      $mchFilterSections = (array)($mchFilters['sections'] ?? []);
                      $mchInvalidFilters = (array)($mch['invalid_filters'] ?? []);
+                     $mchDisruption = is_array($mch['disruption'] ?? null) ? (array)$mch['disruption'] : [];
                      $mchSelectedMachine = (string)($mch['scope']['machine_id'] ?? '0');
                      $mchSelectedSection = (string)($mch['scope']['section'] ?? '');
                      $mchEmpty = (bool)($mch['empty'] ?? true);
@@ -119,6 +120,40 @@
                         </div>
                     </div>
                     <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.machines.kpi_scope_note', 'Planned and Produced totals cover today only. Running shows the active plan per machine; Delayed counts past-due unfinished plans; Shift exceptions combines delayed, waiting-QC and at-risk work.')); ?></p>
+                    <?php if (($mchDisruption['state'] ?? '') === 'available'): ?>
+                    <div class="coverage-orders-section">
+                        <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.machine_title', 'If this machine becomes unavailable')); ?></h3>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.intro', 'If a key resource for this plan becomes unavailable, the effects below are derived from current assignments. Nothing is reassigned automatically.')); ?></p>
+                        <p class="u-muted-compact">
+                            <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.affected', 'Affected plans')); ?>: <span class="coverage-kpi-value"><?php echo (int)(($mchDisruption['totals'] ?? [])['affected_count'] ?? 0); ?></span>
+                            · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.qty_at_risk', 'Quantity at risk')); ?>: <?php echo number_format((float)(($mchDisruption['totals'] ?? [])['remaining_qty'] ?? 0), 2); ?>
+                        </p>
+                        <?php if ((array)($mchDisruption['plans'] ?? []) !== []): ?>
+                        <div class="coverage-orders-table-wrap">
+                            <table class="coverage-orders-table">
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan', 'Plan')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan_date', 'Plan Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.kpi.waiting_qc', 'Waiting QC')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <tbody>
+                                    <?php foreach ((array)$mchDisruption['plans'] as $mchPlan): ?>
+                                    <?php if (!is_array($mchPlan)) { continue; } ?>
+                                    <tr>
+                                        <td>#<?php echo (int)($mchPlan['id'] ?? 0); ?></td>
+                                        <td><a href="/u/<?php echo $_mchSubUser; ?>/parts/detail?part_id=<?php echo (int)($mchPlan['product_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($mchPlan['product_name'] ?? '-')) . ' (' . trim((string)($mchPlan['product_number'] ?? '-')) . ')'); ?></a></td>
+                                        <td><?php echo htmlspecialchars((string)($mchPlan['date'] ?? '-')); ?></td>
+                                        <td class="num"><?php echo number_format((float)($mchPlan['remaining_qty'] ?? 0), 2); ?></td>
+                                        <td class="num"><?php echo ($mchPlan['pending_qc_qty'] ?? null) === null ? '-' : number_format((float)$mchPlan['pending_qc_qty'], 2); ?></td>
+                                        <td><?php echo htmlspecialchars((string)($mchPlan['status'] ?? '-')); ?></td>
+                                        <td><a href="/u/<?php echo $_mchSubUser; ?>/production?production_plan_id=<?php echo (int)($mchPlan['id'] ?? 0); ?>#productionPlanningPanel"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <?php else: ?>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?></p>
+                        <?php endif; ?>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.unknown', 'People absence and alternative feasibility cannot be determined from current evidence (compatibility and authorization re-evaluation required).')); ?></p>
+                    </div>
+                    <?php endif; ?>
                     <?php if (!empty($mchRunNow)): ?>
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.machines.running', 'Currently Running')); ?> <span class="badge badge--active"><?php echo count($mchRunNow); ?></span></h3>

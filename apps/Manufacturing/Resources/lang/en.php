@@ -207,4 +207,8 @@ return [
     'operator.production.planning.disrupt.required' => 'Required',
     'operator.production.planning.disrupt.shortfall' => 'Shortfall',
     'operator.production.planning.disrupt.unknown' => 'People absence and alternative feasibility cannot be determined from current evidence (compatibility and authorization re-evaluation required).',
+    'operator.production.planning.disrupt.machine_title' => 'If this machine becomes unavailable',
+    'operator.production.planning.disrupt.affected' => 'Affected plans',
+    'operator.production.planning.disrupt.qty_at_risk' => 'Quantity at risk',
+    'operator.machines.col.plan' => 'Plan',
 ];

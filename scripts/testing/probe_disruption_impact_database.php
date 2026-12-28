@@ -75,6 +75,7 @@ foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql'
 $migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
 $migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
+$migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 \Plugins\MaterialManagement\Services\MaterialSchemaService::ensureSchema();
 
@@ -167,6 +168,21 @@ $check(($wrongOrg['state'] ?? '') === 'unavailable', 'isolation: foreign organiz
 
 $unpinned = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::build($unpinnedPlan, $contextA, []);
 $check(($unpinned['mold']['state'] ?? '') === 'not_pinned', 'unpinned plan: mold lane reports not_pinned', json_encode($unpinned['mold'] ?? null));
+
+$byMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMachine($machineA, $contextA, []);
+$byMachineIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($byMachine['plans'] ?? []));
+$check(($byMachine['state'] ?? '') === 'available', 'machine-centric: impact available for admitted machine');
+$check($byMachineIds === [$target, $siblingMachine, $unpinnedPlan], 'machine-centric: affected plans are same-org active plans on the machine (foreign/completed/other-machine excluded)', json_encode($byMachineIds));
+$check((int)(($byMachine['totals'] ?? [])['affected_count'] ?? -1) === 3 && abs((float)(($byMachine['totals'] ?? [])['remaining_qty'] ?? -1) - 60.0) < 0.001, 'machine-centric: totals count 3 / remaining 60', json_encode($byMachine['totals'] ?? null));
+$targetRow = ($byMachine['plans'] ?? [])[0] ?? [];
+$check(abs((float)($targetRow['pending_qc_qty'] ?? -1) - 10.0) < 0.001, 'machine-centric: target pending QC = posted good with no recorded checks (10)', json_encode($targetRow));
+$wrongOrgMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMachine($machineA, $contextB, []);
+$check(($wrongOrgMachine['state'] ?? '') === 'unavailable', 'machine-centric: foreign organization context unavailable');
+$scopedMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMachine($machineA, $contextA, ['part_ids' => [$productA2]]);
+$scopedMachineIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($scopedMachine['plans'] ?? []));
+$check($scopedMachineIds === [$siblingMachine], 'machine-centric: part scope restricts affected plans', json_encode($scopedMachineIds));
+$missingMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMachine(999999, $contextA, []);
+$check(($missingMachine['state'] ?? '') === 'unavailable', 'machine-centric: unknown machine unavailable');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

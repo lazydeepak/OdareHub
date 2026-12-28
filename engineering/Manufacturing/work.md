@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 171 Machine-centric disruption impact (direct on main)
+
+- Resource-centric entry point on the disruption priority: selecting a machine on the Machines surface now answers “if this machine becomes unavailable, which active plans/quantities are affected, and what QC is already waiting on them”.
+- `ProductionDisruptionImpactService::forMachine()` (owned machines require a matching organization context; legacy NULL-org machines use the legacy lane with NULL-organization plans; assignment-scope filtering; terminal exclusion; posted/remaining + recorded pending-QC per plan; totals; people/alternatives explicitly unknown). `MachinesAdapter` computes it only for a selected machine on the operator surface (fail-closed scope/context resolution mirroring its availability evidence); Machines view renders the disruption card with part-detail and exact-plan links. Display surface unchanged.
+- Verification: disposable probe extended to **18/18 PASS** (machine-centric affected set [1,2,6], totals 3/60, pending-QC computation, foreign-context fail-closed, part-scope restriction, unknown machine); browser — served legacy DEMO-M-01 shows the card live (5 affected plans, 67.36 qty at risk); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean.
+
 ## 2026-12-28 — Pass 170 Disruption impact projection (direct on main)
 
 - New priority: production disruption impact analysis. Existing contracts reused: exact-plan readiness packet (admitted branch only), comparison demand evidence, part-material mapping, global-pool material ledger, posted-entry quantities — no new mutation, reassignment, release, or dispatch behavior.

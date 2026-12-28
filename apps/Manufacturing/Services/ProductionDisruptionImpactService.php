@@ -99,6 +99,145 @@ final class ProductionDisruptionImpactService
         ];
     }
 
+    /**
+     * Resource-centric impact for one machine: every active plan assigned
+     * to it within the caller's organization/scope evidence, with posted
+     * and remaining quantities plus recorded pending-QC quantity.
+     * Owned machines require a matching organization context; legacy
+     * NULL-organization machines use the legacy lane (plans with NULL
+     * organization) and require a null context from the caller.
+     *
+     * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>} $scope
+     * @return array<string,mixed>
+     */
+    public static function forMachine(int $machineId, ?OrganizationMembershipContext $context, array $scope = []): array
+    {
+        if ($machineId <= 0) {
+            return ['state' => 'unavailable'];
+        }
+        try {
+            $machine = DB::fetchOne('SELECT id, machine_no, machine_name, organization_id FROM machines WHERE id = ? AND is_active = 1 LIMIT 1', [$machineId]);
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+        if (!is_array($machine)) {
+            return ['state' => 'unavailable'];
+        }
+        $machineOrganizationId = (int)($machine['organization_id'] ?? 0);
+        if ($machineOrganizationId > 0) {
+            if ($context === null || $context->organizationId() !== $machineOrganizationId) {
+                return ['state' => 'unavailable'];
+            }
+        } elseif ($context !== null) {
+            return ['state' => 'unavailable'];
+        }
+
+        $machineScope = array_values(array_filter(array_map('intval', (array)($scope['machine_ids'] ?? []))));
+        if ($machineScope !== [] && !in_array($machineId, $machineScope, true)) {
+            return ['state' => 'unavailable'];
+        }
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? []))));
+
+        $orgCondition = $machineOrganizationId > 0 ? 'pp.organization_id = ?' : 'pp.organization_id IS NULL';
+        $orgParams = $machineOrganizationId > 0 ? [$machineOrganizationId] : [];
+        $entryOrgCondition = $machineOrganizationId > 0 ? 'AND organization_id = ?' : 'AND organization_id IS NULL';
+        $entryOrgParams = $machineOrganizationId > 0 ? [$machineOrganizationId] : [];
+        $partScopeSql = '';
+        $partScopeParams = [];
+        if ($partIds !== []) {
+            $partScopeSql = ' AND pp.product_id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')';
+            $partScopeParams = $partIds;
+        }
+
+        try {
+            $rows = DB::fetchAll(
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id,
+                        p.parts_name, p.parts_number,
+                        COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
+                 FROM production_plans pp
+                 INNER JOIN products p ON p.id = pp.product_id AND p.organization_id <=> pp.organization_id
+                 LEFT JOIN (
+                     SELECT production_plan_id, SUM(good_qty) AS posted_good_qty
+                     FROM production_entries
+                     WHERE status = 'Posted' {$entryOrgCondition}
+                     GROUP BY production_plan_id
+                 ) posted ON posted.production_plan_id = pp.id
+                 WHERE {$orgCondition}
+                   AND pp.machine_id = ?
+                   AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
+                   {$partScopeSql}
+                 ORDER BY pp.plan_date ASC, pp.id ASC
+                 LIMIT 20",
+                array_merge($orgParams, $entryOrgParams, [$machineId], $partScopeParams)
+            ) ?: [];
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+
+        $planIds = [];
+        foreach ($rows as $row) {
+            if (is_array($row) && (int)($row['id'] ?? 0) > 0) {
+                $planIds[] = (int)$row['id'];
+            }
+        }
+        $checkedByPlan = null;
+        if ($planIds !== []) {
+            try {
+                $checkedByPlan = [];
+                $placeholders = implode(',', array_fill(0, count($planIds), '?'));
+                foreach (DB::fetchAll("SELECT production_plan_id, COALESCE(SUM(checked_qty), 0) AS checked_qty FROM qc_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $qcRow) {
+                    if (is_array($qcRow)) {
+                        $checkedByPlan[(int)($qcRow['production_plan_id'] ?? 0)] = (float)($qcRow['checked_qty'] ?? 0);
+                    }
+                }
+            } catch (\Throwable) {
+                $checkedByPlan = null;
+            }
+        }
+
+        $plans = [];
+        $remainingTotal = 0.0;
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $planned = (float)($row['planned_qty'] ?? 0);
+            $posted = (float)($row['posted_good_qty'] ?? 0);
+            $remaining = max(0.0, $planned - $posted);
+            $remainingTotal += $remaining;
+            $planId = (int)($row['id'] ?? 0);
+            $plans[] = [
+                'id' => $planId,
+                'date' => (string)($row['plan_date'] ?? ''),
+                'status' => (string)($row['status'] ?? ''),
+                'product_id' => (int)($row['product_id'] ?? 0),
+                'product_name' => (string)($row['parts_name'] ?? ''),
+                'product_number' => (string)($row['parts_number'] ?? ''),
+                'planned_qty' => $planned,
+                'posted_good_qty' => $posted,
+                'remaining_qty' => $remaining,
+                'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
+            ];
+        }
+
+        return [
+            'state' => 'available',
+            'machine' => [
+                'id' => $machineId,
+                'no' => (string)($machine['machine_no'] ?? ''),
+                'name' => (string)($machine['machine_name'] ?? ''),
+                'organization_id' => $machineOrganizationId,
+            ],
+            'plans' => $plans,
+            'totals' => [
+                'affected_count' => count($plans),
+                'remaining_qty' => round($remainingTotal, 2),
+            ],
+            'people' => ['state' => 'unknown'],
+            'alternatives' => ['state' => 'unknown'],
+        ];
+    }
+
     private static function postedGoodQty(int $planId, int $organizationId): float
     {
         try {
