@@ -6669,3 +6669,13 @@ Dev commit `91d635d1`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 132 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 133 — Localize Parts-detail supply codes + Preferences Save sizing (integrated onto published main, 2026-12-28)
+
+Dev commit `8bfa05f5`:
+
+- Parts-detail Context supply/fulfillment codes now render through localized lang keys (9 keys, en/ja/ne parity-checked) instead of raw tokens (`in_house`, `via_ipm`); raw code remains only as the unmapped fallback. Preferences Save button gained the base `btn` class (42px, solid accent). [i18n: clean]
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 133 integrated onto published main and qualified; Planner technical review pending.

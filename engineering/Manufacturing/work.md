@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 133 Parts-detail supply tokens (integrated onto published main)
+
+- Supply/fulfillment codes localized via 9 lang keys (en/ja/ne); Preferences Save base btn class. [i18n: clean]
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 132 Primary button legibility (integrated onto published main)
 
 - Shell `.btn-primary` text -> solid `var(--accent)`; CSS republished. Assembly/QC Apply gained base `btn` class.

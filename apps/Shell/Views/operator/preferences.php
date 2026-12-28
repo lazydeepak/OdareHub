@@ -156,7 +156,7 @@
             </fieldset>
 
             <div class="prefs-actions">
-                <button type="submit" class="btn-primary"><?php echo htmlspecialchars($this->tr('operator.prefs.save_button', 'Save preferences')); ?></button>
+                <button type="submit" class="btn btn-primary"><?php echo htmlspecialchars($this->tr('operator.prefs.save_button', 'Save preferences')); ?></button>
             </div>
         </form>
     </div>
