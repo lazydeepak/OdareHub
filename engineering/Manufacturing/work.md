@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 90 Disposable: dispatch-draft gating (integrated onto published main)
+
+- leader-dashboard-admission suite extended to dispatch-draft eligibility (focus + per-entry flags fail closed without disposition-record grant). 110/110 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 89 Disposable: status summary + lifecycle gating (integrated onto published main)
 
 - leader-dashboard-admission suite extended to exact-plan status summary (Posted n=1 good=8) and lifecycle capability absence without QC grant. 108/108 PASS.

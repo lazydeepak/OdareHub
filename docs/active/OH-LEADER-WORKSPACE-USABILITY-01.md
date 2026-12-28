@@ -6238,3 +6238,13 @@ Dev commit `5f0f30f1`:
 Verification: governed suite **SUITE PASS (108/108)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 89 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 90 — Disposable coverage for dispatch-draft eligibility gating (integrated onto published main, 2026-12-28)
+
+Dev commit `fc1968b5`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the Pass 79 wiring at service level: without the disposition-record grant seeded in the disposable, both the focus-level `can_prepare_dispatch_draft` capability and the per-entry eligibility flag fail closed. Suite now **110 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (110/110)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 90 integrated onto published main and qualified; Planner technical review pending.

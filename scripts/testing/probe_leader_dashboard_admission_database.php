@@ -30,7 +30,7 @@ declare(strict_types=1);
  * and production-focus today-aggregate organization filtering
  * (incl. overstock tile, incl. no-membership legacy-only branch),
  * print-pack roster evidence, exact-plan status summaries, and
- * lifecycle gating.
+ * lifecycle gating, and dispatch-draft eligibility fail-closed checks.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -925,6 +925,20 @@ foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcGateCandidate) {
 }
 $check($qcGateEntry !== null && !isset($qcGateEntry['lifecycle_actions']) && !isset($qcGateEntry['can_record_qc']) && !isset($qcGateEntry['can_disposition']),
     'exact plan lifecycle: QC-gated capabilities absent without leader-view grant');
+
+// Dispatch-draft eligibility (Pass 79 wiring): without the disposition
+// record grant seeded in the disposable, both the focus-level capability
+// and the per-entry flag must fail closed.
+$check(($focusExactA['can_prepare_dispatch_draft'] ?? null) === false,
+    'dispatch draft: focus capability fails closed without disposition-record grant');
+$draftEntryFlag = null;
+foreach ((array)($focusExactA['recorded_entries'] ?? []) as $draftCandidate) {
+    if (is_array($draftCandidate) && (int)($draftCandidate['id'] ?? 0) === $entryA) {
+        $draftEntryFlag = $draftCandidate['can_prepare_dispatch_draft'] ?? null;
+        break;
+    }
+}
+$check($draftEntryFlag === false, 'dispatch draft: per-entry eligibility fails closed without grant', json_encode($draftEntryFlag));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
