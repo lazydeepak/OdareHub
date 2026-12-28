@@ -6338,3 +6338,13 @@ Dev commit `ce27cfaf`:
 Verification: governed suite **SUITE PASS (128/128)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 99 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 100 — Disposable coverage for positive InProgress filtering (integrated onto published main, 2026-12-28)
+
+Dev commit `05bbb65d`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the positive InProgress filter path: after transitioning the seeded admitted plan to InProgress, both `inprogress` and its spaced alias select it (and not the legacy Planned row), while the planned filter no longer selects it. Suite now **131 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (131/131)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 100 integrated onto published main and qualified; Planner technical review pending.

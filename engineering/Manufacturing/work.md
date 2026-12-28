@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 100 Disposable: positive InProgress filtering (integrated onto published main)
+
+- leader-dashboard-admission suite extended to positive InProgress selection (transitioned plan selected by inprogress + spaced alias, excluded by planned). 131/131 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 99 Disposable: filter alias normalization (integrated onto published main)
 
 - leader-dashboard-admission suite extended to status-filter alias/case canonicalization (in progress→inprogress, DRAFT→draft). 128/128 PASS.
