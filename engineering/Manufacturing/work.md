@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 203 Procurement absent-Manufacturing guards (direct on main)
+
+- Independence review against the ownership map found two unguarded cross-App calls introduced/exposed by Pass 201: `ProcurementOverviewService::latestManufacturingDemands` and `intakeFromManufacturingDemand` invoke the Manufacturing contract class directly, so a Procurement-only installation (Manufacturing absent) would fatal instead of preserving the established optional-source degradation ([] / 'table is not available' exception). The readiness and purchasing-link sites already sit inside try/catch. Fix: `class_exists` guards at the two unguarded sites with identical unavailable behavior. Target-ownership analysis for Accounting/HR/Parts/Inventory recorded in the map (all remain App-owned; no shared module warranted by actual consumers).
+- Verification: procurement-read-contract disposable suite still green (13/13, runner 14 suites); PHPStan OK; core-lock/confinement/capability-ownership gates PASS; CS clean. Browser: Procurement dashboard renders live, no fatal. Map gains target-ownership section, F8 (fixed), and consolidated Owner decisions D1–D7.
+
 ## 2026-12-28 — Pass 202 Ownership map F3 disposition (documentation)
 
 - F2 hash reference in the ownership map corrected (`01ea59a1`). F3 (Manufacturing manifest classification drift) dispositioned as deferred-with-rationale: `native_modules` drives generated `module_contracts` via `AppManifestService::normalizeModuleContracts`, so realignment is a runtime-contract change requiring generation qualification — staged steps and rollback recorded in the map; manifest intentionally unchanged. New observation F7: QRCode read-only direct reads of `products`/ledger counts remain (bounded, guarded; writes fixed in Pass 200) with an optional F2-style read-service staging. No runtime change in this pass.

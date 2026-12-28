@@ -26,6 +26,48 @@ composition only.
 | Hospitality operations | Hospitality App (`Rooms`, `Guests`, `Reservations`, `FrontDesk`, `Housekeeping`) | `hosp_rooms/guests/reservations/housekeeping_status/folios/folio_charges` | Hospitality surfaces; Shell routes delegate to `Apps\Hospitality\Controllers\OperatorActions` | Correct and independent: zero references to Manufacturing/SBAIO tables or services (grep: 0). |
 | Platform-shared | Platform app (identity/orgs/ACL/audit `audit_activity_log`) | `users`, `org_companies`, `org_user_memberships`, audit log | All Apps via contracts | Correct. `AuditLogService` is Core-owned and locked; consumers must anchor to real entities. |
 
+## Target ownership for reusable capabilities (Pass 203 review)
+
+Judged by actual consumers, business meaning, lifecycle, and table
+ownership — not name similarity. No capability below currently warrants
+extraction into a shared module.
+
+- **Accounting — remains SBAIO App-owned.** Sole consumer is SBAIO
+  (Expenses/Payroll/Sales money records). Manufacturing's ledgers are
+  quantity ledgers (materials, product stock), not accounting. A shared
+  GL would need a second consumer and an Owner decision (D3 below).
+- **Human Resources — remains SBAIO bundle-owned.** Staff, attendance,
+  leave, schedules, timecards, payroll are SBAIO modules with SBAIO
+  lifecycles. Manufacturing consumes only descriptive scheduled-staff
+  counts via `StaffingAvailabilityReadService` (never certifies
+  sufficiency/authorization). No Manufacturing HR tables exist.
+- **Parts/Products — remains Manufacturing App-owned master.**
+  `products` is consumed only inside Manufacturing (grep: no other App
+  reads it; Procurement stores `product_id` values only). Manufacturing
+  features extend the master through subordinate tables it owns:
+  `part_molds` + `ipm_mold_revisions` (InjectionMolding), `part_material_map`
+  (MaterialManagement), `part_machine_map`, BOM structures. Extraction
+  to a shared Products App would orphan those subordinates — rejected
+  unless a second App actually consumes product masters (D4).
+- **Inventory — remains Manufacturing App-owned, two distinct masters.**
+  Materials (`materials` → `material_ledger`, `material_reservations`)
+  and product stock (`stock_ledger_entries`) have different lifecycles
+  and writers; neither is duplicated. Procurement receipts record
+  procurement-side receipt state only and deliberately do **not**
+  auto-post Manufacturing material stock (independence); whether a
+  receipt should ever credit `material_ledger` through a Manufacturing
+  contract is an integration decision (D5), not assumed here.
+- **Machines/assets — remains Manufacturing App-owned** (`machines` →
+  `machine_interventions`); no other consumer exists.
+
+Independence pressure points that would complicate independent operation:
+Manufacturing's declared dependency on Platform QRCode (`>=1.0.0` in its
+manifest) for labels; Procurement's optional-source dependence on the
+Manufacturing demand read contract (guarded, F8); Manufacturing's
+descriptive SBAIO roster reads (guarded try/catch, absence tolerated);
+Shell Work Entry SBAIO audit-dump types (presentation-level ownership
+filtering only, no SBAIO writes — see F4).
+
 ## Cross-App dependency evidence
 
 - **Manufacturing → SBAIO:** read-only via
@@ -93,3 +135,44 @@ composition only.
 - **F4 (proposal pending, P1 when authorized) — SBAIO submissions from
   Manufactu
 ...[truncated 615 chars]
+
+- **F8 (fixed Pass 203) — Procurement cross-App calls lacked absence
+  guards.** Two of the four Pass 201 contract call sites in
+  `ProcurementOverviewService` (`latestManufacturingDemands`, intake
+  availability) invoked the Manufacturing class unguarded, so a
+  Procurement-only installation without Manufacturing would fatal
+  instead of degrading to the established empty/'not available' states
+  (the other two sites were already try/catch-guarded, as are
+  Manufacturing's SBAIO roster calls). `class_exists` guards added with
+  identical unavailable behavior.
+
+## Owner decisions needed to unblock remaining architecture work
+
+Smallest decision set (each independently approvable):
+
+- **D1 — SBAIO submission services + staff identity (F4).** Approve
+  SBAIO-owned per-module submission services with explicit active-staff
+  selection on Work Entry forms, `timecard_entry` removal or remap to
+  attendance correction, and explicit leave creation status. Until then
+  SBAIO Work Entry submissions remain audit-log records only.
+- **D2 — Assembly/personnel impact contracts (F5, Proposals A/B).**
+  Approve or reject: (A) nullable `production_plan_id` capture on
+  assembly entries; (B) SBAIO nullable
+  organization/machine/role on schedule assignments. Until then both
+  impact lanes stay explicitly unknown.
+- **D3 — Shared accounting.** Decide whether a future GL/accounting
+  capability is wanted at all; today SBAIO-only money records are
+  sufficient and no second consumer exists.
+- **D4 — Shared products master.** Decide whether Products should ever
+  leave Manufacturing; today Manufacturing is the sole consumer, so
+  extraction is unwarranted.
+- **D5 — Procurement receipt to material stock.** Decide whether a
+  Procurement receipt should credit Manufacturing `material_ledger`
+  through a Manufacturing contract (integration) or remain independent
+  procurement-side evidence (current behavior).
+- **D6 — Delay anchor requirement (F6).** Decide whether plan-less
+  delays must capture a structured anchor (plan/order/machine select
+  required) or remain accepted as unanchored audit records.
+- **D7 — F3 manifest realignment timing.** Schedule the staged
+  contract-generation qualification when convenient; cosmetic until
+  then.

@@ -1242,6 +1242,9 @@ final class ProcurementOverviewService
         ])) {
             return [];
         }
+        if (!class_exists(\Apps\Manufacturing\Services\UpstreamSupplyGenerationService::class)) {
+            return [];
+        }
         $demands = \Apps\Manufacturing\Services\UpstreamSupplyGenerationService::latestProcurementDemands($limit);
         if ($demands === []) {
             return [];
@@ -1523,7 +1526,8 @@ final class ProcurementOverviewService
         if ($demandId <= 0) {
             throw new \InvalidArgumentException('Invalid manufacturing demand id.');
         }
-        if (!\Apps\Manufacturing\Services\UpstreamSupplyGenerationService::procurementDemandsAvailable()) {
+        if (!class_exists(\Apps\Manufacturing\Services\UpstreamSupplyGenerationService::class)
+            || !\Apps\Manufacturing\Services\UpstreamSupplyGenerationService::procurementDemandsAvailable()) {
             throw new \RuntimeException('Manufacturing procurement demand table is not available.');
         }
 
