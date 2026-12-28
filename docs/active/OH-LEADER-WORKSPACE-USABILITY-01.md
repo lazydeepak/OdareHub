@@ -6148,3 +6148,13 @@ Dev commit `85e1d7f3`. Evidence recorded:
 Verification: aggregate PASS and unit baseline documented above; register validates. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 80 integrated onto published main; Planner technical review pending.
+
+## Pass 81 — Deployment readiness verification (integrated onto published main, 2026-12-28; docs-only)
+
+Dev commit `6276969a`. Evidence recorded:
+
+- Ran the preferred deployment-readiness system tool (`bash scripts/system/check_deployment_readiness.sh`, read-only verify mode): **DEPLOYMENT READINESS: PASS** — architecture aggregate PASS, diff hygiene clean, generated-asset cleanliness PASS (published CSS assets current).
+
+Verification: deployment readiness script re-run PASS on this tree; register validates. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 81 integrated onto published main; Planner technical review pending.
