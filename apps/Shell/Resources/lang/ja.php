@@ -955,6 +955,8 @@ return [
     'operator.impact.dispatch_recorded' => '記録済み出荷',
     'operator.impact.orders_at_risk' => 'リスクのある注文',
     'operator.impact.assembly_unknown' => '組立リンク不明',
+    'operator.impact.assembly_linked' => '組立リンク済み',
+    'operator.impact.qc_completed_short' => '完了',
     'operator.impact.window' => '時間枠',
     'operator.impact.window_unknown' => '時間証拠不明',
     'operator.impact.interventions' => 'インターベンション重複',

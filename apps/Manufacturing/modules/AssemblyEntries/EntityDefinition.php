@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Modules\AssemblyEntries;
@@ -11,6 +12,7 @@ function register_assembly_entry_entity(): void
         'fields' => [
             'id' => ['type' => 'int', 'primary' => true],
             'assembly_plan_id' => ['type' => 'int'],
+            'production_plan_id' => ['type' => 'int'],
             'product_id' => ['type' => 'int', 'required' => true],
             'source_type' => ['type' => 'string'],
             'source_id' => ['type' => 'int'],

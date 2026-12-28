@@ -955,6 +955,8 @@ return [
     'operator.impact.dispatch_recorded' => 'रेकर्ड गरिएको डिस्प्याच',
     'operator.impact.orders_at_risk' => 'जोखिममा रहेका अर्डरहरू',
     'operator.impact.assembly_unknown' => 'एसेम्ब्ली लिङ्क अज्ञात',
+    'operator.impact.assembly_linked' => 'एसेम्ब्ली लिङ्क गरिएको',
+    'operator.impact.qc_completed_short' => 'सम्पन्न',
     'operator.impact.window' => 'समयावधि',
     'operator.impact.window_unknown' => 'समय प्रमाण अज्ञात',
     'operator.impact.interventions' => 'हस्तक्षेप ओभरल्याप',

@@ -1037,15 +1037,27 @@ final class ProductionDisruptionImpactService
         }
     }
 
+    private static function assemblyLinkColumnAvailable(): bool
+    {
+        // Uncached deliberately: migrations applied mid-process must be
+        // observed immediately (one metadata query per enrichment).
+        try {
+            return DB::fetchOne("SHOW COLUMNS FROM mfg_assembly_entries LIKE 'production_plan_id'") !== null;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     /**
      * Downstream evidence per affected plan from owning-module records:
      * recorded dispatch commitments linked by production plan, and
      * product-level open-order shortage exposure (estimated delivery
-     * risk; no delay inferred). mfg_assembly_entries has no
-     * production_plan_id/production_entry_id/lot link (it keys to the
-     * shared mfg_part_demands assembly bucket by product+date), so the
-     * assembly lane stays explicitly unknown with reason
-     * no_production_plan_link and is never inferred from product/date.
+     * risk; no delay inferred). Assembly evidence comes only from
+     * explicitly captured production_plan_id links (Proposal A);
+     * without the migrated column the lane is unknown with reason
+     * no_production_plan_link, with the column but no linked rows it is
+     * no_production_plan_link_recorded, and product/date matching is
+     * never used as a substitute link.
      * Map failures
      * degrade that lane to null (unknown), never to zero.
      *
@@ -1106,16 +1118,74 @@ final class ProductionDisruptionImpactService
             $ordersByProduct = null;
         }
 
+        // Assembly lane (Proposal A): explicit production-plan links
+        // captured at execution time. Pre-migration installs (column
+        // absent) keep the contract-absent unknown; migrated installs
+        // without linked rows report link-not-recorded. Product/date
+        // matching is never used as a substitute link.
+        $assemblyLinkAvailable = self::assemblyLinkColumnAvailable();
+        $assemblyByPlan = null;
+        if ($assemblyLinkAvailable) {
+            try {
+                $assemblyByPlan = [];
+                if ($planIds !== []) {
+                    $assemblyPlaceholders = implode(',', array_fill(0, count($planIds), '?'));
+                    $assemblyRows = DB::fetchAll(
+                        "SELECT production_plan_id, COUNT(*) AS n,
+                                COALESCE(SUM(planned_qty), 0) AS planned_qty,
+                                COALESCE(SUM(completed_qty), 0) AS completed_qty,
+                                COALESCE(SUM(rejected_qty), 0) AS rejected_qty,
+                                GROUP_CONCAT(DISTINCT status SEPARATOR ',') AS statuses
+                         FROM mfg_assembly_entries
+                         WHERE production_plan_id IN ({$assemblyPlaceholders})
+                           AND LOWER(COALESCE(status, '')) <> 'cancelled'
+                         GROUP BY production_plan_id",
+                        $planIds
+                    ) ?: [];
+                    foreach ($assemblyRows as $assemblyRow) {
+                        if (is_array($assemblyRow)) {
+                            $assemblyByPlan[(int)($assemblyRow['production_plan_id'] ?? 0)] = [
+                                'entries' => (int)($assemblyRow['n'] ?? 0),
+                                'planned_qty' => round((float)($assemblyRow['planned_qty'] ?? 0), 2),
+                                'completed_qty' => round((float)($assemblyRow['completed_qty'] ?? 0), 2),
+                                'rejected_qty' => round((float)($assemblyRow['rejected_qty'] ?? 0), 2),
+                                'statuses' => array_values(array_filter(array_map('trim', explode(',', (string)($assemblyRow['statuses'] ?? ''))))),
+                            ];
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                $assemblyByPlan = null;
+                $assemblyLinkAvailable = false;
+            }
+        }
+
         foreach ($plans as &$planRow) {
             if (!is_array($planRow)) {
                 continue;
             }
             $planId = (int)($planRow['id'] ?? 0);
             $productId = (int)($planRow['product_id'] ?? 0);
+            if (!$assemblyLinkAvailable) {
+                $assemblyLane = ['state' => 'unknown', 'reason' => 'no_production_plan_link'];
+            } elseif ($assemblyByPlan === null) {
+                $assemblyLane = ['state' => 'unknown', 'reason' => 'no_production_plan_link'];
+            } elseif (isset($assemblyByPlan[$planId])) {
+                $assemblyLane = [
+                    'state' => 'confirmed',
+                    'entries' => $assemblyByPlan[$planId]['entries'],
+                    'planned_qty' => $assemblyByPlan[$planId]['planned_qty'],
+                    'completed_qty' => $assemblyByPlan[$planId]['completed_qty'],
+                    'rejected_qty' => $assemblyByPlan[$planId]['rejected_qty'],
+                    'statuses' => $assemblyByPlan[$planId]['statuses'],
+                ];
+            } else {
+                $assemblyLane = ['state' => 'unknown', 'reason' => 'no_production_plan_link_recorded'];
+            }
             $planRow['downstream'] = [
                 'dispatch' => $dispatchByPlan === null ? null : ($dispatchByPlan[$planId] ?? ['count' => 0, 'qty' => 0.0]),
                 'orders' => $ordersByProduct === null ? null : ($ordersByProduct[$productId] ?? ['count' => 0, 'shortage_qty' => 0.0, 'earliest_required' => null]),
-                'assembly' => ['state' => 'unknown', 'reason' => 'no_production_plan_link'],
+                'assembly' => $assemblyLane,
             ];
         }
         unset($planRow);

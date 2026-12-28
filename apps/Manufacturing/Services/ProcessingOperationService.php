@@ -926,8 +926,13 @@ final class ProcessingOperationService
             $note = trim((string)($input['note'] ?? ''));
             $userLabel = self::currentUserLabel($user);
 
+            $productionPlanId = (int)($input['production_plan_id'] ?? 0);
+            if ($productionPlanId > 0) {
+                AssemblyPlanService::validateProductionPlanLink($productionPlanId, $productId);
+            }
+
             $existing = DB::fetchOne(
-                "SELECT id
+                "SELECT id" . ($productionPlanId > 0 ? ", production_plan_id" : "") . "
                  FROM mfg_assembly_entries
                  WHERE assembly_plan_id = ?
                    AND assembly_date = ?
@@ -939,30 +944,45 @@ final class ProcessingOperationService
             );
 
             if ($existing) {
+                $existingLink = (int)($existing['production_plan_id'] ?? 0);
+                if ($productionPlanId > 0 && $existingLink > 0 && $existingLink !== $productionPlanId) {
+                    throw new \RuntimeException('Assembly entry production-plan link is immutable.');
+                }
+                $updateSets = 'planned_qty = ?, completed_qty = ?, status = ?, note = ?, completed_by = ?, updated_at = NOW()';
+                $updateParams = [$targetQty, $completedQty, $status, $note !== '' ? $note : null, $userLabel];
+                if ($productionPlanId > 0 && $existingLink <= 0) {
+                    $updateSets .= ', production_plan_id = ?';
+                    $updateParams[] = $productionPlanId;
+                }
+                $updateParams[] = (int)$existing['id'];
                 DB::query(
-                    "UPDATE mfg_assembly_entries
-                     SET planned_qty = ?, completed_qty = ?, status = ?, note = ?, completed_by = ?, updated_at = NOW()
-                     WHERE id = ?",
-                    [$targetQty, $completedQty, $status, $note !== '' ? $note : null, $userLabel, (int)$existing['id']]
+                    "UPDATE mfg_assembly_entries SET {$updateSets} WHERE id = ?",
+                    $updateParams
                 );
             } else {
+                $insertColumns = 'assembly_plan_id, product_id, source_type, source_id, assembly_date, planned_qty, completed_qty, rejected_qty, status, note, completed_by';
+                $insertPlaceholders = '?,?,?,?,?,?,?,?,?,?,?';
+                $insertValues = [
+                    $planId,
+                    $productId,
+                    'processing_operation',
+                    $planId,
+                    $planDate,
+                    $targetQty,
+                    $completedQty,
+                    0,
+                    $status,
+                    $note !== '' ? $note : null,
+                    $userLabel,
+                ];
+                if ($productionPlanId > 0) {
+                    $insertColumns = 'assembly_plan_id, production_plan_id, product_id, source_type, source_id, assembly_date, planned_qty, completed_qty, rejected_qty, status, note, completed_by';
+                    $insertPlaceholders = '?,?,?,?,?,?,?,?,?,?,?,?';
+                    array_splice($insertValues, 1, 0, [$productionPlanId]);
+                }
                 DB::query(
-                    "INSERT INTO mfg_assembly_entries
-                        (assembly_plan_id, product_id, source_type, source_id, assembly_date, planned_qty, completed_qty, rejected_qty, status, note, completed_by)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                    [
-                        $planId,
-                        $productId,
-                        'processing_operation',
-                        $planId,
-                        $planDate,
-                        $targetQty,
-                        $completedQty,
-                        0,
-                        $status,
-                        $note !== '' ? $note : null,
-                        $userLabel,
-                    ]
+                    "INSERT INTO mfg_assembly_entries ({$insertColumns}) VALUES ({$insertPlaceholders})",
+                    $insertValues
                 );
             }
 

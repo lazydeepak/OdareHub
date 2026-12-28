@@ -5257,3 +5257,9 @@ parameters:
 			identifier: staticMethod.notFound
 			count: 1
 			path: apps/Manufacturing/Services/ProcessingOperationService.php
+
+		-
+			message: '#^Call to static method validateProductionPlanLink\(\) on an unknown class Apps\\Manufacturing\\Services\\AssemblyPlanService\.$#'
+			identifier: class.notFound
+			count: 1
+			path: apps/Manufacturing/Services/ProcessingOperationService.php

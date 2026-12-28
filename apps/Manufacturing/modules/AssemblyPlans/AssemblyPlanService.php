@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Modules\AssemblyPlans;
@@ -71,6 +72,7 @@ final class AssemblyPlanService
             "CREATE TABLE IF NOT EXISTS mfg_assembly_entries (
                 id BIGINT AUTO_INCREMENT PRIMARY KEY,
                 assembly_plan_id BIGINT NULL,
+                production_plan_id INT NULL,
                 product_id INT NOT NULL,
                 source_type VARCHAR(40) NULL,
                 source_id BIGINT NULL,
@@ -86,6 +88,7 @@ final class AssemblyPlanService
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 KEY idx_mfg_assembly_plan (assembly_plan_id),
+                KEY idx_mfg_assembly_production_plan (production_plan_id),
                 KEY idx_mfg_assembly_product_date (product_id, assembly_date),
                 KEY idx_mfg_assembly_status (status)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -209,7 +212,7 @@ final class AssemblyPlanService
             return $rows;
         }
 
-        return array_values(array_filter($rows, static fn(array $r): bool => empty($r['__skip__'])));
+        return array_values(array_filter($rows, static fn (array $r): bool => empty($r['__skip__'])));
     }
 
     public static function planDetail(int $id): ?array
@@ -313,6 +316,50 @@ final class AssemblyPlanService
         DemandEngineService::approveDemand($id, $approvedQty);
     }
 
+    /**
+     * Whether the production_plan_id column exists on this installation.
+     * Pre-migration tables keep working for unlinked capture; an
+     * explicitly linked capture fails closed instead of silently
+     * dropping the link.
+     */
+    public static function productionPlanLinkColumnAvailable(): bool
+    {
+        // Intentionally uncached: a migration applied mid-process (or by
+        // a concurrent deploy) must be observed immediately.
+        try {
+            return DB::fetchOne("SHOW COLUMNS FROM mfg_assembly_entries LIKE 'production_plan_id'") !== null;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Validate an explicit assembly-entry-to-production-plan link: the
+     * plan must exist, belong to the same product, and share the
+     * product's organization (owned pairs) — legacy NULL-organization
+     * pairs admit on product identity alone, mirroring the creation
+     * authority lanes. Throws on any mismatch; never infers a link.
+     */
+    public static function validateProductionPlanLink(int $productionPlanId, int $productId): void
+    {
+        if (!self::productionPlanLinkColumnAvailable()) {
+            throw new \InvalidArgumentException('Assembly production-plan link schema is not available on this installation.');
+        }
+        $plan = DB::fetchOne('SELECT id, product_id, organization_id FROM production_plans WHERE id = ? LIMIT 1', [$productionPlanId]);
+        if (!is_array($plan)) {
+            throw new \InvalidArgumentException('Linked production plan not found.');
+        }
+        if ((int)($plan['product_id'] ?? 0) !== $productId) {
+            throw new \InvalidArgumentException('Linked production plan product mismatch.');
+        }
+        $product = DB::fetchOne('SELECT organization_id FROM products WHERE id = ? LIMIT 1', [$productId]);
+        $productOrg = is_array($product) ? (int)($product['organization_id'] ?? 0) : 0;
+        $planOrg = (int)($plan['organization_id'] ?? 0);
+        if (($productOrg > 0) !== ($planOrg > 0) || ($productOrg > 0 && $productOrg !== $planOrg)) {
+            throw new \InvalidArgumentException('Linked production plan organization mismatch.');
+        }
+    }
+
     public static function addExecutionEntry(array $payload): int
     {
         self::ensureSchema();
@@ -337,21 +384,30 @@ final class AssemblyPlanService
             $status = 'draft';
         }
 
+        $productionPlanId = (int)($payload['production_plan_id'] ?? 0);
+        $linkColumns = ['assembly_plan_id', 'product_id', 'source_type', 'source_id', 'assembly_date', 'planned_qty', 'completed_qty', 'rejected_qty', 'status', 'note', 'completed_by'];
+        $linkValues = [
+            $assemblyPlanId,
+            $productId,
+            $sourceType !== '' ? $sourceType : null,
+            $sourceId > 0 ? $sourceId : null,
+            $assemblyDate,
+            $plannedQty,
+            $completedQty,
+            $rejectedQty,
+            $status,
+            $note !== '' ? $note : null,
+            self::currentUserLabel(),
+        ];
+        if ($productionPlanId > 0) {
+            self::validateProductionPlanLink($productionPlanId, $productId);
+            array_unshift($linkColumns, 'production_plan_id');
+            array_unshift($linkValues, $productionPlanId);
+        }
+
         DB::query(
-            'INSERT INTO mfg_assembly_entries (assembly_plan_id, product_id, source_type, source_id, assembly_date, planned_qty, completed_qty, rejected_qty, status, note, completed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-            [
-                $assemblyPlanId,
-                $productId,
-                $sourceType !== '' ? $sourceType : null,
-                $sourceId > 0 ? $sourceId : null,
-                $assemblyDate,
-                $plannedQty,
-                $completedQty,
-                $rejectedQty,
-                $status,
-                $note !== '' ? $note : null,
-                self::currentUserLabel(),
-            ]
+            'INSERT INTO mfg_assembly_entries (' . implode(', ', $linkColumns) . ') VALUES (' . implode(', ', array_fill(0, count($linkColumns), '?')) . ')',
+            $linkValues
         );
 
         return (int)DB::conn()->insert_id;
