@@ -166,11 +166,12 @@
                             <th><?php echo htmlspecialchars($this->tr('operator.materials.col.code', 'Code')); ?></th>
                             <th><?php echo htmlspecialchars($this->tr('operator.parts.detail.material_usage', 'Usage per part')); ?></th>
                             <th><?php echo htmlspecialchars($this->tr('operator.materials.col.on_hand', 'On Hand')); ?></th>
+                            <th class="num"><?php echo htmlspecialchars($this->tr('operator.parts.detail.material_required', 'Required (open demand, est.)')); ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if ($partMaterials === []): ?>
-                            <tr><td colspan="4"><?php echo htmlspecialchars($this->tr('operator.parts.detail.materials_empty', 'No materials assigned to this part.')); ?></td></tr>
+                            <tr><td colspan="5"><?php echo htmlspecialchars($this->tr('operator.parts.detail.materials_empty', 'No materials assigned to this part.')); ?></td></tr>
                         <?php else: ?>
                             <?php foreach ($partMaterials as $material): ?>
                                 <?php if (!is_array($material)) { continue; } ?>
@@ -178,7 +179,8 @@
                                     <td><?php if ((int)($material['id'] ?? 0) > 0): ?><a href="/u/<?php echo $_pdSubUser; ?>/materials?material_id=<?php echo (int)$material['id']; ?>"><?php echo htmlspecialchars((string)($material['name'] ?? '-')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($material['name'] ?? '-')); ?><?php endif; ?></td>
                                     <td><?php echo htmlspecialchars((string)($material['code'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars(trim((string)($material['usage'] ?? '0.00') . ' ' . (string)($material['unit'] ?? ''))); ?></td>
-                                    <td><?php echo htmlspecialchars((string)($material['on_hand'] ?? '-')); ?></td>
+                                    <td><?php echo htmlspecialchars((string)($material['on_hand'] ?? '-')); ?><?php if (trim((string)($material['shortfall'] ?? '')) !== ''): ?> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.parts.detail.material_shortfall', 'Shortfall')); ?> <?php echo htmlspecialchars((string)$material['shortfall']); ?></span><?php endif; ?></td>
+                                    <td class="num"><?php echo htmlspecialchars((string)($material['required'] ?? '-')); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

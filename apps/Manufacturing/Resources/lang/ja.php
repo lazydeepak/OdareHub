@@ -235,6 +235,8 @@ return [
     'operator.parts.detail.mold_fit' => '適合機械（評価）',
     'operator.parts.detail.mold_review' => '要確認',
     'operator.parts.detail.mold_fit_note' => '技術的な適合評価のみです。在庫状況やスケジュールの可否は評価されません。',
+    'operator.parts.detail.material_required' => '必要量（未充足需要、推定）',
+    'operator.parts.detail.material_shortfall' => '不足',
     'operator.parts.detail.material_usage' => '部品あたりの使用量',
     'operator.orders.range.all' => 'すべての日付',
     'operator.production.planning.disrupt.title' => '中断影響',

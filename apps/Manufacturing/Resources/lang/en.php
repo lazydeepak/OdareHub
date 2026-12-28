@@ -226,6 +226,8 @@ return [
     'operator.coverage.filtered_part' => 'Showing coverage for one part only.',
     'operator.parts.detail.materials' => 'Materials',
     'operator.parts.detail.materials_empty' => 'No materials assigned to this part.',
+    'operator.parts.detail.material_required' => 'Required (open demand, est.)',
+    'operator.parts.detail.material_shortfall' => 'Shortfall',
     'operator.parts.detail.molds' => 'Molds & Machine Fit',
     'operator.parts.detail.molds_unavailable' => 'Mold readiness is not available for your scope.',
     'operator.parts.detail.molds_empty' => 'No molds assigned to this part in your scope.',

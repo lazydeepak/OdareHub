@@ -150,7 +150,7 @@ final class OperatorPartDetailContributionService
                 ['key' => 'operator.parts.detail.action.coverage', 'url' => $prefix . '/coverage?product_id=' . rawurlencode((string)$productId), 'tone' => 'default'],
                 ['key' => 'operator.parts.detail.action.dispatch', 'url' => $prefix . '/dispatch?product_id=' . rawurlencode((string)$productId), 'tone' => 'default'],
             ],
-            'materials' => self::shapeMaterials((array)($payload['part_materials'] ?? [])),
+            'materials' => self::shapeMaterials((array)($payload['part_materials'] ?? []), (float)($demand['open_demand_qty'] ?? 0)),
             'molds' => self::shapeMolds((array)($payload['molds'] ?? []), (array)($payload['mold_fit_summary'] ?? [])),
             'mold_visibility' => (string)(($payload['mold_visibility'] ?? [])['state'] ?? 'unavailable'),
             'orders' => self::shapeOrders((array)($payload['order_timeline'] ?? [])),
@@ -205,7 +205,7 @@ final class OperatorPartDetailContributionService
      * @param array<int,array<string,mixed>> $rows
      * @return array<int,array<string,string>>
      */
-    private static function shapeMaterials(array $rows): array
+    private static function shapeMaterials(array $rows, float $openDemandQty = 0.0): array
     {
         $out = [];
         foreach ($rows as $row) {
@@ -213,13 +213,17 @@ final class OperatorPartDetailContributionService
                 continue;
             }
             $onHand = $row['on_hand_qty'] ?? null;
+            $usageQty = (float)($row['usage_qty'] ?? 0);
+            $requiredQty = $usageQty > 0.0 && $openDemandQty > 0.0 ? round($usageQty * $openDemandQty, 2) : 0.0;
             $out[] = [
                 'id' => (int)($row['material_id'] ?? 0),
                 'name' => (string)($row['material_name_resolved'] ?? $row['material_name_snapshot'] ?? ''),
                 'code' => (string)($row['material_code_resolved'] ?? $row['material_code_snapshot'] ?? ''),
-                'usage' => self::fmt((float)($row['usage_qty'] ?? 0)),
+                'usage' => self::fmt($usageQty),
                 'unit' => (string)($row['usage_unit'] ?? $row['material_unit'] ?? ''),
                 'on_hand' => $onHand === null ? '-' : self::fmt((float)$onHand),
+                'required' => self::fmt($requiredQty),
+                'shortfall' => $onHand !== null && $requiredQty > (float)$onHand ? self::fmt($requiredQty - (float)$onHand) : '',
             ];
             if (count($out) >= 20) {
                 break;

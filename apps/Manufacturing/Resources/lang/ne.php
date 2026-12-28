@@ -235,6 +235,8 @@ return [
     'operator.parts.detail.mold_fit' => 'मिल्दो मेसिनहरू (मूल्याङ्कन)',
     'operator.parts.detail.mold_review' => 'समीक्षा',
     'operator.parts.detail.mold_fit_note' => 'प्राविधिक अनुकूलता मूल्याङ्कन मात्र — उपलब्धता र तालिका सम्भाव्यता मूल्याङ्कन गरिएको छैन।',
+    'operator.parts.detail.material_required' => 'आवश्यक (खुला माग, अनुमानित)',
+    'operator.parts.detail.material_shortfall' => 'कमि',
     'operator.parts.detail.material_usage' => 'प्रति पार्ट प्रयोग',
     'operator.orders.range.all' => 'सबै मितिहरू',
     'operator.production.planning.disrupt.title' => 'अवरोध प्रभाव',

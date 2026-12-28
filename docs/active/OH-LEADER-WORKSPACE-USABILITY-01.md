@@ -7898,6 +7898,13 @@ Status: Pass 294 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 295 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 296 — Parts Detail material requirement estimate (2026-12-28)
+
+- Production Planner increment from live evaluation (material readiness): Parts Detail materials showed usage and on-hand only, forcing manual multiplication against open demand. Implemented: estimated requirement (usage × open demand from the existing Part360 payload) with a Shortfall badge when the estimate exceeds on-hand, labelled “Required (open demand, est.)” so estimated demand stays distinct from confirmed reservations on the Materials surface; unknown on-hand renders “-” with no shortfall. New strings localized in Manufacturing lang (en/ja/ne).
+- Verification: `manufacturing-e2e-cycle` PASS; `part360-admission` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Parts Detail live-verified (usage 0.35 × open demand 70 = required 24.50, Shortfall 24.50); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 296 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
