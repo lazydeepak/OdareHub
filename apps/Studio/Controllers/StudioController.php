@@ -12,7 +12,7 @@ use Apps\Studio\Services\GuiStudioService;
 use Apps\Studio\Services\StudioDataContractService;
 use Apps\Studio\Services\StudioDependencyGraphService;
 use Apps\Studio\Services\StudioGovernedToolRegistryService;
-use Apps\Studio\Services\StudioLabelDesignerPreviewModelService;
+use Apps\Studio\Tools\LabelDesigner\Services\LabelDesignerPreviewModelService;
 use Apps\Studio\Services\StudioLandingContextService;
 use Apps\Studio\Services\StudioThemePreviewModelService;
 use Apps\Studio\Services\StudioToolPresentationService;
@@ -3057,12 +3057,12 @@ final class StudioController
      */
     private static function labelDesignerWorkspaceAliases(): array
     {
-        return StudioLabelDesignerPreviewModelService::labelDesignerWorkspaceAliases();
+        return LabelDesignerPreviewModelService::labelDesignerWorkspaceAliases();
     }
 
     private static function resolveLabelDesignerWorkspace(string $workspace): string
     {
-        return StudioLabelDesignerPreviewModelService::resolveLabelDesignerWorkspace($workspace);
+        return LabelDesignerPreviewModelService::resolveLabelDesignerWorkspace($workspace);
     }
 
     /**
@@ -3070,7 +3070,7 @@ final class StudioController
      */
     private static function buildLabelDesignerPreviewModel(): array
     {
-        return StudioLabelDesignerPreviewModelService::buildLabelDesignerPreviewModel();
+        return LabelDesignerPreviewModelService::buildLabelDesignerPreviewModel();
     }
 
     /**
@@ -3081,7 +3081,7 @@ final class StudioController
      */
     private static function loadExistingResources(array $fullDiscovery, string $ownerKey, string $type): array
     {
-        return StudioLabelDesignerPreviewModelService::loadExistingResources($fullDiscovery, $ownerKey, $type);
+        return LabelDesignerPreviewModelService::loadExistingResources($fullDiscovery, $ownerKey, $type);
     }
 
     /**

@@ -77,7 +77,7 @@ $appsServices = [
     'Apps\\Studio\\Services\\GuiStudioApplyExecutionService',
     'Apps\\Studio\\Services\\GuiStudioRollbackService',
     'Apps\\Studio\\Services\\StudioThemePreviewModelService',
-    'Apps\\Studio\\Services\\StudioLabelDesignerPreviewModelService',
+    'Apps\\Studio\\Tools\\LabelDesigner\\Services\\LabelDesignerPreviewModelService',
     'Apps\\Studio\\Services\\StudioLandingContextService',
 ];
 foreach ($appsServices as $class) {

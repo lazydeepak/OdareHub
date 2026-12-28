@@ -20,6 +20,7 @@ template_preview_service="$tool_dir/Services/LabelDesignerTemplatePreviewService
 template_create_service="$tool_dir/Services/LabelDesignerTemplateCreateService.php"
 rule_create_service="$tool_dir/Services/LabelDesignerRuleCreateService.php"
 runtime_dry_run_service="$tool_dir/Services/LabelDesignerRuntimeDryRunValidator.php"
+preview_model_service="$tool_dir/Services/LabelDesignerPreviewModelService.php"
 operating_contract="docs/architecture/label-designer-operating-contract.md"
 resource_contract="docs/architecture/label-resource-contract.md"
 apply_snapshot_contract="docs/architecture/label-designer-apply-snapshot-safety-contract.md"
@@ -182,7 +183,7 @@ require_file "$tool_dir/Resources/lang/ne.php" "Label Designer Nepali lang file"
 require_text "$legacy_preview_file" "require __DIR__ . '/index.php';" "legacy preview is a thin compatibility include"
 forbid_pattern "$legacy_preview_file" 'LabelDesigner(Context|Template|Rule|Resource)|<form|ld-workspace|\$_GET|\$_POST' "legacy preview contains no independent controller/view/business logic"
 require_text "$controller_file" "Views/index.php" "controller renders Label Designer index compositor"
-require_text "$controller_file" "label_active_workspace" "controller passes resolved active workspace"
+require_text "$preview_model_service" "label_active_workspace" "preview model service passes resolved active workspace"
 require_text "$controller_file" "resolveLabelDesignerWorkspace" "controller owns workspace alias resolution"
 forbid_pattern "$tool_dir/Views/workspaces/overview.php" '\$_GET\['\''workspace'\''\]|workspaceAliases' "overview workspace has no workspace request parsing"
 forbid_pattern "$tool_dir/Views/workspaces/build.php" '\$_GET\['\''workspace'\''\]|workspaceAliases' "build workspace has no workspace request parsing"
@@ -631,7 +632,7 @@ require_text "$preview_file" "Select a lifecycle owner with label resources, suc
 require_text "$preview_file" "!\$ruleCreateValidationStarted && \$ruleCreateEmptyState" "rule workspace renders empty state before validation errors"
 require_text "$preview_file" "name=\"rule_preview\" value=\"1\"" "rule preview marks explicit validation submission"
 require_text "$preview_file" "name=\"owner\" value=\"<?= e(\$selectedDataSourceOwnerKey) ?>\"" "rule preview/create preserve selected owner"
-require_text "$controller_file" "\$ruleValidationRequested" "controller only requests rule validation after explicit preview submission"
+require_text "$preview_model_service" "\$ruleValidationRequested" "preview model service only requests rule validation after explicit preview submission"
 require_text "$data_source_service" "strtolower(\$selectedOwnerKey)" "owner selection accepts canonical keys case-insensitively"
 require_text "$controller_file" "self::labelDesignerRedirect(" "rule create preserves redirect through the shared workspace-aware helper"
 require_text "$controller_file" "trim((string)(\$_POST['workspace'] ?? ''))" "rule create redirect preserves submitted workspace"
@@ -950,7 +951,7 @@ forbid_pattern "$runtime_dry_run_service" "\\bDB::|new PDO|mysqli_|->query\\(|->
 forbid_pattern "$runtime_dry_run_service" "curl_exec\\s*\\(|curl_init\\s*\\(|file_get_contents\\s*\\([[:space:]]*['\"]https?://" "dry-run validator has no HTTP access"
 forbid_pattern "$runtime_dry_run_service" "Platform\\\\Labels|QRCodeController|PdfService|HtmlPreviewAdapter|->render\\s*\\(|::render\\s*\\(|->print\\s*\\(|::print\\s*\\(|->export\\s*\\(|::export\\s*\\(" "dry-run validator has no render, print, export, QR, or Platform pipeline calls"
 forbid_pattern "$runtime_dry_run_service" "<form|<button|<canvas|<svg" "dry-run validator returns data without UI rendering"
-require_text "$controller_file" "LabelDesignerRuntimeDryRunValidator::validateSample()" "controller adds read-only dry-run result to model"
+require_text "$preview_model_service" "LabelDesignerRuntimeDryRunValidator::validateSample()" "preview model service adds read-only dry-run result to model"
 require_text "$preview_file" "Runtime Handoff Dry Run" "UI labels runtime handoff dry-run section"
 require_text "$preview_file" "Validation only." "UI labels dry-run as validation only"
 require_text "$preview_file" "runtime_dry_run_validation_table" "UI shows deterministic validation table"
@@ -970,8 +971,8 @@ for code in LRD001 LRD002 LRD003 LRD004 LRD005 LRD006 LRD007 LRD008 LRD009 LRD01
   require_text "$runtime_dry_run_service" "'$code'" "dry-run validator defines diagnostic $code"
 done
 
-require_text "$controller_file" "LabelDesignerRuntimeDryRunValidator::validateScenarioMatrix()" "controller adds read-only dry-run scenario matrix to model"
-require_text "$controller_file" "'label_runtime_dry_run_matrix'" "controller exposes dry-run scenario matrix model key"
+require_text "$preview_model_service" "LabelDesignerRuntimeDryRunValidator::validateScenarioMatrix()" "preview model service adds read-only dry-run scenario matrix to model"
+require_text "$preview_model_service" "'label_runtime_dry_run_matrix'" "preview model service exposes dry-run scenario matrix model key"
 
 dry_run_probe=$(php -r '
 define("APP_ROOT", getcwd());
@@ -1070,14 +1071,14 @@ fi
 
 echo ""
 echo "== Phase 8 user-oriented workspace boundaries =="
-require_text "$controller_file" "'contexts' => 'build'" "legacy contexts workspace aliases to build"
-require_text "$controller_file" "'templates' => 'build'" "legacy templates workspace aliases to build"
-require_text "$controller_file" "'maintenance' => 'governance'" "legacy maintenance workspace aliases to governance"
-require_text "$controller_file" "'contexts' => 'build'" "POST redirect aliases contexts to build"
-require_text "$controller_file" "'templates' => 'build'" "POST redirect aliases templates to build"
-require_text "$controller_file" "'maintenance' => 'governance'" "POST redirect aliases maintenance to governance"
-require_text "$controller_file" "\$_GET['workspace']) ? trim((string)\$_GET['workspace']) : 'overview'" "Overview is the default workspace"
-require_text "$controller_file" "['overview', 'build', 'rules', 'preview', 'governance']" "controller accepts canonical Phase 8 workspaces"
+require_text "$preview_model_service" "'contexts' => 'build'" "preview model service aliases legacy contexts workspace to build"
+require_text "$preview_model_service" "'templates' => 'build'" "preview model service aliases legacy templates workspace to build"
+require_text "$preview_model_service" "'maintenance' => 'governance'" "preview model service aliases legacy maintenance workspace to governance"
+require_text "$preview_model_service" "'contexts' => 'build'" "preview model service POST redirect aliases contexts to build"
+require_text "$preview_model_service" "'templates' => 'build'" "preview model service POST redirect aliases templates to build"
+require_text "$preview_model_service" "'maintenance' => 'governance'" "preview model service POST redirect aliases maintenance to governance"
+require_text "$preview_model_service" "\$_GET['workspace']) ? trim((string)\$_GET['workspace']) : 'overview'" "Overview is the default workspace"
+require_text "$preview_model_service" "['overview', 'build', 'rules', 'preview', 'governance']" "preview model service accepts canonical Phase 8 workspaces"
 require_text "$preview_file" "id=\"ld-workspace-overview\"" "Overview contains owner/resource status"
 require_text "$preview_file" "id=\"ld-workspace-rules-existing\"" "Rules shows existing rules before builder"
 require_order "$preview_file" "id=\"ld-workspace-rules-existing\"" "<!-- Rule Creation Preview (only for lifecycle owners) -->" "existing rules render before rule creation"
@@ -1366,9 +1367,9 @@ require_text "$preview_file" "Existing Contexts table" "Phase 16.1: existing con
 require_text "$preview_file" "Existing Templates table" "Phase 16.1: existing templates table HTML comment"
 
 echo "== Phase 16.2 Read-only resource inspectors =="
-require_text "$controller_file" "label_view_resource" "Phase 16.2: view_resource model key in controller"
-require_text "$controller_file" "label_selected_context" "Phase 16.2: selected_context model key in controller"
-require_text "$controller_file" "label_selected_template" "Phase 16.2: selected_template model key in controller"
+require_text "$preview_model_service" "label_view_resource" "Phase 16.2: view_resource model key in controller"
+require_text "$preview_model_service" "label_selected_context" "Phase 16.2: selected_context model key in controller"
+require_text "$preview_model_service" "label_selected_template" "Phase 16.2: selected_template model key in controller"
 require_text "$preview_file" "view_resource" "Phase 16.2: view_resource variable extracted in view"
 require_text "$preview_file" "\$selectedContext" "Phase 16.2: selectedContext variable extracted in view"
 require_text "$preview_file" "\$selectedTemplate" "Phase 16.2: selectedTemplate variable extracted in view"
@@ -1399,10 +1400,10 @@ require_text "$preview_file" "Phase 16.2: Resource inspector" "Phase 16.2: resou
 echo "== Phase 16.3 Rules table + inspector =="
 
 # Controller model keys
-require_text "$controller_file" "label_existing_rules" "Phase 16.3: existing rules model key in controller"
-require_text "$controller_file" "label_view_rule" "Phase 16.3: view_rule model key in controller"
-require_text "$controller_file" "label_selected_rule" "Phase 16.3: selected_rule model key in controller"
-require_text "$controller_file" "label_rule_summary" "Phase 16.3: rule summary model key in controller"
+require_text "$preview_model_service" "label_existing_rules" "Phase 16.3: existing rules model key in controller"
+require_text "$preview_model_service" "label_view_rule" "Phase 16.3: view_rule model key in controller"
+require_text "$preview_model_service" "label_selected_rule" "Phase 16.3: selected_rule model key in controller"
+require_text "$preview_model_service" "label_rule_summary" "Phase 16.3: rule summary model key in controller"
 
 # Controller GET param extraction
 require_text "$controller_file" "view_rule" "Phase 16.3: view_rule GET param extracted"
@@ -1454,12 +1455,12 @@ require_text "$preview_file" "view_rule=" "Phase 16.3: view_rule URL parameter i
 echo "== Phase 16.4 Preview deep linking =="
 
 # Controller: preview GET param extraction
-require_text "$controller_file" "previewGetContextKey" "Phase 16.4: preview context_key GET param in controller"
-require_text "$controller_file" "previewGetTemplateKey" "Phase 16.4: preview template_key GET param in controller"
-require_text "$controller_file" "previewRulesEnabled" "Phase 16.4: preview rules_enabled GET param in controller"
+require_text "$preview_model_service" "previewGetContextKey" "Phase 16.4: preview context_key GET param in controller"
+require_text "$preview_model_service" "previewGetTemplateKey" "Phase 16.4: preview template_key GET param in controller"
+require_text "$preview_model_service" "previewRulesEnabled" "Phase 16.4: preview rules_enabled GET param in controller"
 
 # Controller: preview model keys
-require_text "$controller_file" "label_preview_selected_context_id" "Phase 16.4: selected context id model key"
+require_text "$preview_model_service" "label_preview_selected_context_id" "Phase 16.4: selected context id model key in preview model service"
 
 # View: variable extraction
 require_text "$preview_file" "previewSelectedContextId" "Phase 16.4: previewSelectedContextId in view"
@@ -1742,7 +1743,7 @@ require_text "$tool_dir/Services/LabelDesignerContextEditService.php" "CE02" "Ph
 echo "== Phase 17.1 Context Editor Result Feedback =="
 
 # Controller model key for edit diagnostics
-require_text "$controller_file" "label_edit_diagnostics" "Phase 17.1: controller edit diagnostics model key"
+require_text "$preview_model_service" "label_edit_diagnostics" "Phase 17.1: preview model service edit diagnostics model key"
 
 # Controller session key extraction in buildLabelDesignerPreviewModel()
 require_text "$controller_file" "studio_label_designer_edit_diagnostics" "Phase 17.1: edit diagnostics session key"

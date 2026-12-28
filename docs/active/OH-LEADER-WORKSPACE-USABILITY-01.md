@@ -8016,6 +8016,13 @@ Status: Pass 311 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Clean Physical and Logical Architecture milestone closed at Pass 311. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 312 — LabelDesigner boundary gate remediation (2026-12-28)
+
+- First priority of the follow-on structural directive: the 26 baseline gate failures resolved. Root cause was Pass 272's extraction — gate expectations still targeted `StudioController` strings that now live verbatim in the extracted preview-model service, and the service sat outside the gate's `Tools/LabelDesigner` confinement path. Service relocated under `Tools/LabelDesigner/Services` (namespace follows; PSR-4 verified through the served loader), consumers/probe/bootstrap-probe updated, gate assertions repointed to the actual owner with truthful labels and no assertion deleted. Gate PASS (1142 invariants); `studio-controller-http` PASS; preview characterization 12/12.
+- Verification: served-bootstrap-loading PASS (35/35); served Label Designer page renders; PHPStan OK; CS clean.
+
+Status: Pass 312 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

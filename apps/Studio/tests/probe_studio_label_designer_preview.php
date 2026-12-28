@@ -28,8 +28,8 @@ spl_autoload_register(static function (string $class) use ($root): void {
 });
 require_once $root . '/vendor/autoload.php';
 require_once $root . '/apps/Studio/Controllers/StudioController.php';
-if (is_file($root . '/apps/Studio/Services/StudioLabelDesignerPreviewModelService.php')) {
-    require_once $root . '/apps/Studio/Services/StudioLabelDesignerPreviewModelService.php';
+if (is_file($root . '/apps/Studio/Tools/LabelDesigner/Services/LabelDesignerPreviewModelService.php')) {
+    require_once $root . '/apps/Studio/Tools/LabelDesigner/Services/LabelDesignerPreviewModelService.php';
 }
 
 use Apps\Studio\Controllers\StudioController;
@@ -124,11 +124,11 @@ $check(($defaultModel['defaults']['copies'] ?? null) === 8 && ($defaultModel['pr
 $check(is_string($defaultModel['csrf'] ?? null) && strlen((string)$defaultModel['csrf']) === 32, 'model carries csrf token');
 $check(is_array($defaultModel['label_resource_discovery'] ?? null) && is_array($defaultModel['label_existing_contexts'] ?? null), 'model carries discovery + existing resources');
 
-if (class_exists('Apps\\Studio\\Services\\StudioLabelDesignerPreviewModelService')) {
+if (class_exists('Apps\\Studio\\Tools\\LabelDesigner\\Services\\LabelDesignerPreviewModelService')) {
     $_GET = [];
     $_SESSION['studio_label_designer_flash'] = [];
     $_SESSION['studio_label_designer_preview'] = [];
-    $direct = \Apps\Studio\Services\StudioLabelDesignerPreviewModelService::buildLabelDesignerPreviewModel();
+    $direct = \Apps\Studio\Tools\LabelDesigner\Services\LabelDesignerPreviewModelService::buildLabelDesignerPreviewModel();
     $check($normalize($direct) === $normalize($defaultModel), 'extracted service matches controller: buildLabelDesignerPreviewModel');
 }
 
