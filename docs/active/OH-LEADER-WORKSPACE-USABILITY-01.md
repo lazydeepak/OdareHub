@@ -6378,3 +6378,13 @@ Dev commit `7a4b059e`:
 Verification: governed suite **SUITE PASS (136/136)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 103 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 104 — Disposable coverage for cancelled-terminal handling (integrated onto published main, 2026-12-28)
+
+Dev commit `0a4eca19`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies cancelled-terminal handling: after cancelling the seeded legacy plan it disappears from the unfiltered browse queue, while explicit exact-plan navigation still reaches it by id. Suite now **138 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (138/138)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 104 integrated onto published main and qualified; Planner technical review pending.
