@@ -7905,6 +7905,13 @@ Status: Pass 295 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 296 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 297 — Parts Detail → Production prefill continuity (2026-12-28)
+
+- Production Planner increment from live/code evaluation (context preservation across drill-downs): Parts Detail “Plan” and part-plan widget links send `prefill_product_id`, but the Production composer only read `create_product_id` — briefing never computed, briefing form never preselected, create panel stayed closed. Aliased `prefill_product_id` as fallback in both composer read sites (explicit `create_product_id` wins). No authorization, briefing or mutation changes; the existing Parts Detail authority filter still governs whether the Plan action is shown at all.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Production page with the prefill param renders normally (panel/briefing visibility requires a mutate-capable actor; verified by code path); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 297 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
