@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 112 Disposable: upcoming LIMIT window (integrated onto published main)
+
+- leader-dashboard-admission suite extended to upcoming-branch LIMIT ordering (future InProgress + 25 Planned → earliest 20 dates, latest +48d). All branches covered. 148/148 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 111 Disposable: past-due LIMIT window (integrated onto published main)
 
 - leader-dashboard-admission suite extended to past-due branch LIMIT ordering (25 seeded past-due Planned → earliest 20 dates shown). 147/147 PASS.

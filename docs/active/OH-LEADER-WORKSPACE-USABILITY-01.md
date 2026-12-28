@@ -6458,3 +6458,13 @@ Dev commit `77c6012e`:
 Verification: governed suite **SUITE PASS (147/147)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 111 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 112 — Disposable coverage for upcoming LIMIT window ordering (integrated onto published main, 2026-12-28)
+
+Dev commit `ff7ce12f`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies upcoming-branch LIMIT ordering: the future InProgress plan plus 25 seeded future Planned plans truncate to the earliest 20 dates (latest shown +48d). All three queue branches now have LIMIT-window ordering coverage. Suite now **148 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (148/148)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 112 integrated onto published main and qualified; Planner technical review pending.
