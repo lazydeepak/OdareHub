@@ -6598,3 +6598,13 @@ Dev commit `83a0957e`:
 Verification: governed suite **SUITE PASS (165/165)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 125 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 126 — Disposable coverage for malformed assignment scope (integrated onto published main, 2026-12-28)
+
+Dev commit `402a3ffd`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies malformed-scope fail-closed behavior: mixed denied sentinel (part or machine dimension), zero id, non-numeric id, and a missing scope dimension all resolve to a null scope, so the focus returns unauthorized with empty queue/coverage and the not-selected recorded state. Suite now **170 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (170/170)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 126 integrated onto published main and qualified; Planner technical review pending.

@@ -50,7 +50,7 @@ declare(strict_types=1);
  * scoped-out exact-plan denial (product- and machine-dimension,
  * incl. admitted-plan machine-scope downgrade, and admitted-plan
  * product-scope denial, and legacy-plan machine/product scope
- * denial).
+ * denial, and malformed-scope null-scope fail-closed).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1589,6 +1589,26 @@ $_SESSION['user_id'] = $actorAId;
 $focusLegacyProductOut = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
 $check(($focusLegacyProductOut['recorded_entries_state'] ?? '') === 'denied' && ($focusLegacyProductOut['planning'] ?? null) === [],
     'exact plan: legacy plan outside product scope denies entries and planning');
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Malformed assignment scope: mixed denied sentinel, invalid ids, and
+// a missing scope dimension all resolve to a null scope, so the focus
+// fails closed unauthorized with no queue/coverage disclosure.
+$malformedScopes = [
+    'mixed part sentinel' => ['machine_ids' => [], 'part_ids' => [-1, $productA], 'task_types' => []],
+    'mixed machine sentinel' => ['machine_ids' => [$machineA, -1], 'part_ids' => [], 'task_types' => []],
+    'zero part id' => ['machine_ids' => [], 'part_ids' => [0], 'task_types' => []],
+    'non-numeric part id' => ['machine_ids' => [], 'part_ids' => ['abc'], 'task_types' => []],
+    'missing part dimension' => ['machine_ids' => [], 'task_types' => []],
+];
+foreach ($malformedScopes as $malformedLabel => $malformedScope) {
+    $GLOBALS['dashboardAdmissionContext']['scope'] = $malformedScope;
+    $_SESSION['user_id'] = $actorAId;
+    $focusMalformed = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+    $check(($focusMalformed['authorized'] ?? true) === false && ($focusMalformed['queue_rows'] ?? null) === [] && ($focusMalformed['coverage_rows'] ?? null) === [] && ($focusMalformed['recorded_entries_state'] ?? '') === 'not_selected',
+        'scoped focus: malformed scope (' . $malformedLabel . ') fails closed unauthorized',
+        json_encode($focusMalformed['authorized'] ?? null));
+}
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
