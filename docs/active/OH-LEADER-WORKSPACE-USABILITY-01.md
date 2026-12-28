@@ -7792,6 +7792,13 @@ Status: Pass 279 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 280 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 281 — Setup-gate visibility on production focus (2026-12-28)
+
+- First increment of the Manufacturing workspace usability milestone (Mold Setup → First-piece QC → Production Start), evaluated live in the browser over the served admin session plus code inspection: the Machines page lists per-machine setup starts with no plan context; Production queue rows showed first-piece pass/fail badges but no setup state, so starting a revision-pinned plan during open mold setup failed only after submit; QC pending rows linked only back to Production. Highest-value demonstrated fix implemented: `operatorFocus` now batches open `mold_change` interventions for pinned queue rows (machine + organization, mirroring the mutation-time release gate exactly) as `setup_in_progress`, and the operator production view renders a warn badge plus a blocked-start hint with a confined Machines-setup link instead of an apparently-available Start button. The server-side mutation gate remains authoritative; presentation fails open on evidence-read errors. New strings localized in en/ja/ne.
+- Verification: `manufacturing-e2e-cycle` PASS incl. new assertions (focus flag true while setup open, false after close + governed start); served production page renders without regression (demo plans unpinned — badge correctly absent); PHPStan OK; CS clean; gates PASS (operator confinement, core-lock).
+
+Status: Pass 281 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

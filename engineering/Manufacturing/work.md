@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 281 setup-gate visibility on production focus
+
+- Browser evaluation of Mold Setup → First-piece QC → Production Start (live served pages + code): Machines lists per-machine "Start mold setup" with no plan context; Production queue rows carried first-piece verdicts but no setup state, so a pinned plan's start button looked available and only failed after submit (flash error); QC pending rows only linked back to Production. Highest-value fix implemented: `ProductionOperationService::operatorFocus` now batches open `mold_change` interventions for revision-pinned queue rows (machine+organization, mirroring the mutation gate exactly) as `setup_in_progress`; the operator production view renders a warn badge in the status cell and replaces the Start form with a blocked hint + confined Machines setup link while setup is open. Mutation-time gate remains authoritative (presentation is fail-open on evidence-read failure). New localized strings in en/ja/ne. Verified: `manufacturing-e2e-cycle` PASS incl. new focus assertions (flag true while setup open, false after close + start); served production page renders without regression (demo plans are unpinned, so no badge shows there); PHPStan/CS/gates clean (operator confinement PASS for the confined `/u/{username}/machines` link).
+
+
 ## 2026-12-28 — Pass 258 User scope-resolution extraction (Base plugin)
 
 - Extracted the operational-scope cluster from UserDashboardAssignmentService (7000 lines) into new Plugins\Base\Services\UserScopeResolutionService: scopeForUser, emptyScope, readOnlyScopeFromRows, readOnlyScopeState, scopeFiltersForTable (+ columnExists copy for internal use). Original class keeps same-signature delegates; ensureSchema still invoked via the original class. Baseline parity assertions added to sbaio-independence probe (real resolveUserContext scope/assignment/visibility) and re-verified green post-extraction along with lifecycle/plant/e2e suites. Remaining UserDashboardAssignmentService responsibilities (permission audit builders, lifecycle writes, UI/governance registries) stay staged candidates.

@@ -965,6 +965,42 @@ final class ProductionOperationService
                 $firstPieceLoadFailed = true;
             }
 
+            // Setup-gate presentation state (Pass 281): revision-pinned
+            // queue rows on a machine with an open mold_change
+            // intervention in the plan organization mirror the
+            // mutation-time release gate so the queue can show the
+            // blocker before a start attempt. Presentation only —
+            // authorizeOperatorMutation remains authoritative.
+            $setupInProgressByMachineOrg = [];
+            try {
+                $setupMachineIds = [];
+                foreach ($queueRows as $queueRow) {
+                    if (!is_array($queueRow) || (int)($queueRow['mold_revision_id'] ?? 0) <= 0) {
+                        continue;
+                    }
+                    $setupMachineId = (int)($queueRow['machine_id'] ?? 0);
+                    if ($setupMachineId > 0) {
+                        $setupMachineIds[$setupMachineId] = $setupMachineId;
+                    }
+                }
+                if ($setupMachineIds !== []) {
+                    $setupPlaceholders = implode(',', array_fill(0, count($setupMachineIds), '?'));
+                    foreach (DB::fetchAll(
+                        "SELECT machine_id, organization_id FROM machine_interventions
+                         WHERE reason_code = 'mold_change' AND intervention_state = 'open'
+                           AND machine_id IN ({$setupPlaceholders})",
+                        array_values($setupMachineIds)
+                    ) ?: [] as $setupRow) {
+                        if (!is_array($setupRow)) {
+                            continue;
+                        }
+                        $setupInProgressByMachineOrg[(int)($setupRow['machine_id'] ?? 0) . '|' . (int)($setupRow['organization_id'] ?? 0)] = true;
+                    }
+                }
+            } catch (\Throwable) {
+                $setupInProgressByMachineOrg = [];
+            }
+
             $canPrepareDispatchDraft = self::canPrepareDispatchDraft($user);
 
             return [
@@ -985,7 +1021,7 @@ final class ProductionOperationService
                 ],
                 'plant_performance' => $plantPerformance,
                 'coverage_rows' => $coverageRows,
-                'queue_rows' => array_map(static function (array $row) use ($firstPieceByPlan, $firstPieceLoadFailed): array {
+                'queue_rows' => array_map(static function (array $row) use ($firstPieceByPlan, $firstPieceLoadFailed, $setupInProgressByMachineOrg): array {
                     foreach ([
                         'ipm_engineering_snapshot',
                         'ipm_assumptions_snapshot',
@@ -996,6 +1032,8 @@ final class ProductionOperationService
                     $row['first_piece'] = $firstPieceLoadFailed
                         ? 'unavailable'
                         : ($firstPieceByPlan[(int)($row['id'] ?? 0)] ?? 'not_recorded');
+                    $row['setup_in_progress'] = (int)($row['mold_revision_id'] ?? 0) > 0
+                        && isset($setupInProgressByMachineOrg[(int)($row['machine_id'] ?? 0) . '|' . (int)($row['organization_id'] ?? 0)]);
                     return $row;
                 }, $queueRows),
                 'products' => $products,

@@ -204,6 +204,14 @@ try {
 }
 $planStatusAfterGate = DB::fetchOne('SELECT status FROM production_plans WHERE id = ?', [$planId]);
 $check($gateThrew && ($planStatusAfterGate['status'] ?? '') === 'Planned', 'pinned plan start refused while setup open', json_encode($planStatusAfterGate));
+$focusDuringSetup = ProductionOperationService::operatorFocus(date('Y-m-d'), $operator);
+$setupFlagDuring = null;
+foreach ((array)($focusDuringSetup['queue_rows'] ?? []) as $focusRow) {
+    if ((int)($focusRow['id'] ?? 0) === $planId) {
+        $setupFlagDuring = $focusRow['setup_in_progress'] ?? null;
+    }
+}
+$check($setupFlagDuring === true, 'production focus flags pinned plan setup blocked before start attempt (Pass 281)', json_encode($setupFlagDuring));
 $closed = \Plugins\Machines\Services\MachineOperationalStateService::closeIntervention((int)$setup['intervention_id'], (int)$operator['id'], $setupContext);
 $check(($closed['state'] ?? '') === 'recorded', 'setup intervention closed (changeover complete)', json_encode($closed));
 
@@ -212,6 +220,14 @@ $_SESSION['user_id'] = (int)$operator['id'];
 ProductionOperationService::applyOperatorMutation($planId, 'InProgress', $operator);
 $startedRow = DB::fetchOne('SELECT status FROM production_plans WHERE id = ?', [$planId]);
 $check(($startedRow['status'] ?? '') === 'InProgress', 'operator starts plan via governed mutation', json_encode($startedRow));
+$focusAfterClose = ProductionOperationService::operatorFocus(date('Y-m-d'), $operator);
+$setupFlagAfter = null;
+foreach ((array)($focusAfterClose['queue_rows'] ?? []) as $focusRow) {
+    if ((int)($focusRow['id'] ?? 0) === $planId) {
+        $setupFlagAfter = $focusRow['setup_in_progress'] ?? null;
+    }
+}
+$check($setupFlagAfter === false, 'production focus clears setup flag after setup closes (Pass 281)', json_encode($setupFlagAfter));
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/LedgerMaintenance.php';
 \Plugins\Ledger\LedgerMaintenance::ensureSchema();
