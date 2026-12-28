@@ -27,7 +27,10 @@ final class MaterialsAdapter
      *   error: string
      * }
      */
-    public static function getData(?array $user = null): array
+    /**
+     * @param array<string,mixed> $query Optional drill-down query; `material_id` selects one material's disruption impact.
+     */
+    public static function getData(?array $user = null, array $query = []): array
     {
         $defaults = [
             'kpi' => [
@@ -40,6 +43,7 @@ final class MaterialsAdapter
             'low_stock'        => [],
             'open_orders'      => [],
             'critical_shortage' => [],
+            'disruption'       => ['state' => 'none'],
             'empty'            => true,
             'error'            => '',
         ];
@@ -189,6 +193,33 @@ final class MaterialsAdapter
 
             $defaults['kpi']['critical_shortage'] = count($defaults['critical_shortage']);
             $defaults['empty'] = ($defaults['kpi']['total_materials'] === 0);
+
+            // Material-centric disruption drill-down: only with an
+            // explicit material selection, only when the material is
+            // visible under the same mapping-derived predicate as the
+            // lists above, and only inside the caller's assignment scope.
+            $disruptionMaterialId = (int)($query['material_id'] ?? 0);
+            if ($disruptionMaterialId > 0) {
+                try {
+                    $visibleMaterial = DB::fetchOne(
+                        "SELECT m.id FROM materials m WHERE m.id = ? AND {$visibleSql} LIMIT 1",
+                        array_merge([$disruptionMaterialId], $eligibleIds)
+                    );
+                    $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope(is_array($user) ? $user : null);
+                    if (is_array($visibleMaterial) && is_array($scope) && empty($scope['denied'])) {
+                        $defaults['disruption'] = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMaterial(
+                            $disruptionMaterialId,
+                            $eligibleIds,
+                            true,
+                            $scope
+                        );
+                    } else {
+                        $defaults['disruption'] = ['state' => 'unavailable'];
+                    }
+                } catch (\Throwable) {
+                    $defaults['disruption'] = ['state' => 'unavailable'];
+                }
+            }
         } catch (\Throwable $e) {
             error_log('MaterialsAdapter::getData: ' . $e->getMessage());
             $defaults['error'] = 'operator.common.data_unavailable';

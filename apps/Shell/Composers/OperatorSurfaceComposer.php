@@ -1251,7 +1251,8 @@ final class OperatorSurfaceComposer
     {
         try {
             $actor = Auth::user();
-            return MaterialsAdapter::getData(is_array($actor) ? $actor : null);
+            $materialQuery = array_intersect_key((array)($this->context['current_query'] ?? []), array_flip(['material_id']));
+            return MaterialsAdapter::getData(is_array($actor) ? $actor : null, $materialQuery);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildMaterialsFocusData: ' . $e->getMessage());
             return ['kpi' => [], 'low_stock' => [], 'open_orders' => [], 'critical_shortage' => [], 'empty' => true, 'error' => 'operator.common.data_unavailable'];

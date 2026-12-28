@@ -210,5 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'この機械が利用できなくなった場合',
     'operator.production.planning.disrupt.affected' => '影響を受ける計画',
     'operator.production.planning.disrupt.qty_at_risk' => 'リスク数量',
+    'operator.production.planning.disrupt.material_title' => 'この材料が利用できなくなった場合',
+    'operator.production.planning.disrupt.material_intro' => 'この材料を消費するアクティブな計画と、残量に対する必要量です。自動的に再割り当てされることはありません。',
+    'operator.production.planning.disrupt.total_required' => '必要量合計',
     'operator.machines.col.plan' => '計画',
 ];

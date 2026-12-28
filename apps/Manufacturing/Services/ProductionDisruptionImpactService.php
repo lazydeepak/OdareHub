@@ -180,20 +180,7 @@ final class ProductionDisruptionImpactService
                 $planIds[] = (int)$row['id'];
             }
         }
-        $checkedByPlan = null;
-        if ($planIds !== []) {
-            try {
-                $checkedByPlan = [];
-                $placeholders = implode(',', array_fill(0, count($planIds), '?'));
-                foreach (DB::fetchAll("SELECT production_plan_id, COALESCE(SUM(checked_qty), 0) AS checked_qty FROM qc_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $qcRow) {
-                    if (is_array($qcRow)) {
-                        $checkedByPlan[(int)($qcRow['production_plan_id'] ?? 0)] = (float)($qcRow['checked_qty'] ?? 0);
-                    }
-                }
-            } catch (\Throwable) {
-                $checkedByPlan = null;
-            }
-        }
+        $checkedByPlan = self::checkedByPlan($planIds);
 
         $plans = [];
         $remainingTotal = 0.0;
@@ -236,6 +223,180 @@ final class ProductionDisruptionImpactService
             'people' => ['state' => 'unknown'],
             'alternatives' => ['state' => 'unknown'],
         ];
+    }
+
+    /**
+     * Material-centric impact: active plans whose product consumes the
+     * material (active mapping rows), within the admitted organizations
+     * (plus the legacy NULL-organization lane when requested) and the
+     * caller's part scope. Required quantities are estimates from
+     * usage-per-part x remaining quantity; on-hand is the global-pool
+     * ledger balance shared across every affected plan, so the
+     * aggregate shortfall is computed once against total required.
+     *
+     * @param array<int,int> $organizationIds
+     * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>} $scope
+     * @return array<string,mixed>
+     */
+    public static function forMaterial(int $materialId, array $organizationIds, bool $includeLegacy, array $scope = []): array
+    {
+        if ($materialId <= 0) {
+            return ['state' => 'unavailable'];
+        }
+        try {
+            $material = DB::fetchOne(
+                "SELECT id,
+                        COALESCE(NULLIF(material_number, ''), material_code) AS material_code,
+                        material_name,
+                        COALESCE(uom, unit, 'kg') AS unit
+                 FROM materials
+                 WHERE id = ?
+                 LIMIT 1",
+                [$materialId]
+            );
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+        if (!is_array($material)) {
+            return ['state' => 'unavailable'];
+        }
+
+        $orgIds = array_values(array_unique(array_filter(array_map('intval', $organizationIds), static fn (int $v): bool => $v > 0)));
+        $orgParts = [];
+        $orgParams = [];
+        if ($orgIds !== []) {
+            $orgParts[] = 'pp.organization_id IN (' . implode(',', array_fill(0, count($orgIds), '?')) . ')';
+            $orgParams = $orgIds;
+        }
+        if ($includeLegacy) {
+            $orgParts[] = 'pp.organization_id IS NULL';
+        }
+        if ($orgParts === []) {
+            return ['state' => 'unavailable'];
+        }
+        $orgCondition = '(' . implode(' OR ', $orgParts) . ')';
+
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? []))));
+        $partScopeSql = '';
+        $partScopeParams = [];
+        if ($partIds !== []) {
+            $partScopeSql = ' AND pp.product_id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')';
+            $partScopeParams = $partIds;
+        }
+
+        try {
+            $rows = DB::fetchAll(
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id,
+                        p.parts_name, p.parts_number,
+                        COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) AS usage_qty,
+                        COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
+                 FROM production_plans pp
+                 INNER JOIN products p ON p.id = pp.product_id AND p.organization_id <=> pp.organization_id
+                 INNER JOIN part_material_map pm ON pm.product_id = pp.product_id AND pm.material_id = ? AND pm.is_active = 1
+                 LEFT JOIN (
+                     SELECT production_plan_id, SUM(good_qty) AS posted_good_qty
+                     FROM production_entries
+                     WHERE status = 'Posted'
+                     GROUP BY production_plan_id
+                 ) posted ON posted.production_plan_id = pp.id
+                 WHERE {$orgCondition}
+                   AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
+                   {$partScopeSql}
+                 ORDER BY pp.plan_date ASC, pp.id ASC
+                 LIMIT 20",
+                array_merge([$materialId], $orgParams, $partScopeParams)
+            ) ?: [];
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+
+        $planIds = [];
+        foreach ($rows as $row) {
+            if (is_array($row) && (int)($row['id'] ?? 0) > 0) {
+                $planIds[] = (int)$row['id'];
+            }
+        }
+        $checkedByPlan = self::checkedByPlan($planIds);
+
+        $onHand = null;
+        try {
+            $stockRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS on_hand_qty FROM material_ledger WHERE material_id = ?', [$materialId]);
+            $onHand = is_array($stockRow) ? round((float)($stockRow['on_hand_qty'] ?? 0), 2) : null;
+        } catch (\Throwable) {
+            $onHand = null;
+        }
+
+        $plans = [];
+        $requiredTotal = 0.0;
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $planned = (float)($row['planned_qty'] ?? 0);
+            $posted = (float)($row['posted_good_qty'] ?? 0);
+            $remaining = max(0.0, $planned - $posted);
+            $required = round((float)($row['usage_qty'] ?? 0) * $remaining, 2);
+            $requiredTotal += $required;
+            $planId = (int)($row['id'] ?? 0);
+            $plans[] = [
+                'id' => $planId,
+                'date' => (string)($row['plan_date'] ?? ''),
+                'status' => (string)($row['status'] ?? ''),
+                'product_id' => (int)($row['product_id'] ?? 0),
+                'product_name' => (string)($row['parts_name'] ?? ''),
+                'product_number' => (string)($row['parts_number'] ?? ''),
+                'planned_qty' => $planned,
+                'posted_good_qty' => $posted,
+                'remaining_qty' => $remaining,
+                'required_qty' => $required,
+                'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
+            ];
+        }
+
+        return [
+            'state' => 'available',
+            'material' => [
+                'id' => $materialId,
+                'code' => (string)($material['material_code'] ?? ''),
+                'name' => (string)($material['material_name'] ?? ''),
+                'unit' => (string)($material['unit'] ?? ''),
+            ],
+            'plans' => $plans,
+            'totals' => [
+                'affected_count' => count($plans),
+                'required_qty' => round($requiredTotal, 2),
+                'on_hand_qty' => $onHand,
+                'shortfall_qty' => $onHand === null ? null : round(max(0.0, $requiredTotal - $onHand), 2),
+            ],
+            'people' => ['state' => 'unknown'],
+            'alternatives' => ['state' => 'unknown'],
+        ];
+    }
+
+    /**
+     * Recorded checked quantities per plan, or null when the QC evidence
+     * is unavailable (callers render pending-QC as unknown then).
+     *
+     * @param array<int,int> $planIds
+     * @return array<int,float>|null
+     */
+    private static function checkedByPlan(array $planIds): ?array
+    {
+        if ($planIds === []) {
+            return [];
+        }
+        try {
+            $checkedByPlan = [];
+            $placeholders = implode(',', array_fill(0, count($planIds), '?'));
+            foreach (DB::fetchAll("SELECT production_plan_id, COALESCE(SUM(checked_qty), 0) AS checked_qty FROM qc_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $qcRow) {
+                if (is_array($qcRow)) {
+                    $checkedByPlan[(int)($qcRow['production_plan_id'] ?? 0)] = (float)($qcRow['checked_qty'] ?? 0);
+                }
+            }
+            return $checkedByPlan;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private static function postedGoodQty(int $planId, int $organizationId): float

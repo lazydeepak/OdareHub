@@ -184,5 +184,18 @@ $check($scopedMachineIds === [$siblingMachine], 'machine-centric: part scope res
 $missingMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMachine(999999, $contextA, []);
 $check(($missingMachine['state'] ?? '') === 'unavailable', 'machine-centric: unknown machine unavailable');
 
+$byMaterial = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMaterial($materialId, [$orgA], true, []);
+$byMaterialIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($byMaterial['plans'] ?? []));
+$check(($byMaterial['state'] ?? '') === 'available', 'material-centric: impact available for admitted material');
+$check($byMaterialIds === [$target, $siblingMold, $unpinnedPlan], 'material-centric: affected plans are same-org active consumers (foreign/completed/other-product excluded)', json_encode($byMaterialIds));
+$matTotals = (array)($byMaterial['totals'] ?? []);
+$check((int)($matTotals['affected_count'] ?? -1) === 3 && abs((float)($matTotals['required_qty'] ?? -1) - 150.0) < 0.001 && abs((float)($matTotals['on_hand_qty'] ?? -1) - 50.0) < 0.001 && abs((float)($matTotals['shortfall_qty'] ?? -1) - 100.0) < 0.001, 'material-centric: totals required 150 vs on-hand 50 = shortfall 100', json_encode($matTotals));
+$foreignMaterial = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMaterial($materialId, [$orgB], true, []);
+$check((array)($foreignMaterial['plans'] ?? []) === [], 'material-centric: foreign organization sees no affected plans');
+$scopedMaterial = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMaterial($materialId, [$orgA], true, ['part_ids' => [$productA2]]);
+$check((array)($scopedMaterial['plans'] ?? []) === [], 'material-centric: part scope restricts affected plans');
+$missingMaterial = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMaterial(999999, [$orgA], true, []);
+$check(($missingMaterial['state'] ?? '') === 'unavailable', 'material-centric: unknown material unavailable');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

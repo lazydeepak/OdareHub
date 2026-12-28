@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 172 Material-centric disruption impact (direct on main)
+
+- Material-centric entry on the disruption priority: planner selects a resin/colorant/additive (Materials low-stock/critical rows now link to `?material_id=`) and sees affected active plans with required quantities for remaining work vs global-pool on-hand, aggregate shortfall, pending-QC, product/exact-plan links, and explicit unknown lanes. Global-pool scope stays labeled (existing note key reused).
+- `ProductionDisruptionImpactService::forMaterial()` (visibility re-checked by the adapter’s existing mapping predicate; admitted-org list + legacy lane + assignment part scope; product org parity via null-safe join; terminal exclusion; shared on-hand shortfall computed once against total required). `MaterialsAdapter` gains an optional query param (default callers unchanged); Shell composer forwards `material_id`; both Materials twins render the card and row links. Mold-centric entry and certified staffing impact remain documented gaps (plan-centric mold lane already shipped in Pass 170; staffing stays descriptive-only unknown).
+- Verification: disposable probe extended to **24/24 PASS** (material affected set [1,3,6], required 150 vs on-hand 50 = shortfall 100, foreign-org empty, scope restriction, unknown material); browser — served DEMO Material 06 card live (3 affected plans, total required 7.21 kg, on-hand 0.00, shortfall flagged, product/Open links); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean.
+
 ## 2026-12-28 — Pass 171 Machine-centric disruption impact (direct on main)
 
 - Resource-centric entry point on the disruption priority: selecting a machine on the Machines surface now answers “if this machine becomes unavailable, which active plans/quantities are affected, and what QC is already waiting on them”.

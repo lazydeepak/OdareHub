@@ -10,6 +10,7 @@
                     $matCritical = (array)($mat['critical_shortage'] ?? []);
                     $matEmpty = (bool)($mat['empty'] ?? true);
                     $matError = (string)($mat['error'] ?? '');
+                    $matDisruption = is_array($mat['disruption'] ?? null) ? (array)$mat['disruption'] : [];
 ?>
 <?php $_matSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? ''))); ?>
 <nav class="operator-subnav" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.subnav.label', 'Production sections')); ?>">
@@ -52,6 +53,41 @@
                         </div>
                     </div>
                     <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.materials.global_pool_note', 'Quantities are global pool values shared across organizations for this material.')); ?></p>
+                    <?php if (($matDisruption['state'] ?? '') === 'available'): ?>
+                    <div class="coverage-orders-section">
+                        <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.material_title', 'If this material becomes unavailable')); ?> <span class="badge badge--warn"><?php echo (int)(($matDisruption['totals'] ?? [])['affected_count'] ?? 0); ?></span></h3>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars(trim((string)(($matDisruption['material'] ?? [])['name'] ?? '')) . ' (' . trim((string)(($matDisruption['material'] ?? [])['code'] ?? '')) . ')'); ?> · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.material_intro', 'Active plans consuming this material, with required quantities for their remaining work. Nothing is reassigned automatically.')); ?></p>
+                        <p class="u-muted-compact">
+                            <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.total_required', 'Total required')); ?>: <?php echo number_format((float)(($matDisruption['totals'] ?? [])['required_qty'] ?? 0), 2); ?> <?php echo htmlspecialchars((string)(($matDisruption['material'] ?? [])['unit'] ?? '')); ?>
+                            · <?php echo htmlspecialchars($this->tr('operator.materials.col.on_hand', 'On Hand')); ?>: <?php echo (($matDisruption['totals'] ?? [])['on_hand_qty'] ?? null) === null ? '-' : number_format((float)(($matDisruption['totals'] ?? [])['on_hand_qty'] ?? 0), 2); ?>
+                            <?php if ((($matDisruption['totals'] ?? [])['shortfall_qty'] ?? null) !== null && (float)(($matDisruption['totals'] ?? [])['shortfall_qty'] ?? 0) > 0): ?> · <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.shortfall', 'Shortfall')); ?> <?php echo number_format((float)(($matDisruption['totals'] ?? [])['shortfall_qty'] ?? 0), 2); ?></span><?php endif; ?>
+                        </p>
+                        <?php if ((array)($matDisruption['plans'] ?? []) !== []): ?>
+                        <div class="coverage-orders-table-wrap">
+                            <table class="coverage-orders-table">
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan', 'Plan')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.materials.col.material', 'Material')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan_date', 'Plan Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.required', 'Required')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <tbody>
+                                    <?php foreach ((array)$matDisruption['plans'] as $matPlan): ?>
+                                    <?php if (!is_array($matPlan)) { continue; } ?>
+                                    <tr>
+                                        <td>#<?php echo (int)($matPlan['id'] ?? 0); ?></td>
+                                        <td><a href="/u/<?php echo $_matSubUser; ?>/parts/detail?part_id=<?php echo (int)($matPlan['product_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($matPlan['product_name'] ?? '-')) . ' (' . trim((string)($matPlan['product_number'] ?? '-')) . ')'); ?></a></td>
+                                        <td><?php echo htmlspecialchars((string)($matPlan['date'] ?? '-')); ?></td>
+                                        <td class="num"><?php echo number_format((float)($matPlan['remaining_qty'] ?? 0), 2); ?></td>
+                                        <td class="num"><?php echo number_format((float)($matPlan['required_qty'] ?? 0), 2); ?> <?php echo htmlspecialchars((string)(($matDisruption['material'] ?? [])['unit'] ?? '')); ?></td>
+                                        <td><?php echo htmlspecialchars((string)($matPlan['status'] ?? '-')); ?></td>
+                                        <td><a href="/u/<?php echo $_matSubUser; ?>/production?production_plan_id=<?php echo (int)($matPlan['id'] ?? 0); ?>#productionPlanningPanel"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <?php else: ?>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?></p>
+                        <?php endif; ?>
+                        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.unknown', 'People absence and alternative feasibility cannot be determined from current evidence (compatibility and authorization re-evaluation required).')); ?></p>
+                    </div>
+                    <?php endif; ?>
                     <div class="coverage-orders-section">
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.materials.critical_shortage', 'Critical Shortage')); ?> <span class="badge badge--danger"><?php echo count($matCritical); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
@@ -62,7 +98,7 @@
                                     <tr><td colspan="6"><?php echo htmlspecialchars($this->tr('operator.materials.critical.empty', 'No critical shortages.')); ?></td></tr>
                                     <?php else: ?>
                                     <?php foreach ($matCritical as $mRow): ?>
-                                    <tr class="coverage-orders-row coverage-orders-row--danger"><td><a href="#mat-stock-<?php echo (int)($mRow['id'] ?? 0); ?>"><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></a></td><td><?php echo htmlspecialchars((string)($mRow['material_code'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reserved_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['net_qty'] ?? 0), 2); ?></td><td class="num"><?php echo isset($mRow['projected_requirement']) && $mRow['projected_requirement'] !== null ? number_format((float)$mRow['projected_requirement'], 2) : '-'; ?></td></tr>
+                                    <tr class="coverage-orders-row coverage-orders-row--danger"><td><a href="/u/<?php echo $_matSubUser; ?>/materials?material_id=<?php echo (int)($mRow['id'] ?? 0); ?>"><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></a></td><td><?php echo htmlspecialchars((string)($mRow['material_code'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reserved_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['net_qty'] ?? 0), 2); ?></td><td class="num"><?php echo isset($mRow['projected_requirement']) && $mRow['projected_requirement'] !== null ? number_format((float)$mRow['projected_requirement'], 2) : '-'; ?></td></tr>
                                     <?php endforeach; ?>
                                     <?php endif; ?>
                                 </tbody>
@@ -79,7 +115,7 @@
                                     <tr><td colspan="5"><?php echo htmlspecialchars($this->tr('operator.materials.low_stock.empty', 'No low stock materials.')); ?></td></tr>
                                     <?php else: ?>
                                     <?php foreach ($matLowStock as $mRow): ?>
-                                    <tr id="mat-stock-<?php echo (int)($mRow['id'] ?? 0); ?>" class="coverage-orders-row coverage-orders-row--warn"><td><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($mRow['unit'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reorder_point'] ?? 0), 2); ?></td><td class="num"><?php echo isset($mRow['projected_requirement']) && $mRow['projected_requirement'] !== null ? number_format((float)$mRow['projected_requirement'], 2) : '-'; ?></td></tr>
+                                    <tr id="mat-stock-<?php echo (int)($mRow['id'] ?? 0); ?>" class="coverage-orders-row coverage-orders-row--warn"><td><a href="/u/<?php echo $_matSubUser; ?>/materials?material_id=<?php echo (int)($mRow['id'] ?? 0); ?>"><?php echo htmlspecialchars((string)($mRow['material_name'] ?? '-')); ?></a></td><td><?php echo htmlspecialchars((string)($mRow['unit'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($mRow['on_hand_qty'] ?? 0), 2); ?></td><td class="num"><?php echo number_format((float)($mRow['reorder_point'] ?? 0), 2); ?></td><td class="num"><?php echo isset($mRow['projected_requirement']) && $mRow['projected_requirement'] !== null ? number_format((float)$mRow['projected_requirement'], 2) : '-'; ?></td></tr>
                                     <?php endforeach; ?>
                                     <?php endif; ?>
                                 </tbody>

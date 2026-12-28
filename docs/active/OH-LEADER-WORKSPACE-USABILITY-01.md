@@ -7014,3 +7014,11 @@ Status: Pass 170 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disposable probe extended to **18/18 PASS** (affected set/totals, pending-QC = posted − recorded checks, foreign-context fail-closed, part-scope restriction, unknown machine); browser — served legacy DEMO-M-01 card live (5 affected plans, 67.36 quantity at risk); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean.
 
 Status: Pass 171 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 172 — Material-centric disruption impact (2026-12-28)
+
+- Material disruption entry point: Materials low-stock/critical rows now link to `?material_id=`, and `ProductionDisruptionImpactService::forMaterial()` (visibility re-checked via the adapter’s existing mapping predicate; admitted-org list + legacy lane + assignment part scope; product parity via null-safe join; terminal plans excluded) lists affected active plans with required quantities for remaining work against shared global-pool on-hand (aggregate shortfall computed once), pending-QC, and explicit unknown people/alternatives lanes. `MaterialsAdapter` gains an optional query param (default callers unchanged); Shell composer forwards `material_id`; both Materials twins render the card and row links. Global-pool labeling preserved via the existing note key.
+- Verification: disposable probe extended to **24/24 PASS** (affected set [1,3,6], required 150 vs on-hand 50 = shortfall 100, foreign-org empty, scope restriction, unknown material); browser — served DEMO Material 06 card live (3 affected plans, 7.21 kg required, 0.00 on hand, shortfall flagged); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean.
+- Evaluated, preserved as documented gaps: mold-centric entry (plan-centric mold lane shipped in Pass 170; a mold picker needs the organization-selection threading the operator detail deliberately avoids) and certified staffing-absence impact (SBAIO seam remains descriptive scheduled counts only — never certification).
+
+Status: Pass 172 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

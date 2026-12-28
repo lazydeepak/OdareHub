@@ -210,5 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'If this machine becomes unavailable',
     'operator.production.planning.disrupt.affected' => 'Affected plans',
     'operator.production.planning.disrupt.qty_at_risk' => 'Quantity at risk',
+    'operator.production.planning.disrupt.material_title' => 'If this material becomes unavailable',
+    'operator.production.planning.disrupt.material_intro' => 'Active plans consuming this material, with required quantities for their remaining work. Nothing is reassigned automatically.',
+    'operator.production.planning.disrupt.total_required' => 'Total required',
     'operator.machines.col.plan' => 'Plan',
 ];

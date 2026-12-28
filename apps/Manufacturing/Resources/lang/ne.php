@@ -210,5 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'यो मेसिन अनुपलब्ध भएमा',
     'operator.production.planning.disrupt.affected' => 'प्रभावित योजनाहरू',
     'operator.production.planning.disrupt.qty_at_risk' => 'जोखिममा रहेको परिमाण',
+    'operator.production.planning.disrupt.material_title' => 'यो सामग्री अनुपलब्ध भएमा',
+    'operator.production.planning.disrupt.material_intro' => 'यो सामग्री प्रयोग गर्ने सक्रिय योजनाहरू र बाँकी कामको लागि आवश्यक परिमाण। केही पनि स्वचालित रूपमा पुनः तोकिँदैन।',
+    'operator.production.planning.disrupt.total_required' => 'कुल आवश्यक',
     'operator.machines.col.plan' => 'योजना',
 ];
