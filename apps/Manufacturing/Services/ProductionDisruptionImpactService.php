@@ -560,7 +560,16 @@ final class ProductionDisruptionImpactService
 
         $alternatives = ['state' => 'unknown', 'machines' => []];
         if ($context !== null) {
-            $alternatives = self::eligibleMachines($productId, $context);
+            $assessmentRevisionId = 0;
+            foreach ($rows as $row) {
+                if (is_array($row) && (int)($row['mold_revision_id'] ?? 0) > 0) {
+                    $assessmentRevisionId = (int)$row['mold_revision_id'];
+                    break;
+                }
+            }
+            $alternatives = $assessmentRevisionId > 0
+                ? self::assessedMachines($moldId, $assessmentRevisionId, $productId, $context, $scope)
+                : self::eligibleMachines($productId, $context);
         }
 
         return [
@@ -584,6 +593,92 @@ final class ProductionDisruptionImpactService
             'alternatives' => $alternatives,
             'people' => ['state' => 'unknown'],
         ];
+    }
+
+    /**
+     * Compatibility-assessed machines for one pinned mold revision,
+     * using the InjectionMolding-owned evidence service with full
+     * machine engineering snapshots. Classification distinguishes
+     * confirmed incompatibility, represented-checks-passed, and
+     * unresolved (missing/unrepresented evidence); product eligibility
+     * is reported alongside, never conflated with fit. Availability and
+     * scheduling feasibility are not assessed.
+     *
+     * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>} $scope
+     * @return array<string,mixed>
+     */
+    private static function assessedMachines(int $moldId, int $revisionId, int $productId, OrganizationMembershipContext $context, array $scope): array
+    {
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
+            require_once APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
+            $machineScope = array_values(array_filter(array_map('intval', (array)($scope['machine_ids'] ?? []))));
+            $scopeSql = '';
+            $params = [$context->organizationId()];
+            if ($machineScope !== []) {
+                $scopeSql = ' AND id IN (' . implode(',', array_fill(0, count($machineScope), '?')) . ')';
+                $params = array_merge($params, $machineScope);
+            }
+            $machines = DB::fetchAll(
+                "SELECT id, machine_no, machine_name, clamping_force_ton, shot_capacity_g,
+                        tie_bar_spacing_mm, platen_size_mm, min_mold_height_mm, max_mold_height_mm, capacity_per_hour
+                 FROM machines
+                 WHERE organization_id = ? AND is_active = 1{$scopeSql}
+                 ORDER BY machine_no ASC
+                 LIMIT 60",
+                $params
+            ) ?: [];
+        } catch (\Throwable) {
+            return ['state' => 'unknown', 'machines' => []];
+        }
+
+        $unrepresented = [
+            'opening_stroke_not_represented' => true,
+            'ejection_requirements_not_represented' => true,
+            'injection_unit_compatibility_not_represented' => true,
+            'auxiliary_equipment_not_represented' => true,
+        ];
+        $out = [];
+        foreach ($machines as $machine) {
+            if (!is_array($machine)) {
+                continue;
+            }
+            $machineId = (int)($machine['id'] ?? 0);
+            if ($machineId <= 0) {
+                continue;
+            }
+            try {
+                $assessment = \Plugins\InjectionMolding\Services\MoldMachineCompatibilityEvidenceService::assess($revisionId, $moldId, $context, $machine);
+                $eligibility = \Plugins\PartMachineMap\Services\PartMachineEligibilityReadService::forProductMachine($productId, $machineId, $context);
+            } catch (\Throwable) {
+                continue;
+            }
+            $reasons = array_values(array_map('strval', (array)($assessment['reasons'] ?? [])));
+            if (($assessment['state'] ?? '') === 'confirmed_incompatible') {
+                $classification = 'incompatible';
+            } else {
+                $extraReasons = array_values(array_filter($reasons, static fn (string $r): bool => !isset($unrepresented[$r])));
+                $classification = ($assessment['state'] ?? '') !== 'unavailable' && $extraReasons === []
+                    ? 'compatible_represented'
+                    : 'unresolved';
+            }
+            $out[] = [
+                'machine_id' => $machineId,
+                'machine_no' => (string)($machine['machine_no'] ?? ''),
+                'machine_name' => (string)($machine['machine_name'] ?? ''),
+                'classification' => $classification,
+                'state' => (string)($assessment['state'] ?? ''),
+                'reasons' => $reasons,
+                'eligible' => ($eligibility['state'] ?? '') === 'eligible',
+                'setup_duration_sec' => $assessment['setup_duration_sec'] ?? null,
+                'mold_changeover_duration_sec' => $assessment['mold_changeover_duration_sec'] ?? null,
+            ];
+            if (count($out) >= 20) {
+                break;
+            }
+        }
+
+        return ['state' => 'assessed', 'revision_id' => $revisionId, 'machines' => $out];
     }
 
     /**

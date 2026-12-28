@@ -877,7 +877,34 @@
                                     <?php else: ?>
                                     <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?></p>
                                     <?php endif; ?>
-                                    <?php if ((($moldImpact['alternatives'] ?? [])['state'] ?? '') === 'estimated' && ((($moldImpact['alternatives'] ?? [])['machines'] ?? []) !== [])): ?>
+                                    <?php if ((($moldImpact['alternatives'] ?? [])['state'] ?? '') === 'assessed'): ?>
+                                    <?php
+                                        $moldAltMachines = (array)(($moldImpact['alternatives'] ?? [])['machines'] ?? []);
+                                        $moldAltGrouped = ['compatible_represented' => [], 'incompatible' => [], 'unresolved' => []];
+                                        foreach ($moldAltMachines as $altMachine) {
+                                            if (!is_array($altMachine)) { continue; }
+                                            $moldAltClass = (string)($altMachine['classification'] ?? 'unresolved');
+                                            $moldAltGrouped[$moldAltClass][] = $altMachine;
+                                        }
+                                        $moldAltLine = function (array $altMachine): string {
+                                            $reasonLabels = [];
+                                            foreach (array_slice((array)($altMachine['reasons'] ?? []), 0, 3) as $reasonCode) {
+                                                $reasonLabels[] = $this->tr('operator.machines.availability.reason.' . $reasonCode, (string)$reasonCode);
+                                            }
+                                            return trim((string)($altMachine['machine_no'] ?? '') . ' - ' . trim((string)($altMachine['machine_name'] ?? ''))) . ($reasonLabels !== [] ? ' · ' . implode(' · ', $reasonLabels) : '');
+                                        };
+                                    ?>
+                                    <p class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.assessed_title', 'Compatibility-assessed machines')); ?></strong> <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.assessed_note', 'Technical compatibility only — availability and schedule feasibility are not assessed.')); ?></p>
+                                    <div class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.compatible', 'Compatible (represented checks passed)')); ?></strong> (<?php echo count($moldAltGrouped['compatible_represented']); ?>):
+                                        <?php foreach ($moldAltGrouped['compatible_represented'] as $altMachine): ?><?php echo htmlspecialchars($moldAltLine($altMachine)); ?><?php echo !empty($altMachine['eligible']) ? ' · ' . htmlspecialchars($this->tr('operator.production.planning.disrupt.eligible', 'product-eligible')) : ''; ?><br><?php endforeach; ?>
+                                    </div>
+                                    <div class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.incompatible', 'Incompatible')); ?></strong> (<?php echo count($moldAltGrouped['incompatible']); ?>):
+                                        <?php foreach ($moldAltGrouped['incompatible'] as $altMachine): ?><?php echo htmlspecialchars($moldAltLine($altMachine)); ?><br><?php endforeach; ?>
+                                    </div>
+                                    <div class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.unresolved', 'Unresolved')); ?></strong> (<?php echo count($moldAltGrouped['unresolved']); ?>):
+                                        <?php foreach ($moldAltGrouped['unresolved'] as $altMachine): ?><?php echo htmlspecialchars($moldAltLine($altMachine)); ?><br><?php endforeach; ?>
+                                    </div>
+                                    <?php elseif ((($moldImpact['alternatives'] ?? [])['state'] ?? '') === 'estimated' && ((($moldImpact['alternatives'] ?? [])['machines'] ?? []) !== [])): ?>
                                     <p class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.eligible_machines', 'Product-eligible machines (mold fit not assessed)')); ?>:</strong>
                                         <?php foreach ((array)(($moldImpact['alternatives'] ?? [])['machines'] ?? []) as $altMachine): ?><?php if (is_array($altMachine)): ?><?php echo htmlspecialchars(trim((string)($altMachine['machine_no'] ?? '') . ' - ' . trim((string)($altMachine['machine_name'] ?? '')))); ?><br><?php endif; ?><?php endforeach; ?>
                                     </p>

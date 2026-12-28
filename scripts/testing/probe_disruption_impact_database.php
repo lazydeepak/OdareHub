@@ -218,8 +218,21 @@ $moldSibling = ($byMold['plans'] ?? [])[1] ?? [];
 $check(abs((float)($moldTarget['changeover_sec'] ?? -1) - 1800.0) < 0.001 && ($moldSibling['changeover_sec'] ?? null) === null, 'mold-centric: changeover known from pinned revision, unknown without revision', json_encode([$moldTarget['changeover_sec'] ?? null, $moldSibling['changeover_sec'] ?? null]));
 $moldTotals = (array)($byMold['totals'] ?? []);
 $check((int)($moldTotals['changeover_known_count'] ?? -1) === 1 && (int)($moldTotals['changeover_unknown_count'] ?? -1) === 1 && abs((float)($moldTotals['changeover_total_sec'] ?? -1) - 1800.0) < 0.001, 'mold-centric: changeover totals known1/unknown1/1800s', json_encode($moldTotals));
-$altMachines = (array)(($byMold['alternatives'] ?? [])['machines'] ?? []);
-$check(($byMold['alternatives']['state'] ?? '') === 'estimated' && in_array($machineA, array_map(static fn ($m): int => (int)($m['machine_id'] ?? 0), $altMachines), true), 'mold-centric: product-eligible alternative machines evidenced', json_encode($altMachines));
+DB::query('UPDATE machines SET clamping_force_ton = 100, shot_capacity_g = 500, tie_bar_spacing_mm = ?, platen_size_mm = ?, min_mold_height_mm = 100, max_mold_height_mm = 500 WHERE id = ?', ['400x400', '400x400', $machineA]);
+DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active, clamping_force_ton, shot_capacity_g, tie_bar_spacing_mm, platen_size_mm, min_mold_height_mm, max_mold_height_mm) VALUES (?,?,?,?,1,20,500,?,?,100,500)', ['DM-A2-' . $suffix, 'Disruption Machine A2', $orgA, 'Available', '400x400', '400x400']);
+$machineA2 = (int)DB::conn()->insert_id;
+DB::query('UPDATE ipm_mold_revisions SET min_clamp_ton_required = 50, min_shot_g_required = 100, mold_width_mm = 200, mold_height_mm = 200, mold_thickness_mm = 300 WHERE revision_id = ?', [$moldRevisionId]);
+$byMoldAssessed = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextA, []);
+$altMachines = (array)(($byMoldAssessed['alternatives'] ?? [])['machines'] ?? []);
+$altById = [];
+foreach ($altMachines as $altMachine) {
+    if (is_array($altMachine)) {
+        $altById[(int)($altMachine['machine_id'] ?? 0)] = $altMachine;
+    }
+}
+$check(($byMoldAssessed['alternatives']['state'] ?? '') === 'assessed' && (int)(($byMoldAssessed['alternatives'] ?? [])['revision_id'] ?? 0) === $moldRevisionId, 'mold-fit: alternatives assessed against pinned revision', json_encode($byMoldAssessed['alternatives'] ?? null));
+$check(($altById[$machineA]['classification'] ?? '') === 'compatible_represented' && ($altById[$machineA]['eligible'] ?? false) === true, 'mold-fit: adequate machine classified compatible (represented checks) and product-eligible', json_encode($altById[$machineA] ?? null));
+$check(($altById[$machineA2]['classification'] ?? '') === 'incompatible' && in_array('machine_clamp_below_requirement', (array)(($altById[$machineA2] ?? [])['reasons'] ?? []), true), 'mold-fit: undersized clamp classified incompatible with reason', json_encode($altById[$machineA2] ?? null));
 $wrongOrgMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextB, []);
 $check(($wrongOrgMold['state'] ?? '') === 'unavailable', 'mold-centric: foreign organization context unavailable');
 $scopedMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextA, ['part_ids' => [$productA2]]);

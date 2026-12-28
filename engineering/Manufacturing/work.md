@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 175 Mold-fit assessed alternatives (direct on main)
+
+- Upgraded the mold card alternatives lane from product-eligibility-only to documented mold/machine compatibility evidence: for the pinned revision of affected plans, each in-scope organization machine is assessed via `MoldMachineCompatibilityEvidenceService` with full engineering snapshots (clamp, shot, mold-height window, footprint represented; opening-stroke/ejection/injection-unit/auxiliary checks unrepresented by contract).
+- Classification stays honest: confirmed incompatible (with reasons), represented-checks-passed (compatible on represented evidence only, raw evidence state preserved), or unresolved (missing evidence). Product eligibility is flagged separately per machine; availability/scheduling feasibility is explicitly not assessed. Eligibility-only listing remains the fallback when no pinned revision exists; legacy lane unchanged.
+- Verification: disposable probe extended to **35/35 PASS** (assessed state + revision id; adequate machine compatible_represented + eligible; undersized-clamp machine incompatible with `machine_clamp_below_requirement`); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: legacy served plan panel intact, no fatal (admitted-only rendering; no admitted mold-pinned plan in served demo data).
+
 ## 2026-12-28 — Pass 174 Cross-resource disruption summary + SBAIO personnel contract gap (direct on main)
 
 - Personnel evidence audit (SBAIO-owned): `sbaio_schedule_assignments` carries staff + date + shift times + free-text `job_label` only — no machine, plan, mold, qualification, or role columns; attendance/timecards are per staff/day; leave requests are per staff with approved ranges. The staffing seam therefore supports scheduled/leave-adjusted counts and shift rosters (site-level, no organization dimension), never a person→plan dependency. Certified absence impact is not derivable without inventing links — documented as the precise missing contract (`assignment → machine/plan + qualification/role` FKs owned by SBAIO Schedules/Staff), recorded in SBAIO work log (documentation only, no SBAIO behavior change).

@@ -7039,3 +7039,11 @@ Status: Pass 173 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disruption probe re-run 33/33 PASS; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only card, no fatal).
 
 Status: Pass 174 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 175 — Mold-fit assessed alternatives (2026-12-28)
+
+- Upgraded the mold card alternatives lane from product-eligibility-only to documented compatibility evidence: for the pinned revision among affected plans, each in-scope organization machine is assessed via `MoldMachineCompatibilityEvidenceService` with full engineering snapshots (clamp/shot/height-window/footprint represented; opening-stroke, ejection, injection-unit, and auxiliary checks unrepresented by contract).
+- Classification is explicit: confirmed incompatible (with reasons), represented-checks-passed (compatible on represented evidence only; raw evidence state preserved alongside), or unresolved (missing evidence). Product eligibility is flagged separately per machine, and availability/schedule feasibility is stated as not assessed. Eligibility-only listing remains when no pinned revision exists; legacy lane unchanged; nothing is reassigned or rescheduled.
+- Verification: disposable probe extended to **35/35 PASS** (assessed state/revision, compatible+eligible machine, clamp-incompatible machine with reason); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact with no fatal (admitted-only rendering).
+
+Status: Pass 175 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
