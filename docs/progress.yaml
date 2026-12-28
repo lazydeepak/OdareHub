@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. BLOCKED on two recorded Core decisions in docs/architecture/core-decisions-pending-2026-12-28.md: CORE-1 ManufacturingPostPersistHelper ledger delegation (exact diff prepared, boundary qualified 12/12) and CORE-2 hr.*/catalog.* APP_PERMISSION_GRANTS seeding (export keys deliberately excluded). No further eligible work in this chain; resume on Owner grants. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Run ended Pass 237: Owner DEFERRED both Core decisions (CORE-1 ledger delegation, CORE-2 hr.*/catalog.* grants) - Core untouched, prepared diffs preserved in docs/architecture/core-decisions-pending-2026-12-28.md. Resume only on Owner grants. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

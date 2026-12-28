@@ -114,3 +114,23 @@ context resolves `hr.staff.view` and not `hr.staff.export`.
   Accounting boundary determined Pass 233).
 - On approval: apply, qualify (suites named above), commit, push,
   remote readback — same delivery pattern as Passes 226–235.
+
+## Decision record (2026-12-28)
+
+Owner answers recorded via decision prompt this session:
+
+- **CORE-1 (ManufacturingPostPersistHelper ledger delegation): Defer.**
+  Core remains untouched. The prepared diff and the qualified
+  Manufacturing boundary (`deleteForSource` /
+  `recalculateBalancesForProduct`, ledger-source-boundary 12/12)
+  remain preserved on `main` and ready to apply verbatim if the
+  Owner later grants approval. The bypass stays latent (no live
+  callers for the ledger entry points).
+- **CORE-2 (hr.*/catalog.* APP_PERMISSION_GRANTS seeding): Defer.**
+  `AclPolicy` remains unchanged. HR/Catalog access continues via
+  the assignment-based fallback exactly as today (view+manage for
+  assigned users, export admin/explicit-grant only).
+
+No further eligible work remains in this chain. Resume only when
+the Owner supplies either grant; each decision can then be applied
+independently with its recorded qualification suites.
