@@ -7912,6 +7912,13 @@ Status: Pass 296 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 297 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 298 — Queue remaining + mold context (2026-12-28)
+
+- Machine Operator increment from live evaluation (Production queue): no Remaining beside Posted good (mental subtraction before recording), inconsistent overproduction treatment (signed-negative in the record form vs clamped in the Planning panel), and no pinned mold/revision in the queue row. Implemented: Remaining + Overproduced badge consistently in the queue cell, record-form context line and Planning panel; muted Mold/Rev line in the part cell for pinned plans. New strings localized in Manufacturing lang (en/ja/ne). No service or lifecycle changes.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Production page live-verified (Remaining renders with correct arithmetic; unpinned demo plans correctly show no mold line); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 298 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

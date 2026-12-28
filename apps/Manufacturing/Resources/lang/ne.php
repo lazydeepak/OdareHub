@@ -107,6 +107,8 @@ return [
     'operator.qc.stale' => 'पुरानो',
     'operator.materials.reorder_not_set' => '(पुनःअर्डर पोइन्ट सेट छैन)',
     'operator.production.planning.remaining' => 'बाँकी लक्ष्य',
+    'operator.production.planning.overproduced' => 'अतिउत्पादन',
+    'operator.production.plan.mold_revision' => 'मोल्ड #%d · रिभिजन #%d',
     'operator.production.planning.gap' => 'योजना अन्तर',
     'operator.production.planning.suggested' => 'सुझाव गरिएको मात्रा',
     'operator.production.print.title' => 'नेता प्रिन्ट प्याक',

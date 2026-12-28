@@ -107,6 +107,8 @@ return [
     'operator.qc.stale' => '古い',
     'operator.materials.reorder_not_set' => '（再注文点未設定）',
     'operator.production.planning.remaining' => '残り目標数',
+    'operator.production.planning.overproduced' => '過剰生産',
+    'operator.production.plan.mold_revision' => '金型 #%d · リビジョン #%d',
     'operator.production.planning.gap' => '計画不足量',
     'operator.production.planning.suggested' => '推奨数量',
     'operator.production.print.title' => 'リーダー印刷パック',

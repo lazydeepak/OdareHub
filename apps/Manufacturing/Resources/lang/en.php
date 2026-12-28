@@ -107,6 +107,8 @@ return [
     'operator.qc.stale' => 'Stale',
     'operator.materials.reorder_not_set' => '(no reorder point set)',
     'operator.production.planning.remaining' => 'Remaining',
+    'operator.production.planning.overproduced' => 'Overproduced',
+    'operator.production.plan.mold_revision' => 'Mold #%d · Rev #%d',
     'operator.production.planning.gap' => 'Gap to plan',
     'operator.production.planning.suggested' => 'Suggested quantity',
     'operator.production.print.title' => 'Leader print pack',
