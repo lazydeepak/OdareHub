@@ -89,6 +89,9 @@ final class AttendanceController
             $expectedOrganizationId = $staffOrganizationId;
         }
 
+        $actorUser = \App\Core\Auth::user();
+        $actorUserId = is_array($actorUser) ? (int)($actorUser['id'] ?? 0) : 0;
+        $actorIsPlatformAdmin = \Apps\Hr\Services\StaffingAvailabilityReadService::isPlatformAdminUser(is_array($actorUser) ? $actorUser : null);
         try {
             \Apps\Hr\Services\AttendanceSubmissionService::recordManualEntry([
                 'staff_id' => $staffId,
@@ -99,7 +102,7 @@ final class AttendanceController
                 'break_end_time' => (string)($_POST['break_end_time'] ?? ''),
                 'day_marker' => (string)($_POST['day_marker'] ?? ''),
                 'correction_note' => (string)($_POST['correction_note'] ?? ''),
-            ], $expectedOrganizationId);
+            ], $expectedOrganizationId, $actorUserId, $actorIsPlatformAdmin);
         } catch (\Throwable $e) {
             self::redirect('err', (string)t('sbaio.attendance.error_required'));
         }
@@ -151,7 +154,9 @@ final class AttendanceController
             return null;
         }
         if (!\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable()) {
-            return null;
+            // Pass 241: pre-migration ordinary users fail closed
+            // (isolation cannot be enforced); admins returned above.
+            return [];
         }
         return \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds((int)($user['id'] ?? 0));
     }

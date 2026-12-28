@@ -55,7 +55,7 @@ $firstId = AttendanceSubmissionService::recordManualEntry([
     'staff_id' => 9101, 'attendance_date' => $today,
     'work_start_time' => '08:00', 'work_end_time' => '17:00',
     'day_marker' => 'present', 'correction_note' => 'probe create',
-]);
+], null, null, true);
 $row = DB::fetchOne('SELECT * FROM sbaio_attendance_daily WHERE id = ?', [$firstId]);
 $check(is_array($row) && (int)$row['staff_id'] === 9101 && ($row['work_start_at'] ?? '') === $today . ' 08:00:00' && ($row['source_label'] ?? '') === 'manual', 'attendance create persists manual row for selected staff', json_encode($row));
 
@@ -63,7 +63,7 @@ $secondId = AttendanceSubmissionService::recordManualEntry([
     'staff_id' => 9101, 'attendance_date' => $today,
     'work_start_time' => '08:30', 'work_end_time' => '17:30',
     'day_marker' => 'late', 'correction_note' => 'probe correction',
-]);
+], null, null, true);
 $count = (int)(DB::fetchOne('SELECT COUNT(*) AS n FROM sbaio_attendance_daily WHERE staff_id = 9101 AND attendance_date = ?', [$today])['n'] ?? 0);
 $row2 = DB::fetchOne('SELECT * FROM sbaio_attendance_daily WHERE id = ?', [$secondId]);
 $check($secondId === $firstId && $count === 1 && ($row2['work_start_at'] ?? '') === $today . ' 08:30:00' && ($row2['day_marker'] ?? '') === 'late', 'same staff+date upserts as correction (single row)', json_encode($row2));
@@ -71,7 +71,7 @@ $check($secondId === $firstId && $count === 1 && ($row2['work_start_at'] ?? '') 
 // Denials leave no rows.
 $threw = false;
 try {
-    AttendanceSubmissionService::recordManualEntry(['staff_id' => 9102, 'attendance_date' => $today]);
+    AttendanceSubmissionService::recordManualEntry(['staff_id' => 9102, 'attendance_date' => $today], null, null, true);
 } catch (Throwable) {
     $threw = true;
 }
@@ -80,7 +80,7 @@ $check($threw && $inactiveRows === 0, 'inactive staff attendance denied with no 
 
 $threw = false;
 try {
-    AttendanceSubmissionService::recordManualEntry(['staff_id' => 999999, 'attendance_date' => $today]);
+    AttendanceSubmissionService::recordManualEntry(['staff_id' => 999999, 'attendance_date' => $today], null, null, true);
 } catch (Throwable) {
     $threw = true;
 }
@@ -88,7 +88,7 @@ $check($threw, 'unknown staff denied (no identity fabrication)');
 
 $threw = false;
 try {
-    AttendanceSubmissionService::recordManualEntry(['staff_id' => 9101, 'attendance_date' => 'not-a-date']);
+    AttendanceSubmissionService::recordManualEntry(['staff_id' => 9101, 'attendance_date' => 'not-a-date'], null, null, true);
 } catch (Throwable) {
     $threw = true;
 }
@@ -97,7 +97,7 @@ $check($threw, 'malformed attendance date denied');
 // Blank-status legacy rows are not provably active: fail closed.
 $threw = false;
 try {
-    AttendanceSubmissionService::recordManualEntry(['staff_id' => 9103, 'attendance_date' => $today, 'day_marker' => 'present']);
+    AttendanceSubmissionService::recordManualEntry(['staff_id' => 9103, 'attendance_date' => $today, 'day_marker' => 'present'], null, null, true);
 } catch (Throwable) {
     $threw = true;
 }
@@ -108,7 +108,7 @@ $leaveId = LeaveSubmissionService::createRequest([
     'staff_id' => 9101, 'leave_type' => 'annual',
     'start_date' => $today, 'end_date' => date('Y-m-d', strtotime('+2 days')),
     'notes' => 'probe leave',
-]);
+], null, null, true);
 $leaveRow = DB::fetchOne('SELECT * FROM sbaio_leave_requests WHERE id = ?', [$leaveId]);
 $check(is_array($leaveRow) && ($leaveRow['leave_status'] ?? '') === 'draft' && (int)$leaveRow['staff_id'] === 9101, 'leave request created in draft status only', json_encode($leaveRow));
 
@@ -117,7 +117,7 @@ try {
     LeaveSubmissionService::createRequest([
         'staff_id' => 9101, 'leave_type' => 'annual',
         'start_date' => date('Y-m-d', strtotime('+2 days')), 'end_date' => $today, 'notes' => 'reversed',
-    ]);
+    ], null, null, true);
 } catch (Throwable) {
     $threw = true;
 }
@@ -128,7 +128,7 @@ try {
     LeaveSubmissionService::createRequest([
         'staff_id' => 9102, 'leave_type' => 'sick',
         'start_date' => $today, 'end_date' => $today, 'notes' => 'inactive',
-    ]);
+    ], null, null, true);
 } catch (Throwable) {
     $threw = true;
 }

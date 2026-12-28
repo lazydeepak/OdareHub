@@ -24,12 +24,13 @@ class LeaveSubmissionService
      * @return int Leave request id.
      * @throws \InvalidArgumentException on missing/inactive staff or malformed dates.
      */
-    public static function createRequest(array $data, ?int $expectedOrganizationId = null): int
+    public static function createRequest(array $data, ?int $expectedOrganizationId = null, ?int $actorUserId = null, bool $actorIsPlatformAdmin = false): int
     {
         $staffId = (int)($data['staff_id'] ?? 0);
         AttendanceSubmissionService::assertActiveStaff($staffId);
         // Pass 240: validate/stamp organization (see AttendanceSubmissionService).
         $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::resolveStaffOrganizationForWrite($staffId, $expectedOrganizationId);
+        $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::assertActorMayWriteForStaff($staffId, $actorUserId, $actorIsPlatformAdmin) ?? $stampOrganizationId;
 
         $startDate = trim((string)($data['start_date'] ?? ''));
         $endDate = trim((string)($data['end_date'] ?? ''));

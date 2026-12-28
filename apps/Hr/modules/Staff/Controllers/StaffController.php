@@ -163,7 +163,9 @@ final class StaffController
             return null;
         }
         if (!\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable()) {
-            return null;
+            // Pass 241: pre-migration ordinary users fail closed
+            // (isolation cannot be enforced); admins returned above.
+            return [];
         }
         return \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds((int)($user['id'] ?? 0));
     }

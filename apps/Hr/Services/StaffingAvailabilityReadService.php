@@ -826,9 +826,12 @@ class StaffingAvailabilityReadService
      */
     public static function staffOrganizationColumnAvailable(): bool
     {
-        static $available = null;
-        if ($available !== null) {
-            return $available;
+        // Positive results are cached for the request; negative
+        // results are re-checked so a mid-process migration apply
+        // (and disposable qualification) is observed immediately.
+        static $available = false;
+        if ($available) {
+            return true;
         }
         $available = self::tableHasColumn('sbaio_staff', 'organization_id');
         return $available;
@@ -1048,6 +1051,61 @@ class StaffingAvailabilityReadService
     public static function organizationStampingAvailable(): bool
     {
         return self::staffOrganizationColumnAvailable();
+    }
+
+    /**
+     * Platform-admin / admin-like detection mirroring
+     * Auth::requireAppAccess (Pass 241 actor checks).
+     *
+     * @param array<string,mixed>|null $user
+     */
+    public static function isPlatformAdminUser(?array $user): bool
+    {
+        if (!is_array($user)) {
+            return false;
+        }
+        if (strtolower(trim((string)($user['authority_role'] ?? ''))) === 'platform_admin') {
+            return true;
+        }
+        $roleSlug = str_replace([' ', '_', '-'], '', strtolower(trim((string)($user['role'] ?? ''))));
+        return in_array($roleSlug, ['admin', 'itadmin', 'itadministrator', 'sysadmin', 'systemadmin', 'systemadministrator'], true);
+    }
+
+    /**
+     * Authorize an actor to write workforce records for a staff
+     * member (Pass 241). Returns the organization id to stamp.
+     *
+     * - Platform admins: always authorized (legacy NULL stamping
+     *   preserved; authorized administrative access to historical
+     *   records).
+     * - Ordinary actors: require an actor user id; the staff
+     *   organization must be one of the actor's active memberships.
+     *   Pre-migration (organization column absent) and legacy
+     *   NULL-org staff fail closed for ordinary actors because
+     *   isolation cannot be enforced.
+     * - No actor context at all: denied (no legacy actor-less path).
+     *
+     * @throws \InvalidArgumentException on denial.
+     */
+    public static function assertActorMayWriteForStaff(int $staffId, ?int $actorUserId = null, bool $actorIsPlatformAdmin = false): ?int
+    {
+        $staffOrganizationId = self::resolveStaffOrganizationForWrite($staffId);
+        if ($actorIsPlatformAdmin) {
+            return $staffOrganizationId;
+        }
+        if ($actorUserId === null || $actorUserId <= 0) {
+            throw new \InvalidArgumentException('An actor context is required for workforce writes.');
+        }
+        if (!self::staffOrganizationColumnAvailable()) {
+            throw new \InvalidArgumentException('Organization isolation is not available before the HR organization migration.');
+        }
+        if ($staffOrganizationId === null) {
+            throw new \InvalidArgumentException('Staff member has no organization assignment.');
+        }
+        if (!in_array($staffOrganizationId, self::userOrganizationIds($actorUserId), true)) {
+            throw new \InvalidArgumentException('Staff member belongs to another organization.');
+        }
+        return $staffOrganizationId;
     }
 
     private static function validDate(string $date): bool

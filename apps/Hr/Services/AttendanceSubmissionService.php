@@ -42,7 +42,7 @@ class AttendanceSubmissionService
      * @param array{staff_id:int,attendance_date:string,work_start_time?:string,work_end_time?:string,break_start_time?:string,break_end_time?:string,day_marker?:string,correction_note?:string} $data
      * @return int Attendance row id.
      */
-    public static function recordManualEntry(array $data, ?int $expectedOrganizationId = null): int
+    public static function recordManualEntry(array $data, ?int $expectedOrganizationId = null, ?int $actorUserId = null, bool $actorIsPlatformAdmin = false): int
     {
         $staffId = (int)($data['staff_id'] ?? 0);
         self::assertActiveStaff($staffId);
@@ -51,6 +51,8 @@ class AttendanceSubmissionService
         // legacy NULL-org staff; otherwise the staff row's own
         // organization is stamped (null on legacy rows).
         $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::resolveStaffOrganizationForWrite($staffId, $expectedOrganizationId);
+        // Pass 241: actor authorization (fail-closed; no actor-less path).
+        $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::assertActorMayWriteForStaff($staffId, $actorUserId, $actorIsPlatformAdmin) ?? $stampOrganizationId;
 
         $date = trim((string)($data['attendance_date'] ?? ''));
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {

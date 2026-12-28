@@ -157,6 +157,25 @@ $orgB = (int)DB::conn()->insert_id;
 
 // Organization isolation (Pass 239): additive org columns, FK
 // enforcement, legacy NULL preservation, org-scoped contract reads.
+// Pass 241 pre-migration: ordinary actor writes fail closed while
+// the organization column is absent; platform-admin actors keep
+// legacy write access.
+$preMigDenied = false;
+try {
+    \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+        'staff_id' => 9101,
+        'attendance_date' => date('Y-m-d', strtotime('-3 days')),
+    ], null, $leaderId, false);
+} catch (\Throwable) {
+    $preMigDenied = true;
+}
+$check($preMigDenied, 'pre-migration ordinary actor attendance write fails closed (Pass 241)');
+$preMigAdminId = \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+    'staff_id' => 9101,
+    'attendance_date' => date('Y-m-d', strtotime('-3 days')),
+], null, null, true);
+$check($preMigAdminId > 0, 'pre-migration platform-admin attendance write preserved (Pass 241)');
+
 $orgScopeSql = (string)file_get_contents(APP_ROOT . '/apps/Hr/migrations/002_hr_organization_scope.sql');
 $orgScopeSql = trim((string)preg_replace('/^--.*$/m', '', $orgScopeSql));
 foreach (array_filter(array_map('trim', explode(';', $orgScopeSql))) as $orgStatement) {
@@ -179,6 +198,10 @@ DB::query("INSERT INTO sbaio_schedule_assignments (staff_id, organization_id, ma
 $orgScheduled = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledCountForOrganization(date('Y-m-d'), $orgId);
 $check(($orgScheduled['state'] ?? '') === 'recorded' && (int)($orgScheduled['scheduled_count'] ?? -1) >= 1, 'org-scoped scheduled count via recorded assignments (Pass 239)', json_encode($orgScheduled));
 
+DB::query('INSERT INTO users (email, password_hash, username, display_name, role, authority_role, role_tier) VALUES (?,?,?,?,?,?,?)', ['ind-leader-b-' . $suffix . '@example.test', 'not-used', 'indleaderb' . $suffix, 'Ind Leader B', 'Production Leader', 'app_user', 'editor']);
+$leaderBId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$leaderBId, $orgB, 'active']);
+
 // Write-path isolation (Pass 240): submission services validate and
 // stamp organization; foreign/legacy-with-expected writes fail closed.
 $writeDate = date('Y-m-d', strtotime('-1 day'));
@@ -187,7 +210,7 @@ $attendanceId = \Plugins\Attendance\Services\AttendanceSubmissionService::record
     'attendance_date' => $writeDate,
     'work_start_time' => '08:00',
     'day_marker' => 'workday',
-], $orgId);
+], $orgId, $leaderId);
 $stampedRow = DB::fetchOne('SELECT organization_id FROM sbaio_attendance_daily WHERE id = ?', [$attendanceId]) ?: [];
 $check((int)($stampedRow['organization_id'] ?? -1) === $orgId, 'attendance submission stamps staff organization (Pass 240)', json_encode($stampedRow));
 $foreignWriteDenied = false;
@@ -213,15 +236,15 @@ $check($legacyWriteDenied, 'attendance submission denies legacy NULL-org staff u
 $legacyId = \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
     'staff_id' => 9101,
     'attendance_date' => $writeDate,
-]);
+], null, null, true);
 $legacyRow = DB::fetchOne('SELECT organization_id FROM sbaio_attendance_daily WHERE id = ?', [$legacyId]) ?: [];
-$check($legacyId > 0 && ($legacyRow['organization_id'] ?? null) === null, 'legacy NULL-org staff still writable without expected organization (Pass 240)');
+$check($legacyId > 0 && ($legacyRow['organization_id'] ?? null) === null, 'legacy NULL-org staff writable by platform admin without expected organization (Pass 241)');
 $leaveId = \Plugins\Leave\Services\LeaveSubmissionService::createRequest([
     'staff_id' => 9102,
     'leave_type' => 'annual',
     'start_date' => $writeDate,
     'end_date' => $writeDate,
-], $orgId);
+], $orgId, $leaderId);
 $leaveRow = DB::fetchOne('SELECT organization_id, leave_status FROM sbaio_leave_requests WHERE id = ?', [$leaveId]) ?: [];
 $check((int)($leaveRow['organization_id'] ?? -1) === $orgId && ($leaveRow['leave_status'] ?? '') === 'draft', 'leave submission stamps organization and stays draft (Pass 240)', json_encode($leaveRow));
 $foreignLeaveDenied = false;
@@ -235,6 +258,37 @@ try {
     $foreignLeaveDenied = true;
 }
 $check($foreignLeaveDenied, 'leave submission denies foreign expected organization (Pass 240)');
+$crossOrgActorDenied = false;
+try {
+    \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+        'staff_id' => 9102,
+        'attendance_date' => $writeDate,
+    ], null, $leaderBId, false);
+} catch (\Throwable) {
+    $crossOrgActorDenied = true;
+}
+$check($crossOrgActorDenied, 'org-B actor cannot write attendance for org-A staff (Pass 241)');
+$legacyActorDenied = false;
+try {
+    \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+        'staff_id' => 9101,
+        'attendance_date' => date('Y-m-d', strtotime('-2 days')),
+    ], null, $leaderId, false);
+} catch (\Throwable) {
+    $legacyActorDenied = true;
+}
+$check($legacyActorDenied, 'ordinary actor cannot write for legacy NULL-org staff post-migration (Pass 241)');
+$noActorDenied = false;
+try {
+    \Plugins\Leave\Services\LeaveSubmissionService::createRequest([
+        'staff_id' => 9102,
+        'start_date' => $writeDate,
+        'end_date' => $writeDate,
+    ]);
+} catch (\Throwable) {
+    $noActorDenied = true;
+}
+$check($noActorDenied, 'actor-less leave submission denied (Pass 241)');
 
 // Structural: every Manufacturing/Shell SBAIO require site is guarded.
 $guardedFiles = [

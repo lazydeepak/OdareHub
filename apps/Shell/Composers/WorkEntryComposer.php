@@ -372,6 +372,23 @@ final class WorkEntryComposer
      * SBAIO submission forms. Identity is explicit by design: there is
      * no login-user-to-staff inference anywhere in this surface.
      */
+    /**
+     * @return array{0:int,1:bool} [actorUserId, actorIsPlatformAdmin] for HR submission authorization (Pass 241).
+     */
+    private function hrActorContext(): array
+    {
+        try {
+            require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
+            $actorUser = \App\Core\Auth::user();
+            return [
+                is_array($actorUser) ? (int)($actorUser['id'] ?? 0) : 0,
+                \Apps\Hr\Services\StaffingAvailabilityReadService::isPlatformAdminUser(is_array($actorUser) ? $actorUser : null),
+            ];
+        } catch (\Throwable) {
+            return [0, false];
+        }
+    }
+
     private function loadActiveStaff(): array
     {
         try {
@@ -380,7 +397,17 @@ final class WorkEntryComposer
                 return [];
             }
             require_once $servicePath;
-            return \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptions();
+            $actorUser = \App\Core\Auth::user();
+            if (\Apps\Hr\Services\StaffingAvailabilityReadService::isPlatformAdminUser(is_array($actorUser) ? $actorUser : null)) {
+                return \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptions();
+            }
+            if (!\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable()) {
+                return []; // Pass 241: ordinary users fail closed pre-migration.
+            }
+            $actorOrganizationIds = \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds((int)($actorUser['id'] ?? 0));
+            return $actorOrganizationIds === []
+                ? []
+                : \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptionsForOrganizations($actorOrganizationIds);
         } catch (\Throwable) {
             return [];
         }
@@ -2245,13 +2272,14 @@ final class WorkEntryComposer
                 throw new \RuntimeException($this->tr('work_entry.error.hr_unavailable', 'SBAIO HR submissions are not available on this installation.'));
             }
             require_once $leaveServicePath;
+            [$hrActorUserId, $hrActorIsAdmin] = $this->hrActorContext();
             \Apps\Hr\Services\LeaveSubmissionService::createRequest([
                 'staff_id' => $staffId,
                 'leave_type' => $leaveType,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'notes' => $description,
-            ]);
+            ], null, $hrActorUserId, $hrActorIsAdmin);
             return;
         }
 
@@ -2274,12 +2302,13 @@ final class WorkEntryComposer
             if ($hoursWorked > 0) {
                 $note = trim($note . ' Hours: ' . $hoursWorked);
             }
+            [$hrActorUserId, $hrActorIsAdmin] = $this->hrActorContext();
             \Apps\Hr\Services\AttendanceSubmissionService::recordManualEntry([
                 'staff_id' => $staffId,
                 'attendance_date' => $date,
                 'day_marker' => $attendanceStatus,
                 'correction_note' => $note,
-            ]);
+            ], null, $hrActorUserId, $hrActorIsAdmin);
             return;
         }
 
@@ -2294,6 +2323,7 @@ final class WorkEntryComposer
             if ($breakMinutes > 0) {
                 $note = trim($note . ' Break: ' . $breakMinutes . ' min');
             }
+            [$hrActorUserId, $hrActorIsAdmin] = $this->hrActorContext();
             \Apps\Hr\Services\AttendanceSubmissionService::recordManualEntry([
                 'staff_id' => $staffId,
                 'attendance_date' => $date,
@@ -2301,7 +2331,7 @@ final class WorkEntryComposer
                 'work_end_time' => $clockOut,
                 'day_marker' => 'workday',
                 'correction_note' => $note,
-            ]);
+            ], null, $hrActorUserId, $hrActorIsAdmin);
         }
     }
 

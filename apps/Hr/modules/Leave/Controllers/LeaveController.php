@@ -93,6 +93,20 @@ final class LeaveController
                 $stampOrganizationId = null;
             }
         }
+        // Pass 241: ordinary actors fail closed pre-migration and on
+        // foreign/legacy staff (admins keep historical access).
+        $actorUser = \App\Core\Auth::user();
+        $actorIsPlatformAdmin = \Apps\Hr\Services\StaffingAvailabilityReadService::isPlatformAdminUser(is_array($actorUser) ? $actorUser : null);
+        if (!$actorIsPlatformAdmin) {
+            try {
+                $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::assertActorMayWriteForStaff(
+                    $staffId,
+                    is_array($actorUser) ? (int)($actorUser['id'] ?? 0) : 0
+                );
+            } catch (\Throwable) {
+                self::redirect('err', t('sbaio.leave.required'));
+            }
+        }
         $leaveValues = [
                 self::nullIfBlank((string)($_POST['legacy_name_ref'] ?? '')),
                 self::nullIfBlank((string)($_POST['leave_code'] ?? '')),
@@ -183,7 +197,9 @@ final class LeaveController
             return null;
         }
         if (!\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable()) {
-            return null;
+            // Pass 241: pre-migration ordinary users fail closed
+            // (isolation cannot be enforced); admins returned above.
+            return [];
         }
         return \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds((int)($user['id'] ?? 0));
     }
