@@ -914,6 +914,7 @@ final class DataExchangeService
     {
         require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
         require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+        require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/ProductionEntryService.php';
         $processed = 0;
         $inserted = 0;
         $skipped = 0;
@@ -942,11 +943,21 @@ final class DataExchangeService
 
             $goodQty = max(0, $producedQty - max(0, $rejectedQty));
             try {
-                DB::query(
-                    'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes)
-                     VALUES (?,?,?,?,?,?,?,?,?)',
-                    [$date, $shift !== '' ? $shift : 'Day', $machineId, $productId, $producedQty, max(0, $rejectedQty), $goodQty, 'Draft', 'import:data_exchange']
-                );
+                // Owning-service create (entity definition/hooks derive the
+                // same unlinked good qty); no ledger sync — imports stay
+                // Draft-only exactly as before (Pass 316).
+                \Plugins\ProductionEntries\ProductionEntryService::create([
+                    'production_date' => $date,
+                    'shift' => $shift !== '' ? $shift : 'Day',
+                    'machine_id' => $machineId,
+                    'product_id' => $productId,
+                    'produced_qty' => $producedQty,
+                    'rejected_qty' => max(0, $rejectedQty),
+                    'good_qty' => $goodQty,
+                    'status' => 'Draft',
+                    'notes' => 'import:data_exchange',
+                    'organization_id' => null,
+                ], \App\Core\EntityContext::fromUser(\App\Core\Auth::user()));
                 $inserted++;
             } catch (\Throwable) {
                 $skipped++;

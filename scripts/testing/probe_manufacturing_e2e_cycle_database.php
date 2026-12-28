@@ -332,6 +332,18 @@ $importedOrderOk = \Plugins\DailyOrders\DailyOrderService::insertImportedDailyOr
 ]);
 $importedOrderRow = DB::fetchOne("SELECT qty, coverage_pct, coverage_status, shortage_qty, planned_supply_qty, status FROM daily_orders WHERE customer_name = 'E2E Import Customer' LIMIT 1");
 $check($importedOrderOk === true && (float)($importedOrderRow['qty'] ?? 0) === 7.0 && (float)($importedOrderRow['coverage_pct'] ?? -1) === 0.0 && ($importedOrderRow['coverage_status'] ?? '') === 'Low' && (float)($importedOrderRow['shortage_qty'] ?? -1) === 0.0 && ($importedOrderRow['status'] ?? '') === 'Open', 'daily-order import insert delegates to owning service with import defaults (Pass 315)', json_encode($importedOrderRow));
+require_once APP_ROOT . '/apps/Shell/Services/DataExchangeService.php';
+$applyProductionImport = new ReflectionMethod(\Apps\Shell\Services\DataExchangeService::class, 'applyMfgProductionImport');
+$productionImportResult = $applyProductionImport->invoke(null, [[
+    'production_date' => date('Y-m-d'),
+    'machine_no' => 'E2EM-' . $suffix,
+    'part_number' => 'E2EP-' . $suffix,
+    'shift' => 'Day',
+    'produced_qty' => '10',
+    'rejected_qty' => '2',
+]]);
+$importedEntryRow = DB::fetchOne("SELECT produced_qty, rejected_qty, good_qty, status, notes FROM production_entries WHERE notes = 'import:data_exchange' ORDER BY id DESC LIMIT 1");
+$check(($productionImportResult['inserted_rows'] ?? 0) === 1 && (float)($importedEntryRow['good_qty'] ?? -1) === 8.0 && ($importedEntryRow['status'] ?? '') === 'Draft', 'production-daily import delegates to owning entry service (Pass 316)', json_encode([$productionImportResult, $importedEntryRow]));
 
 // 5) Assembly leader records linked assembly progress.
 \Apps\Manufacturing\Services\DemandEngineService::ensureSchema();
