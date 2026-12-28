@@ -275,6 +275,9 @@ case "${OH_TEST_ONLY:-}" in
     processing-mutations)
         run_disposable_probe "processing-mutations" "OH_IPM" "scripts/testing/probe_processing_mutations_database.php"
         ;;
+    procurement-read-contract)
+        run_disposable_probe "procurement-read-contract" "OH_IPM" "scripts/testing/probe_procurement_read_contract_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

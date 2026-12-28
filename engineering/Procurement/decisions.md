@@ -667,3 +667,26 @@ cross-domain intake, Core, or database behavior changed.
 **Evidence:** `probe_operator_request_queue.php` **20/20**;
 `probe_operator_request_queue_filters.php` **35/35**; PHP lint and diff
 hygiene pass.
+
+### 2026-12-28 — Manufacturing demand reads via owning read contract (ownership map F2)
+
+**Status:** Implemented and disposable-qualified (Pass 201)
+
+Procurement no longer queries Manufacturing-owned `mfg_procurement_demands`
+directly. Manufacturing exposes a bounded read contract from
+`UpstreamSupplyGenerationService` (`procurementDemandsAvailable`,
+`latestProcurementDemands`, `procurementDemandsByIds` with product
+organization, `procurementDemandById`); Procurement consumes it for
+readiness, latest-demands listing (merging its own `procurement_requests`
+linkage in PHP, preserving legacy join row-expansion semantics),
+purchasing-link classification counts (own-table grouped aggregate plus
+contract map, inner-join exactness preserved), and demand intake
+(exception messages and cancelled-demand refusal unchanged). Unavailable
+Manufacturing schema degrades to the established empty/false states.
+Rollback: restore the guarded cross-reads behind the same availability
+checks; no schema change was made.
+
+**Evidence:** disposable `probe_procurement_read_contract_database.php`
+13/13 (registered suite `procurement-read-contract`); demand-procurement
+continuity probe 41/41; PHPStan and architecture gates pass. Recorded in
+`docs/architecture/app-ownership-map-2026-12-28.md` (F2).

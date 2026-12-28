@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Procurement\Services;
@@ -16,7 +17,7 @@ final class ProcurementOverviewService
      */
     public static function readReadiness(?callable $schemaReader = null): array
     {
-        $schemaReader ??= static fn(string $table, array $columns): string => self::tableShape($table, $columns);
+        $schemaReader ??= static fn (string $table, array $columns): string => self::tableShape($table, $columns);
         $required = [
             'procurement_suppliers' => ['id', 'supplier_name', 'supplier_status'],
             'procurement_requests' => [
@@ -61,11 +62,7 @@ final class ProcurementOverviewService
 
         $manufacturingDemandsAvailable = false;
         try {
-            $manufacturingDemandsShape = $schemaReader('mfg_procurement_demands', [
-                'id', 'product_id', 'required_qty', 'required_date', 'status',
-                'route_family', 'execution_path_label',
-            ]);
-            $manufacturingDemandsAvailable = $manufacturingDemandsShape === true || $manufacturingDemandsShape === 'ready';
+            $manufacturingDemandsAvailable = \Apps\Manufacturing\Services\UpstreamSupplyGenerationService::procurementDemandsAvailable();
         } catch (\Throwable) {
             $manufacturingDemandsAvailable = false;
         }
@@ -286,7 +283,7 @@ final class ProcurementOverviewService
      */
     public static function organizationLabels(array $organizationIds): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $organizationIds), static fn(int $id): bool => $id > 0)));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $organizationIds), static fn (int $id): bool => $id > 0)));
         if ($ids === []) {
             return [];
         }
@@ -495,7 +492,7 @@ final class ProcurementOverviewService
         if (($enumeration['state'] ?? '') !== 'ok') {
             return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
         }
-        $authorizedOrgIds = array_values(array_filter(array_map('intval', (array)($enumeration['ids'] ?? [])), static fn(int $id): bool => $id > 0));
+        $authorizedOrgIds = array_values(array_filter(array_map('intval', (array)($enumeration['ids'] ?? [])), static fn (int $id): bool => $id > 0));
 
         $demandIds = [];
         $demandById = [];
@@ -525,34 +522,63 @@ final class ProcurementOverviewService
         try {
             $organizationPlaceholders = implode(',', array_fill(0, count($authorizedOrgIds), '?'));
             $sourcePlaceholders = implode(',', array_fill(0, count($demandIds), '?'));
-            $sourceRefs = array_map(static fn(int $id): string => (string)$id, $demandIds);
+            $sourceRefs = array_map(static fn (int $id): string => (string)$id, $demandIds);
             $queryParams = array_merge($authorizedOrgIds, $sourceRefs);
+
+            if (!\Apps\Manufacturing\Services\UpstreamSupplyGenerationService::procurementDemandsAvailable()) {
+                return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+            }
+            $demandContractRows = \Apps\Manufacturing\Services\UpstreamSupplyGenerationService::procurementDemandsByIds($demandIds);
 
             // Complete classification counts over the admitted
             // population (canonical source references only), computed
             // at aggregate grain before any bounded detail preview.
-            $aggregateRows = DB::fetchAll(
-                "SELECT r.source_ref_id,
-                        COUNT(*) AS authorized_count,
-                        SUM(CASE
-                            WHEN r.product_id = d.product_id
-                             AND r.organization_id = p.organization_id
-                             AND TRIM(r.request_ref) <> ''
-                             AND r.source_ref_id REGEXP '^[1-9][0-9]*$'
-                            THEN 1 ELSE 0 END) AS exact_count
+            // Demand product/organization evidence comes from the
+            // Manufacturing read contract (inner-join semantics: demands
+            // without a Product row are omitted from the map and thus
+            // from both counts, exactly as the former cross-schema join
+            // behaved); exactness is summed in PHP per demand.
+            $groupedRows = DB::fetchAll(
+                "SELECT r.source_ref_id, r.product_id, r.organization_id,
+                        CASE WHEN TRIM(r.request_ref) <> '' THEN 1 ELSE 0 END AS has_ref,
+                        COUNT(*) AS authorized_count
                  FROM procurement_requests r
-                 INNER JOIN mfg_procurement_demands d ON CAST(d.id AS CHAR) = r.source_ref_id
-                 INNER JOIN products p ON p.id = d.product_id
                  WHERE r.source_app = 'manufacturing'
                    AND r.source_ref_type = 'mfg_procurement_demands'
                    AND r.organization_id IN ({$organizationPlaceholders})
                    AND r.source_ref_id IN ({$sourcePlaceholders})
                    AND r.source_ref_id REGEXP '^[1-9][0-9]*$'
-                 GROUP BY r.source_ref_id",
+                 GROUP BY r.source_ref_id, r.product_id, r.organization_id, has_ref",
                 $queryParams
             );
-            if (!is_array($aggregateRows)) {
+            if (!is_array($groupedRows)) {
                 return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
+            }
+            $aggregateByDemand = [];
+            foreach ($groupedRows as $groupedRow) {
+                if (!is_array($groupedRow)) {
+                    continue;
+                }
+                $groupedDemandId = self::canonicalPositiveId($groupedRow['source_ref_id'] ?? null);
+                if ($groupedDemandId === null || !isset($demandContractRows[$groupedDemandId])) {
+                    continue;
+                }
+                $contractRow = $demandContractRows[$groupedDemandId];
+                $groupCount = max(0, (int)($groupedRow['authorized_count'] ?? 0));
+                $aggregateByDemand[$groupedDemandId] ??= ['authorized_count' => 0, 'exact_count' => 0];
+                $aggregateByDemand[$groupedDemandId]['authorized_count'] += $groupCount;
+                if ((int)($groupedRow['has_ref'] ?? 0) === 1
+                    && (int)($groupedRow['product_id'] ?? 0) === (int)($contractRow['product_id'] ?? 0)
+                    && (int)($groupedRow['organization_id'] ?? 0) === (int)($contractRow['product_organization_id'] ?? 0)) {
+                    $aggregateByDemand[$groupedDemandId]['exact_count'] += $groupCount;
+                }
+            }
+            $countsByDemand = [];
+            foreach ($aggregateByDemand as $aggregateDemandId => $aggregateCounts) {
+                $countsByDemand[(int)$aggregateDemandId] = [
+                    'authorized_count' => max(0, (int)$aggregateCounts['authorized_count']),
+                    'exact_count' => max(0, (int)$aggregateCounts['exact_count']),
+                ];
             }
 
             // Bounded deterministic detail preview: at most five rows
@@ -582,22 +608,6 @@ final class ProcurementOverviewService
             }
         } catch (\Throwable) {
             return ['disclosure_authorized' => true, 'available' => false, 'by_demand' => []];
-        }
-
-        $countsByDemand = [];
-        foreach ($aggregateRows as $aggregateRow) {
-            $sourceRefId = $aggregateRow['source_ref_id'] ?? null;
-            if (!is_string($sourceRefId) || preg_match('/^[1-9][0-9]*$/D', $sourceRefId) !== 1) {
-                continue;
-            }
-            $sourceDemandId = (int)$sourceRefId;
-            if ((string)$sourceDemandId !== $sourceRefId || !isset($demandById[$sourceDemandId])) {
-                continue;
-            }
-            $countsByDemand[$sourceDemandId] = [
-                'authorized_count' => max(0, (int)($aggregateRow['authorized_count'] ?? 0)),
-                'exact_count' => max(0, (int)($aggregateRow['exact_count'] ?? 0)),
-            ];
         }
 
         $candidatesByDemand = [];
@@ -1227,33 +1237,50 @@ final class ProcurementOverviewService
      */
     public static function latestManufacturingDemands(int $limit = 20): array
     {
-        if (!self::tableHasColumns('mfg_procurement_demands', [
-            'id', 'product_id', 'required_qty', 'required_date', 'status',
-            'route_family', 'execution_path_label',
-        ]) || !self::tableHasColumns('procurement_requests', [
+        if (!self::tableHasColumns('procurement_requests', [
             'id', 'request_ref', 'source_app', 'source_ref_type', 'source_ref_id',
         ])) {
             return [];
         }
+        $demands = \Apps\Manufacturing\Services\UpstreamSupplyGenerationService::latestProcurementDemands($limit);
+        if ($demands === []) {
+            return [];
+        }
 
-        return DB::fetchAll(
-            "SELECT d.id,
-                    d.product_id,
-                    d.required_qty,
-                    d.required_date,
-                    d.status,
-                    d.route_family,
-                    d.execution_path_label,
-                    r.id AS linked_request_id,
-                    r.request_ref AS linked_request_ref
-             FROM mfg_procurement_demands d
-             LEFT JOIN procurement_requests r
-               ON r.source_app = 'manufacturing'
-              AND r.source_ref_type = 'mfg_procurement_demands'
-              AND r.source_ref_id = CAST(d.id AS CHAR)
-             ORDER BY d.id DESC
-             LIMIT " . max(1, (int)$limit)
-        );
+        $demandIds = array_map(static fn (array $row): string => (string)(int)($row['id'] ?? 0), $demands);
+        try {
+            $linkedRows = DB::fetchAll(
+                "SELECT id, request_ref, source_ref_id
+                 FROM procurement_requests
+                 WHERE source_app = 'manufacturing'
+                   AND source_ref_type = 'mfg_procurement_demands'
+                   AND source_ref_id IN (" . implode(',', array_fill(0, count($demandIds), '?')) . ")
+                 ORDER BY id ASC",
+                $demandIds
+            ) ?: [];
+        } catch (\Throwable) {
+            $linkedRows = [];
+        }
+        $rows = [];
+        foreach ($demands as $demand) {
+            $linkedKey = (string)(int)($demand['id'] ?? 0);
+            $linked = array_values(array_filter(
+                $linkedRows,
+                static fn ($linkedRow): bool => is_array($linkedRow) && (string)($linkedRow['source_ref_id'] ?? '') === $linkedKey
+            ));
+            if ($linked === []) {
+                $demand['linked_request_id'] = null;
+                $demand['linked_request_ref'] = null;
+                $rows[] = $demand;
+                continue;
+            }
+            foreach ($linked as $linkedRow) {
+                $demand['linked_request_id'] = $linkedRow['id'] ?? null;
+                $demand['linked_request_ref'] = $linkedRow['request_ref'] ?? null;
+                $rows[] = $demand;
+            }
+        }
+        return $rows;
     }
 
     /**
@@ -1496,7 +1523,7 @@ final class ProcurementOverviewService
         if ($demandId <= 0) {
             throw new \InvalidArgumentException('Invalid manufacturing demand id.');
         }
-        if (!self::tableExists('mfg_procurement_demands')) {
+        if (!\Apps\Manufacturing\Services\UpstreamSupplyGenerationService::procurementDemandsAvailable()) {
             throw new \RuntimeException('Manufacturing procurement demand table is not available.');
         }
 
@@ -1513,13 +1540,7 @@ final class ProcurementOverviewService
             return ['request_id' => (int)$existing['id'], 'already_exists' => true];
         }
 
-        $row = DB::fetchOne(
-            'SELECT id, product_id, required_qty, required_date, route_family, execution_path_label, status
-             FROM mfg_procurement_demands
-             WHERE id=?
-             LIMIT 1',
-            [$demandId]
-        );
+        $row = \Apps\Manufacturing\Services\UpstreamSupplyGenerationService::procurementDemandById($demandId);
         if (!is_array($row)) {
             throw new \RuntimeException('Manufacturing demand not found.');
         }
@@ -1683,7 +1704,7 @@ final class ProcurementOverviewService
             return null;
         }
 
-        $readRequest = $requestReader ?? static fn(int $id) => DB::fetchOne(
+        $readRequest = $requestReader ?? static fn (int $id) => DB::fetchOne(
             'SELECT id, organization_id, request_ref, request_status
              FROM procurement_requests
              WHERE id=?
@@ -1705,7 +1726,7 @@ final class ProcurementOverviewService
             throw new \RuntimeException('Request ' . $requestRef . ' is currently "' . $status . '". Only approved requests can be linked to a PO.');
         }
 
-        $readExistingPo = $existingPoReader ?? static fn(int $id) => DB::fetchOne(
+        $readExistingPo = $existingPoReader ?? static fn (int $id) => DB::fetchOne(
             'SELECT id, organization_id FROM procurement_purchase_orders WHERE request_id=? LIMIT 1',
             [$id]
         );
@@ -1757,7 +1778,7 @@ final class ProcurementOverviewService
             return;
         }
 
-        $reader = $supplierReader ?? static fn(int $id) => DB::fetchOne(
+        $reader = $supplierReader ?? static fn (int $id) => DB::fetchOne(
             'SELECT id, supplier_name, supplier_status
              FROM procurement_suppliers
              WHERE id=?
@@ -1790,7 +1811,7 @@ final class ProcurementOverviewService
             throw new \InvalidArgumentException('Purchase order reference is required.');
         }
 
-        $reader = $purchaseOrderReader ?? static fn(int $id) => DB::fetchOne(
+        $reader = $purchaseOrderReader ?? static fn (int $id) => DB::fetchOne(
             'SELECT id FROM procurement_purchase_orders WHERE id=? LIMIT 1 FOR UPDATE',
             [$id]
         );
@@ -2230,7 +2251,7 @@ final class ProcurementOverviewService
             return [];
         }
 
-        $ids = array_values(array_unique(array_filter(array_map('intval', $entityIds), static fn(int $v): bool => $v > 0)));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $entityIds), static fn (int $v): bool => $v > 0)));
         if ($ids === []) {
             return [];
         }
@@ -2349,7 +2370,7 @@ final class ProcurementOverviewService
         }
 
         $safeColumns = array_values(array_filter(array_map(
-            static fn(string $column): string => preg_replace('/[^a-zA-Z0-9_]/', '', $column) ?? '',
+            static fn (string $column): string => preg_replace('/[^a-zA-Z0-9_]/', '', $column) ?? '',
             $columns
         )));
         if ($safeColumns === []) {

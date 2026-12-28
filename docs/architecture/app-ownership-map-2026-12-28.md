@@ -53,7 +53,7 @@ composition only.
   `LedgerMutationService` serialization/idempotency. Now delegates as a
   transaction participant. Evidence: structural probe
   `probe_qr_ledger_delegation.php`; ledger service probe 19/19 unchanged.
-- **F2 (staged proposal, P2) — Procurement reads Manufacturing tables
+- **F2 (implemented Pass 201, `e6b08433`..) — Procurement reads Manufacturing tables
   directly.** `mfg_procurement_demands` is Manufacturing-owned;
   Procurement's optional-source reads are guarded and read-only, so this
   is boundary debt, not a data-integrity defect. Staged correction:
@@ -62,7 +62,15 @@ composition only.
   (2) Procurement consumes it behind the same optional-source guard and
   joins its own `procurement_requests` without cross-schema SQL;
   (3) remove direct cross-app reads. Rollback: restore guarded reads.
-  No schema change. Requires Procurement-App change window — not done here.
+  Implemented in Pass 201: Manufacturing read contract in
+  `UpstreamSupplyGenerationService` (`procurementDemandsAvailable`,
+  `latestProcurementDemands`, `procurementDemandsByIds`,
+  `procurementDemandById`); Procurement consumes it at readiness,
+  latest-listing (PHP merge of own linkage), classification counts
+  (own-table grouped aggregate + contract map), and intake. No direct
+  `mfg_procurement_demands` SQL remains in Procurement; disposable
+  probe `procurement-read-contract` 13/13. Decision recorded in
+  `engineering/Procurement/decisions.md`.
 - **F3 (registry debt, P3) — Manufacturing manifest classification drift.**
   `manifest.json` lists 8 capability `modules` and 6 `native_modules`
   while 20 module directories exist under `legacy_bridge_plugins`.
