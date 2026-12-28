@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 272 label-designer preview characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_studio_label_designer_preview.php` (locked normalized model hashes for default/alias/invalid workspaces, session-flash surface+consume assertions, CSRF presence) and extracted the 4-method label preview cluster from `StudioController` (4488 -> 4121 lines) into new `Apps\Studio\Services\StudioLabelDesignerPreviewModelService` with controller delegates. HTTP harness suite (`studio-controller-http`) still PASS; guards/CSRF/routes unchanged.
+
+
 ## 2026-12-28 — Pass 271 StudioController HTTP harness + theme-model extraction
 
 - Added committed isolated HTTP harness probe `apps/Studio/tests/probe_studio_controller_http_harness.php` (registered as disposable suite `studio-controller-http`): test-only secret-gated router presets authenticated sessions in a temp docroot and dispatches to the real guard/redirect/CSRF enforcement over HTTP via the PHP built-in server — anonymous->login (+intended URL recorded), app_user->ops-dashboard denial and consumer pass, platform_admin pass, disabled-account denial, CSRF valid/invalid (419), redirect helper. Also locks theme preview model + CSS-live-editor options outputs. Extracted the 11-method theme cluster from `StudioController` (4838 -> 4488 lines) into new `Apps\Studio\Services\StudioThemePreviewModelService` with controller delegates; HTTP handling/guards stay in the controller. Credential login itself is out of harness scope (session state is the characterized boundary). Controller touched file brought to fixer-clean (style-only).

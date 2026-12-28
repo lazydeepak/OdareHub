@@ -7724,6 +7724,13 @@ Status: Pass 270 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 271 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 272 — Label-designer preview characterized + extracted (2026-12-28)
+
+- Next staged Studio increment: characterized the label-designer preview model builder before extraction with a new committed probe (`probe_studio_label_designer_preview`: locked normalized model hashes for default/alias-resolved/invalid workspaces, session-flash surface-and-consume behavior, preview-result surfacing, CSRF presence), then extracted the 4-method cluster verbatim into new `Apps\Studio\Services\StudioLabelDesignerPreviewModelService`. `StudioController` keeps same-signature delegates (4121 lines remain); routes, authorization guards and CSRF behavior are unchanged, and the Pass 271 HTTP harness suite still passes.
+- Verification: label-preview probe 12/12 PASS (11 baseline + 1 facade-vs-direct); `studio-controller-http` suite PASS; PHPStan OK; CS clean; gates PASS (Studio boundary, CTE safety).
+
+Status: Pass 272 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.
