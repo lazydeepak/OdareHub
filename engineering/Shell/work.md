@@ -1,5 +1,11 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 160 Work Entry label associations (direct on main)
+
+- Browser inspection: Work Entry primary fields (date/machine/part/shift/quantities/notes) showed visual labels but empty accessible names — `WorkEntryComposer::field()` emitted `<label>` without `for` and controls without `id`, so assistive tech announced blank fields and label clicks did not focus controls.
+- Fix centrally in `field()`: unique per-render control id (`we-field-N`, reusing any existing control id), injected into the first input/select/textarea tag, with the label associated via `for`. All 66 rendered fields across every action/type section now match; zero duplicate ids in the rendered form.
+- Browser re-verification: accessible names now read e.g. "Machine Required field", "Part / Product Required field", "Produced Qty Required field"; clicking the Machine label focuses `machine_id`. Probes: work-entry defect replay 20/20, approval containment contract 23/23. PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution/CSS-ownership gates PASS; CS check clean. No layout, submission, validation, authorization, route, or Core changes; nothing submitted in the served instance.
+
 ## 2026-12-28 — Pass 159 operator grid overflow containment (direct on main)
 
 - Browser inspection at 665px found Parts and Processing operator surfaces stretching their cards past the viewport (796px/825px wide): grid items kept `min-width:auto`, so the 760px-minimum `.recent-focus-table` widened the card instead of scrolling inside `.recent-focus-table-wrap`, pushing the Parts search input and trailing table columns off-screen. Production happened to constrain already; the defect class is any `.app-stack`/`.recent-focus` grid item wrapping a wide table.

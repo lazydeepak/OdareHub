@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 159: operator grid overflow containment shipped (Shell primitive; browser-verified Parts/Processing at 665px). Mutation-browser blocker preserved (no authorized mutate-capable environment); Decision D and dispatch-execute restrictions unchanged. Next: Planner-selected backlog slice under recorded authority.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 160: Work Entry field label associations shipped (66/66 fields, browser-verified accessible names + label focus). Mutation-browser blocker preserved (no authorized mutate-capable environment); Decision D and dispatch-execute restrictions unchanged. Next: Planner-selected backlog slice under recorded authority.'
   provenance:
     derived_from: []
   extensions:

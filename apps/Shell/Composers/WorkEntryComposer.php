@@ -26,6 +26,7 @@ final class WorkEntryComposer
     private string $username;
     private array $context;
     private string $role;
+    private int $fieldIdCounter = 0;
 
     // role → [ action → [allowed sub-types] ]
     private const ROLE_ACTION_TYPES = [
@@ -1427,7 +1428,18 @@ final class WorkEntryComposer
         $requiredHtml = $isRequired
             ? ' <span class="we-required" aria-hidden="true">*</span><span class="we-sr-only">'.$this->tr('work_entry.validation.required_field', 'Required field').'</span>'
             : '';
-        echo '<div class="we-field"><label class="we-label">'.htmlspecialchars($label).$requiredHtml.'</label><div class="we-control">'.$controlHtml.'</div></div>';
+        // Associate the visible label with its control: reuse an existing
+        // control id when present, otherwise inject a unique per-render id
+        // into the first input/select/textarea tag. Without this the
+        // accessible name of every Work Entry field is empty.
+        $this->fieldIdCounter++;
+        $controlId = 'we-field-' . $this->fieldIdCounter;
+        if (preg_match('/\sid="([^"]+)"/', $controlHtml, $idMatch) === 1) {
+            $controlId = $idMatch[1];
+        } else {
+            $controlHtml = preg_replace('/^(\s*<(?:input|select|textarea)\b)/i', '$1 id="' . $controlId . '"', $controlHtml, 1) ?? $controlHtml;
+        }
+        echo '<div class="we-field"><label class="we-label" for="'.htmlspecialchars($controlId).'">'.htmlspecialchars($label).$requiredHtml.'</label><div class="we-control">'.$controlHtml.'</div></div>';
     }
 
     private function selectHtml(string $name, array $rows, string $valKey, string $labelKey, string $placeholder, bool $required = false): string
