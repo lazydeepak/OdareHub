@@ -1,5 +1,11 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 161 coverage-focus containment + breakpoint alignment (direct on main)
+
+- Browser inspection of Parts Detail (planner drill-down) at 665px: cards/header still stretched to 796px past the viewport. Chain traced to `.coverage-focus-section` (grid): its items kept `min-width:auto`, so the 760px tables widened the track — Pass 159 fixed `.app-stack`/`.recent-focus` children only. Fix: extend the shrink rule to `.coverage-focus-section > *` in `shell-layout.css`.
+- Verification at the wider pane exposed a second, pre-existing breakpoint defect: at 821–860px the geometry file put `.main-content` in column 1 (≤860px) while the shell only goes single-track at ≤820px (`shell-layout`/`shell-navigation`), squeezing all content into the 72px sidebar track (main width 72px at 841px viewport, sidebar and main both in grid cell 1/1). Fix in the geometry owner (`shell-sidebar-content-geometry.css`): align the `.main-content` mobile rule to ≤820px, so 821–860px keeps rail + content columns and ≤820px keeps the single-column/bottom-nav layout. Comment records the alignment requirement.
+- Both registered assets republished. Browser re-verification (841px): main 72→769px, Parts Detail section track = container width (720.9px), header actions (Plan/Orders/Coverage/Dispatch) and stat tiles contained/wrapped, tables scroll internally (685 < 760); Production/Coverage/Parts unaffected-contained. Gates PASS: core-lock, shell-css-ownership, asset-registry, style-chain-parity, shell-style-consumption/catalog, operator-confinement, display-readonly, business-module contracts; diff-check OK. No markup, routes, logic, i18n, or Core changes.
+
 ## 2026-12-28 — Pass 160 Work Entry label associations (direct on main)
 
 - Browser inspection: Work Entry primary fields (date/machine/part/shift/quantities/notes) showed visual labels but empty accessible names — `WorkEntryComposer::field()` emitted `<label>` without `for` and controls without `id`, so assistive tech announced blank fields and label clicks did not focus controls.

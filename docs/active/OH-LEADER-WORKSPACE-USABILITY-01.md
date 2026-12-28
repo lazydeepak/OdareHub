@@ -6926,3 +6926,12 @@ Status: Pass 159 implemented and pushed directly on `main`. Umbrella remains tec
 - Verification: browser re-check — 66/66 fields associated, zero duplicate ids, accessible names populated ("Machine Required field" etc.), label click focuses `machine_id`; defect-replay probe 20/20; approval-containment contract 23/23; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions, CSS ownership); CS clean. Nothing was submitted in the served instance (read-only session).
 
 Status: Pass 160 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 161 — Coverage-focus containment + 821–860px breakpoint alignment (2026-12-28)
+
+- Exploration continued into handoff (clean, labels associated), production status filters (Draft/Planned/In Progress all filter correctly), machines, dashboard, tasks, and the Parts Detail drill-down. Two responsive defects found and fixed at the Shell geometry layer:
+  1. **Parts Detail overflow:** `.coverage-focus-section` grid items kept `min-width:auto`, stretching cards/header to 796px past a 665px viewport (header actions cut off). Extended the Pass 159 shrink rule: `.coverage-focus-section > * { min-width: 0 }` in `shell-layout.css`.
+  2. **Breakpoint dead zone (pre-existing):** at 821–860px, `shell-sidebar-content-geometry.css` placed `.main-content` in column 1 (≤860px rule) while the shell only switches to single-track at ≤820px — sidebar and main shared cell 1/1 and content collapsed to the 72px rail width. Aligned the geometry mobile rule to ≤820px (with an explanatory comment), preserving the intended layouts on both sides.
+- Both registered CSS assets republished. Browser verification at 841px: main column 72→769px; Parts Detail track equals container width, all header actions/stat tiles contained, tables scroll internally; Production/Coverage/Parts contained. Gates PASS (core-lock, CSS ownership, asset registry, style-chain parity, style consumption/catalog, confinement, display-readonly, module contracts); diff-check OK. No markup/routes/logic/i18n/Core changes; read-only session, nothing submitted.
+
+Status: Pass 161 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

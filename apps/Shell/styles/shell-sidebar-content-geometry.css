@@ -235,7 +235,10 @@
   position: relative;
 }
 
-@media (max-width: 860px) {
+/* Breakpoint must match the shell single-track switch (shell-layout /
+   shell-navigation ≤820px): at 821-860px the two-column rail layout
+   still applies, so main content stays in column 2. */
+@media (max-width: 820px) {
 .main-content {
     grid-column: 1;
     padding: 12px calc(12px + var(--sys-safe-area-right, 0px)) 88px calc(12px + var(--sys-safe-area-left, 0px));

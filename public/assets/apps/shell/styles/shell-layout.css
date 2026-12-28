@@ -906,7 +906,8 @@ body {
    scrolls inside its wrap instead of stretching the whole card (and
    any sibling form controls) past the viewport. */
 .app-stack > *,
-.recent-focus > * {
+.recent-focus > *,
+.coverage-focus-section > * {
                     min-width: 0;
                 }
 
