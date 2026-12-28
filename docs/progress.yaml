@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 289: Dispatch tab dead Add-toggle replaced with governed-workflow guidance (both fulfillment templates); served-bootstrap-loading re-run PASS. Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 290: Shift Handoff now links to the previous day from date nav + today-empty state, and Active production context renders explicit retrieval-failed/scope-unavailable/no-active-plans states instead of silent absence (verified live + e2e; served-bootstrap-loading re-run PASS). Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

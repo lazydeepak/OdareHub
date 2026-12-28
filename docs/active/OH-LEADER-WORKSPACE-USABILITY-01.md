@@ -7856,6 +7856,13 @@ Status: Pass 288 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 289 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 290 — Shift-start handoff context (2026-12-28)
+
+- Shift Leader usability increment from live evaluation (Shift Handoff page, served admin session + code): the today-empty view gave no shortcut to previous-day notes (manual date-picker entry only), and the Active production context section rendered nothing when the viewer had no in-scope plans, was denied, or retrieval failed — its retrieval-failed message sat inside the plans-nonempty branch, so a leader starting a shift could not distinguish denied/empty/failed. Implemented in the Manufacturing handoff view: a Previous day link in the date navigation, a Review previous day notes link in the today-empty state, and explicit production-context states (retrieval failed / not available for your scope / no active plans in your scope for the recent window) whenever context data is present; the Shell composer catch now marks retrieval_failed. Acknowledge semantics remain today-only; no route, permission or service changes. New keys localized in Manufacturing lang (en/ja/ne).
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served handoff page live-verified (previous-day links present; context section shows the explicit no-active-plans state for the legacy demo lane); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 290 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

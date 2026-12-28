@@ -12,6 +12,8 @@ $hfoError    = (string)($hfo['error']         ?? '');
 $hfoUser     = rawurlencode((string)($data['username'] ?? ''));
 $hfoShiftDate = trim((string)($hfo['shift_date'] ?? ''));
 $hfoIsToday  = $hfoShiftDate === '' || $hfoShiftDate === date('Y-m-d');
+$hfoPrevTs   = strtotime(($hfoShiftDate !== '' ? $hfoShiftDate : date('Y-m-d')) . ' -1 day');
+$hfoPreviousDate = $hfoPrevTs !== false ? date('Y-m-d', $hfoPrevTs) : date('Y-m-d', strtotime('-1 day'));
 $hfoRedirect = '/u/' . $hfoUser . '/handoff';
 $hfoSaved    = (isset($_GET['saved']) && $_GET['saved'] === '1');
 $hfoFormErr  = htmlspecialchars(trim((string)($_GET['error'] ?? '')));
@@ -69,6 +71,7 @@ $shiftOptions = [
             <input type="date" name="shift_date" value="<?php echo htmlspecialchars($hfoShiftDate); ?>">
         </label>
         <button type="submit" class="btn-sm"><?php echo htmlspecialchars($this->tr('operator.handoff.date.apply', 'Show')); ?></button>
+        <a href="<?php echo htmlspecialchars('/u/' . $hfoUser . '/handoff?shift_date=' . $hfoPreviousDate); ?>"><?php echo htmlspecialchars($this->tr('operator.handoff.date.previous_link', 'Previous day')); ?></a>
         <?php if (!$hfoIsToday): ?>
             <a href="<?php echo htmlspecialchars('/u/' . $hfoUser . '/handoff'); ?>"><?php echo htmlspecialchars($this->tr('operator.handoff.date.today_link', 'Back to today')); ?></a>
         <?php endif; ?>
@@ -76,9 +79,16 @@ $shiftOptions = [
 
     <!-- Active production context (OH-IPM-SHIFT-HANDOVER-EVIDENCE-01) -->
     <?php $hfoProduction = (array)($data['handoff_production_context'] ?? []); ?>
-    <?php if (!empty($hfoProduction['authorized']) && !empty($hfoProduction['plans'])): ?>
+    <?php if ($hfoProduction !== []): ?>
     <div class="coverage-orders-section">
         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.title', 'Active production context')); ?></h3>
+        <?php if (!empty($hfoProduction['retrieval_failed'])): ?>
+        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.retrieval_failed', 'Active production context could not be retrieved.')); ?></p>
+        <?php elseif (empty($hfoProduction['authorized'])): ?>
+        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.unavailable_scope', 'Active production context is not available for your scope.')); ?></p>
+        <?php elseif (empty($hfoProduction['plans'])): ?>
+        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.empty', 'No active plans in your scope for the recent window.')); ?></p>
+        <?php else: ?>
         <div class="coverage-orders-table-wrap">
             <table class="coverage-orders-table">
                 <thead>
@@ -119,8 +129,6 @@ $shiftOptions = [
         <?php if (!empty($hfoProduction['truncated'])): ?>
         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.truncated', 'Additional active plans may exist beyond this bounded view.')); ?></p>
         <?php endif; ?>
-        <?php if (!empty($hfoProduction['retrieval_failed'])): ?>
-        <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.handoff.production_context.retrieval_failed', 'Active production context could not be retrieved.')); ?></p>
         <?php endif; ?>
     </div>
     <?php endif; ?>
@@ -172,7 +180,7 @@ $shiftOptions = [
         </h3>
 
         <?php if ($hfoEmpty): ?>
-            <p class="coverage-focus-empty"><?php echo htmlspecialchars($hfoIsToday ? $this->tr('operator.handoff.notes.empty', 'No notes for today yet.') : $this->tr('operator.handoff.notes.empty_date', 'No notes for this date yet.')); ?></p>
+            <p class="coverage-focus-empty"><?php echo htmlspecialchars($hfoIsToday ? $this->tr('operator.handoff.notes.empty', 'No notes for today yet.') : $this->tr('operator.handoff.notes.empty_date', 'No notes for this date yet.')); ?><?php if ($hfoIsToday): ?> <a href="<?php echo htmlspecialchars('/u/' . $hfoUser . '/handoff?shift_date=' . $hfoPreviousDate); ?>"><?php echo htmlspecialchars($this->tr('operator.handoff.notes.empty_previous_link', 'Review previous day notes')); ?></a><?php endif; ?></p>
         <?php else: ?>
         <div class="coverage-orders-table-wrap">
             <table class="coverage-orders-table handoff-notes-table">

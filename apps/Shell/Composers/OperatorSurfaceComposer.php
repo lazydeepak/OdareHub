@@ -1269,7 +1269,7 @@ final class OperatorSurfaceComposer
             return \Apps\Manufacturing\Services\ProductionOperationService::operatorHandoffProductionContext($user);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildHandoffProductionContext: ' . $e->getMessage());
-            return ['authorized' => false, 'plans' => []];
+            return ['authorized' => false, 'plans' => [], 'truncated' => false, 'retrieval_failed' => true];
         }
     }
 
