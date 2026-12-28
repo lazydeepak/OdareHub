@@ -102,6 +102,11 @@ transitions. Documented residual duality; no demonstrated defect.
   generic platform engines (workflow/entity/audit) that are
   legitimately Core.
 
+## Post-audit structural increments (Clean Physical and Logical Architecture milestone)
+
+- **Pass 308 (stranded fallback feature):** the pinned setup-evidence section existed only in the Shell legacy fallback twin `apps/Shell/Views/operator/production.php`, shadowed by the Manufacturing contribution view for assigned users, so the prepared `setup_evidence` projection never rendered. Section ported verbatim into the Manufacturing primary template; its probe repointed (15/15).
+- **Shell twin retirement (staged, per-probe):** `production`/`materials`/`processing`/`fulfillment` twins in `apps/Shell/Views/operator/` are fallback-only duplicates (Manufacturing contribution views are primary). Remaining consumers to repoint before deletion: `probe_leader_plan_intake_database_qualification` (Shell production optgroup check), `probe_dispatch_leader_contract` + `probe_preparation_workspace_contract` (Shell fulfillment contracts), `probe_operator_processing_scope` + `probe_operator_processing_redirect_context` (Shell processing renders). Fallback paths in `OperatorDashboardComposer` must move to the Manufacturing files (or be removed with an `is_file` guard) in the same increment as deletion. No mass moves without per-probe parity.
+
 ## Pending specific decisions
 
 - **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Implemented Pass 277** under `OWNER-DEC-20261228T135224Z-CORE34`: workbook parsing + HR-table seeding in `Apps\Hr\Services\HrWorkbookDemoSeedService`, SBAIO money/timecard seeding in `Apps\SBAIO\Services\SbaioWorkbookDemoSeedService`; Core file removed; disposable suite `sbaio-workbook-demo-seed` PASS (missing-workbook parity, empty-seed safety, full minimal-XLSX seed execution).

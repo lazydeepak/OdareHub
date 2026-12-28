@@ -7982,6 +7982,13 @@ Status: Pass 306 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 307 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 308 — Port stranded setup-evidence section to primary template (2026-12-28)
+
+- First increment of the Clean Physical and Logical Architecture milestone (audit baseline): the Pinned engineering reference section existed only in the Shell legacy fallback production twin, shadowed by the Manufacturing contribution view, so prepared setup evidence never rendered for assigned users. Ported verbatim into the Manufacturing primary template; setup-evidence probe repointed (15/15). Shell twin retirement is staged per-probe and recorded in the audit addendum — no deletion without repointing its remaining probe consumers.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders normally; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 308 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

@@ -23,7 +23,7 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
 };
 
 $serviceSrc = (string)file_get_contents($root . '/apps/Manufacturing/Services/ProductionOperationService.php');
-$viewSrc = (string)file_get_contents($root . '/apps/Shell/Views/operator/production.php');
+$viewSrc = (string)file_get_contents($root . '/apps/Manufacturing/Views/operator/production.php');
 
 // --- 1. Service uses projection service ---
 $check(str_contains($serviceSrc, 'ProductionEntrySetupEvidenceProjection'),
