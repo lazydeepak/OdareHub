@@ -6248,3 +6248,13 @@ Dev commit `fc1968b5`:
 Verification: governed suite **SUITE PASS (110/110)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 90 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 91 — Disposable coverage for queue setup-evidence reasons (integrated onto published main, 2026-12-28)
+
+Dev commit `089a9972`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies queue setup-evidence reasons: the admitted unpinned plan reports `unlinked`, and the legacy row (no organization to prove membership against) reports `unauthorized`. Suite now **112 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (112/112)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 91 integrated onto published main and qualified; Planner technical review pending.
