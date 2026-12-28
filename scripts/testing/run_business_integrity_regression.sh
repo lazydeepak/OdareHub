@@ -233,6 +233,7 @@ run_static "work-entry-status-contract" "apps/Shell/Tests/probe_work_entry_statu
 run_static "machine-issue-admission" "apps/Manufacturing/modules/Machines/Tests/probe_machine_issue_admission.php"
 run_static "assembly-progress-auth" "apps/Manufacturing/Tests/probe_assembly_progress_auth.php"
 run_static "qr-ledger-delegation" "apps/Platform/modules/QRCode/Tests/probe_qr_ledger_delegation.php"
+run_static "qr-product-options-contract" "apps/Manufacturing/modules/Products/Tests/probe_qr_product_options_contract.php"
 
 case "${OH_TEST_ONLY:-}" in
     '')

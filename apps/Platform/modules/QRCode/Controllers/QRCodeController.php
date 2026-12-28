@@ -10,6 +10,7 @@ use Plugins\Coverage\Services\CoverageService;
 use Plugins\Products\Services\ProductScanAdmissionService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductScanAdmissionService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 
 /**
@@ -200,7 +201,7 @@ final class QRCodeController
         if (!self::tableExists('products')) {
             return [];
         }
-        return DB::fetchAll('SELECT id, parts_name, parts_number FROM products WHERE is_active=1 ORDER BY parts_name ASC LIMIT 1000');
+        return \Plugins\Products\Services\ProductReadService::activeProductOptions();
     }
 
     private static function findProduct(int $productId, string $partNumber): ?array

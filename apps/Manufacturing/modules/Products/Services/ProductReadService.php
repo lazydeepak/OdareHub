@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Services;
@@ -32,6 +33,28 @@ final class ProductReadService
              LIMIT 1',
             [$productId, $context->organizationId()]
         );
+    }
+
+    /**
+     * Bounded active-product option list for admin label/stock
+     * utilities (QRCode module). This is the one deliberately
+     * unscoped read on this seam: callers must already sit behind an
+     * admin gate (the QRCode routes require admin), and the result is
+     * display options only (id, parts_name, parts_number) — never a
+     * substitute for the organization-scoped reads above. Returns []
+     * when the products table is unavailable.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function activeProductOptions(): array
+    {
+        try {
+            return DB::fetchAll(
+                'SELECT id, parts_name, parts_number FROM products WHERE is_active = 1 ORDER BY parts_name ASC LIMIT 1000'
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**

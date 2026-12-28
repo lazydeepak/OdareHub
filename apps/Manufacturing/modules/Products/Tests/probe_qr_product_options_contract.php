@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Database-free structural probe for the QRCode active-product options
+ * read delegation (Pass 205, ownership map F7). Asserts the QRCode
+ * product list delegates to the Manufacturing-owned
+ * ProductReadService::activeProductOptions contract instead of querying
+ * the products table directly. The read service itself is
+ * org-scoped-by-design for membership reads; the options list is the
+ * documented admin-utility exception behind admin-gated QR routes.
+ */
+
+$root = dirname(__DIR__, 5);
+$controller = (string)file_get_contents($root . '/apps/Platform/modules/QRCode/Controllers/QRCodeController.php');
+$readService = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php');
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label) use (&$passed, &$failed): void {
+    echo ($condition ? 'PASS: ' : 'FAIL: ') . $label . "\n";
+    $condition ? $passed++ : $failed++;
+};
+
+$productsPos = strpos($controller, 'function products()');
+$productsEnd = $productsPos === false ? false : strpos($controller, 'function findProduct', $productsPos);
+$productsSegment = ($productsPos === false || $productsEnd === false) ? '' : substr($controller, $productsPos, $productsEnd - $productsPos);
+$check(str_contains($productsSegment, 'ProductReadService::activeProductOptions'), 'QRCode product list delegates to the Manufacturing-owned read contract');
+$check(!str_contains($productsSegment, 'FROM products'), 'QRCode product list no longer queries the products table directly');
+$check(str_contains($readService, 'function activeProductOptions'), 'Products-owned active options read exists for admin utilities');
+$check(str_contains($readService, 'WHERE is_active = 1 ORDER BY parts_name ASC LIMIT 1000'), 'options read preserves the established bounded active-only ordering');
+
+echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
+exit($failed === 0 ? 0 : 1);
