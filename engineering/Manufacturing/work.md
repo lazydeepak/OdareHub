@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 108 Disposable: future InProgress routing (served dev tree)
+
+- leader-dashboard-admission suite extended to future InProgress variant (surfaces via upcoming branch). 144/144 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 107 Disposable: past-due Draft routing (served dev tree)
 
 - leader-dashboard-admission suite extended to past-due Draft variant (surfaces via any-date draft branch). 143/143 PASS.
