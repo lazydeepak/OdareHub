@@ -40,7 +40,8 @@ declare(strict_types=1);
  * terminal-status queue exclusion, incl. exact-plan terminal
  * reachability, cancelled-terminal exclusion/reachability, and
  * past-due/future queue-branch visibility incl. branch variants,
- * past-due Draft routing, and future InProgress routing).
+ * past-due Draft routing, future InProgress routing, and per-branch
+ * LIMIT truncation).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1309,6 +1310,26 @@ foreach ((array)($focusFutureInProgress['queue_rows'] ?? []) as $futureInProgres
 }
 $check(in_array($planFuture, $futureInProgressIds, true),
     'queue branches: future InProgress plan surfaces via upcoming branch', json_encode($futureInProgressIds));
+
+// Queue branch limits: 25 seeded future drafts must truncate to the
+// per-branch LIMIT 20 in the unfiltered queue (bounded rendering intent).
+for ($draftOffset = 2; $draftOffset <= 26; $draftOffset++) {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id) VALUES (?, ?, ?, 1, ?, ?, ?)',
+        [date('Y-m-d', strtotime('+' . $draftOffset . ' day')), $machineA, $productA, $draftOffset, 'Draft', $orgA]
+    );
+}
+$_SESSION['user_id'] = $actorAId;
+$focusBranchLimit = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$branchLimitDraftCount = 0;
+foreach ((array)($focusBranchLimit['queue_rows'] ?? []) as $branchLimitRow) {
+    if (is_array($branchLimitRow) && strtolower(trim((string)($branchLimitRow['status'] ?? ''))) === 'draft') {
+        $branchLimitDraftCount++;
+    }
+}
+$check($branchLimitDraftCount === 20 && count((array)($focusBranchLimit['queue_rows'] ?? [])) <= 60,
+    'queue branches: draft branch truncates at LIMIT 20 under seeded 25 drafts',
+    (string)$branchLimitDraftCount . '/' . count((array)($focusBranchLimit['queue_rows'] ?? [])));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

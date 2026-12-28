@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 109 Disposable: queue branch limits (integrated onto published main)
+
+- leader-dashboard-admission suite extended to per-branch LIMIT truncation (25 seeded drafts → 20 shown, total ≤60). 145/145 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 108 Disposable: future InProgress routing (integrated onto published main)
 
 - leader-dashboard-admission suite extended to future InProgress variant (surfaces via upcoming branch). 144/144 PASS.
