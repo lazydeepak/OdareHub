@@ -53,7 +53,7 @@ composition only.
   `LedgerMutationService` serialization/idempotency. Now delegates as a
   transaction participant. Evidence: structural probe
   `probe_qr_ledger_delegation.php`; ledger service probe 19/19 unchanged.
-- **F2 (implemented Pass 201, `e6b08433`..) — Procurement reads Manufacturing tables
+- **F2 (implemented Pass 201, `01ea59a1`) — Procurement reads Manufacturing tables
   directly.** `mfg_procurement_demands` is Manufacturing-owned;
   Procurement's optional-source reads are guarded and read-only, so this
   is boundary debt, not a data-integrity defect. Staged correction:
@@ -71,11 +71,25 @@ composition only.
   `mfg_procurement_demands` SQL remains in Procurement; disposable
   probe `procurement-read-contract` 13/13. Decision recorded in
   `engineering/Procurement/decisions.md`.
-- **F3 (registry debt, P3) — Manufacturing manifest classification drift.**
-  `manifest.json` lists 8 capability `modules` and 6 `native_modules`
-  while 20 module directories exist under `legacy_bridge_plugins`.
-  Runtime discovery works; the manifest understates ownership.
-  Correction: documentation/registry alignment only (no runtime change).
+- **F3 (deferred with rationale, Pass 202) — Manufacturing manifest
+  classification drift.** `manifest.json` lists 8 capability `modules`
+  and 6 `native_modules` while 20 module directories exist under
+  `legacy_bridge_plugins`. Runtime discovery works; the manifest
+  understates ownership. Disposition: **manifest intentionally unchanged
+  for now** — `native_modules` is not inert documentation:
+  `AppManifestService::normalizeModuleContracts` turns it into generated
+  `module_contracts` runtime entries (merged with the existing runtime
+  contract's 7 entries), so realigning it is a runtime-contract change
+  requiring generation/qualification scope beyond a registry tidy.
+  Staged correction when scheduled: (1) snapshot generated contracts,
+  (2) align `native_modules` to the module-directory keys, (3) regenerate
+  and diff contracts, (4) rollback by restoring the prior manifest.
+- **F7 (observation, P3) — QRCode read-only direct reads.** Platform
+  QRCode still reads `products` (label/stock forms) and counts
+  `stock_ledger_entries` directly, guarded by table-existence checks.
+  Writes were the integrity risk and are fixed (F1/Pass 200); reads are
+  bounded and read-only. Optional staged correction: Manufacturing
+  Products read service for the active-product list, same pattern as F2.
 - **F4 (proposal pending, P1 when authorized) — SBAIO submissions from
   Manufactu
 ...[truncated 615 chars]

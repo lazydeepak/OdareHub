@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 202 Ownership map F3 disposition (documentation)
+
+- F2 hash reference in the ownership map corrected (`01ea59a1`). F3 (Manufacturing manifest classification drift) dispositioned as deferred-with-rationale: `native_modules` drives generated `module_contracts` via `AppManifestService::normalizeModuleContracts`, so realignment is a runtime-contract change requiring generation qualification — staged steps and rollback recorded in the map; manifest intentionally unchanged. New observation F7: QRCode read-only direct reads of `products`/ledger counts remain (bounded, guarded; writes fixed in Pass 200) with an optional F2-style read-service staging. No runtime change in this pass.
+
 ## 2026-12-28 — Pass 201 Procurement read contract for Manufacturing demands (direct on main)
 
 - F2 staged proposal implemented: Manufacturing exposes a bounded read contract for its own `mfg_procurement_demands` from `UpstreamSupplyGenerationService` (availability shape check, latest rows, by-id map with product organization, single-row fetch — all read-only and unavailable-safe). Procurement's `ProcurementOverviewService` consumes it for readiness, latest-demands listing (merging its own `procurement_requests` linkage in PHP), purchasing-link classification counts (own-table grouped aggregate + contract map, preserving inner-join exactness semantics), and demand intake, removing every direct `mfg_procurement_demands` SQL read from Procurement. Behavior, exception messages, and unavailable-state handling are preserved; rollback is restoring the guarded cross-reads.
