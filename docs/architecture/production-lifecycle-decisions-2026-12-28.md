@@ -85,3 +85,25 @@ Resume -> record -> Hold -> Cancel (reason, output+ledger
 preserved, chain consistent) and short-close denied without reason
 then completed with reason; overproduction (14 vs planned 10)
 completed normally.
+
+## Technical acceptance record (Pass 249)
+
+Technical acceptance (Worker verification, Owner acceptance
+separate) for L-1A/L-2A/L-3A/L-4B is supported by:
+
+- Browser evidence (Pass 248, isolated env): hold/cancel arc with
+  ledger preservation DB-verified; short-close denied without
+  reason, completed with reason; overproduction (14 vs 10)
+  completed normally.
+- Disposable evidence (Pass 249): `lifecycle-decisions` suite
+  19/19 — L-1A denial/persistence, concurrent second completion
+  denied, L-2A direct-cancel denied + hold-then-cancel with
+  entries/ledger preserved (counts + balances identical), L-3A
+  hold/reason/resume semantics, L-4B overproduction completion,
+  assembly plan-link capture/immutability/missing-plan denial.
+- Regression: `manufacturing-e2e-cycle` PASS; PHPStan/CS/gates clean.
+
+Remaining by boundary: tablet viewport live-verification
+(extension popup blocker), served-demo mutation acceptance
+(authorized environment), `sbaio_*` rename, trigger-based
+Accounting extraction.

@@ -7565,3 +7565,11 @@ Status: Pass 247 implemented and pushed directly on `main`. Umbrella technically
 - Verification: PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement, business-app modules); `manufacturing-e2e-cycle` PASS.
 
 Status: Pass 248 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 249 — L-1..L-4 technical acceptance verified; assembly plan-link field (2026-12-28)
+
+- Verified the approved lifecycle acceptance criteria against delivered evidence with a dedicated disposable suite (`lifecycle-decisions`, 19/19): L-1A short-close denied without reason (state unchanged) and completed with persisted reason; concurrent second completion denied; L-2A direct cancel from InProgress denied, hold with reason applies, resume works, second hold then cancel preserves posted entries and ledger rows/balances exactly; L-3A hold without reason denied, hold state+reason persisted, completion from Hold denied; L-4B overproduction (14 > planned 10) completes. Technical acceptance for L-1A/L-2A/L-3A/L-4B is recorded in the decision packet on this evidence (Owner acceptance remains separate and pending).
+- Next substantive eligible improvement from the Pass 243 gap list: the existing authorized assembly-progress admin form now exposes the production-plan link capture that the service already validated (Pass 208) — per-row options (non-cancelled/completed plans for the row product) built in `assemblyPlans()` and an optional select on the form; controller/service semantics unchanged (validated, immutable once recorded). Disposable-verified in the same suite (link captured, change denied as immutable, missing plan denied).
+- Verification: `lifecycle-decisions` 19/19, `manufacturing-e2e-cycle` PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement, business-app modules).
+
+Status: Pass 249 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.

@@ -1563,7 +1563,38 @@ final class ProcessingOperationService
         }
         $rows = self::filterRowsByProductOrg($rows, $memberOrganizationIds);
 
-        return array_slice(array_map(static function (array $row): array {
+        // Pass 249: linkable production plans per product for the
+        // assembly progress form (validated + immutable downstream).
+        $planOptionsByProduct = [];
+        $productIds = [];
+        foreach ($rows as $row) {
+            $pid = (int)($row['product_id'] ?? 0);
+            if ($pid > 0) {
+                $productIds[$pid] = true;
+            }
+        }
+        if ($productIds !== []) {
+            try {
+                $ph = implode(',', array_fill(0, count($productIds), '?'));
+                $planRows = DB::fetchAll(
+                    "SELECT id, product_id, plan_date, status FROM production_plans
+                     WHERE product_id IN ({$ph})
+                       AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
+                     ORDER BY plan_date ASC, id ASC LIMIT 200",
+                    array_keys($productIds)
+                ) ?: [];
+                foreach ($planRows as $planRow) {
+                    $planOptionsByProduct[(int)($planRow['product_id'] ?? 0)][] = [
+                        'id' => (int)($planRow['id'] ?? 0),
+                        'label' => '#' . (int)($planRow['id'] ?? 0) . ' · ' . (string)($planRow['plan_date'] ?? '') . ' · ' . (string)($planRow['status'] ?? ''),
+                    ];
+                }
+            } catch (\Throwable) {
+                $planOptionsByProduct = [];
+            }
+        }
+
+        return array_slice(array_map(static function (array $row) use ($planOptionsByProduct): array {
             return [
                 'id' => (int)($row['id'] ?? 0),
                 'product_id' => (int)($row['product_id'] ?? 0),
@@ -1574,6 +1605,7 @@ final class ProcessingOperationService
                 'remaining_qty' => round((float)($row['remaining_qty'] ?? 0), 2),
                 'status' => (string)($row['execution_status'] ?? 'draft'),
                 'detail_url' => '/apps/manufacturing/assembly-plans/detail?id=' . (int)($row['id'] ?? 0),
+                'production_plan_options' => $planOptionsByProduct[(int)($row['product_id'] ?? 0)] ?? [],
             ];
         }, $rows), 0, 16);
     }

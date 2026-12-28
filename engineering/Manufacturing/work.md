@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 249 Assembly progress plan-link field (direct on main)
+
+- The admin processing-operation assembly-progress form now exposes the existing service-level production-plan link capture (validated + immutable in updateAssemblyProgress since Pass 208): per-row options query in assemblyPlans() (non-cancelled/completed plans for the row product) and an optional select on the form. No new route or service semantics. Disposable `lifecycle-decisions` suite extended (19/19 incl. link capture/immutability/missing-plan denial + all L-1..L-4 assertions); technical acceptance for L-1A/L-2A/L-3A/L-4B recorded in the decision packet (Owner acceptance separate).
+
+
 ## 2026-12-28 — Pass 248 Lifecycle decisions L-1A/L-2A/L-3A/L-4B implemented (in progress)
 
 - Owner approved all four recommended options (superseding Pass 246/247 pending records; history preserved in the packet). L-1A: short-close completion (cumulative produced < planned) requires a reason, enforced in applyOperatorMutation. L-2A: cancellation widened to Hold-state plans with posted output preserved (ledger history untouched; Draft/Planned unexecuted path unchanged). L-3A: operational Hold/Resume targets on the confined surface (Hold reason required; recording naturally blocked while Hold via the InProgress recording guard). L-4B: overproduction remains allowed; remaining-quantity display now shows signed variance/overage. Stale-form protection: status forms carry expected_status, route re-validates before apply.

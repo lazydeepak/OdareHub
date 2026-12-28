@@ -142,6 +142,16 @@ $fmt = static fn(float $v): string => number_format($v, 2, '.', ',');
               <form method="post" action="/apps/manufacturing/processing-operation/assembly-update" class="row u-style-482ada1d83">
                 <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                 <input type="hidden" name="assembly_plan_id" value="<?= (int)($row['id'] ?? 0) ?>">
+                <?php if (!empty($row['production_plan_options'] ?? [])): ?>
+                <label>Production Plan
+                  <select name="production_plan_id">
+                    <option value="">—</option>
+                    <?php foreach ((array)$row['production_plan_options'] as $planOption): ?>
+                      <option value="<?= (int)$planOption['id'] ?>"><?= e((string)$planOption['label']) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </label>
+                <?php endif; ?>
                 <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
                 <input class="input" type="number" name="completed_qty" step="0.01" min="0" value="<?= e(number_format((float)($row['completed_qty'] ?? 0), 2, '.', '')) ?>">
                 <button class="btn ok" type="submit"><?= e((string)t('common.save')) ?></button>
