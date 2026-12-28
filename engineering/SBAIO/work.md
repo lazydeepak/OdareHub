@@ -1,5 +1,10 @@
 # SBAIO — Work
 
+## 2026-12-28 — Pass 230 Legacy SBAIO HR access narrowed to view-only
+
+- SBAIO-assigned users retain read access to HR screens via the transition rule in `hr_require_access()` (view level only); HR mutations and exports now require HR assignment or explicit `hr.*` ACL permissions. SBAIO compat redirects remain unauthenticated 302s to canonical HR routes that enforce admission.
+
+
 ## 2026-12-28 — Pass 229 HR screens moved to HR App; SBAIO consumes via links/redirects
 
 - Staff/Attendance/Leave/Schedules modules moved to `apps/Hr/modules/`; SBAIO manifest no longer registers them; SBAIO routes keep GET compatibility redirects to `/apps/hr/...`; SBAIO dashboard/navigation/host-surface links point at HR canonical routes; widget registry file paths updated to HR modules (HR registries now gate on the HR-owned fail-closed privacy service). SBAIO retains payroll, timecards, customers/tasks/sales/expenses/notices modules and its consolidated reports for those. ModuleReportRegistryService personnel keys for migrated modules now resolve to no SBAIO surface (containment probes updated accordingly).

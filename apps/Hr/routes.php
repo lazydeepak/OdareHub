@@ -8,7 +8,7 @@ require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/Services/StaffingAvailabilityReadService.php';
 
 $router->get('/apps/hr', function () use ($view) {
-    Auth::requireAppAccess('hr');
+    hr_require_access('view');
     Auth::bootSession();
     $view->render('hr::index.php', [
         'pageTitle' => (string)t('hr.title'),

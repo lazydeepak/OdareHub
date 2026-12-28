@@ -18,6 +18,7 @@ HR owns:
 - Use app-owned routes under `/apps/hr/...` for canonical HR surfaces.
 - Legacy `/apps/sbaio/staff|attendance|leave|schedules` GET bookmarks redirect here from SBAIO (compat routes owned by SBAIO, enforcement by HR).
 - Do NOT move HR business logic into core, SBAIO, Manufacturing or Hospitality.
+- Screen admission is level+module aware (`hr_require_access(level, module)`): view / manage / export. Legacy SBAIO assignment grants view only during transition; mutations require HR assignment or `hr.{module}.manage`; exports (salary-bearing) require `hr.{module}.export` or `hr.manage` even for HR-assigned users.
 - Manufacturing, SBAIO and Hospitality consume workforce evidence only
   through HR-owned services and must tolerate `unavailable` when HR is absent.
 - Manufacturing production assignments and machine qualifications stay

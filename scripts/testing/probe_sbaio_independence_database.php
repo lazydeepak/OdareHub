@@ -175,12 +175,28 @@ foreach (['Staff', 'Attendance', 'Leave', 'Schedules'] as $hrModule) {
     $check(!is_dir(APP_ROOT . '/apps/SBAIO/modules/' . $hrModule), 'SBAIO module dir removed for ' . $hrModule);
     $hrRoutes = (string)file_get_contents(APP_ROOT . '/apps/Hr/modules/' . $hrModule . '/routes.php');
     $check(str_contains($hrRoutes, "/apps/hr/" . strtolower($hrModule)), 'canonical HR route registered for ' . $hrModule);
-    $check(str_contains($hrRoutes, 'hr_require_access()'), 'HR module routes gate via hr_require_access for ' . $hrModule);
+    $check(str_contains($hrRoutes, 'hr_require_access('), 'HR module routes gate via hr_require_access for ' . $hrModule);
     $check(!str_contains($hrRoutes, 'ModuleReportRegistryService'), 'HR module routes free of SBAIO registry for ' . $hrModule);
 }
 $sbaioRoutes = (string)file_get_contents(APP_ROOT . '/apps/SBAIO/routes.php');
 $check(str_contains($sbaioRoutes, 'Compatibility redirects (Pass 229)'), 'SBAIO bookmark compatibility redirects present');
 $check(is_file(APP_ROOT . '/apps/Hr/Services/HrReportExportService.php'), 'HR-owned report export service exists');
+
+// Access policy after migration (Pass 230): legacy SBAIO assignment
+// grants view only; manage/export require HR assignment or explicit
+// ACL permission; export (salary-bearing CSV) is stricter than view.
+$hrBootstrap = (string)file_get_contents(APP_ROOT . '/apps/Hr/bootstrap.php');
+$check(str_contains($hrBootstrap, "function hr_require_access(string \$level = 'view', string \$module = '')"), 'hr_require_access is level+module aware (Pass 230)');
+$check(str_contains($hrBootstrap, "'hr.' . \$module . '.manage'") && str_contains($hrBootstrap, "'hr.' . \$module . '.export'") && str_contains($hrBootstrap, "'hr.' . \$module . '.view'"), 'module-specific permissions evaluated (Pass 230)');
+$check(str_contains($hrBootstrap, "\$level === 'view' && in_array('sbaio', \$assigned, true)"), 'legacy SBAIO assignment limited to view level (Pass 230)');
+$check(str_contains($hrBootstrap, "in_array('hr', \$assigned, true) && \$level !== 'export'"), 'HR assignment does not by itself grant export (Pass 230)');
+foreach (['Staff', 'Attendance', 'Leave', 'Schedules'] as $hrModule) {
+    $modRoutes = (string)file_get_contents(APP_ROOT . '/apps/Hr/modules/' . $hrModule . '/routes.php');
+    $slug = strtolower($hrModule);
+    $check(str_contains($modRoutes, "hr_require_access('manage', '{$slug}')"), "mutations gated at manage level for {$hrModule} (Pass 230)");
+    $check(str_contains($modRoutes, "hr_require_access('export', '{$slug}')"), "export gated at export level for {$hrModule} (Pass 230)");
+    $check(str_contains($modRoutes, "hr_require_access('view', '{$slug}')"), "screens gated at view level for {$hrModule} (Pass 230)");
+}
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
