@@ -6935,3 +6935,11 @@ Status: Pass 160 implemented and pushed directly on `main`. Umbrella technically
 - Both registered CSS assets republished. Browser verification at 841px: main column 72→769px; Parts Detail track equals container width, all header actions/stat tiles contained, tables scroll internally; Production/Coverage/Parts contained. Gates PASS (core-lock, CSS ownership, asset registry, style-chain parity, style consumption/catalog, confinement, display-readonly, module contracts); diff-check OK. No markup/routes/logic/i18n/Core changes; read-only session, nothing submitted.
 
 Status: Pass 161 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 162 — Data Exchange file-input label (2026-12-28)
+
+- Continued the surface sweep to the remaining operator workflows (assembly, fulfillment prepare/dispatch, orders, coverage, materials, critical, data-exchange, preferences, SBAIO tabs, account, notifications, messages): no overflow, clipping, or confinement escapes; fulfillment dispatch correctly gates its create action behind the unavailable notice (no dispatch-execute affordance). Exactly one unlabeled control remained — the Data Exchange `import_file` input.
+- Fix: `aria-label` from the existing localized `operator.data_exchange.form.import_title` key on the file input in `Views/operator/data-exchange.php`. No layout/submission/i18n-key changes.
+- Verification: browser re-audit — accessible name "Upload Import File", zero unlabeled controls on the page and across all swept pages; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS/diff-check clean. Nothing submitted in the served read-only session.
+
+Status: Pass 162 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

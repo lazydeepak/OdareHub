@@ -159,7 +159,7 @@
                         <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($dxBase . '?adapter=' . rawurlencode($sAdapterKey) . '&intent=import'); ?>">
                         <div class="operator-task-card__body">
                             <p class="operator-task-title"><?php echo htmlspecialchars($this->tr('operator.data_exchange.form.import_title', 'Upload Import File')); ?></p>
-                            <input class="input" type="file" name="import_file" accept=".csv,.tsv,.txt" required>
+                            <input class="input" type="file" name="import_file" accept=".csv,.tsv,.txt" required aria-label="<?php echo htmlspecialchars($this->tr('operator.data_exchange.form.import_title', 'Upload Import File')); ?>">
                             <p class="coverage-focus-caption"><?php echo htmlspecialchars($this->tr('operator.data_exchange.form.import_hint', 'Accepted formats: CSV/TSV/TXT, maximum 5MB.')); ?></p>
                         </div>
                         <div class="operator-task-card__actions">

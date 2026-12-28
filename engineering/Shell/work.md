@@ -1,5 +1,11 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 162 Data Exchange file-input label (direct on main)
+
+- Sweep of remaining operator surfaces (assembly, fulfillment prepare/dispatch, orders, coverage, materials, critical, data-exchange, preferences, SBAIO tabs, account, notifications, messages) found exactly one unlabeled control: the Data Exchange `import_file` input (heading text existed but was not associated). Fulfillment dispatch correctly shows the unavailable-action notice; assembly/handoff/filters verified clean.
+- Fix: `aria-label` on the file input from the existing localized `operator.data_exchange.form.import_title` key — no layout, submission, or i18n-key changes.
+- Browser re-verification: accessible name "Upload Import File"; unlabeled-control count on the page 0 (all swept pages now zero). PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean; diff-check OK. Nothing submitted in the served read-only session.
+
 ## 2026-12-28 — Pass 161 coverage-focus containment + breakpoint alignment (direct on main)
 
 - Browser inspection of Parts Detail (planner drill-down) at 665px: cards/header still stretched to 796px past the viewport. Chain traced to `.coverage-focus-section` (grid): its items kept `min-width:auto`, so the 760px tables widened the track — Pass 159 fixed `.app-stack`/`.recent-focus` children only. Fix: extend the shrink rule to `.coverage-focus-section > *` in `shell-layout.css`.
