@@ -956,6 +956,8 @@ return [
     'operator.impact.orders_at_risk' => 'जोखिममा रहेका अर्डरहरू',
     'operator.impact.assembly_unknown' => 'एसेम्ब्ली लिङ्क अज्ञात',
     'operator.impact.assembly_linked' => 'एसेम्ब्ली लिङ्क गरिएको',
+    'operator.impact.people_recorded' => 'रेकर्ड गरिएको तोकीहरू',
+    'operator.impact.people_none' => 'रेकर्ड गरिएको तोकी छैन',
     'operator.impact.qc_completed_short' => 'सम्पन्न',
     'operator.impact.window' => 'समयावधि',
     'operator.impact.window_unknown' => 'समय प्रमाण अज्ञात',

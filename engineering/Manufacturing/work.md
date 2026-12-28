@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 209 Recorded personnel assignments (Proposal B) (direct on main)
+
+- SBAIO-owned additive link columns (`organization_id`, `machine_id`, `assignment_role`) on `sbaio_schedule_assignments` with explicit validated capture in the Schedules assign form/controller (fail-closed pre-migration; omitted fields keep legacy unlinked capture). Manufacturing impact people lane now reports recorded assignments per affected plan (count + role breakdown) through the SBAIO read contract, `none_recorded` when the contract exists but no linked rows match, and `unknown` pre-migration — descriptive recorded assignments only, never presence/qualification/authorization. Disposable probe `personnel-assignment-link` green (both schema phases, foreign-org isolation, cancelled exclusion). Persistent migration execution remains separately authorized.
+
 ## 2026-12-28 — Pass 208 Assembly production-plan link (Proposal A) (direct on main)
 
 - Additive nullable `production_plan_id` on `mfg_assembly_entries` (migration `002_assembly_plan_link.sql` + convergent `ensureSchema` CREATE + entity field), captured only at execution creation from an explicit selection validated by `AssemblyPlanService::validateProductionPlanLink` (plan exists, product match, organization parity; pre-migration installs fail closed rather than dropping the link). Capture points: `AssemblyPlanService::addExecutionEntry` (payload) and `ProcessingOperationService::updateAssemblyProgress` (optional input; recorded links immutable). Impact assembly lane now distinguishes contract-absent (`no_production_plan_link`), link-not-recorded, and confirmed linked quantities/statuses; product/date matching remains expressly unused. No backfill. Persistent migration execution remains separately authorized (disposable qualification only, per OWNER-DEC-20261228T095030Z-01).

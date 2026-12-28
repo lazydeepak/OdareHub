@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Schedules\Controllers;
@@ -27,6 +28,18 @@ final class SchedulesController
              LIMIT 40'
         );
         $staffRows = DB::fetchAll("SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status='active' OR employment_status IS NULL ORDER BY full_name ASC");
+        $organizationRows = [];
+        $machineRows = [];
+        try {
+            $organizationRows = DB::fetchAll('SELECT id, company_name FROM org_companies WHERE is_active = 1 ORDER BY company_name ASC LIMIT 500') ?: [];
+        } catch (\Throwable) {
+            $organizationRows = [];
+        }
+        try {
+            $machineRows = DB::fetchAll('SELECT id, machine_no, machine_name, organization_id FROM machines WHERE is_active = 1 ORDER BY machine_name ASC LIMIT 500') ?: [];
+        } catch (\Throwable) {
+            $machineRows = [];
+        }
 
         $view->render('Schedules::index.php', [
             'pageTitle' => t('sbaio.schedules.title'),
@@ -35,6 +48,8 @@ final class SchedulesController
             'templateRows' => $templateRows,
             'assignmentRows' => $assignmentRows,
             'staffRows' => $staffRows,
+            'organizationRows' => $organizationRows,
+            'machineRows' => $machineRows,
             'message' => (string)($_GET['ok'] ?? ''),
             'error' => (string)($_GET['err'] ?? ''),
         ]);
@@ -111,29 +126,94 @@ final class SchedulesController
             $scheduledMinutes = (int)($template['scheduled_minutes'] ?? 0);
         }
 
+        // Recorded-assignment link (Proposal B): optional explicit
+        // organization/machine/role capture. Provided links are
+        // validated (machine exists; organization parity when both are
+        // owned) and fail closed when the link columns are absent;
+        // omitted links keep the legacy unlinked capture untouched.
+        $linkOrganizationId = (int)($_POST['organization_id'] ?? 0);
+        $linkMachineId = (int)($_POST['machine_id'] ?? 0);
+        $linkRoleRaw = strtolower(trim((string)($_POST['assignment_role'] ?? '')));
+        $linkRole = $linkRoleRaw !== '' && in_array($linkRoleRaw, ['operator', 'setup', 'helper', 'qc', 'leader', 'other'], true)
+            ? $linkRoleRaw
+            : ($linkRoleRaw !== '' ? 'other' : null);
+        $linkProvided = $linkOrganizationId > 0 || $linkMachineId > 0 || $linkRole !== null;
+        $linkColumnsAvailable = false;
+        if ($linkProvided) {
+            try {
+                $linkColumnsAvailable = DB::fetchOne("SHOW COLUMNS FROM sbaio_schedule_assignments LIKE 'machine_id'") !== null;
+            } catch (\Throwable) {
+                $linkColumnsAvailable = false;
+            }
+            if (!$linkColumnsAvailable) {
+                self::redirect('err', t('sbaio.schedules.assignment_link_unavailable'));
+            }
+            if ($linkMachineId > 0) {
+                $machineRow = null;
+                try {
+                    $machineRow = DB::fetchOne('SELECT id, organization_id FROM machines WHERE id = ? LIMIT 1', [$linkMachineId]);
+                } catch (\Throwable) {
+                    $machineRow = null;
+                }
+                if (!is_array($machineRow)) {
+                    self::redirect('err', t('sbaio.schedules.assignment_link_invalid'));
+                }
+                $machineOrg = (int)($machineRow['organization_id'] ?? 0);
+                if ($linkOrganizationId > 0 && $machineOrg > 0 && $machineOrg !== $linkOrganizationId) {
+                    self::redirect('err', t('sbaio.schedules.assignment_link_invalid'));
+                }
+                if ($linkOrganizationId <= 0 && $machineOrg > 0) {
+                    $linkOrganizationId = $machineOrg;
+                }
+            }
+            if ($linkOrganizationId > 0) {
+                $orgRow = null;
+                try {
+                    $orgRow = DB::fetchOne('SELECT id FROM org_companies WHERE id = ? LIMIT 1', [$linkOrganizationId]);
+                } catch (\Throwable) {
+                    $orgRow = null;
+                }
+                if (!is_array($orgRow)) {
+                    self::redirect('err', t('sbaio.schedules.assignment_link_invalid'));
+                }
+            }
+        }
+
         $period = new \DatePeriod($start, new \DateInterval('P1D'), $end->modify('+1 day'));
         foreach ($period as $date) {
+            $columns = ['staff_id', 'legacy_name_ref', 'schedule_date', 'template_id', 'expected_start_time', 'expected_end_time', 'break_start_time', 'break_end_time', 'expected_break_minutes', 'day_of_week', 'range_start_date', 'range_end_date', 'job_label', 'scheduled_minutes', 'assignment_status'];
+            $values = [
+                $staffId,
+                $legacyNameRef,
+                $date->format('Y-m-d'),
+                $templateId > 0 ? $templateId : null,
+                $expectedStart !== '' ? $expectedStart : null,
+                $expectedEnd !== '' ? $expectedEnd : null,
+                $breakStart !== '' ? $breakStart : null,
+                $breakEnd !== '' ? $breakEnd : null,
+                $resolvedBreak,
+                $dayOfWeek,
+                $rangeStart,
+                $rangeEnd,
+                $jobLabel,
+                $scheduledMinutes,
+                'planned',
+            ];
+            $updates = 'legacy_name_ref=VALUES(legacy_name_ref), template_id=VALUES(template_id), expected_start_time=VALUES(expected_start_time), expected_end_time=VALUES(expected_end_time), break_start_time=VALUES(break_start_time), break_end_time=VALUES(break_end_time), expected_break_minutes=VALUES(expected_break_minutes), day_of_week=VALUES(day_of_week), range_start_date=VALUES(range_start_date), range_end_date=VALUES(range_end_date), job_label=VALUES(job_label), scheduled_minutes=VALUES(scheduled_minutes), assignment_status=VALUES(assignment_status)';
+            if ($linkProvided) {
+                $columns[] = 'organization_id';
+                $columns[] = 'machine_id';
+                $columns[] = 'assignment_role';
+                $values[] = $linkOrganizationId > 0 ? $linkOrganizationId : null;
+                $values[] = $linkMachineId > 0 ? $linkMachineId : null;
+                $values[] = $linkRole;
+                $updates .= ', organization_id=VALUES(organization_id), machine_id=VALUES(machine_id), assignment_role=VALUES(assignment_role)';
+            }
             DB::query(
-                'INSERT INTO sbaio_schedule_assignments (staff_id, legacy_name_ref, schedule_date, template_id, expected_start_time, expected_end_time, break_start_time, break_end_time, expected_break_minutes, day_of_week, range_start_date, range_end_date, job_label, scheduled_minutes, assignment_status)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                 ON DUPLICATE KEY UPDATE legacy_name_ref=VALUES(legacy_name_ref), template_id=VALUES(template_id), expected_start_time=VALUES(expected_start_time), expected_end_time=VALUES(expected_end_time), break_start_time=VALUES(break_start_time), break_end_time=VALUES(break_end_time), expected_break_minutes=VALUES(expected_break_minutes), day_of_week=VALUES(day_of_week), range_start_date=VALUES(range_start_date), range_end_date=VALUES(range_end_date), job_label=VALUES(job_label), scheduled_minutes=VALUES(scheduled_minutes), assignment_status=VALUES(assignment_status)',
-                [
-                    $staffId,
-                    $legacyNameRef,
-                    $date->format('Y-m-d'),
-                    $templateId > 0 ? $templateId : null,
-                    $expectedStart !== '' ? $expectedStart : null,
-                    $expectedEnd !== '' ? $expectedEnd : null,
-                    $breakStart !== '' ? $breakStart : null,
-                    $breakEnd !== '' ? $breakEnd : null,
-                    $resolvedBreak,
-                    $dayOfWeek,
-                    $rangeStart,
-                    $rangeEnd,
-                    $jobLabel,
-                    $scheduledMinutes,
-                    'planned',
-                ]
+                'INSERT INTO sbaio_schedule_assignments (' . implode(', ', $columns) . ')
+                 VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')
+                 ON DUPLICATE KEY UPDATE ' . $updates,
+                $values
             );
         }
 

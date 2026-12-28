@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SBAIO\Services;
@@ -80,6 +81,80 @@ final class StaffingAvailabilityReadService
                 'scheduled_date' => null,
                 'semantics' => 'sbaio_scheduled_active_staff_count',
             ];
+        }
+    }
+
+    /**
+     * Recorded personnel assignments for one organization/machine/date
+     * (Proposal B, Pass 209). Only assignments captured with explicit
+     * organization + machine links count; the result describes recorded
+     * assignments only — never presence, attendance, qualification, or
+     * production authorization. Returns state `unavailable` when the
+     * link columns are absent (pre-migration installs).
+     *
+     * @return array<string,mixed>
+     */
+    public static function recordedAssignmentsForMachineDate(?int $organizationId, int $machineId, string $date): array
+    {
+        $unavailable = [
+            'state' => 'unavailable',
+            'reason' => 'personnel_link_contract_absent',
+            'count' => null,
+            'roles' => [],
+            'semantics' => 'sbaio_recorded_assignments_for_machine_date',
+        ];
+        if ($machineId <= 0 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            $unavailable['reason'] = 'invalid_assignment_scope';
+            return $unavailable;
+        }
+
+        try {
+            $columns = [];
+            foreach (DB::fetchAll("SHOW COLUMNS FROM sbaio_schedule_assignments") ?: [] as $columnRow) {
+                if (is_array($columnRow) && isset($columnRow['Field'])) {
+                    $columns[(string)$columnRow['Field']] = true;
+                }
+            }
+            if (!isset($columns['organization_id'], $columns['machine_id'], $columns['assignment_role'])) {
+                return $unavailable;
+            }
+
+            $orgId = $organizationId !== null && $organizationId > 0 ? $organizationId : null;
+            $orgCondition = $orgId !== null ? 'a.organization_id = ?' : 'a.organization_id IS NULL';
+            $params = $orgId !== null ? [$orgId, $machineId, $date] : [$machineId, $date];
+            $rows = DB::fetchAll(
+                "SELECT COALESCE(NULLIF(TRIM(a.assignment_role), ''), 'unspecified') AS role, COUNT(*) AS c
+                 FROM sbaio_schedule_assignments a
+                 INNER JOIN sbaio_staff s ON s.id = a.staff_id
+                 WHERE {$orgCondition}
+                   AND a.machine_id = ?
+                   AND a.schedule_date = ?
+                   AND LOWER(COALESCE(s.employment_status, '')) = 'active'
+                   AND LOWER(COALESCE(a.assignment_status, '')) NOT IN ('cancelled', 'canceled', 'void')
+                 GROUP BY role",
+                $params
+            ) ?: [];
+
+            $roles = [];
+            $count = 0;
+            foreach ($rows as $row) {
+                if (is_array($row)) {
+                    $roleCount = (int)($row['c'] ?? 0);
+                    $roles[(string)($row['role'] ?? 'unspecified')] = $roleCount;
+                    $count += $roleCount;
+                }
+            }
+
+            return [
+                'state' => $count > 0 ? 'recorded' : 'none_recorded',
+                'reason' => '',
+                'count' => $count,
+                'roles' => $roles,
+                'semantics' => 'sbaio_recorded_assignments_for_machine_date',
+            ];
+        } catch (\Throwable) {
+            $unavailable['reason'] = 'sbaio_staffing_evidence_unavailable';
+            return $unavailable;
         }
     }
 

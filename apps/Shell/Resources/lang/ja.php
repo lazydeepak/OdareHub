@@ -956,6 +956,8 @@ return [
     'operator.impact.orders_at_risk' => 'リスクのある注文',
     'operator.impact.assembly_unknown' => '組立リンク不明',
     'operator.impact.assembly_linked' => '組立リンク済み',
+    'operator.impact.people_recorded' => '記録済み割当',
+    'operator.impact.people_none' => '記録済み割当なし',
     'operator.impact.qc_completed_short' => '完了',
     'operator.impact.window' => '時間枠',
     'operator.impact.window_unknown' => '時間証拠不明',

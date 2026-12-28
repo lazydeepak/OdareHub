@@ -153,7 +153,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id, pp.runtime,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id, pp.runtime, pp.organization_id,
                         p.parts_name, p.parts_number,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
                  FROM production_plans pp
@@ -206,6 +206,7 @@ final class ProductionDisruptionImpactService
                 'posted_good_qty' => $posted,
                 'remaining_qty' => $remaining,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
+                'organization_id' => (int)($row['organization_id'] ?? 0),
                 'mold_id' => (int)($row['mold_id'] ?? 0),
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
@@ -294,7 +295,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id, pp.runtime,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.machine_id, pp.mold_id, pp.runtime, pp.organization_id,
                         p.parts_name, p.parts_number,
                         COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) AS usage_qty,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
@@ -358,6 +359,7 @@ final class ProductionDisruptionImpactService
                 'remaining_qty' => $remaining,
                 'required_qty' => $required,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
+                'organization_id' => (int)($row['organization_id'] ?? 0),
                 'mold_id' => (int)($row['mold_id'] ?? 0),
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
@@ -1037,6 +1039,58 @@ final class ProductionDisruptionImpactService
         }
     }
 
+    /**
+     * Recorded-assignment people evidence for one affected plan
+     * (Proposal B): SBAIO-owned read contract only, cached per
+     * (organization, machine, date) within one enrichment. States:
+     * recorded (explicit links exist), none_recorded (contract present,
+     * no linked assignments), unknown (contract absent/unavailable).
+     * Never certifies presence, qualification, or authorization.
+     *
+     * @param array<string,mixed> $planRow
+     * @param array<string,array<string,mixed>> $cache
+     * @return array<string,mixed>
+     */
+    private static function peopleLaneForPlan(array $planRow, array &$cache): array
+    {
+        $organizationId = (int)($planRow['organization_id'] ?? 0);
+        $machineId = (int)($planRow['machine_id'] ?? 0);
+        $date = trim((string)($planRow['date'] ?? ''));
+        if ($machineId <= 0 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return ['state' => 'unknown', 'reason' => 'personnel_link_contract_absent'];
+        }
+        $cacheKey = $organizationId . '|' . $machineId . '|' . $date;
+        if (isset($cache[$cacheKey])) {
+            return $cache[$cacheKey];
+        }
+        $lane = ['state' => 'unknown', 'reason' => 'personnel_link_contract_absent'];
+        try {
+            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+            if (class_exists('\\SBAIO\\Services\\StaffingAvailabilityReadService')) {
+                $result = \SBAIO\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate(
+                    $organizationId > 0 ? $organizationId : null,
+                    $machineId,
+                    $date
+                );
+                if (($result['state'] ?? '') === 'recorded') {
+                    $lane = [
+                        'state' => 'recorded',
+                        'count' => (int)($result['count'] ?? 0),
+                        'roles' => (array)($result['roles'] ?? []),
+                    ];
+                } elseif (($result['state'] ?? '') === 'none_recorded') {
+                    $lane = ['state' => 'none_recorded', 'count' => 0, 'roles' => []];
+                } elseif (trim((string)($result['reason'] ?? '')) !== '') {
+                    $lane = ['state' => 'unknown', 'reason' => (string)$result['reason']];
+                }
+            }
+        } catch (\Throwable) {
+            $lane = ['state' => 'unknown', 'reason' => 'personnel_link_contract_absent'];
+        }
+        $cache[$cacheKey] = $lane;
+        return $lane;
+    }
+
     private static function assemblyLinkColumnAvailable(): bool
     {
         // Uncached deliberately: migrations applied mid-process must be
@@ -1118,6 +1172,8 @@ final class ProductionDisruptionImpactService
             $ordersByProduct = null;
         }
 
+        $peopleCache = [];
+
         // Assembly lane (Proposal A): explicit production-plan links
         // captured at execution time. Pre-migration installs (column
         // absent) keep the contract-absent unknown; migrated installs
@@ -1182,10 +1238,12 @@ final class ProductionDisruptionImpactService
             } else {
                 $assemblyLane = ['state' => 'unknown', 'reason' => 'no_production_plan_link_recorded'];
             }
+            $peopleLane = self::peopleLaneForPlan($planRow, $peopleCache);
             $planRow['downstream'] = [
                 'dispatch' => $dispatchByPlan === null ? null : ($dispatchByPlan[$planId] ?? ['count' => 0, 'qty' => 0.0]),
                 'orders' => $ordersByProduct === null ? null : ($ordersByProduct[$productId] ?? ['count' => 0, 'shortage_qty' => 0.0, 'earliest_required' => null]),
                 'assembly' => $assemblyLane,
+                'people' => $peopleLane,
             ];
         }
         unset($planRow);
@@ -1256,7 +1314,7 @@ final class ProductionDisruptionImpactService
 
         try {
             $rows = DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.mold_revision_id, pp.machine_id, pp.runtime,
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.mold_revision_id, pp.machine_id, pp.runtime, pp.organization_id,
                         p.parts_name, p.parts_number,
                         COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
                  FROM production_plans pp
@@ -1346,6 +1404,7 @@ final class ProductionDisruptionImpactService
                 'posted_good_qty' => $posted,
                 'remaining_qty' => $remaining,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
+                'organization_id' => (int)($row['organization_id'] ?? 0),
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
                 'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
                 'fail_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['fail'] ?? 0.0),

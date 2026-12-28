@@ -285,6 +285,9 @@ case "${OH_TEST_ONLY:-}" in
     assembly-plan-link)
         run_disposable_probe "assembly-plan-link" "OH_IPM" "scripts/testing/probe_assembly_plan_link_database.php"
         ;;
+    personnel-assignment-link)
+        run_disposable_probe "personnel-assignment-link" "OH_IPM" "scripts/testing/probe_personnel_assignment_link_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

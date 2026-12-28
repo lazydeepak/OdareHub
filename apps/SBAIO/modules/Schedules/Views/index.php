@@ -85,6 +85,33 @@ require APP_ROOT . '/apps/SBAIO/Views/partials/module_page_filters.php';
         <label>Scheduled Minutes<input class="input" type="number" name="scheduled_minutes" min="0"></label>
         <label>Workbook Range Start<input class="input" type="date" name="range_start_date"></label>
         <label>Workbook Range End<input class="input" type="date" name="range_end_date"></label>
+        <label><?= e(t('sbaio.schedules.assignment_link_org_label')) ?>
+          <select name="organization_id">
+            <option value=""><?= e(t('sbaio.common.manual_none')) ?></option>
+            <?php foreach (($organizationRows ?? []) as $orgRow): ?>
+              <option value="<?= (int)($orgRow['id'] ?? 0) ?>"><?= e((string)($orgRow['company_name'] ?? '')) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label><?= e(t('sbaio.schedules.assignment_link_machine_label')) ?>
+          <select name="machine_id">
+            <option value=""><?= e(t('sbaio.common.manual_none')) ?></option>
+            <?php foreach (($machineRows ?? []) as $machineRow): ?>
+              <option value="<?= (int)($machineRow['id'] ?? 0) ?>"><?= e(trim((string)($machineRow['machine_no'] ?? '') . ' ' . (string)($machineRow['machine_name'] ?? ''))) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label><?= e(t('sbaio.schedules.assignment_link_role_label')) ?>
+          <select name="assignment_role">
+            <option value=""><?= e(t('sbaio.common.manual_none')) ?></option>
+            <option value="operator"><?= e(t('sbaio.schedules.assignment_role_operator')) ?></option>
+            <option value="setup"><?= e(t('sbaio.schedules.assignment_role_setup')) ?></option>
+            <option value="helper"><?= e(t('sbaio.schedules.assignment_role_helper')) ?></option>
+            <option value="qc"><?= e(t('sbaio.schedules.assignment_role_qc')) ?></option>
+            <option value="leader"><?= e(t('sbaio.schedules.assignment_role_leader')) ?></option>
+            <option value="other"><?= e(t('sbaio.schedules.assignment_role_other')) ?></option>
+          </select>
+        </label>
         <div class="col-span-full"><button class="btn btn-primary" type="submit"><?= e(t('sbaio.schedules.assign_range_action')) ?></button></div>
       </form>
     </section>

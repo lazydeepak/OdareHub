@@ -956,6 +956,8 @@ return [
     'operator.impact.orders_at_risk' => 'Orders at risk',
     'operator.impact.assembly_unknown' => 'Assembly link unknown',
     'operator.impact.assembly_linked' => 'Assembly linked',
+    'operator.impact.people_recorded' => 'Recorded assignments',
+    'operator.impact.people_none' => 'No recorded assignments',
     'operator.impact.qc_completed_short' => 'completed',
     'operator.impact.window' => 'Window',
     'operator.impact.window_unknown' => 'Timing evidence unknown',

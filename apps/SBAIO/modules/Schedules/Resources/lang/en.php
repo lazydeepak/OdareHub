@@ -1,4 +1,5 @@
 <?php
+
 return [
     'app.sbaio.schedules.index.table.display_name' => 'SBAIO Schedules',
     'app.sbaio.schedules.index.table.title' => 'Schedules',
@@ -12,6 +13,17 @@ return [
     'sbaio.schedules.assignment_date_error' => 'Select a valid assignment date range.',
     'sbaio.schedules.assignment_required' => 'Select staff and schedule details before assigning.',
     'sbaio.schedules.assignment_saved' => 'Schedule assignment saved.',
+    'sbaio.schedules.assignment_link_org_label' => 'Organization (optional recorded link)',
+    'sbaio.schedules.assignment_link_machine_label' => 'Machine (optional recorded link)',
+    'sbaio.schedules.assignment_link_role_label' => 'Assignment Role (optional)',
+    'sbaio.schedules.assignment_link_invalid' => 'Selected organization or machine is not available for this assignment.',
+    'sbaio.schedules.assignment_link_unavailable' => 'Recorded assignment links are not available on this installation yet.',
+    'sbaio.schedules.assignment_role_operator' => 'Operator',
+    'sbaio.schedules.assignment_role_setup' => 'Setup',
+    'sbaio.schedules.assignment_role_helper' => 'Helper',
+    'sbaio.schedules.assignment_role_qc' => 'QC',
+    'sbaio.schedules.assignment_role_leader' => 'Leader',
+    'sbaio.schedules.assignment_role_other' => 'Other',
     'sbaio.schedules.create_template' => 'Create Template',
     'sbaio.schedules.create_template_action' => 'Create Template',
     'sbaio.schedules.create_template_desc' => 'Create reusable shift templates for schedule assignments.',

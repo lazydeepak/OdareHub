@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\DB;
@@ -29,6 +30,9 @@ DB::query(
     "CREATE TABLE IF NOT EXISTS sbaio_schedule_assignments (
         id INT AUTO_INCREMENT PRIMARY KEY,
         staff_id INT NULL,
+        organization_id INT NULL,
+        machine_id INT NULL,
+        assignment_role VARCHAR(40) NULL,
         legacy_name_ref VARCHAR(220) NULL,
         schedule_date DATE NOT NULL,
         template_id INT NULL,
@@ -46,7 +50,8 @@ DB::query(
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY uniq_sbaio_schedule_assignment_staff_date (staff_id, schedule_date),
-        KEY idx_sbaio_schedule_assignments_date (schedule_date)
+        KEY idx_sbaio_schedule_assignments_date (schedule_date),
+        KEY idx_sbaio_assignment_org_machine_date (organization_id, machine_id, schedule_date)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 
