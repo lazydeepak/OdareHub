@@ -81,8 +81,8 @@ final class MaterialsAdapter
             $summary = DB::fetchOne(
                 "SELECT
                     COUNT(DISTINCT m.id) AS total_materials,
-                    COALESCE(SUM(CASE WHEN COALESCE(l.on_hand_qty, 0) <= COALESCE(m.reorder_point_qty, 0)
-                                          AND m.reorder_point_qty IS NOT NULL
+                    COALESCE(SUM(CASE WHEN COALESCE(NULLIF(m.reorder_point_qty, 0), m.safety_stock_qty, m.minimum_stock_qty, 0) > 0
+                                          AND COALESCE(l.on_hand_qty, 0) <= COALESCE(NULLIF(m.reorder_point_qty, 0), m.safety_stock_qty, m.minimum_stock_qty, 0)
                                      THEN 1 ELSE 0 END), 0) AS low_stock_count,
                     COALESCE(SUM(CASE WHEN COALESCE(l.on_hand_qty, 0) <= 0 THEN 1 ELSE 0 END), 0) AS zero_stock_count
                  FROM materials m
@@ -113,10 +113,13 @@ final class MaterialsAdapter
                 $defaults['kpi']['open_orders_count'] = (int)($openOrdersCount['cnt'] ?? 0);
             }
 
-            // Low-stock materials (on_hand <= reorder_point)
+            // Low-stock materials (on_hand <= effective reorder point).
+            // Effective = reorder_point_qty when > 0, else safety/minimum
+            // (MaterialCoverageCalculationService contract, Pass 344):
+            // a fully-zero chain means unconfigured and never flags.
             $defaults['low_stock'] = DB::fetchAll(
                 "SELECT m.id, m.material_code, m.material_name, m.unit,
-                        m.reorder_point_qty, COALESCE(l.on_hand_qty, 0) AS on_hand_qty
+                        COALESCE(NULLIF(m.reorder_point_qty, 0), m.safety_stock_qty, m.minimum_stock_qty, 0) AS reorder_point_qty, COALESCE(l.on_hand_qty, 0) AS on_hand_qty
                  FROM materials m
                  LEFT JOIN (
                      SELECT material_id, SUM(qty_delta) AS on_hand_qty
@@ -124,8 +127,8 @@ final class MaterialsAdapter
                      GROUP BY material_id
                  ) l ON l.material_id = m.id
                  WHERE {$visibleSql}
-                   AND m.reorder_point_qty IS NOT NULL
-                   AND COALESCE(l.on_hand_qty, 0) <= m.reorder_point_qty
+                   AND COALESCE(NULLIF(m.reorder_point_qty, 0), m.safety_stock_qty, m.minimum_stock_qty, 0) > 0
+                   AND COALESCE(l.on_hand_qty, 0) <= COALESCE(NULLIF(m.reorder_point_qty, 0), m.safety_stock_qty, m.minimum_stock_qty, 0)
                  ORDER BY on_hand_qty ASC, m.material_name ASC
                  LIMIT 30",
                 $eligibleIds

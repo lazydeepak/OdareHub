@@ -208,6 +208,21 @@ $makeMapping($productA, $matShared, 1, 0);
 $makeMapping($productB, $matShared, 1, 0);
 $makeMapping($productNull, $matNull, 1, 0);
 $makeMapping($productA, $matInactive, 5, 0, 0);
+// Reorder semantics (Pass 344): reorder=0 with zero safety/minimum is
+// unconfigured (never low-stock); reorder=0 with safety=50 falls back
+// to the effective safety threshold and flags at zero on-hand.
+$matZeroChain = $insertFiltered('materials', [
+    'material_number' => 'MZERO-' . $suffix, 'material_code' => 'MZERO-' . $suffix,
+    'material_name' => 'MatIso ZeroChain', 'unit' => 'kg',
+    'reorder_point_qty' => 0, 'safety_stock_qty' => 0, 'minimum_stock_qty' => 0, 'is_active' => 1,
+]);
+$makeMapping($productA, $matZeroChain, 1, 0);
+$matSafetyFallback = $insertFiltered('materials', [
+    'material_number' => 'MSAFE-' . $suffix, 'material_code' => 'MSAFE-' . $suffix,
+    'material_name' => 'MatIso SafetyFallback', 'unit' => 'kg',
+    'reorder_point_qty' => 0, 'safety_stock_qty' => 50, 'minimum_stock_qty' => 0, 'is_active' => 1,
+]);
+$makeMapping($productA, $matSafetyFallback, 1, 0);
 // Overlapping same-(product, material) mappings cannot be fixtured:
 // schema enforces UNIQUE(product_id, material_id)
 // (uniq_product_material_pair) — a duplicate insert fails with
@@ -256,12 +271,12 @@ $expectMaterials = static function (?int $userId, array $expectedIds, array $exp
         'actual ids ' . json_encode($ids) . ' projected ' . json_encode($r['data']['projected'] ?? null) . ' kpi ' . json_encode($r['data']['kpi'] ?? null));
 };
 
-$expectMaterials($actorA, [$matAonly, $matShared, $matNull, $matInactive, $matUnmapped],
-    [$matAonly => 220.0, $matShared => 100.0, $matNull => 50.0], 'M-A orgA actor');
+$expectMaterials($actorA, [$matAonly, $matShared, $matNull, $matInactive, $matUnmapped, $matSafetyFallback],
+    [$matAonly => 220.0, $matShared => 100.0, $matNull => 50.0, $matSafetyFallback => 100.0], 'M-A orgA actor');
 $expectMaterials($actorB, [$matBonly, $matShared, $matNull, $matInactive, $matUnmapped],
     [$matBonly => 600.0, $matShared => 200.0, $matNull => 50.0], 'M-B orgB actor');
-$expectMaterials($actorAB, [$matAonly, $matBonly, $matShared, $matNull, $matInactive, $matUnmapped],
-    [$matAonly => 220.0, $matBonly => 600.0, $matShared => 300.0], 'M-AB multi-org actor');
+$expectMaterials($actorAB, [$matAonly, $matBonly, $matShared, $matNull, $matInactive, $matUnmapped, $matSafetyFallback],
+    [$matAonly => 220.0, $matBonly => 600.0, $matShared => 300.0, $matSafetyFallback => 100.0], 'M-AB multi-org actor');
 $expectMaterials($actorNone, [$matNull, $matInactive, $matUnmapped],
     [$matNull => 50.0], 'M-N no-membership actor (legacy NULL + unowned only)');
 
