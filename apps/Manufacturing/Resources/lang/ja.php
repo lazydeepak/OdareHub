@@ -75,6 +75,8 @@ return [
     'operator.production.planning.operator_hours' => '作業者時間',
     'operator.production.planning.scheduled_staff' => '予定人員',
     'operator.production.planning.posted_good' => '確定良品数',
+    'operator.production.first_piece.pass' => '初品合格',
+    'operator.production.first_piece.fail' => '初品不合格',
     'operator.production.planning.remaining' => '残り目標数',
     'operator.production.planning.gap' => '計画不足量',
     'operator.production.planning.suggested' => '推奨数量',

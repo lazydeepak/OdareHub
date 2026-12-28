@@ -891,6 +891,44 @@ final class ProductionOperationService
                 }
             }
 
+            $firstPieceLoadFailed = false;
+            // First-piece verdicts per queued plan (latest FirstPiece QC
+            // row): pass (checked>0, no failures), fail, not_recorded, or
+            // unavailable when the evidence read fails.
+            $firstPieceByPlan = [];
+            try {
+                $firstPiecePlanIds = [];
+                foreach ($queueRows as $queueRow) {
+                    if (is_array($queueRow) && (int)($queueRow['id'] ?? 0) > 0) {
+                        $firstPiecePlanIds[] = (int)$queueRow['id'];
+                    }
+                }
+                if ($firstPiecePlanIds !== []) {
+                    $fpPlaceholders = implode(',', array_fill(0, count($firstPiecePlanIds), '?'));
+                    $fpRows = DB::fetchAll(
+                        "SELECT production_plan_id, checked_qty, pass_qty, fail_qty
+                         FROM qc_entries
+                         WHERE production_plan_id IN ({$fpPlaceholders}) AND qc_type = 'FirstPiece'
+                         ORDER BY id DESC",
+                        $firstPiecePlanIds
+                    ) ?: [];
+                    foreach ($fpRows as $fpRow) {
+                        if (!is_array($fpRow)) {
+                            continue;
+                        }
+                        $fpPlanId = (int)($fpRow['production_plan_id'] ?? 0);
+                        if ($fpPlanId <= 0 || isset($firstPieceByPlan[$fpPlanId])) {
+                            continue;
+                        }
+                        $firstPieceByPlan[$fpPlanId] = (float)($fpRow['fail_qty'] ?? 0) > 0
+                            ? 'fail'
+                            : ((float)($fpRow['checked_qty'] ?? 0) > 0 ? 'pass' : 'not_recorded');
+                    }
+                }
+            } catch (\Throwable) {
+                $firstPieceLoadFailed = true;
+            }
+
             $canPrepareDispatchDraft = self::canPrepareDispatchDraft($user);
 
             return [
@@ -904,7 +942,7 @@ final class ProductionOperationService
                     'overstock_parts' => (int)($overstockRow['c'] ?? 0),
                 ],
                 'coverage_rows' => $coverageRows,
-                'queue_rows' => array_map(static function (array $row): array {
+                'queue_rows' => array_map(static function (array $row) use ($firstPieceByPlan, $firstPieceLoadFailed): array {
                     foreach ([
                         'ipm_engineering_snapshot',
                         'ipm_assumptions_snapshot',
@@ -912,6 +950,9 @@ final class ProductionOperationService
                     ] as $rawField) {
                         unset($row[$rawField]);
                     }
+                    $row['first_piece'] = $firstPieceLoadFailed
+                        ? 'unavailable'
+                        : ($firstPieceByPlan[(int)($row['id'] ?? 0)] ?? 'not_recorded');
                     return $row;
                 }, $queueRows),
                 'products' => $products,
@@ -1874,7 +1915,7 @@ final class ProductionOperationService
         [$productSql, $productParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
         [$machineSql, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
         $row = DB::fetchOne(
-            "SELECT pp.id, pp.status, pp.approval_status, pp.locked_at, pp.product_id, pp.machine_id, pp.organization_id
+            "SELECT pp.id, pp.status, pp.approval_status, pp.locked_at, pp.product_id, pp.machine_id, pp.organization_id, pp.mold_revision_id
              FROM production_plans pp
              WHERE pp.id = ? AND {$productSql} AND {$machineSql} LIMIT 1",
             array_merge([$recordId], $productParams, $machineParams)
@@ -1913,7 +1954,28 @@ final class ProductionOperationService
         }
         $allowed = ($current === 'planned' && $target === 'InProgress')
             || ($current === 'inprogress' && $target === 'Completed');
-        return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
+        if (!$allowed) {
+            return ['allowed' => false, 'reason' => 'operator_production_transition_denied'];
+        }
+        // Release gate (Pass 222): a revision-pinned plan cannot start
+        // while mold setup is still open on its machine in its
+        // organization. Unpinned plans are unaffected.
+        if ($target === 'InProgress' && (int)($row['mold_revision_id'] ?? 0) > 0) {
+            try {
+                $openSetup = DB::fetchOne(
+                    "SELECT id FROM machine_interventions
+                     WHERE machine_id = ? AND organization_id = ? AND reason_code = 'mold_change' AND intervention_state = 'open'
+                     LIMIT 1",
+                    [(int)($row['machine_id'] ?? 0), $planOrganizationId]
+                );
+            } catch (\Throwable) {
+                $openSetup = null;
+            }
+            if (is_array($openSetup)) {
+                return ['allowed' => false, 'reason' => 'operator_production_setup_in_progress'];
+            }
+        }
+        return ['allowed' => true, 'reason' => ''];
     }
 
     public static function applyOperatorMutation(int $recordId, string $newStatus, ?array $user): bool

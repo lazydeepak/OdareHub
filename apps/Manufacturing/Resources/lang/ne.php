@@ -75,6 +75,8 @@ return [
     'operator.production.planning.operator_hours' => 'कामदार घण्टा',
     'operator.production.planning.scheduled_staff' => 'तय गरिएको कर्मचारी',
     'operator.production.planning.posted_good' => 'पोस्ट गरिएको राम्रो मात्रा',
+    'operator.production.first_piece.pass' => 'पहिलो टुक्रा पास',
+    'operator.production.first_piece.fail' => 'पहिलो टुक्रा फेल',
     'operator.production.planning.remaining' => 'बाँकी लक्ष्य',
     'operator.production.planning.gap' => 'योजना अन्तर',
     'operator.production.planning.suggested' => 'सुझाव गरिएको मात्रा',

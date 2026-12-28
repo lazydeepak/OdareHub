@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 222 First-piece QC + pinned-plan release gate (direct on main)
+
+- Connected workflow step 2: (1) release gate — starting a revision-pinned plan (Planned→InProgress via `authorizeOperatorMutation`) is refused while a mold_change setup intervention is open on the plan's machine in the plan organization (setup must complete first; unpinned/legacy plans unaffected); (2) first-piece evidence — production focus queue rows now carry a `first_piece` verdict (latest `FirstPiece` QC row per plan: pass/fail/not_recorded/unavailable) rendered as a badge in the status cell; (3) the confined QC record form offers FirstPiece/InProcess inspection types alongside Final (free-text fallback preserved for custom values). No transition law changes beyond the pinned-plan setup gate.
+- Verification: E2E disposable probe extended end-to-end (setup open → pinned start refused with status unchanged → setup close → start succeeds → linked production + replay → Final QC + FirstPiece QC → focus verdict `pass` → assembly → handover) — full runner green (16 suites); operator-production authorization probe 44/44 unchanged (gate inert without pin); PHPStan/gates/CS clean. Browser: confined production page renders live, no fatal (no submit — served actor read-only).
+
 ## 2026-12-28 — Pass 221 Mold setup recording workspace (direct on main)
 
 - Shop-floor milestone step 1 (mold setup & changeover): `MachineOperationalStateService::openIntervention` now maps `mold_change` to the `setup` operational state (previously every non-maintenance reason became `down`, so setup was indistinguishable from breakdown). Confined technician actions added on the operator machines surface: `POST /u/machines/setup/open|close` (scope + organization admission via the existing membership resolver, mold-change interventions only, session flash surfaced through the machines focus builder). Availability evidence now carries the open intervention id for the close action. Setup duration is the intervention open→close span (existing recorded evidence; no new table).

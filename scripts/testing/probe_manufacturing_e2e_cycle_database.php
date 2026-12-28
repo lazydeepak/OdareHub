@@ -107,12 +107,13 @@ foreach (['001_production_entries.sql', '002_ipm037_plan_references_and_actuals.
 }
 $migration->runMigrations('manufacturing.production_entries', 'qualification', $entriesFixture);
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
+DB::query("CREATE TABLE IF NOT EXISTS daily_orders (id INT AUTO_INCREMENT PRIMARY KEY, organization_id INT NULL, product_id INT NOT NULL, qty DECIMAL(14,2) NOT NULL DEFAULT 0, coverage_pct DECIMAL(8,2) NULL, coverage_status VARCHAR(40) NULL, usable_stock_qty DECIMAL(14,2) NULL, shortage_qty DECIMAL(14,2) NULL, planned_supply_qty DECIMAL(14,2) NULL, status VARCHAR(40) NULL, order_date DATE NULL, required_date DATE NULL, customer_name VARCHAR(190) NULL)");
 DB::query("CREATE TABLE IF NOT EXISTS part_molds (id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, mold_code VARCHAR(90) NOT NULL DEFAULT '', mold_name VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL)");
 $migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
 MaterialSchemaService::ensureSchema();
 
 DB::query("CREATE TABLE IF NOT EXISTS products (id INT AUTO_INCREMENT PRIMARY KEY, parts_name VARCHAR(190) NOT NULL DEFAULT '', parts_number VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, item_ref VARCHAR(120) NULL)");
-DB::query("CREATE TABLE IF NOT EXISTS machines (id INT AUTO_INCREMENT PRIMARY KEY, machine_no VARCHAR(90) NOT NULL DEFAULT '', machine_name VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, status VARCHAR(50) NULL)");
+DB::query("CREATE TABLE IF NOT EXISTS machines (id INT AUTO_INCREMENT PRIMARY KEY, machine_no VARCHAR(90) NOT NULL DEFAULT '', machine_name VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, status VARCHAR(50) NULL, operational_state VARCHAR(40) NULL, operational_state_updated_at DATETIME NULL, operational_state_updated_by INT NULL)");
 
 $suffix = bin2hex(random_bytes(4));
 DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', ['E2E-' . $suffix, 'E2E Org']);
@@ -189,6 +190,23 @@ MaterialManagementService::postLedgerAdjustment([
 $stockAfterIssue = (float)(DB::fetchOne('SELECT COALESCE(SUM(qty_delta),0) AS q FROM material_ledger WHERE material_id = ?', [$materialId])['q'] ?? 0);
 $check(abs($stockAfterIssue - 92.0) < 0.001, 'material consumption debits stock via owning service', (string)$stockAfterIssue);
 
+// 2a) Setup gate: pinned plan cannot start while mold setup is open.
+DB::query("CREATE TABLE IF NOT EXISTS machine_interventions (id INT AUTO_INCREMENT PRIMARY KEY, machine_id INT NOT NULL, organization_id INT NOT NULL, reason_code VARCHAR(40) NOT NULL, intervention_state ENUM('open','closed') NOT NULL DEFAULT 'open', prior_operational_state VARCHAR(40) NULL, note VARCHAR(255) NULL, opened_at DATETIME NOT NULL, opened_by_user_id INT NOT NULL, closed_at DATETIME NULL, closed_by_user_id INT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)");
+require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
+$setupContext = new \Apps\Platform\Services\OrganizationMembershipContext((int)$operator['id'], $orgId, 'fp');
+$setup = \Plugins\Machines\Services\MachineOperationalStateService::openIntervention($machineId, 'mold_change', 'e2e setup', (int)$operator['id'], $setupContext);
+$check(($setup['state'] ?? '') === 'recorded' && ($setup['operational_state'] ?? '') === 'setup', 'setup intervention opened into setup state', json_encode($setup));
+$gateThrew = false;
+try {
+    ProductionOperationService::applyOperatorMutation($planId, 'InProgress', $operator);
+} catch (Throwable $e) {
+    $gateThrew = str_contains($e->getMessage(), 'setup_in_progress');
+}
+$planStatusAfterGate = DB::fetchOne('SELECT status FROM production_plans WHERE id = ?', [$planId]);
+$check($gateThrew && ($planStatusAfterGate['status'] ?? '') === 'Planned', 'pinned plan start refused while setup open', json_encode($planStatusAfterGate));
+$closed = \Plugins\Machines\Services\MachineOperationalStateService::closeIntervention((int)$setup['intervention_id'], (int)$operator['id'], $setupContext);
+$check(($closed['state'] ?? '') === 'recorded', 'setup intervention closed (changeover complete)', json_encode($closed));
+
 // 2b) Operator starts the plan (governed status transition).
 $_SESSION['user_id'] = (int)$operator['id'];
 ProductionOperationService::applyOperatorMutation($planId, 'InProgress', $operator);
@@ -230,6 +248,19 @@ $qcResult = ProcessingOperationService::recordOperatorQcInspection([
 $qcEntryId = (int)($qcResult['qc_entry_id'] ?? $qcResult['id'] ?? 0);
 $qcRow = $qcEntryId > 0 ? DB::fetchOne('SELECT * FROM qc_entries WHERE id = ?', [$qcEntryId]) : DB::fetchOne('SELECT * FROM qc_entries WHERE production_entry_id = ? ORDER BY id DESC LIMIT 1', [$entryId]);
 $check(is_array($qcRow) && abs((float)$qcRow['checked_qty'] - 34.0) < 0.001 && abs((float)$qcRow['fail_qty'] - 1.0) < 0.001, 'QC inspection recorded against production entry', json_encode($qcRow));
+
+// 4b) First-piece QC passes; production focus surfaces the verdict.
+$firstPiece = ProcessingOperationService::recordOperatorQcInspection([
+    'production_entry_id' => $entryId, 'checked_qty' => 1, 'pass_qty' => 1, 'fail_qty' => 0, 'qc_type' => 'FirstPiece',
+], $qcLeader);
+$focusAfterFirstPiece = ProductionOperationService::operatorFocus(date('Y-m-d'), $operator);
+$firstPieceVerdict = null;
+foreach ((array)($focusAfterFirstPiece['queue_rows'] ?? []) as $focusRow) {
+    if ((int)($focusRow['id'] ?? 0) === $planId) {
+        $firstPieceVerdict = (string)($focusRow['first_piece'] ?? '');
+    }
+}
+$check($firstPieceVerdict === 'pass', 'first-piece verdict pass surfaced on production focus queue row', (string)$firstPieceVerdict);
 
 // 5) Assembly leader records linked assembly progress.
 \Apps\Manufacturing\Services\DemandEngineService::ensureSchema();

@@ -75,6 +75,8 @@ return [
     'operator.production.planning.operator_hours' => 'Operator hours',
     'operator.production.planning.scheduled_staff' => 'Scheduled staff',
     'operator.production.planning.posted_good' => 'Posted good',
+    'operator.production.first_piece.pass' => 'First-piece pass',
+    'operator.production.first_piece.fail' => 'First-piece fail',
     'operator.production.planning.remaining' => 'Remaining',
     'operator.production.planning.gap' => 'Gap to plan',
     'operator.production.planning.suggested' => 'Suggested quantity',

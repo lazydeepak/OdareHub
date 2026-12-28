@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 221: mold setup workspace delivered (setup state mapping, confined open/complete actions, evidence id; disposable green). Next shop-floor step: first-piece QC recording + production-release evidence/gate evaluation. Mutation-browser blocker preserved (authorized environment); Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 222: first-piece QC + pinned-plan setup release gate delivered (E2E disposable green through setup->start->production->QC->first-piece verdict). Next shop-floor steps per Owner order: production execution depth, in-process QC monitoring, shift handover depth, plant performance. Mutation-browser blocker preserved (authorized environment); Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
   provenance:
     derived_from: []
   extensions:
