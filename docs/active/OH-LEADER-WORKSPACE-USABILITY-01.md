@@ -8245,6 +8245,13 @@ Status: Pass 341 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 342 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 343 — Tablet 834px overflow: body margin reset (2026-12-28)
+
+- Tablet verification completed with extension-free Playwright Chromium (fresh context at 834×1112, staged disposable env with role accounts) across planner/technician/operator/QC/shift-leader surfaces: one demonstrated defect — consistent 8px document overflow from the unreset UA body margin shifting the Shell (topbar/app-shell clipped). Fixed at the owning Shell stylesheet (`margin: 0` in the global body normalization rule) and republished registered CSS. Re-verified: 834px all roles docOverflow 0 with no offscreen primary actions; 768px spot-check clean; served site body margin computed 0px. Tables scroll within containers; forms/validation readable at tablet width; permissions/org isolation unchanged (role accounts exercised their own scopes only).
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); shell-CSS-ownership PASS. Screenshots retained in session temp evidence.
+
+Status: Pass 343 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Track 2 Manufacturing documentation — TECHNICALLY COMPLETE at `0c302866` (2026-12-28)
 
 - Closed on the reported zero-undocumented count (re-verified at closeout: 0). Documented exclusions preserved: views, lang catalogs, migrations/installers, routes/bootstrap files, and tests. Per-batch verification evidence (suites, served-bootstrap-loading, served pages, PHPStan/CS) preserved in Passes 333–342. Owner acceptance remains separate from technical completion. Outstanding queue retained unchanged (Core-gated Locale cleanup, deptrac environment, tablet, served-demo mutation acceptance, zero-reorder product decision, exception role semantics, `sbaio_*` rename, trigger-based Accounting). No further documentation churn; new work selected when a substantive eligible requirement becomes available.

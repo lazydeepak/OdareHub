@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 343 Tablet 834px overflow: body margin reset
+
+- Isolated tablet qualification reproduced the outstanding tablet item with extension-free tooling: Playwright Chromium (fresh context, no extensions — the in-app browser has no viewport control and its login page triggered the previously blocking extension popup) at 834×1112 against the staged disposable environment (Pass 242 pattern, role accounts bqplanner/bqtech/bqoperator/bqqc/bqleader). Every operator page showed consistent 8px document overflow: Shell CSS never resets the UA body margin (computed 8px; `.app-shell` at left 8, width 834, topbar clipped 8px). Primary actions remained reachable and tables scrolled in containers at all roles; no other overflow defects found. Fix: `margin: 0` added to the global body normalization rule in owning `apps/Shell/styles/shell-layout.css`, registered CSS republished (`publish_registered_css.php --apply`). Re-verified in the staged env at 834px (all 10 role/page combos: docOverflow 0, no offscreen primaries) and spot-checked 768px (0 overflow), then torn down. Served site confirms computed body margin 0px. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); shell-CSS-ownership gate PASS. Tablet verification is no longer merely Pass 161 breakpoint evidence: 834px (and 768px spot) exercised live across planner/technician/operator/QC/leader surfaces with screenshots retained in the session temp evidence.
+
+
 ## 2026-12-28 — Track 2 Manufacturing documentation TECHNICALLY COMPLETE at `0c302866`
 
 - Closed on reported zero-undocumented evidence (re-verified at closeout: 0 Manufacturing services/controllers without class-level contracts). Exclusions preserved: views, lang catalogs, migrations/installers, routes/bootstrap files, and tests carry no class contracts by the documented Track 2 criteria. Per-batch verification (suites, served-bootstrap-loading, served pages, PHPStan/CS) preserved in Passes 333–342 records. Owner acceptance remains separate. Outstanding queue unchanged (recorded decisions/environment gates only); no further documentation churn.

@@ -301,6 +301,7 @@ tbody td{font-size:13px}
 
 /* Global theme normalization */
 body{
+  margin: 0;
   background:var(--page-bg);
   color:var(--text);
   padding-bottom:var(--safe-area-bottom);
