@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 144 landed directly on main: Planning workspace posted-actual now shows its component state (No rows in window) instead of a bare dash beside plan-lifetime posted-good; plan #2 readiness-to-handoff trace otherwise consistent. Browser-verified; PHPStan OK (2G), gates PASS, disposables PASS. Mutation flows unverified pending authorized mutate-capable test environment. Planner review + Owner acceptance pending. Next: continue eligible leader-path increments directly on main.'
+  next_action: 'Pass 145 landed directly on main: denied recorded-entries state links to QC workspace (QC-blocker handoff no longer dead-ends); Pass 144 label verified accurate, lifetime card basis already scoped. Browser-verified click-through; PHPStan OK (2G), gates PASS, disposables PASS. Mutation flows unverified pending authorized mutate-capable test environment. Planner review + Owner acceptance pending. Next: continue eligible leader-path increments directly on main.'
   provenance:
     derived_from: []
   extensions:

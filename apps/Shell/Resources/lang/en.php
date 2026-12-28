@@ -828,6 +828,7 @@ return [
     'operator.production.recorded.qc_incomplete' => 'Incomplete attribution',
     'operator.production.recorded.preview_note' => 'Showing the 20 most recent entries; status counts cover all recorded entries for this plan.',
     'operator.production.recorded.denied' => 'Recorded entries are not available for your assignments.',
+    'operator.production.recorded.denied_qc_hint' => 'See inspection status in the QC workspace',
     'operator.production.plan.machine' => 'Machine',
     'operator.production.plan.part' => 'Part',
      'operator.production.plan.qty' => 'Planned Qty',

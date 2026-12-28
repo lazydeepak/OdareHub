@@ -6789,3 +6789,13 @@ Status: Pass 143 implemented, verified and pushed directly on `main`; Planner te
 Verification: in-browser on the served (main) tree — plan #2 panel now reads `Posted actual: - (No rows in window)` beside `Posted good: 35.28`, screenshot-confirmed; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Mutation flows remain unverified (no mutate-capable session; nothing seeded or changed).
 
 Status: Pass 144 implemented, verified and pushed directly on `main`; Planner technical review and Owner acceptance remain pending.
+
+## Pass 145 — QC handoff pointer from denied recorded entries (direct on main, 2026-12-28)
+
+- Planner review (Relay 3718f3906e314eaab313ef13): Pass 144 verified independently (commit/publications reproduced; `state.none` label matches the comparison component's own `no_rows_in_window` reason exactly). Lifetime-basis check: the Current-plan card needs no extra basis label — its heading scopes the figure to the single selected plan (date · qty · machine · status), and the panel subtitle already states figures keep their own basis. No change there.
+- Leader execution trace: QC Pending row for Product 02 (33 pending, Overdue) → “Open production” → exact plan #3 in Production, where Recorded entries stops at the generic denied message with no pointer to where inspection evidence lives — a handoff dead end for the leader following a QC blocker.
+- Fix (view + lang only): the denied recorded-entries state now links to the operator-confined QC workspace (`/u/{user}/qc`, new `operator.production.recorded.denied_qc_hint` key en/ja/ne in ShellResources lang beside `recorded.denied`). No authorization, data or service change; denied state still discloses no entries.
+
+Verification: in-browser on the merged main tree — exact plan #3 shows the QC hint link confined to `/u/admin/qc`; clicking it lands on the Quality Control workspace (title verified). PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Mutation flows remain unverified (no mutate-capable session; nothing seeded/changed).
+
+Status: Pass 145 implemented, verified and pushed directly on `main`; Planner technical review and Owner acceptance remain pending.

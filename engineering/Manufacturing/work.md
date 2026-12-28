@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 145 QC handoff pointer (direct on main)
+
+- Pass 144 verified (label matches component reason; lifetime card basis already scoped by its heading — no extra label needed).
+- Trace QC Pending(Product 02, plan #3) → Production exact plan dead-ended at generic denied message.
+- Fix: denied recorded-entries state links to operator-confined QC workspace (new hint key en/ja/ne). Browser-verified click-through to QC. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 144 Posted-actual basis explicit (direct on main)
 
 - Traced plan #2 readiness→execution→QC→handoff end-to-end (consistent chain). One contradiction: Demand card `Posted actual: -` vs Current plan `Posted good: 35.28` (windowed comparison component state `none` rendered as bare dash).
