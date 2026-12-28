@@ -44,6 +44,26 @@
                                 <span class="coverage-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span>
                             </div>
+                            <div class="coverage-kpi-card">
+                                <span class="coverage-kpi-label">🏭 <?php echo htmlspecialchars($this->tr('operator.production.performance.posted_good', 'Posted good today')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo number_format((float)($productionSummary['posted_good_today'] ?? 0), 2); ?></span>
+                            </div>
+                            <div class="coverage-kpi-card<?php echo ($productionSummary['scrap_rate_pct'] ?? null) !== null && (float)$productionSummary['scrap_rate_pct'] > 5 ? ' coverage-kpi-card--warn' : ''; ?>">
+                                <span class="coverage-kpi-label">🗑 <?php echo htmlspecialchars($this->tr('operator.production.performance.scrap_rate', 'Scrap rate')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo ($productionSummary['scrap_rate_pct'] ?? null) === null ? '-' : number_format((float)$productionSummary['scrap_rate_pct'], 2) . '%'; ?></span>
+                            </div>
+                            <div class="coverage-kpi-card<?php echo ($productionSummary['first_pass_yield_pct'] ?? null) !== null && (float)$productionSummary['first_pass_yield_pct'] < 95 ? ' coverage-kpi-card--warn' : ''; ?>">
+                                <span class="coverage-kpi-label">✅ <?php echo htmlspecialchars($this->tr('operator.production.performance.first_pass_yield', 'First-pass yield')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo ($productionSummary['first_pass_yield_pct'] ?? null) === null ? '-' : number_format((float)$productionSummary['first_pass_yield_pct'], 2) . '%'; ?></span>
+                            </div>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['downtime_minutes_today'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
+                                <span class="coverage-kpi-label">⛔ <?php echo htmlspecialchars($this->tr('operator.production.performance.downtime', 'Loss minutes today')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo number_format((float)($productionSummary['downtime_minutes_today'] ?? 0), 2); ?></span>
+                            </div>
+                            <div class="coverage-kpi-card<?php echo (int)($productionSummary['open_interventions'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
+                                <span class="coverage-kpi-label">🔧 <?php echo htmlspecialchars($this->tr('operator.production.performance.open_interventions', 'Open interventions')); ?></span>
+                                <span class="coverage-kpi-value"><?php echo (int)($productionSummary['open_interventions'] ?? 0); ?></span>
+                            </div>
                             <?php if ((array)($production['urgent_parts'] ?? []) !== []): ?>
                             <a class="coverage-kpi-card coverage-kpi-card--danger" href="#productionUrgentPanel">
                                 <span class="coverage-kpi-label">🚨 <?php echo htmlspecialchars($this->tr('operator.production.urgent.title', 'Parts needing plans soon')); ?></span>

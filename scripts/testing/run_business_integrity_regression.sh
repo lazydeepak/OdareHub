@@ -301,6 +301,9 @@ case "${OH_TEST_ONLY:-}" in
     manufacturing-e2e-cycle)
         run_disposable_probe "manufacturing-e2e-cycle" "OH_IPM" "scripts/testing/probe_manufacturing_e2e_cycle_database.php"
         ;;
+    plant-performance)
+        run_disposable_probe "plant-performance" "OH_IPM" "scripts/testing/probe_plant_performance_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;
