@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 120 Disposable: denied exact plan (served dev tree)
+
+- leader-dashboard-admission suite extended to denied-scope exact-plan fail-closed (unauthorized, not_selected, empty queue). 157/157 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 119 Disposable: denied leave/print (served dev tree)
 
 - leader-dashboard-admission suite extended to denied-scope leave alerts (none) + print pack (unavailable empty). 156/156 PASS.

@@ -4364,3 +4364,11 @@ Status: Pass 118 implemented and verified on the served dev tree; to be committe
 Verification: governed suite **SUITE PASS (156/156)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 119 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 120 — Disposable coverage for denied-scope exact plan (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies denied-scope exact-plan behavior: with the `-1` part-scope sentinel and an explicit plan id, the focus fails closed unauthorized with the not-selected recorded state and empty queue. Suite now **157 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (157/157)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 120 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
