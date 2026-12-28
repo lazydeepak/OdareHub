@@ -535,10 +535,36 @@ final class ProductionOperationService
             $membershipByOrganization = [];
             $membershipContexts = [];
             $canSubmitPermission = self::canSubmitProductionPlan($user);
+            $canCancelPermission = self::canCancelProductionPlan($user);
+            $entryCountsByPlan = [];
+            $queuePlanIds = [];
+            foreach ($queueRows as $queueRow) {
+                $queuePlanId = (int)($queueRow['id'] ?? 0);
+                if ($queuePlanId > 0) {
+                    $queuePlanIds[] = $queuePlanId;
+                }
+            }
+            if ($queuePlanIds !== []) {
+                try {
+                    $entryPlaceholders = implode(',', array_fill(0, count($queuePlanIds), '?'));
+                    foreach (DB::fetchAll(
+                        "SELECT production_plan_id, COUNT(*) AS c FROM production_entries WHERE production_plan_id IN ({$entryPlaceholders}) GROUP BY production_plan_id",
+                        $queuePlanIds
+                    ) ?: [] as $entryCountRow) {
+                        $entryCountsByPlan[(int)($entryCountRow['production_plan_id'] ?? 0)] = (int)($entryCountRow['c'] ?? 0);
+                    }
+                } catch (\Throwable) {
+                    $entryCountsByPlan = [];
+                }
+            }
             foreach ($queueRows as &$row) {
                 $status = strtolower(trim((string)($row['status'] ?? '')));
                 $row['can_start'] = $scope['can_mutate'] && $status === 'planned';
                 $row['can_complete'] = $scope['can_mutate'] && $status === 'inprogress';
+                $row['can_cancel'] = $scope['can_mutate']
+                    && $canCancelPermission
+                    && in_array($status, ['draft', 'planned'], true)
+                    && ($entryCountsByPlan[(int)($row['id'] ?? 0)] ?? 0) === 0;
                 $rowOrganizationId = (int)($row['organization_id'] ?? 0);
                 if ($rowOrganizationId > 0 && !array_key_exists($rowOrganizationId, $membershipByOrganization)) {
                     try {
@@ -1724,7 +1750,7 @@ final class ProductionOperationService
             'duration_minutes' => null,
             'setup_minutes' => self::nullableOperatorDecimal($input['setup_minutes'] ?? null),
             'changeover_minutes' => self::nullableOperatorDecimal($input['changeover_minutes'] ?? null),
-            'downtime_minutes' => null,
+            'downtime_minutes' => self::nullableOperatorDecimal($input['downtime_minutes'] ?? null),
             'recorded_cycles' => null,
             'rejection_reason' => null,
             'exception_notes' => null,
@@ -2069,6 +2095,21 @@ final class ProductionOperationService
                 && self::canSubmitProductionPlan($user);
             return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
         }
+        if ($target === 'Cancelled') {
+            // Pass 245: confined cancellation of unexecuted plans only.
+            // Posted-output cancellation needs compensating-action rules
+            // (decision packet) and stays denied here.
+            $allowed = in_array($current, ['draft', 'planned'], true)
+                && self::canCancelProductionPlan($user);
+            if ($allowed) {
+                $entryCountRow = DB::fetchOne(
+                    'SELECT COUNT(*) AS c FROM production_entries WHERE production_plan_id = ?',
+                    [$recordId]
+                ) ?: [];
+                $allowed = (int)($entryCountRow['c'] ?? 0) === 0;
+            }
+            return ['allowed' => $allowed, 'reason' => $allowed ? '' : 'operator_production_transition_denied'];
+        }
         $allowed = ($current === 'planned' && $target === 'InProgress')
             || ($current === 'inprogress' && $target === 'Completed');
         if (!$allowed) {
@@ -2095,7 +2136,7 @@ final class ProductionOperationService
         return ['allowed' => true, 'reason' => ''];
     }
 
-    public static function applyOperatorMutation(int $recordId, string $newStatus, ?array $user): bool
+    public static function applyOperatorMutation(int $recordId, string $newStatus, ?array $user, string $reason = ''): bool
     {
         $isSubmit = strtolower(trim($newStatus)) === 'submit';
         $decision = self::authorizeOperatorMutation($isSubmit ? 'production_submit' : 'production_status', $recordId, $newStatus, $user);
@@ -2119,7 +2160,8 @@ final class ProductionOperationService
         return \Plugins\ProductionPlans\ProductionPlanService::quickStatusUpdate(
             $recordId,
             self::canonicalOperatorStatus($newStatus) ?? $newStatus,
-            EntityContext::fromUser($user)
+            EntityContext::fromUser($user),
+            trim($reason)
         );
     }
 
@@ -3105,6 +3147,7 @@ final class ProductionOperationService
         return match (strtolower(trim($status))) {
             'inprogress' => 'InProgress',
             'completed' => 'Completed',
+            'cancelled' => 'Cancelled',
             default => null,
         };
     }
@@ -3134,6 +3177,15 @@ final class ProductionOperationService
             \Plugins\Workflow\Services\WorkflowPolicy::APPROVAL_REOPENED => 'reopened',
             default => 'draft',
         };
+    }
+
+    private static function canCancelProductionPlan(?array $user): bool
+    {
+        try {
+            return \App\Core\AclPolicy::can('workflow.production_plan.cancel', $user);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private static function canSubmitProductionPlan(?array $user): bool

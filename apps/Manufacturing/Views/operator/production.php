@@ -517,10 +517,21 @@
                                                             <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
                                                             <input type="hidden" name="new_status" value="Completed">
                                                             <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.action.complete_reason', 'Completion note (optional)')); ?><input type="text" name="reason" maxlength="500"></label>
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.complete', 'Complete')); ?></button>
                                                         </form>
                                                     <?php else: ?>
                                                         <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.action.none', 'No action available')); ?></span>
+                                                    <?php endif; ?>
+                                                    <?php if (!empty($production['can_mutate']) && !empty($planRow['can_cancel'])): ?>
+                                                        <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/plan/status" class="u-inline-form">
+                                                            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                            <input type="hidden" name="plan_id" value="<?php echo $planId; ?>">
+                                                            <input type="hidden" name="new_status" value="Cancelled">
+                                                            <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($productionReturnUrl . '?production_plan_id=' . $planId); ?>">
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.action.cancel_reason', 'Cancellation reason')); ?><input type="text" name="reason" maxlength="500" required></label>
+                                                            <button class="btn" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.action.cancel', 'Cancel plan')); ?></button>
+                                                        </form>
                                                     <?php endif; ?>
                                                     <?php if (!empty($planRow['can_record'])): ?>
                                                         <?php
@@ -544,6 +555,7 @@
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.notes', 'Notes')); ?><input type="text" name="notes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['notes'] ?? '') : ''); ?>"></label>
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.setup', 'Setup (min)')); ?><input type="number" step="0.01" min="0" name="setup_minutes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['setup_minutes'] ?? '') : ''); ?>"></label>
                                                             <label><?php echo htmlspecialchars($this->tr('operator.production.record.changeover', 'Changeover (min)')); ?><input type="number" step="0.01" min="0" name="changeover_minutes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['changeover_minutes'] ?? '') : ''); ?>"></label>
+                                                            <label><?php echo htmlspecialchars($this->tr('operator.production.record.downtime', 'Downtime (min)')); ?><input type="number" step="0.01" min="0" name="downtime_minutes" value="<?php echo htmlspecialchars($recordMatchesPlan ? (string)($recordOld['downtime_minutes'] ?? '') : ''); ?>"></label>
                                                             <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.record.submit', 'Record output')); ?></button>
                                                         </form>
                                                     <?php endif; ?>

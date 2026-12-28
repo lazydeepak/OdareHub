@@ -167,6 +167,26 @@ class ProductionPlanService
         return self::getStore()->update('ProductionPlan', $id, $data, $context, $original);
     }
 
+    private static function hasColumn(string $column): bool
+    {
+        static $cache = [];
+        if (!array_key_exists($column, $cache)) {
+            $found = false;
+            try {
+                foreach (DB::fetchAll('SHOW COLUMNS FROM production_plans') ?: [] as $col) {
+                    if ((string)($col['Field'] ?? '') === $column) {
+                        $found = true;
+                        break;
+                    }
+                }
+            } catch (\Throwable) {
+                $found = false;
+            }
+            $cache[$column] = $found;
+        }
+        return $cache[$column];
+    }
+
     public static function transitionStatus(int $id, string $newStatus, EntityContext $context, string $reason = '', string $note = ''): bool
     {
         $row = self::find($id, $context);
@@ -179,10 +199,10 @@ class ProductionPlanService
             'approval_status' => self::mapStatusToApprovalStatus($newStatus),
         ];
 
-        if ($reason !== '') {
+        if ($reason !== '' && self::hasColumn('status_reason')) {
             $data['status_reason'] = $reason;
         }
-        if ($note !== '') {
+        if ($note !== '' && self::hasColumn('status_note')) {
             $data['status_note'] = $note;
         }
 
@@ -221,10 +241,10 @@ class ProductionPlanService
             'approval_status' => self::mapStatusToApprovalStatus($newStatus),
         ];
 
-        if ($reason !== '') {
+        if ($reason !== '' && self::hasColumn('status_reason')) {
             $data['status_reason'] = $reason;
         }
-        if ($note !== '') {
+        if ($note !== '' && self::hasColumn('status_note')) {
             $data['status_note'] = $note;
         }
 

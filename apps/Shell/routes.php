@@ -908,10 +908,14 @@ $router->post('/u/production/plan/status', function () use ($resolveOperatorPost
                 throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
             }
             ProductionOperationService::applyOperatorMutation($planId, 'submit', $operatorRoute['user']);
-        } elseif ($planId === null || !in_array($newStatus, ['InProgress', 'Completed'], true)) {
+        } elseif ($planId === null || !in_array($newStatus, ['InProgress', 'Completed', 'Cancelled'], true)) {
             throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
         } else {
-            ProductionOperationService::applyOperatorMutation($planId, $newStatus, $operatorRoute['user']);
+            $reason = trim((string)($_POST['reason'] ?? ''));
+            if ($newStatus === 'Cancelled' && $reason === '') {
+                throw new \RuntimeException($operatorRouteTr('operator.production.error.invalid_status', 'Invalid plan or status.'));
+            }
+            ProductionOperationService::applyOperatorMutation($planId, $newStatus, $operatorRoute['user'], $reason);
         }
 
         $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.flash.status_updated', 'Status updated.');

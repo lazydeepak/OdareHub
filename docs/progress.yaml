@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 244: lifecycle audit + confined Draft-entry quantity correction implemented and browser-verified (Posted terminal preserved). Remaining needing Owner business rules: plan cancellation semantics, completion quantity guards; tablet viewport live-verification still blocked by extension popup. Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 245: confined cancellation (unexecuted, permission+reason) + completion reason + status_reason migration/guards + downtime capture fix, browser-verified. Pending Owner decisions L-1..L-4 in docs/architecture/production-lifecycle-decisions-2026-12-28.md (completion guard, cancel-with-output, hold/resume, overproduction cap). Tablet viewport still blocked by extension popup. Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
   provenance:
     derived_from: []
   extensions:

@@ -1,0 +1,46 @@
+# Production Lifecycle Decisions — Owner Packet (Pass 245)
+
+Status: **Presented for Owner decision. Items marked IMPLEMENTED already landed under existing contracts; items below need new business rules and are NOT implemented.**
+
+## Already implemented under existing contracts (Pass 245)
+
+- **Confined cancellation of unexecuted plans:** operational `Cancelled` target for Draft/Planned plans with zero production entries, gated by the registry's existing `workflow.production_plan.cancel` permission, reason required (mirrors registry `reason_required`). Posted-output plans remain non-cancellable on this path.
+- **Completion reason capture:** optional completion note recorded via `quickStatusUpdate` reason parameter (existing field), no guard added.
+- **Partial completion:** unchanged implicit behavior — multiple entries accumulate against an InProgress plan; completing with quantity remaining is possible today and now optionally reasoned.
+
+## Decision L-1 — Completion quantity guard
+
+**Question:** Should InProgress → Completed require produced/accepted reconciliation (e.g. good+rejected == planned, or QC-passed == planned), or remain allowed as short-close?
+
+- Option A (recommended): allow short-close **only with a mandatory reason** recorded on the plan; full-quantity completion needs no reason. Preserves current operational flexibility (interrupted runs, machine failure) while making shortfalls auditable.
+- Option B: hard guard — completion blocked until accepted quantity reaches planned (or a governed override role completes with reason). Stricter; may block legitimate end-of-shift closes.
+- Option C: no guard (status quo).
+
+**Evidence:** today completion is unconditional (`authorizeOperatorMutation` InProgress→Completed with no quantity check; `quickStatusUpdate` writes status only). Browser-qualified partial flows (Passes 242–244) show plans completing with remaining quantity is operationally used.
+
+## Decision L-2 — Cancellation with posted output
+
+**Question:** How may a plan with posted production entries be cancelled?
+
+- Option A (recommended): via workflow **hold → cancel** sequence (already registry-defined: hold from in_progress with reason; cancel from hold with approval + reason + `workflow.production_plan.cancel` permission), preserving all entries/ledger history; operational status becomes Cancelled; stock already produced remains in ledger (no auto-reversal). Reversal of quantities, if ever needed, happens only through compensating entries (Decision A3).
+- Option B: direct cancel from InProgress with mandatory reason, same history preservation.
+- Option C: keep denied (current confined behavior); cancellation only via admin workflow surfaces.
+
+## Decision L-3 — Hold/Resume operational exposure
+
+**Question:** Expose workflow hold/resume (interrupted runs) on the confined operator surface?
+
+- Option A (recommended): expose Hold (from InProgress, reason required) and Resume (from Hold) operational targets mirroring the registry transitions and permissions (`workflow.production_plan.hold/.resume`), recording downtime context on the plan. Interrupted runs keep output/downtime/outstanding quantities visible with the responsible role shown.
+- Option B: status quo (interruption handled via machine interventions only).
+
+## Decision L-4 — Overproduction cap
+
+**Question:** Should recording reject produced quantities that exceed the plan (cumulative)?
+
+- Option A: cap cumulative produced at planned qty (hard reject in recording service). Prevents silent overproduction; may block legitimate overrun needs.
+- Option B (status quo): allow with visibility (reconciliation surfaces show overproduction). The established `validateQuantities` contract checks only rejected ≤ produced.
+
+## Dependencies
+
+- L-1/L-2/L-3/L-4 are independent; each can be approved separately.
+- Until decided: no quantity guards, no posted-output cancellation, no hold/resume targets — current behavior preserved and browser-verified (Passes 242–245).
