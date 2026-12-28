@@ -1,8 +1,9 @@
 # Manufacturing — Work
 
-## 2026-12-28 — Pass 220 Generic dispatch save path gated (in progress)
+## 2026-12-28 — Pass 220 Generic dispatch save path gated (direct on main)
 
 - Acceptance re-verification found a real inconsistency in Pass 217's sole-execution-path claim: the generic admin save paths (`DispatchWorkflow::prepareForSave` via controller create/update) could still set `Dispatched` — workflow-validated and quantity-checked, but with no release-evidence boundary and **no stock posting**, leaving executed-looking entries without ledger decrement. Correction at the chokepoint: `prepareForSave` now refuses any Dispatched target (including completed/closed/delivered aliases after normalization) with a directing error; physical execution remains only via `DispatchExecutionService` after boundary verification. The execution service does not call `prepareForSave`, so the governed path is unaffected.
+- Verification: dispatch-execution disposable suite re-run green incl. new generic-refusal assertion; continuity 48/48 and release-executor 29/29 unchanged; receipt-stock suite green; served schema re-verified (link columns present, uniq_source intact, counts unchanged); register validates. Approved milestone (Passes 206–219) closed as technically accepted within documented boundaries.
 
 ## 2026-12-28 — Pass 219 Trigger evaluation T1/T3 (documentation)
 
