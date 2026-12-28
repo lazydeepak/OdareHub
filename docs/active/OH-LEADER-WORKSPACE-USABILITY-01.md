@@ -8010,6 +8010,12 @@ Status: Pass 310 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 311 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Clean Physical and Logical Architecture milestone — closed (Passes 308–311)
+
+- Shell operator twin program completed: stranded fallback features ported to Manufacturing primaries (setup evidence, processing lane gating/return context, fulfillment bundle fallback/Action/labels, materials localized errors), affected probes repointed with baseline-identical results, composer fallbacks repointed, all four Shell twins deleted. Catalog shims, Generated workspace, A1 residual composer reads and oversized-file candidates remain deliberately staged/documented. The LabelDesigner boundary gate failure (26) is pre-existing at the `aa2a2b83` baseline and recorded as a Studio-subsystem dependency in the audit addendum. No database ownership or Core changes.
+
+Status: Clean Physical and Logical Architecture milestone closed at Pass 311. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
