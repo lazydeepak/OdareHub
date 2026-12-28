@@ -7975,6 +7975,13 @@ Status: Pass 305 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 306 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 307 — Cross-role plan-context continuity (2026-12-28)
+
+- Connected-scenario increment: exercised planner shortage → technician setup → first-piece QC → operator recording → failure/interruption → leader handover → manager review across live served pages and the disposable E2E chain. Two context drops fixed: the Planning-panel QC hint now lands on the QC workspace filtered to the exact production plan (new optional service/adapter/composer threading with view notice + clear + range-preserved filter), and the setup Start branch gained the exact-plan link matching the in-progress branch. New strings localized in Manufacturing lang (en/ja/ne). No scope or authorization changes.
+- Verification: `manufacturing-e2e-cycle` PASS incl. exact-plan failed-queue filter assertion; QC scope probe back to its 21/22 baseline; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served QC exact-plan filter live-verified; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 307 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

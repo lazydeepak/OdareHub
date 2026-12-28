@@ -1099,7 +1099,8 @@ final class OperatorSurfaceComposer
         try {
             $days = $this->resolveDateRangeDays();
             $user = Auth::user();
-            return QcAdapter::getData($days, is_array($user) ? $user : null);
+            $qcPlanId = ProductionOperationService::normalizeOperatorId($_GET['production_plan_id'] ?? null) ?? 0;
+            return QcAdapter::getData($days, is_array($user) ? $user : null, $qcPlanId);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildQcFocusData: ' . $e->getMessage());
             return ['kpi' => [], 'run_now' => [], 'pending_qc' => [], 'failed_recheck' => [], 'ready_dispatch' => [], 'sla' => [], 'today' => date('Y-m-d'), 'days' => 0, 'empty' => true, 'error' => 'operator.common.data_unavailable'];

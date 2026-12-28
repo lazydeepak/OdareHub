@@ -111,6 +111,8 @@ return [
     'operator.preparation.contained_hint' => '準備の作成は、管理された準備ワークフローの承認まで現在制限されています。以下の準備数量は読み取り専用の計画情報であり、作成が承認されると、ここにバンドルが表示されます。',
     'operator.dispatch.contained_hint' => '出荷エントリは、管理された準備とリリースのワークフローを通じて作成されます。バンドルが出荷用にリリースされると、ここにエントリが表示されます。',
     'operator.qc.col.machine' => '機械',
+    'operator.qc.plan_filter.active' => '計画 #%d の検査を表示中',
+    'operator.qc.plan_filter.clear' => '計画フィルターを解除',
     'operator.qc.stale' => '古い',
     'operator.materials.reorder_not_set' => '（再注文点未設定）',
     'operator.production.planning.remaining' => '残り目標数',

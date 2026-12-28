@@ -13,6 +13,7 @@ $qcReady = (array)($qc['ready_dispatch'] ?? []);
 $qcEmpty = (bool)($qc['empty'] ?? true);
 $qcError = (string)($qc['error'] ?? '');
 $qcDays = (int)($qc['days'] ?? 0);
+$qcPlanId = (int)($qc['production_plan_id'] ?? 0);
 $qcRange = $qcDays === 7 ? '7d' : ($qcDays === 30 ? '30d' : 'today');
 $qcRangeQuery = '?date_range=' . rawurlencode($qcRange);
 $qcEmptyMsg = $qcDays > 0
@@ -34,10 +35,12 @@ $qcEmptyMsg = $qcDays > 0
                                  <option value="7d"<?php echo $qcDays === 7 ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.workflow.date_range.7d', 'Last 7 days')); ?></option>
                                  <option value="30d"<?php echo $qcDays === 30 ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.workflow.date_range.30d', 'Last 30 days')); ?></option>
                              </select>
+                             <?php if ($qcPlanId > 0): ?><input type="hidden" name="production_plan_id" value="<?php echo $qcPlanId; ?>"><?php endif; ?>
                              <button type="submit" class="btn btn-primary"><?php echo htmlspecialchars($this->tr('operator.workflow.date_range.apply', 'Apply')); ?></button>
                          </form>
                      </div>
                     <?php if ($qcError !== ''): ?><p class="coverage-focus-error"><?php echo htmlspecialchars($qcError); ?></p><?php endif; ?>
+                    <?php if ($qcPlanId > 0): ?><p class="u-muted-compact"><?php echo htmlspecialchars(sprintf($this->tr('operator.qc.plan_filter.active', 'Showing inspection for plan #%d'), $qcPlanId)); ?> · <a href="/u/<?php echo $_qcSubUser; ?>/qc<?php echo htmlspecialchars($qcRangeQuery); ?>"><?php echo htmlspecialchars($this->tr('operator.qc.plan_filter.clear', 'Clear plan filter')); ?></a></p><?php endif; ?>
                     <?php if ($qcEmpty && $qcError === ''): ?>
                         <p class="coverage-focus-empty"><?php echo htmlspecialchars($qcEmptyMsg); ?></p>
                     <?php else: ?>

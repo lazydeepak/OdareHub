@@ -1044,7 +1044,7 @@
                             <h3><?php echo htmlspecialchars($this->tr('operator.production.recorded.title', 'Recorded entries')); ?> #<?php echo (int)$production['production_plan_id']; ?></h3>
                             <?php if ((string)($production['recorded_entries_state'] ?? '') === 'denied'): ?>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.denied', 'Recorded entries are not available for your assignments.')); ?></p>
-                                <p class="u-muted-compact"><a href="/u/<?php echo $_prodSubUser; ?>/qc"><?php echo htmlspecialchars($this->tr('operator.production.recorded.denied_qc_hint', 'See inspection status in the QC workspace')); ?></a></p>
+                                <p class="u-muted-compact"><a href="/u/<?php echo $_prodSubUser; ?>/qc<?php echo (int)($production['production_plan_id'] ?? 0) > 0 ? '?production_plan_id=' . (int)$production['production_plan_id'] : ''; ?>"><?php echo htmlspecialchars($this->tr('operator.production.recorded.denied_qc_hint', 'See inspection status in the QC workspace')); ?></a></p>
                             <?php elseif ((string)($production['recorded_entries_state'] ?? '') === 'unavailable'): ?>
                                 <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.recorded.unavailable', 'Recorded entries are not available for this plan.')); ?></p>
                             <?php elseif ((string)($production['recorded_entries_state'] ?? '') === 'ready'): ?>

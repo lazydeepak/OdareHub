@@ -310,6 +310,15 @@ foreach ((array)$failedRows as $failedQcRow) {
     }
 }
 $check($failedMachineLabel !== null && str_contains($failedMachineLabel, 'E2E Machine'), 'QC failed queue rows carry machine context (Pass 288)', (string)$failedMachineLabel);
+$failedRowsFiltered = $fetchFailedQueue->invoke(null, date('Y-m-d'), [$productId], $qcLeader, $planId);
+$failedFilterOk = $failedRowsFiltered !== [];
+foreach ((array)$failedRowsFiltered as $failedFilteredRow) {
+    if ((int)($failedFilteredRow['production_plan_id'] ?? 0) !== $planId) {
+        $failedFilterOk = false;
+        break;
+    }
+}
+$check($failedFilterOk, 'QC failed queue exact-plan filter returns only the selected plan (Pass 307)', json_encode(array_map(static fn (array $r): int => (int)($r['production_plan_id'] ?? 0), (array)$failedRowsFiltered)));
 
 // 5) Assembly leader records linked assembly progress.
 \Apps\Manufacturing\Services\DemandEngineService::ensureSchema();

@@ -128,7 +128,7 @@ namespace {
     $assert($qcDenied['run_now'] === [] && $qcDenied['pending_qc'] === [] && $qcDenied['error'] === '', 'denied QC scope fails closed before provider reads');
 
     $composer = (string)file_get_contents(APP_ROOT . '/apps/Shell/Composers/OperatorSurfaceComposer.php');
-    $assert(str_contains($composer, 'QcAdapter::getData($days, is_array($user) ? $user : null)'), 'active QC composer passes authenticated operator to adapter');
+    $assert(str_contains($composer, 'QcAdapter::getData($days, is_array($user) ? $user : null, $qcPlanId)'), 'active QC composer passes authenticated operator to adapter');
     $assert(str_contains($composer, 'AssemblyAdapter::getData($days, is_array($user) ? $user : null)'), 'active Assembly composer passes authenticated operator to adapter');
     $assert(str_contains($composer, "in_array(\$requestedRange, ['today', '7d', '30d'], true)"), 'operator date-range override is restricted to existing values');
     $assert(str_contains($composer, "'7d' => 7") && str_contains($composer, "'30d' => 30"), 'operator date-range override maps existing ranges to adapter days');
@@ -149,7 +149,7 @@ namespace {
     $assert(!preg_match('/https?:\/\//i', $assemblyView . $qcView), 'Assembly and QC navigation cannot emit external URLs');
 
     $qcAdapter = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/QcAdapter.php');
-    $assert(str_contains($qcAdapter, "QcLeaderDashboardService::build(['date' => \$refDate], \$user)"), 'QC adapter forwards authenticated operator to existing provider contract');
+    $assert(str_contains($qcAdapter, "QcLeaderDashboardService::build(['date' => \$refDate, 'production_plan_id' => max(0, \$productionPlanId)], \$user)"), 'QC adapter forwards authenticated operator to existing provider contract');
 
     if ($fail > 0) {
         fwrite(STDERR, "RESULT: {$pass}/" . ($pass + $fail) . " assertions passed; {$fail} failed\n");

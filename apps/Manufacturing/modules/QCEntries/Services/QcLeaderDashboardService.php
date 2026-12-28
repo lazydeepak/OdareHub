@@ -32,10 +32,17 @@ final class QcLeaderDashboardService
             $partIds = [-1];
         }
 
+        $productionPlanId = (int)($input['production_plan_id'] ?? 0);
         $runNow = self::fetchRunNow($date, $priority, $partIds, $user);
-        $pendingQc = self::fetchPendingQc($date, $partIds, $user);
-        $failedQueue = self::fetchFailedQueue($date, $partIds, $user);
-        $readyDispatch = self::fetchReadyForDispatch($partIds, $user);
+        if ($productionPlanId > 0) {
+            $runNow = array_values(array_filter($runNow, static fn (array $row): bool => (int)($row['production_plan_id'] ?? 0) === $productionPlanId));
+        }
+        $pendingQc = self::fetchPendingQc($date, $partIds, $user, $productionPlanId);
+        $failedQueue = self::fetchFailedQueue($date, $partIds, $user, $productionPlanId);
+        if ($productionPlanId > 0) {
+            $failedQueue = array_values(array_filter($failedQueue, static fn (array $row): bool => (int)($row['production_plan_id'] ?? 0) === $productionPlanId));
+        }
+        $readyDispatch = self::fetchReadyForDispatch($partIds, $user, $productionPlanId);
         $backlog = self::fetchBacklogByPriority($date, $partIds, $user);
 
         $urgentCount = 0;
@@ -75,6 +82,7 @@ final class QcLeaderDashboardService
             'ready_dispatch' => $readyDispatch,
             'backlog_by_priority' => $backlog,
             'sla' => $sla,
+            'production_plan_id' => $productionPlanId,
             'role_slug' => strtolower(trim((string)($user['role'] ?? ''))),
             'scope' => $scope,
             'ownership_board' => HandoffEngine::workboardForOwner('QC Leader'),
@@ -225,11 +233,16 @@ final class QcLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchPendingQc(string $date, array $partIds, ?array $user = null): array
+    private static function fetchPendingQc(string $date, array $partIds, ?array $user = null, int $productionPlanId = 0): array
     {
         $params = [$date];
         $partScopeSql = self::partScopeSql('pe.product_id', $partIds, $params);
         $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
+        $planSql = '';
+        if ($productionPlanId > 0) {
+            $planSql = ' AND pe.production_plan_id = ?';
+            $params[] = $productionPlanId;
+        }
         return DB::fetchAll(
             "SELECT
                 pe.id AS production_entry_id,
@@ -265,7 +278,7 @@ final class QcLeaderDashboardService
                 GROUP BY product_id
             ) d ON d.product_id = pe.product_id
             WHERE pe.good_qty > COALESCE(qe.checked_qty, 0)
-                            {$partScopeSql}{$orgPredicate}
+                            {$partScopeSql}{$orgPredicate}{$planSql}
             ORDER BY is_overdue DESC, pe.production_date ASC, pe.id ASC
             LIMIT 200",
             $params
@@ -275,11 +288,19 @@ final class QcLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchFailedQueue(string $date, array $partIds, ?array $user = null): array
+    private static function fetchFailedQueue(string $date, array $partIds, ?array $user = null, int $productionPlanId = 0): array
     {
         $params = [$date];
         $partScopeSql = self::partScopeSql('q.product_id', $partIds, $params);
         $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
+        $planSql = '';
+        if ($productionPlanId > 0) {
+            // Rows without a persisted plan link may still resolve to the
+            // plan (qc_plan/daily_order chain) after fetch; build()
+            // post-filters those by the resolved production_plan_id.
+            $planSql = ' AND (q.production_plan_id = ? OR q.production_plan_id IS NULL)';
+            $params[] = $productionPlanId;
+        }
         $rows = DB::fetchAll(
             "SELECT
                 q.id,
@@ -311,7 +332,7 @@ final class QcLeaderDashboardService
             LEFT JOIN daily_orders d ON d.id = q.daily_order_id
                 WHERE (q.fail_qty > 0
                     OR LOWER(COALESCE(q.status, '')) IN ('recheck', 'failed', 'hold'))
-                            {$partScopeSql}{$orgPredicate}
+                            {$partScopeSql}{$orgPredicate}{$planSql}
             ORDER BY stale DESC, q.fail_qty DESC, q.id DESC
             LIMIT 200",
             $params
@@ -369,11 +390,16 @@ final class QcLeaderDashboardService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private static function fetchReadyForDispatch(array $partIds, ?array $user = null): array
+    private static function fetchReadyForDispatch(array $partIds, ?array $user = null, int $productionPlanId = 0): array
     {
         $params = [];
         $partScopeSql = self::partScopeSql('q.product_id', $partIds, $params);
         $orgPredicate = self::productOrgPredicate($user, 'p.organization_id', $params);
+        $planSql = '';
+        if ($productionPlanId > 0) {
+            $planSql = ' AND q.production_plan_id = ?';
+            $params[] = $productionPlanId;
+        }
         return DB::fetchAll(
             "SELECT
                 q.id AS qc_entry_id,
@@ -395,7 +421,7 @@ final class QcLeaderDashboardService
             ) disp ON disp.qc_entry_id = q.id
             WHERE q.pass_qty > COALESCE(disp.dispatched_qty, 0)
               AND LOWER(COALESCE(q.status, '')) NOT IN ('cancelled', 'canceled')
-              {$partScopeSql}{$orgPredicate}
+              {$partScopeSql}{$orgPredicate}{$planSql}
             ORDER BY ready_qty DESC, q.id DESC
             LIMIT 200",
             $params

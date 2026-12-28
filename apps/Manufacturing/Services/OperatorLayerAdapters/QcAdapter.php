@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
@@ -19,6 +20,7 @@ final class QcAdapter
     /**
      * @param int $days  0 = due today; 7 = due within last 7 days; 30 = last 30 days
      * @param array<string,mixed>|null $user  Operator identity when used by /u/*
+     * @param int $productionPlanId  Exact-plan drill-down filter (0 = unfiltered)
      * @return array{
      *   kpi: array<string,int>,
      *   run_now: array<int,array<string,mixed>>,
@@ -27,12 +29,13 @@ final class QcAdapter
      *   ready_dispatch: array<int,array<string,mixed>>,
      *   sla: array<string,mixed>,
      *   today: string,
+     *   production_plan_id: int,
      *   days: int,
      *   empty: bool,
      *   error: string
      * }
      */
-    public static function getData(int $days = 0, ?array $user = null): array
+    public static function getData(int $days = 0, ?array $user = null, int $productionPlanId = 0): array
     {
         $defaults = [
             'kpi' => [
@@ -49,6 +52,7 @@ final class QcAdapter
             'ready_dispatch' => [],
             'sla'            => [],
             'today'          => date('Y-m-d'),
+            'production_plan_id' => max(0, $productionPlanId),
             'days'           => max(0, $days),
             'empty'          => true,
             'error'          => '',
@@ -67,7 +71,7 @@ final class QcAdapter
                 ? date('Y-m-d', strtotime("-{$days} days"))
                 : date('Y-m-d');
 
-            $result = QcLeaderDashboardService::build(['date' => $refDate], $user);
+            $result = QcLeaderDashboardService::build(['date' => $refDate, 'production_plan_id' => max(0, $productionPlanId)], $user);
             $kpi = (array)($result['kpi'] ?? []);
             $defaults['kpi']           = [
                 'run_now'        => (int)($kpi['run_now'] ?? 0),
@@ -83,6 +87,7 @@ final class QcAdapter
             $defaults['ready_dispatch'] = (array)($result['ready_dispatch'] ?? []);
             $defaults['sla']            = (array)($result['sla'] ?? []);
             $defaults['today']          = (string)($result['today'] ?? date('Y-m-d'));
+            $defaults['production_plan_id'] = (int)($result['production_plan_id'] ?? max(0, $productionPlanId));
             $total = $defaults['kpi']['run_now'] + $defaults['kpi']['pending_qc'] + $defaults['kpi']['failed_recheck'];
             $defaults['empty'] = ($total === 0);
         } catch (\Throwable $e) {
