@@ -6188,3 +6188,13 @@ Dev commit `553280ef`:
 Verification: governed suite **SUITE PASS (97/97)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 84 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 85 — Membership-filter production-focus today aggregates (integrated onto published main, 2026-12-28)
+
+Dev commit `e5f40a39`:
+
+- Found by extending disposable coverage: `operatorFocus` today-basis KPI summary, overstock count and coverage-risk rows were assignment-scoped only, leaking foreign-organization counts and part rows (membership resolution ran after those queries and never reached them). Membership resolution now runs before those queries and all three carry the shared owned-or-legacy organization predicate (empty evidence = legacy-only, fail-closed). Suite now **99 passed, 0 failed**, including new assertions that summary tiles (4/4/4) and coverage rows exclude the foreign product while keeping admitted/legacy rows.
+
+Verification: governed suite **SUITE PASS (99/99)** on this tree; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 85 integrated onto published main and qualified; Planner technical review pending.

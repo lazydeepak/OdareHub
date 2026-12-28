@@ -233,42 +233,6 @@ final class ProductionOperationService
 
         try {
             [$productFilter, $productParams] = self::scopeFilter('d', 'product_id', $scope['part_ids']);
-            [$planFilter, $planParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
-            [$machineFilter, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
-
-            $summaryRow = DB::fetchOne(
-                "SELECT
-                    SUM(CASE WHEN LOWER(COALESCE(coverage_status, '')) = 'low' THEN 1 ELSE 0 END) AS low_coverage,
-                    SUM(CASE WHEN COALESCE(shortage_qty, 0) > 0 THEN 1 ELSE 0 END) AS shortage_parts,
-                    SUM(CASE WHEN LOWER(COALESCE(coverage_status, '')) = 'low' OR COALESCE(shortage_qty, 0) > 0 THEN 1 ELSE 0 END) AS at_risk_today
-                 FROM daily_orders d
-                 WHERE d.order_date = ? AND {$productFilter}",
-                array_merge([$today], $productParams)
-            ) ?: [];
-
-            $overstockRow = DB::fetchOne(
-                "SELECT COUNT(*) AS c FROM (
-                    SELECT d.product_id FROM daily_orders d
-                    WHERE d.order_date = ? AND {$productFilter}
-                    GROUP BY d.product_id
-                    HAVING COALESCE(MAX(d.usable_stock_qty), 0) > COALESCE(SUM(d.qty), 0)
-                 ) overstock_sub",
-                array_merge([$today], $productParams)
-            ) ?: [];
-
-            $coverageRows = DB::fetchAll(
-                "SELECT d.product_id AS part_id,
-                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
-                        COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') AS part_number,
-                        MIN(COALESCE(d.coverage_pct, 100)) AS coverage_pct,
-                        SUM(COALESCE(d.shortage_qty, 0)) AS shortage_qty
-                 FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id
-                 WHERE d.order_date = ? AND {$productFilter}
-                   AND (LOWER(COALESCE(d.coverage_status, '')) = 'low' OR COALESCE(d.shortage_qty, 0) > 0)
-                 GROUP BY d.product_id, part_name, part_number
-                 ORDER BY shortage_qty DESC, coverage_pct ASC, part_name ASC LIMIT 8",
-                array_merge([$today], $productParams)
-            );
 
             // Membership admission comes from the authoritative Platform
             // membership evidence, independently of the limited selector list.
@@ -294,6 +258,54 @@ final class ProductionOperationService
             } catch (\Throwable) {
                 $membershipOrganizationIds = [];
             }
+            // Organization predicate for today-basis aggregates (Pass 85):
+            // summary tiles and coverage rows are membership-filtered like
+            // every other focus dataset; legacy NULL-owned orders keep the
+            // established interim visibility.
+            $orgPredicateSql = ' AND (p.organization_id IS NULL)';
+            $orgPredicateParams = [];
+            if ($membershipOrganizationIds !== []) {
+                $orgPlaceholders = implode(',', array_fill(0, count($membershipOrganizationIds), '?'));
+                $orgPredicateSql = " AND (p.organization_id IS NULL OR p.organization_id IN ({$orgPlaceholders}))";
+                $orgPredicateParams = $membershipOrganizationIds;
+            }
+            [$planFilter, $planParams] = self::scopeFilter('pp', 'product_id', $scope['part_ids']);
+            [$machineFilter, $machineParams] = self::scopeFilter('pp', 'machine_id', $scope['machine_ids']);
+
+            $summaryRow = DB::fetchOne(
+                "SELECT
+                    SUM(CASE WHEN LOWER(COALESCE(coverage_status, '')) = 'low' THEN 1 ELSE 0 END) AS low_coverage,
+                    SUM(CASE WHEN COALESCE(shortage_qty, 0) > 0 THEN 1 ELSE 0 END) AS shortage_parts,
+                    SUM(CASE WHEN LOWER(COALESCE(coverage_status, '')) = 'low' OR COALESCE(shortage_qty, 0) > 0 THEN 1 ELSE 0 END) AS at_risk_today
+                 FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id
+                 WHERE d.order_date = ? AND {$productFilter}{$orgPredicateSql}",
+                array_merge([$today], $productParams, $orgPredicateParams)
+            ) ?: [];
+
+            $overstockRow = DB::fetchOne(
+                "SELECT COUNT(*) AS c FROM (
+                    SELECT d.product_id FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id
+                    WHERE d.order_date = ? AND {$productFilter}{$orgPredicateSql}
+                    GROUP BY d.product_id
+                    HAVING COALESCE(MAX(d.usable_stock_qty), 0) > COALESCE(SUM(d.qty), 0)
+                 ) overstock_sub",
+                array_merge([$today], $productParams, $orgPredicateParams)
+            ) ?: [];
+
+            $coverageRows = DB::fetchAll(
+                "SELECT d.product_id AS part_id,
+                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
+                        COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') AS part_number,
+                        MIN(COALESCE(d.coverage_pct, 100)) AS coverage_pct,
+                        SUM(COALESCE(d.shortage_qty, 0)) AS shortage_qty
+                 FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id
+                 WHERE d.order_date = ? AND {$productFilter}
+                   AND (LOWER(COALESCE(d.coverage_status, '')) = 'low' OR COALESCE(d.shortage_qty, 0) > 0){$orgPredicateSql}
+                 GROUP BY d.product_id, part_name, part_number
+                 ORDER BY shortage_qty DESC, coverage_pct ASC, part_name ASC LIMIT 8",
+                array_merge([$today], $productParams, $orgPredicateParams)
+            );
+
 
             [$productWhere, $productListParams] = self::scopeFilter('', 'id', $scope['part_ids']);
             [$machineWhere, $machineListParams] = self::scopeFilter('', 'id', $scope['machine_ids']);
