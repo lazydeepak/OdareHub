@@ -39,7 +39,7 @@ declare(strict_types=1);
  * positive InProgress selection, positive Draft selection, and
  * terminal-status queue exclusion, incl. exact-plan terminal
  * reachability, cancelled-terminal exclusion/reachability, and
- * past-due/future queue-branch visibility).
+ * past-due/future queue-branch visibility incl. branch variants).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1265,6 +1265,21 @@ foreach ((array)($focusDated['queue_rows'] ?? []) as $datedRow) {
 }
 $check(in_array($planPastDue, $datedQueueIds, true) && in_array($planFuture, $datedQueueIds, true),
     'queue branches: past-due and future admitted plans both surface', json_encode($datedQueueIds));
+
+// Queue branch variants: past-due InProgress stays in the past-due branch
+// and a future Draft stays in the any-date Draft branch.
+DB::query('UPDATE production_plans SET status = ? WHERE id = ?', ['InProgress', $planPastDue]);
+DB::query('UPDATE production_plans SET status = ? WHERE id = ?', ['Draft', $planFuture]);
+$_SESSION['user_id'] = $actorAId;
+$focusBranchVariants = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$branchVariantIds = [];
+foreach ((array)($focusBranchVariants['queue_rows'] ?? []) as $branchVariantRow) {
+    if (is_array($branchVariantRow) && isset($branchVariantRow['id'])) {
+        $branchVariantIds[] = (int)$branchVariantRow['id'];
+    }
+}
+$check(in_array($planPastDue, $branchVariantIds, true), 'queue branches: past-due InProgress plan surfaces', json_encode($branchVariantIds));
+$check(in_array($planFuture, $branchVariantIds, true), 'queue branches: future Draft plan surfaces via draft branch', json_encode($branchVariantIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

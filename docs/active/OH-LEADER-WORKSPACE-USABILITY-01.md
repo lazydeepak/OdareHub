@@ -6398,3 +6398,13 @@ Dev commit `4eaef4d2`:
 Verification: governed suite **SUITE PASS (140/140)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 105 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 106 — Disposable coverage for queue branch variants (integrated onto published main, 2026-12-28)
+
+Dev commit `d876acfd`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies queue branch variants: a past-due InProgress plan stays in the past-due branch, and a future Draft plan surfaces via the any-date Draft branch. Suite now **142 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (142/142)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 106 integrated onto published main and qualified; Planner technical review pending.
