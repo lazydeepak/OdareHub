@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 235 Ledger source-boundary methods + exact Core correction proposal
+
+- `LedgerMutationService::deleteForSource()` and `::recalculateBalancesForProduct()` added (product-locked, transaction-participating, chain-repairing) — the Manufacturing-owned boundary prepared for the Core helper correction; disposable `ledger-source-boundary` suite 12/12 (incl. rollback participation). Exact Core change proposed in `docs/architecture/core-ledger-helper-correction-proposal.md` (three method bodies, signatures unchanged, coverage hooks untouched); **not applied** pending explicit Core authorization. ProductsController master reads routed via Catalog `findAnyById()`.
+
+
 ## 2026-12-28 — Pass 234 Core ledger-helper bypass recorded (no Core edit)
 
 - Exact bypass, callers and smallest correction documented in decisions.md (Pass 234 entry). Live governed path already uses LedgerMutationService; Core helper ledger methods have no live app callers. Correction pending recorded Core authorization; Manufacturing HR independence unaffected (SBAIO work this pass was HR-contract adoption).

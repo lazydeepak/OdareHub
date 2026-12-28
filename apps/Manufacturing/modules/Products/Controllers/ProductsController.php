@@ -155,7 +155,7 @@ final class ProductsController
 
         self::assertCanEditLeadSections(Auth::user(), $id, 'Only the assigned lead or an admin can edit this part.');
 
-        $row = DB::fetchOne('SELECT * FROM products WHERE id=? LIMIT 1', [$id]);
+        $row = \Apps\Catalog\Services\ProductReadService::findAnyById($id);
         if (!$row) {
             self::flash('err', 'Part not found.');
             header('Location: /products');
@@ -482,7 +482,7 @@ final class ProductsController
             exit;
         }
 
-        $product = DB::fetchOne('SELECT id FROM products WHERE id=? LIMIT 1', [$productId]);
+        $product = \Apps\Catalog\Services\ProductReadService::findAnyById($productId);
         if (!$product) {
             self::flash('err', 'Part not found.');
             header('Location: /products');
@@ -571,7 +571,7 @@ final class ProductsController
             exit;
         }
 
-        if (!DB::fetchOne('SELECT id FROM products WHERE id=? LIMIT 1', [$productId])) {
+        if (\Apps\Catalog\Services\ProductReadService::findAnyById($productId) === null) {
             self::flash('err', 'Part not found.');
             header('Location: /products');
             exit;
@@ -675,7 +675,7 @@ final class ProductsController
             exit;
         }
 
-        if (!DB::fetchOne('SELECT id FROM products WHERE id=? LIMIT 1', [$id])) {
+        if (\Apps\Catalog\Services\ProductReadService::findAnyById($id) === null) {
             self::flash('err', 'Part not found.');
             header('Location: /products');
             exit;

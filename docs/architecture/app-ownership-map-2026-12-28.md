@@ -317,5 +317,9 @@ shared-capability principle:
   only coverage hooks are live — and the smallest correction
   (delegate syncLedgerForEntry to LedgerMutationService::post behind
   the existing class_exists pattern, with transaction-participation
-  semantics) in `engineering/Manufacturing/decisions.md`. Applying
-  it is a Core (/app) change requiring explicit approval.
+  semantics) in `engineering/Manufacturing/decisions.md`. Pass 235
+  prepared the Manufacturing-side boundary
+  (`LedgerMutationService::deleteForSource`/`recalculateBalancesForProduct`,
+  disposable-qualified 12/12) and recorded the exact proposed Core
+  diff in `docs/architecture/core-ledger-helper-correction-proposal.md`.
+  Applying it is a Core (/app) change requiring explicit approval.

@@ -310,6 +310,9 @@ case "${OH_TEST_ONLY:-}" in
     catalog-independence)
         run_disposable_probe "catalog-independence" "OH_IPM" "scripts/testing/probe_catalog_independence_database.php"
         ;;
+    ledger-source-boundary)
+        run_disposable_probe "ledger-source-boundary" "OH_IPM" "scripts/testing/probe_ledger_source_boundary_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

@@ -251,6 +251,134 @@ final class LedgerMutationService
     }
 
     /**
+     * Delete the ledger row(s) for one source identity and repair the
+     * product balance chain, under the product lock (Pass 235; the
+     * Manufacturing-owned boundary the Core helper correction will
+     * delegate to). Returns the number of deleted rows.
+     */
+    public static function deleteForSource(
+        int $productId,
+        string $sourceModule,
+        int $sourceId,
+        string $movementType,
+        bool $participateInTransaction = false
+    ): int {
+        if ($productId <= 0 || trim($sourceModule) === '' || $sourceId <= 0 || trim($movementType) === '') {
+            return 0;
+        }
+        $movementType = strtoupper(trim($movementType));
+        $sourceModule = trim($sourceModule);
+        $db = DB::conn();
+        $transactionOpen = false;
+        try {
+            if (!$participateInTransaction) {
+                if (!$db->begin_transaction()) {
+                    throw new \RuntimeException('Could not begin the ledger deletion transaction.');
+                }
+                $transactionOpen = true;
+            }
+            $locked = DB::fetchOne('SELECT id FROM products WHERE id=? FOR UPDATE', [$productId]);
+            if (!is_array($locked)) {
+                if ($transactionOpen) {
+                    $db->rollback();
+                    $transactionOpen = false;
+                }
+                return 0;
+            }
+            $beforeRow = DB::fetchOne(
+                'SELECT COUNT(*) AS c FROM stock_ledger_entries WHERE product_id=? AND source_module=? AND source_id=? AND movement_type=?',
+                [$productId, $sourceModule, $sourceId, $movementType]
+            ) ?: [];
+            $deleted = (int)($beforeRow['c'] ?? 0);
+            DB::query(
+                'DELETE FROM stock_ledger_entries WHERE product_id=? AND source_module=? AND source_id=? AND movement_type=?',
+                [$productId, $sourceModule, $sourceId, $movementType]
+            );
+            self::recalculateChainLocked($productId);
+            if ($transactionOpen) {
+                if (!$db->commit()) {
+                    throw new \RuntimeException('Could not commit the ledger deletion transaction.');
+                }
+                $transactionOpen = false;
+            }
+            return $deleted;
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $db->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original failure.
+                }
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Recompute balance_after for one product in chain order under the
+     * product lock (Pass 235). Returns false when the product does not
+     * exist.
+     */
+    public static function recalculateBalancesForProduct(int $productId, bool $participateInTransaction = false): bool
+    {
+        if ($productId <= 0) {
+            return false;
+        }
+        $db = DB::conn();
+        $transactionOpen = false;
+        try {
+            if (!$participateInTransaction) {
+                if (!$db->begin_transaction()) {
+                    throw new \RuntimeException('Could not begin the ledger recalculation transaction.');
+                }
+                $transactionOpen = true;
+            }
+            $locked = DB::fetchOne('SELECT id FROM products WHERE id=? FOR UPDATE', [$productId]);
+            if (!is_array($locked)) {
+                if ($transactionOpen) {
+                    $db->rollback();
+                    $transactionOpen = false;
+                }
+                return false;
+            }
+            self::recalculateChainLocked($productId);
+            if ($transactionOpen) {
+                if (!$db->commit()) {
+                    throw new \RuntimeException('Could not commit the ledger recalculation transaction.');
+                }
+                $transactionOpen = false;
+            }
+            return true;
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $db->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original failure.
+                }
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Rewrite balance_after in (created_at, id) order. Caller must
+     * already hold the product row lock inside a transaction.
+     */
+    private static function recalculateChainLocked(int $productId): void
+    {
+        $rows = DB::fetchAll(
+            'SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC FOR UPDATE',
+            [$productId]
+        ) ?: [];
+        $balance = 0.0;
+        foreach ($rows as $ledgerRow) {
+            $balance = round($balance + (float)($ledgerRow['qty_delta'] ?? 0), 2);
+            DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
+        }
+    }
+
+    /**
      * @param array<string,mixed> $row
      */
     private static function insert(array $row): int
