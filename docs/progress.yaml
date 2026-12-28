@@ -1122,7 +1122,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Role-based leader workspace usability audit and corrections
   objective: Leader workspaces usable end-to-end for authorized daily operations
-  status: active
+  status: verified
   priority:
     value: null
     set_by: documented_order
@@ -1157,13 +1157,10 @@ jobs:
     decisions: []
   conversation: null
   blockers:
-    - reason: 'Dashboard isolation disposable qualification (Machine/QC/Assembly) requires explicit Owner authorization'
+    - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
-      release_condition: 'Owner grants disposable qualification authority'
-    - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
-      owner: owner
-      release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 145 landed directly on main: denied recorded-entries state links to QC workspace (QC-blocker handoff no longer dead-ends); Pass 144 label verified accurate, lifetime card basis already scoped. Browser-verified click-through; PHPStan OK (2G), gates PASS, disposables PASS. Mutation flows unverified pending authorized mutate-capable test environment. Planner review + Owner acceptance pending. Next: continue eligible leader-path increments directly on main.'
+      release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
+  next_action: 'Pass 146 submitted for technical acceptance: all measurable criteria verified (inventory mapped; leader-plan-intake PASS; PHPStan OK; two-org admission 170/170 reproduced). Technical acceptance remains Planner decision (pending); Owner acceptance separate. Residual: mutation browser acceptance needs authorized mutate-capable test environment (see blockers). Next documented priority OH-MFG-POSTING-AUTHORITY-01 awaits Owner posting-model decision (scope/criteria undefined); OH-MFG-INVENTORY-MUTATION-01 blocked. No further leader surveys; awaiting Planner direction.'
   provenance:
     derived_from: []
   extensions:

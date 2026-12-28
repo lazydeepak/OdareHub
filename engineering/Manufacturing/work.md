@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 146 Acceptance review + submission (direct on main)
+
+- Pass 145 verified (4fcdffac on origin; QC destination enforces own org predicates — link grants nothing).
+- Umbrella criteria reviewed: inventory mapped; leader-plan-intake PASS; PHPStan OK; two-org admission 170/170 reproduced — all PASS. Submitted as verified for Planner technical acceptance (technical state stays pending; Owner separate).
+- Residual: mutation browser acceptance needs authorized mutate-capable test environment (Owner decision/environment). Next documented priority OH-MFG-POSTING-AUTHORITY-01 awaits Owner posting-model decision (undefined scope/criteria) — not started.
+
 ## 2026-12-28 — Pass 145 QC handoff pointer (direct on main)
 
 - Pass 144 verified (label matches component reason; lifetime card basis already scoped by its heading — no extra label needed).

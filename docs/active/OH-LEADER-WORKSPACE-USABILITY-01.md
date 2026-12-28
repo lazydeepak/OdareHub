@@ -6799,3 +6799,22 @@ Status: Pass 144 implemented, verified and pushed directly on `main`; Planner te
 Verification: in-browser on the merged main tree — exact plan #3 shows the QC hint link confined to `/u/admin/qc`; clicking it lands on the Quality Control workspace (title verified). PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Mutation flows remain unverified (no mutate-capable session; nothing seeded/changed).
 
 Status: Pass 145 implemented, verified and pushed directly on `main`; Planner technical review and Owner acceptance remain pending.
+
+## Pass 146 — Acceptance review and submission for technical acceptance (2026-12-28)
+
+Planner review of Pass 145 (Relay 9892981f367d4658b16ae88e): `4fcdffac` verified on `origin/main` (ls-remote readback); QC destination accessibility confirmed — `/u/admin/qc` loads for the admin actor and `QcLeaderDashboardService` applies `productOrgPredicate` (owned requires membership; legacy null-owned visible) on every dataset, so the Production denied-state link implies no additional permission and discloses nothing beyond navigation.
+
+Acceptance criteria vs evidence (job `OH-LEADER-WORKSPACE-USABILITY-01`):
+
+| Criterion | Measure | Expected | Actual | Verdict |
+|---|---|---|---|---|
+| Workspace inventory mapped (production/assembly/QC/dispatch/operator) | Inventory rows vs routes/services in brief | All leader surfaces mapped | Inventoried in brief (Workspace Inventory) and maintained through Passes 1–145 records incl. operator/admin/display/SBAIO tours | PASS |
+| `leader-plan-intake` disposable passes | `OH_TEST_ONLY=leader-plan-intake bash scripts/testing/run_business_integrity_regression.sh` | SUITE PASS, cleanup=true, installed preserved | SUITE PASS (reproduced Passes 142–145) | PASS |
+| PHPStan no errors | `vendor/bin/phpstan analyse --no-progress --memory-limit=2G` | [OK] No errors | [OK] No errors (reproduced Pass 145) | PASS |
+| Organization isolation / assignment scope | Two-organization governed fixtures (`leader-dashboard-admission`) | Foreign undisclosed; no mutation from reads | 170/170 PASS (reproduced this review): foreign org denied across DailyOrders/Demand/QC/Machines/Assembly/Processing/Dispatch/Coverage/Materials/production-focus scopes | PASS |
+
+Residual (not in measurable criteria, explicitly recorded): create→record→QC→dispatch mutation browser acceptance remains unverified — no authorized mutate-capable test environment exists (served DB has no test accounts); no accounts seeded, permissions unchanged, no live data mutated. Release condition: Owner provides/authorizes a mutate-capable test session/environment and recorded authorization for mutation testing.
+
+Submission: Worker submits this job as **verified** for Planner technical acceptance (`acceptance.technical` remains `pending` — Planner decides; Owner acceptance remains separate). Register blockers updated: the two pre-grant blockers (dashboard disposable authorization; published-tree serving) are resolved by OWNER-GRANT-2026-12-26-D1-D2 and the Pass 141 main alignment respectively; replaced by the single mutation-environment blocker above.
+
+Next documented priority (register): `OH-MFG-POSTING-AUTHORITY-01` is the only promotable proposed job, but its broader posting-authority acceptance is pending an Owner decision (posting model semantics; scope/criteria undefined in register) and `OH-MFG-INVENTORY-MUTATION-01` (register next_priority) is blocked. No further implementation started this pass pending that decision or Planner direction on a defined-scope slice.
