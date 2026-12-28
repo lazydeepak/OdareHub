@@ -27,6 +27,8 @@ final class WorkEntryComposer
     private string $username;
     private array $context;
     private string $role;
+    /** @var array<string,string> */
+    private array $oldInput = [];
     private int $fieldIdCounter = 0;
 
     // role → [ action → [allowed sub-types] ]
@@ -541,6 +543,7 @@ final class WorkEntryComposer
         $data = $this->loadPageData($actions);
 
         $flash = $this->pullFlash();
+        $this->pullOldInput($currentAction, $currentType);
         $csrf  = htmlspecialchars(Auth::csrfToken(), ENT_QUOTES);
         $uenc  = rawurlencode($this->username);
         $roleLabel = ucwords(str_replace('_', ' ', $this->role));
@@ -1224,13 +1227,13 @@ final class WorkEntryComposer
         ?>
         <input type="hidden" name="production_submission_token" value="<?php echo htmlspecialchars($productionSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
-          <?php $this->field('Date', '<input class="input" type="date" name="production_date" value="'.htmlspecialchars($today).'" required>'); ?>
-          <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true)); ?>
-          <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
-          <?php $this->field('Shift', '<select name="shift"><option>Day</option><option>Night</option><option>Morning</option><option>Evening</option></select>'); ?>
-          <?php $this->field('Produced Qty', '<input class="input" type="number" name="produced_qty" min="0" step="0.01" placeholder="0" required>'); ?>
-          <?php $this->field('Rejected Qty', '<input class="input" type="number" name="rejected_qty" min="0" step="0.01" value="0">'); ?>
-          <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…"></textarea>'); ?>
+          <?php $this->field('Date', '<input class="input" type="date" name="production_date" value="'.htmlspecialchars($this->oldVal('production_date', $today)).'" required>'); ?>
+          <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true, (int)$this->oldVal('machine_id', '0'))); ?>
+          <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [], (int)$this->oldVal('product_id', '0'))); ?>
+          <?php $this->field('Shift', '<select name="shift"><option'.($this->oldVal('shift', 'Day') === 'Day' ? ' selected' : '').'>Day</option><option'.($this->oldVal('shift') === 'Night' ? ' selected' : '').'>Night</option><option'.($this->oldVal('shift') === 'Morning' ? ' selected' : '').'>Morning</option><option'.($this->oldVal('shift') === 'Evening' ? ' selected' : '').'>Evening</option></select>'); ?>
+          <?php $this->field('Produced Qty', '<input class="input" type="number" name="produced_qty" min="0" step="0.01" placeholder="0" required value="'.htmlspecialchars($this->oldVal('produced_qty')).'">'); ?>
+          <?php $this->field('Rejected Qty', '<input class="input" type="number" name="rejected_qty" min="0" step="0.01" value="'.htmlspecialchars($this->oldVal('rejected_qty', '0')).'">'); ?>
+          <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…">'.htmlspecialchars($this->oldVal('notes')).'</textarea>'); ?>
         </div>
         <?php
     }
@@ -1246,10 +1249,10 @@ final class WorkEntryComposer
         ?>
         <input type="hidden" name="material_submission_token" value="<?php echo htmlspecialchars($materialSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
-          <?php $this->field('Date', '<input class="input" type="date" name="entry_date" value="'.htmlspecialchars($today).'" required>'); ?>
-          <?php $this->field('Material', $this->selectHtml('material_id', $data['materials'] ?? [], 'id', 'material_name', '-- Select Material --', true)); ?>
-          <?php $this->field('Quantity', '<input class="input" type="number" name="qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
-          <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…"></textarea>'); ?>
+          <?php $this->field('Date', '<input class="input" type="date" name="entry_date" value="'.htmlspecialchars($this->oldVal('entry_date', $today)).'" required>'); ?>
+          <?php $this->field('Material', $this->selectHtml('material_id', $data['materials'] ?? [], 'id', 'material_name', '-- Select Material --', true, (int)$this->oldVal('material_id', '0'))); ?>
+          <?php $this->field('Quantity', '<input class="input" type="number" name="qty" min="0.01" step="0.01" placeholder="0.00" required value="'.htmlspecialchars($this->oldVal('qty')).'">'); ?>
+          <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…">'.htmlspecialchars($this->oldVal('notes')).'</textarea>'); ?>
         </div>
         <?php
     }
@@ -1571,28 +1574,71 @@ final class WorkEntryComposer
         echo '<div class="we-field"><label class="we-label" for="'.htmlspecialchars($controlId).'">'.htmlspecialchars($label).$requiredHtml.'</label><div class="we-control">'.$controlHtml.'</div></div>';
     }
 
-    private function selectHtml(string $name, array $rows, string $valKey, string $labelKey, string $placeholder, bool $required = false): string
+    private function selectHtml(string $name, array $rows, string $valKey, string $labelKey, string $placeholder, bool $required = false, int $selectedId = 0): string
     {
         $req = $required ? ' required' : '';
         $html = '<select name="'.$name.'"'.$req.'><option value="">'.$placeholder.'</option>';
         foreach ($rows as $row) {
-            $html .= '<option value="'.((int)$row[$valKey]).'">'.htmlspecialchars((string)($row[$labelKey] ?? '')).'</option>';
+            $html .= '<option value="'.((int)$row[$valKey]).'"'.((int)$row[$valKey] === $selectedId ? ' selected' : '').'>'.htmlspecialchars((string)($row[$labelKey] ?? '')).'</option>';
         }
         $html .= '</select>';
         return $html;
     }
 
-    private function selectProductHtml(string $name, array $products): string
+    private function selectProductHtml(string $name, array $products, int $selectedId = 0): string
     {
         $html = '<select name="'.$name.'" required><option value="">-- Select Part / Product --</option>';
         foreach ($products as $p) {
             $label = trim((string)($p['parts_name'] ?? ''));
             $num   = trim((string)($p['parts_number'] ?? ''));
             $display = $label !== '' ? ($num !== '' ? $label.' ('.$num.')' : $label) : 'Part #'.(int)$p['id'];
-            $html .= '<option value="'.((int)$p['id']).'">'.htmlspecialchars($display).'</option>';
+            $html .= '<option value="'.((int)$p['id']).'"'.((int)$p['id'] === $selectedId ? ' selected' : '').'>'.htmlspecialchars($display).'</option>';
         }
         $html .= '</select>';
         return $html;
+    }
+
+    private function oldVal(string $key, string $default = ''): string
+    {
+        return (string)($this->oldInput[$key] ?? $default);
+    }
+
+    private function pullOldInput(string $action, string $type): void
+    {
+        Auth::bootSession();
+        $old = $_SESSION['we_old_input'] ?? null;
+        if (!is_array($old)) {
+            return;
+        }
+        unset($_SESSION['we_old_input']);
+        if (($old['key'] ?? '') === $action . '/' . $type && is_array($old['data'] ?? null)) {
+            $this->oldInput = $old['data'];
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $post
+     */
+    private static function stashOldInput(array $post, string $action, string $type): void
+    {
+        if (!in_array($action . '/' . $type, ['add/production_entry', 'add/material_consumption'], true)) {
+            return;
+        }
+        $data = [];
+        foreach ($post as $k => $v) {
+            if (!is_scalar($v) || $k === 'csrf' || str_ends_with((string)$k, '_token')) {
+                continue;
+            }
+            $data[(string)$k] = (string)$v;
+        }
+        Auth::bootSession();
+        $_SESSION['we_old_input'] = ['key' => $action . '/' . $type, 'data' => $data];
+    }
+
+    private static function clearOldInput(): void
+    {
+        Auth::bootSession();
+        unset($_SESSION['we_old_input']);
     }
 
     // ─── Flash helper ─────────────────────────────────────────────────────────
@@ -1648,6 +1694,7 @@ final class WorkEntryComposer
                         (string)($post['production_submission_token'] ?? ''),
                         purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_PRODUCTION
                     )) {
+                        self::stashOldInput($post, $action, $type);
                         self::setFlash('err', $composer->tr('work_entry.flash.production_replay', 'This production entry form was already submitted or has expired. Reopen the form and try again.'));
                         header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
                         exit;
@@ -1659,6 +1706,7 @@ final class WorkEntryComposer
                         (string)($post['material_submission_token'] ?? ''),
                         purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_MATERIAL
                     )) {
+                        self::stashOldInput($post, $action, $type);
                         self::setFlash('err', $composer->tr('work_entry.flash.material_replay', 'This material consumption form was already submitted or has expired. Reopen the form and try again.'));
                         header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
                         exit;
@@ -1726,8 +1774,10 @@ final class WorkEntryComposer
                     throw new \InvalidArgumentException('Unsupported work entry type.');
             }
 
+            self::clearOldInput();
             self::setFlash('ok', $composer->tr('work_entry.flash.submitted', 'Entry submitted successfully.'));
         } catch (\Throwable $e) {
+            self::stashOldInput($post, $action, $type);
             self::setFlash('err', $composer->tr('work_entry.flash.save_failed', 'Could not save: {message}', ['message' => $e->getMessage()]));
             header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
             exit;

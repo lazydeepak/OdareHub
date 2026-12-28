@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 301 Work Entry failed-submit input preservation
+
+- Code evaluation (Machine Operator, Work Entry): `WorkEntryComposer::handlePost` already redirects failures back to the same action/type with the exception message, but no old-input mechanism existed — every entered value was lost on failure or token replay, forcing full re-entry on the highest-frequency shop-floor forms. Scoped implementation for the two highest-frequency forms (`add/production_entry`, `add/material_consumption`): sanitized POST (CSRF/token fields excluded) is stashed in session on save failure and on token-replay rejection, pulled once on matching action/type re-render, and cleared on success; both field groups repopulate date/machine/part/material selects (helpers gained selected-value support), shift, quantities and notes. Other Work Entry forms are unchanged (recorded follow-up if demonstrated). No service, token or authorization changes. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Work Entry material-consumption form renders with the repopulation wiring; PHPStan/CS/gates clean.
+
+
 ## 2026-12-28 — Pass 300 Actionable QC recording errors
 
 - Same demonstrated pattern as Pass 299 on the QC recording route: `ProcessingOperationService::recordOperatorQcInspection` throws coded reasons but the Shell `/u/production/qc/record` route collapsed them into generic “Unable to record inspection.” Implemented: the route now maps the twelve operator QC codes (invalid entry, unauthorized, evidence denied, cancelled, lifecycle ineligible, product/machine not assigned, not a member, QC plan invalid/not found/mismatch/ineligible) to localized actionable flash messages, generic fallback retained; QC form values were already preserved via `operator_qc_old`. New keys in Shell lang (en/ja/ne). No service or authorization changes. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders after the route change; PHPStan/CS/gates clean.

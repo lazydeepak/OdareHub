@@ -7933,6 +7933,13 @@ Status: Pass 299 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 300 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 301 — Work Entry failed-submit input preservation (2026-12-28)
+
+- Machine Operator increment from code evaluation (Work Entry): failures already redirected to the same form with the exception message, but all entered values were lost. Scoped fix for `add/production_entry` and `add/material_consumption`: sanitized POST stashed on failure/replay, repopulated once on matching re-render (including select choices), cleared on success. Helper selects gained selected-value support. Other Work Entry forms unchanged. No service, token or authorization changes.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Work Entry consumption form renders with wiring; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 301 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
