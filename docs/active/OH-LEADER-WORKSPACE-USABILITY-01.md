@@ -4276,3 +4276,11 @@ Status: Pass 107 implemented and verified on the served dev tree; to be committe
 Verification: governed suite **SUITE PASS (144/144)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 108 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 109 — Disposable coverage for queue branch LIMIT truncation (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies per-branch bounded rendering: seeding 25 future drafts truncates the Draft branch at LIMIT 20 in the unfiltered queue (total queue ≤ 60). Suite now **145 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (145/145)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 109 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
