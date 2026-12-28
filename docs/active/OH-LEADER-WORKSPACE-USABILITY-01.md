@@ -6318,3 +6318,13 @@ Dev commit `abce99a6`:
 Verification: governed suite **SUITE PASS (124/124)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 97 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 98 — Disposable coverage for status-filter normalization edges (integrated onto published main, 2026-12-28)
+
+Dev commit `b885f1dd`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies status-filter normalization edges: an unknown filter value normalizes to the empty (unfiltered) filter with the full admitted queue, and exact-plan mode ignores the status filter by design while still echoing the canonical filter in the payload. Suite now **126 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (126/126)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 98 integrated onto published main and qualified; Planner technical review pending.

@@ -34,7 +34,8 @@ declare(strict_types=1);
  * queue setup-evidence reasons (incl. pinned positive path and
  * identity-mismatch/missing-snapshot negatives, malformed/incomplete/
  * unsupported-contract reasons), assignment-scoped focus datasets, and
- * denied-scope fail-closed behavior, and malformed plan-filter handling.
+ * denied-scope fail-closed behavior, malformed plan-filter handling,
+ * and status-filter normalization edges.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1091,6 +1092,30 @@ $_SESSION['user_id'] = $actorAId;
 $focusInvalidPlan = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, true);
 $check(($focusInvalidPlan['authorized'] ?? false) === true && ($focusInvalidPlan['plan_filter_invalid'] ?? false) === true && ($focusInvalidPlan['queue_rows'] ?? null) === [] && ($focusInvalidPlan['plan_status_filter'] ?? null) === '',
     'malformed plan filter: authorized focus empties queue with invalid flag');
+
+// Status-filter normalization edges: unknown values mean no filter;
+// exact-plan mode ignores the filter by design (explicit navigation wins).
+$_SESSION['user_id'] = $actorAId;
+$focusBogusFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'bogus');
+$bogusPlanIds = [];
+foreach ((array)($focusBogusFilter['queue_rows'] ?? []) as $bogusRow) {
+    if (is_array($bogusRow) && isset($bogusRow['id'])) {
+        $bogusPlanIds[] = (int)$bogusRow['id'];
+    }
+}
+$check(($focusBogusFilter['plan_status_filter'] ?? null) === '' && in_array($planA, $bogusPlanIds, true) && in_array($planLegacy, $bogusPlanIds, true),
+    'status filter: unknown value normalizes to unfiltered queue',
+    json_encode([$focusBogusFilter['plan_status_filter'] ?? null, $bogusPlanIds]));
+$focusExactFiltered = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA, false, 'draft');
+$exactFilteredIds = [];
+foreach ((array)($focusExactFiltered['queue_rows'] ?? []) as $exactFilteredRow) {
+    if (is_array($exactFilteredRow) && isset($exactFilteredRow['id'])) {
+        $exactFilteredIds[] = (int)$exactFilteredRow['id'];
+    }
+}
+$check($exactFilteredIds === [$planA] && ($focusExactFiltered['plan_status_filter'] ?? '') === 'draft',
+    'status filter: exact-plan mode ignores filter and shows the selected plan',
+    json_encode($exactFilteredIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
