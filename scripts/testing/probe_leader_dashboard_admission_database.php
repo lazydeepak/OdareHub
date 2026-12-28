@@ -47,7 +47,7 @@ declare(strict_types=1);
  * briefing behavior (both part- and machine-dimension sentinels), and
  * denied-scope urgent-parts behavior, denied-scope leave/print
  * behavior, denied-scope exact-plan fail-closed behavior, and
- * scoped-out exact-plan denial.
+ * scoped-out exact-plan denial (product- and machine-dimension).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1530,6 +1530,18 @@ $_SESSION['user_id'] = $actorAId;
 $focusScopedOutExact = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planB);
 $check(($focusScopedOutExact['recorded_entries_state'] ?? '') === 'denied' && ($focusScopedOutExact['planning'] ?? null) === [],
     'exact plan: product outside assignment scope denies entries and planning');
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Machine-scoped-out exact plan: machine outside assignment scope denies
+// recorded entries while comparison planning still stamps membership.
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [$machineA], 'part_ids' => [], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$focusMachineOutExact = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planB);
+$check(($focusMachineOutExact['recorded_entries_state'] ?? '') === 'denied',
+    'exact plan: machine outside assignment scope denies recorded entries');
+$check(($focusMachineOutExact['planning']['readiness_state'] ?? '') === 'membership_required',
+    'exact plan: machine-scoped-out foreign plan stamps membership_required planning',
+    (string)($focusMachineOutExact['planning']['readiness_state'] ?? 'none'));
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";

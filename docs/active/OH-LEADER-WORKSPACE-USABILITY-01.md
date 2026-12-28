@@ -4380,3 +4380,11 @@ Status: Pass 120 implemented and verified on the served dev tree; to be committe
 Verification: governed suite **SUITE PASS (158/158)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 121 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 122 — Disposable coverage for machine-scoped-out exact plan (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies machine-dimension scoped-out exact-plan denial: with machine scope restricted to the admitted machine, focusing the foreign plan denies recorded entries while comparison planning still stamps `membership_required`. Suite now **160 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (160/160)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 122 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
