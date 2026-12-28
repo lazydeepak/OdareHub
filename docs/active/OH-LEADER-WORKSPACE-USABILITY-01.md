@@ -4475,3 +4475,12 @@ Status: Pass 130 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — all sampled QC date spans compute `white-space:nowrap` and render on one line; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 131 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 132 — Primary button legibility (served dev tree, 2026-12-28)
+
+- Tour of Dashboard/Assembly/Processing/Dispatch/Preparation/Handoff/Critical found no escaped links, raw tokens, date wraps, or console errors. One visual defect: primary Apply buttons on Assembly/QC rendered washed-out (computed text color `rgba(44,114,240,0.36)`) and tiny, reading as disabled — the button is enabled and the date-range change works (`?date_range=7d` verified).
+- Root cause: `.btn-primary` text color reused the translucent `--style-active-border` token. Fix: Shell primitive now uses solid `var(--accent)` for text (border/background keep the active tokens); registered CSS republished (verify rc=0). Assembly/QC Apply buttons also lacked the base `btn` class (no padding/min-height); both now use `btn btn-primary`.
+
+Verification: in-browser on the served tree — Assembly Apply computes `rgb(31,94,207)`, 42px height, 9px/12px padding, and renders as a proper primary button; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 132 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

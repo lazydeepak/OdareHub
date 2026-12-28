@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 132 Primary button legibility (served dev tree)
+
+- Assembly/QC Apply rendered washed-out (36% alpha border token as text color) and tiny (missing base btn class), reading as disabled though enabled.
+- Fix: Shell `.btn-primary` text -> solid `var(--accent)`; CSS republished (verify rc=0); Assembly/QC buttons now `btn btn-primary`.
+- Browser-verified computed color/size. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 131 QC date nowrap (served dev tree)
 
 - Related-surface tour (Dashboard/QC/Assembly/Processing/Dispatch/Preparation): no escaped links/raw tokens/console errors; QC plan/production dates hyphen-wrapped beside Overdue badge.
