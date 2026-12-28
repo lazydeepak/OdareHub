@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Hr\Services;
@@ -41,10 +42,15 @@ class AttendanceSubmissionService
      * @param array{staff_id:int,attendance_date:string,work_start_time?:string,work_end_time?:string,break_start_time?:string,break_end_time?:string,day_marker?:string,correction_note?:string} $data
      * @return int Attendance row id.
      */
-    public static function recordManualEntry(array $data): int
+    public static function recordManualEntry(array $data, ?int $expectedOrganizationId = null): int
     {
         $staffId = (int)($data['staff_id'] ?? 0);
         self::assertActiveStaff($staffId);
+        // Pass 240: validate/stamp organization when the column exists.
+        // Expected-organization callers fail closed on foreign or
+        // legacy NULL-org staff; otherwise the staff row's own
+        // organization is stamped (null on legacy rows).
+        $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::resolveStaffOrganizationForWrite($staffId, $expectedOrganizationId);
 
         $date = trim((string)($data['attendance_date'] ?? ''));
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
@@ -57,23 +63,44 @@ class AttendanceSubmissionService
             $dayMarker = 'workday';
         }
 
-        DB::query(
-            'INSERT INTO sbaio_attendance_daily (staff_id, attendance_date, work_start_at, work_end_at, break_start_at, break_end_at, day_marker, source_label, is_manual_correction, correction_note)
-             VALUES (?,?,?,?,?,?,?,?,?,?)
-             ON DUPLICATE KEY UPDATE work_start_at=VALUES(work_start_at), work_end_at=VALUES(work_end_at), break_start_at=VALUES(break_start_at), break_end_at=VALUES(break_end_at), day_marker=VALUES(day_marker), source_label=VALUES(source_label), is_manual_correction=VALUES(is_manual_correction), correction_note=VALUES(correction_note)',
-            [
-                $staffId,
-                $date,
-                self::combineDateTime($date, (string)($data['work_start_time'] ?? '')),
-                self::combineDateTime($date, (string)($data['work_end_time'] ?? '')),
-                self::combineDateTime($date, (string)($data['break_start_time'] ?? '')),
-                self::combineDateTime($date, (string)($data['break_end_time'] ?? '')),
-                substr($dayMarker, 0, 40),
-                'manual',
-                $note !== '' ? 1 : 0,
-                $note !== '' ? $note : null,
-            ]
-        );
+        $stampOrganization = \Apps\Hr\Services\StaffingAvailabilityReadService::organizationStampingAvailable();
+        $existingRow = $stampOrganization ? DB::fetchOne(
+            'SELECT organization_id FROM sbaio_attendance_daily WHERE staff_id = ? AND attendance_date = ? LIMIT 1',
+            [$staffId, $date]
+        ) : null;
+        if ($expectedOrganizationId !== null && $expectedOrganizationId > 0 && is_array($existingRow)) {
+            $existingOrganizationId = (int)($existingRow['organization_id'] ?? 0);
+            if ($existingOrganizationId !== 0 && $existingOrganizationId !== $expectedOrganizationId) {
+                throw new \InvalidArgumentException('Existing attendance record belongs to another organization.');
+            }
+        }
+        $values = [
+            $staffId,
+            $date,
+            self::combineDateTime($date, (string)($data['work_start_time'] ?? '')),
+            self::combineDateTime($date, (string)($data['work_end_time'] ?? '')),
+            self::combineDateTime($date, (string)($data['break_start_time'] ?? '')),
+            self::combineDateTime($date, (string)($data['break_end_time'] ?? '')),
+            substr($dayMarker, 0, 40),
+            'manual',
+            $note !== '' ? 1 : 0,
+            $note !== '' ? $note : null,
+        ];
+        if ($stampOrganization) {
+            DB::query(
+                'INSERT INTO sbaio_attendance_daily (staff_id, organization_id, attendance_date, work_start_at, work_end_at, break_start_at, break_end_at, day_marker, source_label, is_manual_correction, correction_note)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                 ON DUPLICATE KEY UPDATE work_start_at=VALUES(work_start_at), work_end_at=VALUES(work_end_at), break_start_at=VALUES(break_start_at), break_end_at=VALUES(break_end_at), day_marker=VALUES(day_marker), organization_id=VALUES(organization_id), source_label=VALUES(source_label), is_manual_correction=VALUES(is_manual_correction), correction_note=VALUES(correction_note)',
+                array_merge([$staffId, $stampOrganizationId], array_slice($values, 1))
+            );
+        } else {
+            DB::query(
+                'INSERT INTO sbaio_attendance_daily (staff_id, attendance_date, work_start_at, work_end_at, break_start_at, break_end_at, day_marker, source_label, is_manual_correction, correction_note)
+                 VALUES (?,?,?,?,?,?,?,?,?,?)
+                 ON DUPLICATE KEY UPDATE work_start_at=VALUES(work_start_at), work_end_at=VALUES(work_end_at), break_start_at=VALUES(break_start_at), break_end_at=VALUES(break_end_at), day_marker=VALUES(day_marker), source_label=VALUES(source_label), is_manual_correction=VALUES(is_manual_correction), correction_note=VALUES(correction_note)',
+                $values
+            );
+        }
 
         $row = DB::fetchOne(
             'SELECT id FROM sbaio_attendance_daily WHERE staff_id = ? AND attendance_date = ? LIMIT 1',

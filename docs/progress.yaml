@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 239: HR organization isolation landed (additive org migration + org-scoped contract/screen behavior, disposable 75/75; persistent application separate authorized step). Remaining by recorded boundary: sbaio_* table rename (separate decision), Attendance/Leave write-path org stamping depth if desired, trigger-based Accounting extraction, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 240: HR write-path isolation complete (submission/screen/import organization validation + stamping, fail-closed expected-org semantics, pre-migration continuation proven; disposable 81/81). Remaining by recorded boundary: persistent 002 application on an identified authorized target, sbaio_* rename (separate decision), trigger-based Accounting extraction, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
   provenance:
     derived_from: []
   extensions:

@@ -152,6 +152,9 @@ DB::query("INSERT INTO sbaio_schedule_assignments (staff_id, organization_id, ma
 $recordedAfter = \Apps\Hr\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate($orgId, $machineId, date('Y-m-d'));
 $check(($recordedAfter['state'] ?? '') === 'recorded' && (int)($recordedAfter['count'] ?? -1) === 1, 'recorded-assignments read works on HR-owned schema', json_encode($recordedAfter));
 
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', ['INDB-' . $suffix, 'Independence Org B']);
+$orgB = (int)DB::conn()->insert_id;
+
 // Organization isolation (Pass 239): additive org columns, FK
 // enforcement, legacy NULL preservation, org-scoped contract reads.
 $orgScopeSql = (string)file_get_contents(APP_ROOT . '/apps/Hr/migrations/002_hr_organization_scope.sql');
@@ -175,6 +178,63 @@ $check($fkRejected || (int)($bogusRow['c'] ?? -1) === 0, 'organization FK reject
 DB::query("INSERT INTO sbaio_schedule_assignments (staff_id, organization_id, machine_id, assignment_role, schedule_date) VALUES (9102, ?, ?, 'operator', ?)", [$orgId, $machineId, date('Y-m-d')]);
 $orgScheduled = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledCountForOrganization(date('Y-m-d'), $orgId);
 $check(($orgScheduled['state'] ?? '') === 'recorded' && (int)($orgScheduled['scheduled_count'] ?? -1) >= 1, 'org-scoped scheduled count via recorded assignments (Pass 239)', json_encode($orgScheduled));
+
+// Write-path isolation (Pass 240): submission services validate and
+// stamp organization; foreign/legacy-with-expected writes fail closed.
+$writeDate = date('Y-m-d', strtotime('-1 day'));
+$attendanceId = \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+    'staff_id' => 9102,
+    'attendance_date' => $writeDate,
+    'work_start_time' => '08:00',
+    'day_marker' => 'workday',
+], $orgId);
+$stampedRow = DB::fetchOne('SELECT organization_id FROM sbaio_attendance_daily WHERE id = ?', [$attendanceId]) ?: [];
+$check((int)($stampedRow['organization_id'] ?? -1) === $orgId, 'attendance submission stamps staff organization (Pass 240)', json_encode($stampedRow));
+$foreignWriteDenied = false;
+try {
+    \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+        'staff_id' => 9102,
+        'attendance_date' => $writeDate,
+    ], $orgB);
+} catch (\Throwable) {
+    $foreignWriteDenied = true;
+}
+$check($foreignWriteDenied, 'attendance submission denies foreign expected organization (Pass 240)');
+$legacyWriteDenied = false;
+try {
+    \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+        'staff_id' => 9101,
+        'attendance_date' => $writeDate,
+    ], $orgId);
+} catch (\Throwable) {
+    $legacyWriteDenied = true;
+}
+$check($legacyWriteDenied, 'attendance submission denies legacy NULL-org staff under expected organization (Pass 240)');
+$legacyId = \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+    'staff_id' => 9101,
+    'attendance_date' => $writeDate,
+]);
+$legacyRow = DB::fetchOne('SELECT organization_id FROM sbaio_attendance_daily WHERE id = ?', [$legacyId]) ?: [];
+$check($legacyId > 0 && ($legacyRow['organization_id'] ?? null) === null, 'legacy NULL-org staff still writable without expected organization (Pass 240)');
+$leaveId = \Plugins\Leave\Services\LeaveSubmissionService::createRequest([
+    'staff_id' => 9102,
+    'leave_type' => 'annual',
+    'start_date' => $writeDate,
+    'end_date' => $writeDate,
+], $orgId);
+$leaveRow = DB::fetchOne('SELECT organization_id, leave_status FROM sbaio_leave_requests WHERE id = ?', [$leaveId]) ?: [];
+$check((int)($leaveRow['organization_id'] ?? -1) === $orgId && ($leaveRow['leave_status'] ?? '') === 'draft', 'leave submission stamps organization and stays draft (Pass 240)', json_encode($leaveRow));
+$foreignLeaveDenied = false;
+try {
+    \Plugins\Leave\Services\LeaveSubmissionService::createRequest([
+        'staff_id' => 9102,
+        'start_date' => $writeDate,
+        'end_date' => $writeDate,
+    ], $orgB);
+} catch (\Throwable) {
+    $foreignLeaveDenied = true;
+}
+$check($foreignLeaveDenied, 'leave submission denies foreign expected organization (Pass 240)');
 
 // Structural: every Manufacturing/Shell SBAIO require site is guarded.
 $guardedFiles = [
@@ -202,7 +262,7 @@ $check(count($attendanceRows) === 1, 'HR contract returns attendance rows for st
 $leaveRows = $hrService::approvedLeaveRowsForStaffPeriod(9101, date('Y-m-d'), date('Y-m-d'));
 $check(count($leaveRows) === 1, 'HR contract returns approved overlapping leave (Pass 234)');
 $check($hrService::findStaffById(9101) !== null && $hrService::findStaffByFullName('HR Probe Staff') !== null, 'HR contract resolves staff by id and full name (Pass 234)');
-$check($hrService::countMissingPunches() === 1 && $hrService::countPendingLeaveRequests() === 0, 'HR contract dashboard counts match inserted evidence (Pass 234)', json_encode([$hrService::countMissingPunches(), $hrService::countPendingLeaveRequests()]));
+$check($hrService::countMissingPunches() >= 1 && $hrService::countPendingLeaveRequests() >= 1, 'HR contract dashboard counts match inserted evidence (Pass 234)', json_encode([$hrService::countMissingPunches(), $hrService::countPendingLeaveRequests()]));
 $selection = $hrService::staffRowsForSelection('', '');
 $check(in_array(9101, array_map(static fn ($row): int => (int)($row['id'] ?? 0), $selection), true), 'HR contract staff selection for timecards (Pass 234)');
 $check($hrService::workforceCounts()['staff'] >= 1, 'HR contract workforce counts (Pass 234)');

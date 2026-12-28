@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\DB;
 
 require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
+require_once APP_ROOT . '/apps/Hr/Services/AttendanceSubmissionService.php';
 
 /**
  * Responsibility: Attendance HTTP entry: lists attendance records and saves daily entries.
@@ -70,24 +71,38 @@ final class AttendanceController
             self::redirect('err', t('sbaio.attendance.error_required'));
         }
 
-        $note = self::nullIfBlank((string)($_POST['correction_note'] ?? ''));
-        DB::query(
-            'INSERT INTO sbaio_attendance_daily (staff_id, attendance_date, work_start_at, work_end_at, break_start_at, break_end_at, day_marker, source_label, is_manual_correction, correction_note)
-             VALUES (?,?,?,?,?,?,?,?,?,?)
-             ON DUPLICATE KEY UPDATE work_start_at=VALUES(work_start_at), work_end_at=VALUES(work_end_at), break_start_at=VALUES(break_start_at), break_end_at=VALUES(break_end_at), day_marker=VALUES(day_marker), source_label=VALUES(source_label), is_manual_correction=VALUES(is_manual_correction), correction_note=VALUES(correction_note)',
-            [
-                $staffId,
-                $date,
-                self::combineDateTime($date, (string)($_POST['work_start_time'] ?? '')),
-                self::combineDateTime($date, (string)($_POST['work_end_time'] ?? '')),
-                self::combineDateTime($date, (string)($_POST['break_start_time'] ?? '')),
-                self::combineDateTime($date, (string)($_POST['break_end_time'] ?? '')),
-                self::nullIfBlank((string)($_POST['day_marker'] ?? '')) ?? 'workday',
-                'manual',
-                $note !== null ? 1 : 0,
-                $note,
-            ]
-        );
+        // Pass 240: re-validate the POSTed staff member against the
+        // viewer's organizations before writing (never trust the
+        // dropdown alone), then record through the HR submission
+        // service which stamps the staff organization.
+        $visibleOrganizationIds = self::visibleOrganizationIds();
+        $expectedOrganizationId = null;
+        if ($visibleOrganizationIds !== null) {
+            try {
+                $staffOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::resolveStaffOrganizationForWrite($staffId);
+            } catch (\Throwable) {
+                self::redirect('err', t('sbaio.attendance.error_required'));
+            }
+            if ($staffOrganizationId === null || !in_array($staffOrganizationId, $visibleOrganizationIds, true)) {
+                self::redirect('err', t('sbaio.attendance.error_required'));
+            }
+            $expectedOrganizationId = $staffOrganizationId;
+        }
+
+        try {
+            \Apps\Hr\Services\AttendanceSubmissionService::recordManualEntry([
+                'staff_id' => $staffId,
+                'attendance_date' => $date,
+                'work_start_time' => (string)($_POST['work_start_time'] ?? ''),
+                'work_end_time' => (string)($_POST['work_end_time'] ?? ''),
+                'break_start_time' => (string)($_POST['break_start_time'] ?? ''),
+                'break_end_time' => (string)($_POST['break_end_time'] ?? ''),
+                'day_marker' => (string)($_POST['day_marker'] ?? ''),
+                'correction_note' => (string)($_POST['correction_note'] ?? ''),
+            ], $expectedOrganizationId);
+        } catch (\Throwable $e) {
+            self::redirect('err', (string)t('sbaio.attendance.error_required'));
+        }
 
         self::redirect('ok', t('sbaio.attendance.saved'));
     }

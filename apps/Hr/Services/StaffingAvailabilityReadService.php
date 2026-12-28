@@ -517,7 +517,7 @@ class StaffingAvailabilityReadService
      * @param array<int,int>|null $staffFilterIds
      * @return array<int,array<string,mixed>>
      */
-    public static function activeStaffForGeneration(?array $staffFilterIds = null): array
+    public static function activeStaffForGeneration(?array $staffFilterIds = null, ?int $organizationId = null): array
     {
         try {
             $sql = "SELECT id, full_name, name_ref, salary_type, salary_rate, helper_classification, join_date, hire_date, exit_date
@@ -535,6 +535,10 @@ class StaffingAvailabilityReadService
                 $placeholders = implode(',', array_fill(0, count($ids), '?'));
                 $sql .= " AND id IN ({$placeholders})";
                 $params = $ids;
+            }
+            if ($organizationId !== null && $organizationId > 0 && self::staffOrganizationColumnAvailable()) {
+                $sql .= ' AND organization_id = ?';
+                $params[] = $organizationId;
             }
             return DB::fetchAll($sql, $params) ?: [];
         } catch (\Throwable) {
@@ -975,6 +979,75 @@ class StaffingAvailabilityReadService
             }
         }
         return false;
+    }
+
+    /**
+     * Staff row by employee code (Pass 240; DataExchange import
+     * resolution). Case-insensitive exact match, mirroring the prior
+     * import query.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findStaffByEmployeeCode(string $employeeCode): ?array
+    {
+        $employeeCode = trim($employeeCode);
+        if ($employeeCode === '') {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne(
+                "SELECT * FROM sbaio_staff WHERE LOWER(COALESCE(employee_code,'')) = LOWER(?) LIMIT 1",
+                [$employeeCode]
+            );
+            return is_array($row) ? $row : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Resolve the organization a write may stamp for a staff member
+     * (Pass 240). Returns the organization id to stamp, or null when
+     * no stamp applies:
+     * - organization column absent (pre-migration): null (writes
+     *   continue with legacy semantics);
+     * - column present, staff carries an organization: that id;
+     * - column present, staff is legacy NULL-org: null (write stays
+     *   legacy-unscoped) unless an expected organization is given.
+     *
+     * @throws \InvalidArgumentException when an expected organization
+     *         is supplied and the staff record does not belong to it
+     *         (foreign or legacy NULL), or the staff row is missing.
+     */
+    public static function resolveStaffOrganizationForWrite(int $staffId, ?int $expectedOrganizationId = null): ?int
+    {
+        $staff = self::findStaffById($staffId);
+        if ($staff === null) {
+            throw new \InvalidArgumentException('Selected staff member is not available.');
+        }
+        if (!self::staffOrganizationColumnAvailable()) {
+            if ($expectedOrganizationId !== null && $expectedOrganizationId > 0) {
+                throw new \InvalidArgumentException('Organization isolation is not available before the HR organization migration.');
+            }
+            return null;
+        }
+        $staffOrganizationId = (int)($staff['organization_id'] ?? 0);
+        if ($expectedOrganizationId !== null && $expectedOrganizationId > 0) {
+            if ($staffOrganizationId !== $expectedOrganizationId) {
+                throw new \InvalidArgumentException('Staff member does not belong to the selected organization.');
+            }
+            return $expectedOrganizationId;
+        }
+        return $staffOrganizationId > 0 ? $staffOrganizationId : null;
+    }
+
+    /**
+     * Whether attendance/leave rows can carry organization_id today
+     * (Pass 239 column presence on either table; both migrate together).
+     */
+    public static function organizationStampingAvailable(): bool
+    {
+        return self::staffOrganizationColumnAvailable();
     }
 
     private static function validDate(string $date): bool

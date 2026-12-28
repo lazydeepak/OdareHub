@@ -72,11 +72,28 @@ final class LeaveController
             self::redirect('err', t('sbaio.leave.required'));
         }
 
-        DB::query(
-            'INSERT INTO sbaio_leave_requests (staff_id, legacy_name_ref, leave_code, leave_type, start_date, end_date, partial_day_unit, leave_status, notes, approved_by, approved_at)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-            [
-                $staffId,
+        // Pass 240: re-validate staff organization against the viewer
+        // before writing; stamp it when the column exists.
+        $visibleOrganizationIds = self::visibleOrganizationIds();
+        $stampOrganizationId = null;
+        if ($visibleOrganizationIds !== null) {
+            try {
+                $staffOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::resolveStaffOrganizationForWrite($staffId);
+            } catch (\Throwable) {
+                self::redirect('err', t('sbaio.leave.required'));
+            }
+            if ($staffOrganizationId === null || !in_array($staffOrganizationId, $visibleOrganizationIds, true)) {
+                self::redirect('err', t('sbaio.leave.required'));
+            }
+            $stampOrganizationId = $staffOrganizationId;
+        } elseif (\Apps\Hr\Services\StaffingAvailabilityReadService::organizationStampingAvailable()) {
+            try {
+                $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::resolveStaffOrganizationForWrite($staffId);
+            } catch (\Throwable) {
+                $stampOrganizationId = null;
+            }
+        }
+        $leaveValues = [
                 self::nullIfBlank((string)($_POST['legacy_name_ref'] ?? '')),
                 self::nullIfBlank((string)($_POST['leave_code'] ?? '')),
                 trim((string)($_POST['leave_type'] ?? '')) ?: 'leave',
@@ -87,8 +104,20 @@ final class LeaveController
                 self::nullIfBlank((string)($_POST['notes'] ?? '')),
                 trim((string)($_POST['leave_status'] ?? '')) === 'approved' ? 'system' : null,
                 trim((string)($_POST['leave_status'] ?? '')) === 'approved' ? date('Y-m-d H:i:s') : null,
-            ]
-        );
+            ];
+        if (\Apps\Hr\Services\StaffingAvailabilityReadService::organizationStampingAvailable()) {
+            DB::query(
+                'INSERT INTO sbaio_leave_requests (staff_id, organization_id, legacy_name_ref, leave_code, leave_type, start_date, end_date, partial_day_unit, leave_status, notes, approved_by, approved_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                array_merge([$staffId, $stampOrganizationId], array_slice($leaveValues, 1))
+            );
+        } else {
+            DB::query(
+                'INSERT INTO sbaio_leave_requests (staff_id, legacy_name_ref, leave_code, leave_type, start_date, end_date, partial_day_unit, leave_status, notes, approved_by, approved_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                $leaveValues
+            );
+        }
 
         self::redirect('ok', t('sbaio.leave.saved'));
     }

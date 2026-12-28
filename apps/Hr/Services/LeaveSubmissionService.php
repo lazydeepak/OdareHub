@@ -1,9 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Hr\Services;
 
 use App\Core\DB;
+
 require_once __DIR__ . '/AttendanceSubmissionService.php';
 
 
@@ -22,10 +24,12 @@ class LeaveSubmissionService
      * @return int Leave request id.
      * @throws \InvalidArgumentException on missing/inactive staff or malformed dates.
      */
-    public static function createRequest(array $data): int
+    public static function createRequest(array $data, ?int $expectedOrganizationId = null): int
     {
         $staffId = (int)($data['staff_id'] ?? 0);
         AttendanceSubmissionService::assertActiveStaff($staffId);
+        // Pass 240: validate/stamp organization (see AttendanceSubmissionService).
+        $stampOrganizationId = \Apps\Hr\Services\StaffingAvailabilityReadService::resolveStaffOrganizationForWrite($staffId, $expectedOrganizationId);
 
         $startDate = trim((string)($data['start_date'] ?? ''));
         $endDate = trim((string)($data['end_date'] ?? ''));
@@ -42,19 +46,36 @@ class LeaveSubmissionService
         $notes = trim((string)($data['notes'] ?? ''));
         $partialDayUnit = trim((string)($data['partial_day_unit'] ?? ''));
 
-        DB::query(
-            'INSERT INTO sbaio_leave_requests (staff_id, leave_type, start_date, end_date, partial_day_unit, leave_status, notes)
-             VALUES (?,?,?,?,?,?,?)',
-            [
-                $staffId,
-                substr($leaveType, 0, 60),
-                $startDate,
-                $endDate,
-                $partialDayUnit !== '' ? substr($partialDayUnit, 0, 20) : null,
-                'draft',
-                $notes !== '' ? $notes : null,
-            ]
-        );
+        if (\Apps\Hr\Services\StaffingAvailabilityReadService::organizationStampingAvailable()) {
+            DB::query(
+                'INSERT INTO sbaio_leave_requests (staff_id, organization_id, leave_type, start_date, end_date, partial_day_unit, leave_status, notes)
+                 VALUES (?,?,?,?,?,?,?,?)',
+                [
+                    $staffId,
+                    $stampOrganizationId,
+                    substr($leaveType, 0, 60),
+                    $startDate,
+                    $endDate,
+                    $partialDayUnit !== '' ? substr($partialDayUnit, 0, 20) : null,
+                    'draft',
+                    $notes !== '' ? $notes : null,
+                ]
+            );
+        } else {
+            DB::query(
+                'INSERT INTO sbaio_leave_requests (staff_id, leave_type, start_date, end_date, partial_day_unit, leave_status, notes)
+                 VALUES (?,?,?,?,?,?,?)',
+                [
+                    $staffId,
+                    substr($leaveType, 0, 60),
+                    $startDate,
+                    $endDate,
+                    $partialDayUnit !== '' ? substr($partialDayUnit, 0, 20) : null,
+                    'draft',
+                    $notes !== '' ? $notes : null,
+                ]
+            );
+        }
 
         return (int)DB::conn()->insert_id;
     }
