@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DailyOrders\Services;
@@ -8,6 +9,18 @@ use App\Core\DB;
 require_once APP_ROOT . '/app/Core/helpers.php';
 require_once __DIR__ . '/DailyOrderReportService.php';
 
+/**
+ * Responsibility: Module-surface Order360 aggregate — admitted
+ * order resolution plus the same 360 evidence build for module
+ * controllers/reports.
+ * Layer: Plugins\DailyOrders\Services
+ * Dependencies: DailyOrderReportService, App\Core\DB/helpers.
+ * Authorization: `admittedOrder` applies the module admission
+ * predicate before any detail build; unadmitted orders resolve
+ * to null (fail-closed).
+ * Key Side Effects: read-only.
+ * Tables: daily_orders and linked sources (reads).
+ */
 final class Order360Service
 {
     /**
@@ -523,9 +536,9 @@ final class Order360Service
             ];
         }
 
-        $qcIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $qcEntries)));
-        $dispatchIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $dispatchEntries)));
-        $productionIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $productionEntries)));
+        $qcIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $qcEntries)));
+        $dispatchIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $dispatchEntries)));
+        $productionIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $productionEntries)));
 
         $clauses = ['(entity_type = ? AND entity_id = ?)'];
         $params = ['daily_order', $dailyOrderId];
@@ -602,9 +615,9 @@ final class Order360Service
         $clauses = ['(entity_type = ? AND entity_id = ?)'];
         $params = ['daily_order', $dailyOrderId];
 
-        $qcIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $qcEntries)));
-        $dispatchIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $dispatchEntries)));
-        $productionIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $productionEntries)));
+        $qcIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $qcEntries)));
+        $dispatchIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $dispatchEntries)));
+        $productionIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $productionEntries)));
 
         self::appendEntityInClause($clauses, $params, 'qc_entry', $qcIds);
         self::appendEntityInClause($clauses, $params, 'dispatch_entry', $dispatchIds);

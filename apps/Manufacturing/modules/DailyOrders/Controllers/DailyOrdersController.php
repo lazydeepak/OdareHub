@@ -24,6 +24,18 @@ require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
+/**
+ * Responsibility: Module daily-orders surface — list, add/import,
+ * and Order360 detail over DailyOrderService with report-service
+ * data.
+ * Layer: Plugins\DailyOrders\Controllers
+ * Dependencies: DailyOrderService, Order360Service (module),
+ * DailyOrderReportService, CoverageService, Catalog
+ * ProductOrganizationScope, ProductionPlanRecordAdmissionService.
+ * Authorization: organization-resolving context on reads/mutations;
+ * coverage mutation authority stays with CoverageService.
+ * Tables: daily_orders via DailyOrderService.
+ */
 final class DailyOrdersController
 {
     private const IMPORT_MAX_ROWS = 5000;

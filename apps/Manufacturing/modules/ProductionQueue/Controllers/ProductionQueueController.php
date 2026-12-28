@@ -14,6 +14,17 @@ require_once __DIR__ . '/../Services/ProductionQueueReportService.php';
 require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 
+/**
+ * Responsibility: Production queue surface — queue listing/report
+ * rendering over ProductionQueueReportService for selected
+ * organizations.
+ * Layer: Plugins\ProductionQueue\Controllers
+ * Dependencies: ProductionQueueReportService, Catalog
+ * ProductOrganizationScope, OrganizationSelectionInput.
+ * Authorization: organization selection resolves server-side;
+ * queue rows are planning evidence only (no execution authority).
+ * Tables: production queue reads via the report service.
+ */
 final class ProductionQueueController
 {
     /**

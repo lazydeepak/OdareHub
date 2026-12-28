@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -6,6 +7,18 @@ namespace Apps\Manufacturing\Services;
 use App\Core\DB;
 use App\Core\HandoffEngine;
 
+/**
+ * Responsibility: App-surface Order360 aggregate — one daily
+ * order's demand, production, QC-reference, dispatch, and stage
+ * SLA evidence for the app-level daily-orders controller.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: App\Core\DB, HandoffEngine stage timing.
+ * Authorization: callers pass admitted order context; QC
+ * references are classified (this/other/absent/invalid) before
+ * any linkage is claimed.
+ * Key Side Effects: read-only.
+ * Tables: daily_orders and linked production/QC/dispatch reads.
+ */
 final class Order360Service
 {
     /**
@@ -582,9 +595,9 @@ final class Order360Service
         $clauses = ['(entity_type = ? AND entity_id = ?)'];
         $params = ['daily_order', $dailyOrderId];
 
-        $qcIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $qcEntries)));
-        $dispatchIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $dispatchEntries)));
-        $productionIds = array_values(array_filter(array_map(static fn(array $r): int => (int)($r['id'] ?? 0), $productionEntries)));
+        $qcIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $qcEntries)));
+        $dispatchIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $dispatchEntries)));
+        $productionIds = array_values(array_filter(array_map(static fn (array $r): int => (int)($r['id'] ?? 0), $productionEntries)));
 
         self::appendEntityInClause($clauses, $params, 'qc_entry', $qcIds);
         self::appendEntityInClause($clauses, $params, 'dispatch_entry', $dispatchIds);

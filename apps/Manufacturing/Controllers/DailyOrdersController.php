@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -13,6 +14,19 @@ use Apps\Manufacturing\Services\DemandEngineService;
 use Plugins\Coverage\Services\CoverageService;
 use ZipArchive;
 
+/**
+ * Responsibility: App-level daily-orders administration — list,
+ * add/import forms, and Order360 detail composition delegating to
+ * CoverageService/DemandEngineService.
+ * Layer: Apps\Manufacturing\Controllers
+ * Dependencies: Order360Service (app surface), DemandEngineService,
+ * CoverageService, AuditLogService, HandoffEngine.
+ * Authorization: admin ACL at the route layer; organization
+ * selection resolves server-side. Import uploads are capped
+ * (IMPORT_MAX_ROWS) and validated before any persistence.
+ * Tables: daily_orders via owning services; audit via
+ * AuditLogService.
+ */
 final class DailyOrdersController
 {
     private const IMPORT_MAX_ROWS = 5000;
@@ -70,7 +84,7 @@ final class DailyOrdersController
 
         $sql .= ' ORDER BY d.order_date DESC, d.id DESC LIMIT 400';
         $rows = DB::fetchAll($sql, $params);
-        $auditSummary = AuditLogService::latestByEntityIds('daily_order', array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $rows));
+        $auditSummary = AuditLogService::latestByEntityIds('daily_order', array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $rows));
 
         $view->render('manufacturing::daily_orders/index.php', [
             'pageTitle' => 'Daily Orders',
@@ -540,7 +554,7 @@ final class DailyOrdersController
         rewind($fh);
 
         while (($line = fgetcsv($fh, 0, $delimiter)) !== false) {
-            $rows[] = array_map(static fn($v) => trim((string)$v), $line);
+            $rows[] = array_map(static fn ($v) => trim((string)$v), $line);
         }
         fclose($fh);
         return $rows;
@@ -882,7 +896,7 @@ final class DailyOrdersController
      */
     private static function logDemandRegeneratedForProducts(array $productIds, string $source): void
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds), static fn(int $v): bool => $v > 0)));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds), static fn (int $v): bool => $v > 0)));
         foreach ($ids as $productId) {
             AuditLogService::logEvent(
                 'product',

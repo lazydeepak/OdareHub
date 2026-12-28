@@ -8231,6 +8231,13 @@ Status: Pass 339 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 340 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 341 — Track 2 docblocks: DailyOrders/Order360/Queue (2026-12-28)
+
+- Documentation-only: contract headers for DailyOrders (app+module), DailyOrderService, both Order360 surfaces, and ProductionQueueController. Remaining Track 2: Products internals, PreOrders, ProductionPlans app controller, OperatorPartDetail contribution, legacy import, upstream supply (9 files).
+- Verification: `dailyorders-mutation-isolation` PASS; `dailyorders-import-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Orders page renders; PHPStan OK; CS clean.
+
+Status: Pass 341 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

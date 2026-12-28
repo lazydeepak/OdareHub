@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 341 Track 2 docblocks: DailyOrders/Order360/Queue
+
+- Documentation-only: class-level contract headers for DailyOrders app+module controllers, `DailyOrderService` (atomic admission gateway + import insert), both `Order360Service` surfaces (app vs module admission contracts noted), and `ProductionQueueController`. No behavior changes (fixer fn-spacing only). Verified: `dailyorders-mutation-isolation` PASS; `dailyorders-import-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Orders page renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 340 Track 2 docblocks: host-surface/widgets
 
 - Documentation-only: class-level contract headers for the 11 host-surface/widget contribution services (host/operator surface contributions, widget provider catalog, widget-builder datasets, blueprint runtime loading, work-entry ownership map, handoff tracking sync, display activity, dashboard blocks, module report registry, admin route registry). Contracts documented incl. omit-on-unavailable and no-rendering-in-service boundaries. Diff is headers plus fixer fn-spacing normalization on touched files. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served operator dashboard renders; PHPStan/CS clean.

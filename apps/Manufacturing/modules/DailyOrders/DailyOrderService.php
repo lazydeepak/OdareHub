@@ -13,6 +13,18 @@ use App\Core\EntityWorkflowGuard;
 use App\Core\EntityDefinitionValidator;
 use App\Core\EntityContext;
 
+/**
+ * Responsibility: EntityStore facade for the DailyOrder entity
+ * plus the verbatim data-exchange import insert.
+ * Layer: Plugins\DailyOrders
+ * Dependencies: App\Core EntityStore stack, DBDailyOrderGateway
+ * (atomic record-level admission: mutations re-verify product
+ * organization membership inside the statement, fail-closed).
+ * Lifecycle: import inserts start coverage at 0/Low exactly as
+ * imports behaved before delegation (Pass 315); entity CRUD goes
+ * through definition/hooks/policy.
+ * Tables: daily_orders (master owned by this module).
+ */
 class DailyOrderService
 {
     private static ?object $store = null;
