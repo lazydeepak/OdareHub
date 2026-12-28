@@ -6218,3 +6218,13 @@ Dev commit `1cc32d80`:
 Verification: governed suite **SUITE PASS (105/105)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 87 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 88 — Disposable coverage for print-pack roster evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `bb71fe41`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies print-pack roster evidence: the admitted actor's pack carries a recorded roster whose day count is leave-filtered to zero by the seeded approved leave. Suite now **106 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (106/106)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 88 integrated onto published main and qualified; Planner technical review pending.
