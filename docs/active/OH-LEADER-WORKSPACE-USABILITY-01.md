@@ -7849,6 +7849,13 @@ Status: Pass 287 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 288 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 289 — Dispatch contained-guidance (2026-12-28)
+
+- Next role-workflow increment from live evaluation (Fulfillment → Dispatch tab): the “Add Dispatch Entry” toggle opened only an unavailable-action stub — the same dead-affordance pattern fixed for Preparation in Pass 286. Both fulfillment templates now replace the toggle/stub with static governed-workflow guidance (entries are created through the governed preparation and release workflow and appear in the queue once a bundle is released), localized in Manufacturing lang (en/ja/ne). No dispatch creation or execution paths were enabled; governed dispatch restrictions and Decision D are preserved. Runtime safety kept in the workflow: served-bootstrap-loading probe re-run PASS after the change.
+- Verification: served Dispatch tab live-verified (contained guidance present, no Add Dispatch Entry button, empty-queue state intact); served-bootstrap-loading 35/35; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 289 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 289 Dispatch contained-guidance
+
+- Live evaluation (Fulfillment → Dispatch tab): the “Add Dispatch Entry” toggle opened only an unavailable-action stub — a dead affordance identical in kind to the Preparation stub fixed in Pass 286. Both fulfillment templates (Manufacturing served copy + Shell legacy copy) now replace the toggle/stub with static governed-workflow guidance (entries are created through the governed preparation and release workflow and appear in the queue once a bundle is released), localized in Manufacturing lang (en/ja/ne). No dispatch creation/execution paths enabled; governed restrictions preserved. Verified: served-bootstrap-loading probe re-run PASS (35/35); served Dispatch tab live-verified (guidance present, no Add Dispatch Entry button, queue empty state intact); PHPStan/CS/gates clean.
+
+
 ## 2026-12-28 — Pass 288 QC queue context + action clarity
 
 - Live evaluation (QC workspace, served admin session + code): Pending and Failed/Recheck rows carried no machine context; failed rows were sorted stale-first without surfacing the stale signal or updated time; pending/failed actions said “Open production” while Run Now said “Record inspection”. Implemented: `QcLeaderDashboardService` pending/failed queries now join machines (directly for pending entries, via production entry for failed QC rows) exposing `machine_id`/`machine_label`; the QC view adds Machine columns to Pending and Failed tables, an Updated column + Stale badge on failed rows (existing stale sort signal now visible), and consistent “Record inspection” actions (failed rows also carry `qc_type=Final` preset from Pass 282). New localized strings in Manufacturing lang (en/ja/ne). No authorization, recording or lifecycle behavior changes. Verified: `manufacturing-e2e-cycle` PASS incl. new assertion (failed queue row carries E2E Machine label via the dashboard service query); served QC page live-verified (Pending shows machine + Record inspection; Failed shows machine/updated/Stale); served-bootstrap-loading probe re-run PASS (35/35) per runtime-safety rule; PHPStan/CS/gates clean.

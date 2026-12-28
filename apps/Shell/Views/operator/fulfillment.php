@@ -182,12 +182,7 @@
 
         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.dispatch.form.title', 'Dispatch Entry')); ?>">
             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.dispatch.form.title', 'Dispatch Entry')); ?></h3>
-            <div class="production-focus-actions u-mb-10">
-                <button class="btn ok" type="button" data-panel-toggle="dispatchCreatePanel" aria-expanded="false"><?php echo htmlspecialchars($this->tr('operator.dispatch.form.create', 'Add Dispatch Entry')); ?></button>
-            </div>
-            <div class="ui-block" id="dispatchCreatePanel" hidden>
-                <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.dispatch_adapter.unavailable_action', 'This action is not available from this workspace.')); ?></p>
-            </div>
+            <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.dispatch.contained_hint', 'Dispatch entries are created through the governed preparation and release workflow. Entries appear in this queue once a bundle is released for dispatch.')); ?></p>
         </section>
 
         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.dispatch.table.title', 'Dispatch Queue')); ?>">
