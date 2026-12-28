@@ -6258,3 +6258,13 @@ Dev commit `089a9972`:
 Verification: governed suite **SUITE PASS (112/112)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 91 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 92 — Disposable coverage for pinned setup-evidence positive path (integrated onto published main, 2026-12-28)
+
+Dev commit `216a9c5e`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the positive setup-evidence path: with the admitted plan pinned to mold/revision and a matching `ipm-036-v1` engineering snapshot identity, its queue row resolves `ok` setup evidence with the pinned revision id. Suite now **113 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (113/113)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 92 integrated onto published main and qualified; Planner technical review pending.

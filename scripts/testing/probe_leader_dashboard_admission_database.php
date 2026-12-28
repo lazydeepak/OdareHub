@@ -31,7 +31,7 @@ declare(strict_types=1);
  * (incl. overstock tile, incl. no-membership legacy-only branch),
  * print-pack roster evidence, exact-plan status summaries, and
  * lifecycle gating, dispatch-draft eligibility fail-closed checks, and
- * queue setup-evidence reasons.
+ * queue setup-evidence reasons (incl. pinned positive path).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -955,6 +955,38 @@ $check(($setupReasonByPlan[$planA] ?? '') === 'unlinked',
 $check(($setupReasonByPlan[$planLegacy] ?? '') === 'unauthorized',
     'queue setup evidence: legacy plan reports unauthorized (no org to prove)',
     json_encode($setupReasonByPlan));
+
+// Setup evidence positive path: pinned mold/revision + matching snapshot
+// identity resolves available evidence for the admitted queue row.
+$setupSnapshot = json_encode([
+    'contract_version' => 'ipm-036-v1',
+    'identity' => [
+        'mold_revision_id' => $revisionA,
+        'mold_id' => $moldA,
+        'product_id' => $productA,
+        'organization_id' => $orgA,
+        'revision_no' => 1,
+    ],
+    'revision' => ['revision_no' => 1, 'cavity_count' => 2],
+]);
+DB::query(
+    'UPDATE production_plans SET mold_id = ?, mold_revision_id = ?, ipm_contract_version = ?, ipm_engineering_snapshot = ? WHERE id = ?',
+    [$moldA, $revisionA, 'ipm-036-v1', $setupSnapshot, $planA]
+);
+$_SESSION['user_id'] = $actorAId;
+$focusPinned = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$pinnedSetupEvidence = null;
+$pinnedSetupReason = null;
+foreach ((array)($focusPinned['queue_rows'] ?? []) as $pinnedRow) {
+    if (is_array($pinnedRow) && (int)($pinnedRow['id'] ?? 0) === $planA) {
+        $pinnedSetupReason = (string)($pinnedRow['setup_evidence_reason'] ?? 'none');
+        $pinnedSetupEvidence = $pinnedRow['setup_evidence'] ?? null;
+        break;
+    }
+}
+$check($pinnedSetupReason === 'ok' && is_array($pinnedSetupEvidence) && ($pinnedSetupEvidence['available'] ?? false) === true && (int)($pinnedSetupEvidence['revision_id'] ?? 0) === $revisionA,
+    'queue setup evidence: pinned admitted plan resolves ok evidence',
+    json_encode($pinnedSetupEvidence));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
