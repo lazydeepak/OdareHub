@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 321 Catalog shim migration batch: DispatchEntries
+
+- Catalog namespace migration, DispatchEntries batch: `DispatchPreparationService`, `DispatchExecutionService`, `DispatchReleaseAuthority` now require and call the Catalog-owned `Apps\Catalog\Services\ProductOrganizationScope` directly. Shim retained for remaining consumers. Verified: `dispatch-execution` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); PHPStan/CS clean. `dispatch-adapter-isolation` FAILs identically at the pre-batch baseline `0d79cdf6` (worktree-verified; date-boundary-sensitive seeding near midnight JST/UTC) — pre-existing, unrelated to this batch (adapter read path untouched).
+
+
 ## 2026-12-28 — Pass 320 Catalog shim migration batch: DailyOrders
 
 - Catalog namespace migration, DailyOrders module batch: `DailyOrdersController`, `DailyOrderStatusAuthority`, `DailyOrderWidgetRegistry` now require and call the Catalog-owned `Apps\Catalog\Services\ProductOrganizationScope` directly instead of the `Plugins\Products` shim (require paths and use/FQCN updated; style fixer applied). Shim retained for remaining Manufacturing-internal consumers — full migration continues in coherent batches. Verified: `dailyorders-mutation-isolation` PASS; `dailyorders-import-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Orders page renders; PHPStan/CS clean.

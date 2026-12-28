@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DispatchEntries\Services;
@@ -10,12 +11,12 @@ use App\Core\DB;
 use App\Core\EntityContext;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\DispatchEntries\DispatchEntryService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
 use Plugins\Workflow\Services\WorkflowPolicy;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationException.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchWorkflow.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowPolicy.php';
@@ -60,12 +61,12 @@ final class DispatchPreparationService
             return array_merge($denied, ['reason' => 'production_entry_required']);
         }
 
-        $checkAcl = $aclChecker ?? static fn(string $capability, array $user): bool => AclPolicy::can($capability, $user);
+        $checkAcl = $aclChecker ?? static fn (string $capability, array $user): bool => AclPolicy::can($capability, $user);
         if (!$checkAcl(self::CAP_DRAFT, $actorArr)) {
             return array_merge($denied, ['reason' => 'capability_denied']);
         }
         $resolveContext = $assignmentContextResolver
-            ?? static fn(array $user): array => class_exists(\Plugins\Base\Services\UserDashboardAssignmentService::class)
+            ?? static fn (array $user): array => class_exists(\Plugins\Base\Services\UserDashboardAssignmentService::class)
                 ? \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext($user)
                 : [];
         $assignmentContext = $resolveContext($actorArr);
@@ -73,7 +74,7 @@ final class DispatchPreparationService
             return array_merge($denied, ['reason' => 'explicit_grant_required']);
         }
 
-        $readEntry = $entryReader ?? static fn(int $id): ?array => DB::fetchOne(
+        $readEntry = $entryReader ?? static fn (int $id): ?array => DB::fetchOne(
             'SELECT pe.id, pe.status, pe.organization_id, pe.product_id, pe.machine_id, pe.production_plan_id,
                     pp.organization_id AS linked_plan_organization_id
              FROM production_entries pe
@@ -125,7 +126,7 @@ final class DispatchPreparationService
             return array_merge($denied, ['reason' => 'record_ownership_unproven']);
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn(int $requestedOrganizationId, array $user): array => ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId, array $user): array => ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): array => $user
             );
@@ -181,11 +182,11 @@ final class DispatchPreparationService
             // Exact linkage is not authorization: the QC read authority is
             // required independently.
             $checkQcAcl = $qcAuthorizationChecker
-                ?? static fn(array $user): bool => AclPolicy::can('qc_entries.leader.view', $user);
+                ?? static fn (array $user): bool => AclPolicy::can('qc_entries.leader.view', $user);
             if (!$checkQcAcl($actorArr)) {
                 return array_merge($denied, ['reason' => 'qc_authorization_denied']);
             }
-            $readQc = $qcReader ?? static fn(int $id): ?array => DB::fetchOne(
+            $readQc = $qcReader ?? static fn (int $id): ?array => DB::fetchOne(
                 'SELECT id, production_entry_id FROM qc_entries WHERE id = ? LIMIT 1',
                 [$id]
             );
@@ -394,12 +395,12 @@ final class DispatchPreparationService
             $normalized[$key] = array_values(array_unique($out));
         }
 
-        $profiles = array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []));
-        $roles = array_map(static fn($v): string => strtolower(trim((string)$v)), (array)($context['app_roles'] ?? []));
+        $profiles = array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []));
+        $roles = array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['app_roles'] ?? []));
         $duties = $context['duty_codes'] ?? [];
         $duties = is_string($duties)
             ? (preg_split('/\s*,\s*/', strtolower(trim($duties))) ?: [])
-            : array_map(static fn($v): string => strtolower(trim((string)$v)), (array)$duties);
+            : array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)$duties);
         $nonMutating = array_intersect(['readonly_observer', 'read_only', 'display', 'materials_readonly'], array_merge($profiles, $roles, $duties)) !== [];
 
         return [

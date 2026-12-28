@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DispatchEntries\Services;
@@ -7,11 +8,11 @@ use App\Core\AclPolicy;
 use App\Core\Auth;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\Supply\Services\SupplyModel;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryAuthority.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchWorkflow.php';
 
@@ -56,7 +57,7 @@ final class DispatchReleaseAuthority
         if (trim((string)($entry['released_at'] ?? '')) === '') {
             return false;
         }
-        $readEvidence = $releaseEvidenceReader ?? static fn(int $id): ?array => \App\Core\DB::fetchOne(
+        $readEvidence = $releaseEvidenceReader ?? static fn (int $id): ?array => \App\Core\DB::fetchOne(
             'SELECT action_name, new_state FROM audit_activity_log
              WHERE entity_type = ? AND entity_id = ?
              ORDER BY id DESC LIMIT 1',
@@ -146,7 +147,7 @@ final class DispatchReleaseAuthority
             return array_merge($denied, ['reason' => 'record_not_released']);
         }
         if (!in_array($action, [self::ACTION_RELEASE, self::ACTION_CLEAR], true)) {
-            $readEvidence = $releaseEvidenceReader ?? static fn(int $id): ?array => \App\Core\DB::fetchOne(
+            $readEvidence = $releaseEvidenceReader ?? static fn (int $id): ?array => \App\Core\DB::fetchOne(
                 'SELECT action_name, new_state FROM audit_activity_log
                  WHERE entity_type = ? AND entity_id = ?
                  ORDER BY id DESC LIMIT 1',
@@ -193,12 +194,12 @@ final class DispatchReleaseAuthority
             return array_merge($denied, ['reason' => 'assignment_scope_denied']);
         }
 
-        $checkAcl = $aclChecker ?? static fn(string $capability, array $actor): bool => AclPolicy::can($capability, $actor);
+        $checkAcl = $aclChecker ?? static fn (string $capability, array $actor): bool => AclPolicy::can($capability, $actor);
         if (!$checkAcl(self::CAP_RELEASE, $userArr)) {
             return array_merge($denied, ['reason' => 'capability_denied']);
         }
         $resolveContext = $assignmentContextResolver
-            ?? static fn(array $actor): array => class_exists(\Plugins\Base\Services\UserDashboardAssignmentService::class)
+            ?? static fn (array $actor): array => class_exists(\Plugins\Base\Services\UserDashboardAssignmentService::class)
                 ? \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext($actor)
                 : [];
         if (!ProductionEntryAuthority::explicitlyGranted(
@@ -213,7 +214,7 @@ final class DispatchReleaseAuthority
         if ($productionEntryId <= 0) {
             return array_merge($denied, ['reason' => 'production_entry_required']);
         }
-        $readEntry = $entryReader ?? static fn(int $id): ?array => \App\Core\DB::fetchOne(
+        $readEntry = $entryReader ?? static fn (int $id): ?array => \App\Core\DB::fetchOne(
             'SELECT id, status, organization_id, product_id, machine_id FROM production_entries WHERE id=? LIMIT 1',
             [$id]
         );
@@ -234,7 +235,7 @@ final class DispatchReleaseAuthority
             return array_merge($denied, ['reason' => 'record_ownership_unproven']);
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn(int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): array => $actor
             );
@@ -259,7 +260,7 @@ final class DispatchReleaseAuthority
         }
 
         if (in_array($action, [self::ACTION_RELEASE, self::ACTION_CLEAR], true)) {
-            $readProduct = $productReader ?? static fn(int $id): ?array => \App\Core\DB::fetchOne(
+            $readProduct = $productReader ?? static fn (int $id): ?array => \App\Core\DB::fetchOne(
                 'SELECT id, requires_ipm_qc, fulfillment_mode FROM products WHERE id=? LIMIT 1',
                 [$id]
             );
@@ -275,11 +276,11 @@ final class DispatchReleaseAuthority
                     return array_merge($denied, ['reason' => 'qc_reference_required']);
                 }
                 $checkQcAcl = $qcAuthorizationChecker
-                    ?? static fn(array $actor): bool => AclPolicy::can('qc_entries.leader.view', $actor);
+                    ?? static fn (array $actor): bool => AclPolicy::can('qc_entries.leader.view', $actor);
                 if (!$checkQcAcl($userArr)) {
                     return array_merge($denied, ['reason' => 'qc_authorization_denied']);
                 }
-                $readQc = $qcReader ?? static fn(int $id): ?array => \App\Core\DB::fetchOne(
+                $readQc = $qcReader ?? static fn (int $id): ?array => \App\Core\DB::fetchOne(
                     'SELECT id, production_entry_id FROM qc_entries WHERE id=? LIMIT 1',
                     [$id]
                 );

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DispatchEntries\Services;
@@ -11,13 +12,13 @@ use Plugins\DispatchEntries\Services\DispatchReleaseAuthority;
 use Plugins\DispatchEntries\Services\DispatchWorkflow;
 use Plugins\Ledger\Services\LedgerMutationService;
 use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationException.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchReleaseAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchWorkflow.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 /**
  * OH-MFG-DISPATCH-EXECUTE governed physical-dispatch execution
@@ -82,7 +83,7 @@ final class DispatchExecutionService
             }
 
             $authorize = $authorityChecker
-                ?? static fn(array $lockedEntry, array $actingUser, ?array $scope): array => self::authorizeExecution($lockedEntry, $actingUser, $scope);
+                ?? static fn (array $lockedEntry, array $actingUser, ?array $scope): array => self::authorizeExecution($lockedEntry, $actingUser, $scope);
             $decision = $authorize($entry, is_array($actor) ? $actor : [], $operatorScope);
             if (($decision['allowed'] ?? false) !== true) {
                 throw new DispatchPreparationException('Dispatch execution denied: ' . (string)($decision['reason'] ?? 'unknown'));
@@ -194,7 +195,7 @@ final class DispatchExecutionService
      */
     private static function authorizeExecution(array $entry, array $actor, ?array $operatorScope): array
     {
-        $denied = static fn(string $reason): array => ['allowed' => false, 'reason' => $reason];
+        $denied = static fn (string $reason): array => ['allowed' => false, 'reason' => $reason];
 
         if ((int)($actor['id'] ?? 0) <= 0) {
             return $denied('actor_required');
