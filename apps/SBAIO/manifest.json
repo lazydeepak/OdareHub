@@ -10,12 +10,8 @@
   "dependencies": [],
   "entry": "routes.php",
   "native_modules": [
-    "staff",
-    "attendance",
     "timecards",
     "payroll",
-    "schedules",
-    "leave",
     "customers",
     "tasks",
     "sales",
@@ -23,12 +19,8 @@
     "notices"
   ],
   "legacy_bridge_plugins": [
-    "Staff",
-    "Attendance",
     "Timecards",
     "Payroll",
-    "Schedules",
-    "Leave",
     "Customers",
     "Tasks",
     "Sales",
@@ -42,28 +34,12 @@
   ],
   "modules": [
     {
-      "key": "staff",
-      "name": "Staff"
-    },
-    {
-      "key": "attendance",
-      "name": "Attendance"
-    },
-    {
       "key": "timecards",
       "name": "Timecards"
     },
     {
       "key": "payroll",
       "name": "Payroll"
-    },
-    {
-      "key": "schedules",
-      "name": "Schedules"
-    },
-    {
-      "key": "leave",
-      "name": "Leave"
     },
     {
       "key": "customers",
@@ -174,7 +150,10 @@
       "record_authorization": "route_authority",
       "output": "navigation_items",
       "failure_behavior": "suppress",
-      "review": {"static": "approved", "isolated": "approved"},
+      "review": {
+        "static": "approved",
+        "isolated": "approved"
+      },
       "enabled": true
     },
     {
@@ -191,7 +170,10 @@
       "record_authorization": "route_authority",
       "output": "navigation_items",
       "failure_behavior": "suppress",
-      "review": {"static": "approved", "isolated": "approved"},
+      "review": {
+        "static": "approved",
+        "isolated": "approved"
+      },
       "enabled": true
     }
   ],

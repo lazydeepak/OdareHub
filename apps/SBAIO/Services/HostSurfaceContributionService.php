@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\SBAIO\Services;
@@ -92,13 +93,13 @@ final class HostSurfaceContributionService
         return self::annotateReferenceWidgets([
             [
                 'label' => t('nav.sbaio_staff'),
-                'url' => '/apps/sbaio/staff',
+                'url' => '/apps/hr/staff',
                 'description' => t('sbaio.host.staff_meta'),
                 'weight' => 50,
             ],
             [
                 'label' => t('nav.sbaio_attendance'),
-                'url' => '/apps/sbaio/attendance',
+                'url' => '/apps/hr/attendance',
                 'description' => t('sbaio.host.attendance_attention'),
                 'weight' => 51,
             ],
@@ -116,7 +117,7 @@ final class HostSurfaceContributionService
             ],
             [
                 'label' => t('nav.sbaio_leave'),
-                'url' => '/apps/sbaio/leave',
+                'url' => '/apps/hr/leave',
                 'description' => t('sbaio.host.leave_attention'),
                 'weight' => 54,
             ],
@@ -171,7 +172,7 @@ final class HostSurfaceContributionService
         $outerContext = is_array($request['context'] ?? null) ? (array)$request['context'] : [];
         $resolvedContext = is_array($outerContext['context'] ?? null) ? (array)$outerContext['context'] : [];
         $activeAssignedApps = array_map(
-            static fn($value): string => strtolower(trim((string)$value)),
+            static fn ($value): string => strtolower(trim((string)$value)),
             (array)($resolvedContext['active_assigned_apps'] ?? [])
         );
 
@@ -276,7 +277,7 @@ final class HostSurfaceContributionService
             [
                 'regions' => ['summary_cards', 'watchlist_items'],
                 'class'   => 'Plugins\\Attendance\\Services\\AttendanceWidgetRegistry',
-                'file'    => APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceWidgetRegistry.php',
+                'file'    => APP_ROOT . '/apps/Hr/modules/Attendance/Services/AttendanceWidgetRegistry.php',
             ],
             [
                 'regions' => ['summary_cards', 'watchlist_items'],
@@ -291,7 +292,7 @@ final class HostSurfaceContributionService
             [
                 'regions' => ['summary_cards', 'watchlist_items'],
                 'class'   => 'Plugins\\Leave\\Services\\LeaveWidgetRegistry',
-                'file'    => APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveWidgetRegistry.php',
+                'file'    => APP_ROOT . '/apps/Hr/modules/Leave/Services/LeaveWidgetRegistry.php',
             ],
         ];
     }

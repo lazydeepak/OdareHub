@@ -1,5 +1,9 @@
 # SBAIO — Work
 
+## 2026-12-28 — Pass 229 HR screens moved to HR App; SBAIO consumes via links/redirects
+
+- Staff/Attendance/Leave/Schedules modules moved to `apps/Hr/modules/`; SBAIO manifest no longer registers them; SBAIO routes keep GET compatibility redirects to `/apps/hr/...`; SBAIO dashboard/navigation/host-surface links point at HR canonical routes; widget registry file paths updated to HR modules (HR registries now gate on the HR-owned fail-closed privacy service). SBAIO retains payroll, timecards, customers/tasks/sales/expenses/notices modules and its consolidated reports for those. ModuleReportRegistryService personnel keys for migrated modules now resolve to no SBAIO surface (containment probes updated accordingly).
+
 ## 2026-12-28 — Pass 226 HR ownership transferred to the independent HR App
 
 - Per Owner direction, HR masters/contracts no longer belong to SBAIO: `StaffingAvailabilityReadService`, `AttendanceSubmissionService` and `LeaveSubmissionService` now live in `apps/Hr` (`Apps\Hr\Services\*`); the SBAIO classes (`SBAIO\Services\...`, `Plugins\Attendance\...`, `Plugins\Leave\...`) are inheritance shims so existing SBAIO-module references keep working. Physical tables keep `sbaio_*` names/IDs; the HR App migration creates them (`IF NOT EXISTS`, statements extracted verbatim from the SBAIO module installers). SBAIO remains a consumer: payroll calculation, timecard workflows, leave approval lifecycle and Staff/Attendance/Leave/Schedules module UI stay SBAIO-owned for now (module-UI migration is a later staged slice). Disposable probes: `sbaio-independence` 13/13, `sbaio-submission-contracts` 9/9 through the shims.

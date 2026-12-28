@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\Auth;
@@ -204,5 +205,28 @@ foreach ($modulePlugins as $modulePlugin) {
     $routesFile = $basePath . '/routes.php';
     if (is_file($routesFile)) {
         require_once $routesFile;
+    }
+}
+
+// Compatibility redirects (Pass 229): the shared HR screens moved to
+// the independent HR App. Old SBAIO bookmarks redirect to the HR-owned
+// canonical routes; HR enforces its own admission there.
+foreach ([
+    '/apps/sbaio/staff' => '/apps/hr/staff',
+    '/apps/sbaio/attendance' => '/apps/hr/attendance',
+    '/apps/sbaio/leave' => '/apps/hr/leave',
+    '/apps/sbaio/schedules' => '/apps/hr/schedules',
+] as $legacyPath => $canonicalPath) {
+    $router->get($legacyPath, static function () use ($canonicalPath) {
+        $query = (string)($_SERVER['QUERY_STRING'] ?? '');
+        header('Location: ' . $canonicalPath . ($query !== '' ? '?' . $query : ''), true, 302);
+        return null;
+    });
+    foreach (['report', 'export'] as $suffix) {
+        $router->get($legacyPath . '/' . $suffix, static function () use ($canonicalPath, $suffix) {
+            $query = (string)($_SERVER['QUERY_STRING'] ?? '');
+            header('Location: ' . $canonicalPath . '/' . $suffix . ($query !== '' ? '?' . $query : ''), true, 302);
+            return null;
+        });
     }
 }

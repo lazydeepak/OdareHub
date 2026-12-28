@@ -9,14 +9,41 @@
   "min_core_version": "3.0.0",
   "dependencies": [],
   "entry": "routes.php",
-  "native_modules": [],
-  "legacy_bridge_plugins": [],
+  "native_modules": [
+    "staff",
+    "attendance",
+    "leave",
+    "schedules"
+  ],
+  "legacy_bridge_plugins": [
+    "Staff",
+    "Attendance",
+    "Leave",
+    "Schedules"
+  ],
   "migrations_path": "migrations",
   "permissions": [
     "hr.view",
     "hr.manage"
   ],
-  "modules": [],
+  "modules": [
+    {
+      "key": "staff",
+      "name": "Staff"
+    },
+    {
+      "key": "attendance",
+      "name": "Attendance"
+    },
+    {
+      "key": "leave",
+      "name": "Leave"
+    },
+    {
+      "key": "schedules",
+      "name": "Schedules"
+    }
+  ],
   "routes": [
     {
       "path": "/apps/hr",

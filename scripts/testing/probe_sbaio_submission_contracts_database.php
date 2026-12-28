@@ -29,8 +29,8 @@ use App\Core\DB;
 use Plugins\Attendance\Services\AttendanceSubmissionService;
 use Plugins\Leave\Services\LeaveSubmissionService;
 
-require_once APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceSubmissionService.php';
-require_once APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveSubmissionService.php';
+require_once APP_ROOT . '/apps/Hr/modules/Attendance/Services/AttendanceSubmissionService.php';
+require_once APP_ROOT . '/apps/Hr/modules/Leave/Services/LeaveSubmissionService.php';
 
 $passed = 0;
 $failed = 0;
@@ -40,9 +40,9 @@ $check = static function (bool $condition, string $label, string $detail = '') u
 };
 
 // SBAIO-owned schemas (module installers are idempotent CREATEs).
-require_once APP_ROOT . '/apps/SBAIO/modules/Staff/install.php';
-require_once APP_ROOT . '/apps/SBAIO/modules/Attendance/install.php';
-require_once APP_ROOT . '/apps/SBAIO/modules/Leave/install.php';
+require_once APP_ROOT . '/apps/Hr/modules/Staff/install.php';
+require_once APP_ROOT . '/apps/Hr/modules/Attendance/install.php';
+require_once APP_ROOT . '/apps/Hr/modules/Leave/install.php';
 
 DB::query("INSERT INTO sbaio_staff (id, full_name, employee_code, employment_status, status) VALUES (9101, 'Probe Active', 'PA-1', 'active', 'active')");
 DB::query("INSERT INTO sbaio_staff (id, full_name, employee_code, employment_status, status) VALUES (9102, 'Probe Inactive', 'PI-1', 'inactive', 'inactive')");

@@ -140,9 +140,9 @@ final class OperatorLayerWidgetService
 
         // SBAIO app modules
         $sbaio = [
-            ['provider_name' => 'Attendance', 'module_key' => 'Attendance', 'provider_key' => 'attendance', 'class' => 'Plugins\\Attendance\\Services\\AttendanceWidgetRegistry', 'file' => APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceWidgetRegistry.php'],
+            ['provider_name' => 'Attendance', 'module_key' => 'Attendance', 'provider_key' => 'attendance', 'class' => 'Plugins\\Attendance\\Services\\AttendanceWidgetRegistry', 'file' => APP_ROOT . '/apps/Hr/modules/Attendance/Services/AttendanceWidgetRegistry.php'],
             ['provider_name' => 'Timecards', 'module_key' => 'Timecards', 'provider_key' => 'timecards', 'class' => 'Plugins\\Timecards\\Services\\TimecardWidgetRegistry', 'file' => APP_ROOT . '/apps/SBAIO/modules/Timecards/Services/TimecardWidgetRegistry.php'],
-            ['provider_name' => 'Leave', 'module_key' => 'Leave', 'provider_key' => 'leave', 'class' => 'Plugins\\Leave\\Services\\LeaveWidgetRegistry', 'file' => APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveWidgetRegistry.php'],
+            ['provider_name' => 'Leave', 'module_key' => 'Leave', 'provider_key' => 'leave', 'class' => 'Plugins\\Leave\\Services\\LeaveWidgetRegistry', 'file' => APP_ROOT . '/apps/Hr/modules/Leave/Services/LeaveWidgetRegistry.php'],
             ['provider_name' => 'Payroll', 'module_key' => 'Payroll', 'provider_key' => 'payroll', 'class' => 'Plugins\\Payroll\\Services\\PayrollWidgetRegistry', 'file' => APP_ROOT . '/apps/SBAIO/modules/Payroll/Services/PayrollWidgetRegistry.php'],
         ];
 

@@ -62,20 +62,11 @@ namespace {
     };
 
     \App\Core\DB::$activeModules = array_fill_keys(
-        ['Attendance', 'Customers', 'Expenses', 'Leave', 'Notices', 'Payroll', 'Sales', 'Schedules', 'Staff', 'Tasks', 'Timecards'],
+        ['Customers', 'Expenses', 'Notices', 'Payroll', 'Sales', 'Tasks', 'Timecards'], // Staff/Attendance/Leave/Schedules migrated to HR (Pass 229)
         'active'
     );
 
     $mutations = [
-        'Staff create' => [
-            'key' => 'sbaio.staff.overview',
-            'route' => 'apps/SBAIO/modules/Staff/routes.php',
-            'path' => "/apps/sbaio/staff/create",
-            'call' => 'StaffController::create()',
-            'source' => 'apps/SBAIO/modules/Staff/Controllers/StaffController.php',
-            'marker' => 'INSERT INTO sbaio_staff',
-            'table' => 'sbaio_staff',
-        ],
         'Payroll run creation' => [
             'key' => 'sbaio.payroll.overview',
             'route' => 'apps/SBAIO/modules/Payroll/routes.php',
@@ -84,33 +75,6 @@ namespace {
             'source' => 'apps/SBAIO/modules/Payroll/Services/PayrollScaffoldService.php',
             'marker' => 'INSERT INTO sbaio_payroll_runs',
             'table' => 'sbaio_payroll_runs',
-        ],
-        'Leave creation' => [
-            'key' => 'sbaio.leave.overview',
-            'route' => 'apps/SBAIO/modules/Leave/routes.php',
-            'path' => "/apps/sbaio/leave/create",
-            'call' => 'LeaveController::createLeave()',
-            'source' => 'apps/SBAIO/modules/Leave/Controllers/LeaveController.php',
-            'marker' => 'INSERT INTO sbaio_leave_requests',
-            'table' => 'sbaio_leave_requests',
-        ],
-        'Leave holiday mutation' => [
-            'key' => 'sbaio.leave.overview',
-            'route' => 'apps/SBAIO/modules/Leave/routes.php',
-            'path' => "/apps/sbaio/leave/holiday",
-            'call' => 'LeaveController::createHoliday()',
-            'source' => 'apps/SBAIO/modules/Leave/Controllers/LeaveController.php',
-            'marker' => 'INSERT INTO sbaio_holiday_calendar',
-            'table' => 'sbaio_holiday_calendar',
-        ],
-        'Attendance save' => [
-            'key' => 'sbaio.attendance.overview',
-            'route' => 'apps/SBAIO/modules/Attendance/routes.php',
-            'path' => "/apps/sbaio/attendance/save",
-            'call' => 'AttendanceController::saveEntry()',
-            'source' => 'apps/SBAIO/modules/Attendance/Controllers/AttendanceController.php',
-            'marker' => 'INSERT INTO sbaio_attendance_daily',
-            'table' => 'sbaio_attendance_daily',
         ],
         'Timecard generation' => [
             'key' => 'sbaio.timecards.overview',
@@ -129,24 +93,6 @@ namespace {
             'source' => 'apps/SBAIO/modules/Timecards/Controllers/TimecardsController.php',
             'marker' => "UPDATE sbaio_timecards_daily",
             'table' => 'sbaio_timecards_daily',
-        ],
-        'Schedule template mutation' => [
-            'key' => 'sbaio.schedules.overview',
-            'route' => 'apps/SBAIO/modules/Schedules/routes.php',
-            'path' => "/apps/sbaio/schedules/templates",
-            'call' => 'SchedulesController::createTemplate()',
-            'source' => 'apps/SBAIO/modules/Schedules/Controllers/SchedulesController.php',
-            'marker' => 'INSERT INTO sbaio_schedule_templates',
-            'table' => 'sbaio_schedule_templates',
-        ],
-        'Schedule assignment mutation' => [
-            'key' => 'sbaio.schedules.overview',
-            'route' => 'apps/SBAIO/modules/Schedules/routes.php',
-            'path' => "/apps/sbaio/schedules/assign",
-            'call' => 'SchedulesController::assignRange()',
-            'source' => 'apps/SBAIO/modules/Schedules/Controllers/SchedulesController.php',
-            'marker' => 'INSERT INTO sbaio_schedule_assignments',
-            'table' => 'sbaio_schedule_assignments',
         ],
     ];
 
@@ -171,6 +117,11 @@ namespace {
         $assert($bootPosition === false || $gatePosition < $bootPosition, "{$name} gate precedes session/controller setup");
         $assert($callPosition !== false && $gatePosition < $callPosition, "{$name} gate precedes controller dispatch");
         $assert(str_contains($source, $mutation['marker']), "{$name} mutation source is identified");
+    }
+
+    \App\Core\DB::$queries = [];
+    foreach (['sbaio.attendance.overview', 'sbaio.leave.overview', 'sbaio.schedules.overview', 'sbaio.staff.overview'] as $migratedKey) {
+        $assert(\Apps\SBAIO\Services\ModuleReportRegistryService::isPersonnelMutationAvailable($migratedKey) === false, "{$migratedKey} has no SBAIO mutation surface after HR migration (Pass 229)");
     }
 
     \App\Core\DB::$queries = [];

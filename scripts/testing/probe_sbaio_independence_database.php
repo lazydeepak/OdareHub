@@ -112,8 +112,8 @@ $hrManifest = \App\Services\AppManifestService::loadFromFile(APP_ROOT . '/apps/H
 $check(($hrManifest['id'] ?? '') === 'hr' && ($hrManifest['dependencies'] ?? null) === [] && in_array('hr.view', (array)($hrManifest['permissions'] ?? []), true), 'HR app manifest validates as independent app', json_encode([$hrManifest['id'] ?? null, $hrManifest['dependencies'] ?? null, $hrManifest['permissions'] ?? null]));
 $check(class_exists('\\Apps\\Hr\\Services\\StaffingAvailabilityReadService'), 'HR-owned staffing read contract class exists');
 require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
-require_once APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceSubmissionService.php';
-require_once APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveSubmissionService.php';
+require_once APP_ROOT . '/apps/Hr/modules/Attendance/Services/AttendanceSubmissionService.php';
+require_once APP_ROOT . '/apps/Hr/modules/Leave/Services/LeaveSubmissionService.php';
 $check(is_subclass_of('SBAIO\\Services\\StaffingAvailabilityReadService', 'Apps\\Hr\\Services\\StaffingAvailabilityReadService'), 'SBAIO class is a compatibility shim over the HR contract');
 $check(class_exists('\\Apps\\Hr\\Services\\AttendanceSubmissionService') && is_subclass_of('Plugins\\Attendance\\Services\\AttendanceSubmissionService', 'Apps\\Hr\\Services\\AttendanceSubmissionService'), 'HR-owned attendance submission contract exists; SBAIO Plugins class is its shim');
 $check(class_exists('\\Apps\\Hr\\Services\\LeaveSubmissionService') && is_subclass_of('Plugins\\Leave\\Services\\LeaveSubmissionService', 'Apps\\Hr\\Services\\LeaveSubmissionService'), 'HR-owned leave submission contract exists; SBAIO Plugins class is its shim');
@@ -167,6 +167,20 @@ foreach ($guardedFiles as $relativePath) {
     }
     $check(str_contains($source, 'is_file(') || str_contains($source, 'catch'), 'SBAIO require sites guarded in ' . basename($relativePath));
 }
+
+// HR module screen migration (Pass 229): modules live under Hr, gone
+// from SBAIO, canonical HR routes registered, SBAIO GET compat present.
+foreach (['Staff', 'Attendance', 'Leave', 'Schedules'] as $hrModule) {
+    $check(is_file(APP_ROOT . '/apps/Hr/modules/' . $hrModule . '/routes.php'), 'HR module routes exist for ' . $hrModule);
+    $check(!is_dir(APP_ROOT . '/apps/SBAIO/modules/' . $hrModule), 'SBAIO module dir removed for ' . $hrModule);
+    $hrRoutes = (string)file_get_contents(APP_ROOT . '/apps/Hr/modules/' . $hrModule . '/routes.php');
+    $check(str_contains($hrRoutes, "/apps/hr/" . strtolower($hrModule)), 'canonical HR route registered for ' . $hrModule);
+    $check(str_contains($hrRoutes, 'hr_require_access()'), 'HR module routes gate via hr_require_access for ' . $hrModule);
+    $check(!str_contains($hrRoutes, 'ModuleReportRegistryService'), 'HR module routes free of SBAIO registry for ' . $hrModule);
+}
+$sbaioRoutes = (string)file_get_contents(APP_ROOT . '/apps/SBAIO/routes.php');
+$check(str_contains($sbaioRoutes, 'Compatibility redirects (Pass 229)'), 'SBAIO bookmark compatibility redirects present');
+$check(is_file(APP_ROOT . '/apps/Hr/Services/HrReportExportService.php'), 'HR-owned report export service exists');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

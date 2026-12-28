@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 return [
@@ -51,7 +52,7 @@ return [
             'feature_key' => 'staff',
             'label_key' => 'nav.sbaio_staff',
             'label' => 'Staff',
-            'url' => '/apps/sbaio/staff',
+            'url' => '/apps/hr/staff',
             'visible_if' => 'logged_in',
             'nav_visible' => true,
             'order' => 20,
@@ -67,7 +68,7 @@ return [
             'feature_key' => 'attendance',
             'label_key' => 'nav.sbaio_attendance',
             'label' => 'Attendance',
-            'url' => '/apps/sbaio/attendance',
+            'url' => '/apps/hr/attendance',
             'visible_if' => 'logged_in',
             'nav_visible' => true,
             'order' => 30,
@@ -130,7 +131,7 @@ return [
             'feature_key' => 'schedules',
             'label_key' => 'nav.sbaio_schedules',
             'label' => 'Schedules',
-            'url' => '/apps/sbaio/schedules',
+            'url' => '/apps/hr/schedules',
             'visible_if' => 'logged_in',
             'nav_visible' => true,
             'order' => 60,
@@ -146,7 +147,7 @@ return [
             'feature_key' => 'leave',
             'label_key' => 'nav.sbaio_leave',
             'label' => 'Leave',
-            'url' => '/apps/sbaio/leave',
+            'url' => '/apps/hr/leave',
             'visible_if' => 'logged_in',
             'nav_visible' => true,
             'order' => 70,

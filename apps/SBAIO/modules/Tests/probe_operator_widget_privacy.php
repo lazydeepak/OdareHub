@@ -14,9 +14,9 @@ $servicePath = $root . '/apps/SBAIO/Services/SbaioOperatorWidgetPrivacyService.p
 $service = (string)file_get_contents($servicePath);
 
 $providers = [
-    'Attendance' => $root . '/apps/SBAIO/modules/Attendance/Services/AttendanceWidgetRegistry.php',
+    'Attendance' => $root . '/apps/Hr/modules/Attendance/Services/AttendanceWidgetRegistry.php',
     'Timecards' => $root . '/apps/SBAIO/modules/Timecards/Services/TimecardWidgetRegistry.php',
-    'Leave' => $root . '/apps/SBAIO/modules/Leave/Services/LeaveWidgetRegistry.php',
+    'Leave' => $root . '/apps/Hr/modules/Leave/Services/LeaveWidgetRegistry.php',
     'Payroll' => $root . '/apps/SBAIO/modules/Payroll/Services/PayrollWidgetRegistry.php',
 ];
 
@@ -38,8 +38,14 @@ $assert(str_contains($service, 'return false;'), 'widget admission has no implic
 foreach ($providers as $name => $path) {
     $source = (string)file_get_contents($path);
     $assert(is_file($path), "{$name} widget registry exists");
-    $assert(str_contains($source, 'SbaioOperatorWidgetPrivacyService.php'), "{$name} registry loads the privacy boundary");
-    $assert(str_contains($source, 'SbaioOperatorWidgetPrivacyService::isAvailable($region)'), "{$name} registry gates contribution before dispatch");
+    if (in_array($name, ['Attendance', 'Leave'], true)) {
+        // HR-owned registries gate on the HR privacy boundary (Pass 229).
+        $assert(str_contains($source, 'HrOperatorWidgetPrivacyService.php'), "{$name} registry loads the privacy boundary");
+        $assert(str_contains($source, 'HrOperatorWidgetPrivacyService::isAvailable($region)'), "{$name} registry gates contribution before dispatch");
+    } else {
+        $assert(str_contains($source, 'SbaioOperatorWidgetPrivacyService.php'), "{$name} registry loads the privacy boundary");
+        $assert(str_contains($source, 'SbaioOperatorWidgetPrivacyService::isAvailable($region)'), "{$name} registry gates contribution before dispatch");
+    }
     $assert(str_contains($source, 'return [];'), "{$name} registry has a fail-closed empty result");
 
     require_once $path;
@@ -70,6 +76,9 @@ foreach ($providers as $name => $path) {
     foreach ($sensitiveTables as $table) {
         if (str_contains($source, $table)) {
             $gate = strpos($source, 'SbaioOperatorWidgetPrivacyService::isAvailable($region)');
+            if ($gate === false) {
+                $gate = strpos($source, 'HrOperatorWidgetPrivacyService::isAvailable($region)');
+            }
             $query = strpos($source, $table);
             $assert($gate !== false && $query !== false && $gate < $query, "{$name} sensitive {$table} use follows the privacy gate");
         }

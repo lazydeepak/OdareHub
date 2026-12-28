@@ -116,7 +116,7 @@ $read1 = \SBAIO\Services\StaffingAvailabilityReadService::recordedAssignmentsFor
 $check(($read1['state'] ?? '') === 'unavailable', 'pre-migration: read service unavailable (not none_recorded)');
 
 // Phase 2: apply additive migration in disposable DB; link assignments explicitly.
-DB::query((string)file_get_contents(APP_ROOT . '/apps/SBAIO/modules/Schedules/migrations/20261228_personnel_assignment_link.sql'));
+DB::query((string)file_get_contents(APP_ROOT . '/apps/Hr/modules/Schedules/migrations/20261228_personnel_assignment_link.sql'));
 DB::query('UPDATE sbaio_schedule_assignments SET organization_id = ?, machine_id = ?, assignment_role = ? WHERE staff_id = 9201', [$orgA, $machineA, 'operator']);
 DB::query('UPDATE sbaio_schedule_assignments SET organization_id = ?, machine_id = ?, assignment_role = ? WHERE staff_id = 9202', [$orgA, $machineA, 'qc']);
 DB::query("INSERT INTO sbaio_schedule_assignments (staff_id, organization_id, machine_id, assignment_role, schedule_date, assignment_status) VALUES (9201, ?, ?, 'helper', ?, 'cancelled')", [$orgB, $machineA, date('Y-m-d', strtotime('+1 day'))]);

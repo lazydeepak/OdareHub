@@ -11,10 +11,12 @@ HR owns:
 - leave requests + draft-only submission contract
 - holiday calendar, schedule templates and assignments
 - shared workforce read contract (`Services/StaffingAvailabilityReadService`)
+- HR module screens under `modules/` (Staff, Attendance, Leave, Schedules at `/apps/hr/...`)
 
 ## Rules
 
 - Use app-owned routes under `/apps/hr/...` for canonical HR surfaces.
+- Legacy `/apps/sbaio/staff|attendance|leave|schedules` GET bookmarks redirect here from SBAIO (compat routes owned by SBAIO, enforcement by HR).
 - Do NOT move HR business logic into core, SBAIO, Manufacturing or Hospitality.
 - Manufacturing, SBAIO and Hospitality consume workforce evidence only
   through HR-owned services and must tolerate `unavailable` when HR is absent.

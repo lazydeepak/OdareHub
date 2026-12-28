@@ -60,34 +60,14 @@ namespace {
         }
     };
 
-    $moduleNames = ['Attendance', 'Customers', 'Expenses', 'Leave', 'Notices', 'Payroll', 'Sales', 'Schedules', 'Staff', 'Tasks', 'Timecards'];
+    $moduleNames = ['Customers', 'Expenses', 'Notices', 'Payroll', 'Sales', 'Tasks', 'Timecards']; // Staff/Attendance/Leave/Schedules migrated to the HR App (Pass 229)
     \App\Core\DB::$activeModules = array_fill_keys($moduleNames, 'active');
 
     $reports = [
-        'sbaio.attendance.overview' => [
-            'route' => 'apps/SBAIO/modules/Attendance/routes.php',
-            'view' => 'apps/SBAIO/modules/Attendance/Views/report.php',
-            'table' => 'sbaio_attendance_daily',
-        ],
-        'sbaio.leave.overview' => [
-            'route' => 'apps/SBAIO/modules/Leave/routes.php',
-            'view' => 'apps/SBAIO/modules/Leave/Views/report.php',
-            'table' => 'sbaio_leave_requests',
-        ],
         'sbaio.payroll.overview' => [
             'route' => 'apps/SBAIO/modules/Payroll/routes.php',
             'view' => 'apps/SBAIO/modules/Payroll/Views/report.php',
             'table' => 'sbaio_payroll_records',
-        ],
-        'sbaio.schedules.overview' => [
-            'route' => 'apps/SBAIO/modules/Schedules/routes.php',
-            'view' => 'apps/SBAIO/modules/Schedules/Views/report.php',
-            'table' => 'sbaio_schedule_assignments',
-        ],
-        'sbaio.staff.overview' => [
-            'route' => 'apps/SBAIO/modules/Staff/routes.php',
-            'view' => 'apps/SBAIO/modules/Staff/Views/report.php',
-            'table' => 'sbaio_staff',
         ],
         'sbaio.timecards.overview' => [
             'route' => 'apps/SBAIO/modules/Timecards/routes.php',
@@ -111,6 +91,11 @@ namespace {
         $assert(!str_contains($routeSource, "findActiveReport('{$reportKey}')"), "{$reportKey} route has no uncontained report lookup");
         $assert(str_contains($viewSource, 'findActiveHtmlReport'), "{$reportKey} view fallback uses HTML containment");
         $assert(!str_contains($viewSource, "findActiveReport('{$reportKey}')"), "{$reportKey} view has no uncontained report fallback");
+    }
+
+    \App\Core\DB::$queries = [];
+    foreach (['sbaio.attendance.overview', 'sbaio.leave.overview', 'sbaio.schedules.overview', 'sbaio.staff.overview'] as $migratedKey) {
+        $assert(\Apps\SBAIO\Services\ModuleReportRegistryService::findActiveReport($migratedKey) === null, "{$migratedKey} has no SBAIO surface after HR migration (Pass 229)");
     }
 
     \App\Core\DB::$queries = [];

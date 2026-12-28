@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SBAIO\Controllers;
@@ -69,48 +70,48 @@ final class SbaioDashboardController
                     [
                         'label' => t('nav.sbaio_staff'),
                         'module_key' => 'sbaio_staff',
-                        'url' => '/apps/sbaio/staff',
+                        'url' => '/apps/hr/staff',
                         'desc' => t('sbaio.dashboard.card.staff_desc'),
                         'count' => $counts['staff'],
                         'state' => $counts['staff'] > 0 ? t('sbaio.common.live') : t('sbaio.common.ready'),
                         'quick_links' => [
-                            ['label' => t('sbaio.dashboard.quick.open_staff'), 'url' => '/apps/sbaio/staff'],
+                            ['label' => t('sbaio.dashboard.quick.open_staff'), 'url' => '/apps/hr/staff'],
                         ],
                     ],
                     [
                         'label' => t('nav.sbaio_schedules'),
                         'module_key' => 'sbaio_schedules',
-                        'url' => '/apps/sbaio/schedules',
+                        'url' => '/apps/hr/schedules',
                         'desc' => t('sbaio.dashboard.card.schedules_desc'),
                         'count' => $counts['schedules'],
                         'state' => $counts['schedules'] > 0 ? t('sbaio.common.assigned') : t('sbaio.common.ready'),
                         'quick_links' => [
-                            ['label' => t('sbaio.dashboard.quick.open_schedules'), 'url' => '/apps/sbaio/schedules'],
-                            ['label' => t('sbaio.dashboard.quick.open_staff'), 'url' => '/apps/sbaio/staff'],
+                            ['label' => t('sbaio.dashboard.quick.open_schedules'), 'url' => '/apps/hr/schedules'],
+                            ['label' => t('sbaio.dashboard.quick.open_staff'), 'url' => '/apps/hr/staff'],
                         ],
                     ],
                     [
                         'label' => t('nav.sbaio_attendance'),
                         'module_key' => 'sbaio_attendance',
-                        'url' => '/apps/sbaio/attendance',
+                        'url' => '/apps/hr/attendance',
                         'desc' => t('sbaio.dashboard.card.attendance_desc'),
                         'count' => $counts['attendance'],
                         'state' => $missingPunches > 0 ? t('sbaio.common.missing_suffix', ['count' => $missingPunches]) : t('sbaio.common.clean'),
                         'quick_links' => [
-                            ['label' => t('sbaio.dashboard.quick.open_attendance'), 'url' => '/apps/sbaio/attendance'],
+                            ['label' => t('sbaio.dashboard.quick.open_attendance'), 'url' => '/apps/hr/attendance'],
                             ['label' => t('sbaio.dashboard.quick.open_timecards'), 'url' => '/apps/sbaio/timecards'],
                         ],
                     ],
                     [
                         'label' => t('nav.sbaio_leave'),
                         'module_key' => 'sbaio_leave',
-                        'url' => '/apps/sbaio/leave',
+                        'url' => '/apps/hr/leave',
                         'desc' => t('sbaio.dashboard.card.leave_desc'),
                         'count' => $counts['leave_requests'] + $counts['holiday_entries'],
                         'state' => $pendingLeave > 0 ? t('sbaio.common.pending_suffix', ['count' => $pendingLeave]) : t('sbaio.common.current'),
                         'quick_links' => [
-                            ['label' => t('sbaio.dashboard.quick.open_leave'), 'url' => '/apps/sbaio/leave'],
-                            ['label' => t('sbaio.dashboard.quick.open_schedules'), 'url' => '/apps/sbaio/schedules'],
+                            ['label' => t('sbaio.dashboard.quick.open_leave'), 'url' => '/apps/hr/leave'],
+                            ['label' => t('sbaio.dashboard.quick.open_schedules'), 'url' => '/apps/hr/schedules'],
                         ],
                     ],
                     [
@@ -122,7 +123,7 @@ final class SbaioDashboardController
                         'state' => $draftTimecards > 0 ? t('sbaio.common.draft_suffix', ['count' => $draftTimecards]) : t('sbaio.common.current'),
                         'quick_links' => [
                             ['label' => t('sbaio.dashboard.quick.open_timecards'), 'url' => '/apps/sbaio/timecards'],
-                            ['label' => t('sbaio.dashboard.quick.open_attendance'), 'url' => '/apps/sbaio/attendance'],
+                            ['label' => t('sbaio.dashboard.quick.open_attendance'), 'url' => '/apps/hr/attendance'],
                         ],
                     ],
                 ],
@@ -265,12 +266,12 @@ final class SbaioDashboardController
                     [
                         'label' => t('sbaio.host.missing_punches'),
                         'module_key' => 'sbaio_attendance',
-                        'url' => '/apps/sbaio/attendance',
+                        'url' => '/apps/hr/attendance',
                         'desc' => t('sbaio.dashboard.card.missing_punches_desc'),
                         'count' => $missingPunches,
                         'state' => $missingPunches > 0 ? t('sbaio.common.review') : t('sbaio.common.clear'),
                         'quick_links' => [
-                            ['label' => t('sbaio.dashboard.quick.fix_attendance'), 'url' => '/apps/sbaio/attendance'],
+                            ['label' => t('sbaio.dashboard.quick.fix_attendance'), 'url' => '/apps/hr/attendance'],
                         ],
                     ],
                     [
@@ -299,12 +300,12 @@ final class SbaioDashboardController
                     [
                         'label' => t('sbaio.host.pending_leave'),
                         'module_key' => 'sbaio_leave',
-                        'url' => '/apps/sbaio/leave',
+                        'url' => '/apps/hr/leave',
                         'desc' => t('sbaio.dashboard.card.pending_leave_desc'),
                         'count' => $pendingLeave,
                         'state' => $pendingLeave > 0 ? t('sbaio.common.needs_review') : t('sbaio.common.clear'),
                         'quick_links' => [
-                            ['label' => t('sbaio.dashboard.quick.review_leave'), 'url' => '/apps/sbaio/leave'],
+                            ['label' => t('sbaio.dashboard.quick.review_leave'), 'url' => '/apps/hr/leave'],
                         ],
                     ],
                 ],
@@ -314,12 +315,12 @@ final class SbaioDashboardController
         if ($moduleVisibility !== []) {
             $sections = array_values(array_filter(array_map(static function (array $section) use ($moduleVisibility): array {
                 $cards = array_values(array_filter((array)($section['cards'] ?? []), static function (array $card) use ($moduleVisibility): bool {
-                    $moduleKey = (string)($card['module_key'] ?? '');
+                    $moduleKey = (string)$card['module_key'];
                     return $moduleKey === '' || in_array($moduleKey, $moduleVisibility, true);
                 }));
                 $section['cards'] = $cards;
                 return $section;
-            }, $sections), static fn(array $section): bool => (array)($section['cards'] ?? []) !== []));
+            }, $sections), static fn (array $section): bool => (array)($section['cards'] ?? []) !== []));
         }
 
         if (!$personnelDataAvailable) {
@@ -383,10 +384,10 @@ final class SbaioDashboardController
         );
 
         $needsAttention = [
-            ['label' => t('sbaio.host.missing_punches'), 'value' => self::countWhere('sbaio_attendance_daily', "(work_start_at IS NULL OR work_end_at IS NULL) AND LOWER(COALESCE(day_marker, 'workday')) NOT IN ('holiday','leave','off_day','closed')"), 'url' => '/apps/sbaio/attendance'],
+            ['label' => t('sbaio.host.missing_punches'), 'value' => self::countWhere('sbaio_attendance_daily', "(work_start_at IS NULL OR work_end_at IS NULL) AND LOWER(COALESCE(day_marker, 'workday')) NOT IN ('holiday','leave','off_day','closed')"), 'url' => '/apps/hr/attendance'],
             ['label' => t('sbaio.host.draft_timecards'), 'value' => self::countWhere('sbaio_timecard_periods', "LOWER(COALESCE(approval_status, 'draft')) IN ('draft','generated','pending')"), 'url' => '/apps/sbaio/timecards'],
             ['label' => t('sbaio.dashboard.card.draft_payroll'), 'value' => self::countWhere('sbaio_payroll_runs', "LOWER(COALESCE(run_status, 'draft')) IN ('draft','generated','pending')"), 'url' => '/apps/sbaio/payroll'],
-            ['label' => t('sbaio.host.pending_leave'), 'value' => self::countWhere('sbaio_leave_requests', "LOWER(COALESCE(leave_status, 'draft')) IN ('draft','pending','submitted')"), 'url' => '/apps/sbaio/leave'],
+            ['label' => t('sbaio.host.pending_leave'), 'value' => self::countWhere('sbaio_leave_requests', "LOWER(COALESCE(leave_status, 'draft')) IN ('draft','pending','submitted')"), 'url' => '/apps/hr/leave'],
         ];
 
         $view->render('sbaio::reports.php', [
