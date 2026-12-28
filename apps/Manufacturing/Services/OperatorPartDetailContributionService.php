@@ -73,6 +73,7 @@ final class OperatorPartDetailContributionService
             'metrics' => [],
             'context' => [],
             'actions' => [],
+            'materials' => [],
             'orders' => [],
             'activity' => [],
             'empty' => true,
@@ -147,6 +148,7 @@ final class OperatorPartDetailContributionService
                 ['key' => 'operator.parts.detail.action.coverage', 'url' => $prefix . '/coverage?product_id=' . rawurlencode((string)$productId), 'tone' => 'default'],
                 ['key' => 'operator.parts.detail.action.dispatch', 'url' => $prefix . '/dispatch?product_id=' . rawurlencode((string)$productId), 'tone' => 'default'],
             ],
+            'materials' => self::shapeMaterials((array)($payload['part_materials'] ?? [])),
             'orders' => self::shapeOrders((array)($payload['order_timeline'] ?? [])),
             'activity' => self::shapeActivity((array)($payload['timeline'] ?? [])),
             'empty' => false,
@@ -193,6 +195,32 @@ final class OperatorPartDetailContributionService
     private static function ownerLabel(array $user): string
     {
         return trim((string)($user['display_name'] ?? $user['email'] ?? ''));
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $rows
+     * @return array<int,array<string,string>>
+     */
+    private static function shapeMaterials(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $onHand = $row['on_hand_qty'] ?? null;
+            $out[] = [
+                'name' => (string)($row['material_name_resolved'] ?? $row['material_name_snapshot'] ?? ''),
+                'code' => (string)($row['material_code_resolved'] ?? $row['material_code_snapshot'] ?? ''),
+                'usage' => self::fmt((float)($row['usage_qty'] ?? 0)),
+                'unit' => (string)($row['usage_unit'] ?? $row['material_unit'] ?? ''),
+                'on_hand' => $onHand === null ? '-' : self::fmt((float)$onHand),
+            ];
+            if (count($out) >= 20) {
+                break;
+            }
+        }
+        return $out;
     }
 
     /**

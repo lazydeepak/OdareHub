@@ -6951,3 +6951,11 @@ Status: Pass 162 implemented and pushed directly on `main`. Umbrella technically
 - Verification: browser — unfiltered (open 11/demand 420/shortage 380/critical 9) vs `?product_id=1` (open 2/demand 40/shortage 0/avg 100% + notice/clear) vs `?product_id=999999` (empty fail-closed); detail href carries the id. Probes: continuity contract 12/12, realtime-adapter 11/11, draft-route 18/18 disposable; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean (incl. blank-line fix in the touched service).
 
 Status: Pass 163 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 164 — Part materials on operator Parts Detail (2026-12-28)
+
+- Gap (material traceability): `Part360Service::partMaterials()` already returned resolved material name/code/unit + usage under the product-admission boundary, but the operator contribution service dropped it — Parts Detail showed demand/stock/orders with no consumption evidence.
+- Fix: defensive global-pool on-hand merge in `partMaterials()` (separate ledger query; unavailable ledger → “-”, readable ledger with no movements → 0.00, matching the Materials surface); `materials` shaped list in `OperatorPartDetailContributionService`; Materials section (Material/Code/Usage per part/On Hand + existing global-pool scope note) between Context and Orders in the operator detail view. New keys in Manufacturing en/ja/ne overlays only. Mechanical CS-Fixer style fixes applied to `Part360Service` (whole-file changed-file gate).
+- Verification: browser — section renders with demo assignment ([DEMO] Material 06 · 0.35 kg · 0.00 on hand); part-detail authority probe 21/21; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean.
+
+Status: Pass 164 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

@@ -193,4 +193,7 @@ return [
     'module.production_plans.draft_date_invalid' => 'मान्य योजना मिति आवश्यक छ।',
     'operator.coverage.view_created_plan' => 'सिर्जना गरिएको योजना हेर्नुहोस्',
     'operator.coverage.filtered_part' => 'एउटा पार्टको लागि मात्र कभरेज देखाइँदै छ।',
+    'operator.parts.detail.materials' => 'सामग्री',
+    'operator.parts.detail.materials_empty' => 'यो पार्टमा सामग्री तोकिएको छैन।',
+    'operator.parts.detail.material_usage' => 'प्रति पार्ट प्रयोग',
 ];

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Services;
@@ -88,8 +89,7 @@ final class Part360Service
         int $productId,
         bool $initializeSchema,
         ?OrganizationMembershipContext $moldContext = null
-    ): ?array
-    {
+    ): ?array {
         if ($productId <= 0) {
             return null;
         }
@@ -339,7 +339,7 @@ final class Part360Service
      */
     private static function partMaterials(int $productId): array
     {
-        return DB::fetchAll(
+        $rows = DB::fetchAll(
             "SELECT
                 pm.*,
                 COALESCE(NULLIF(m.material_number, ''), m.material_code, pm.material_code_snapshot) AS material_code_resolved,
@@ -356,6 +356,28 @@ final class Part360Service
              ORDER BY pm.is_active DESC, pm.sequence_no ASC, pm.id ASC",
             [$productId]
         );
+        $rows = $rows ?: [];
+
+        // Global-pool on-hand per material (same ledger basis as the
+        // operator Materials surface). Best-effort: an unavailable ledger
+        // degrades to null (rendered "-") instead of failing the detail,
+        // while a readable ledger with no movements means 0 on hand.
+        $onHandByMaterial = null;
+        try {
+            $onHandByMaterial = [];
+            foreach (DB::fetchAll('SELECT material_id, COALESCE(SUM(qty_delta), 0) AS on_hand_qty FROM material_ledger GROUP BY material_id') ?: [] as $stockRow) {
+                $onHandByMaterial[(int)($stockRow['material_id'] ?? 0)] = $stockRow['on_hand_qty'] ?? 0;
+            }
+        } catch (\Throwable) {
+            $onHandByMaterial = null;
+        }
+        foreach ($rows as &$materialRow) {
+            $materialId = (int)($materialRow['material_id'] ?? 0);
+            $materialRow['on_hand_qty'] = $onHandByMaterial === null ? null : ($onHandByMaterial[$materialId] ?? 0);
+        }
+        unset($materialRow);
+
+        return $rows;
     }
 
     /**
@@ -626,7 +648,7 @@ final class Part360Service
         }
 
         $machineTokens = array_values(array_filter(array_map(
-            static fn(string $value): string => strtolower(trim($value)),
+            static fn (string $value): string => strtolower(trim($value)),
             preg_split('/[,\\/|]+/', $machinePreferredMaterials) ?: []
         )));
 
@@ -1506,14 +1528,14 @@ final class Part360Service
         }
 
         $dailyOrderIds = array_values(array_filter(array_map(
-            static fn(array $row): int => strtolower(trim((string)($row['source_type'] ?? 'daily_order'))) === 'daily_order'
+            static fn (array $row): int => strtolower(trim((string)($row['source_type'] ?? 'daily_order'))) === 'daily_order'
                 ? (int)($row['id'] ?? 0)
                 : 0,
             $orderTimeline
         )));
-        $productionEntryIds = array_values(array_filter(array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $productionEntries)));
-        $qcEntryIds = array_values(array_filter(array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $qcEntries)));
-        $dispatchEntryIds = array_values(array_filter(array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $dispatchEntries)));
+        $productionEntryIds = array_values(array_filter(array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $productionEntries)));
+        $qcEntryIds = array_values(array_filter(array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $qcEntries)));
+        $dispatchEntryIds = array_values(array_filter(array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $dispatchEntries)));
 
         $clauses = [];
         $params = [];

@@ -193,4 +193,7 @@ return [
     'module.production_plans.draft_date_invalid' => '有効な計画日が必要です。',
     'operator.coverage.view_created_plan' => '作成した計画を見る',
     'operator.coverage.filtered_part' => '1部品のカバレッジを表示しています。',
+    'operator.parts.detail.materials' => '材料',
+    'operator.parts.detail.materials_empty' => 'この部品に割り当てられた材料はありません。',
+    'operator.parts.detail.material_usage' => '部品あたりの使用量',
 ];

@@ -193,4 +193,7 @@ return [
     'module.production_plans.draft_date_invalid' => 'A valid plan date is required.',
     'operator.coverage.view_created_plan' => 'View created plan',
     'operator.coverage.filtered_part' => 'Showing coverage for one part only.',
+    'operator.parts.detail.materials' => 'Materials',
+    'operator.parts.detail.materials_empty' => 'No materials assigned to this part.',
+    'operator.parts.detail.material_usage' => 'Usage per part',
 ];

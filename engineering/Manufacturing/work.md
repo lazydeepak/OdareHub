@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 164 Part materials on operator Parts Detail (direct on main)
+
+- Gap: `Part360Service` already fetches `part_materials` (resolved name/code/unit + usage qty) under its product-admission boundary, but `OperatorPartDetailContributionService` dropped it and the operator view showed no materials — planners/operators could not see what a part consumes or whether it is in stock without leaving the part context.
+- Fix: merge global-pool on-hand (`material_ledger` sums; defensive try/catch so an unavailable ledger degrades to “-” while a readable ledger with no movements means 0.00) in `partMaterials()`; shape a `materials` list in the contribution service; render a Materials section (material/code/usage per part/on hand + existing global-pool scope note) between Context and Orders. New detail keys in Manufacturing en/ja/ne overlays only (Core untouched). Also applied mechanical CS-Fixer style fixes to `Part360Service` (whole-file gate).
+- Verification: browser — Materials section renders between Context and Orders with the demo assignment ([DEMO] Material 06, 0.35 kg usage, 0.00 on hand after the no-movements correction); part-detail authority probe 21/21; PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution gates PASS; CS clean. Read-only session; nothing submitted.
+
 ## 2026-12-28 — Pass 163 Part-scoped Coverage drill-down (direct on main)
 
 - Browser trace of Parts Detail actions: Plan/Orders/Dispatch carry part context, but Coverage dropped it (generic dashboard, no filter existed) — a planner investigating one part's shortage had to re-find it manually.

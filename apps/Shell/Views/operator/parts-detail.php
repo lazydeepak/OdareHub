@@ -14,6 +14,7 @@
     $partMetrics = (array)($partDetail['metrics'] ?? []);
     $partContext = is_array($partDetail['context'] ?? null) ? (array)$partDetail['context'] : [];
     $partActions = (array)($partDetail['actions'] ?? []);
+    $partMaterials = (array)($partDetail['materials'] ?? []);
     $partOrders = (array)($partDetail['orders'] ?? []);
     $partActivity = (array)($partDetail['activity'] ?? []);
     $partError = trim((string)($partDetail['error'] ?? ''));
@@ -149,6 +150,38 @@
                     <div class="account-meta-value"><?php echo htmlspecialchars((string)((int)($partProduct['qty_per_case'] ?? 0) > 0 ? ((int)$partProduct['qty_per_case'] . ' / case') : '-')); ?></div>
                     <div class="u-muted-compact"><?php echo htmlspecialchars(trim((string)($partProduct['case_type'] ?? '') . ' ' . (string)($partProduct['case_spec'] ?? ''))); ?></div>
                 </div>
+            </div>
+        </section>
+
+        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.parts.detail.materials', 'Materials')); ?>">
+            <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.parts.detail.materials', 'Materials')); ?></h3>
+            <p class="coverage-focus-caption"><?php echo htmlspecialchars($this->tr('operator.materials.global_pool_note', 'Quantities are global pool values shared across organizations for this material.')); ?></p>
+            <div class="recent-focus-table-wrap">
+                <table class="recent-focus-table">
+                    <thead>
+                        <tr>
+                            <th><?php echo htmlspecialchars($this->tr('operator.materials.col.material', 'Material')); ?></th>
+                            <th><?php echo htmlspecialchars($this->tr('operator.materials.col.code', 'Code')); ?></th>
+                            <th><?php echo htmlspecialchars($this->tr('operator.parts.detail.material_usage', 'Usage per part')); ?></th>
+                            <th><?php echo htmlspecialchars($this->tr('operator.materials.col.on_hand', 'On Hand')); ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if ($partMaterials === []): ?>
+                            <tr><td colspan="4"><?php echo htmlspecialchars($this->tr('operator.parts.detail.materials_empty', 'No materials assigned to this part.')); ?></td></tr>
+                        <?php else: ?>
+                            <?php foreach ($partMaterials as $material): ?>
+                                <?php if (!is_array($material)) { continue; } ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars((string)($material['name'] ?? '-')); ?></td>
+                                    <td><?php echo htmlspecialchars((string)($material['code'] ?? '-')); ?></td>
+                                    <td><?php echo htmlspecialchars(trim((string)($material['usage'] ?? '0.00') . ' ' . (string)($material['unit'] ?? ''))); ?></td>
+                                    <td><?php echo htmlspecialchars((string)($material['on_hand'] ?? '-')); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
         </section>
 
