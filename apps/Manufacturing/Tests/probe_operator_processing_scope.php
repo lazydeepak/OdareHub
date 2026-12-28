@@ -253,7 +253,7 @@ namespace {
         'QC creation authority precedes its mutation path');
     $assert(is_string($routes) && !str_contains($routes, 'ProcessingOperationService::build('), 'operator routes do not use unrelated admin projection');
 
-    $view = file_get_contents(APP_ROOT . '/apps/Shell/Views/operator/processing.php');
+    $view = file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/operator/processing.php');
     $assert(is_string($view) && str_contains($view, '$processingAssemblyAllowed') && str_contains($view, '$processingQcAllowed'), 'Processing view receives separate lane authority flags');
     $assert(is_string($view) && substr_count($view, '$processingAssemblyAllowed && $processingCanMutate') >= 2
         && substr_count($view, '$processingQcAllowed && $processingCanMutate') >= 3,

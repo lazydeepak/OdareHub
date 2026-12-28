@@ -259,7 +259,7 @@ final class OperatorDashboardComposer
                 <?php if ($isOrdersFocus): $__focusView = $resolveFocusView('orders', APP_ROOT . '/apps/Shell/Views/operator/orders.php');
                     include $__focusView; endif; ?>
 
-                <?php if ($isProcessingFocus): $__focusView = $resolveFocusView('processing', APP_ROOT . '/apps/Shell/Views/operator/processing.php');
+                <?php if ($isProcessingFocus): $__focusView = $resolveFocusView('processing', APP_ROOT . '/apps/Manufacturing/Views/operator/processing.php');
                     include $__focusView; endif; ?>
 
                 <?php if ($isFulfillmentFocus): $__focusView = $resolveFocusView('fulfillment', APP_ROOT . '/apps/Shell/Views/operator/fulfillment.php');

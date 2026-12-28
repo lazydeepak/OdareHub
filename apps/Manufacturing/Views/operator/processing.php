@@ -9,12 +9,34 @@
                     <?php $processingDate = (string)($processing['selected_date'] ?? date('Y-m-d')); ?>
                     <?php $processingProductId = (int)($processing['selected_product_id'] ?? 0); ?>
                     <?php $processingFlash = trim((string)($processing['flash'] ?? '')); ?>
-                    <?php $processingError = trim((string)($processing['error'] ?? '')); ?>
+<?php $processingError = trim((string)($processing['error'] ?? '')); ?>
+<?php $processingCanMutate = (bool)($processing['can_mutate'] ?? false); ?>
+<?php $processingAssemblyAllowed = (bool)($processing['assembly_allowed'] ?? false); ?>
+<?php $processingQcAllowed = (bool)($processing['qc_allowed'] ?? false); ?>
                     <?php $_procSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? ''))); ?>
+                    <?php
+                        $processingReturnUrl = '/u/' . rawurlencode((string)($data['username'] ?? '')) . '/processing';
+                        $processingDateObject = \DateTimeImmutable::createFromFormat('!Y-m-d', $processingDate);
+                        $processingDateValid = $processingDateObject instanceof \DateTimeImmutable
+                            && $processingDateObject->format('Y-m-d') === $processingDate;
+                        $processingProductIds = array_values(array_filter(array_map(
+                            static fn($product): int => (int)($product['id'] ?? 0),
+                            $processingProducts
+                        ), static fn(int $productId): bool => $productId > 0));
+                        $processingProductValid = $processingProductId > 0
+                            && in_array($processingProductId, $processingProductIds, true);
+                        if ($processingDateValid && $processingProductValid) {
+                            $processingReturnUrl .= '?' . http_build_query([
+                                'focus' => 'processing',
+                                'processing_date' => $processingDate,
+                                'product_id' => (string)$processingProductId,
+                            ], '', '&', PHP_QUERY_RFC3986);
+                        }
+                    ?>
                     <nav class="operator-subnav" aria-label="<?php echo htmlspecialchars($this->tr('operator.processing.subnav.label', 'Processing sections')); ?>">
                         <a class="operator-subnav-item operator-subnav-item--active" href="/u/<?php echo $_procSubUser; ?>/processing" aria-current="page"><?php echo htmlspecialchars($this->tr('operator.processing.subnav.hub', 'Overview')); ?></a>
-                        <a class="operator-subnav-item" href="/u/<?php echo $_procSubUser; ?>/assembly"><?php echo htmlspecialchars($this->tr('operator.processing.subnav.assembly', 'Assembly')); ?></a>
-                        <a class="operator-subnav-item" href="/u/<?php echo $_procSubUser; ?>/qc"><?php echo htmlspecialchars($this->tr('operator.processing.subnav.qc', 'QC')); ?></a>
+                        <?php if ($processingAssemblyAllowed): ?><a class="operator-subnav-item" href="/u/<?php echo $_procSubUser; ?>/assembly"><?php echo htmlspecialchars($this->tr('operator.processing.subnav.assembly', 'Assembly')); ?></a><?php endif; ?>
+                        <?php if ($processingQcAllowed): ?><a class="operator-subnav-item" href="/u/<?php echo $_procSubUser; ?>/qc"><?php echo htmlspecialchars($this->tr('operator.processing.subnav.qc', 'QC')); ?></a><?php endif; ?>
                     </nav>
                     <section class="recent-focus" aria-label="<?php echo htmlspecialchars((string)($processing['title'] ?? $this->tr('operator.processing.title', 'Processing'))); ?>">
                         <h2 class="dashboard-top-title"><?php echo htmlspecialchars((string)($processing['title'] ?? $this->tr('operator.processing.title', 'Processing'))); ?></h2>
@@ -24,12 +46,12 @@
                             <div class="flash-ok" role="status"><?php echo htmlspecialchars($processingFlash); ?></div>
                         <?php endif; ?>
                         <?php if ($processingError !== ''): ?>
-                            <div class="flash-err" role="alert"><?php echo htmlspecialchars($processingError); ?></div>
+                            <div class="flash-err" role="alert"><?php echo htmlspecialchars($this->tr($processingError, 'Unable to load this data right now.')); ?></div>
                         <?php endif; ?>
 
                         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.processing.assembly.title', 'Assembly Plan')); ?>">
                             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.processing.assembly.title', 'Assembly Plan')); ?></h3>
-                            <div class="production-focus-actions u-mb-10">
+                            <?php if ($processingAssemblyAllowed && $processingCanMutate): ?><div class="production-focus-actions u-mb-10">
                                 <button
                                     class="btn ok"
                                     type="button"
@@ -67,7 +89,7 @@
                                         <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.processing.assembly.save', 'Save Assembly Plan')); ?></button>
                                     </div>
                                 </form>
-                            </div>
+                            </div><?php endif; ?>
 
                             <div class="recent-focus-table-wrap">
                                 <table class="recent-focus-table">
@@ -90,7 +112,6 @@
                                                 <?php
                                                     $assemblyStatus = strtolower(trim((string)($row['status'] ?? '')));
                                                     $demandId = (int)($row['id'] ?? 0);
-                                                    $processingReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/processing';
                                                 ?>
                                                 <tr>
                                                     <td><?php echo htmlspecialchars(trim((string)($row['part_name'] ?? '-')) . ' (' . trim((string)($row['part_number'] ?? '-')) . ')'); ?></td>
@@ -98,7 +119,7 @@
                                                     <td><?php echo htmlspecialchars((string)($row['planned_qty'] ?? '0')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($row['status'] ?? '-')); ?></td>
                                                     <td>
-                                                        <?php if (in_array($assemblyStatus, ['calculated', 'adjusted'], true) && $demandId > 0): ?>
+                                                        <?php if ($processingAssemblyAllowed && $processingCanMutate && in_array($assemblyStatus, ['calculated', 'adjusted'], true) && $demandId > 0): ?>
                                                             <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/processing/assembly/status" class="u-inline-form">
                                                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                                 <input type="hidden" name="demand_id" value="<?php echo $demandId; ?>">
@@ -120,7 +141,7 @@
 
                         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.processing.qc.title', 'QC Plan')); ?>">
                             <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.processing.qc.title', 'QC Plan')); ?></h3>
-                            <div class="production-focus-actions u-mb-10">
+                            <?php if ($processingQcAllowed && $processingCanMutate): ?><div class="production-focus-actions u-mb-10">
                                 <button
                                     class="btn ok"
                                     type="button"
@@ -168,7 +189,7 @@
                                         <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.processing.qc.save', 'Save QC Plan')); ?></button>
                                     </div>
                                 </form>
-                            </div>
+                            </div><?php endif; ?>
 
                             <div class="recent-focus-table-wrap">
                                 <table class="recent-focus-table">
@@ -188,12 +209,11 @@
                                                 <td colspan="6"><?php echo htmlspecialchars($this->tr('operator.processing.qc.empty', 'No QC plans for selected filter.')); ?></td>
                                             </tr>
                                         <?php else: ?>
-                                            <?php $qcLeaderAuthorized = \Apps\Manufacturing\Services\ProcessingOperationService::qcLeaderAuthorized(\App\Core\Auth::user()); ?>
                                             <?php foreach ($processingQcRows as $row): ?>
                                                 <?php
                                                     $qcStatus = strtolower(trim((string)($row['status'] ?? '')));
                                                     $qcPlanId = (int)($row['id'] ?? 0);
-                                                    $qcReturnUrl = '/u/' . urlencode((string)($data['username'] ?? '')) . '/processing';
+                                                    $qcReturnUrl = $processingReturnUrl;
                                                 ?>
                                                 <tr>
                                                     <td><?php echo htmlspecialchars(trim((string)($row['part_name'] ?? '-')) . ' (' . trim((string)($row['part_number'] ?? '-')) . ')'); ?></td>
@@ -202,7 +222,7 @@
                                                     <td><?php echo htmlspecialchars((string)($row['priority'] ?? '-')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($row['status'] ?? '-')); ?></td>
                                                     <td>
-                                                        <?php if ($qcLeaderAuthorized && $qcStatus === 'system generated' && $qcPlanId > 0): ?>
+                                                        <?php if ($processingQcAllowed && $processingCanMutate && $qcStatus === 'system generated' && $qcPlanId > 0): ?>
                                                             <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/processing/qc/status" class="u-inline-form">
                                                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                                 <input type="hidden" name="qc_plan_id" value="<?php echo $qcPlanId; ?>">
@@ -210,7 +230,7 @@
                                                                 <input type="hidden" name="redirect_to" value="<?php echo htmlspecialchars($qcReturnUrl); ?>">
                                                                 <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.processing.action.verify', 'Verify')); ?></button>
                                                             </form>
-                                                        <?php elseif ($qcLeaderAuthorized && in_array($qcStatus, ['verified by qc', 'adjusted by qc'], true) && $qcPlanId > 0): ?>
+                                                        <?php elseif ($processingQcAllowed && $processingCanMutate && in_array($qcStatus, ['verified by qc', 'adjusted by qc'], true) && $qcPlanId > 0): ?>
                                                             <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/processing/qc/status" class="u-inline-form">
                                                                 <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                                                 <input type="hidden" name="qc_plan_id" value="<?php echo $qcPlanId; ?>">

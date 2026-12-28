@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Clean Physical/Logical Architecture milestone started (Pass 308): stranded setup-evidence section ported from Shell fallback twin into the Manufacturing primary template (probe 15/15); Shell twin retirement staged per-probe in the audit addendum. Workspace refinement cycle remains closed at Pass 307 (aa2a2b83); environment items, Materials zero-reorder product decision, exception role semantics, sbaio_* rename and trigger-based Accounting remain separately recorded. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Clean Physical/Logical milestone: Pass 309 retired the Shell processing twin (lane gating ported to Manufacturing primary; probes repointed; fallback repointed). Remaining twins staged per-probe: fulfillment (bundle fallback/action column stranded in twin), production (optgroup divergence), materials (primary ahead; localized-error port). Environment/decision items unchanged (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

@@ -35,7 +35,7 @@ namespace {
         public function render(array $data): string
         {
             ob_start();
-            include APP_ROOT . '/apps/Shell/Views/operator/processing.php';
+            include APP_ROOT . '/apps/Manufacturing/Views/operator/processing.php';
             return (string)ob_get_clean();
         }
     };
@@ -133,7 +133,7 @@ namespace {
     $assert(str_contains($routes, "authorizeOperatorMutation('assembly_status'") && str_contains($routes, "authorizeOperatorMutation('qc_status'"), 'status routes retain Manufacturing authorization');
     $assert(substr_count($routes, "processing?focus=processing&processing_date=' . rawurlencode(\$planDate)") >= 2, 'creation redirects retain their selected context');
 
-    $view = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/operator/processing.php');
+    $view = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/operator/processing.php');
     $assert(str_contains($view, 'http_build_query'), 'view builds the return query with the URL encoder');
     $assert(str_contains($view, 'PHP_QUERY_RFC3986'), 'view uses RFC3986 query encoding');
     $assert(str_contains($view, '$processingProductValid'), 'view validates the selected product against server-rendered products');

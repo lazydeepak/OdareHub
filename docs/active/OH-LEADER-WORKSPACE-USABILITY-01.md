@@ -7989,6 +7989,13 @@ Status: Pass 307 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 308 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 309 — Processing twin retirement (2026-12-28)
+
+- Clean Physical/Logical Architecture increment: the Shell processing twin's lane-authority gating and validated return-context (absent from the Manufacturing primary, which called the service directly in-view) ported into the primary (diff-confirmed parity), processing probes repointed (scope 30/35 = pre-existing baseline; redirect 21/21), composer fallback repointed, Shell processing twin deleted. Fulfillment/production/materials twins remain staged per-probe in the audit addendum.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Processing page renders; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 309 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
