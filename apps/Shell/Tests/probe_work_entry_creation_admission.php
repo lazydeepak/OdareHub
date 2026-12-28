@@ -96,7 +96,9 @@ $helperPos = strpos($composer, 'function authorizeProductionPair');
 $helperSegment = $helperPos === false ? '' : substr($composer, $helperPos, 1800);
 $check(str_contains($helperSegment, 'authorizeCreationScope'), 'shared pair helper delegates admission to ProductionEntryAuthority');
 $check(str_contains($saveSegment, 'authorizeProductionPair'), 'saveProductionEntry delegates admission via the shared pair helper');
-$check(str_contains($saveSegment, 'organization_id') && str_contains($saveSegment, "VALUES (?,?,?,?,?,?,?,?,?,?)"), 'production entry insert stamps organization_id');
+$createSegPos = strpos($composer, 'function createProductionEntry');
+$createSegment = $createSegPos === false ? '' : substr($composer, $createSegPos, 4200);
+$check(str_contains($createSegment, '\'organization_id\' => $organizationId > 0 ? $organizationId : null'), 'production entry creation stamps organization_id');
 $check(str_contains($composer, 'FROM products WHERE ') && !str_contains($composer, 'FROM products ORDER BY'), 'product loader is scoped (no global unscoped list)');
 $check(str_contains($composer, 'FROM machines WHERE ') && !str_contains($composer, 'FROM machines ORDER BY'), 'machine loader is scoped (no global unscoped list)');
 $check(str_contains($composer, 'eligibleMembershipsForCurrentUser') && str_contains($composer, 'entryOptionScope'), 'loaders use owned-or-legacy membership predicate helper');
@@ -104,11 +106,28 @@ $check(str_contains($composer, 'eligibleMembershipsForCurrentUser') && str_conta
 $wastePos = strpos($composer, 'function saveReportWaste');
 $wasteSegment = $wastePos === false ? '' : substr($composer, $wastePos, 2200);
 $check(str_contains($wasteSegment, "\$p['machine_id']") && str_contains($wasteSegment, 'authorizeProductionPair'), 'waste save requires a machine and delegates pair admission');
-$check(str_contains($wasteSegment, "'Draft'") && str_contains($wasteSegment, 'organization_id'), 'waste rows are Draft production entries with organization stamped');
+$check(str_contains($wasteSegment, 'createProductionEntry') && str_contains($wasteSegment, 'organizationId'), 'waste rows are Draft production entries with organization stamped (via shared create helper)');
 $check(!str_contains($wasteSegment, 'VALUES (?,?,0,') && !str_contains($wasteSegment, "'Waste',"), 'waste save no longer writes machine_id=0 / off-lifecycle Waste rows');
 $wasteFormPos = strpos($composer, 'function fieldsReportWaste');
 $wasteFormSegment = $wasteFormPos === false ? '' : substr($composer, $wasteFormPos, 1400);
 $check(str_contains($wasteFormSegment, 'machine_id'), 'waste form offers the scoped machine select');
+
+// --- Persistence delegation + replay tokens (Pass 196) ---
+$createPos = strpos($composer, 'function createProductionEntry');
+$createSegment = $createPos === false ? '' : substr($composer, $createPos, 4200);
+$check(str_contains($createSegment, 'ProductionEntryService::create'), 'production/waste persistence delegates create to ProductionEntryService');
+$check(str_contains($createSegment, 'syncLedgerForEntry'), 'creation syncs ledger through the recording service boundary');
+$check(!str_contains($composer, 'INSERT INTO production_entries'), 'no direct production_entries inserts remain in the composer');
+$check(str_contains($composer, 'PURPOSE_WORK_ENTRY_PRODUCTION') && str_contains($composer, 'production_submission_token'), 'production form carries a single-use token');
+$check(str_contains($composer, 'PURPOSE_WORK_ENTRY_WASTE') && str_contains($composer, 'waste_submission_token'), 'waste form carries a single-use token');
+$prodCasePos = strpos($composer, "case 'add/production_entry':");
+$prodConsumePos = $prodCasePos === false ? false : strpos($composer, 'PURPOSE_WORK_ENTRY_PRODUCTION', $prodCasePos);
+$prodSavePos = $prodCasePos === false ? false : strpos($composer, 'saveProductionEntry($post', $prodCasePos);
+$check($prodConsumePos !== false && $prodSavePos !== false && $prodConsumePos < $prodSavePos, 'production token is consumed before save');
+$wasteCasePos = strpos($composer, "case 'report/waste':");
+$wasteConsumePos = $wasteCasePos === false ? false : strpos($composer, 'PURPOSE_WORK_ENTRY_WASTE', $wasteCasePos);
+$wasteSavePos = $wasteCasePos === false ? false : strpos($composer, 'saveReportWaste($post', $wasteCasePos);
+$check($wasteConsumePos !== false && $wasteSavePos !== false && $wasteConsumePos < $wasteSavePos, 'waste token is consumed before save');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

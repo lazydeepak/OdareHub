@@ -267,6 +267,9 @@ case "${OH_TEST_ONLY:-}" in
     shift-handoff-isolation)
         run_disposable_probe "shift-handoff-isolation" "OH_IPM" "scripts/testing/probe_shift_handoff_isolation_database.php"
         ;;
+    work-entry-entry-persistence)
+        run_disposable_probe "work-entry-entry-persistence" "OH_IPM" "scripts/testing/probe_work_entry_production_persistence_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

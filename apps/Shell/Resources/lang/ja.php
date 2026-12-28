@@ -943,6 +943,8 @@ return [
     'operator.preparation.error.contained' => '',
     'work_entry.flash.material_replay' => 'この材料消費フォームは既に送信済みか、有効期限が切れています。フォームを開き直してください。',
     'work_entry.flash.receipt_replay' => 'この材料受入フォームは既に送信済みか、有効期限が切れています。フォームを開き直してください。',
+    'work_entry.flash.production_replay' => 'この生産記録フォームは既に送信済みか、有効期限が切れています。フォームを開き直してください。',
+    'work_entry.flash.waste_replay' => 'この廃棄報告フォームは既に送信済みか、有効期限が切れています。フォームを開き直してください。',
     'operator.impact.title' => '緊急影響分析',
     'operator.impact.downstream' => '下流',
     'operator.impact.qc_checked' => 'QC検査済み',

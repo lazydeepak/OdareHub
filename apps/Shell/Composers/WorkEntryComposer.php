@@ -1112,7 +1112,13 @@ final class WorkEntryComposer
     private function fieldsAddProductionEntry(array $data): void
     {
         $today = date('Y-m-d');
+        // Purpose-scoped single-use token: a double submit must not
+        // record production twice (consumption/receipt precedent).
+        $productionSubmissionToken = \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(
+            purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_PRODUCTION
+        );
         ?>
+        <input type="hidden" name="production_submission_token" value="<?php echo htmlspecialchars($productionSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
           <?php $this->field('Date', '<input class="input" type="date" name="production_date" value="'.htmlspecialchars($today).'" required>'); ?>
           <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true)); ?>
@@ -1333,7 +1339,13 @@ final class WorkEntryComposer
 
     private function fieldsReportWaste(array $data): void
     {
+        // Purpose-scoped single-use token: a double submit must not
+        // record waste twice (consumption/receipt precedent).
+        $wasteSubmissionToken = \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(
+            purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_WASTE
+        );
         ?>
+        <input type="hidden" name="waste_submission_token" value="<?php echo htmlspecialchars($wasteSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
           <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true)); ?>
           <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
@@ -1520,6 +1532,14 @@ final class WorkEntryComposer
 
             switch ($key) {
                 case 'add/production_entry':
+                    if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume(
+                        (string)($post['production_submission_token'] ?? ''),
+                        purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_PRODUCTION
+                    )) {
+                        self::setFlash('err', $composer->tr('work_entry.flash.production_replay', 'This production entry form was already submitted or has expired. Reopen the form and try again.'));
+                        header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
+                        exit;
+                    }
                     $composer->saveProductionEntry($post, $userId);
                     break;
                 case 'add/material_consumption':
@@ -1571,6 +1591,14 @@ final class WorkEntryComposer
                     $composer->saveReportDefect($post, $userId);
                     break;
                 case 'report/waste':
+                    if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume(
+                        (string)($post['waste_submission_token'] ?? ''),
+                        purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_WASTE
+                    )) {
+                        self::setFlash('err', $composer->tr('work_entry.flash.waste_replay', 'This waste report form was already submitted or has expired. Reopen the form and try again.'));
+                        header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
+                        exit;
+                    }
                     $composer->saveReportWaste($post, $userId);
                     break;
                 case 'report/machine_issue':
@@ -1624,6 +1652,69 @@ final class WorkEntryComposer
         return (int)($decision['organization_id'] ?? 0);
     }
 
+    /**
+     * Persist an unlinked Draft production entry through the owning
+     * ProductionEntries entity service (definition, hooks, workflow
+     * defaults), then sync its good quantity to the stock ledger inside
+     * a transaction — mirroring the administrative unlinked creation
+     * branch. Ledger sync is idempotent by entry source identity, so
+     * the posting lifecycle re-sync replaces rather than duplicates.
+     * Unlinked entries carry no submission identity (that boundary is
+     * the IPM-linked recording service); form replay protection is the
+     * single-use token consumed by the POST handler.
+     */
+    private function createProductionEntry(array $data, int $organizationId): int
+    {
+        require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/ProductionEntryService.php';
+        require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php';
+        $user = Auth::user();
+        $entryId = \Plugins\ProductionEntries\ProductionEntryService::create([
+            'production_date' => (string)$data['production_date'],
+            'shift' => (string)$data['shift'],
+            'machine_id' => (int)$data['machine_id'],
+            'product_id' => (int)$data['product_id'],
+            'produced_qty' => (float)$data['produced_qty'],
+            'rejected_qty' => (float)$data['rejected_qty'],
+            'good_qty' => (float)$data['good_qty'],
+            'status' => 'Draft',
+            'notes' => (string)$data['notes'],
+            'organization_id' => $organizationId > 0 ? $organizationId : null,
+            'submission_identity' => null,
+            'submission_fingerprint' => null,
+        ], \App\Core\EntityContext::fromUser(is_array($user) ? $user : null));
+
+        $db = DB::conn();
+        $transactionOpen = false;
+        try {
+            if (!$db->begin_transaction()) {
+                throw new \RuntimeException('Could not begin the production ledger transaction.');
+            }
+            $transactionOpen = true;
+            \Plugins\ProductionEntries\Services\ProductionEntryRecordingService::syncLedgerForEntry(
+                $entryId,
+                (int)$data['product_id'],
+                (float)$data['good_qty'],
+                (string)$data['notes']
+            );
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the production ledger transaction.');
+            }
+            $transactionOpen = false;
+        } catch (\Throwable $e) {
+            if ($transactionOpen) {
+                try {
+                    $db->rollback();
+                } catch (\Throwable) {
+                    // Preserve the original failure. The Draft entry itself
+                    // stays committed (admin unlinked precedent) and its
+                    // ledger sync is idempotent at posting time.
+                }
+            }
+            throw $e;
+        }
+        return $entryId;
+    }
+
     private function saveProductionEntry(array $p, int $userId): void
     {
         $date     = $this->safeDate((string)($p['production_date'] ?? ''));
@@ -1647,11 +1738,16 @@ final class WorkEntryComposer
 
         $organizationId = $this->authorizeProductionPair($machineId, $productId);
 
-        DB::query(
-            'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes, organization_id)
-             VALUES (?,?,?,?,?,?,?,?,?,?)',
-            [$date, $shift, $machineId, $productId, $produced, $rejected, $goodQty, 'Draft', $notes, $organizationId > 0 ? $organizationId : null]
-        );
+        $this->createProductionEntry([
+            'production_date' => $date,
+            'shift' => $shift,
+            'machine_id' => $machineId,
+            'product_id' => $productId,
+            'produced_qty' => $produced,
+            'rejected_qty' => $rejected,
+            'good_qty' => $goodQty,
+            'notes' => $notes,
+        ], $organizationId);
     }
 
     private function saveMaterialConsumption(array $p, int $userId): void
@@ -1924,11 +2020,16 @@ final class WorkEntryComposer
         // waste qty as rejected, governed by the normal review/posting
         // lifecycle. The previous machine_id=0 / status='Waste' rows
         // were off-lifecycle and escaped machine assignment scope.
-        DB::query(
-            'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes, organization_id)
-             VALUES (?,?,?,?,0,?,0,?,?,?)',
-            [date('Y-m-d'), 'Day', $machineId, $productId, $wasteQty, 'Draft', '[WASTE] '.$reasonCode.($notes !== '' ? ': '.$notes : ''), $organizationId > 0 ? $organizationId : null]
-        );
+        $this->createProductionEntry([
+            'production_date' => date('Y-m-d'),
+            'shift' => 'Day',
+            'machine_id' => $machineId,
+            'product_id' => $productId,
+            'produced_qty' => 0.0,
+            'rejected_qty' => $wasteQty,
+            'good_qty' => 0.0,
+            'notes' => '[WASTE] '.$reasonCode.($notes !== '' ? ': '.$notes : ''),
+        ], $organizationId);
     }
 
     private function saveReportAudit(array $p, int $userId, string $entityType): void

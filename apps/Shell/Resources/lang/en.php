@@ -943,6 +943,8 @@ return [
     'operator.preparation.error.contained' => 'Preparation creation is currently unavailable.',
     'work_entry.flash.material_replay' => 'This material consumption form was already submitted or has expired. Reopen the form and try again.',
     'work_entry.flash.receipt_replay' => 'This material receipt form was already submitted or has expired. Reopen the form and try again.',
+    'work_entry.flash.production_replay' => 'This production entry form was already submitted or has expired. Reopen the form and try again.',
+    'work_entry.flash.waste_replay' => 'This waste report form was already submitted or has expired. Reopen the form and try again.',
     'operator.impact.title' => 'Emergency impact analysis',
     'operator.impact.downstream' => 'Downstream',
     'operator.impact.qc_checked' => 'QC checked',

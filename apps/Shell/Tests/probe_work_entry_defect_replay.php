@@ -99,7 +99,7 @@ $check(str_contains($branch, "header('Location: /u/'.\$uenc.'/work-entry'"),
 $check(str_contains($composer, 'Auth::requireCsrf((string)($post[\'csrf\'] ?? \'\'));'),
     'CSRF remains enforced before action dispatch');
 $wasteBranch = substr($composer, (int)$branchEnd, (int)strpos($composer, "case 'report/machine_issue':", (int)$branchEnd) - (int)$branchEnd);
-$check(!str_contains($wasteBranch, 'submission_token'),
+$check(!str_contains($wasteBranch, 'PURPOSE_WORK_ENTRY_DEFECT'),
     'other work-entry actions are unaffected by the defect token');
 $service = (string)file_get_contents($root . '/apps/Manufacturing/modules/QCEntries/Services/QcSubmissionTokenService.php');
 $check(!str_contains($service, 'DB::') && !str_contains($service, 'CREATE TABLE'),
