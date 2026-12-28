@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 99 Disposable: filter alias normalization (served dev tree)
+
+- leader-dashboard-admission suite extended to status-filter alias/case canonicalization (in progress→inprogress, DRAFT→draft). 128/128 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 98 Disposable: filter normalization edges (served dev tree)
 
 - leader-dashboard-admission suite extended to status-filter normalization (unknown → unfiltered; exact-plan mode ignores filter). 126/126 PASS.
