@@ -6967,3 +6967,11 @@ Status: Pass 164 implemented and pushed directly on `main`. Umbrella technically
 - Verification: browser — part search 0→2 rows, coverage drill-down 0→9 rows with order #2 first, `range=all` → all 11 open orders, explicit past week unchanged (8 rows); leader-dashboard-admission disposable suite PASS; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean (incl. mechanical style fixes in the touched adapter).
 
 Status: Pass 165 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 166 — Demand/Coverage rows are real links (2026-12-28)
+
+- Trace: Demand lead-day queue rows navigate only via the shared JS `data-href` handler (mouse/Enter verified in browser); part cells were plain text with no anchor and rows had no link role — inconsistent with Parts list rows (real `<a>` + `role="link"`), invisible to assistive tech, and not copyable/middle-clickable. Same pattern on Coverage critical/low order rows (product cell plain text; only the `#order` cell was a link).
+- Fix (Manufacturing views): part/product cells are now real confined links to Parts Detail (identical target to the row handler), and rows gain `role="link"`. Destinations, admission, and data unchanged.
+- Verification: browser — Demand first row exposes `<a href="/u/admin/parts/detail?part_id=6">` with row role=link; Coverage first row product `<a href="…?part_id=2">` with role=link. PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS/diff-check clean.
+
+Status: Pass 166 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

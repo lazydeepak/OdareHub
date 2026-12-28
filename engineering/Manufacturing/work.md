@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 166 Demand/Coverage row link semantics (direct on main)
+
+- Browser/source trace: Demand lead-day queue and Coverage order rows navigate via JS `data-href` + `tabindex` (shared handler converts Enter/Space — verified by row click to Part Detail), but rows carried no `role="link"` and the part/product cells were plain text — no real anchor for keyboard/AT users, no copy-link/middle-click, unlike Parts list rows (real `<a>` + `role="link"`).
+- Fix in the Manufacturing views: part/product cell is now a real confined link to Parts Detail (same target as the row handler; `#order` links unchanged) and rows gain `role="link"`. No destination, admission, or data changes.
+- Verification (browser): Demand first row role=link with `<a>` to `/u/admin/parts/detail?part_id=6`; Coverage first row role=link with product `<a>` to `?part_id=2`. PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS/diff-check clean.
+
 ## 2026-12-28 — Pass 165 Orders search/date-window semantics (direct on main)
 
 - Demonstrated defect (browser): Orders defaults anchor to the current week (order_date), so past-due orders never appear; worse, drill-downs landed empty — Parts Detail Orders (`?q=<part_number>`, no date) and Coverage critical-order links (`?q=<id>&coverage=low`) both rendered “No orders found” for existing open orders.

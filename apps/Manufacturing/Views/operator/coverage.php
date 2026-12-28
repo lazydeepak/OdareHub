@@ -134,9 +134,9 @@
                                 <tbody>
                                     <?php foreach ($cvgCritical as $ord): ?>
                                     <?php $ordProductId = (int)($ord['product_id'] ?? 0); $ordId = (int)($ord['id'] ?? 0); ?>
-                                    <tr class="coverage-orders-row coverage-orders-row--danger" data-href="/u/<?php echo $_cvgSubUser; ?>/parts/detail?part_id=<?php echo $ordProductId; ?>" tabindex="0">
+                                    <tr class="coverage-orders-row coverage-orders-row--danger" data-href="/u/<?php echo $_cvgSubUser; ?>/parts/detail?part_id=<?php echo $ordProductId; ?>" tabindex="0" role="link">
                                         <td><a href="/u/<?php echo $_cvgSubUser; ?>/orders?q=<?php echo $ordId; ?>&coverage=low">#<?php echo $ordId; ?></a></td>
-                                        <td><?php echo htmlspecialchars((string)($ord['product_name'] ?? '-')); ?></td>
+                                        <td><a href="/u/<?php echo $_cvgSubUser; ?>/parts/detail?part_id=<?php echo $ordProductId; ?>"><?php echo htmlspecialchars((string)($ord['product_name'] ?? '-')); ?></a></td>
                                         <td class="num"><?php echo number_format((float)($ord['qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['shortage_qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['coverage_pct'] ?? 0), 1); ?>%</td>
@@ -173,9 +173,9 @@
                                 <tbody>
                                     <?php foreach ($cvgLow as $ord): ?>
                                     <?php $ordProductId = (int)($ord['product_id'] ?? 0); $ordId = (int)($ord['id'] ?? 0); ?>
-                                    <tr class="coverage-orders-row coverage-orders-row--warn" data-href="/u/<?php echo $_cvgSubUser; ?>/parts/detail?part_id=<?php echo $ordProductId; ?>" tabindex="0">
+                                    <tr class="coverage-orders-row coverage-orders-row--warn" data-href="/u/<?php echo $_cvgSubUser; ?>/parts/detail?part_id=<?php echo $ordProductId; ?>" tabindex="0" role="link">
                                         <td><a href="/u/<?php echo $_cvgSubUser; ?>/orders?q=<?php echo $ordId; ?>&coverage=low">#<?php echo $ordId; ?></a></td>
-                                        <td><?php echo htmlspecialchars((string)($ord['product_name'] ?? '-')); ?></td>
+                                        <td><a href="/u/<?php echo $_cvgSubUser; ?>/parts/detail?part_id=<?php echo $ordProductId; ?>"><?php echo htmlspecialchars((string)($ord['product_name'] ?? '-')); ?></a></td>
                                         <td class="num"><?php echo number_format((float)($ord['qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['shortage_qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['coverage_pct'] ?? 0), 1); ?>%</td>
