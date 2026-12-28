@@ -33,7 +33,7 @@ declare(strict_types=1);
  * lifecycle gating, dispatch-draft eligibility fail-closed checks, and
  * queue setup-evidence reasons (incl. pinned positive path and
  * identity-mismatch/missing-snapshot negatives, malformed/incomplete/
- * unsupported-contract reasons).
+ * unsupported-contract reasons), and assignment-scoped focus datasets.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1046,6 +1046,30 @@ $check($setupReasonForSnapshot((string)json_encode([
     'identity' => ['mold_revision_id' => $revisionA, 'mold_id' => $moldA, 'product_id' => $productA, 'organization_id' => $orgA, 'revision_no' => 1],
     'revision' => ['revision_no' => 1, 'cavity_count' => 2],
 ])) === 'unsupported_contract', 'queue setup evidence: unsupported contract version reports unsupported_contract');
+
+// Assignment-scoped focus: part/machine scope restricts queue, summary
+// and coverage rows to the assigned product/machine only.
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [$machineA], 'part_ids' => [$productA], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$focusScoped = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$scopedPlanIds = [];
+foreach ((array)($focusScoped['queue_rows'] ?? []) as $scopedRow) {
+    if (is_array($scopedRow) && isset($scopedRow['id'])) {
+        $scopedPlanIds[] = (int)$scopedRow['id'];
+    }
+}
+$check($scopedPlanIds === [$planA], 'scoped focus: queue contains only the assigned machine/product plan', json_encode($scopedPlanIds));
+$check((int)($focusScoped['summary']['low_coverage'] ?? -1) === 2 && (int)($focusScoped['summary']['shortage_parts'] ?? -1) === 2,
+    'scoped focus: summary counts only assigned-product orders',
+    json_encode($focusScoped['summary'] ?? null));
+$scopedCoverageIds = [];
+foreach ((array)($focusScoped['coverage_rows'] ?? []) as $scopedCoverageRow) {
+    if (is_array($scopedCoverageRow) && isset($scopedCoverageRow['part_id'])) {
+        $scopedCoverageIds[] = (int)$scopedCoverageRow['part_id'];
+    }
+}
+$check($scopedCoverageIds === [$productA], 'scoped focus: coverage rows contain only assigned product', json_encode($scopedCoverageIds));
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
