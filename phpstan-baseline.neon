@@ -3110,18 +3110,6 @@ parameters:
 			path: apps/Shell/Services/ShellRuntimeMenuComposer.php
 
 		-
-			message: '#^Call to an undefined static method App\\Core\\DB\:\:execute\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 3
-			path: apps/Shell/Services/ShiftHandoffService.php
-
-		-
-			message: '#^Call to an undefined static method App\\Core\\DB\:\:lastInsertId\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: apps/Shell/Services/ShiftHandoffService.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between array and false will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1

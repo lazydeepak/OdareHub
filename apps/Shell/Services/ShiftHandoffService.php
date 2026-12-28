@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Services;
@@ -40,6 +41,7 @@ final class ShiftHandoffService
 
         try {
             self::ensureHandoffTables();
+            [$visibilitySql, $visibilityParams] = self::authorVisibilityClause($userId, 'h.author_user_id');
             $rows = DB::fetchAll(
                 "SELECT h.id, h.author_user_id, h.author_display,
                         h.note_text, h.shift_date, h.shift_label,
@@ -48,9 +50,9 @@ final class ShiftHandoffService
                    FROM operator_shift_handoff h
                    LEFT JOIN operator_shift_handoff_ack a
                           ON a.handoff_id = h.id AND a.user_id = ?
-                  WHERE h.shift_date = ?
+                  WHERE h.shift_date = ?" . $visibilitySql . "
                   ORDER BY h.created_at DESC",
-                [$userId, $date]
+                array_merge([$userId, $date], $visibilityParams)
             );
 
             $unacked = 0;
@@ -81,6 +83,7 @@ final class ShiftHandoffService
     {
         try {
             self::ensureHandoffTables();
+            [$visibilitySql, $visibilityParams] = self::authorVisibilityClause($userId, 'h.author_user_id');
             $row = DB::fetchOne(
                 "SELECT COUNT(*) AS cnt
                    FROM operator_shift_handoff h
@@ -88,8 +91,8 @@ final class ShiftHandoffService
                           ON a.handoff_id = h.id AND a.user_id = ?
                   WHERE h.shift_date = CURDATE()
                     AND a.acked_at IS NULL
-                    AND h.author_user_id <> ?",
-                [$userId, $userId]
+                    AND h.author_user_id <> ?" . $visibilitySql,
+                array_merge([$userId, $userId], $visibilityParams)
             );
             return (int)($row['cnt'] ?? 0);
         } catch (\Throwable $e) {
@@ -136,13 +139,16 @@ final class ShiftHandoffService
 
         try {
             self::ensureHandoffTables();
-            DB::execute(
+            $inserted = DB::query(
                 "INSERT INTO operator_shift_handoff
                    (author_user_id, author_display, note_text, shift_date, shift_label, updated_at)
                  VALUES (?, ?, ?, ?, ?, NOW())",
                 [$authorId, $authorDisplay, $noteText, $shiftDate, $shiftLabel]
             );
-            $id = (int)DB::lastInsertId();
+            if ($inserted === false) {
+                return ['ok' => false, 'id' => 0, 'error' => 'Failed to save note.'];
+            }
+            $id = (int)DB::conn()->insert_id;
             return ['ok' => true, 'id' => $id, 'error' => ''];
         } catch (\Throwable $e) {
             return ['ok' => false, 'id' => 0, 'error' => 'Failed to save note.'];
@@ -161,20 +167,27 @@ final class ShiftHandoffService
         }
         try {
             self::ensureHandoffTables();
-            // Verify the note exists and belongs to today (prevent mass ack of old notes)
+            // Verify the note exists, belongs to today (prevent mass ack
+            // of old notes), is visible to this reader's organizations,
+            // and is not the reader's own note (consistent with
+            // acknowledgeAll/countUnacked self-exclusion).
+            [$visibilitySql, $visibilityParams] = self::authorVisibilityClause($userId, 'author_user_id');
             $row = DB::fetchOne(
-                "SELECT id FROM operator_shift_handoff WHERE id = ? AND shift_date = CURDATE()",
-                [$handoffId]
+                "SELECT id FROM operator_shift_handoff WHERE id = ? AND shift_date = CURDATE() AND author_user_id <> ?" . $visibilitySql,
+                array_merge([$handoffId, $userId], $visibilityParams)
             );
             if ($row === null || $row === false) {
                 return ['ok' => false, 'error' => 'Note not found or not from today.'];
             }
 
-            DB::execute(
+            $acked = DB::query(
                 "INSERT IGNORE INTO operator_shift_handoff_ack (handoff_id, user_id, acked_at)
                  VALUES (?, ?, NOW())",
                 [$handoffId, $userId]
             );
+            if ($acked === false) {
+                return ['ok' => false, 'error' => 'Failed to acknowledge note.'];
+            }
             return ['ok' => true, 'error' => ''];
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => 'Failed to acknowledge note.'];
@@ -193,7 +206,8 @@ final class ShiftHandoffService
         }
         try {
             self::ensureHandoffTables();
-            DB::execute(
+            [$visibilitySql, $visibilityParams] = self::authorVisibilityClause($userId, 'h.author_user_id');
+            $ackedAll = DB::query(
                 "INSERT IGNORE INTO operator_shift_handoff_ack (handoff_id, user_id, acked_at)
                  SELECT h.id, ?, NOW()
                    FROM operator_shift_handoff h
@@ -201,13 +215,50 @@ final class ShiftHandoffService
                           ON a.handoff_id = h.id AND a.user_id = ?
                   WHERE h.shift_date = CURDATE()
                     AND a.acked_at IS NULL
-                    AND h.author_user_id <> ?",
-                [$userId, $userId, $userId]
+                    AND h.author_user_id <> ?" . $visibilitySql,
+                array_merge([$userId, $userId, $userId], $visibilityParams)
             );
+            if ($ackedAll === false) {
+                return ['ok' => false, 'error' => 'Failed to acknowledge notes.'];
+            }
             return ['ok' => true, 'error' => ''];
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => 'Failed to acknowledge notes.'];
         }
+    }
+
+    /**
+     * Owned-or-legacy author-visibility clause for handoff reads/acks.
+     * A reader with resolved active memberships sees notes whose author
+     * shares an active membership in one of those organizations, plus
+     * notes from authors with no memberships at all (legacy lane).
+     * Readers without resolved memberships keep the unrestricted lane
+     * (legacy installs; never more restrictive than before Pass 191).
+     *
+     * @return array{0:string,1:array<int,int>}
+     */
+    private static function authorVisibilityClause(int $userId, string $authorExpr): array
+    {
+        $readerOrganizationIds = [];
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($userId);
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $organizationId) {
+                    if ((int)$organizationId > 0) {
+                        $readerOrganizationIds[] = (int)$organizationId;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $readerOrganizationIds = [];
+        }
+        if ($readerOrganizationIds === []) {
+            return ['', []];
+        }
+        $placeholders = implode(',', array_fill(0, count($readerOrganizationIds), '?'));
+        $sql = " AND (EXISTS (SELECT 1 FROM org_user_memberships m WHERE m.user_id = {$authorExpr} AND m.status = 'active' AND (m.valid_from IS NULL OR m.valid_from <= NOW()) AND (m.valid_until IS NULL OR m.valid_until > NOW()) AND m.organization_id IN ({$placeholders})) OR NOT EXISTS (SELECT 1 FROM org_user_memberships m2 WHERE m2.user_id = {$authorExpr}))";
+        return [$sql, $readerOrganizationIds];
     }
 
     // Provisioning (Pass 135): these operator tables were only present in

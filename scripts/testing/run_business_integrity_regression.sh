@@ -262,6 +262,9 @@ case "${OH_TEST_ONLY:-}" in
     disruption-impact)
         run_disposable_probe "disruption-impact" "OH_IPM" "scripts/testing/probe_disruption_impact_database.php"
         ;;
+    shift-handoff-isolation)
+        run_disposable_probe "shift-handoff-isolation" "OH_IPM" "scripts/testing/probe_shift_handoff_isolation_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;
