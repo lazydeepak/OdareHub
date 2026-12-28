@@ -36,10 +36,10 @@ $check(str_contains($view, 'operator.dispatch_adapter.release.empty'), 'release-
 $check(str_contains($view, 'operator.qc.showing_first'), 'truncation communicated');
 $check(str_contains($view, 'operator.dispatch_adapter.open_order'), 'daily-order contextual navigation present');
 
-$fulfillment = $read('apps/Shell/Views/operator/fulfillment.php');
+$fulfillment = $read('apps/Manufacturing/Views/operator/fulfillment.php');
 $check(!str_contains($fulfillment, '/preparation/bundle/create'), 'broken preparation bundle form removed from fulfillment');
 $check(!str_contains($fulfillment, '/dispatch/create'), 'broken dispatch-create form removed from fulfillment');
-$check(str_contains($fulfillment, 'operator.dispatch_adapter.unavailable_action'), 'unavailable-action notice rendered instead of unsupported controls');
+$check(str_contains($fulfillment, 'operator.preparation.contained_hint') && str_contains($fulfillment, 'operator.dispatch.contained_hint'), 'contained-workflow guidance rendered instead of unsupported controls (Passes 286/289)');
 $check(str_contains($fulfillment, '$dispatchRows'), 'dispatch queue read-only context preserved');
 $check(str_contains($fulfillment, '$readyRows'), 'preparation ready-table context preserved');
 
@@ -57,7 +57,7 @@ $detailView = $read('apps/Manufacturing/Views/operator/dispatch-detail.php');
 $check(str_contains($detailView, 'operator.dispatch.detail.total_admitted'), 'bundle detail shows admitted-lines total');
 $composerDetail = $read('apps/Shell/Composers/OperatorSurfaceComposer.php');
 $check(str_contains($composerDetail, "'admitted_total_qty' => round(\$admittedTotalQty, 2)"), 'bundle total computed from admitted (filtered) lines only');
-$fulfillment = $read('apps/Shell/Views/operator/fulfillment.php');
+$fulfillment = $read('apps/Manufacturing/Views/operator/fulfillment.php');
 $check(str_contains($fulfillment, 'operator.dispatch.table.bundle_qty'), 'fulfillment queue quantity labeled as bundle quantity');
 
 $routes = $read('apps/Shell/routes.php');

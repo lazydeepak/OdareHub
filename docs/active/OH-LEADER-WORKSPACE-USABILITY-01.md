@@ -7996,6 +7996,13 @@ Status: Pass 308 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 309 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 310 — Fulfillment twin retirement (2026-12-28)
+
+- Clean Physical/Logical Architecture increment: Shell fulfillment twin features ported to the Manufacturing primary (bundle fallback derivation, Action column with clickable detail rows, Bundle Qty label, bundle_status fallback, localized errors); dispatch contract probe repointed and fixed to 32/32 (stale unavailable-action assertion), preparation contract repointed at its 22/23 baseline; composer fallback repointed; Shell fulfillment twin deleted.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Fulfillment tabs render normally; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 310 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

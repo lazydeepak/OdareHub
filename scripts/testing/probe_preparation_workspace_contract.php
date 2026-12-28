@@ -35,7 +35,7 @@ $check(str_contains($prepComposer, "'ready_rows' => \$readyRows"), 'payload carr
 $check(str_contains($prepComposer, "'ready_qty' => (float)"), 'ready quantities use service dispatchable_qty semantics');
 $check(!str_contains($prepComposer, 'INSERT INTO') && !str_contains($prepComposer, 'UPDATE mfg_dispatch'), 'preparation composer introduces no writes');
 
-$fulfillment = $read('apps/Shell/Views/operator/fulfillment.php');
+$fulfillment = $read('apps/Manufacturing/Views/operator/fulfillment.php');
 $check(!str_contains($fulfillment, '/preparation/bundle/create'), 'creation form remains unavailable (security finding preserved)');
 $check(str_contains($fulfillment, '$readyRows'), 'ready-work table consumes scoped ready rows');
 $check(str_contains($fulfillment, 'operator.preparation.ready_table.empty'), 'ready table empty state retained');
