@@ -6639,3 +6639,13 @@ Dev commit `d5a87a9f`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree (one-line dates); published-main browser acceptance remains outstanding.
 
 Status: Pass 129 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 130 — Localize machine-availability reason/state tokens (integrated onto published main, 2026-12-28)
+
+Dev commit `1ffa51a4`:
+
+- Machines badge detail, Production briefing/planning machine evidence, readiness-lane badges, and stock/shortage states now render system reason/state codes through localized lang keys (9 reason + 9 state keys, en/ja/ne parity-checked) instead of leaking raw tokens such as `organization_context_unavailable`. Raw code remains only as the fallback for unmapped future codes; operator-entered intervention/disposition codes stay verbatim data. [i18n: clean]
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 130 integrated onto published main and qualified; Planner technical review pending.

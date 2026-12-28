@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 130 Localize availability tokens (integrated onto published main)
+
+- 18 lang keys (reason+state, en/ja/ne); Machines/Production machine evidence renders localized text. [i18n: clean]
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 129 Date nowrap Demand/Orders/Coverage (integrated onto published main)
 
 - `.mfg-plan-date-nowrap` applied to demand target_date, orders order/required dates, coverage due_date x2.
