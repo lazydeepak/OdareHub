@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 131 QC date nowrap (served dev tree)
+
+- Related-surface tour (Dashboard/QC/Assembly/Processing/Dispatch/Preparation): no escaped links/raw tokens/console errors; QC plan/production dates hyphen-wrapped beside Overdue badge.
+- Fix: date spans carry `.mfg-plan-date-nowrap` in qc.php (Run Now + Pending). Browser-verified one-line dates. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 130 Localize availability tokens (served dev tree)
 
 - Machines badge detail leaked raw `organization_context_unavailable`; same pattern in Production briefing/planning machine evidence + lane badges + stock states.

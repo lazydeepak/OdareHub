@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 130 implemented in served dev tree: machine-availability reason/state tokens localized (18 keys en/ja/ne) in Machines + Production views; browser-verified no raw organization_context_unavailable token. PHPStan OK (2G), gates PASS, disposables PASS. Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (b2e8cdaa).'
+  next_action: 'Pass 131 implemented in served dev tree: QC plan/production date cells now nowrap via .mfg-plan-date-nowrap span (related-surface tour otherwise clean). Verified in-browser served tree, PHPStan OK (2G), gates PASS, disposables PASS. Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (c29aeee0).'
   provenance:
     derived_from: []
   extensions:

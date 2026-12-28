@@ -4466,3 +4466,12 @@ Status: Pass 129 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — Machines page shows "Organization context unavailable" (raw token absent), Production planning workspace renders with localized "Recorded" stock state and no fatal from the badge closure; Materials/Parts render clean (no bad links, no non-realtime console errors); PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only. [i18n: clean]
 
 Status: Pass 130 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 131 — QC date-cell nowrap (served dev tree, 2026-12-28)
+
+- Browser tour of the remaining related surfaces (Dashboard, QC, Assembly, Processing, Dispatch, Preparation) found no escaped operator links, no raw-token leaks, and no non-realtime console errors; the one visual defect was QC plan/production dates hyphen-wrapping mid-value next to the Overdue badge (3-line cells), the same defect class as Passes 127/129.
+- Fix: QC Run-Now `plan_date` and Pending `production_date` cells in `qc.php` now wrap the date text in `span.mfg-plan-date-nowrap` (badge still wraps cleanly to its own line; the datetime `updated_at` cell breaks cleanly at its space and is left as-is).
+
+Verification: in-browser on the served tree — all sampled QC date spans compute `white-space:nowrap` and render on one line; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 131 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
