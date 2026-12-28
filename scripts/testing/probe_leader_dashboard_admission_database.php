@@ -35,7 +35,8 @@ declare(strict_types=1);
  * identity-mismatch/missing-snapshot negatives, malformed/incomplete/
  * unsupported-contract reasons), assignment-scoped focus datasets, and
  * denied-scope fail-closed behavior, malformed plan-filter handling,
- * status-filter normalization edges (incl. alias/case canonicalization).
+ * status-filter normalization edges (incl. alias/case canonicalization
+ * and positive InProgress selection).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1126,6 +1127,37 @@ $check(($focusSpacedFilter['plan_status_filter'] ?? '') === 'inprogress' && ($fo
 $focusUpperFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'DRAFT');
 $check(($focusUpperFilter['plan_status_filter'] ?? '') === 'draft' && ($focusUpperFilter['queue_rows'] ?? null) === [],
     'status filter: upper-case draft canonicalizes to draft');
+
+// Status filter positive InProgress path: after transitioning the seeded
+// admitted plan, inprogress (and its spaced alias) select it while the
+// planned filter no longer does.
+DB::query('UPDATE production_plans SET status = ? WHERE id = ?', ['InProgress', $planA]);
+$_SESSION['user_id'] = $actorAId;
+$focusInProgress = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'inprogress');
+$inProgressIds = [];
+foreach ((array)($focusInProgress['queue_rows'] ?? []) as $inProgressRow) {
+    if (is_array($inProgressRow) && isset($inProgressRow['id'])) {
+        $inProgressIds[] = (int)$inProgressRow['id'];
+    }
+}
+$check(in_array($planA, $inProgressIds, true) && !in_array($planLegacy, $inProgressIds, true),
+    'status filter: inprogress selects the transitioned admitted plan only', json_encode($inProgressIds));
+$focusSpacedPositive = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'in progress');
+$spacedPositiveIds = [];
+foreach ((array)($focusSpacedPositive['queue_rows'] ?? []) as $spacedRow) {
+    if (is_array($spacedRow) && isset($spacedRow['id'])) {
+        $spacedPositiveIds[] = (int)$spacedRow['id'];
+    }
+}
+$check(in_array($planA, $spacedPositiveIds, true), 'status filter: spaced alias selects the transitioned plan too', json_encode($spacedPositiveIds));
+$focusPlannedAfter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'planned');
+$plannedAfterIds = [];
+foreach ((array)($focusPlannedAfter['queue_rows'] ?? []) as $plannedAfterRow) {
+    if (is_array($plannedAfterRow) && isset($plannedAfterRow['id'])) {
+        $plannedAfterIds[] = (int)$plannedAfterRow['id'];
+    }
+}
+$check(!in_array($planA, $plannedAfterIds, true), 'status filter: planned no longer selects the transitioned plan', json_encode($plannedAfterIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
