@@ -7696,6 +7696,13 @@ Status: Pass 266 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 267 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 268 — Studio file-generation templates characterized + extracted (2026-12-28)
+
+- Next staged Studio increment: characterized generated file templates before extraction with a new committed isolated-root probe (`probe_gui_studio_generated_file_templates`: locked normalized hashes for the full generated module file set and app templates, manifest identity/safety-flag assertions, seeded user-styles preservation and missing-file fallback), then extracted the 11-method template slice verbatim into new `Apps\Studio\Services\GuiStudioGeneratedFileTemplateService`. `GuiStudioService` keeps same-signature delegates (3679 lines remain) so governed file generation is unchanged; the slice performs no file writes. Pass 264–267 probes (28/28, 23/23, 27/27, 21/21), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
+- Verification: template probe 25/25 PASS (23 baseline + 2 facade-vs-direct); PHPStan OK; CS clean; gates PASS (Studio boundary, capability ownership, core-lock, Studio enforcement readiness).
+
+Status: Pass 268 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.

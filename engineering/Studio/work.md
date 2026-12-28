@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 268 file-generation templates characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_file_templates.php` (isolated temp APP_ROOT with seeded live styles; locked normalized template hashes for the full module file set + app templates, manifest safety-flag assertions, user-styles preservation cases) and extracted the 11-method template slice from `GuiStudioService` (4118 -> 3679 lines) into new `Apps\Studio\Services\GuiStudioGeneratedFileTemplateService` (pure string generation + read-only live-styles extraction; compile constants mirrored). Facade delegates preserve all signatures; Pass 264–267 probes (28/28, 23/23, 27/27, 21/21), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
+
+
 ## 2026-12-28 — Pass 267 governed apply execution characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_apply_execution.php` (isolated temp APP_ROOT, seeded files; locked normalized hashes for simulation-mode publish denial, approval-invalid/stale-hash/concurrent-lock precondition denials, partial-failure stop with persisted failed apply record, successful apply + post-publish verification checks, duplicate idempotency, apply->rollback file outcomes) and extracted the 13-method apply engine from `GuiStudioService` (4612 -> 4118 lines) into new `Apps\Studio\Services\GuiStudioApplyExecutionService` (planning/rollback/persistence consumed from their owning services; generated-registry reads moved with verification). Facade delegates preserve all signatures; the zero-caller legacy `executeArtifact` duplicate was deleted after a repo-wide consumer check. Pass 264/265/266 probes (28/28, 23/23, 27/27), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
