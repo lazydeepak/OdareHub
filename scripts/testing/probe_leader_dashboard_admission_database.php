@@ -28,7 +28,8 @@ declare(strict_types=1);
  * availability/capacity/roster evidence, and exact-plan QC evidence
  * withholding without a leader-view grant (incl. handoff/disposition),
  * and production-focus today-aggregate organization filtering
- * (incl. overstock tile, incl. no-membership legacy-only branch).
+ * (incl. overstock tile, incl. no-membership legacy-only branch), and
+ * print-pack roster evidence.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -652,6 +653,9 @@ $check($printAssignmentMachines !== [] && !in_array('Admission machine B', array
 $printPackForNull = ProductionOperationService::leaderPrintPack(date('Y-m-d'), null);
 $check(($printPackForNull['state'] ?? '') === 'unavailable' && ($printPackForNull['plans'] ?? null) === [],
     'print pack: null actor yields unavailable empty pack');
+$check(($printPackForA['roster']['state'] ?? '') === 'recorded' && (int)($printPackForA['roster']['day_count'] ?? -1) === 0,
+    'print pack: roster recorded and leave-filtered (seeded staff on leave)',
+    json_encode($printPackForA['roster']['day_count'] ?? null));
 
 // Creation briefing (leaderCreateBriefing): comparison evidence is
 // membership-filtered; auto slot evidence reports the next free sequence

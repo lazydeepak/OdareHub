@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 88 Disposable: print-pack roster (served dev tree)
+
+- leader-dashboard-admission suite extended to print-pack roster assertion (recorded, day_count 0 leave-filtered). 106/106 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 87 Disposable: no-membership branch (served dev tree)
 
 - leader-dashboard-admission suite extended to no-membership actor (legacy-only summary/coverage/queue). 105/105 PASS.
