@@ -7545,3 +7545,9 @@ Status: Pass 244 implemented and pushed directly on `main`. Umbrella technically
 - Browser-verified in a rebuilt isolated environment (torn down after): unexecuted plan cancelled with reason persisted; executed-plan cancel attempt denied (plan stayed InProgress); short-close completion (planned 10, produced 4) succeeded with reason `machine failure short close` persisted; interrupted-run recording with downtime 25 persisted after the fix. PHPStan/CS/gates clean; `manufacturing-e2e-cycle` PASS.
 
 Status: Pass 245 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 246 — Lifecycle decisions L-1..L-4 presented, pending Owner confirmation (2026-12-28)
+
+- Presented L-1 (completion guard), L-2 (cancel with posted output), L-3 (hold/resume exposure) and L-4 (overproduction cap) together in one Owner decision request with recommended options (L-1A, L-2A, L-3A, L-4B) and operational consequences. Recorded answers: Owner confirmation required for all four. No approvals were given, so none of L-1..L-4 is implemented; Pass 245 behavior stands (unconditional completion with optional reason, unexecuted-only cancellation, no hold/resume targets, overproduction allowed with visibility). Presentation record appended to `docs/architecture/production-lifecycle-decisions-2026-12-28.md`. Records only this pass.
+
+Status: Pass 246 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.

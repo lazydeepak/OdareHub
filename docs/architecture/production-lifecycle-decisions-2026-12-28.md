@@ -44,3 +44,7 @@ Status: **Presented for Owner decision. Items marked IMPLEMENTED already landed 
 
 - L-1/L-2/L-3/L-4 are independent; each can be approved separately.
 - Until decided: no quantity guards, no posted-output cancellation, no hold/resume targets — current behavior preserved and browser-verified (Passes 242–245).
+
+## Presentation record (2026-12-28)
+
+L-1 through L-4 were presented together in one Owner decision request with the recommended option and operational consequence for each (L-1A mandatory-reason short-close, L-2A hold-then-cancel, L-3A expose hold/resume, L-4B allow overproduction with visibility). Recorded answers: **Owner confirmation required** (all four). No option was approved in that exchange, so **nothing in L-1..L-4 is implemented**; current behavior (Pass 245) stands. Each decision remains independently approvable on explicit Owner confirmation.
