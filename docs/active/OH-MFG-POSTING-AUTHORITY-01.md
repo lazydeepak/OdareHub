@@ -304,3 +304,14 @@ gaps; no production code changed by this closeout. Job submitted as
 Owner acceptance remains separate and pending. Browser mutation acceptance
 remains unverified (no authorized mutate-capable session; see umbrella
 blocker) — disposable evidence only.
+
+## Technical acceptance recorded (2026-12-28, Pass 154)
+
+Planner direction (Relay cba17ebb4e7b4a1b8532856f): evidence supports
+technical acceptance of A1/A2/A3 — authority probe 81/81, admin-path
+concurrency 6/6, operator-confined slice 13/13 (all re-run on merged main
+during Passes 149–154), Owner Decision A recorded
+(`OWNER-DEC-20261228T062941Z-01`). Job status recorded
+**technically_accepted** (Planner; Owner acceptance remains separate and
+pending). Browser mutation acceptance remains unverified (no authorized
+mutate-capable session) and is preserved as the umbrella residual.

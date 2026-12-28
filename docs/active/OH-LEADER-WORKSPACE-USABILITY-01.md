@@ -6871,3 +6871,11 @@ Status: Pass 150 records committed directly on `main`. Umbrella technically_acce
 - Job promoted blocked→active under the grant; persistent execution, production, deployment, automatic remediation remain excluded; dispatch-execute remains NO-GO.
 
 Status: Pass 153 implemented and pushed directly on `main`. Posting job submitted verified (Planner acceptance pending); inventory M1 Decision B qualified (remaining M1 scope + Decision D separately authorized).
+
+## Pass 154 — Posting technically accepted; inventory exposure closed at module boundary (2026-12-28)
+
+- Posting: Planner direction (Relay cba17ebb4e7b4a1b8532856f) — criteria confirmed against reproduced evidence (authority 81/81, admin concurrency 6/6, operator slice 13/13; Owner Decision A `OWNER-DEC-20261228T062941Z-01`) → job recorded **technically_accepted** (Planner; Owner pending preserved). Browser mutation acceptance remains the umbrella residual.
+- Inventory exposure analysis: on DBs where 002 ran over pre-existing duplicates, the additive runner records applied without the key (1062 swallowed by message match in Core-owned `AppSchemaSyncService`, unchanged/locked; `DB::query` no-param path returns false silently). Measured residual writers: `LedgerMutationService` (central writer for PE/QC/Dispatch sync) never ensured schema. Fix at module boundary: `LedgerMutationService::post()` now ensures schema on the real-writer independent-transaction path (injected-writer tests and transaction participants skip to avoid DDL implicit-commit; participants retain documented residual via entry-point ensures). Re-verified: inventory probe 20/20, mutation-service probe 19/19, writer-locking 8/8, posting-operator 13/13.
+- M1 remaining scope (manual postEntry delegation, QRCode participation, 50k requalification) is outside the A+B grant as written (packet B = migration development + disposable qualification of normalization); each needs separate authorization scoping — not started. Decision D persistent execution remains excluded.
+
+Status: Pass 154 recorded and pushed directly on `main`. Posting technically_accepted (Owner pending); inventory active under Decision B grant with residual items gated.

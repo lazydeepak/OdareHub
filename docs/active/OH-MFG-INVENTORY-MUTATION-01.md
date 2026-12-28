@@ -135,3 +135,22 @@ Remaining under M1 (not in B scope): manual postEntry delegation, QRCode
 participation, 50k requalification, and Decision D persistent execution —
 each remains excluded/separately authorized. Job promoted to active under
 the recorded grant; persistent execution remains NO-GO.
+
+## Migration-runner exposure analysis (2026-12-28, Pass 154)
+
+Measured during qualification: when duplicates pre-exist, migration 002
+records "applied" without creating uniq_source (additive runner treats
+the 1062 duplicate-data error as ignorable by message match; Core-owned
+`AppSchemaSyncService` unchanged — locked). Exposure window: installs
+where 002 ran over duplicates, before any `ensureSchema()` caller runs,
+lack uniqueness enforcement (inserts via paths that never ensure schema
+could add more duplicates silently).
+Mitigation implemented (module-owned): `LedgerMaintenance::ensureSchema()`
+now ensures the key (throws honestly on duplicates; applies after
+remediation), and `LedgerMutationService::post()` invokes it on the
+real-writer independent-transaction path (injected-writer tests and
+transaction participants skip — DDL would implicit-commit caller
+transactions; participants rely on entry-point ensures, recorded residual).
+Fail-honest + retry-safe verified by re-run: inventory probe 20/20,
+mutation-service probe 19/19, writer-locking 8/8, posting-operator 13/13.
+Persistent execution remains excluded (Decision D separate).

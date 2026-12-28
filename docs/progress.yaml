@@ -357,7 +357,7 @@ jobs:
   milestone: null
   title: ProductionEntry review/posting implementation
   objective: ProductionEntry review/posting implementation
-  status: verified
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -375,8 +375,8 @@ jobs:
       - 'Production-model acceptance (who may post, recorder/poster segregation, Posted reversal semantics) confirmed by Owner decision before any production enablement beyond the measured paths'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -388,7 +388,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Production-model closeout submitted (Pass 152): Owner Decision A recorded (OWNER-DEC-20261228T062941Z-01; A1 mapping accepted, A2 same-person allowed, A3 terminal Posted + compensating entries). Implementation verified vs A1-A3 (authority 81/81, admin concurrency 6/6, operator slice 13/13); no demonstrated gaps, no production code changed. Status verified awaiting Planner technical acceptance; Owner acceptance pending separate. Browser mutation acceptance still needs authorized test environment.'
+  next_action: 'TECHNICALLY ACCEPTED (Planner Pass 154) on A1/A2/A3 evidence (authority 81/81, admin concurrency 6/6, operator slice 13/13; Owner Decision A OWNER-DEC-20261228T062941Z-01). Owner acceptance pending (separate). Browser mutation acceptance remains unverified pending authorized test environment (umbrella blocker). No further posting implementation eligible until Owner acceptance direction.'
   provenance:
     derived_from: []
   extensions: {}
@@ -2060,7 +2060,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Decision B implemented+qualified disposable-only (Pass 153): 002 migration + LedgerMaintenance honest index ensure; mfg-inventory-schema 20/20 PASS, writer-locking 8/8, variants B 22/22 (A 22/1 pre-existing digest baseline). Remaining M1 scope (manual postEntry delegation, QRCode participation, 50k requalification) and Decision D persistent execution remain excluded pending separate authorization. Job active under OWNER-DEC-20261228T062941Z-02 disposable conditions.'
+  next_action: 'Decision B qualified disposable-only (20/20, Pass 153/154): migration + module honest index ensure close the runner applied-without-key exposure on real-writer mutation paths (transaction participants retain documented residual). Remaining M1 scope (manual postEntry delegation, QRCode participation, 50k requalification) is outside the A+B grant as written - needs separate authorization scope. Decision D persistent execution excluded/separate. Job active under OWNER-DEC-20261228T062941Z-02 disposable conditions.'
   provenance:
     derived_from: []
   extensions:

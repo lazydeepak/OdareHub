@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 154 Posting accepted + inventory exposure closed
+
+- Posting job -> technically_accepted (Planner; Owner pending): A1/A2/A3 evidence reproduced (81/81, 6/6, 13/13).
+- Inventory runner exposure measured+mitigated at module boundary: LedgerMutationService::post ensures schema on real-writer independent-tx path (injected/participant paths skip, residual documented); probes 20/20 + 19/19 + 8/8 + 13/13 PASS. Core runner unchanged (locked).
+- Remaining M1 items (postEntry delegation, QRCode, 50k) outside A+B grant as written — separate authorization needed; Decision D excluded.
+
 ## 2026-12-28 — Pass 153 Inventory Decision B executed (direct on main)
 
 - Owner Decision B recorded (OWNER-DEC-20261228T062941Z-02, disposable-only). Posted closeout submitted first (Pass 152).

@@ -47,6 +47,18 @@ final class LedgerMutationService
         ?callable $deleter = null,
         bool $participateInTransaction = false
     ): array {
+        // Decision B (2026-12-28): on the real-writer, independent-
+        // transaction path, ensure the ledger schema (including the
+        // uniq_source key) before writing, so a table left unnormalized
+        // by the migration runner's duplicate-swallow cannot silently
+        // accumulate duplicates through this service. Injected
+        // writer/connection callers (tests) and transaction participants
+        // (DDL would implicit-commit the caller's transaction) skip this;
+        // participants rely on their entry-point ensures.
+        if ($connection === null && $writer === null && !$participateInTransaction) {
+            \Plugins\Ledger\LedgerMaintenance::ensureSchema();
+        }
+
         $movementType = strtoupper(trim($movementType));
         $sourceModule = trim($sourceModule);
         if ($productId <= 0 || $movementType === '' || $sourceModule === '' || $sourceId <= 0) {
