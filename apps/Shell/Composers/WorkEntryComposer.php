@@ -55,20 +55,20 @@ final class WorkEntryComposer
             'report'   => ['defect', 'waste', 'machine_issue', 'leave_request'],
         ],
         'dispatch_leader' => [
-            'add'      => ['dispatch_entry', 'attendance_entry', 'timecard_entry'],
+            'add'      => ['attendance_entry', 'timecard_entry'],
             'receive'  => ['material'],
             'approval' => ['dispatch_request'],
             'report'   => ['delay', 'machine_issue', 'leave_request'],
         ],
         'ops' => [
-            'add'      => ['production_entry', 'material_consumption', 'dispatch_entry', 'attendance_entry', 'timecard_entry'],
+            'add'      => ['production_entry', 'material_consumption', 'attendance_entry', 'timecard_entry'],
             'update'   => ['production_entry', 'order_status', 'dispatch_status'],
             'approval' => ['dispatch_request'],
             'receive'  => ['material'],
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
         'platform_admin' => [
-            'add'      => ['production_entry', 'material_consumption', 'dispatch_entry', 'attendance_entry', 'timecard_entry'],
+            'add'      => ['production_entry', 'material_consumption', 'attendance_entry', 'timecard_entry'],
             'update'   => ['production_entry', 'order_status', 'dispatch_status'],
             'approval' => ['dispatch_request'],
             'receive'  => ['material'],
@@ -94,7 +94,6 @@ final class WorkEntryComposer
     private const TYPE_LABELS = [
         'production_entry'    => 'Production Entry',
         'material_consumption' => 'Material Consumption',
-        'dispatch_entry'      => 'Dispatch Entry',
         'production_entry_u'  => 'Production Entry',
         'order_status'        => 'Order Status',
         'dispatch_status'     => 'Dispatch Status',
@@ -120,7 +119,6 @@ final class WorkEntryComposer
     private const TYPE_DESCRIPTIONS = [
         'production_entry'     => 'Record production output and rejection quantities for a machine shift.',
         'material_consumption' => 'Record consumed material quantity from shop-floor usage.',
-        'dispatch_entry'       => 'Create a dispatch record for outbound quantity movement.',
         'order_status'         => 'Update daily order execution status.',
         'dispatch_status'      => 'Update dispatch workflow status for a dispatch entry.',
         'dispatch_request'     => 'Approve dispatch requests to move goods downstream.',
@@ -137,7 +135,6 @@ final class WorkEntryComposer
     private const TYPE_IMPACTS = [
         'production_entry'     => 'Impacts production performance, yield, and downstream planning visibility.',
         'material_consumption' => 'Impacts inventory availability and material coverage projections.',
-        'dispatch_entry'       => 'Impacts dispatch queue, readiness, and customer delivery commitments.',
         'order_status'         => 'Impacts daily order closure and operation monitoring.',
         'dispatch_status'      => 'Impacts shipping workflow and execution SLA tracking.',
         'dispatch_request'     => 'Impacts dispatch authorization and outbound movement control.',
@@ -1047,7 +1044,7 @@ final class WorkEntryComposer
         if (in_array('material_consumption', $allTypes, true) || in_array('material', $allTypes, true)) {
             $data['materials'] = $this->loadMaterials();
         }
-        if (in_array('dispatch_request', $allTypes, true) || in_array('dispatch_entry', $allTypes, true)) {
+        if (in_array('dispatch_request', $allTypes, true)) {
             $data['pending_dispatch_entries'] = $this->loadPendingDispatchEntries();
         }
         if (in_array('production_entry', $allTypes, true) && isset($actions['update'])) {
@@ -1082,9 +1079,6 @@ final class WorkEntryComposer
                 break;
             case 'add/material_consumption':
                 $this->fieldsAddMaterialConsumption($data);
-                break;
-            case 'add/dispatch_entry':
-                $this->fieldsAddDispatchEntry($data);
                 break;
             case 'add/attendance_entry':
                 $this->fieldsAddAttendanceEntry($data);
@@ -1160,27 +1154,6 @@ final class WorkEntryComposer
           <?php $this->field('Material', $this->selectHtml('material_id', $data['materials'] ?? [], 'id', 'material_name', '-- Select Material --', true)); ?>
           <?php $this->field('Quantity', '<input class="input" type="number" name="qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
           <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…"></textarea>'); ?>
-        </div>
-        <?php
-    }
-
-    private function fieldsAddDispatchEntry(array $data): void
-    {
-        $today = date('Y-m-d');
-        ?>
-        <div class="we-field-group">
-          <?php $this->field('Dispatch Date', '<input class="input" type="date" name="dispatch_date" value="'.htmlspecialchars($today).'" required>'); ?>
-          <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
-          <?php $this->field('Quantity', '<input class="input" type="number" name="dispatchable_qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
-          <?php $this->field('Destination', '<input class="input" type="text" name="destination" maxlength="190" placeholder="Customer / location">'); ?>
-          <?php $this->field('Mode',
-              '<select name="dispatch_mode">
-              <option value="company_origin_dispatch">Company Origin</option>
-              <option value="in_house_dispatch">In-House</option>
-              <option value="third_party_dispatch">Third Party</option>
-            </select>'
-          ); ?>
-          <?php $this->field('Remarks', '<textarea name="remarks" rows="2" placeholder="Optional remarks…"></textarea>'); ?>
         </div>
         <?php
     }
@@ -1605,9 +1578,6 @@ final class WorkEntryComposer
                     }
                     $composer->saveMaterialConsumption($post, $userId);
                     break;
-                case 'add/dispatch_entry':
-                    $composer->saveDispatchEntry($post, $userId);
-                    break;
                 case 'add/attendance_entry':
                     $composer->saveSbaioAuditEntry($post, $userId, 'attendance_entry');
                     break;
@@ -1757,30 +1727,6 @@ final class WorkEntryComposer
             'notes' => $notes,
             'reference_type' => 'work_entry_consume',
         ], $userId);
-    }
-
-    private function saveDispatchEntry(array $p, int $userId): void
-    {
-        $dispatchDate = $this->safeDate((string)($p['dispatch_date'] ?? date('Y-m-d')));
-        $productId    = (int)($p['product_id'] ?? 0);
-        $qty          = max(0.0, (float)($p['dispatchable_qty'] ?? 0));
-        $destination  = $this->safeText((string)($p['destination'] ?? ''), 190);
-        $mode         = $this->safeEnum(
-            (string)($p['dispatch_mode'] ?? 'company_origin_dispatch'),
-            ['company_origin_dispatch','in_house_dispatch','third_party_dispatch','third_party_direct_dispatch','third_party_to_company_then_destination'],
-            'company_origin_dispatch'
-        );
-        $remarks = $this->safeText((string)($p['remarks'] ?? ''), 2000);
-
-        if ($productId <= 0 || $qty <= 0) {
-            throw new \InvalidArgumentException('Product and quantity are required.');
-        }
-
-        DB::query(
-            'INSERT INTO dispatch_entries (dispatch_date, product_id, dispatchable_qty, destination, dispatch_mode, delivery_flow, source_type, remarks, completion_status, approval_status, dispatch_status)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-            [$dispatchDate, $productId, $qty, $destination, $mode, 'company_to_destination', 'in_house', $remarks, 'draft', 'Draft', 'Ready']
-        );
     }
 
     private function updateProductionEntry(array $p, int $userId): void

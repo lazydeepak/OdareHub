@@ -106,5 +106,15 @@ $dispatchFieldsPos = strpos($composer, 'function fieldsUpdateDispatchStatus');
 $dispatchFields = $dispatchFieldsPos === false ? '' : substr($composer, $dispatchFieldsPos, 1400);
 $check(!str_contains($dispatchFields, '>Dispatched<'), 'dispatch status form no longer offers Dispatched');
 
+// --- Dispatch creation path removed (Pass 193) ---
+$check(!str_contains($composer, 'function saveDispatchEntry') && !str_contains($composer, 'function fieldsAddDispatchEntry'), 'unanchored Work Entry dispatch creation methods removed');
+$check(!str_contains($composer, "case 'add/dispatch_entry':"), 'no add/dispatch_entry POST or render case remains');
+$roleSegmentStart = strpos($composer, 'ROLE_ACTION_TYPES');
+$roleSegmentEnd = $roleSegmentStart === false ? false : strpos($composer, 'TYPE_OWNERSHIP', $roleSegmentStart);
+$roleSegment = ($roleSegmentStart === false || $roleSegmentEnd === false) ? '' : substr($composer, $roleSegmentStart, $roleSegmentEnd - $roleSegmentStart);
+$check(!str_contains($roleSegment, "'dispatch_entry'"), 'no role map offers dispatch_entry creation');
+$routes = (string)file_get_contents($root . '/apps/Shell/routes.php');
+$check(str_contains($routes, "/u/dispatch/create") && str_contains($routes, 'DispatchPreparationService::prepareDraft'), 'governed anchored creation remains at /u/dispatch/create');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
