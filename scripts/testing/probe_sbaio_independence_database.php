@@ -106,6 +106,18 @@ $GLOBALS['probe_context'] = [
     'scope' => ['machine_ids' => [$machineId], 'part_ids' => [$productId]],
 ];
 
+// HR app establishment (Pass 226): manifest validates and the HR-owned
+// contract class exists independently of the SBAIO shim.
+$hrManifest = \App\Services\AppManifestService::loadFromFile(APP_ROOT . '/apps/Hr/manifest.json');
+$check(($hrManifest['id'] ?? '') === 'hr' && ($hrManifest['dependencies'] ?? null) === [] && in_array('hr.view', (array)($hrManifest['permissions'] ?? []), true), 'HR app manifest validates as independent app', json_encode([$hrManifest['id'] ?? null, $hrManifest['dependencies'] ?? null, $hrManifest['permissions'] ?? null]));
+$check(class_exists('\\Apps\\Hr\\Services\\StaffingAvailabilityReadService'), 'HR-owned staffing read contract class exists');
+require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+require_once APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceSubmissionService.php';
+require_once APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveSubmissionService.php';
+$check(is_subclass_of('SBAIO\\Services\\StaffingAvailabilityReadService', 'Apps\\Hr\\Services\\StaffingAvailabilityReadService'), 'SBAIO class is a compatibility shim over the HR contract');
+$check(class_exists('\\Apps\\Hr\\Services\\AttendanceSubmissionService') && is_subclass_of('Plugins\\Attendance\\Services\\AttendanceSubmissionService', 'Apps\\Hr\\Services\\AttendanceSubmissionService'), 'HR-owned attendance submission contract exists; SBAIO Plugins class is its shim');
+$check(class_exists('\\Apps\\Hr\\Services\\LeaveSubmissionService') && is_subclass_of('Plugins\\Leave\\Services\\LeaveSubmissionService', 'Apps\\Hr\\Services\\LeaveSubmissionService'), 'HR-owned leave submission contract exists; SBAIO Plugins class is its shim');
+
 $focus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $check(($focus['authorized'] ?? false) === true, 'manufacturing focus authorizes without SBAIO tables', json_encode([$focus['authorized'] ?? null, $focus['can_mutate'] ?? null]));
 $check(count((array)($focus['queue_rows'] ?? [])) === 1, 'queue rows render without SBAIO evidence');
@@ -117,11 +129,28 @@ $options = $loader->invoke($composer);
 $check(is_array($options) && $options === [], 'staff options degrade to [] without SBAIO tables');
 
 // Staffing read contract itself reports unavailable (not a fatal, not zeros-as-evidence).
-require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
-$scheduled = \SBAIO\Services\StaffingAvailabilityReadService::scheduledForDate(date('Y-m-d'));
+$scheduled = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledForDate(date('Y-m-d'));
 $check(($scheduled['state'] ?? '') === 'unavailable', 'HR read contract reports unavailable without SBAIO tables', json_encode($scheduled['state'] ?? null));
-$recorded = \SBAIO\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate($orgId, $machineId, date('Y-m-d'));
+$recorded = \Apps\Hr\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate($orgId, $machineId, date('Y-m-d'));
 $check(($recorded['state'] ?? '') === 'unavailable', 'recorded-assignments read reports unavailable without SBAIO tables');
+
+// HR-owned schema phase (Pass 226): the HR migration creates the
+// shared HR tables (physical sbaio_* names preserved) with SBAIO absent.
+$migrationSql = (string)file_get_contents(APP_ROOT . '/apps/Hr/migrations/001_hr_core_tables.sql');
+$migrationSql = trim((string)preg_replace('/^--.*$/m', '', $migrationSql));
+foreach (array_filter(array_map('trim', explode(';', $migrationSql))) as $statement) {
+    if ($statement !== '') {
+        DB::query($statement);
+    }
+}
+$scheduledAfter = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledForDate(date('Y-m-d'));
+$check(($scheduledAfter['state'] ?? '') === 'recorded' && (int)($scheduledAfter['scheduled_count'] ?? -1) === 0, 'HR-owned schema serves reads after migration (recorded, empty)', json_encode($scheduledAfter));
+DB::query("INSERT INTO sbaio_staff (id, full_name, employee_code, employment_status) VALUES (9101, 'HR Probe Staff', 'HRP-9101', 'active')");
+$staffOptionsAfter = \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptions();
+$check(count($staffOptionsAfter) === 1 && (int)($staffOptionsAfter[0]['id'] ?? 0) === 9101, 'staff identity read works on HR-owned schema without SBAIO', json_encode($staffOptionsAfter));
+DB::query("INSERT INTO sbaio_schedule_assignments (staff_id, organization_id, machine_id, assignment_role, schedule_date) VALUES (9101, ?, ?, 'operator', ?)", [$orgId, $machineId, date('Y-m-d')]);
+$recordedAfter = \Apps\Hr\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate($orgId, $machineId, date('Y-m-d'));
+$check(($recordedAfter['state'] ?? '') === 'recorded' && (int)($recordedAfter['count'] ?? -1) === 1, 'recorded-assignments read works on HR-owned schema', json_encode($recordedAfter));
 
 // Structural: every Manufacturing/Shell SBAIO require site is guarded.
 $guardedFiles = [

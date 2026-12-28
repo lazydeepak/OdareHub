@@ -1065,9 +1065,9 @@ final class ProductionDisruptionImpactService
         }
         $lane = ['state' => 'unknown', 'reason' => 'personnel_link_contract_absent'];
         try {
-            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
-            if (class_exists('\\SBAIO\\Services\\StaffingAvailabilityReadService')) {
-                $result = \SBAIO\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate(
+            require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
+            if (class_exists('\\Apps\\Hr\\Services\\StaffingAvailabilityReadService')) {
+                $result = \Apps\Hr\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate(
                     $organizationId > 0 ? $organizationId : null,
                     $machineId,
                     $date

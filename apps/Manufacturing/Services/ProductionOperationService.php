@@ -1141,8 +1141,8 @@ final class ProductionOperationService
 
         $roster = [];
         try {
-            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
-            $roster = \SBAIO\Services\StaffingAvailabilityReadService::scheduledStaffForDate($date);
+            require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
+            $roster = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledStaffForDate($date);
         } catch (\Throwable) {
             $roster = [];
         }
@@ -1272,7 +1272,7 @@ final class ProductionOperationService
         ksort($plansByDate);
 
         try {
-            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+            require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
         } catch (\Throwable) {
             return [];
         }
@@ -1280,8 +1280,8 @@ final class ProductionOperationService
         $alerts = [];
         foreach ($plansByDate as $planDate => $planRows) {
             try {
-                $roster = \SBAIO\Services\StaffingAvailabilityReadService::scheduledStaffForDate($planDate);
-                $leave = \SBAIO\Services\StaffingAvailabilityReadService::staffOnLeaveForDate($planDate);
+                $roster = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledStaffForDate($planDate);
+                $leave = \Apps\Hr\Services\StaffingAvailabilityReadService::staffOnLeaveForDate($planDate);
             } catch (\Throwable) {
                 continue;
             }
@@ -1389,9 +1389,9 @@ final class ProductionOperationService
         $roster = [];
         $onLeave = [];
         try {
-            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
-            $roster = \SBAIO\Services\StaffingAvailabilityReadService::scheduledStaffForDate($date);
-            $onLeave = \SBAIO\Services\StaffingAvailabilityReadService::staffOnLeaveForDate($date);
+            require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
+            $roster = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledStaffForDate($date);
+            $onLeave = \Apps\Hr\Services\StaffingAvailabilityReadService::staffOnLeaveForDate($date);
         } catch (\Throwable) {
             $roster = [];
             $onLeave = [];

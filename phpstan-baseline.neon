@@ -1105,6 +1105,18 @@ parameters:
 			path: apps/Hospitality/routes.php
 
 		-
+			message: '#^Variable \$router might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: apps/Hr/routes.php
+
+		-
+			message: '#^Variable \$view might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: apps/Hr/routes.php
+
+		-
 			message: '#^Method Apps\\Manufacturing\\Controllers\\DailyOrdersController\:\:buildProductLookupMaps\(\) should return array\<string, array\<string, int\>\> but returns array\<string, array\<int\|string, int\<1, max\>\>\>\.$#'
 			identifier: return.type
 			count: 1

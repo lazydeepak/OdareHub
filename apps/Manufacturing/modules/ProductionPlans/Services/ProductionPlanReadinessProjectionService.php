@@ -143,8 +143,8 @@ final class ProductionPlanReadinessProjectionService
         // requirement/authorization semantics are unchanged; absence of
         // SBAIO evidence leaves the unavailable stub intact.
         try {
-            require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
-            $scheduledStaffing = \SBAIO\Services\StaffingAvailabilityReadService::scheduledForDate((string)($plan['plan_date'] ?? ''));
+            require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
+            $scheduledStaffing = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledForDate((string)($plan['plan_date'] ?? ''));
             if (($scheduledStaffing['state'] ?? '') === 'recorded') {
                 $packet['resources']['staffing']['scheduled_count'] = $scheduledStaffing['scheduled_count'] ?? null;
                 $packet['resources']['staffing']['scheduled_date'] = $scheduledStaffing['scheduled_date'] ?? null;

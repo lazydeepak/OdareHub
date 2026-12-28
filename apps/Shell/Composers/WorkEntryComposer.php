@@ -375,12 +375,12 @@ final class WorkEntryComposer
     private function loadActiveStaff(): array
     {
         try {
-            $servicePath = APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+            $servicePath = APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
             if (!is_file($servicePath)) {
                 return [];
             }
             require_once $servicePath;
-            return \SBAIO\Services\StaffingAvailabilityReadService::activeStaffOptions();
+            return \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptions();
         } catch (\Throwable) {
             return [];
         }
@@ -2240,12 +2240,12 @@ final class WorkEntryComposer
             if ($startDate === '' || $endDate === '' || $leaveType === '' || $description === '') {
                 throw new \InvalidArgumentException('Leave request details are required.');
             }
-            $leaveServicePath = APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveSubmissionService.php';
+            $leaveServicePath = APP_ROOT . '/apps/Hr/Services/LeaveSubmissionService.php';
             if (!is_file($leaveServicePath)) {
-                throw new \RuntimeException($this->tr('work_entry.error.sbaio_unavailable', 'SBAIO HR submissions are not available on this installation.'));
+                throw new \RuntimeException($this->tr('work_entry.error.hr_unavailable', 'SBAIO HR submissions are not available on this installation.'));
             }
             require_once $leaveServicePath;
-            \Plugins\Leave\Services\LeaveSubmissionService::createRequest([
+            \Apps\Hr\Services\LeaveSubmissionService::createRequest([
                 'staff_id' => $staffId,
                 'leave_type' => $leaveType,
                 'start_date' => $startDate,
@@ -2259,9 +2259,9 @@ final class WorkEntryComposer
             throw new \InvalidArgumentException('A valid date is required.');
         }
 
-        $attendanceServicePath = APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceSubmissionService.php';
+        $attendanceServicePath = APP_ROOT . '/apps/Hr/Services/AttendanceSubmissionService.php';
         if (!is_file($attendanceServicePath)) {
-            throw new \RuntimeException($this->tr('work_entry.error.sbaio_unavailable', 'SBAIO HR submissions are not available on this installation.'));
+            throw new \RuntimeException($this->tr('work_entry.error.hr_unavailable', 'SBAIO HR submissions are not available on this installation.'));
         }
         require_once $attendanceServicePath;
         if ($entryType === 'attendance_entry') {
@@ -2274,7 +2274,7 @@ final class WorkEntryComposer
             if ($hoursWorked > 0) {
                 $note = trim($note . ' Hours: ' . $hoursWorked);
             }
-            \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+            \Apps\Hr\Services\AttendanceSubmissionService::recordManualEntry([
                 'staff_id' => $staffId,
                 'attendance_date' => $date,
                 'day_marker' => $attendanceStatus,
@@ -2294,7 +2294,7 @@ final class WorkEntryComposer
             if ($breakMinutes > 0) {
                 $note = trim($note . ' Break: ' . $breakMinutes . ' min');
             }
-            \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+            \Apps\Hr\Services\AttendanceSubmissionService::recordManualEntry([
                 'staff_id' => $staffId,
                 'attendance_date' => $date,
                 'work_start_time' => $clockIn,

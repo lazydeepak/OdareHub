@@ -1,5 +1,9 @@
 # SBAIO — Work
 
+## 2026-12-28 — Pass 226 HR ownership transferred to the independent HR App
+
+- Per Owner direction, HR masters/contracts no longer belong to SBAIO: `StaffingAvailabilityReadService`, `AttendanceSubmissionService` and `LeaveSubmissionService` now live in `apps/Hr` (`Apps\Hr\Services\*`); the SBAIO classes (`SBAIO\Services\...`, `Plugins\Attendance\...`, `Plugins\Leave\...`) are inheritance shims so existing SBAIO-module references keep working. Physical tables keep `sbaio_*` names/IDs; the HR App migration creates them (`IF NOT EXISTS`, statements extracted verbatim from the SBAIO module installers). SBAIO remains a consumer: payroll calculation, timecard workflows, leave approval lifecycle and Staff/Attendance/Leave/Schedules module UI stay SBAIO-owned for now (module-UI migration is a later staged slice). Disposable probes: `sbaio-independence` 13/13, `sbaio-submission-contracts` 9/9 through the shims.
+
 ## 2026-12-28 — Pass 224 Shared HR contract formalized
 
 - `StaffingAvailabilityReadService` header now states the shared-HR ownership terms (SBAIO owns staff/attendance/leave/schedule masters and submission services; independent Apps consume workforce evidence only through this contract and must tolerate `unavailable`; descriptive only — never certifies sufficiency, qualification, or authorization; Manufacturing production assignments remain Manufacturing-owned). New `activeStaffOptions()` identity read (mirrors the Attendance module's active-staff predicate, unavailable-safe) now backs the Work Entry staff select instead of a direct cross-App table query. Disposable independence probe `sbaio-independence`: with SBAIO tables absent, Manufacturing focus still authorizes/renders and HR reads report `unavailable`.

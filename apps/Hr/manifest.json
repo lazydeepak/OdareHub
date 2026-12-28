@@ -1,0 +1,34 @@
+{
+  "id": "hr",
+  "app_key": "hr",
+  "package_type": "bundle",
+  "directory_name": "Hr",
+  "name": "Human Resources",
+  "version": "0.1.0",
+  "type": "business",
+  "min_core_version": "3.0.0",
+  "dependencies": [],
+  "entry": "routes.php",
+  "native_modules": [],
+  "legacy_bridge_plugins": [],
+  "migrations_path": "migrations",
+  "permissions": [
+    "hr.view",
+    "hr.manage"
+  ],
+  "modules": [],
+  "routes": [
+    {
+      "path": "/apps/hr",
+      "kind": "canonical",
+      "feature_key": "hr_home"
+    }
+  ],
+  "menus": [],
+  "widgets": [],
+  "search_entries": [],
+  "can_disable": true,
+  "can_uninstall": true,
+  "can_export": true,
+  "styles": []
+}
