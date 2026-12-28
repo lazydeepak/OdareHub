@@ -8086,6 +8086,13 @@ Status: Pass 320 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 321 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 322 — Catalog shim migration batch: QCEntries (2026-12-28)
+
+- QCEntries module consumers migrated from the `Plugins\Products` shim to the Catalog-owned `ProductOrganizationScope` directly. Shim retained for remaining consumers.
+- Verification: `qc-authorization-route` PASS; `qc-plan-linkage` PASS; `ipm040-qc-traceability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served QC page renders; PHPStan OK; CS clean.
+
+Status: Pass 322 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

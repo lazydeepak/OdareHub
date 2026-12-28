@@ -26,7 +26,7 @@ require_once __DIR__ . '/../Services/QcLeaderDashboardService.php';
 require_once __DIR__ . '/../Services/QcTraceabilityService.php';
 require_once __DIR__ . '/../Services/QcEntryRecordingService.php';
 require_once __DIR__ . '/../QCEntryService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportPdfService.php';
@@ -330,7 +330,7 @@ final class QCEntriesController
             $selectedOrganizationId = $decision['organization_id'];
         }
 
-        $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($selectedOrganizationId);
+        $scope = \Apps\Catalog\Services\ProductOrganizationScope::resolve($selectedOrganizationId);
         $eligible = array_values(array_map(
             'intval',
             (array)($scope['eligible_organization_ids'] ?? [])
@@ -515,7 +515,7 @@ final class QCEntriesController
                 if ($organizationId <= 0) {
                     throw new \RuntimeException('An authorized organization context is required for IPM-linked QC evidence.');
                 }
-                $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId);
+                $scope = \Apps\Catalog\Services\ProductOrganizationScope::resolve($organizationId);
                 $context = $scope['context'] ?? null;
                 if (($scope['allowed'] ?? false) !== true
                     || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
@@ -652,7 +652,7 @@ final class QCEntriesController
             $product = DB::fetchOne('SELECT organization_id FROM products WHERE id=? LIMIT 1', [$productId]);
             $productOrganizationId = (int)($product['organization_id'] ?? 0);
             if ($productOrganizationId > 0 && $userArray !== null) {
-                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                     $productOrganizationId,
                     static fn (): array => $userArray
                 );
@@ -922,7 +922,7 @@ final class QCEntriesController
                 if ($organizationId <= 0) {
                     throw new \RuntimeException('An authorized organization context is required for IPM-linked QC evidence.');
                 }
-                $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId);
+                $scope = \Apps\Catalog\Services\ProductOrganizationScope::resolve($organizationId);
                 $context = $scope['context'] ?? null;
                 if (($scope['allowed'] ?? false) !== true
                     || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext

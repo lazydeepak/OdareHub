@@ -8,7 +8,7 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 use App\Core\DB;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 /**
  * IPM-040's bounded QC read/admission seam.
@@ -84,7 +84,7 @@ final class QcTraceabilityService
             return ['allowed' => true, 'reason' => '', 'organization_id' => 0];
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn (int $requestedOrganizationId, array $actor): array => \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId, array $actor): array => \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): array => $actor
             );

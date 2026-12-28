@@ -6,10 +6,10 @@ namespace Plugins\QCEntries\Services;
 
 use App\Core\AclPolicy;
 use Apps\Platform\Services\OrganizationMembershipContext;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/QcReportService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 
 /**

@@ -11,12 +11,12 @@ use App\Core\EntityContext;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\QCEntries\QCEntryService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\Workflow\Services\WorkflowGovernance;
 use Plugins\Workflow\Services\WorkflowPolicy;
 
 require_once APP_ROOT . '/plugins/Base/Services/HandoffTrackingService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowTransitionEngine.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowPolicy.php';
