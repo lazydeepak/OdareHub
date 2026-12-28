@@ -4539,3 +4539,12 @@ Status: Pass 137 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — header text single “OdareHub”, Coverage value 32.9px at 732px viewport with scrollWidth 107 < card 159 (fully visible); PHPStan no errors (`--memory-limit=2G`); 9 gates PASS incl. display-readonly; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 138 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 139 — Parts table code cells nowrap (served dev tree, 2026-12-28)
+
+- Tour of Notifications/Messages/Account/Data Exchange/Tasks found them clean (Data Exchange snake_case strings are functional adapter/field identifiers beside human labels, left verbatim by design). The Parts list still hyphen-wrapped part numbers and models mid-code in its wide table.
+- Fix: new Shell utility `.operator-text-nowrap` (beside `.operator-text-right` in `shell-operator.css`, republished verify rc=0) applied to Parts part-number, model, and next-plan-date cells in `parts.php`. Part names still wrap at spaces.
+
+Verification: in-browser on the served tree — all sampled part-number/model cells render on one line; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 139 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

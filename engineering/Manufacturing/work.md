@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 139 Parts code nowrap (served dev tree)
+
+- Notifications/Messages/Account/Data Exchange/Tasks tour clean (DX identifiers are functional contract names).
+- Parts table hyphen-wrapped part numbers/models: new Shell `.operator-text-nowrap` utility applied to part-number/model/next-plan-date cells. CSS republished rc=0.
+- Browser-verified one-line codes. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 138 Display kiosk brand/KPI fit (served dev tree)
 
 - Floor display duplicated brand text (logo wordmark + company block) and clipped the Coverage % value (fixed 52px in overflow-hidden card).
