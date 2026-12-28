@@ -306,5 +306,35 @@ $scopedUnified = \Apps\Manufacturing\Services\ProductionDisruptionImpactService:
 $scopedUnifiedIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($scopedUnified['plans'] ?? []));
 $check($scopedUnifiedIds === [$siblingMachine], 'unified machine: part scope restricts affected plans', json_encode($scopedUnifiedIds));
 
+$combined = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forCombined([
+    ['type' => 'machine', 'id' => $machineA],
+    ['type' => 'material', 'id' => $materialId],
+], ['id' => $actorId], []);
+$combinedIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($combined['plans'] ?? []));
+$combinedById = [];
+foreach ((array)($combined['plans'] ?? []) as $combinedRow) {
+    if (is_array($combinedRow)) {
+        $combinedById[(int)($combinedRow['id'] ?? 0)] = $combinedRow;
+    }
+}
+$check(($combined['state'] ?? '') === 'available' && $combinedIds === [$target, $siblingMachine, $siblingMold, $unpinnedPlan], 'combined machine+material: union of affected plans deduped', json_encode($combinedIds));
+$check(abs((float)(($combined['totals'] ?? [])['remaining_qty'] ?? -1) - 90.0) < 0.001 && abs((float)(($combined['totals'] ?? [])['pending_qc_qty'] ?? -1) - 15.0) < 0.001, 'combined: totals counted once (90 remaining / 15 pending QC, no double-count)', json_encode($combined['totals'] ?? null));
+$check(count((array)($combinedById[$target]['disrupted_by'] ?? [])) === 2 && count((array)($combinedById[$siblingMachine]['disrupted_by'] ?? [])) === 1, 'combined: overlapping plan attributed to both disruptions, single-source plan to one', json_encode($combinedById[$target]['disrupted_by'] ?? null));
+$check(count((array)($combined['selections'] ?? [])) === 2, 'combined: per-selection breakdown preserved');
+
+$combinedMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forCombined([
+    ['type' => 'mold', 'id' => $moldId],
+    ['type' => 'material', 'id' => $materialId],
+    ['type' => 'mold', 'id' => $moldId],
+], ['id' => $actorId], []);
+$combinedMoldIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($combinedMold['plans'] ?? []));
+$check($combinedMoldIds === [$target, $siblingMold, $unpinnedPlan] && count((array)($combinedMold['selections'] ?? [])) === 2, 'combined mold+material: duplicate selection collapsed, plans deduped', json_encode([$combinedMoldIds, count((array)($combinedMold['selections'] ?? []))]));
+$check((($combinedMold['alternatives'] ?? [])['state'] ?? '') === 'assessed', 'combined mold+material: assessed alternatives carried through');
+
+$combinedForeign = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forCombined([
+    ['type' => 'machine', 'id' => $machineA],
+], ['id' => $actorBId], []);
+$check(($combinedForeign['state'] ?? '') === 'unavailable', 'combined: foreign-organization actor denied closed');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

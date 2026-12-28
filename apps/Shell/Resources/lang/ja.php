@@ -935,6 +935,8 @@ return [
     'operator.preparation.error.contained' => '',
     'work_entry.flash.material_replay' => 'この材料消費フォームは既に送信済みか、有効期限が切れています。フォームを開き直してください。',
     'operator.impact.title' => '緊急影響分析',
+    'operator.impact.sources' => '中断要因',
+    'operator.impact.disrupted_by' => '影響要因',
     'operator.production.planning.disrupt.view_material' => '材料の影響を見る',
     'operator.impact.intro' => '中断した機械・材料・金型を選択すると、関連する生産影響を確認できます。分析は読み取り専用で、自動的に再割り当て・再スケジュール・出荷されることはありません。',
     'operator.impact.select_prompt' => '影響を確認するリソースを上で選択してください。',

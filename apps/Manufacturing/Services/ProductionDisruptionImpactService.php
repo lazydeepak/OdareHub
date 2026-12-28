@@ -473,6 +473,140 @@ final class ProductionDisruptionImpactService
     }
 
     /**
+     * Combined impact for several simultaneously disrupted resources.
+     * Each selection is admitted through the existing per-resource
+     * contract; any inadmissible selection fails the whole view closed.
+     * Affected plans are deduplicated by id across selections (listed
+     * once, attributed to every disrupting resource) and combined
+     * totals count each plan/quantity once. Per-selection breakdowns
+     * keep their own (overlapping) totals visible for attribution.
+     *
+     * @param array<int,array{type:string,id:int}> $selections
+     * @param array<string,mixed>|null $user
+     * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>}|null $scope
+     * @return array<string,mixed>
+     */
+    public static function forCombined(array $selections, ?array $user, ?array $scope): array
+    {
+        $normalized = [];
+        $seenKeys = [];
+        foreach ($selections as $selection) {
+            if (!is_array($selection)) {
+                continue;
+            }
+            $type = strtolower(trim((string)($selection['type'] ?? '')));
+            $id = (int)($selection['id'] ?? 0);
+            if (!in_array($type, ['machine', 'material', 'mold'], true) || $id <= 0) {
+                return ['state' => 'unavailable'];
+            }
+            $key = $type . ':' . $id;
+            if (!isset($seenKeys[$key])) {
+                $seenKeys[$key] = true;
+                $normalized[] = ['type' => $type, 'id' => $id];
+            }
+        }
+        if ($normalized === []) {
+            return ['state' => 'none'];
+        }
+
+        $plansById = [];
+        $selectionSummaries = [];
+        $alternatives = ['state' => 'unknown', 'machines' => []];
+        $materialBase = null;
+        foreach ($normalized as $selection) {
+            $base = self::forResource($selection['type'], $selection['id'], $user, $scope);
+            if (($base['state'] ?? '') !== 'available') {
+                return ['state' => 'unavailable'];
+            }
+            $resourceLabel = self::resourceLabel($selection['type'], (array)($base['resource'] ?? []));
+            $selectionPlans = (array)($base['plans'] ?? []);
+            $selectionRemaining = 0.0;
+            foreach ($selectionPlans as $planRow) {
+                if (!is_array($planRow)) {
+                    continue;
+                }
+                $selectionRemaining += (float)($planRow['remaining_qty'] ?? 0);
+                $planId = (int)($planRow['id'] ?? 0);
+                if ($planId <= 0) {
+                    continue;
+                }
+                if (!isset($plansById[$planId])) {
+                    $planRow['disrupted_by'] = [];
+                    $plansById[$planId] = $planRow;
+                }
+                $plansById[$planId]['disrupted_by'][] = $resourceLabel;
+            }
+            $selectionSummaries[] = [
+                'type' => $selection['type'],
+                'id' => $selection['id'],
+                'label' => $resourceLabel,
+                'affected_count' => count($selectionPlans),
+                'remaining_qty' => round($selectionRemaining, 2),
+            ];
+            if ($selection['type'] === 'material') {
+                $materialBase = $base;
+            }
+            if ($selection['type'] === 'mold') {
+                $alternatives = (array)($base['alternatives'] ?? $alternatives);
+            }
+        }
+
+        $plans = array_values($plansById);
+        usort($plans, static fn (array $a, array $b): int => [(string)($a['date'] ?? ''), (int)($a['id'] ?? 0)] <=> [(string)($b['date'] ?? ''), (int)($b['id'] ?? 0)]);
+
+        $remainingTotal = 0.0;
+        $pendingQcTotal = 0.0;
+        $pendingQcKnown = true;
+        foreach ($plans as $planRow) {
+            $remainingTotal += (float)($planRow['remaining_qty'] ?? 0);
+            if (($planRow['pending_qc_qty'] ?? null) === null) {
+                $pendingQcKnown = false;
+            } else {
+                $pendingQcTotal += (float)$planRow['pending_qc_qty'];
+            }
+        }
+
+        $materials = $materialBase !== null
+            ? [[
+                'material' => $materialBase['material'] ?? [],
+                'required_qty' => (float)(($materialBase['totals'] ?? [])['required_qty'] ?? 0),
+                'on_hand_qty' => ($materialBase['totals'] ?? [])['on_hand_qty'] ?? null,
+                'shortfall_qty' => ($materialBase['totals'] ?? [])['shortfall_qty'] ?? null,
+            ]]
+            : self::materialExposure($plans);
+
+        return [
+            'state' => 'available',
+            'selections' => $selectionSummaries,
+            'plans' => $plans,
+            'totals' => [
+                'affected_count' => count($plans),
+                'remaining_qty' => round($remainingTotal, 2),
+                'pending_qc_qty' => $pendingQcKnown ? round($pendingQcTotal, 2) : null,
+            ],
+            'machines' => self::connectedMachines($plans),
+            'molds' => self::connectedMolds($plans),
+            'materials' => $materials,
+            'alternatives' => $alternatives,
+            'people' => ['state' => 'unknown'],
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $resource
+     */
+    private static function resourceLabel(string $resourceType, array $resource): string
+    {
+        if ($resourceType === 'machine') {
+            return trim((string)($resource['no'] ?? '') . ' - ' . trim((string)($resource['name'] ?? '')));
+        }
+        if ($resourceType === 'mold') {
+            return trim((string)($resource['code'] ?? '') . ' - ' . trim((string)($resource['name'] ?? '')));
+        }
+        return trim((string)($resource['name'] ?? '') . ' (' . trim((string)($resource['code'] ?? '')) . ')');
+    }
+
+    /**
      * Resolve the organization context for a machine/mold resource, or
      * null for the legacy NULL-organization lane; false when the actor
      * has no admitted evidence for an owned resource.

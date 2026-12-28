@@ -1307,7 +1307,17 @@ final class OperatorSurfaceComposer
                     $options['materials'] = [];
                 }
             }
-            if ($resourceType === '' || $resourceId <= 0) {
+            $selections = [];
+            if ($resourceType !== '' && $resourceId > 0) {
+                $selections[] = ['type' => $resourceType, 'id' => $resourceId];
+            }
+            foreach (['machine' => 'machine_id', 'material' => 'material_id', 'mold' => 'mold_id'] as $selectionType => $selectionParam) {
+                $selectionId = (int)($query[$selectionParam] ?? 0);
+                if ($selectionId > 0) {
+                    $selections[] = ['type' => $selectionType, 'id' => $selectionId];
+                }
+            }
+            if ($selections === []) {
                 return [
                     'state' => 'none',
                     'resource_type' => $resourceType,
@@ -1317,7 +1327,7 @@ final class OperatorSurfaceComposer
                     'error' => '',
                 ];
             }
-            $result = ProductionDisruptionImpactService::forResource($resourceType, $resourceId, $user, $scope);
+            $result = ProductionDisruptionImpactService::forCombined($selections, $user, $scope);
             return [
                 'state' => (string)($result['state'] ?? 'unavailable'),
                 'resource_type' => $resourceType,

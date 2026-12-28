@@ -935,6 +935,8 @@ return [
     'operator.preparation.error.contained' => '',
     'work_entry.flash.material_replay' => 'यो सामग्री खपत फारम पहिले नै पेश भइसकेको छ वा समाप्त भएको छ। फारम पुनः खोल्नुहोस्।',
     'operator.impact.title' => 'आपतकालीन प्रभाव विश्लेषण',
+    'operator.impact.sources' => 'अवरोध स्रोतहरू',
+    'operator.impact.disrupted_by' => 'अवरोध गर्ने',
     'operator.production.planning.disrupt.view_material' => 'सामग्रीको प्रभाव हेर्नुहोस्',
     'operator.impact.intro' => 'अवरोध भएको मेसिन, सामग्री वा साँचो छान्नुहोस् र जोडिएका उत्पादन प्रभावहरू हेर्नुहोस्। विश्लेषण पठन-मात्र हो — केही पनि स्वचालित रूपमा पुनः तोकिँदैन, पुनः तालिका मिलाइँदैन वा पठाइँदैन।',
     'operator.impact.select_prompt' => 'जोडिएको प्रभाव हेर्न माथि एउटा स्रोत छान्नुहोस्।',

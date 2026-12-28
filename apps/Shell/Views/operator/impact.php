@@ -109,10 +109,15 @@
                             · <?php echo htmlspecialchars($this->tr('operator.impact.qty_at_risk', 'Quantity at risk')); ?>: <?php echo number_format((float)($impTotals['remaining_qty'] ?? 0), 2); ?>
                             · <?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?> QC: <?php echo ($impTotals['pending_qc_qty'] ?? null) === null ? '-' : number_format((float)$impTotals['pending_qc_qty'], 2); ?>
                         </p>
+                        <?php if (($impResult['selections'] ?? []) !== []): ?>
+                        <p class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.impact.sources', 'Disruption sources')); ?>:</strong>
+                            <?php foreach ((array)$impResult['selections'] as $impSelection): ?><?php if (is_array($impSelection)): ?><?php echo htmlspecialchars(trim((string)($impSelection['label'] ?? '')) . ' · ' . (int)($impSelection['affected_count'] ?? 0) . ' · ' . number_format((float)($impSelection['remaining_qty'] ?? 0), 2)); ?><br><?php endif; ?><?php endforeach; ?>
+                        </p>
+                        <?php endif; ?>
                         <?php if ($impPlans !== []): ?>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
-                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.impact.plan', 'Plan')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.materials.col.material', 'Material')); ?></th><th><?php echo htmlspecialchars($this->tr('machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.impact.mold', 'Mold')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan_date', 'Plan Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.impact.remaining', 'Remaining')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?> QC</th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.impact.plan', 'Plan')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.materials.col.material', 'Material')); ?></th><th><?php echo htmlspecialchars($this->tr('machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.impact.mold', 'Mold')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan_date', 'Plan Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.impact.remaining', 'Remaining')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?> QC</th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.impact.disrupted_by', 'Disrupted by')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
                                 <tbody>
                                     <?php foreach ($impPlans as $impPlan): ?>
                                     <?php if (!is_array($impPlan)) { continue; } ?>
@@ -125,6 +130,7 @@
                                         <td class="num"><?php echo number_format((float)($impPlan['remaining_qty'] ?? 0), 2); ?></td>
                                         <td class="num"><?php echo ($impPlan['pending_qc_qty'] ?? null) === null ? '-' : number_format((float)$impPlan['pending_qc_qty'], 2); ?></td>
                                         <td><?php echo htmlspecialchars((string)($impPlan['status'] ?? '-')); ?></td>
+                                        <td><?php echo htmlspecialchars(implode(', ', array_map('strval', (array)($impPlan['disrupted_by'] ?? [])))); ?></td>
                                         <td><a href="/u/<?php echo $_impSubUser; ?>/production?production_plan_id=<?php echo (int)($impPlan['id'] ?? 0); ?>#productionPlanningPanel"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a></td>
                                     </tr>
                                     <?php endforeach; ?>

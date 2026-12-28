@@ -935,6 +935,8 @@ return [
     'operator.preparation.error.contained' => 'Preparation creation is currently unavailable.',
     'work_entry.flash.material_replay' => 'This material consumption form was already submitted or has expired. Reopen the form and try again.',
     'operator.impact.title' => 'Emergency impact analysis',
+    'operator.impact.sources' => 'Disruption sources',
+    'operator.impact.disrupted_by' => 'Disrupted by',
     'operator.production.planning.disrupt.view_material' => 'View material impact',
     'operator.impact.intro' => 'Select a disrupted machine, material or mold to see connected production effects. Analysis is read-only — nothing is reassigned, rescheduled or dispatched automatically.',
     'operator.impact.select_prompt' => 'Choose a resource above to see its connected impact.',
