@@ -2130,6 +2130,30 @@ $router->post('/u/dispatch/release', function () use ($resolveOperatorPostRoute,
     exit;
 });
 
+$router->post('/u/dispatch/execute', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('dispatch', false, 'manufacturing');
+    $redirect = '/u/' . rawurlencode($operatorRoute['username']) . '/dispatch?focus=dispatch';
+    require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchExecutionService.php';
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
+        $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($operatorRoute['user']);
+        if (!is_array($scope) || !empty($scope['denied']) || empty($scope['can_mutate'])
+            || !\Apps\Manufacturing\Services\ProductionOperationService::dispatchModuleAccessible($operatorRoute['user'])) {
+            throw new \RuntimeException($operatorRouteTr('operator.dispatch.error.denied', 'You are not authorized to execute dispatch entries.'));
+        }
+        \Plugins\DispatchEntries\Services\DispatchExecutionService::execute(
+            (int)($_POST['dispatch_entry_id'] ?? 0),
+            (array)$operatorRoute['user'],
+            $scope
+        );
+        $_SESSION['operator_dispatch_flash_ok'] = $operatorRouteTr('operator.dispatch.flash.executed', 'Dispatch executed and stock posted.');
+    } catch (\Throwable $e) {
+        $_SESSION['operator_dispatch_flash_err'] = $e->getMessage();
+    }
+    header('Location: ' . $redirect, true, 302);
+    exit;
+});
+
 $router->get('/u/account', function () use ($resolveOperatorGetRoute) {
     $operatorRoute = $resolveOperatorGetRoute('account');
 

@@ -267,6 +267,7 @@ return [
     'operator.dispatch.error.required' => '',
     'operator.dispatch.error.denied' => 'डिस्प्याच रेकर्ड बनाउन तपाईँलाई अधिकार छैन।',
     'operator.dispatch.flash.saved' => '',
+    'operator.dispatch.flash.executed' => 'डिस्प्याच कार्यान्वयन गरी स्टक पोस्ट गरियो।',
     'operator.preparation.error.destination_pallet_required' => '',
     'operator.preparation.error.required' => '',
     'operator.preparation.flash.saved' => '',

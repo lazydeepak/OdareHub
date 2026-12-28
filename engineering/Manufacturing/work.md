@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 217 Governed dispatch execution (direct on main)
+
+- New `DispatchExecutionService` is the only path that physically executes a dispatch entry: (1) governed release boundary re-verified on the locked row (`Ready` + `released_at` + release-executor audit evidence via `DispatchReleaseAuthority::executionBoundarySatisfied`); (2) release-capability + explicit-grant + assignment-scope + organization admission (owned product → identity-matching membership, legacy → part scope), injectable for qualification; (3) stock decremented once via `LedgerMutationService` DISPATCH_OUT under idempotent `(DispatchEntries, id, DISPATCH_OUT)` identity inside the same transaction as the Dispatched transition, transition record, completion stamps, and audit event. Confined route `POST /u/dispatch/execute` mirrors the release route guards. Partial-status completion and post-execution reversal remain separate future decisions. Qualified disposable-only (priority 5: test environment first); no served dispatch was executed in this pass.
+
 ## 2026-12-28 — Pass 216 Posted receipt reversal (direct on main)
 
 - Governed cancellation/reversal for posted receipts (priority 3): transitioning a posted receipt to cancelled posts a compensating `OUT` ledger entry through `LedgerMutationService` inside the same transaction (distinct source movement keeps idempotence; audit records the stock adjustment). Re-posting after cancel reuses the original IN identity (no duplicate); re-cancelling cannot double-reverse because the transition guard fires only when leaving `posted`. Line-less/product-less receipts reverse nothing (nothing was posted).

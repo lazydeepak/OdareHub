@@ -267,6 +267,7 @@ return [
     'operator.dispatch.error.required' => 'Dispatch date, part, and quantity are required.',
     'operator.dispatch.error.denied' => 'You are not authorized to create dispatch entries.',
     'operator.dispatch.flash.saved' => 'Dispatch entry saved.',
+    'operator.dispatch.flash.executed' => 'Dispatch executed and stock posted.',
     'operator.preparation.error.destination_pallet_required' => 'Destination and pallet code are required.',
     'operator.preparation.error.required' => 'Dispatch date and at least one part with quantity are required.',
     'operator.preparation.flash.saved' => 'Prepare order saved.',

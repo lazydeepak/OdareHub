@@ -726,3 +726,14 @@ from a finished-part receipt would corrupt material balances. Idempotence
 (source identity) and in-transaction posting were re-verified disposable
 6/6. If raw-material procurement receipts are ever wanted, PO lines would
 need material references — a new schema decision, not assumed here.
+
+### 2026-12-28 — Posted receipt reversal (Pass 216)
+
+**Status:** Implemented and disposable-qualified under
+OWNER-DEC-20261228T101356Z-01 priority 3. Cancelling a posted receipt
+posts a compensating negative OUT entry through the owning
+`LedgerMutationService` in the same transaction (distinct source
+movement keeps idempotence; re-cancel cannot double-reverse because the
+guard fires only when leaving `posted`). Audit records the stock
+adjustment with `stock_reversed` metadata. This supersedes the Pass 211
+"cancel leaves stock untouched" boundary recorded above.

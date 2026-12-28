@@ -267,6 +267,7 @@ return [
     'operator.dispatch.error.required' => '',
     'operator.dispatch.error.denied' => '出荷記録を作成する権限がありません。',
     'operator.dispatch.flash.saved' => '',
+    'operator.dispatch.flash.executed' => '出荷を実行し、在庫を計上しました。',
     'operator.preparation.error.destination_pallet_required' => '',
     'operator.preparation.error.required' => '',
     'operator.preparation.flash.saved' => '',
