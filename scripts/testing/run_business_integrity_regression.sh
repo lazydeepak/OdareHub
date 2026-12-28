@@ -292,6 +292,9 @@ case "${OH_TEST_ONLY:-}" in
     procurement-receipt-stock)
         run_disposable_probe "procurement-receipt-stock" "OH_IPM" "scripts/testing/probe_procurement_receipt_stock_database.php"
         ;;
+    manufacturing-e2e-cycle)
+        run_disposable_probe "manufacturing-e2e-cycle" "OH_IPM" "scripts/testing/probe_manufacturing_e2e_cycle_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;
