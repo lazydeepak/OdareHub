@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 147 Technical acceptance recorded (direct on main)
+
+- Umbrella OH-LEADER-WORKSPACE-USABILITY-01 -> technically_accepted (Planner, Relay 5ecf90…); criteria reproduced (170/170 this turn). Owner pending; mutation-browser blocker preserved.
+- Posting authority: concurrency/rollback sub-scope verified+published; broader acceptance needs Owner posting-model confirmation (who may post, segregation, reversal). Proposed smallest slice: disposable posting-path qualification of existing entry points (Planner agreement needed, not started).
+- Inventory mutation: needs explicit limited Owner M1 authorization (Decision B disposable-only recommended). No eligible implementation started.
+
 ## 2026-12-28 — Pass 146 Acceptance review + submission (direct on main)
 
 - Pass 145 verified (4fcdffac on origin; QC destination enforces own org predicates — link grants nothing).

@@ -1122,7 +1122,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Role-based leader workspace usability audit and corrections
   objective: Leader workspaces usable end-to-end for authorized daily operations
-  status: verified
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -1142,8 +1142,8 @@ jobs:
       - 'Brief validation (Verification measures): organization isolation and assignment scope hold in all corrections. Measure: two-organization governed fixtures. Expected: foreign records undisclosed despite assignment; no business-record mutation from reads.'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -1160,7 +1160,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Pass 146 submitted for technical acceptance: all measurable criteria verified (inventory mapped; leader-plan-intake PASS; PHPStan OK; two-org admission 170/170 reproduced). Technical acceptance remains Planner decision (pending); Owner acceptance separate. Residual: mutation browser acceptance needs authorized mutate-capable test environment (see blockers). Next documented priority OH-MFG-POSTING-AUTHORITY-01 awaits Owner posting-model decision (scope/criteria undefined); OH-MFG-INVENTORY-MUTATION-01 blocked. No further leader surveys; awaiting Planner direction.'
+  next_action: 'Pass 147: TECHNICALLY ACCEPTED by Planner (Relay 5ecf90a666d340c985702179) on reproduced evidence (inventory mapped; leader-plan-intake PASS; PHPStan OK; admission 170/170). Owner acceptance pending (separate). Residual mutation-browser limitation preserved in blockers. Next documented priorities are decision-gated: OH-MFG-POSTING-AUTHORITY-01 awaits Owner posting-model acceptance (sub-scope concurrency/rollback verified+published 9a8baff3; broader acceptance undefined in register) and OH-MFG-INVENTORY-MUTATION-01 awaits explicit limited Owner M1 authorization (Decision B disposable-only slice packaged). No eligible implementation job without those decisions; awaiting Planner direction on proposed posting slice.'
   provenance:
     derived_from: []
   extensions:

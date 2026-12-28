@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 56 · fully_accepted: 0 · claimed: 3 · verified: 1 · technically_accepted: 11 · active: 0 · ready: 0 · proposed: 34 · blocked: 4
+- Jobs: 56 · fully_accepted: 0 · claimed: 3 · verified: 0 · technically_accepted: 12 · active: 0 · ready: 0 · proposed: 34 · blocked: 4
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -34,7 +34,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-OPS-WORKSPACE-INTEGRATION-01** (technically_accepted) — Operational home tiles and workspace integration closeout
 - **OH-PROC-REPORT-01** (technically_accepted) — Procurement reporting, trace, and integrity closeouts
 - **ROADMAP-NORMALIZE-ROUTES** (technically_accepted) — Normalize routing between /manufacturing and /apps/manufacturing
-- **OH-LEADER-WORKSPACE-USABILITY-01** (verified) — Role-based leader workspace usability audit and corrections
+- **OH-LEADER-WORKSPACE-USABILITY-01** (technically_accepted) — Role-based leader workspace usability audit and corrections
 - **OH-MFG-ENTRY-CORRECTNESS-01** (technically_accepted) — Production/QC entry controller correctness (good_qty derivation, QC service import)
 - **metadata-documentation-reconciliation** (technically_accepted) — Milestone — Metadata / Documentation Reconciliation
 - **owner-hold-authenticated-runtime-verification** (technically_accepted) — Owner HOLD — Authenticated-Runtime UI Verification
