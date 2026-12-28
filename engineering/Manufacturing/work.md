@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 124 Disposable: admitted-plan product denial (integrated onto published main)
+
+- leader-dashboard-admission suite extended to admitted-plan product-scope denial (entries denied; planning empty). 163/163 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 123 Disposable: admitted-plan machine downgrade (integrated onto published main)
 
 - leader-dashboard-admission suite extended to admitted-plan machine-scope downgrade (entries denied; readiness membership_required). 162/162 PASS.

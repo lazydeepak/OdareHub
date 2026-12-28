@@ -6578,3 +6578,13 @@ Dev commit `faac6905`:
 Verification: governed suite **SUITE PASS (162/162)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 123 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 124 — Disposable coverage for admitted-plan product-scope denial (integrated onto published main, 2026-12-28)
+
+Dev commit `364f9f87`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies product-scope denial on the admitted plan: with part scope restricted to the foreign product, recorded entries deny and planning stays empty (the comparison block requires product scope) even though the organization is admitted via membership. Suite now **163 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (163/163)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 124 integrated onto published main and qualified; Planner technical review pending.

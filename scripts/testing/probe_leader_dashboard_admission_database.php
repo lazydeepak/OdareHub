@@ -48,7 +48,8 @@ declare(strict_types=1);
  * denied-scope urgent-parts behavior, denied-scope leave/print
  * behavior, denied-scope exact-plan fail-closed behavior, and
  * scoped-out exact-plan denial (product- and machine-dimension,
- * incl. admitted-plan machine-scope downgrade).
+ * incl. admitted-plan machine-scope downgrade, and admitted-plan
+ * product-scope denial).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1556,6 +1557,16 @@ $check(($focusMachineScopedOutAdmitted['recorded_entries_state'] ?? '') === 'den
 $check(($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? '') === 'membership_required',
     'exact plan: machine-scoped-out admitted plan stamps membership_required planning',
     (string)($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? 'none'));
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Admitted plan scoped out by product: recorded entries deny and
+// planning stays empty (comparison block requires product scope) even
+// though the organization is admitted via membership.
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [$productB], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$focusProductScopedOutAdmitted = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
+$check(($focusProductScopedOutAdmitted['recorded_entries_state'] ?? '') === 'denied' && ($focusProductScopedOutAdmitted['planning'] ?? null) === [],
+    'exact plan: admitted plan outside product scope denies entries and planning');
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
