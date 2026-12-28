@@ -7588,3 +7588,10 @@ Status: Pass 250 implemented and pushed directly on `main`. Umbrella technically
 - Verification: `plant-performance`, `lifecycle-decisions`, `sbaio-independence`, `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement, business-app modules). No Core files changed (CORE-3/CORE-4 recorded as pending specific decisions, not implemented).
 
 Status: Pass 251 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 252 — Zairyo shortage insights delegated to Manufacturing KPI service (2026-12-28)
+
+- Continued audit finding A1: `OperatorDashboardInsightsComposer::buildZairyoInsights()` queried production plans, part-material maps, materials, material ledger and reservations directly from Shell. The two shortage queries (count + top rows, scrap-factor demand) moved verbatim into `ProductionKpiReadService::materialShortageInsights()`; the composer now delegates reads and keeps only display shaping and error handling (zero `material_ledger` references remain in that composer). Remaining Shell composer direct reads stay documented staged debt in the audit (scope predicates intact; admission suites green).
+- Verification: `plant-performance` and `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (capability ownership, operator confinement).
+
+Status: Pass 252 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.

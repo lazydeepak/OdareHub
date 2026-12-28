@@ -19,6 +19,8 @@ KPI tiles. **Corrected (Pass 251):** waste + material-shortage
 metrics now delegate to the new Manufacturing-owned
 `ProductionKpiReadService` (verbatim SQL preserved).
 
+Also corrected (Pass 252): `buildZairyoInsights` shortage queries moved verbatim into `ProductionKpiReadService::materialShortageInsights()`; the Shell composer now only shapes display items (zero `material_ledger` references remain in that composer).
+
 Remaining Shell direct reads (documented pattern, staged): operator
 composers (`OperatorDashboardInsightsComposer`,
 `OperatorRecentActivityComposer`, `OperatorSurfaceComposer`,

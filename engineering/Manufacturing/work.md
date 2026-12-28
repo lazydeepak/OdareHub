@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 252 Zairyo shortage insights moved to ProductionKpiReadService
+
+- OperatorDashboardInsightsComposer::buildZairyoInsights SQL (plans x part_material_map vs material_ledger/material_reservations with scrap factor) moved verbatim into ProductionKpiReadService::materialShortageInsights(); composer delegates and keeps display shaping + error handling. Zero material_ledger references remain in that composer. Suites green (plant-performance, e2e), PHPStan/CS/gates clean.
+
+
 ## 2026-12-28 — Pass 251 Architecture audit + KPI read-model extraction
 
 - Full audit recorded in `docs/architecture/architecture-audit-2026-12-28.md` (findings A1-A6). Implemented: plant-performance aggregates extracted from ProductionOperationService into new Manufacturing-owned ProductionKpiReadService (verbatim SQL; plant-performance suite green); Shell OperatorKpiFeedService waste/shortage metrics delegate to it (no more direct Shell ledger queries for those tiles); HR visibleOrganizationIds helper consolidated into the HR contract (controllers delegate). Remaining Shell composer direct reads documented as staged adapter-migration debt (scope predicates intact, no demonstrated auth defect). Core items recorded for decision: CORE-3 demo-seed relocation, CORE-4 SupplyModel bridge removal.

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Composers;
@@ -256,69 +257,12 @@ final class OperatorDashboardInsightsComposer
     public static function buildZairyoInsights(): array
     {
         try {
-            $countRow = DB::fetchOne(
-                "SELECT COUNT(*) AS c
-                 FROM (
-                    SELECT m.id AS material_id
-                    FROM production_plans pp
-                    INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
-                    INNER JOIN materials m ON m.id = pm.material_id
-                    LEFT JOIN (
-                        SELECT material_id, SUM(qty_delta) AS on_hand_qty
-                        FROM material_ledger
-                        GROUP BY material_id
-                    ) led ON led.material_id = m.id
-                    LEFT JOIN (
-                        SELECT material_id, SUM(GREATEST(reserved_qty - fulfilled_qty, 0)) AS reserved_qty
-                        FROM material_reservations
-                        WHERE LOWER(COALESCE(status, 'active')) IN ('active', 'partial')
-                        GROUP BY material_id
-                    ) res ON res.material_id = m.id
-                    WHERE pp.plan_date = ?
-                      AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
-                      AND COALESCE(pm.is_active, 1) = 1
-                    GROUP BY m.id, led.on_hand_qty, res.reserved_qty
-                    HAVING GREATEST(
-                        SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100))
-                        - (COALESCE(led.on_hand_qty, 0) - COALESCE(res.reserved_qty, 0)),
-                        0
-                    ) > 0
-                 ) x",
-                [date('Y-m-d')]
-            );
-
-            $rows = DB::fetchAll(
-                "SELECT
-                    COALESCE(NULLIF(TRIM(m.material_name), ''), CONCAT('Material #', m.id)) AS material_name,
-                    GREATEST(
-                        SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100))
-                        - (COALESCE(led.on_hand_qty, 0) - COALESCE(res.reserved_qty, 0)),
-                        0
-                    ) AS shortage_qty,
-                    COALESCE(NULLIF(m.uom, ''), m.unit, 'kg') AS uom
-                 FROM production_plans pp
-                 INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
-                 INNER JOIN materials m ON m.id = pm.material_id
-                 LEFT JOIN (
-                     SELECT material_id, SUM(qty_delta) AS on_hand_qty
-                     FROM material_ledger
-                     GROUP BY material_id
-                 ) led ON led.material_id = m.id
-                 LEFT JOIN (
-                     SELECT material_id, SUM(GREATEST(reserved_qty - fulfilled_qty, 0)) AS reserved_qty
-                     FROM material_reservations
-                     WHERE LOWER(COALESCE(status, 'active')) IN ('active', 'partial')
-                     GROUP BY material_id
-                 ) res ON res.material_id = m.id
-                 WHERE pp.plan_date = ?
-                   AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
-                   AND COALESCE(pm.is_active, 1) = 1
-                 GROUP BY m.id, material_name, uom, led.on_hand_qty, res.reserved_qty
-                 HAVING shortage_qty > 0
-                 ORDER BY shortage_qty ASC, material_name ASC
-                 LIMIT 4",
-                [date('Y-m-d')]
-            );
+            // Manufacturing-owned read (Pass 252): Shell no longer
+            // queries plans/materials/ledgers directly for this tile.
+            require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageInsights(date('Y-m-d'));
+            $countRow = ['c' => $insights['count']];
+            $rows = $insights['rows'];
         } catch (\Throwable $e) {
             error_log('OperatorDashboardInsightsComposer::buildZairyoInsights: ' . $e->getMessage());
             return ['count' => '--', 'items' => []];
