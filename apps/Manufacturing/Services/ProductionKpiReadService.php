@@ -833,6 +833,26 @@ final class ProductionKpiReadService
     }
 
     /**
+     * Machine row by machine number for import identity resolution
+     * (Pass 313; mirrors findMachineById columns/semantics).
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findMachineByNo(string $machineNo): ?array
+    {
+        $machineNo = trim($machineNo);
+        if ($machineNo === '') {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE machine_no = ? LIMIT 1', [$machineNo]);
+            return is_array($row) ? $row : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Plant-performance aggregates for the operator focus summary
      * (Pass 223 block, extracted Pass 251): same assignment +
      * membership admission as the summary tiles. Each query is

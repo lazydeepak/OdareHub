@@ -490,6 +490,7 @@ final class DataExchangeService
      */
     private static function applyMfgDailyOrdersImport(array $rows): array
     {
+        require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
         $processed = 0;
         $inserted = 0;
         $skipped = 0;
@@ -530,10 +531,10 @@ final class DataExchangeService
                 $partNumber = trim((string)($row['parts_number'] ?? ''));
                 $partName = trim((string)($row['parts_name'] ?? ''));
                 if ($partNumber !== '') {
-                    $product = DB::fetchOne('SELECT id FROM products WHERE parts_number = ? LIMIT 1', [$partNumber]);
+                    $product = \Apps\Catalog\Services\ProductReadService::findAnyByPartNumber($partNumber);
                     $productId = (int)($product['id'] ?? 0);
                 } elseif ($partName !== '') {
-                    $product = DB::fetchOne('SELECT id FROM products WHERE parts_name = ? LIMIT 1', [$partName]);
+                    $product = \Apps\Catalog\Services\ProductReadService::findAnyByName($partName);
                     $productId = (int)($product['id'] ?? 0);
                 }
             }
@@ -918,6 +919,8 @@ final class DataExchangeService
      */
     private static function applyMfgProductionImport(array $rows): array
     {
+        require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
+        require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
         $processed = 0;
         $inserted = 0;
         $skipped = 0;
@@ -935,8 +938,8 @@ final class DataExchangeService
                 continue;
             }
 
-            $machine = DB::fetchOne('SELECT id FROM machines WHERE machine_no = ? LIMIT 1', [$machineNo]);
-            $product = DB::fetchOne('SELECT id FROM products WHERE parts_number = ? LIMIT 1', [$partNumber]);
+            $machine = \Apps\Manufacturing\Services\ProductionKpiReadService::findMachineByNo($machineNo);
+            $product = \Apps\Catalog\Services\ProductReadService::findAnyByPartNumber($partNumber);
             $machineId = (int)($machine['id'] ?? 0);
             $productId = (int)($product['id'] ?? 0);
             if ($machineId <= 0 || $productId <= 0) {
@@ -973,6 +976,7 @@ final class DataExchangeService
      */
     private static function applyMfgDispatchImport(array $rows): array
     {
+        require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
         $processed = 0;
         $inserted = 0;
         $skipped = 0;
@@ -991,7 +995,7 @@ final class DataExchangeService
                 continue;
             }
 
-            $product = DB::fetchOne('SELECT id FROM products WHERE parts_number = ? LIMIT 1', [$partNumber]);
+            $product = \Apps\Catalog\Services\ProductReadService::findAnyByPartNumber($partNumber);
             $productId = (int)($product['id'] ?? 0);
             if ($productId <= 0) {
                 $skipped++;

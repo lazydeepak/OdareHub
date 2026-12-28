@@ -8023,6 +8023,13 @@ Status: Clean Physical and Logical Architecture milestone closed at Pass 311. Um
 
 Status: Pass 312 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 313 — DataExchange identity lookups delegated (2026-12-28)
+
+- A1 residual increment: DataExchange Manufacturing import appliers now resolve product/machine identities through owning services (new Catalog `findAnyByName`, new Manufacturing `findMachineByNo`; existing `findAnyByPartNumber`) instead of direct Shell queries — zero `products`/`machines` queries remain in DataExchangeService. Import writes remain staged (definition-level migration is a larger program). No row semantics changed.
+- Verification: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 313 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

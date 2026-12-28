@@ -202,6 +202,26 @@ class ProductReadService
     }
 
     /**
+     * Admin-utility lookup by part name (Pass 313; Shell data-exchange
+     * import identity resolution). Same admin-gate precondition and
+     * unscoped semantics as findAnyByPartNumber().
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findAnyByName(string $partName): ?array
+    {
+        $partName = trim($partName);
+        if ($partName === '') {
+            return null;
+        }
+        try {
+            return DB::fetchOne('SELECT * FROM products WHERE parts_name=? LIMIT 1', [$partName]);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Admin-utility batch labels without organization scoping
      * (Pass 231; QRCode stock history). Same admin-gate precondition.
      *

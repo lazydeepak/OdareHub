@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 312: LabelDesigner boundary gate remediated (26 baseline failures -> PASS 1142 invariants; preview-model service relocated under Tools/LabelDesigner with consumers/probe updated, gate assertions repointed to the actual owner, none deleted). Next priorities per directive: A1 residual composer reads staged migration; Catalog shim namespace migration only where safely incremental. Environment/decision items unchanged (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 313: DataExchange import identity lookups delegated to Catalog/Manufacturing owners (new findAnyByName/findMachineByNo); import writes remain staged. Pass 312 remediated the LabelDesigner gate. Remaining: A1 import-write migration staged, Catalog shim namespace migration only where safely incremental, environment/decision items unchanged (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:
