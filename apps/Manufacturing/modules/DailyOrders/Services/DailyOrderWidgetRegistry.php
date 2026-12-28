@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DailyOrders\Services;
@@ -6,10 +7,10 @@ namespace Plugins\DailyOrders\Services;
 use Apps\Manufacturing\Services\ModuleSurfaceWidgetFactory;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use Plugins\Organization\Services\OrganizationService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationService.php';
 
 /**

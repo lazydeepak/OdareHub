@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DailyOrders\Controllers;
@@ -11,7 +12,7 @@ use Plugins\DailyOrders\Services\Order360Service;
 use Plugins\DailyOrders\Services\DailyOrderReportService;
 use Plugins\DailyOrders\DailyOrderService;
 use Plugins\Coverage\Services\CoverageService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 use ZipArchive;
@@ -19,7 +20,7 @@ use ZipArchive;
 require_once __DIR__ . '/../Services/Order360Service.php';
 require_once __DIR__ . '/../Services/DailyOrderReportService.php';
 require_once __DIR__ . '/../DailyOrderService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
@@ -644,7 +645,7 @@ final class DailyOrdersController
         rewind($fh);
 
         while (($line = fgetcsv($fh, 0, $delimiter)) !== false) {
-            $rows[] = array_map(static fn($v) => trim((string)$v), $line);
+            $rows[] = array_map(static fn ($v) => trim((string)$v), $line);
         }
         fclose($fh);
         return $rows;

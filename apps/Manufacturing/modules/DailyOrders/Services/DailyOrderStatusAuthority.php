@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DailyOrders\Services;
@@ -6,7 +7,7 @@ namespace Plugins\DailyOrders\Services;
 use Apps\Platform\Services\OrganizationMembershipContext;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 /**
  * Pure admission/lifecycle authority for DailyOrder status updates made
@@ -45,7 +46,7 @@ final class DailyOrderStatusAuthority
         ?array $operatorScope = null,
         ?callable $organizationScopeResolver = null
     ): array {
-        $deny = static fn(string $reason, string $from = '', string $to = ''): array => [
+        $deny = static fn (string $reason, string $from = '', string $to = ''): array => [
             'allowed' => false,
             'reason' => $reason,
             'organization_id' => 0,
@@ -90,7 +91,7 @@ final class DailyOrderStatusAuthority
             return ['allowed' => true, 'reason' => '', 'organization_id' => 0, 'from_status' => $fromStatus, 'to_status' => $toStatus];
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn(int $requestedOrganizationId, array $actor): array => \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId, array $actor): array => \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): array => $actor
             );

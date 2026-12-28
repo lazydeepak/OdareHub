@@ -8072,6 +8072,13 @@ Status: Pass 318 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 319 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 320 — Catalog shim migration batch: DailyOrders (2026-12-28)
+
+- DailyOrders module consumers migrated from the `Plugins\Products` compatibility shim to the Catalog-owned `ProductOrganizationScope` directly. Shim retained for remaining Manufacturing-internal consumers; migration continues in coherent batches.
+- Verification: `dailyorders-mutation-isolation` PASS; `dailyorders-import-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Orders page renders; PHPStan OK; CS clean.
+
+Status: Pass 320 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
