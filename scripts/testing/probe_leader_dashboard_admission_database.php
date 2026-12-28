@@ -42,7 +42,7 @@ declare(strict_types=1);
  * past-due/future queue-branch visibility incl. branch variants,
  * past-due Draft routing, future InProgress routing, and per-branch
  * LIMIT truncation incl. earliest-date ordering, past-due window
- * included, upcoming window included).
+ * included, upcoming window included, same-date tie-break included).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1404,6 +1404,32 @@ sort($upcomingWindowDates);
 $check(count($upcomingWindowDates) === 20 && ($upcomingWindowDates[0] ?? '') === date('Y-m-d', strtotime('+1 day')) && ($upcomingWindowDates[19] ?? '') === date('Y-m-d', strtotime('+48 day')),
     'queue branches: upcoming LIMIT window keeps earliest dates (latest shown is +48d)',
     json_encode($upcomingWindowDates));
+
+// Past-due same-date tie-break: 25 plans on one past date fill the
+// remaining window slots newest-id first (ORDER BY plan_date ASC, id DESC).
+$tieDate = date('Y-m-d', strtotime('-10 day'));
+$tieIds = [];
+for ($tieSeq = 1; $tieSeq <= 25; $tieSeq++) {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id) VALUES (?, ?, ?, 1, ?, ?, ?)',
+        [$tieDate, $machineA, $productA, $tieSeq, 'Planned', $orgA]
+    );
+    $tieIds[] = (int)DB::conn()->insert_id;
+}
+$_SESSION['user_id'] = $actorAId;
+$focusTieBreak = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$tieShownIds = [];
+foreach ((array)($focusTieBreak['queue_rows'] ?? []) as $tieRow) {
+    if (is_array($tieRow) && (string)($tieRow['plan_date'] ?? '') === $tieDate && strtolower(trim((string)($tieRow['status'] ?? ''))) === 'planned') {
+        $tieShownIds[] = (int)$tieRow['id'];
+    }
+}
+// 16 earlier past-due dates precede the tie date in the window, leaving
+// 4 slots filled newest-id first.
+$expectedTieIds = array_slice(array_reverse($tieIds), 0, 4);
+$check($tieShownIds === $expectedTieIds,
+    'queue branches: same-date tie-break keeps newest ids in past-due window',
+    json_encode([$tieShownIds, $expectedTieIds]));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

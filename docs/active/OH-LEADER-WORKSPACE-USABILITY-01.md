@@ -6468,3 +6468,13 @@ Dev commit `ff7ce12f`:
 Verification: governed suite **SUITE PASS (148/148)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 112 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 113 — Disposable coverage for same-date tie-break ordering (integrated onto published main, 2026-12-28)
+
+Dev commit `751de262`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies within-date tie-breaking in the past-due branch window: 25 seeded same-date Planned plans fill the remaining window slots newest-id first (`ORDER BY plan_date ASC, id DESC`). Suite now **149 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (149/149)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 113 integrated onto published main and qualified; Planner technical review pending.
