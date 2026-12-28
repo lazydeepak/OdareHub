@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 274 generated-runtime reads characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_runtime_reads.php` (isolated temp APP_ROOT with seeded generated module files/registry/stored snapshot/runtime rows; locked normalized hashes for definitions, loaded definition, runtime contract, lifecycle entries, app listing, studio registry apps and dashboards; structural runtime-data search/edit/flash and role/transition cases) and extracted the 38-method read cluster from `GuiStudioService` (2911 -> 1760 lines) into new `Apps\Studio\Services\GuiStudioGeneratedRuntimeReadService` with facade delegates. Submission/write paths stay in the facade pending a submission-fixture characterization probe (recorded in the audit closeout). All prior Studio probes (22–28/28) and the HTTP harness suite still PASS.
+
+
 ## 2026-12-28 — Pass 273 customization/home context characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_studio_landing_context.php` (locked normalized hashes for customization landing model, home cards, global library contexts incl. selection, data-contract and dependency-graph contexts) and extracted the 5-method context cluster from `StudioController` (4121 -> 3891 lines) into new `Apps\Studio\Services\StudioLandingContextService` with controller delegates. HTTP harness suite (`studio-controller-http`) still PASS; routes/guards/CSRF unchanged.
