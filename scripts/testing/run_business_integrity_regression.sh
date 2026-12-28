@@ -271,6 +271,9 @@ case "${OH_TEST_ONLY:-}" in
     work-entry-entry-persistence)
         run_disposable_probe "work-entry-entry-persistence" "OH_IPM" "scripts/testing/probe_work_entry_production_persistence_database.php"
         ;;
+    processing-mutations)
+        run_disposable_probe "processing-mutations" "OH_IPM" "scripts/testing/probe_processing_mutations_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

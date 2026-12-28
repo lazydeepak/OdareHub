@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -48,7 +49,7 @@ final class DemandEngineService
             return 0;
         }
 
-        $products = self::productOperationalMap(array_values(array_unique(array_map(static fn(array $row): int => (int)$row['product_id'], $sources))));
+        $products = self::productOperationalMap(array_values(array_unique(array_map(static fn (array $row): int => (int)$row['product_id'], $sources))));
         $updated = 0;
 
         foreach ($sources as $src) {
@@ -155,6 +156,24 @@ final class DemandEngineService
         );
     }
 
+    /**
+     * Create a manually entered demand row (the confined processing
+     * surface path). The caller owns authorization and any surrounding
+     * transaction/lock; this method only persists the new row with the
+     * established manual-entry semantics (system = adjusted quantity,
+     * status adjusted, approved quantity unset until approval).
+     */
+    public static function createManualDemand(int $productId, string $demandDate, string $demandType, float $qty, string $note, string $sourceSummaryJson): int
+    {
+        self::ensureSchema();
+        $qty = round(max(0.0, $qty), 2);
+        DB::query(
+            'INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, adjusted_qty, approved_qty, adjustment_note, adjusted_by, source_summary_json, status) VALUES (?,?,?,?,?,?,?,?,?,?)',
+            [$productId, $demandDate, $demandType, $qty, $qty, null, trim($note), self::currentUserLabel(), $sourceSummaryJson, 'adjusted']
+        );
+        return (int)DB::conn()->insert_id;
+    }
+
     public static function listDemands(string $fromDate = '', string $toDate = '', int $productId = 0, string $demandType = '', string $status = ''): array
     {
         self::ensureSchema();
@@ -193,7 +212,7 @@ final class DemandEngineService
     {
         // Schema ownership belongs to migrations. This read/decision path is
         // also used by runtime generation and must not perform DDL.
-        $productIds = array_values(array_filter(array_map(static fn($v): int => (int)$v, $productIds), static fn(int $v): bool => $v > 0));
+        $productIds = array_values(array_filter(array_map(static fn ($v): int => (int)$v, $productIds), static fn (int $v): bool => $v > 0));
         $rows = self::sourceDemandRows($productIds, $targetDate, $targetDate);
         if (!$rows) {
             return [];
@@ -208,7 +227,7 @@ final class DemandEngineService
         $limit = max(1, min(200, $limit));
         $rows = array_slice($rows, 0, $limit);
 
-        $productIds = array_values(array_unique(array_map(static fn(array $row): int => (int)$row['product_id'], $rows)));
+        $productIds = array_values(array_unique(array_map(static fn (array $row): int => (int)$row['product_id'], $rows)));
         $products = self::productOperationalMap($productIds);
 
         $out = [];
@@ -426,7 +445,7 @@ final class DemandEngineService
         // - production_source → use supply_mode instead
         // - requires_qc → use requires_ipm_qc instead
         // - delivery_flow (in products table) → use fulfillment_mode instead
-        // 
+        //
         // All new code should read from canonical fields. These legacy columns
         // may be safely dropped after all code references have been migrated.
         self::addColumnIfMissing('products', 'production_source', "ALTER TABLE products ADD COLUMN production_source ENUM('in_house','third_party') NOT NULL DEFAULT 'in_house'");

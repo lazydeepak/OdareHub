@@ -741,8 +741,28 @@ final class ProcessingOperationService
             if (!$moduleAllowed || $productId <= 0 || !self::productInScope($productId, $scope['part_ids'])) {
                 return ['allowed' => false, 'reason' => 'operator_processing_product_denied'];
             }
-            $exists = DB::fetchOne('SELECT id FROM products WHERE id = ? LIMIT 1', [$productId]);
-            return ['allowed' => is_array($exists), 'reason' => is_array($exists) ? '' : 'operator_processing_product_missing'];
+            $exists = DB::fetchOne('SELECT id, organization_id FROM products WHERE id = ? LIMIT 1', [$productId]);
+            if (!is_array($exists)) {
+                return ['allowed' => false, 'reason' => 'operator_processing_product_missing'];
+            }
+            // Organization admission mirrors the qc_status branch: an
+            // owned product requires identity-matching membership
+            // (assignment part-scope alone must never admit foreign-org
+            // products); legacy products rely on scope alone.
+            $productOrganizationId = (int)($exists['organization_id'] ?? 0);
+            if ($productOrganizationId > 0) {
+                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                    $productOrganizationId,
+                    static fn (): ?array => $user
+                );
+                $membershipContext = $membership['context'] ?? null;
+                if (($membership['allowed'] ?? false) !== true
+                    || !$membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext
+                    || $membershipContext->organizationId() !== $productOrganizationId) {
+                    return ['allowed' => false, 'reason' => 'operator_processing_organization_denied'];
+                }
+            }
+            return ['allowed' => true, 'reason' => ''];
         }
         if ($recordId <= 0) {
             return ['allowed' => false, 'reason' => 'operator_processing_record_required'];
@@ -948,6 +968,153 @@ final class ProcessingOperationService
 
             if (!$db->commit()) {
                 throw new \RuntimeException('Could not commit the assembly progress transaction.');
+            }
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+    }
+
+    /**
+     * Approve one assembly demand through the owning DemandEngine
+     * lifecycle. Authorization is re-decided on the locked demand row
+     * inside the transaction (the route-level check alone would race),
+     * then persistence delegates to DemandEngineService::approveDemand.
+     */
+    public static function approveAssemblyDemandPlan(int $demandId, ?array $user): void
+    {
+        AssemblyPlanService::ensureSchema();
+        DemandEngineService::ensureSchema();
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the assembly approval transaction.');
+        }
+        try {
+            $locked = DB::fetchOne(
+                "SELECT id, product_id, status FROM mfg_part_demands WHERE id = ? AND demand_type = 'assembly' FOR UPDATE",
+                [$demandId]
+            );
+            if (!is_array($locked)) {
+                throw new \RuntimeException('operator_processing_transition_denied');
+            }
+            $decision = self::authorizeOperatorMutation('assembly_status', $demandId, 0, 'approved', $user);
+            if (!($decision['allowed'] ?? false)) {
+                throw new \RuntimeException((string)($decision['reason'] ?? 'operator_processing_transition_denied'));
+            }
+            DemandEngineService::approveDemand($demandId, null);
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the assembly approval transaction.');
+            }
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+    }
+
+    /**
+     * Transition one QC plan status on the locked row. Authorization
+     * (leader boundary, organization membership, lifecycle pair) is
+     * re-decided inside the transaction before the write.
+     */
+    public static function transitionQcPlanStatus(int $qcPlanId, string $newStatus, ?array $user): void
+    {
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the QC status transaction.');
+        }
+        try {
+            $locked = DB::fetchOne('SELECT id, product_id, status FROM qc_plans WHERE id = ? FOR UPDATE', [$qcPlanId]);
+            if (!is_array($locked)) {
+                throw new \RuntimeException('operator_processing_transition_denied');
+            }
+            $decision = self::authorizeOperatorMutation('qc_status', $qcPlanId, 0, $newStatus, $user);
+            if (!($decision['allowed'] ?? false)) {
+                throw new \RuntimeException((string)($decision['reason'] ?? 'operator_processing_transition_denied'));
+            }
+            DB::query('UPDATE qc_plans SET status = ? WHERE id = ? LIMIT 1', [$newStatus, $qcPlanId]);
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the QC status transaction.');
+            }
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+    }
+
+    /**
+     * Create or adjust the assembly demand for one product/date through
+     * the owning DemandEngine lifecycle. An existing approved demand
+     * keeps its approved status and approved quantity (adjustDemand
+     * semantics) instead of being silently reset to adjusted.
+     */
+    public static function saveAssemblyDemandPlan(string $planDate, int $productId, float $plannedQty, string $note, ?array $user): void
+    {
+        AssemblyPlanService::ensureSchema();
+        DemandEngineService::ensureSchema();
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the assembly plan transaction.');
+        }
+        try {
+            $existing = DB::fetchOne(
+                "SELECT id FROM mfg_part_demands WHERE product_id = ? AND demand_date = ? AND demand_type = 'assembly' LIMIT 1 FOR UPDATE",
+                [$productId, $planDate]
+            );
+            $decision = self::authorizeOperatorMutation('assembly_create', 0, $productId, '', $user);
+            if (!($decision['allowed'] ?? false)) {
+                throw new \RuntimeException((string)($decision['reason'] ?? 'operator_processing_product_denied'));
+            }
+            if (is_array($existing) && (int)($existing['id'] ?? 0) > 0) {
+                DemandEngineService::adjustDemand((int)$existing['id'], $plannedQty, $note);
+            } else {
+                $sourceSummary = json_encode([
+                    'manual' => true,
+                    'source' => 'operator_processing_surface',
+                    'notes' => $note,
+                ], JSON_UNESCAPED_SLASHES);
+                DemandEngineService::createManualDemand(
+                    $productId,
+                    $planDate,
+                    'assembly',
+                    $plannedQty,
+                    $note,
+                    $sourceSummary === false ? '{}' : $sourceSummary
+                );
+            }
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the assembly plan transaction.');
+            }
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+    }
+
+    /**
+     * Create one QC plan from the confined processing surface. The
+     * initial status vocabulary ('System Generated') is the lifecycle
+     * entry state the qc_status transition decision consumes.
+     */
+    public static function createQcPlan(string $planDate, int $productId, float $plannedQty, string $priority, string $notes, ?array $user): void
+    {
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the QC plan transaction.');
+        }
+        try {
+            $decision = self::authorizeOperatorMutation('qc_create', 0, $productId, '', $user);
+            if (!($decision['allowed'] ?? false)) {
+                throw new \RuntimeException((string)($decision['reason'] ?? 'operator_processing_product_denied'));
+            }
+            $userLabel = self::currentUserLabel($user);
+            DB::query(
+                'INSERT INTO qc_plans (plan_date, required_date, product_id, daily_order_id, production_entry_id, planned_qty, estimated_time_minutes, priority, status, notes, assigned_to, added_by, verified_by, approved_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                [$planDate, null, $productId, null, null, $plannedQty, 0, $priority, 'System Generated', $notes, '', $userLabel, '', '']
+            );
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the QC plan transaction.');
             }
         } catch (\Throwable $e) {
             $db->rollback();

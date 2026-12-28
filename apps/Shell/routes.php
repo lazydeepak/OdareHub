@@ -1920,10 +1920,7 @@ $router->post('/u/processing/assembly/status', function () use ($resolveOperator
             throw new \RuntimeException($operatorRouteTr('operator.processing.error.invalid_status', 'Invalid demand or status.'));
         }
 
-        DB::query(
-            'UPDATE mfg_part_demands SET status = ? WHERE id = ? LIMIT 1',
-            ['approved', $demandId]
-        );
+        ProcessingOperationService::approveAssemblyDemandPlan($demandId, (array)$operatorRoute['user']);
 
         $_SESSION['operator_processing_flash_ok'] = $operatorRouteTr('operator.processing.flash.assembly_approved', 'Assembly plan approved.');
     } catch (\Throwable $e) {
@@ -1954,10 +1951,7 @@ $router->post('/u/processing/qc/status', function () use ($resolveOperatorPostRo
             throw new \RuntimeException($operatorRouteTr('operator.processing.error.invalid_qc_status', 'Invalid QC plan or status.'));
         }
 
-        DB::query(
-            'UPDATE qc_plans SET status = ? WHERE id = ? LIMIT 1',
-            [$newStatus, $qcPlanId]
-        );
+        ProcessingOperationService::transitionQcPlanStatus($qcPlanId, $newStatus, (array)$operatorRoute['user']);
 
         $_SESSION['operator_processing_flash_ok'] = $operatorRouteTr('operator.processing.flash.qc_updated', 'QC plan status updated.');
     } catch (\Throwable $e) {
@@ -1988,36 +1982,13 @@ $router->post('/u/processing/assembly/create', function () use ($resolveOperator
             throw new \RuntimeException($operatorRouteTr('operator.processing.error.required', 'Plan date, part, and planned quantity are required.'));
         }
 
-        DemandEngineService::ensureSchema();
-
-        $note = trim((string)($_POST['notes'] ?? ''));
-        $user = $operatorRoute['user'];
-        $userLabel = (string)($user['email'] ?? $user['username'] ?? 'operator');
-        $sourceSummary = json_encode([
-            'manual' => true,
-            'source' => 'operator_processing_surface',
-            'notes' => $note,
-        ], JSON_UNESCAPED_SLASHES);
-        if ($sourceSummary === false) {
-            $sourceSummary = '{}';
-        }
-
-        $existing = DB::fetchOne(
-            'SELECT id FROM mfg_part_demands WHERE product_id=? AND demand_date=? AND demand_type=? LIMIT 1',
-            [$productId, $planDate, 'assembly']
+        ProcessingOperationService::saveAssemblyDemandPlan(
+            $planDate,
+            $productId,
+            $plannedQty,
+            trim((string)($_POST['notes'] ?? '')),
+            (array)$operatorRoute['user']
         );
-
-        if (is_array($existing) && (int)($existing['id'] ?? 0) > 0) {
-            DB::query(
-                'UPDATE mfg_part_demands SET system_qty=?, adjusted_qty=?, adjustment_note=?, adjusted_by=?, source_summary_json=?, status=?, updated_at=NOW() WHERE id=?',
-                [$plannedQty, $plannedQty, $note, $userLabel, $sourceSummary, 'adjusted', (int)$existing['id']]
-            );
-        } else {
-            DB::query(
-                'INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, adjusted_qty, approved_qty, adjustment_note, adjusted_by, source_summary_json, status) VALUES (?,?,?,?,?,?,?,?,?,?)',
-                [$productId, $planDate, 'assembly', $plannedQty, $plannedQty, null, $note, $userLabel, $sourceSummary, 'adjusted']
-            );
-        }
 
         $_SESSION['operator_processing_flash_ok'] = $operatorRouteTr('operator.processing.flash.assembly_saved', 'Assembly plan saved.');
     } catch (\Throwable $e) {
@@ -2057,10 +2028,7 @@ $router->post('/u/processing/qc/create', function () use ($resolveOperatorPostRo
         $user = $operatorRoute['user'];
         $userLabel = (string)($user['email'] ?? $user['username'] ?? 'operator');
 
-        DB::query(
-            'INSERT INTO qc_plans (plan_date, required_date, product_id, daily_order_id, production_entry_id, planned_qty, estimated_time_minutes, priority, status, notes, assigned_to, added_by, verified_by, approved_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            [$planDate, null, $productId, null, null, $plannedQty, 0, $priority, 'System Generated', $notes, '', $userLabel, '', '']
-        );
+        ProcessingOperationService::createQcPlan($planDate, $productId, $plannedQty, $priority, $notes, (array)$operatorRoute['user']);
 
         $_SESSION['operator_processing_flash_ok'] = $operatorRouteTr('operator.processing.flash.qc_saved', 'QC plan saved.');
     } catch (\Throwable $e) {
