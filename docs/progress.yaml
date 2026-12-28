@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 110 implemented in served dev tree: disposable suite extended to draft-branch LIMIT ordering (146/146). Verified: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS; browser retry still disconnected. Next: commit and integrate onto published main (33bbb4ee).'
+  next_action: 'Pass 111 implemented in served dev tree: disposable suite extended to past-due LIMIT window ordering (147/147). Verified: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS; browser retry still disconnected. Next: commit and integrate onto published main (c8bd5837).'
   provenance:
     derived_from: []
   extensions:
