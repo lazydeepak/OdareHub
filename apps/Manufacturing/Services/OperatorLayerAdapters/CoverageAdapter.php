@@ -27,11 +27,12 @@ final class CoverageAdapter
      *   demand_window: array<int,array<string,mixed>>,
      *   critical_orders: array<int,array<string,mixed>>,
      *   low_coverage_orders: array<int,array<string,mixed>>,
+     *   product_id: int,
      *   empty: bool,
      *   error: string
      * }
      */
-    public static function getData(?array $user = null): array
+    public static function getData(?array $user = null, int $productId = 0): array
     {
         $defaults = [
             'summary' => [
@@ -50,6 +51,7 @@ final class CoverageAdapter
             'demand_window' => [],
             'critical_orders' => [],
             'low_coverage_orders' => [],
+            'product_id' => 0,
             'empty' => true,
             'error' => '',
         ];
@@ -81,6 +83,15 @@ final class CoverageAdapter
                 (array)($memberships['ids'] ?? []),
                 'p'
             );
+            // Optional part drill-down (Parts Detail -> Coverage): folded
+            // into the same predicate every query ANDs, so summary, risk
+            // bands, windows and order lists stay consistently scoped.
+            // A foreign product simply yields zero rows (no disclosure).
+            if ($productId > 0) {
+                $predicate['sql'] .= ' AND d.product_id = ?';
+                $predicate['params'][] = $productId;
+                $defaults['product_id'] = $productId;
+            }
             $summary = self::fetchSummary($predicate['sql'], $predicate['params']);
             $defaults['summary'] = $summary;
             $defaults['empty'] = ($summary['open_orders'] === 0);

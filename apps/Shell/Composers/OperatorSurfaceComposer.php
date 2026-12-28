@@ -1108,7 +1108,8 @@ final class OperatorSurfaceComposer
     {
         try {
             $actor = Auth::user();
-            return CoverageAdapter::getData(is_array($actor) ? $actor : null);
+            $productId = filter_var((string)(($this->context['current_query'] ?? [])['product_id'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            return CoverageAdapter::getData(is_array($actor) ? $actor : null, $productId === false ? 0 : (int)$productId);
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildCoverageFocusData: ' . $e->getMessage());
             return [
@@ -1117,6 +1118,7 @@ final class OperatorSurfaceComposer
                 'demand_window' => [],
                 'critical_orders' => [],
                 'low_coverage_orders' => [],
+                'product_id' => 0,
                 'empty' => true,
                 'error' => 'operator.common.data_unavailable',
             ];

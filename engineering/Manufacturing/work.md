@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 163 Part-scoped Coverage drill-down (direct on main)
+
+- Browser trace of Parts Detail actions: Plan/Orders/Dispatch carry part context, but Coverage dropped it (generic dashboard, no filter existed) — a planner investigating one part's shortage had to re-find it manually.
+- Fix: optional `product_id` in `CoverageAdapter::getData()` folded into the existing membership predicate (`AND d.product_id = ?` in summary/critical/low queries, so KPIs, risk bands, windows, and lists stay consistently scoped; foreign product yields zero rows with no name disclosure). Shell `OperatorSurfaceComposer::buildCoverageFocusData()` forwards the validated query param; Manufacturing coverage view discloses "Showing coverage for one part only" with a Clear link (new `operator.coverage.filtered_part` key in Manufacturing en/ja/ne overlays only; Core locale untouched); Parts Detail Coverage action now links `/coverage?product_id=<id>`. Also applied the CS-Fixer blank-line-after-`<?php` in `OperatorPartDetailContributionService`.
+- Verification: browser — unfiltered KPIs (open 11 / demand 420 / shortage 380 / critical 9) vs `?product_id=1` (open 2 / demand 40 / shortage 0 / avg 100%, notice + clear link), `?product_id=999999` empty fail-closed; detail Coverage href carries the id. Probes: coverage continuity contract 12/12, coverage-realtime-adapter 11/11, coverage-draft-route 18/18 (disposable). PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution gates PASS; CS clean. Default callers (display, widget blueprint) unchanged via default parameter.
+
 ## 2026-12-28 — Pass 158 Inventory technical acceptance recorded
 
 - Verified `0e27cad3` on origin and reproduced criteria in governed disposable runs: delegation **12/12** (50k rebuild diagnostic **9.06s** this rerun), schema **20/20**; variants **B 22/22**, **A 22/1** with the sole failure identical to the retained pre-existing digest-instrumentation baseline.

@@ -6943,3 +6943,11 @@ Status: Pass 161 implemented and pushed directly on `main`. Umbrella technically
 - Verification: browser re-audit — accessible name "Upload Import File", zero unlabeled controls on the page and across all swept pages; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS/diff-check clean. Nothing submitted in the served read-only session.
 
 Status: Pass 162 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 163 — Part-scoped Coverage drill-down (2026-12-28)
+
+- Functional trace (beyond the responsive/a11y sweeps): Parts Detail actions Plan (`?prefill_product_id=`), Orders (`?q=<part_number>`), and Dispatch (`?product_id=`, alias-redirects to fulfillment) all carry part context — Coverage alone dropped it onto the generic dashboard, forcing planners to re-find the part manually.
+- Fix (Manufacturing-owned adapter + Shell forwarding): `CoverageAdapter::getData()` accepts optional `$productId`, folded into the existing membership predicate so summary/risk-bands/windows/order lists scope consistently (foreign id → zero rows, no disclosure); `OperatorSurfaceComposer` forwards the validated `product_id` query param; coverage view shows a localized "Showing coverage for one part only" notice with Clear link (new key in Manufacturing en/ja/ne overlays; Core locale untouched); Parts Detail Coverage action links `/coverage?product_id=<id>`. Default callers (display surface, widget blueprint) unchanged.
+- Verification: browser — unfiltered (open 11/demand 420/shortage 380/critical 9) vs `?product_id=1` (open 2/demand 40/shortage 0/avg 100% + notice/clear) vs `?product_id=999999` (empty fail-closed); detail href carries the id. Probes: continuity contract 12/12, realtime-adapter 11/11, draft-route 18/18 disposable; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean (incl. blank-line fix in the touched service).
+
+Status: Pass 163 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

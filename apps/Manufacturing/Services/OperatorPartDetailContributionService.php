@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -143,7 +144,7 @@ final class OperatorPartDetailContributionService
             'actions' => [
                 ['key' => 'operator.parts.detail.action.plan', 'url' => $prefix . '/production?prefill_product_id=' . rawurlencode((string)$productId), 'tone' => 'ok'],
                 ['key' => 'operator.parts.detail.action.orders', 'url' => $prefix . '/orders?q=' . rawurlencode($searchPart), 'tone' => 'default'],
-                ['key' => 'operator.parts.detail.action.coverage', 'url' => $prefix . '/coverage', 'tone' => 'default'],
+                ['key' => 'operator.parts.detail.action.coverage', 'url' => $prefix . '/coverage?product_id=' . rawurlencode((string)$productId), 'tone' => 'default'],
                 ['key' => 'operator.parts.detail.action.dispatch', 'url' => $prefix . '/dispatch?product_id=' . rawurlencode((string)$productId), 'tone' => 'default'],
             ],
             'orders' => self::shapeOrders((array)($payload['order_timeline'] ?? [])),

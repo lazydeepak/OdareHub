@@ -23,6 +23,7 @@
                     $cvgLow = (array)($cvg['low_coverage_orders'] ?? []);
                     $cvgEmpty = (bool)($cvg['empty'] ?? true);
                     $cvgError = (string)($cvg['error'] ?? '');
+                    $cvgFilterProductId = (int)($cvg['product_id'] ?? 0);
                     $cvgUser = htmlspecialchars((string)($data['username'] ?? ''));
                     $cvgActor = \App\Core\Auth::user();
                     $cvgCanCreateDraft = \Apps\Manufacturing\Services\ProductionOperationService::operatorCanMutate(is_array($cvgActor) ? $cvgActor : null);
@@ -37,6 +38,7 @@
                         <div class="ui-block">
                             <h2 class="surface-title"><?php echo htmlspecialchars($this->tr('operator.coverage.page_title', 'Coverage')); ?></h2>
                             <p class="recent-focus-subtitle"><?php echo htmlspecialchars($this->tr('operator.coverage.subtitle', 'Risk, shortage, and due-window coverage across open orders.')); ?></p>
+                            <?php if ($cvgFilterProductId > 0 && $cvgError === ''): ?><p class="coverage-focus-caption"><?php echo htmlspecialchars($this->tr('operator.coverage.filtered_part', 'Showing coverage for one part only.')); ?> <a href="/u/<?php echo $_cvgSubUser; ?>/coverage"><?php echo htmlspecialchars($this->tr('common.clear', 'Clear')); ?></a></p><?php endif; ?>
                             <?php if ($cvgFlashOk !== ''): ?><p class="coverage-flash coverage-flash--ok"><?php echo htmlspecialchars($cvgFlashOk); ?></p><?php endif; ?>
                             <?php if ($cvgFlashErr !== ''): ?><p class="coverage-flash coverage-flash--err"><?php echo htmlspecialchars($cvgFlashErr); ?></p><?php endif; ?>
                             <?php if ($cvgCreatedPlanId > 0): ?><p class="coverage-created-plan"><a class="btn-sm" href="/u/<?php echo $_cvgSubUser; ?>/production?production_plan_id=<?php echo $cvgCreatedPlanId; ?>"><?php echo htmlspecialchars($this->tr('operator.coverage.view_created_plan', 'View created plan')); ?></a></p><?php endif; ?>
