@@ -4503,3 +4503,12 @@ Status: Pass 133 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — Work Entry active pill and Back link both compute `rgb(31,94,207)`; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Served-tree evidence only.
 
 Status: Pass 134 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 135 — Lazy-provision operator_shift_handoff/operator_tasks tables (served dev tree, 2026-12-28)
+
+- Follow-up from Pass 134: Handoff and Tasks pages showed permanent honest “Unable to load…” states because `operator_shift_handoff`, `operator_shift_handoff_ack`, and `operator_tasks` existed only in `tools/restore/live-schema.sql` — no installer or service provisioned them, so fresh installs could never use these surfaces.
+- Fix (Shell-owned services, mirroring the existing `DataExchangeService::ensureImportJobsTable()` precedent): `ShiftHandoffService::ensureHandoffTables()` and `OperatorTaskService::ensureTasksTable()` create the tables `IF NOT EXISTS` with the restore-dump schema (columns/indexes), guarded per-process, invoked inside each read/write method's existing try/catch so any DDL failure still surfaces through the honest error states. No behavior change where tables already exist.
+
+Verification: in-browser on the served tree — Handoff and Tasks load with honest empty states and no error banner (tables auto-provisioned empty in the served DB); Shell worker-dashboard probe **42/42 PASS**; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 135 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

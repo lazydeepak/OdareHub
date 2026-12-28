@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 135 Operator table provisioning (served dev tree)
+
+- Handoff/Tasks permanently load-failed: operator_shift_handoff(_ack)/operator_tasks existed only in restore dump, never provisioned by installers.
+- Fix: Shell services lazily CREATE TABLE IF NOT EXISTS (restore-dump schema) inside existing try/catch error handling (DataExchange precedent).
+- Browser-verified: Handoff/Tasks load honest empty states. Shell probe 42/42, PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 134 Active-token text fix (served dev tree)
 
 - Work Entry pills/back link washed out: translucent `--style-active-border` misused as text color (same class as Pass 132).
