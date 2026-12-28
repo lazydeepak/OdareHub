@@ -283,3 +283,24 @@ required" for mapping, segregation, and Posted-terminal choices. No Owner
 grant is recorded by this outcome; production-model acceptance remains
 pending explicit Owner confirmation of each point. Disposable qualification
 slice acceptance (Pass 149/150) is unaffected. No implementation started.
+
+## Production-model closeout (2026-12-28, Pass 152)
+
+Owner Decision A recorded in the authorization register as
+`OWNER-DEC-20261228T062941Z-01` (A1 mapping accepted, A2 same-person when
+independently authorized, A3 Posted terminal with governed compensating
+entries). Implementation check against A1/A2/A3 on the merged tree:
+- A1: authority probe re-run **81/81 PASS** (mapping, explicit grant, ACL,
+  proven ownership, membership, assignment scope, creation-Draft).
+- A2: probe asserts one person may hold both capabilities with sequential
+  Draft→Open→Posted enforced (skip denied); segregation not required.
+- A3: Posted terminal asserted (`transition_not_authorized` from Posted;
+  ordinary edit of Posted denied). Corrections use new compensating
+  entries through the existing Draft creation path — no reversal code.
+Admin-path concurrency/rollback re-run PASS (6/6); operator-confined slice
+13/13 (Pass 149, technically accepted). No demonstrated production-model
+gaps; no production code changed by this closeout. Job submitted as
+**verified** for Planner technical acceptance of the production model;
+Owner acceptance remains separate and pending. Browser mutation acceptance
+remains unverified (no authorized mutate-capable session; see umbrella
+blocker) — disposable evidence only.

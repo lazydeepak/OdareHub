@@ -1,0 +1,42 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261228T062941Z-01",
+  "kind": "approval",
+  "title": "2026-12-28 — Owner confirmed production posting model (OH-MFG-POSTING-AUTHORITY-01 Decision A1/A2/A3)",
+  "owner_statement": "Owner direction received 2026-12-28 via Planner relay 948b5c71105d4a9c8773939a and confirmed by explicit Owner direction message: A1 Accept the existing grant-gated, ACL-checked, organization-scoped posting authority mapping. A2 Allow the same person to record and post when independently authorized for both actions; preserve sequential Draft -> Open -> Posted transitions. A3 Keep Posted terminal; corrections use governed compensating entries with an audit trail. This confirms (does not replace) OWNER-DEC-20261225T120006Z-01, which already recorded independently assignable capabilities with one person permitted to hold multiple explicitly granted capabilities and Posted records immutable to ordinary editing.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-28",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-28T06:29:41Z",
+  "provenance": {
+    "type": "conversation",
+    "reference": "Owner direction message 2026-12-28 (Relay 948b5c71105d4a9c8773939a decision request; Owner replied proceed with recommendations)",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "OH-MFG-POSTING-AUTHORITY-01 production-model acceptance per Decision A1/A2/A3"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "No new posting model design beyond A1/A2/A3 confirmation",
+      "No segregation or reversal implementation unless separately scoped"
+    ]
+  },
+  "constraints": [],
+  "valid_from": "2026-12-28",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml",
+    "docs/active/OH-MFG-POSTING-AUTHORITY-01.md"
+  ],
+  "runtime_reference": null
+}

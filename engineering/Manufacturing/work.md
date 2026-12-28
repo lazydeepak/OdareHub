@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 152 Posting production-model closeout (direct on main)
+
+- Owner Decision A recorded (OWNER-DEC-20261228T062941Z-01): A1 mapping accepted, A2 same-person allowed, A3 terminal Posted + compensating entries. Consistent with 2026-12-17 model decision.
+- Verified vs A1-A3: authority probe 81/81, admin concurrency 6/6, operator slice 13/13 (Pass 149). No demonstrated gaps; no production code changed.
+- Job submitted verified for Planner technical acceptance; Owner pending. Inventory Decision B next per execution order.
+
 ## 2026-12-28 — Pass 151 Owner decisions requested, not granted
 
 - Decision A (posting mapping/segregation/terminal): answers “Owner confirmation required” on all three points — no grant recorded; production-model acceptance remains pending explicit Owner confirmation.

@@ -1,0 +1,46 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261228T062941Z-02",
+  "kind": "approval",
+  "title": "2026-12-28 — Owner authorized inventory M1 Decision A+B (disposable only) (OH-MFG-INVENTORY-MUTATION-01)",
+  "owner_statement": "Owner direction received 2026-12-28 via Planner relay 948b5c71105d4a9c8773939a and confirmed by explicit Owner direction message: Proceed with the recommended Decision A+B scope from OH-MFG-INVENTORY-MUTATION-01. Authorize canonical UNIQUE identity confirmation and schema-normalization development with disposable qualification only, under the conditions of OWNER-DEC-20261225T124536Z-01. Persistent database changes, production execution, deployment and automatic remediation remain excluded. Dispatch execution remains NO-GO until its documented dependencies are satisfied. This grants Decision B exactly as written in the packet (docs/active/OH-MFG-INVENTORY-MUTATION-01.md); Decision C remains policy-only and Decision D (persistent execution) remains separately authorized per environment.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-28",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-28T06:29:41Z",
+  "provenance": {
+    "type": "conversation",
+    "reference": "Owner direction message 2026-12-28 (Relay 948b5c71105d4a9c8773939a decision request; Owner replied proceed with recommendations)",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "OH-MFG-INVENTORY-MUTATION-01 Decision A+B schema-normalization development and disposable qualification only"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "Persistent database changes excluded",
+      "Production execution and deployment excluded",
+      "Automatic remediation excluded (Decision C policy only)",
+      "Decision D persistent execution requires separate authorization"
+    ]
+  },
+  "constraints": [
+    "Disposable qualification only under OWNER-DEC-20261225T124536Z-01 conditions (isolation/attestation/cleanup, no production DB/migrations/deployment)"
+  ],
+  "valid_from": "2026-12-28",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml",
+    "docs/active/OH-MFG-INVENTORY-MUTATION-01.md"
+  ],
+  "runtime_reference": null
+}

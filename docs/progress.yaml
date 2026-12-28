@@ -357,7 +357,7 @@ jobs:
   milestone: null
   title: ProductionEntry review/posting implementation
   objective: ProductionEntry review/posting implementation
-  status: proposed
+  status: verified
   priority:
     value: null
     set_by: documented_order
@@ -388,7 +388,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Owner Decision A presented 2026-12-28 (Relay 948b5c71105d4a9c8773939a): answers "Owner confirmation required" on mapping, segregation and terminal-Posted — NO grant recorded. Production-model acceptance pending explicit Owner confirmation of all three points (Planner recommendation: accept mapping as-is, allow same-person when independently authorized, keep Posted terminal). Disposable slice remains technically accepted; no implementation beyond qualified paths until Owner confirms.'
+  next_action: 'Production-model closeout submitted (Pass 152): Owner Decision A recorded (OWNER-DEC-20261228T062941Z-01; A1 mapping accepted, A2 same-person allowed, A3 terminal Posted + compensating entries). Implementation verified vs A1-A3 (authority 81/81, admin concurrency 6/6, operator slice 13/13); no demonstrated gaps, no production code changed. Status verified awaiting Planner technical acceptance; Owner acceptance pending separate. Browser mutation acceptance still needs authorized test environment.'
   provenance:
     derived_from: []
   extensions: {}

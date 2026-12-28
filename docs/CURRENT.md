@@ -14,11 +14,11 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 56 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 15 · active: 0 · ready: 0 · proposed: 34 · blocked: 4
+- Jobs: 56 · fully_accepted: 0 · claimed: 0 · verified: 1 · technically_accepted: 15 · active: 0 · ready: 0 · proposed: 33 · blocked: 4
 
 ## Promotable now (dependency-satisfied, documented order)
 
-- **OH-MFG-POSTING-AUTHORITY-01** — ProductionEntry review/posting implementation
+- (none)
 
 ## Blocked
 
@@ -33,6 +33,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-OPS-BUSINESS-CONTINUITY-01** (technically_accepted) — Bounded read-only demand-to-request continuity on administrative Demand Workspace
 - **OH-OPS-WORKSPACE-INTEGRATION-01** (technically_accepted) — Operational home tiles and workspace integration closeout
 - **OH-PROC-REPORT-01** (technically_accepted) — Procurement reporting, trace, and integrity closeouts
+- **OH-MFG-POSTING-AUTHORITY-01** (verified) — ProductionEntry review/posting implementation
 - **ROADMAP-NORMALIZE-ROUTES** (technically_accepted) — Normalize routing between /manufacturing and /apps/manufacturing
 - **OH-LEADER-WORKSPACE-USABILITY-01** (technically_accepted) — Role-based leader workspace usability audit and corrections
 - **OH-MFG-ENTRY-CORRECTNESS-01** (technically_accepted) — Production/QC entry controller correctness (good_qty derivation, QC service import)
