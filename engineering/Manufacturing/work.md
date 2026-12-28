@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Structural refinement milestone technically complete at `bf0f427c`
+
+- Closed per Owner acknowledgement: Catalog namespace migration + structural refinement complete on recorded evidence (Passes 308–330). Resolved baseline findings, production-loader checks, and runtime-safety evidence preserved in the audit addendum and umbrella brief. Owner acceptance remains separate. Remaining queue: recorded decisions/environment gates only; resume on concrete requirement or demonstrated defect.
+
 ## 2026-12-29 — Pass 330 baseline failures resolved (all documented suites green)
 
 - Leader-intake + machine-availability CLS: **real service defect** — `MachineAvailabilityReadService` listed `setup` in both the unavailable branch and the affirmative list, so a fresh setup state could never establish availability. Removed `setup` from the unavailable-without-intervention branch (open interventions still block; availability remains operational-evidence-only, never safety certification). Leader-intake suite now PASS (was 2 failures), machine-availability CLS assertion fixed.

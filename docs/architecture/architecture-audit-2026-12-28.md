@@ -128,6 +128,11 @@ transitions. Documented residual duality; no demonstrated defect.
 - Dispatch-adapter isolation + plant-performance (Pass 305): fixture timezone hardening (explicit app-today timestamps).
 - Machine-availability adapter count, processing-scope, preparation contract, mold singletons: stale probe expectations updated to current contracts (row-derived evidence design; qc_status leader boundary `9b0a081e`; delegated route mutations; Pass 256 read-service extraction; deliberately activated guarded revision routes). Authorization/org/lifecycle enforcement preserved in every updated assertion. All named suites green.
 
+## Structural refinement milestone — TECHNICALLY COMPLETE at `bf0f427c` (2026-12-28)
+
+- Closed on the reported verification evidence: twin retirement (308–311), LabelDesigner gate remediation (312), A1 import delegation/dispatch-disable (313–319), Catalog shim migration + deletion (320–329), and documented baseline-failure resolution (330: setup-state availability defect fixed in the owning service; fixture/assertion contract updates with enforcement preserved). Production-loader checks (`served-bootstrap-loading` 35/35 per increment), affected authenticated-page verification, and baseline comparisons are recorded per pass in the umbrella brief and Manufacturing work log.
+- Retained queue (unchanged, recorded once): tablet viewport and served-demo mutation acceptance (environment), Materials zero-reorder semantics (product decision), exception responsible-role semantics (decision candidate), `sbaio_*` rename (separate authorization), trigger-based Accounting (trigger unmet). Owner acceptance remains separate from this technical completion.
+
 ## Pending specific decisions
 
 - **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Implemented Pass 277** under `OWNER-DEC-20261228T135224Z-CORE34`: workbook parsing + HR-table seeding in `Apps\Hr\Services\HrWorkbookDemoSeedService`, SBAIO money/timecard seeding in `Apps\SBAIO\Services\SbaioWorkbookDemoSeedService`; Core file removed; disposable suite `sbaio-workbook-demo-seed` PASS (missing-workbook parity, empty-seed safety, full minimal-XLSX seed execution).
