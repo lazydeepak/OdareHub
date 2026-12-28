@@ -7884,6 +7884,13 @@ Status: Pass 292 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 293 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 294 — Orders empty-state widen actions (2026-12-28)
+
+- Production Planner increment from live evaluation (Orders page): the empty state was a dead end requiring manual filter widening in the header form. Implemented: contextual “View all dates” / “View all statuses” links in the empty branch, each preserving the other current filters on confined URLs; new strings localized in Manufacturing lang (en/ja/ne). No adapter or filter semantics changes.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Orders page live-verified (both widen links render; All Dates navigation shows order rows); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 294 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

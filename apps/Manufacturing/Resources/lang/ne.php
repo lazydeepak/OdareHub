@@ -93,6 +93,8 @@ return [
     'operator.handoff.date.apply' => 'देखाउनुहोस्',
     'operator.handoff.date.today_link' => 'आजमा फर्कनुहोस्',
     'operator.handoff.date.previous_link' => 'अघिल्लो दिन',
+    'operator.orders.empty.all_dates_link' => 'सबै मितिहरू हेर्नुहोस्',
+    'operator.orders.empty.all_statuses_link' => 'सबै स्थितिहरू हेर्नुहोस्',
     'operator.handoff.notes.empty_previous_link' => 'अघिल्लो दिनका नोटहरू हेर्नुहोस्',
     'operator.handoff.production_context.unavailable_scope' => 'सक्रिय उत्पादन सन्दर्भ तपाईंको क्षेत्रमा उपलब्ध छैन।',
     'operator.handoff.production_context.empty' => 'हालको अवधिमा तपाईंको क्षेत्रमा कुनै सक्रिय योजना छैन।',

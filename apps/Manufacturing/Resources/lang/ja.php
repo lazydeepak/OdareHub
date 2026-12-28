@@ -93,6 +93,8 @@ return [
     'operator.handoff.date.apply' => '表示',
     'operator.handoff.date.today_link' => '今日に戻る',
     'operator.handoff.date.previous_link' => '前日',
+    'operator.orders.empty.all_dates_link' => 'すべての日付を表示',
+    'operator.orders.empty.all_statuses_link' => 'すべてのステータスを表示',
     'operator.handoff.notes.empty_previous_link' => '前日のメモを確認',
     'operator.handoff.production_context.unavailable_scope' => 'アクティブな生産コンテキストは、あなたのスコープでは利用できません。',
     'operator.handoff.production_context.empty' => '最近の期間で、あなたのスコープにアクティブな計画はありません。',

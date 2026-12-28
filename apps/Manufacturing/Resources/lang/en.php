@@ -93,6 +93,8 @@ return [
     'operator.handoff.date.apply' => 'Show',
     'operator.handoff.date.today_link' => 'Back to today',
     'operator.handoff.date.previous_link' => 'Previous day',
+    'operator.orders.empty.all_dates_link' => 'View all dates',
+    'operator.orders.empty.all_statuses_link' => 'View all statuses',
     'operator.handoff.notes.empty_previous_link' => 'Review previous day notes',
     'operator.handoff.production_context.unavailable_scope' => 'Active production context is not available for your scope.',
     'operator.handoff.production_context.empty' => 'No active plans in your scope for the recent window.',

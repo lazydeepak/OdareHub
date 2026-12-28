@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 294 Orders empty-state widen actions
+
+- Live evaluation (Orders): the empty state (“No orders found for this selection”) was a dead end — the planner had to manually widen the day/open filters in the header form. Implemented in the Manufacturing orders view empty branch: a “View all dates” link when the range is restricted and a “View all statuses” link when status is open-restricted, each preserving the other current filters (range/status/coverage/search/date, confined `/u/{username}/orders` URLs). New localized strings in Manufacturing lang (en/ja/ne). No adapter or filter semantics changes. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Orders page live-verified (both widen links render on the empty today/open selection; following All Dates shows 11 order rows); PHPStan/CS/gates clean.
+
+
 ## 2026-12-28 — Pass 293 Parts Detail drill-down continuity
 
 - Live evaluation (Production Planner chain Demand/Coverage/Orders → Parts Detail): the context chain broke at Parts Detail — Materials rows were plain text (planner had to re-find the material on the Materials page) and Recent Work “Production Plan” rows were plain text. Implemented: `Part360Service::buildTimeline` plan events now carry an additive `entity_id`; `OperatorPartDetailContributionService` shapes material `id` and a confined activity `url` for Production Plan rows (`/u/{username}/production?production_plan_id=`); the Shell parts-detail view links material names to the Materials drill-down (`?material_id=`) and plan notes to the exact plan. Other Recent Work types stay unlinked (no verified confined exact-context params; admin urls are not operator-confined). No scope, calculation or authorization changes. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Parts Detail live-verified (Material 05 links to `/u/admin/materials?material_id=5`; Plan #3 links to the exact plan and the Production page shows “Showing plan #3” context); PHPStan/CS/gates clean.

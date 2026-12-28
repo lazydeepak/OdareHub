@@ -75,7 +75,7 @@
     <?php endif; ?>
 
     <?php if ($empty && $error === ''): ?>
-        <p class="coverage-focus-empty"><?php echo htmlspecialchars($this->tr('operator.orders.empty', 'No orders found for this selection.')); ?></p>
+        <p class="coverage-focus-empty"><?php echo htmlspecialchars($this->tr('operator.orders.empty', 'No orders found for this selection.')); ?><?php if ($rangeMode !== 'all'): ?> <a href="/u/<?php echo $_ordSubUser; ?>/orders?range=all&amp;status=<?php echo htmlspecialchars($statusFilter); ?>&amp;coverage=<?php echo htmlspecialchars($coverageFilter); ?><?php echo $search !== '' ? '&amp;q=' . rawurlencode($search) : ''; ?>&amp;date=<?php echo htmlspecialchars($anchorDate); ?>"><?php echo htmlspecialchars($this->tr('operator.orders.empty.all_dates_link', 'View all dates')); ?></a><?php endif; ?><?php if ($statusFilter === 'open'): ?> <a href="/u/<?php echo $_ordSubUser; ?>/orders?range=<?php echo htmlspecialchars($rangeMode); ?>&amp;status=all&amp;coverage=<?php echo htmlspecialchars($coverageFilter); ?><?php echo $search !== '' ? '&amp;q=' . rawurlencode($search) : ''; ?>&amp;date=<?php echo htmlspecialchars($anchorDate); ?>"><?php echo htmlspecialchars($this->tr('operator.orders.empty.all_statuses_link', 'View all statuses')); ?></a><?php endif; ?></p>
     <?php else: ?>
 
     <div class="coverage-kpi-strip">
