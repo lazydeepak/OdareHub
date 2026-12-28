@@ -162,6 +162,9 @@ final class ProductionOperationService
                     . ' - ' . trim((string)($mold['mold_name'] ?? ''));
                 $moldOptions[] = [
                     'mold_id' => (string)$moldId,
+                    'id' => (string)$moldId,
+                    'mold_code' => (string)($mold['mold_code'] ?? ''),
+                    'mold_name' => (string)($mold['mold_name'] ?? ''),
                     'product_id' => (string)$productId,
                     'product_label' => $productLabel,
                     'mold_label' => $moldLabel,
