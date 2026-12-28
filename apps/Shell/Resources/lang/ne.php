@@ -220,6 +220,7 @@ return [
     'work_entry.error.production_entry_unavailable' => '',
     'work_entry.error.machine_required' => 'मेसिन आवश्यक छ।',
     'work_entry.error.machine_issue_denied' => 'यो मेसिन समस्या रिपोर्टिङका लागि उपलब्ध छैन।',
+    'work_entry.error.delay_plan_denied' => 'यो उत्पादन योजना ढिलाइ रिपोर्टिङका लागि उपलब्ध छैन।',
     'work_entry.error.audit_save_failed' => 'रिपोर्ट सुरक्षित गर्न सकिएन।',
     'work_entry.error.production_entry_denied' => 'यो मेसिन र उत्पादन उत्पादन दर्ताका लागि उपलब्ध छैन।',
     'work_entry.error.waste_required' => 'मेसिन, उत्पादन र फोहोर मात्रा आवश्यक छ।',

@@ -399,6 +399,51 @@ final class WorkEntryComposer
         }
     }
 
+    /**
+     * Active production plans eligible as delay-report anchors: member
+     * organizations (owned-or-legacy) intersected with assignment
+     * machine/part scope, terminal plans excluded. Admission is
+     * re-established per selected plan at save time.
+     */
+    private function loadDelayPlans(): array
+    {
+        try {
+            $scopeSql = $this->entryOptionScope('machine');
+            if ($scopeSql === null) {
+                return [];
+            }
+            // Qualify the shared unqualified scope columns for this join.
+            $scopeSql['sql'] = str_replace(
+                ['(organization_id', ' OR organization_id', ' AND id IN'],
+                ['(pp.organization_id', ' OR pp.organization_id', ' AND pp.id IN'],
+                $scopeSql['sql']
+            );
+            $user = Auth::user();
+            $assignmentScope = ProductionOperationService::operatorAssignmentScope(is_array($user) ? $user : null);
+            $partSql = '';
+            $partParams = [];
+            if (is_array($assignmentScope) && ($assignmentScope['part_ids'] ?? []) !== []) {
+                $partIds = array_map('intval', (array)$assignmentScope['part_ids']);
+                $partSql = ' AND product_id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')';
+                $partParams = $partIds;
+            }
+            return DB::fetchAll(
+                "SELECT pp.id, pp.plan_date, pp.status,
+                        COALESCE(NULLIF(TRIM(pr.parts_name),''), CONCAT('Part #',pp.product_id)) AS part_name,
+                        COALESCE(NULLIF(TRIM(m.machine_name),''), CONCAT('Machine #',pp.machine_id)) AS machine_name
+                 FROM production_plans pp
+                 LEFT JOIN products pr ON pr.id = pp.product_id
+                 LEFT JOIN machines m ON m.id = pp.machine_id
+                 WHERE " . $scopeSql['sql'] . $partSql . "
+                   AND LOWER(COALESCE(pp.status,'')) NOT IN ('completed','cancelled','canceled','closed')
+                 ORDER BY pp.plan_date DESC, pp.id DESC LIMIT 100",
+                array_merge($scopeSql['params'], $partParams)
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
     private function loadOpenOrders(): array
     {
         try {
@@ -1052,6 +1097,9 @@ final class WorkEntryComposer
                 $data['machines'] = $this->loadMachines();
             }
         }
+        if (in_array('delay', $allTypes, true)) {
+            $data['delay_plans'] = $this->loadDelayPlans();
+        }
 
         return $data;
     }
@@ -1398,8 +1446,13 @@ final class WorkEntryComposer
     private function fieldsReportDelay(array $data): void
     {
         $today = date('Y-m-d');
+        $planOpts = '';
+        foreach ($data['delay_plans'] ?? [] as $planRow) {
+            $planOpts .= '<option value="' . (int)($planRow['id'] ?? 0) . '">#' . (int)($planRow['id'] ?? 0) . ' — ' . htmlspecialchars((string)($planRow['plan_date'] ?? '')) . ' — ' . htmlspecialchars((string)($planRow['part_name'] ?? '')) . ' / ' . htmlspecialchars((string)($planRow['machine_name'] ?? '')) . '</option>';
+        }
         ?>
         <div class="we-field-group">
+          <?php $this->field('Production Plan (optional)', '<select name="production_plan_id"><option value="">-- No plan anchor --</option>'.$planOpts.'</select>'); ?>
           <?php $this->field('Work Order / Reference', '<input class="input" type="text" name="work_ref" maxlength="120" placeholder="Order # or plan reference" required>'); ?>
           <?php $this->field('Reason',
               '<select name="delay_reason">
@@ -2074,6 +2127,52 @@ final class WorkEntryComposer
                     'machine_id' => $machineId,
                     'work_ref' => $workRef,
                     'expected_resolution' => $resDate,
+                ],
+            ]);
+            if (!($result['ok'] ?? false)) {
+                throw new \RuntimeException($this->tr('work_entry.error.audit_save_failed', 'Could not save the report.'));
+            }
+            return;
+        }
+
+        if ($entityType === 'delay_report' && (int)($p['production_plan_id'] ?? 0) > 0) {
+            // Anchored path: the operator explicitly selected a scoped
+            // production plan. Admission re-runs the owning pair
+            // authority on the plan's machine/product plus plan-org
+            // consistency; persistence goes through AuditLogService
+            // anchored to the plan. Plan-less delays keep the direct
+            // insert below (documented residual — no fabricated anchor).
+            $planId = (int)$p['production_plan_id'];
+            require_once APP_ROOT . '/app/Core/AuditLogService.php';
+            $user = Auth::user();
+            $userArr = is_array($user) ? $user : null;
+            $planRow = DB::fetchOne('SELECT id, organization_id, machine_id, product_id, status FROM production_plans WHERE id = ? LIMIT 1', [$planId]);
+            if (!is_array($planRow) || in_array(strtolower(trim((string)($planRow['status'] ?? ''))), ['completed', 'cancelled', 'canceled', 'closed'], true)) {
+                throw new \InvalidArgumentException($this->tr('work_entry.error.delay_plan_denied', 'This production plan is not available for delay reporting.'));
+            }
+            $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [(int)$planRow['machine_id']]);
+            $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [(int)$planRow['product_id']]);
+            $decision = ProductionEntryAuthority::authorizeCreationScope(
+                is_array($machineRow) ? $machineRow : null,
+                is_array($productRow) ? $productRow : null,
+                $userArr,
+                ProductionOperationService::operatorAssignmentScope($userArr)
+            );
+            $planOrganizationId = (int)($planRow['organization_id'] ?? 0);
+            if (!($decision['allowed'] ?? false) || ($planOrganizationId > 0 && (int)($decision['organization_id'] ?? 0) !== $planOrganizationId)) {
+                throw new \InvalidArgumentException($this->tr('work_entry.error.delay_plan_denied', 'This production plan is not available for delay reporting.'));
+            }
+            $result = \App\Core\AuditLogService::logEvent('delay_report', $planId, 'lifecycle', 'reported', $userArr, [
+                'app' => 'manufacturing',
+                'module' => 'production',
+                'note' => $description,
+                'metadata' => [
+                    'issue_type' => $issueType,
+                    'urgency' => $urgency,
+                    'machine_id' => (int)$planRow['machine_id'],
+                    'work_ref' => $workRef,
+                    'expected_resolution' => $resDate,
+                    'production_plan_id' => $planId,
                 ],
             ]);
             if (!($result['ok'] ?? false)) {

@@ -71,5 +71,15 @@ $check(str_contains($segment, 'AuditLogService::logEvent'), 'machine-issue save 
 $check(str_contains($segment, '\'machine_issue\', $machineId'), 'machine-issue report is anchored to the admitted machine');
 $check(substr_count($composer, 'INSERT INTO audit_activity_log') === 2, 'only documented unanchored delay/SBAIO audit inserts remain direct');
 
+// --- Delay anchoring (Pass 197) ---
+$delayPos = strpos($composer, "'delay_report' &&");
+$delaySegment = $delayPos === false ? '' : substr($composer, $delayPos, 3000);
+$check(str_contains($delaySegment, 'authorizeCreationScope'), 'anchored delay re-admits the plan machine/product pair through the owning authority');
+$check(str_contains($delaySegment, 'logEvent(\'delay_report\', $planId'), 'anchored delay persists via AuditLogService anchored to the selected plan');
+$check(str_contains($composer, 'function loadDelayPlans') && str_contains($composer, 'pp.organization_id'), 'delay plan loader is scoped and column-qualified');
+$delayFormPos = strpos($composer, 'function fieldsReportDelay');
+$delayForm = $delayFormPos === false ? '' : substr($composer, $delayFormPos, 1600);
+$check(str_contains($delayForm, 'production_plan_id'), 'delay form offers the optional production-plan anchor');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

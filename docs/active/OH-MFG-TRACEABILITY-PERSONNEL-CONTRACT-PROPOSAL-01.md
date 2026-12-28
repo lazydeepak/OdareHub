@@ -124,3 +124,50 @@ Approve A, B, both, or neither — with the conditions above (additive nullable
 contracts, capture-at-source only, no backfill/inference, disposable
 qualification first, persistent execution separately authorized). Until then
 both lanes remain explicitly unknown, which is the correct fail-closed state.
+
+---
+
+## Addendum (Pass 197) — SBAIO Work Entry submission contracts
+
+**Status: proposal only — Owner decision required. Nothing implemented.**
+
+Evidence: Work Entry `attendance_entry`, `timecard_entry`, and
+`leave_request` submissions currently land only in `audit_activity_log`
+metadata and never reach the SBAIO modules. Tracing the owning modules:
+
+- Attendance: `AttendanceController::saveEntry` inserts into
+  `sbaio_attendance_daily` (staff_id + date unique; upsert-as-correction)
+  from an explicit active-staff select. No service-layer contract.
+- Leave: `LeaveController::createLeave` inserts into
+  `sbaio_leave_requests` (staff_id, dates, type; status defaults to
+  `approved` when not submitted — an approval-lifecycle decision in
+  itself). No service-layer contract.
+- Timecards: `TimecardGenerationService` derives timecards from
+  attendance; there is no manual timecard-entry table contract for the
+  Work Entry clock fields to write to.
+- Staff identity: `sbaio_staff` has no `user_id`; `email` is nullable and
+  non-unique. Matching a login user to a staff row by email would be
+  inference and is expressly rejected. `sbaio_staff` also has no
+  organization dimension today (global active-staff list is existing
+  SBAIO semantics, mirrored by the Attendance form).
+
+Smallest proposed change (SBAIO-owned, no Core change):
+
+1. Per-module submission services extracted from the controllers'
+   insert logic (`recordManualEntry` for attendance honoring the
+   staff+date upsert-as-correction semantics; `createRequest` for leave
+   with explicit status), leaving controller HTTP behavior unchanged.
+2. Work Entry SBAIO forms gain an explicit active-staff select (the same
+   list the Attendance form uses); the submitting operator's role gates
+   stay as they are. No email/name matching anywhere.
+3. `timecard_entry` is removed from Work Entry (timecards keep generating
+   from attendance) unless the Owner prefers remapping it to an
+   attendance correction — a product decision, not an engineering guess.
+4. Authorization boundary: existing SBAIO app/module access contracts
+   govern who may submit; staff must exist and be active; leave status
+   on creation must be decided explicitly (draft vs approved) rather
+   than inherited from the controller default.
+
+Until authorized, SBAIO Work Entry submissions remain audit-log records
+only and must not be treated as attendance/timecard/leave records of
+account.
