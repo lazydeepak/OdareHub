@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 285 Assembly empty-state actions
+
+- Live evaluation (Assembly workspace): the today-empty state was a dead end (message only, no next action). The empty branch now renders contextual actions — “View last 30 days” (today view only, `date_range=30d`) and “Open Processing workbench” (confined `/u/{username}/processing`, where assembly plans are created) — with new localized strings in Manufacturing lang (en/ja/ne). No adapter/service behavior changes. Verified: `manufacturing-e2e-cycle` PASS; served Assembly page live-verified (empty-state links present); PHPStan/CS/gates clean incl. operator confinement. Demand page was also evaluated (rows already deep-link to Parts Detail; no change warranted). Processing page empty states carry create headings; no demonstrated gap requiring change this increment.
+
+
 ## 2026-12-28 — Pass 284 handoff date navigation
 
 - Live evaluation (Shift Handoff page): notes list was today-only with no date navigation (service/composer already honored `?shift_date=`), so previous-day unread handoffs were unreachable; ack actions are today-only by design in `ShiftHandoffService`. Implemented: `getForDate` now returns the resolved `shift_date`; the handoff view adds a date picker (GET form) with back-to-today link, date-aware KPI label (“Total (selected date)” vs “Total Today”), selected-date heading with the date shown, and date-aware empty state; acknowledge-all and per-note ack controls render only for today (past dates are read-only review). New keys localized in Manufacturing lang (en/ja/ne; resolved before Core locale fallback, Core untouched). Verified: `manufacturing-e2e-cycle` PASS incl. new assertions (past-date read scopes notes+unacked to the selected date; today read excludes it); served handoff page verified live for `?shift_date=2026-12-27` (picker value, selected-date heading, back link) and default today; PHPStan/CS/gates clean incl. operator confinement.

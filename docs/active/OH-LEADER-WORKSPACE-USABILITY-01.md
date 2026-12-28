@@ -7820,6 +7820,13 @@ Status: Pass 283 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 284 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 285 — Assembly empty-state actions (2026-12-28)
+
+- Next role-workflow increment from live evaluation (Assembly + Processing + Demand pages): the Assembly today-empty state was a dead end (message only). It now renders contextual next actions — “View last 30 days” (today view only) and “Open Processing workbench” (confined link to where assembly plans are created) — with new localized strings in Manufacturing lang (en/ja/ne). Demand was evaluated and already deep-links rows to Parts Detail (no change warranted); Processing empty states carry create headings (no demonstrated gap this increment).
+- Verification: `manufacturing-e2e-cycle` PASS; served Assembly page live-verified (empty-state widen-range + workbench links present); PHPStan OK; CS clean; operator-confinement gate PASS.
+
+Status: Pass 285 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

@@ -47,6 +47,9 @@
                     <?php if ($asmError !== ''): ?><p class="coverage-focus-error"><?php echo htmlspecialchars($asmError); ?></p><?php endif; ?>
                     <?php if ($asmEmpty && $asmError === ''): ?>
                         <p class="coverage-focus-empty"><?php echo htmlspecialchars($asmEmptyMsg); ?></p>
+                        <p class="u-muted-compact">
+                            <?php if ($asmDays === 0): ?><a href="/u/<?php echo $_asmSubUser; ?>/assembly?date_range=30d"><?php echo htmlspecialchars($this->tr('operator.assembly.empty.view_30d', 'View last 30 days')); ?></a> · <?php endif; ?><a href="/u/<?php echo $_asmSubUser; ?>/processing"><?php echo htmlspecialchars($this->tr('operator.assembly.empty.open_processing', 'Open Processing workbench')); ?></a>
+                        </p>
                     <?php else: ?>
                     <div class="coverage-kpi-strip">
                         <div class="coverage-kpi-card">

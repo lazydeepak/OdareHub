@@ -86,6 +86,8 @@ return [
     'operator.production.setup.blocked_hint' => '金型セットアップ完了まで開始できません。',
     'operator.production.setup.open_machines' => '機械セットアップを開く',
     'operator.machines.setup.next_pinned_plan' => '次のピン留め計画',
+    'operator.assembly.empty.view_30d' => '過去30日間を表示',
+    'operator.assembly.empty.open_processing' => '加工ワークベンチを開く',
     'operator.handoff.date.label' => '日付',
     'operator.handoff.date.apply' => '表示',
     'operator.handoff.date.today_link' => '今日に戻る',

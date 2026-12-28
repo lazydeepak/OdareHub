@@ -86,6 +86,8 @@ return [
     'operator.production.setup.blocked_hint' => 'मोल्ड सेटअप पूरा नभएसम्म सुरु अवरोध छ।',
     'operator.production.setup.open_machines' => 'मेसिन सेटअप खोल्नुहोस्',
     'operator.machines.setup.next_pinned_plan' => 'अर्को पिन गरिएको योजना',
+    'operator.assembly.empty.view_30d' => 'पछिल्लो ३० दिन हेर्नुहोस्',
+    'operator.assembly.empty.open_processing' => 'प्रोसेसिङ वर्कबेन्च खोल्नुहोस्',
     'operator.handoff.date.label' => 'मिति',
     'operator.handoff.date.apply' => 'देखाउनुहोस्',
     'operator.handoff.date.today_link' => 'आजमा फर्कनुहोस्',

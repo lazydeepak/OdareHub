@@ -86,6 +86,8 @@ return [
     'operator.production.setup.blocked_hint' => 'Start blocked until mold setup is completed.',
     'operator.production.setup.open_machines' => 'Open Machines setup',
     'operator.machines.setup.next_pinned_plan' => 'Next pinned plan',
+    'operator.assembly.empty.view_30d' => 'View last 30 days',
+    'operator.assembly.empty.open_processing' => 'Open Processing workbench',
     'operator.handoff.date.label' => 'Date',
     'operator.handoff.date.apply' => 'Show',
     'operator.handoff.date.today_link' => 'Back to today',
