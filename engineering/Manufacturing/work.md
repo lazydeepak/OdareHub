@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 253 OperatorKpiFeedService fully delegated
+
+- Remaining KPI feed queries (orders today, critical parts, overstock, dispatch problems) moved verbatim into ProductionKpiReadService; Shell OperatorKpiFeedService now contains zero DB access and only delegates + formats. Dead first overstock query dropped (behavior-identical; effective query preserved).
+
+
 ## 2026-12-28 — Pass 252 Zairyo shortage insights moved to ProductionKpiReadService
 
 - OperatorDashboardInsightsComposer::buildZairyoInsights SQL (plans x part_material_map vs material_ledger/material_reservations with scrap factor) moved verbatim into ProductionKpiReadService::materialShortageInsights(); composer delegates and keeps display shaping + error handling. Zero material_ledger references remain in that composer. Suites green (plant-performance, e2e), PHPStan/CS/gates clean.

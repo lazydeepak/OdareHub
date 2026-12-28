@@ -7595,3 +7595,10 @@ Status: Pass 251 implemented and pushed directly on `main`. Umbrella technically
 - Verification: `plant-performance` and `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (capability ownership, operator confinement).
 
 Status: Pass 252 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 253 — OperatorKpiFeedService fully delegated to Manufacturing KPI service (2026-12-28)
+
+- Completed audit A1 for the KPI feed surface: `ordersToday`, `criticalPartsToday`, `overstockToday`, and `dispatchProblemsToday` queries moved verbatim into `ProductionKpiReadService` (`ordersCountForDate`, `criticalPartsCountForDate`, `overstockCountForDate`, `dispatchProblemsCountForDate`); the Shell service now contains zero DB access and only delegates/formats. The overstock method's dead first query (result unused) was dropped; the effective query is preserved verbatim. Remaining Shell composer direct reads stay documented staged debt in the audit.
+- Verification: `plant-performance` and `lifecycle-decisions` suites PASS; PHPStan OK; CS clean; gates PASS (capability ownership, operator confinement).
+
+Status: Pass 253 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.

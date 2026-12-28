@@ -12,14 +12,14 @@ reused and corrected where code disagreed.
 
 ### A1 — Shell reads Manufacturing tables directly (Medium, partially corrected)
 
-`OperatorKpiFeedService` queried `production_entries`,
+`OperatorKpiFeedService` (fully delegated by Pass 253 — no DB access remains in the class) queried `production_entries`,
 `production_plans`, `part_material_map`, `materials`,
 `material_ledger`, `material_reservations` directly for site-wide
 KPI tiles. **Corrected (Pass 251):** waste + material-shortage
 metrics now delegate to the new Manufacturing-owned
 `ProductionKpiReadService` (verbatim SQL preserved).
 
-Also corrected (Pass 252): `buildZairyoInsights` shortage queries moved verbatim into `ProductionKpiReadService::materialShortageInsights()`; the Shell composer now only shapes display items (zero `material_ledger` references remain in that composer).
+Also corrected (Pass 252): `buildZairyoInsights` shortage queries moved verbatim into `ProductionKpiReadService::materialShortageInsights()`; the Shell composer now only shapes display items (zero `material_ledger` references remain in that composer). Pass 253 completed the KPI feed itself: orders/critical-parts/overstock/dispatch-problem counts also delegate to ProductionKpiReadService (verbatim SQL; the overstock dead first query was dropped as behavior-identical).
 
 Remaining Shell direct reads (documented pattern, staged): operator
 composers (`OperatorDashboardInsightsComposer`,

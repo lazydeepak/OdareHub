@@ -74,6 +74,90 @@ final class ProductionKpiReadService
     }
 
     /**
+     * Daily orders count for a date (site-wide KPI feed read).
+     */
+    public static function ordersCountForDate(string $today): int
+    {
+        try {
+            $row = DB::fetchOne(
+                'SELECT COUNT(*) AS c FROM daily_orders WHERE order_date = ?',
+                [$today]
+            );
+            return (int)($row['c'] ?? 0);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Distinct critical parts (usable stock below ordered qty) for a date.
+     */
+    public static function criticalPartsCountForDate(string $today): int
+    {
+        try {
+            $row = DB::fetchOne(
+                "SELECT COUNT(DISTINCT d.product_id) AS c
+                 FROM daily_orders d
+                 WHERE d.order_date = ?
+                   AND COALESCE(d.usable_stock_qty, 0) < COALESCE(d.qty, 0)",
+                [$today]
+            );
+            return (int)($row['c'] ?? 0);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Distinct overstocked products for a date.
+     */
+    public static function overstockCountForDate(string $today): int
+    {
+        try {
+            $row = DB::fetchOne(
+                'SELECT COUNT(*) AS c
+                 FROM (
+                   SELECT product_id
+                   FROM daily_orders
+                   WHERE order_date = ?
+                   GROUP BY product_id
+                   HAVING MAX(usable_stock_qty) > SUM(qty)
+                 ) t',
+                [$today]
+            );
+            return (int)($row['c'] ?? 0);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Dispatch problem count for a date (hold/blocked/delay signals).
+     * Returns 0 when the dispatch schema lacks the probed columns
+     * (prior KPI-feed behavior preserved).
+     */
+    public static function dispatchProblemsCountForDate(string $today): int
+    {
+        try {
+            $row = DB::fetchOne(
+                "SELECT COALESCE(SUM(CASE
+                    WHEN LOWER(COALESCE(dispatch_status,'')) IN ('hold','blocked')
+                      OR LOWER(COALESCE(status_reason,'')) LIKE '%delay%'
+                      OR LOWER(COALESCE(status_note,'')) LIKE '%delay%'
+                      OR LOWER(COALESCE(remarks,'')) LIKE '%delay%'
+                      OR LOWER(COALESCE(status_reason,'')) LIKE '%postpon%'
+                      OR LOWER(COALESCE(status_reason,'')) LIKE '%cancel%'
+                    THEN 1 ELSE 0 END), 0) AS c
+                 FROM dispatch_entries WHERE dispatch_date = ?",
+                [$today]
+            );
+            return (int)($row['c'] ?? 0);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
      * Material shortage insights for today's open plans including
      * scrap-factor demand (extracted Pass 252 from the Shell
      * dashboard-insights composer; SQL verbatim). Returns the

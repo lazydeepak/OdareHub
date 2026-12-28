@@ -1,9 +1,8 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Services;
-
-use App\Core\DB;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
 
@@ -40,63 +39,23 @@ final class OperatorKpiFeedService
 
     private static function ordersToday(string $today): int
     {
-        try {
-            $row = DB::fetchOne(
-                'SELECT COUNT(*) AS c FROM daily_orders WHERE order_date = ?',
-                [$today]
-            );
-            return (int)($row['c'] ?? 0);
-        } catch (\Throwable $e) {
-            error_log('OperatorKpiFeedService::ordersToday: ' . $e->getMessage());
-            return 0;
-        }
+        // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
+        // to ProductionKpiReadService (no direct Manufacturing queries).
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::ordersCountForDate($today);
     }
 
     private static function criticalPartsToday(string $today): int
     {
-        try {
-            $row = DB::fetchOne(
-                "SELECT COUNT(DISTINCT d.product_id) AS c
-                 FROM daily_orders d
-                 WHERE d.order_date = ?
-                   AND COALESCE(d.usable_stock_qty, 0) < COALESCE(d.qty, 0)",
-                [$today]
-            );
-            return (int)($row['c'] ?? 0);
-        } catch (\Throwable $e) {
-            error_log('OperatorKpiFeedService::criticalPartsToday: ' . $e->getMessage());
-            return 0;
-        }
+        // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
+        // to ProductionKpiReadService (no direct Manufacturing queries).
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsCountForDate($today);
     }
 
     private static function overstockToday(string $today): int
     {
-        try {
-            $row = DB::fetchOne(
-                "SELECT COUNT(DISTINCT product_id) AS c
-                 FROM daily_orders
-                 WHERE order_date = ?
-                 GROUP BY order_date
-                 HAVING COUNT(CASE WHEN usable_stock_qty > qty THEN 1 END) > 0",
-                [$today]
-            );
-            // The above returns one row if any overstock exists; count distinct instead:
-            $row2 = DB::fetchOne(
-                "SELECT COUNT(*) AS c
-                 FROM (
-                   SELECT product_id
-                   FROM daily_orders
-                   WHERE order_date = ?
-                   GROUP BY product_id
-                   HAVING MAX(usable_stock_qty) > SUM(qty)
-                 ) t",
-                [$today]
-            );
-            return (int)($row2['c'] ?? 0);
-        } catch (\Throwable $e) {
-            error_log('OperatorKpiFeedService::overstockToday: ' . $e->getMessage());
-            return 0;
-        }
+        // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
+        // to ProductionKpiReadService (no direct Manufacturing queries).
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::overstockCountForDate($today);
     }
 
     private static function wasteToday(string $today): string
@@ -115,23 +74,8 @@ final class OperatorKpiFeedService
 
     private static function dispatchProblemsToday(string $today): int
     {
-        try {
-            $row = DB::fetchOne(
-                "SELECT COALESCE(SUM(CASE
-                    WHEN LOWER(COALESCE(dispatch_status,'')) IN ('hold','blocked')
-                      OR LOWER(COALESCE(status_reason,'')) LIKE '%delay%'
-                      OR LOWER(COALESCE(status_note,'')) LIKE '%delay%'
-                      OR LOWER(COALESCE(remarks,'')) LIKE '%delay%'
-                      OR LOWER(COALESCE(status_reason,'')) LIKE '%postpon%'
-                      OR LOWER(COALESCE(status_reason,'')) LIKE '%cancel%'
-                    THEN 1 ELSE 0 END), 0) AS c
-                 FROM dispatch_entries WHERE dispatch_date = ?",
-                [$today]
-            );
-            return (int)($row['c'] ?? 0);
-        } catch (\Throwable $e) {
-            error_log('OperatorKpiFeedService::dispatchProblemsToday: ' . $e->getMessage());
-            return 0;
-        }
+        // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
+        // to ProductionKpiReadService (no direct Manufacturing queries).
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::dispatchProblemsCountForDate($today);
     }
 }
