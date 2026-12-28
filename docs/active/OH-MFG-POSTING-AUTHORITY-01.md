@@ -247,3 +247,30 @@ Open and retry after restore posts exactly once. No production code
 changed. Production-model acceptance (who may post / segregation /
 reversal) remains the pending Owner decision from the packet above; this
 slice qualifies existing behavior only and grants no production authority.
+
+## Slice technical acceptance + Owner Decision A request (2026-12-28, Pass 150)
+
+Planner (Relay c5f17426edc846ccb2c4204e): the operator-confined disposable
+qualification slice is **technically accepted** — recorded criteria match
+the reproduced 13/13 governing-probe results (independent re-run
+2026-12-28: `OH_TEST_ONLY=mfg-posting-operator` SUITE PASS, 13/13,
+cleanup=true, installed preserved; commit `5a2e44d4` on origin/main by
+ls-remote readback). This acceptance covers the bounded qualification
+slice only. **Production-model acceptance remains pending Owner decision**
+and is NOT granted by this record.
+
+Owner Decision A requested — explicit Owner confirmation required on all
+three points (Planner recommends acceptance of each as written):
+1. Accept the existing Open → Posted authority mapping with grant, ACL,
+   organization and assignment checks (review cap Draft→Open/Cancelled;
+   post cap Open→Posted/Cancelled; explicit grant + ACL + proven org
+   ownership + membership + assignment scope all required)?
+2. Allow the same authorized person to record and post when independently
+   authorized for both capabilities (no segregation), or require
+   recorder≠poster segregation?
+3. Keep Posted terminal with governed compensating entries for
+   corrections (no reversal path), or define reversal semantics?
+Planner recommendation: accept (1) as-is, allow (2) same-person when
+independently authorized, retain (3) terminal Posted. If the Owner
+requires segregation or reversal, that scope must be defined before any
+implementation. Recorded as a recommendation only — not an Owner grant.

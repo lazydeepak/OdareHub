@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 150 Posting slice accepted; Owner decisions presented
+
+- Posting operator-confined qualification slice TECHNICALLY ACCEPTED (Planner): criteria match reproduced 13/13 (re-run this turn, commit 5a2e44d4 verified). Production-model acceptance pending Owner Decision A (mapping / same-person / terminal-Posted — Planner recommends accept all three; recorded as recommendation only).
+- Inventory packet: Planner recommends A+B disposable-only authorization; recorded as recommendation, auth remains null.
+- Queue: no independently eligible implementation until Owner decisions land. Umbrella mutation-browser blocker preserved.
+
 ## 2026-12-28 — Pass 149 Operator posting qualification (direct on main)
 
 - Three claimed follow-ups technically accepted (Planner): reconcile (merge ancestry verified), machine badges (probes 20/20+18/18, browser), legacy planning (contract recorded, browser+suite evidence). Owner pending on each.

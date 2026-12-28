@@ -24,7 +24,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 - **OH-IPM-ATTESTATION** — Owner supplies OH_IPM_* attestation evidence; this gates governed disposable application acceptance only and does not prohibit independently authorized disposab
 - **OH-OPERATOR-TOKEN-GRANT** — Owner decision: profile pin alone yields only dashboard/account; granting tokens needs Workspace Profile/diagnostics-baseline decision.
-- **OH-MFG-INVENTORY-MUTATION-01** — Decision B packet recorded 2026-12-28 (docs/active/OH-MFG-INVENTORY-MUTATION-01.md): approve A (canonical identity UNIQUE source_module+source_id+movement_type)
+- **OH-MFG-INVENTORY-MUTATION-01** — Decision B packet recorded (docs/active/OH-MFG-INVENTORY-MUTATION-01.md). Planner recommends authorizing A+B (schema normalization development + disposable qual
 - **OH-MFG-DISPATCH-EXECUTE-01** — NO-GO/HOLD: no authoritative common stock mutation serialization across writer families yet; unsafe single-writer assumption rejected. Design discussion only un
 
 ## Awaiting Owner acceptance (not fully accepted)

@@ -84,3 +84,14 @@ persistent-schema risk. Exact authorization text needed from Owner:
 normalization decision package (disposable qualification only under
 OWNER-DEC-20261225T124536Z-01 conditions); C approved as policy only;
 D deferred pending separate per-environment authorization."
+
+## Planner recommendation recorded (2026-12-28, Pass 150)
+
+Planner (Relay c5f17426edc846ccb2c4204e) recommends authorizing Decisions
+A+B exactly as written in this packet (schema-normalization development
+and disposable qualification only; persistent database changes,
+production execution, deployment and automatic remediation excluded).
+Recorded as a recommendation only — **not** an Owner grant. `authorization`
+remains null in the register until the Owner explicitly grants it;
+release condition unchanged (explicit limited Owner authorization for M1,
+Decision B disposable-only slice).
