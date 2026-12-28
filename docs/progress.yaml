@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 79 implemented in served dev tree: composer forwards can_prepare_dispatch_draft (Prepare Draft section was unreachable); payload audit clean. Verified: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS; browser retry still disconnected. Next: commit and integrate onto published main (b87bf51a).'
+  next_action: 'Pass 80 recorded in served dev tree (docs-only): full aggregate architecture gates PASS; composer test 7 pre-existing unrelated failures verified identical on published main 7fa83641. Next: commit and integrate onto published main (7fa83641); browser acceptance remains outstanding.'
   provenance:
     derived_from: []
   extensions:

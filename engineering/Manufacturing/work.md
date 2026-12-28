@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 80 Full gate/unit baseline (served dev tree, docs-only)
+
+- Aggregate architecture gates PASS. composer test: 470 tests, 7 failures all pre-existing (6 analytics CSRF + 1 resolved-experience inventory), verified identical on clean published-main worktree 7fa83641. Not introduced by production passes.
+
 ## 2026-12-28 — Pass 79 Forward dispatch-draft capability (served dev tree)
 
 - Composer now forwards can_prepare_dispatch_draft (service-computed, view-gated) — Prepare Draft section was unreachable. Payload audit clean (0 missing keys).

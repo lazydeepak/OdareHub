@@ -4043,3 +4043,12 @@ Status: Pass 78 implemented and verified on the served dev tree; to be committed
 Verification: `php -l` clean (composer); `git diff --check` clean; payload audit re-run shows zero view keys missing from the composer return; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 79 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 80 — Full aggregate gate + unit suite baseline (served dev tree, 2026-12-28; docs-only)
+
+- Ran the full architecture aggregate (`run_architecture_gates.sh`): **ARCHITECTURE GATES: PASS** (deletion family 28/28, layout PASS with known baseline warnings only).
+- Ran `composer test` (PHPUnit unit): 470 tests, **7 failures, all pre-existing and unrelated to the production workspace passes** — 6× `PlatformAnalyticsCsrfRegressionTest` (ops/analytics CSRF) and 1× `ResolvedExperienceConsumerServiceTest` view inventory. Verified identical 7 failures on a clean published-main worktree (`7fa83641`), so none were introduced by Passes 20-79. Recorded here so the baseline is known; fixing those suites is outside this milestone's ownership.
+
+Verification: aggregate gates PASS (above); unit suite baseline documented; register validates. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 80 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
