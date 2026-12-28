@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Apps\Manufacturing\Services;
 
 use Plugins\Products\Services\Part360Service;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Apps\Platform\Services\OrganizationMembershipContext;
 
 final class OperatorPartDetailContributionService

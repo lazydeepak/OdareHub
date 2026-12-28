@@ -7,15 +7,15 @@ namespace Apps\Manufacturing\Services;
 use App\Core\DB;
 use App\Core\View;
 use Apps\Manufacturing\Services\StageTransitionService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/OrganizationSelectionInput.php';
 
 /**
  * Responsibility: Renders the shared stage queue board (production/QC/assembly workload by part).
  * Layer: Apps\Manufacturing\Services
- * Dependencies: StageTransitionService, Plugins\Products\Services\ProductOrganizationScope.
+ * Dependencies: StageTransitionService, Apps\Catalog\Services\ProductOrganizationScope.
  * Key Side Effects: Read-mostly rendering; no direct writes.
  */
 final class QueueBoardService

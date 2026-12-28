@@ -656,7 +656,7 @@ final class ProductionDisruptionImpactService
             $historyByMachine[$machineId] = null;
             try {
                 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
-                require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+                require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
                 $machineRow = DB::fetchOne('SELECT organization_id FROM machines WHERE id = ? LIMIT 1', [$machineId]);
                 if (!is_array($machineRow)) {
                     continue;
@@ -667,7 +667,7 @@ final class ProductionDisruptionImpactService
                 }
                 if (!array_key_exists($organizationId, $contextByOrganization)) {
                     $contextByOrganization[$organizationId] = null;
-                    $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId, static fn () => $user);
+                    $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve($organizationId, static fn () => $user);
                     $resolved = $membership['context'] ?? null;
                     if (($membership['allowed'] ?? false) === true && $resolved instanceof OrganizationMembershipContext && $resolved->organizationId() === $organizationId) {
                         $contextByOrganization[$organizationId] = $resolved;
@@ -745,7 +745,7 @@ final class ProductionDisruptionImpactService
     private static function contextForResourceOrg(int $resourceId, string $resourceType, array $user)
     {
         try {
-            require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+            require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
             if ($resourceType === 'machine') {
                 $row = DB::fetchOne('SELECT organization_id FROM machines WHERE id = ? LIMIT 1', [$resourceId]);
             } else {
@@ -762,7 +762,7 @@ final class ProductionDisruptionImpactService
             return null;
         }
         try {
-            $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve($organizationId, static fn () => $user);
+            $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve($organizationId, static fn () => $user);
         } catch (\Throwable) {
             return false;
         }

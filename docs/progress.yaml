@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 326: ProductsController migrated off the Catalog scope shim. Remaining batches: app-level Manufacturing services/controllers (10 files), then tests — shim deletion only at zero consumers with startup verification. Baseline failures preserved/documented. Environment/decision items unchanged. Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 327: app-level batch migrated off Catalog shims (incl. LegacyImport creation -> ProductWriteService). Remaining shim consumers: 7 test/probe files — migrate, then delete shims only after zero-consumer + startup verification. Baseline failures preserved/documented. Environment/decision items unchanged. Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

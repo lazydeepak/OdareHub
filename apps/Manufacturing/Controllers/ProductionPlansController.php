@@ -14,7 +14,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/Pr
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanFollowUpService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningComparisonService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanningRecommendationService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 
 use App\Core\Auth;
@@ -38,7 +38,7 @@ use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
 use Plugins\ProductionPlans\Services\ProductionPlanFollowUpService;
 use Plugins\ProductionPlans\Services\ProductionPlanningComparisonService;
 use Plugins\ProductionPlans\Services\ProductionPlanningRecommendationService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\Workflow\Services\WorkflowGovernance;

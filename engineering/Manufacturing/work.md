@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 327 Catalog shim migration batch: app-level services/controllers
+
+- Catalog namespace migration, app-level batch (10 files): DemandDashboard/ProductionPlans controllers and DispatchOps/LegacyImport/MachinesAdapter/PartDetailContribution/ProcessingOperation/DisruptionImpact/ProductionOperation/QueueBoard services now require/call Catalog-owned `ProductOrganizationScope` directly; LegacyImport also migrated its `ProductCreationService` shim usage to Catalog `ProductWriteService::upsertOwned` (identical inherited API). Zero shim references remain in app-level Manufacturing code; remaining consumers are 7 test/probe files (next batch), after which shim deletion can be assessed. Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders; PHPStan/CS clean. `leader-plan-intake` remains at its documented baseline (same 2 pre-existing failures).
+
+
 ## 2026-12-28 — Pass 326 Catalog shim migration batch: Products internals
 
 - Catalog namespace migration, Products internals: `ProductsController` (already calling Catalog `ProductReadService` directly) now also resolves organization scope through Catalog-owned `ProductOrganizationScope` instead of the same-module shim. Shim retained for remaining consumers/tests. Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Catalog Products page renders; PHPStan/CS clean.

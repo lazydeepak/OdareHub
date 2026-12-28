@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -7,11 +8,11 @@ use App\Core\Auth;
 use App\Core\DB;
 use App\Core\EntityContext;
 use Apps\Manufacturing\Services\StageTransitionService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchPreparationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchReleaseAuthority.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 final class DispatchOpsService
 {
@@ -201,8 +202,8 @@ final class DispatchOpsService
 
         // Products come only from admitted records; an empty set yields none.
         $authorizedProductIds = array_values(array_unique(array_filter(
-            array_map(static fn(array $row): int => (int)($row['product_id'] ?? 0), $entries),
-            static fn(int $id): bool => $id > 0
+            array_map(static fn (array $row): int => (int)($row['product_id'] ?? 0), $entries),
+            static fn (int $id): bool => $id > 0
         )));
         $products = $authorizedProductIds === []
             ? []
@@ -212,7 +213,7 @@ final class DispatchOpsService
             );
 
         // Explicit Draft selection for editing; no implicit latest selection.
-        $authorizedEntryIds = array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $entries);
+        $authorizedEntryIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $entries);
         $draftEntries = $authorizedEntryIds === []
             ? []
             : DB::fetchAll(

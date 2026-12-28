@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -8,9 +9,9 @@ use App\Core\DB;
 use App\Services\TileActionResolverService;
 use App\Core\View;
 use Apps\Procurement\Services\ProcurementOverviewService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOverviewService.php';
 
 final class DemandDashboardController
@@ -204,7 +205,7 @@ final class DemandDashboardController
                         try {
                             $scope = ProductOrganizationScope::resolve(
                                 $productOrganizationId,
-                                static fn(): ?array => is_array($currentUser) ? $currentUser : null
+                                static fn (): ?array => is_array($currentUser) ? $currentUser : null
                             );
                             $scopeContext = $scope['context'] ?? null;
                             $resolved = ($scope['allowed'] ?? false) === true
@@ -245,7 +246,7 @@ final class DemandDashboardController
                 $links = $membershipResolutionFailed
                     ? ['disclosure_authorized' => false, 'available' => false, 'by_demand' => []]
                     : ProcurementOverviewService::purchasingLinksForManufacturingDemands(
-                        array_map(static fn(array $row): array => [
+                        array_map(static fn (array $row): array => [
                             'id' => (int)($row['id'] ?? 0),
                             'product_id' => (int)($row['product_id'] ?? 0),
                             'organization_id' => isset($row['product_organization_id']) ? (int)$row['product_organization_id'] : null,
@@ -311,7 +312,7 @@ final class DemandDashboardController
         try {
             $context = platform_user_context_contract()->resolveUserContext($user);
             $apps = array_map(
-                static fn($value): string => strtolower(trim((string)$value)),
+                static fn ($value): string => strtolower(trim((string)$value)),
                 (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? [])
             );
             $policy = platform_user_access_policy_contract();

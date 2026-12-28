@@ -11,7 +11,7 @@ use Plugins\MaterialManagement\Services\MaterialManagementService;
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcEntryRecordingService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Workflow/Services/WorkflowRegistry.php';
 
 final class ProcessingOperationService
@@ -302,7 +302,7 @@ final class ProcessingOperationService
             throw new \RuntimeException('operator_qc_recording_cancelled');
         }
 
-        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+        $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
             $organizationId,
             static fn (): ?array => $user
         );
@@ -658,7 +658,7 @@ final class ProcessingOperationService
         if ($organizationId === null) {
             throw new \RuntimeException('operator_qc_approval_invalid');
         }
-        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+        $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
             $organizationId,
             static fn (): ?array => $user
         );
@@ -751,7 +751,7 @@ final class ProcessingOperationService
             // products); legacy products rely on scope alone.
             $productOrganizationId = (int)($exists['organization_id'] ?? 0);
             if ($productOrganizationId > 0) {
-                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                     $productOrganizationId,
                     static fn (): ?array => $user
                 );
@@ -799,7 +799,7 @@ final class ProcessingOperationService
                 $qcPlanProduct = DB::fetchOne('SELECT organization_id FROM products WHERE id = ? LIMIT 1', [(int)($row['product_id'] ?? 0)]);
                 $qcPlanOrganizationId = is_array($qcPlanProduct) ? (int)($qcPlanProduct['organization_id'] ?? 0) : 0;
                 if ($qcPlanOrganizationId > 0) {
-                    $qcMembership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                    $qcMembership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                         $qcPlanOrganizationId,
                         static fn (): ?array => $user
                     );
@@ -896,7 +896,7 @@ final class ProcessingOperationService
             $membershipAllowed = false;
             $contextOrganizationId = 0;
             if ($organizationId > 0) {
-                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                     $organizationId,
                     static fn (): array => $user
                 );
@@ -1296,7 +1296,7 @@ final class ProcessingOperationService
             $membershipAllowed = false;
             $contextOrganizationId = 0;
             if ($organizationId > 0) {
-                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                     $organizationId,
                     static fn (): array => $user
                 );

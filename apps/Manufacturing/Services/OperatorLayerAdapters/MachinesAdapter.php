@@ -7,7 +7,7 @@ namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
 use App\Core\DB;
 use Plugins\Machines\Services\MachineAvailabilityReadService;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 /**
  * MachinesAdapter

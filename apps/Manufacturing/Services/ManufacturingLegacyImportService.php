@@ -1,15 +1,16 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
 use App\Core\DB;
 use App\Services\TabularImportReaderService;
-use Plugins\Products\Services\ProductOrganizationScope;
-use Plugins\Products\Services\ProductCreationService;
+use Apps\Catalog\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductWriteService;
 
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductCreationService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
 
 final class ManufacturingLegacyImportService
 {
@@ -118,7 +119,7 @@ final class ManufacturingLegacyImportService
         }
 
         $headerMap = $this->buildHeaderMap($header);
-        $required = array_values(array_filter((array)($template['headers'] ?? []), static fn(string $header): bool => !in_array($header, ['notes', 'required_date', 'dispatch_deadline', 'status', 'balance_qty', 'planning_priority', 'model', 'producer', 'lead', 'capacity_per_hour', 'is_active', 'sequence_no', 'priority'], true)));
+        $required = array_values(array_filter((array)($template['headers'] ?? []), static fn (string $header): bool => !in_array($header, ['notes', 'required_date', 'dispatch_deadline', 'status', 'balance_qty', 'planning_priority', 'model', 'producer', 'lead', 'capacity_per_hour', 'is_active', 'sequence_no', 'priority'], true)));
         foreach ($required as $requiredHeader) {
             if (!isset($headerMap[$requiredHeader])) {
                 throw new \RuntimeException('Missing required header: ' . $requiredHeader);
@@ -207,7 +208,7 @@ final class ManufacturingLegacyImportService
             $preview['organization_id'] = (int)$organization['context']->organizationId();
         }
 
-        $rows = array_values(array_filter((array)($preview['rows'] ?? []), static fn(array $row): bool => empty($row['errors'])));
+        $rows = array_values(array_filter((array)($preview['rows'] ?? []), static fn (array $row): bool => empty($row['errors'])));
         $conn = DB::conn();
         $conn->begin_transaction();
         try {
@@ -478,7 +479,7 @@ final class ManufacturingLegacyImportService
      */
     private function commitProductRow(array $row, \Apps\Platform\Services\OrganizationMembershipContext $context): void
     {
-        ProductCreationService::upsertOwned($row, $context);
+        ProductWriteService::upsertOwned($row, $context);
     }
 
     /**
