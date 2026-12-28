@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 265 generated apply-plan characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_apply_plan.php` (isolated temp APP_ROOT; locked deterministic plan hashes, invalid/reserved app-key and unsafe-route denials, field normalization/dedupe, artifact types/risks, compile-identity derivation) and extracted the 16-method generated-compilation planning slice from `GuiStudioService` (5159 -> 4897 lines) into new `Apps\Studio\Services\GuiStudioGeneratedApplyPlanService` (planning-only, no file writes; compile constants mirrored). Metadata helpers are called directly on `StudioMetadataService` inside the moved bodies. Facade delegates preserve all signatures; Pass 264 planning probe (28/28), structured-diff probe (22/22) and Pass 260 snapshot filesystem parity still green.
+
+
 ## 2026-12-28 — Pass 264 approval/snapshot planning characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_approval_snapshot_planning.php` (locked normalized hashes, approval validation denials, content-derived snapshot-hash recomputation, execution-simulation reasons for create/unsupported/unmanaged/core-blocked artifacts, publish-gate preconditions) and extracted the 14-method planning slice from `GuiStudioService` (5499 -> 5159 lines) into new `Apps\Studio\Services\GuiStudioApprovalSnapshotService` (planning-only, no filesystem persistence; `ARTIFACT_TYPES` alias carried). Facade delegates preserve all signatures; Pass 260 snapshot and Pass 263 package filesystem parity probes still identical; structured-diff probe 22/22.

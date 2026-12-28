@@ -7674,6 +7674,13 @@ Status: Pass 263 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 264 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 265 — Studio generated apply-plan characterized + extracted (2026-12-28)
+
+- Next staged Studio increment: characterized generated compilation before extraction with a new committed isolated-root probe (`probe_gui_studio_generated_apply_plan`: locked deterministic plan hashes, invalid/reserved app-key and unsafe-route validation denials with stub plans, field normalization/dedupe and select-default options, artifact types/risk levels, hash-derived compile identity, approval chaining), then extracted the 16-method planning slice verbatim into new `Apps\Studio\Services\GuiStudioGeneratedApplyPlanService`. `GuiStudioService` keeps same-signature delegates (4897 lines remain) so the governed Analyze -> Apply -> History workflow is unchanged; the slice performs no file writes (governed application/restore stays in its execution paths). Pass 264 planning probe (28/28), structured-diff probe (22/22) and Pass 260 snapshot parity still green.
+- Verification: apply-plan probe 23/23 PASS (21 baseline + 2 facade-vs-direct); PHPStan OK; CS clean; gates PASS (Studio boundary, capability ownership, core-lock, Studio enforcement readiness).
+
+Status: Pass 265 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.
