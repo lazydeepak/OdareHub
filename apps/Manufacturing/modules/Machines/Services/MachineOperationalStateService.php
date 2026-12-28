@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Machines\Services;
@@ -8,6 +9,7 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 
 $machineStateRoot = defined('APP_ROOT') ? constant('APP_ROOT') : dirname(__DIR__, 5);
 require_once $machineStateRoot . '/apps/Platform/Services/OrganizationMembershipContext.php';
+require_once $machineStateRoot . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/MachineOperationalStateException.php';
 
 /**
@@ -239,6 +241,62 @@ SQL;
             self::rollback($conn, $open);
             return self::rejected('intervention_write_unavailable');
         }
+    }
+
+    /**
+     * Admission for an anchored machine-issue report (confined Work
+     * Entry surface). Pure: the caller loads the machine row
+     * (id, organization_id, is_active). Owned machines require an
+     * identity-matching membership; legacy (NULL-organization) machines
+     * require assignment machine-scope admission. The persisted report
+     * itself is an audit event anchored to the machine, recorded
+     * through AuditLogService by the caller — this method performs no
+     * reads or writes.
+     *
+     * @param array<string,mixed>|null $machine
+     * @param array<string,mixed>|null $operatorScope
+     * @return array{allowed:bool,reason:string,organization_id:int}
+     */
+    public static function authorizeMachineIssueReport(
+        ?array $machine,
+        ?array $user = null,
+        ?array $operatorScope = null,
+        ?callable $organizationScopeResolver = null
+    ): array {
+        if ($machine === null || (int)($machine['id'] ?? 0) <= 0) {
+            return ['allowed' => false, 'reason' => 'record_missing', 'organization_id' => 0];
+        }
+        if ((int)($machine['is_active'] ?? 0) !== 1) {
+            return ['allowed' => false, 'reason' => 'record_missing', 'organization_id' => 0];
+        }
+        $machineId = (int)$machine['id'];
+        if ($operatorScope !== null) {
+            if (($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {
+                return ['allowed' => false, 'reason' => 'assignment_scope_denied', 'organization_id' => 0];
+            }
+            $machineIds = array_map('intval', (array)($operatorScope['machine_ids'] ?? []));
+            if ($machineIds !== [] && !in_array($machineId, $machineIds, true)) {
+                return ['allowed' => false, 'reason' => 'assignment_scope_denied', 'organization_id' => 0];
+            }
+        }
+
+        $organizationId = (int)($machine['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            return ['allowed' => true, 'reason' => '', 'organization_id' => 0];
+        }
+        $resolveOrganization = $organizationScopeResolver
+            ?? static fn (int $requestedOrganizationId, array $actor): array => \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                $requestedOrganizationId,
+                static fn (): array => $actor
+            );
+        $scope = $resolveOrganization($organizationId, is_array($user) ? $user : []);
+        $membership = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$membership instanceof OrganizationMembershipContext
+            || $membership->organizationId() !== $organizationId) {
+            return ['allowed' => false, 'reason' => 'organization_scope_denied', 'organization_id' => 0];
+        }
+        return ['allowed' => true, 'reason' => '', 'organization_id' => $organizationId];
     }
 
     /**

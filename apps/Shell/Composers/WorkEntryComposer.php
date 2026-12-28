@@ -1940,6 +1940,47 @@ final class WorkEntryComposer
         $workRef     = $this->safeText((string)($p['work_ref'] ?? ''), 120);
         $resDate     = $this->safeDate((string)($p['expected_resolution'] ?? ''));
 
+        if ($entityType === 'machine_issue') {
+            // Anchored path: the form already requires a machine, so the
+            // report is admitted against that machine and persisted
+            // through the owning AuditLogService anchored to it. The
+            // previous direct INSERT accepted any/no machine id with no
+            // admission and bypassed the audit contract (actor identity,
+            // schema, encoding).
+            if ($machineId <= 0) {
+                throw new \InvalidArgumentException($this->tr('work_entry.error.machine_required', 'Machine is required.'));
+            }
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
+            require_once APP_ROOT . '/app/Core/AuditLogService.php';
+            $user = Auth::user();
+            $userArr = is_array($user) ? $user : null;
+            $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+            $decision = \Plugins\Machines\Services\MachineOperationalStateService::authorizeMachineIssueReport(
+                is_array($machineRow) ? $machineRow : null,
+                $userArr,
+                ProductionOperationService::operatorAssignmentScope($userArr)
+            );
+            if (!($decision['allowed'] ?? false)) {
+                throw new \InvalidArgumentException($this->tr('work_entry.error.machine_issue_denied', 'This machine is not available for issue reporting.'));
+            }
+            $result = \App\Core\AuditLogService::logEvent('machine_issue', $machineId, 'lifecycle', 'reported', $userArr, [
+                'app' => 'manufacturing',
+                'module' => 'machines',
+                'note' => $description,
+                'metadata' => [
+                    'issue_type' => $issueType,
+                    'urgency' => $urgency,
+                    'machine_id' => $machineId,
+                    'work_ref' => $workRef,
+                    'expected_resolution' => $resDate,
+                ],
+            ]);
+            if (!($result['ok'] ?? false)) {
+                throw new \RuntimeException($this->tr('work_entry.error.audit_save_failed', 'Could not save the report.'));
+            }
+            return;
+        }
+
         $meta = json_encode([
             'issue_type'          => $issueType,
             'urgency'             => $urgency,
