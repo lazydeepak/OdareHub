@@ -1,0 +1,56 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261228T095030Z-01",
+  "kind": "approval",
+  "title": "2026-12-28 — Owner approved all seven handoff recommendations (T1-T5, D1-D2, D6-D7)",
+  "owner_statement": "Owner direction received 2026-12-28 via Planner relay 03a5f61c11a441c38da87487 (awaiting) followed by explicit resumption direction (Relay d4a05e9c3ea54d7a8f927788): Resume OdareHub development. The Owner approved all seven recommendations presented in the latest decision handoff (docs/architecture/owner-decision-handoff-2026-12-28.md). Approved choices: T1/D3 Accounting — keep SBAIO-owned for now, extract shared Accounting when another App needs financial postings; T2/D1 HR — implement governed HR submission contracts with explicit staff identity; Manufacturing owns production assignments; T3/D4 Products — keep Manufacturing ownership until another App needs the shared catalog; T4/D5 Procurement — allow receipt-to-material-stock integration through owning services with duplicate protection; T5/D6 Delay reports — require a valid business anchor for production delay submissions; D2 Proposals A/B — approve explicit assembly-to-production-plan links and recorded personnel assignments, with additive schema changes and disposable qualification; D7 Manifests — schedule runtime-compatible manifest alignment with staged verification and rollback. Execution order: HR submission contracts and staff identity; assembly and personnel traceability; delay anchoring; procurement receipt integration; manifest alignment. Schema changes may be developed and qualified on authorized disposable databases only. Persistent database execution, deployment, Decision D and dispatch-execute remain outside this approval.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-28",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-28T09:50:30Z",
+  "provenance": {
+    "type": "conversation",
+    "reference": "Owner direction message 2026-12-28 (Relay d4a05e9c3ea54d7a8f927788 resume direction approving all seven handoff recommendations)",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "T2/D1: SBAIO-owned HR submission services (attendance, leave) with explicit active-staff selection; timecard remap or removal per proposal; Work Entry SBAIO audit-dump writes removed for migrated types",
+      "D2-A: additive production_plan_id link on mfg_assembly_entries captured at execution creation from explicit admitted selection; disposable qualification only; impact lane upgrade",
+      "D2-B: additive organization_id/machine_id/assignment_role on sbaio_schedule_assignments with SBAIO-owned capture; Manufacturing consumes recorded assignments read-only; disposable qualification only",
+      "T5/D6: production delay submissions require a valid anchored production plan (admitted); plan-less delay filing removed",
+      "T4/D5: Procurement receipt posting credits Manufacturing material stock through the owning MaterialManagement contract with duplicate protection",
+      "D7: runtime-compatible Manufacturing manifest alignment with staged contract-generation verification and rollback",
+      "T1/D3 and T3/D4 are recorded as trigger-based deferrals (no implementation authorized beyond maintaining current ownership)"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "Persistent database changes and persistent migration execution excluded (disposable qualification only)",
+      "Production execution and deployment excluded",
+      "Decision D persistent execution remains separately authorized",
+      "Dispatch execution remains NO-GO",
+      "No shared Accounting or Product Catalog extraction implementation (trigger-based deferral recorded)"
+    ]
+  },
+  "constraints": [
+    "Schema changes developed and qualified on authorized disposable databases only",
+    "No fabricated staff identities, anchors, or assignments; explicit selection and admission only",
+    "Independent Apps preserved; cross-App access through owning services only"
+  ],
+  "valid_from": "2026-12-28",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/architecture/owner-decision-handoff-2026-12-28.md",
+    "docs/architecture/app-ownership-map-2026-12-28.md",
+    "docs/active/OH-MFG-TRACEABILITY-PERSONNEL-CONTRACT-PROPOSAL-01.md"
+  ],
+  "runtime_reference": null
+}
