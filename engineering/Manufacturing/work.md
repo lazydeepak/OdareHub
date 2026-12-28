@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 326 Catalog shim migration batch: Products internals
+
+- Catalog namespace migration, Products internals: `ProductsController` (already calling Catalog `ProductReadService` directly) now also resolves organization scope through Catalog-owned `ProductOrganizationScope` instead of the same-module shim. Shim retained for remaining consumers/tests. Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Catalog Products page renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 325 Catalog shim migration batch: ProductionPlans/Queue + MoldRevision
 
 - Catalog namespace migration batch: `InjectionMoldingPlanAdmissionService`, `ProductionPlanningRecommendationService`, `ProductionQueueController`, `ProductionQueueWidgetRegistry`, `MoldRevisionController` now require/call Catalog-owned `ProductOrganizationScope` directly. `ProductMold*` classes in the Products module are genuine Manufacturing-owned subordinate extensions (Pass 231 model) and correctly stay. Verified: `ipm-consolidated` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders; PHPStan/CS clean. `leader-plan-intake` remains at its documented baseline (same 2 pre-existing failures, verified at Pass 311).
