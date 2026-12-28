@@ -154,3 +154,64 @@ transactions; participants rely on entry-point ensures, recorded residual).
 Fail-honest + retry-safe verified by re-run: inventory probe 20/20,
 mutation-service probe 19/19, writer-locking 8/8, posting-operator 13/13.
 Persistent execution remains excluded (Decision D separate).
+
+## A+B slice technical acceptance + remaining scope (2026-12-28, Pass 155)
+
+Planner review (Relay 4f72ac0f4ab3485fba2c3dcd): the A+B qualification
+slice is **technically accepted** — criteria match reproduced evidence on
+the merged tree (`0ff83a5e` verified on origin; `mfg-inventory-schema`
+re-run 20/20 PASS this turn). This acceptance covers Decision B as written
+(schema normalization development + disposable qualification). It does not
+cover the remaining M1 items below, Decision D persistent execution, or
+dispatch execution (still NO-GO).
+
+Review points closed:
+- Unique index actually exists after successful initialization: probe
+  arms 1/3 assert SHOW INDEX presence + UNIQUE + canonical column order.
+- Migration history reporting applied without key: measured runner
+  limitation (1062 swallowed by message match). Mitigated at module
+  boundary (ensureSchema throws honestly / applies after remediation;
+  mutation-service ensure-on-write). Residual window documented in the
+  Pass 154 addendum; Core runner unchanged (locked).
+- Safe retry: arm 4 proves remediation → ensure applies key; runner
+  failed-record deletion makes re-runs retryable on clean data.
+- Transaction participants skip DDL (implicit-commit avoidance);
+  residual is in-lock identity replay checks in the mutation executor
+  (mutation-service probe 19/19 incl. replay), so writes are not silently
+  unsafe — enforcement is deferred to the next non-participant ensure.
+- Variants A 22/1 = pre-existing baseline: sole failure is
+  `digest instrumentation available in disposable instance`, the identical
+  assertion recorded as the single A failure (21/1, digest-only) on
+  2026-12-26 before 002 existed; normalized assertions added +1 pass.
+
+### Remaining M1 scope (outside the A+B grant as written)
+
+1. **Manual postEntry delegation** (Ledger module-owned): `LedgerController::postEntry`
+   does its own product-lock + SUM balance + direct INSERT, bypassing
+   `LedgerMutationService` identity replay, in-lock balance read and
+   replace semantics. Slice: delegate manual add to `LedgerMutationService::post`
+   preserving movement sign mapping and transaction ownership; criteria:
+   manual post exactly-once per identity (replay no-op), balance under lock,
+   invalid product fails closed, controller + mutation probes PASS.
+   Authorization needed: development approval beyond schema normalization.
+2. **QRCode participation**: rebuild sync paths in `LedgerMaintenance`
+   (global + per-product) insert `qr_stock_updates` rows directly with
+   manual exists-checks and `balance_after=0`, bypassing the mutation
+   service lock/balance computation. Slice: route QRCode sync through
+   `LedgerMutationService::post` (identity QRCode/source_id/movement),
+   criteria: QR rows sync exactly once, balances converge to
+   mutation-service values, rebuild idempotent, variants probe PASS.
+   Authorization needed: same additional development grant as (1).
+3. **50k qualification**: disposable scale run (50k source rows: rebuild
+   completion, balance convergence, unique enforcement at scale; timing
+   recorded, no wall-time SLA asserted beyond runner budget). Qualification
+   only; authorization needed as part of the same additional grant or a
+   standalone disposable-run authorization.
+Recommended single additional authorization (exact scope for Owner):
+"Authorize OH-MFG-INVENTORY-MUTATION-01 remaining-scope development +
+disposable qualification only: manual postEntry delegation to
+LedgerMutationService, QRCode sync participation via LedgerMutationService,
+and a 50k-row disposable requalification run, under
+OWNER-DEC-20261225T124536Z-01 disposable conditions. Persistent database
+changes, production execution, deployment and automatic remediation
+remain excluded; Decision D remains separate."

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 155 A+B slice accepted; remaining M1 defined
+
+- Inventory A+B slice TECHNICALLY ACCEPTED (Planner): criteria reproduced (`mfg-inventory-schema` 20/20, variants B 22/22, A 22/1 = identical pre-existing digest baseline). Runner applied-without-key exposure mitigated at module boundary (honest ensure failure + retry; participant residual documented).
+- Remaining M1 analyzed: postEntry delegation (manual controller insert bypasses mutation service), QRCode sync (direct inserts, balance_after=0), 50k qualification — all outside A+B grant as written; exact additional authorization text recorded in inventory packet. Not started.
+
 ## 2026-12-28 — Pass 154 Posting accepted + inventory exposure closed
 
 - Posting job -> technically_accepted (Planner; Owner pending): A1/A2/A3 evidence reproduced (81/81, 6/6, 13/13).

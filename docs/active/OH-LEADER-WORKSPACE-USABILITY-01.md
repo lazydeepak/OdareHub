@@ -6879,3 +6879,10 @@ Status: Pass 153 implemented and pushed directly on `main`. Posting job submitte
 - M1 remaining scope (manual postEntry delegation, QRCode participation, 50k requalification) is outside the A+B grant as written (packet B = migration development + disposable qualification of normalization); each needs separate authorization scoping — not started. Decision D persistent execution remains excluded.
 
 Status: Pass 154 recorded and pushed directly on `main`. Posting technically_accepted (Owner pending); inventory active under Decision B grant with residual items gated.
+
+## Pass 155 — A+B slice accepted; remaining M1 scope defined (2026-12-28)
+
+- Planner review (Relay 4f72ac0f4ab3485fba2c3dcd) of `0ff83a5e`: A+B criteria verified (index exists post-initialization; runner applied-without-key exposure measured and mitigated at module boundary with honest failure + retry; participant residual documented; variants A 22/1 sole failure = identical pre-existing digest-instrumentation baseline). **A+B slice technically accepted** (Planner); job remains active for remaining scope; Decision D excluded, dispatch NO-GO preserved.
+- Remaining M1 scope analyzed read-only (details in inventory record): manual `postEntry` delegation (LedgerController manual add bypasses mutation-service identity replay/balance-in-lock), QRCode sync participation (rebuild direct inserts with balance_after=0 placeholder), 50k disposable requalification. All three are outside the A+B grant as written; recommended single additional authorization text recorded in the inventory packet (development + disposable qualification only, exclusions preserved). Not started pending Owner grant.
+
+Status: Pass 155 records pushed directly on `main`. Posting technically_accepted (Owner pending); inventory A+B slice technically accepted (remaining scope + Decision D pending Owner authorization).
