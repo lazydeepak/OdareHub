@@ -4284,3 +4284,11 @@ Status: Pass 108 implemented and verified on the served dev tree; to be committe
 Verification: governed suite **SUITE PASS (145/145)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 109 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 110 — Disposable coverage for draft-branch LIMIT ordering (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies Draft-branch ordering under truncation: with the past-due draft plus 25 seeded future drafts, the LIMIT 20 window keeps the earliest dates (latest shown is +20d). Suite now **146 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (146/146)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 110 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

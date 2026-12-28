@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 110 Disposable: draft-branch ordering (served dev tree)
+
+- leader-dashboard-admission suite extended to Draft LIMIT window ordering (earliest dates shown, latest +20d). 146/146 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 109 Disposable: queue branch limits (served dev tree)
 
 - leader-dashboard-admission suite extended to per-branch LIMIT truncation (25 seeded drafts → 20 shown, total ≤60). 145/145 PASS.
