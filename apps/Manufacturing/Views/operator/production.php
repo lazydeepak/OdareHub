@@ -804,6 +804,23 @@
                                             return '#' . (int)($sibling['id'] ?? 0) . ' · ' . (string)($sibling['date'] ?? '') . ' · ' . trim((string)($sibling['product_name'] ?? '') . ' (' . trim((string)($sibling['product_number'] ?? '')) . ')', ' ()') . ' · ' . (string)($sibling['status'] ?? '') . ' · ' . number_format((float)($sibling['remaining_qty'] ?? 0), 2);
                                         };
                                     ?>
+                                    <?php
+                                        $impactMachineQty = 0.0;
+                                        foreach ((array)($impactMachine['siblings'] ?? []) as $impactSiblingRow) {
+                                            if (is_array($impactSiblingRow)) { $impactMachineQty += (float)($impactSiblingRow['remaining_qty'] ?? 0); }
+                                        }
+                                        $impactMoldQty = 0.0;
+                                        foreach ((array)($impactMold['siblings'] ?? []) as $impactSiblingRow) {
+                                            if (is_array($impactSiblingRow)) { $impactMoldQty += (float)($impactSiblingRow['remaining_qty'] ?? 0); }
+                                        }
+                                        $impactShortMaterials = array_values(array_filter((array)($impactMaterials['rows'] ?? []), static fn ($m): bool => is_array($m) && ($m['shortfall_qty'] ?? null) !== null && (float)$m['shortfall_qty'] > 0));
+                                    ?>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.cross_title', 'Cross-resource impact')); ?></strong>:
+                                        <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.machine', 'Same-machine plans')); ?> <?php echo count((array)($impactMachine['siblings'] ?? [])); ?> · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.qty_at_risk', 'Quantity at risk')); ?> <?php echo number_format($impactMachineQty, 2); ?><?php if ((int)(($disruptionImpact['plan'] ?? [])['machine_id'] ?? 0) > 0): ?> · <a href="/u/<?php echo $_prodSubUser; ?>/machines?machine_id=<?php echo (int)(($disruptionImpact['plan'] ?? [])['machine_id'] ?? 0); ?>"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.view_machine', 'View machine impact')); ?></a><?php endif; ?>
+                                        · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.mold', 'Same-mold plans')); ?> <?php echo ($impactMold['state'] ?? '') === 'not_pinned' ? htmlspecialchars($this->tr('operator.production.planning.disrupt.not_pinned', 'This plan has no pinned mold.')) : (count((array)($impactMold['siblings'] ?? [])) . ' · ' . htmlspecialchars($this->tr('operator.production.planning.disrupt.qty_at_risk', 'Quantity at risk')) . ' ' . number_format($impactMoldQty, 2)); ?>
+                                        · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.materials', 'Materials for remaining quantity')); ?>: <?php echo count($impactShortMaterials); ?> <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.shortfall', 'Shortfall')); ?><?php foreach ($impactShortMaterials as $impactShortMaterial): ?> · <a href="/u/<?php echo $_prodSubUser; ?>/materials?material_id=<?php echo (int)($impactShortMaterial['material_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($impactShortMaterial['name'] ?? '-'))); ?></a><?php endforeach; ?>
+                                    </div>
                                     <div class="u-muted-compact">
                                         <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.machine', 'Same-machine plans')); ?></strong>:
                                         <?php if (($impactMachine['siblings'] ?? []) !== []): ?>

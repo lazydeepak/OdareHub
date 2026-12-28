@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'If this machine becomes unavailable',
     'operator.production.planning.disrupt.affected' => 'Affected plans',
     'operator.production.planning.disrupt.qty_at_risk' => 'Quantity at risk',
+    'operator.production.planning.disrupt.cross_title' => 'Cross-resource impact',
+    'operator.production.planning.disrupt.view_machine' => 'View machine impact',
     'operator.production.planning.disrupt.view_mold' => 'View mold impact',
     'operator.production.planning.disrupt.mold_title' => 'If this mold becomes unavailable',
     'operator.production.planning.disrupt.mold_intro' => 'Active plans pinned to this mold, with changeover estimates from pinned revisions. Nothing is reassigned automatically.',

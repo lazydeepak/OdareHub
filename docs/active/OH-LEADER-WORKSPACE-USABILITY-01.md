@@ -7031,3 +7031,11 @@ Status: Pass 172 implemented and pushed directly on `main`. Umbrella technically
 - Remaining gaps: certified personnel-assignment impact (needs assignment-level SBAIO contract; scheduled counts remain descriptive), mold-fit feasibility for alternatives (needs per-revision compatibility assessment), and cross-resource combined presentation.
 
 Status: Pass 173 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 174 — Cross-resource disruption summary; SBAIO personnel contract gap (2026-12-28)
+
+- Personnel evaluation (SBAIO contracts): schedule assignments carry staff + date + shift times + free-text job label only; attendance/timecards are per staff/day; leave is per staff with approved ranges. No machine/plan/mold/qualification/role columns and no organization dimension exist, so no certified person→plan absence impact can be derived without inventing links. Precise missing contract recorded in the SBAIO work log: SBAIO-owned assignment→machine/plan FKs plus qualification/role, with organization scoping. Staffing lanes remain descriptive (leave-adjusted counts/rosters) and disruption people-lanes stay explicitly unknown. No SBAIO behavior changed.
+- Cross-resource leader presentation: the admitted planning panel disruption card now opens with a summary strip aggregating the existing machine/mold/material lanes (affected counts, quantity at risk, short-material links) with links into each resource-centric view (Machines `?machine_id=`, mold impact, Materials `?material_id=`). View-only over the Pass 170–173 payload; no new queries, semantics, or mutations.
+- Verification: disruption probe re-run 33/33 PASS; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only card, no fatal).
+
+Status: Pass 174 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

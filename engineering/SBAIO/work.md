@@ -1,5 +1,10 @@
 # SBAIO — Work
 
+## 2026-12-28 — Personnel disruption contract gap recorded (Pass 174, Manufacturing request)
+
+- Audit for certified personnel-absence impact (Manufacturing disruption analysis): `sbaio_schedule_assignments` carries staff + date + expected/break times + free-text `job_label` only; attendance/timecards are per staff/day; leave requests are per staff with approved date ranges. **No machine, production-plan, mold, qualification, or role columns exist**, and there is no organization dimension (site-level evidence, per Pass 3). Readiness/impact lanes therefore correctly keep staffing descriptive (leave-adjusted scheduled counts, shift rosters) and mark person-specific plan impact unknown.
+- Precise missing contract for certified impact: SBAIO-owned assignment→resource links — `assignment.machine_id` and/or `assignment.production_plan_id` FKs plus qualification/role on the assignment (or staff) record, with organization scoping. Until that contract exists, Manufacturing must not infer that an absent employee blocks a particular plan from `job_label` text or counts. No SBAIO schema or behavior changed in this pass; documentation only.
+
 ## 2026-12-28 — Approved-leave evidence seam (Pass 9)
 
 - `StaffingAvailabilityReadService::staffOnLeaveForDate()`: approved leave overlapping a date (staff id/name/type/dates), fail-closed unavailable otherwise; pending/draft excluded as non-proof.

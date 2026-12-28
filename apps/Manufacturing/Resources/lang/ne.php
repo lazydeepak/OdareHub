@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'यो मेसिन अनुपलब्ध भएमा',
     'operator.production.planning.disrupt.affected' => 'प्रभावित योजनाहरू',
     'operator.production.planning.disrupt.qty_at_risk' => 'जोखिममा रहेको परिमाण',
+    'operator.production.planning.disrupt.cross_title' => 'क्रस-रिसोर्स प्रभाव',
+    'operator.production.planning.disrupt.view_machine' => 'मेसिनको प्रभाव हेर्नुहोस्',
     'operator.production.planning.disrupt.view_mold' => 'साँचोको प्रभाव हेर्नुहोस्',
     'operator.production.planning.disrupt.mold_title' => 'यो साँचो अनुपलब्ध भएमा',
     'operator.production.planning.disrupt.mold_intro' => 'यो साँचोमा पिन गरिएका सक्रिय योजनाहरू, पिन गरिएको रिभिजनबाट परिवर्तन अनुमानसहित। केही पनि स्वचालित रूपमा पुनः तोकिँदैन।',

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 174 Cross-resource disruption summary + SBAIO personnel contract gap (direct on main)
+
+- Personnel evidence audit (SBAIO-owned): `sbaio_schedule_assignments` carries staff + date + shift times + free-text `job_label` only — no machine, plan, mold, qualification, or role columns; attendance/timecards are per staff/day; leave requests are per staff with approved ranges. The staffing seam therefore supports scheduled/leave-adjusted counts and shift rosters (site-level, no organization dimension), never a person→plan dependency. Certified absence impact is not derivable without inventing links — documented as the precise missing contract (`assignment → machine/plan + qualification/role` FKs owned by SBAIO Schedules/Staff), recorded in SBAIO work log (documentation only, no SBAIO behavior change).
+- Cross-resource presentation: the admitted planning panel disruption card gains a summary strip aggregating the already-computed machine/mold/material lanes (affected counts + quantity at risk + short-material links) with links into each resource-centric view (Machines `?machine_id=`, mold impact, Materials `?material_id=`). View-only over the existing payload; no new queries or semantics. New keys in Manufacturing en/ja/ne overlays.
+- Verification: disruption probe re-run 33/33 PASS (service unchanged); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: legacy served plan panel intact with no cross-resource card (admitted-only, consistent with Pass 170–173).
+
 ## 2026-12-28 — Pass 173 Mold-centric disruption impact (direct on main)
 
 - Mold unavailability increment on the disruption priority, reusing existing contracts: pinned mold/revision identity on plans, revision-owned `mold_changeover_duration_sec`, and `PartMachineEligibilityReadService` (product-machine eligibility only — never mold-fit or scheduling authority).

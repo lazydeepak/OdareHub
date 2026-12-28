@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'この機械が利用できなくなった場合',
     'operator.production.planning.disrupt.affected' => '影響を受ける計画',
     'operator.production.planning.disrupt.qty_at_risk' => 'リスク数量',
+    'operator.production.planning.disrupt.cross_title' => 'リソース横断の影響',
+    'operator.production.planning.disrupt.view_machine' => '機械の影響を見る',
     'operator.production.planning.disrupt.view_mold' => '金型の影響を見る',
     'operator.production.planning.disrupt.mold_title' => 'この金型が利用できなくなった場合',
     'operator.production.planning.disrupt.mold_intro' => 'この金型に固定されたアクティブな計画と、固定されたリビジョンからの段替え見積もりです。自動的に再割り当てされることはありません。',
