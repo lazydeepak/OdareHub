@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\MaterialManagement\Services;
@@ -6,6 +7,17 @@ namespace Plugins\MaterialManagement\Services;
 use App\Core\AclPolicy;
 use App\Core\Auth;
 
+/**
+ * Responsibility: Actor/context resolution for MaterialManagement
+ * callers — current user, resolved assignment context, and ACL
+ * checks shared by the module's controllers and services.
+ * Layer: Plugins\MaterialManagement\Services
+ * Dependencies: App\Core\Auth, App\Core\AclPolicy, platform
+ * user-context contract.
+ * Authorization: resolution only — denials fail closed (empty
+ * context / false) and callers must not widen them; no writes here.
+ * Tables: none (identity/context reads via platform contracts).
+ */
 final class MaterialAccessService
 {
     /**

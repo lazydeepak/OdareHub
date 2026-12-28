@@ -8189,6 +8189,13 @@ Status: Pass 333 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 334 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 335 — Track 2 docblocks: material/inventory (2026-12-28)
+
+- Documentation-only: contract headers for the four MaterialManagement classes lacking them (ledger writer boundaries, fail-closed access resolution, omit-on-unavailable widgets). Remaining Track 2 batches: QC/disposition, handover/assembly, then remaining Manufacturing services.
+- Verification: `materials-adapter-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Materials page renders; PHPStan OK; CS clean.
+
+Status: Pass 335 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

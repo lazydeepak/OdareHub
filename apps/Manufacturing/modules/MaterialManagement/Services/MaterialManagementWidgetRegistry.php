@@ -1,10 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\MaterialManagement\Services;
 
 use Apps\Manufacturing\Services\ModuleSurfaceWidgetFactory;
 
+/**
+ * Responsibility: Host-surface widget contribution for materials —
+ * bounded summary widgets for Shell surfaces.
+ * Layer: Plugins\MaterialManagement\Services
+ * Dependencies: ModuleSurfaceWidgetFactory, MaterialManagementService
+ * summary reads.
+ * Key Side Effects: strictly read-only; when summary storage is
+ * unavailable the contribution is omitted entirely (never a
+ * manufactured zero state).
+ * Tables: material summary reads via MaterialManagementService.
+ */
 final class MaterialManagementWidgetRegistry
 {
     /**

@@ -9,6 +9,23 @@ require_once __DIR__ . '/MaterialCoverageCalculationService.php';
 use App\Core\DB;
 use Apps\Manufacturing\Services\DemandEngineService;
 
+/**
+ * Responsibility: Material master and inventory movement boundary —
+ * material CRUD/mapping reads, stock/coverage projections, and the
+ * single governed ledger-adjustment writer used by receipts,
+ * consumption, and corrections.
+ * Layer: Plugins\MaterialManagement\Services
+ * Dependencies: MaterialCoverageCalculationService (coverage/demand
+ * math), DemandEngineService, App\Core\DB.
+ * Authorization: callers pass already-admitted actors/scopes; ledger
+ * adjustments serialize per material (row locks) and require the
+ * purpose-scoped single-use tokens issued by the recording paths.
+ * Key Side Effects: postLedgerAdjustment is the only material-stock
+ * writer here and runs inside the caller's transaction discipline;
+ * read-only summary mode never prepares schema on read paths.
+ * Tables: materials, part_material_map, material_ledger,
+ * material_reservations (master + movements owned by this module).
+ */
 final class MaterialManagementService
 {
     /**

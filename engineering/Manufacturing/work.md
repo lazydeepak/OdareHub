@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 335 Track 2 docblocks: material/inventory
+
+- Documentation-only: class-level contract headers for `MaterialManagementService` (governed ledger-adjustment writer, per-material serialization, read-only summary mode), `MaterialAccessService` (fail-closed context resolution), `MaterialManagementController`, and `MaterialManagementWidgetRegistry` (omit-on-unavailable summaries). Coverage/schema/mapping services already documented. Verified: `materials-adapter-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Materials page renders; PHPStan/CS clean. Diff is doc-only plus fixer blank-line normalization.
+
+
 ## 2026-12-28 — Pass 334 Track 2 docblocks: machine/mold readiness
 
 - Documentation-only: class-level contract headers for `MachineLeaderDashboardService` and `MoldRevisionController` (the two readiness-batch files lacking them; availability/operational-state/mold read/mutation services already documented). Contracts documented: scoped dashboard datasets with fail-closed filter handling, guarded revision lifecycle routes (app access + ACL + CSRF), compatibility-as-assessment-only semantics. Verified: `machine-availability` PASS; served-bootstrap-loading PASS (35/35); served Machines page renders; PHPStan/CS clean.

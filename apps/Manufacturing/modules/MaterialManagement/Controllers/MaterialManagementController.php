@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\MaterialManagement\Controllers;
@@ -8,6 +9,18 @@ use App\Core\View;
 use Plugins\MaterialManagement\Services\MaterialAccessService;
 use Plugins\MaterialManagement\Services\MaterialManagementService;
 
+/**
+ * Responsibility: Administrative material surface — dashboard,
+ * stock, orders, receipt, master/mapping, coverage, detail, and
+ * planning views over MaterialManagementService.
+ * Layer: Plugins\MaterialManagement\Controllers
+ * Dependencies: MaterialManagementService, MaterialAccessService,
+ * App\Core\View.
+ * Authorization: admin ACL gates per action (checked in routes/
+ * controller entry points); organization scope resolution is
+ * recomputed server-side via the owning services.
+ * Tables: materials/ledger reads and writes via the owning service.
+ */
 final class MaterialManagementController
 {
     public static function dashboard(View $view): void
@@ -109,7 +122,7 @@ final class MaterialManagementController
         $allMaterialOptions = MaterialManagementService::materialOptions();
         $materialOptions = array_values(array_filter(
             $allMaterialOptions,
-            static fn(array $row): bool => self::matchesReceiptMode($row, $receiptMode)
+            static fn (array $row): bool => self::matchesReceiptMode($row, $receiptMode)
         ));
 
         $orderRows = MaterialManagementService::orderRows();
@@ -326,7 +339,10 @@ final class MaterialManagementController
         ));
     }
 
-    public static function partStatus(View $view): void { self::renderDeferred($view, 'Part Status'); }
+    public static function partStatus(View $view): void
+    {
+        self::renderDeferred($view, 'Part Status');
+    }
 
     public static function detail(View $view, int $materialId): void
     {
