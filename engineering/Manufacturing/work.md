@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 137 Part360 stage labels (served dev tree)
+
+- Parts-detail Recent Work leaked raw `demand_ready`/`breach`: Part360 SLA_HOURS covered only 4 engine stages.
+- Added engine warn/breach/label for demand_ready, production_planning, assembly_execution + label-only map for execution/completed stages; SLA-level status localized (3 keys en/ja/ne). [i18n: clean]
+- Browser-verified. Probes 9/9 + 21/21 + 14/14, PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 136 On-accent contrast (served dev tree)
 
 - Print pack verified rendering. Work Entry Submit paired dark `--text` on solid `--accent` (unreadable; wrong in every theme).

@@ -4521,3 +4521,12 @@ Status: Pass 135 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — Submit computes `rgb(238,245,255)` on `rgb(31,94,207)` and renders legibly; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 136 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 137 — Complete Part360 handoff stage labels (served dev tree, 2026-12-28)
+
+- Parts-detail Recent Work leaked raw handoff stage/SLA codes (`demand_ready • owner …`, status `breach`): `Part360Service::SLA_HOURS` covered only 4 of the HandoffEngine stages, so unmapped stages fell back to the raw code for `stage_label` and never breached/warned.
+- Fix (Manufacturing-owned; Core untouched): added engine-defined entries `demand_ready` (8h/24h, “Demand Ready”), `production_planning` (4h/12h), and `assembly_execution` (4h/12h) to `SLA_HOURS`, plus a presentation-only `STAGE_LABELS` map for engine next-stages without local SLA policy (`production_execution`, `qc_execution`, `dispatch_preparation`, `completed`). Stage label fallback chain is SLA label → stage label → raw code. Activity STATUS now renders SLA levels (`ok`/`warning`/`breach`) through new `operator.parts.detail.handoff_sla.*` keys (en/ja/ne). [i18n: clean]
+
+Verification: in-browser on the served tree — Recent Work shows “Demand Ready • owner Production Control” with status “Breach”, no raw tokens; probes part360-read-only 9/9, part-detail-authority 21/21, operator-parts-scope 14/14 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 137 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
