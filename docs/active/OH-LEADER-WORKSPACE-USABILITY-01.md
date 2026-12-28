@@ -6168,3 +6168,13 @@ Dev commit `9e17e5de`:
 Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 82 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 83 — Disposable coverage for exact-plan QC evidence withholding (integrated onto published main, 2026-12-28)
+
+Dev commit `83c94382`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies exact-plan QC evidence gating: with a seeded linked inspection on the admitted entry, focusing the admitted plan without a QC leader-view ACL grant (none seeded in the disposable) returns `unavailable_under_authorization` with zero rows — fail-closed withholding rather than empty evidence. Suite now **95 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (95/95)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 83 integrated onto published main and qualified; Planner technical review pending.
