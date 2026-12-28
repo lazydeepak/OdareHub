@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 273 customization/home context characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_studio_landing_context.php` (locked normalized hashes for customization landing model, home cards, global library contexts incl. selection, data-contract and dependency-graph contexts) and extracted the 5-method context cluster from `StudioController` (4121 -> 3891 lines) into new `Apps\Studio\Services\StudioLandingContextService` with controller delegates. HTTP harness suite (`studio-controller-http`) still PASS; routes/guards/CSRF unchanged.
+
+
 ## 2026-12-28 — Pass 272 label-designer preview characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_studio_label_designer_preview.php` (locked normalized model hashes for default/alias/invalid workspaces, session-flash surface+consume assertions, CSRF presence) and extracted the 4-method label preview cluster from `StudioController` (4488 -> 4121 lines) into new `Apps\Studio\Services\StudioLabelDesignerPreviewModelService` with controller delegates. HTTP harness suite (`studio-controller-http`) still PASS; guards/CSRF/routes unchanged.

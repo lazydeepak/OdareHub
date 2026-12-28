@@ -7731,6 +7731,13 @@ Status: Pass 271 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 272 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 273 — Customization/home contexts characterized + extracted (2026-12-28)
+
+- Next staged Studio increment: characterized the customization landing and home/global context builders before extraction with a new committed probe (`probe_studio_landing_context`: locked normalized hashes for the customization landing model, governed-tool home cards, global library contexts with/without selection, and data-contract/dependency-graph contexts over a fixture bundle), then extracted the 5-method cluster verbatim into new `Apps\Studio\Services\StudioLandingContextService`. `StudioController` keeps same-signature delegates (3891 lines remain); routes, authorization guards and CSRF behavior are unchanged, and the Pass 271 HTTP harness suite still passes.
+- Verification: landing-context probe 14/14 PASS (12 baseline + 2 facade-vs-direct); `studio-controller-http` suite PASS; PHPStan OK; CS clean; gates PASS (Studio boundary, capability ownership, core-lock).
+
+Status: Pass 273 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.
