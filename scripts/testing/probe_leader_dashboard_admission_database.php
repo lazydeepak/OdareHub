@@ -22,7 +22,8 @@ declare(strict_types=1);
  * ProductionOperationService queue/status-filter datasets, and urgent
  * parts evidence, production focus queue, leave-impact alerts, and the
  * leader print pack, creation-briefing slot/comparison evidence, and
- * exact-plan recorded-entry admission.
+ * exact-plan recorded-entry admission, and exact-plan planning
+ * readiness states.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -688,6 +689,20 @@ $check(in_array($entryA, $exactEntryIds, true) && !in_array($entryB, $exactEntry
 $focusExactB = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planB);
 $check(($focusExactB['recorded_entries_state'] ?? '') === 'denied' && ($focusExactB['recorded_entries'] ?? null) === [],
     'exact plan: foreign plan denies recorded entries without disclosure');
+
+// Exact-plan planning readiness states (Pass 25): admitted plan stamps
+// admitted, foreign plan stamps membership_required, legacy plan stamps
+// legacy_plan — demand comparison stays available in the latter two.
+$check(($focusExactA['planning']['readiness_state'] ?? '') === 'admitted',
+    'exact plan planning: admitted plan readiness_state is admitted',
+    (string)($focusExactA['planning']['readiness_state'] ?? 'none'));
+$check(($focusExactB['planning']['readiness_state'] ?? '') === 'membership_required',
+    'exact plan planning: foreign plan readiness_state is membership_required',
+    (string)($focusExactB['planning']['readiness_state'] ?? 'none'));
+$focusExactLegacy = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
+$check(($focusExactLegacy['planning']['readiness_state'] ?? '') === 'legacy_plan',
+    'exact plan planning: legacy plan readiness_state is legacy_plan',
+    (string)($focusExactLegacy['planning']['readiness_state'] ?? 'none'));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
