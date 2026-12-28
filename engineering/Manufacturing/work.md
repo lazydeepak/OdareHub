@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 85 Membership-filter today aggregates (served dev tree)
+
+- operatorFocus summary/overstock/coverage queries now carry owned-or-legacy org predicate (membership resolved first); previously assignment-scoped only (foreign counts/rows leaked). Suite 99/99 incl. new assertions.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 84 Disposable: handoff/disposition withholding (served dev tree)
 
 - leader-dashboard-admission suite extended to exact-plan handoff/disposition gates (handoff unavailable_under_authorization; disposition keys absent behind QC gate). 97/97 PASS.

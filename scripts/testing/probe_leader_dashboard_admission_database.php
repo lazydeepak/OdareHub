@@ -26,7 +26,8 @@ declare(strict_types=1);
  * states, briefing material estimates, and briefing runtime-overflow
  * evidence, free-machine slot evidence, and selected-machine
  * availability/capacity/roster evidence, and exact-plan QC evidence
- * withholding without a leader-view grant (incl. handoff/disposition).
+ * withholding without a leader-view grant (incl. handoff/disposition),
+ * and production-focus today-aggregate organization filtering.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -831,6 +832,24 @@ $check($handoffStateForEntry === 'unavailable_under_authorization',
     (string)$handoffStateForEntry);
 $check($dispositionKeysPresent === false,
     'disposition evidence: keys absent behind the QC authorization gate on exact plan');
+
+// Production-focus today aggregates (Pass 85): KPI summary tiles and
+// coverage-risk rows are membership-filtered like every other focus
+// dataset (previously assignment-scoped only, leaking foreign counts).
+$_SESSION['user_id'] = $actorAId;
+$focusSummary = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$check((int)($focusSummary['summary']['low_coverage'] ?? -1) === 4 && (int)($focusSummary['summary']['shortage_parts'] ?? -1) === 4 && (int)($focusSummary['summary']['at_risk_today'] ?? -1) === 4,
+    'production focus summary: today tiles exclude foreign-organization orders',
+    json_encode($focusSummary['summary'] ?? null));
+$focusCoverageIds = [];
+foreach ((array)($focusSummary['coverage_rows'] ?? []) as $focusCoverageRow) {
+    if (is_array($focusCoverageRow) && isset($focusCoverageRow['part_id'])) {
+        $focusCoverageIds[] = (int)$focusCoverageRow['part_id'];
+    }
+}
+$check(in_array($productA, $focusCoverageIds, true) && !in_array($productB, $focusCoverageIds, true) && in_array($productLegacy, $focusCoverageIds, true) && in_array($productUrgent, $focusCoverageIds, true),
+    'production focus coverage: foreign product rows excluded, admitted rows present',
+    json_encode($focusCoverageIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
