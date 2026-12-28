@@ -1,10 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Read-only display-surface activity feeds —
+ * recent assembly/dispatch/QC activity and today order summary
+ * for kiosk/display rendering.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: App\Core\DB.
+ * Authorization: display surfaces are platform_admin-controlled
+ * and readonly; this service performs no writes and exposes no
+ * mutation pathways.
+ * Tables: assembly/QC/dispatch/daily-order reads only.
+ */
 final class DisplayActivityContributionService
 {
     /**

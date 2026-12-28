@@ -4,6 +4,21 @@ declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
+/**
+ * Responsibility: Manufacturing contributions to the Shell
+ * operator surface — sidebar sections, focus-view map, data-
+ * exchange definitions, breadcrumb parents and focus labels.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: operator adapters/services for scoped data;
+ * App\Core\DB for definition assembly.
+ * Authorization: contributions emit only when Manufacturing is
+ * assigned to the actor context; per-definition capability checks
+ * (canSeeAny factories) gate each entry. Focus views resolve to
+ * Manufacturing-owned templates (Shell fallbacks retired Passes
+ * 308–311).
+ * Key Side Effects: read-only metadata; no rendering here.
+ * Tables: none directly (definitions/focus metadata).
+ */
 final class OperatorSurfaceContributionService
 {
     /**

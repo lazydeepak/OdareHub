@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 340 Track 2 docblocks: host-surface/widgets
+
+- Documentation-only: class-level contract headers for the 11 host-surface/widget contribution services (host/operator surface contributions, widget provider catalog, widget-builder datasets, blueprint runtime loading, work-entry ownership map, handoff tracking sync, display activity, dashboard blocks, module report registry, admin route registry). Contracts documented incl. omit-on-unavailable and no-rendering-in-service boundaries. Diff is headers plus fixer fn-spacing normalization on touched files. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served operator dashboard renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 339 Track 2 docblocks: dispatch operations
 
 - Documentation-only: class-level contract headers for `DispatchOpsService` (governed preparation delegation, no execution here), `DispatchOpsController`, `DispatchEntryService` (entity facade; Dispatched terminal reached only via executor), `DispatchEntriesController` (release via executor only), and `DispatchLeaderDashboardService` (scoped evidence datasets; candidates are recorded-pass evidence, never authority). Verified: `dispatch-execution` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Fulfillment dispatch tab renders; PHPStan/CS clean.

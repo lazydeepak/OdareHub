@@ -1,8 +1,18 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
+/**
+ * Responsibility: Work-entry type ownership map (type → owning
+ * app/modules) consumed by Shell WorkEntryComposer admission.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: none (static map).
+ * Key Side Effects: none — pure metadata; enforcement lives in
+ * the WorkEntryComposer and owning module services.
+ * Tables: none.
+ */
 final class WorkEntryOwnershipContributionService
 {
     /**

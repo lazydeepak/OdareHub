@@ -1,8 +1,18 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
+/**
+ * Responsibility: Grouped registry of Manufacturing admin routes
+ * for host navigation/composition surfaces.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: none (static route metadata).
+ * Key Side Effects: none — pure metadata; Shell retains
+ * rendering and access enforcement.
+ * Tables: none.
+ */
 final class AdminRouteRegistryService
 {
     /**
@@ -101,7 +111,7 @@ final class AdminRouteRegistryService
 
                 $group['items'] = array_values(array_filter(
                     (array)($group['items'] ?? []),
-                    static fn(array $item): bool => !str_starts_with((string)($item['path'] ?? ''), '/apps/manufacturing/materials')
+                    static fn (array $item): bool => !str_starts_with((string)($item['path'] ?? ''), '/apps/manufacturing/materials')
                 ));
 
                 return $group;

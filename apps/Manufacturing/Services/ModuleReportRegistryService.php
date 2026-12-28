@@ -1,10 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Discovery registry for Manufacturing module
+ * reports — enumerates module plugin manifests and their active
+ * report definitions/statuses.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: App\Core\DB (status map), module plugin.json
+ * manifests on disk.
+ * Key Side Effects: read-only discovery; missing manifests are
+ * skipped, never fabricated.
+ * Tables: none directly (manifest files + status reads).
+ */
 final class ModuleReportRegistryService
 {
     /**

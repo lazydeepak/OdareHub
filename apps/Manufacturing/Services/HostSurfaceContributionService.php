@@ -8,6 +8,17 @@ use App\Core\DB;
 
 require_once __DIR__ . '/ModuleSurfaceWidgetFactory.php';
 
+/**
+ * Responsibility: Manufacturing contributions to Shell host
+ * surfaces — operational focus/role values and plugin-card
+ * metadata supplied through the contribution contract.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: ModuleSurfaceWidgetFactory, App\Core\DB.
+ * Authorization: contributions are shaped for the requesting
+ * surface context only; Shell retains rendering and access gates.
+ * Key Side Effects: read-only metadata assembly.
+ * Tables: none directly (metadata/focus values).
+ */
 final class HostSurfaceContributionService
 {
     /**

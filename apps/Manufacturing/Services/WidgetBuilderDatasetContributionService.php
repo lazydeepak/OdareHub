@@ -1,8 +1,18 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
+/**
+ * Responsibility: Widget-builder dataset declarations contributed
+ * to Studio/host widget tooling (dataset keys, sources, fields).
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: none at declaration time.
+ * Key Side Effects: none — pure metadata; dataset loading happens
+ * in WidgetBlueprintRuntimeContributionService.
+ * Tables: none.
+ */
 final class WidgetBuilderDatasetContributionService
 {
     /**

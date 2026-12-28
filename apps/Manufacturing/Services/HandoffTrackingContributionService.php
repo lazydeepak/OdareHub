@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -15,6 +16,18 @@ if (defined('APP_ROOT')) {
     }
 }
 
+/**
+ * Responsibility: Cross-stage handoff tracking sync — production→
+ * QC, QC→dispatch, and dispatch→completion stage records kept
+ * current as entries move.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: HandoffEngine, NotificationService,
+ * AuditLogService, App\Core\DB.
+ * Key Side Effects: writes tracking/stage records (and risk syncs
+ * for daily orders) inside callers' recording flows; never
+ * mutates the underlying production/QC/dispatch records.
+ * Tables: handoff tracking records (owned here via HandoffEngine).
+ */
 final class HandoffTrackingContributionService
 {
     public const STAGE_PROD_TO_QC = 'production_to_qc';
@@ -242,7 +255,7 @@ final class HandoffTrackingContributionService
         HandoffEngine::ensureSchema();
         self::ensureTrackingTable();
 
-        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds), static fn(int $v): bool => $v > 0)));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds), static fn (int $v): bool => $v > 0)));
         if (empty($ids)) {
             return;
         }

@@ -12,6 +12,19 @@ use Apps\Manufacturing\Services\OperatorLayerAdapters\MachinesAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\MaterialsAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\QcAdapter;
 
+/**
+ * Responsibility: Runtime dataset loading for widget blueprints —
+ * resolves a dataset key to its Manufacturing operator adapter
+ * (coverage/dispatch/machines/materials/QC/assembly) and returns
+ * pure data for widget rendering.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: OperatorLayerAdapters (Coverage, Dispatch,
+ * Machines, Materials, Qc, Assembly), App\Core\Auth.
+ * Authorization: adapter actor scopes apply unchanged; unknown
+ * dataset keys yield null, never fabricated data.
+ * Key Side Effects: read-only.
+ * Tables: via the delegated adapters only.
+ */
 final class WidgetBlueprintRuntimeContributionService
 {
     /**

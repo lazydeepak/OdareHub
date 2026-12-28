@@ -1,10 +1,21 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Manufacturing dashboard block preparation —
+ * operational-summary shaping, KPI bucketing by module key, and
+ * plugin dashboard chart preparation for host surfaces.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: App\Core\DB.
+ * Key Side Effects: read-only shaping; absent evidence yields
+ * empty blocks, never manufactured zeroes.
+ * Tables: dashboard source reads via caller-supplied items.
+ */
 final class ManufacturingDashboardBlockService
 {
     /**
@@ -345,7 +356,7 @@ final class ManufacturingDashboardBlockService
             $statusText = strtolower(trim((string)($row['status'] ?? $row['state'] ?? '')));
             $statusTone = strtolower(trim((string)($row['status_tone'] ?? '')));
             $cells = is_array($row['cells'] ?? null) ? array_values((array)$row['cells']) : [];
-            $cellText = strtolower(trim(implode(' ', array_map(static fn($cell): string => trim((string)$cell), $cells))));
+            $cellText = strtolower(trim(implode(' ', array_map(static fn ($cell): string => trim((string)$cell), $cells))));
             $signalText = trim($statusText . ' ' . $cellText);
 
             $isCritical = $statusTone === 'danger'
@@ -387,7 +398,7 @@ final class ManufacturingDashboardBlockService
             return false;
         }
 
-        $haystack = strtolower(trim($title . ' ' . $subtitle . ' ' . implode(' ', array_map(static fn($cell): string => trim((string)$cell), $cells))));
+        $haystack = strtolower(trim($title . ' ' . $subtitle . ' ' . implode(' ', array_map(static fn ($cell): string => trim((string)$cell), $cells))));
         return preg_match('/(#[a-z0-9\-]{3,}|\b(ord|so|po)[-_]?[0-9]{2,}\b|order\s*(id|no|number)?\s*[:#]\s*[a-z0-9\-]{3,})/i', $haystack) === 1;
     }
 
@@ -410,7 +421,7 @@ final class ManufacturingDashboardBlockService
             return $match[1];
         }
 
-        $haystack = $title . ' ' . $subtitle . ' ' . implode(' ', array_map(static fn($cell): string => trim((string)$cell), $cells));
+        $haystack = $title . ' ' . $subtitle . ' ' . implode(' ', array_map(static fn ($cell): string => trim((string)$cell), $cells));
         if (preg_match('/\b(ORD[-_ ]?[A-Za-z0-9\-]+)/i', $haystack, $match) === 1) {
             return strtoupper(str_replace(' ', '-', $match[1]));
         }
@@ -423,7 +434,7 @@ final class ManufacturingDashboardBlockService
      */
     private static function amountLikeFromCells(array $cells): string
     {
-        $amountSource = trim(implode(' ', array_map(static fn($cell): string => trim((string)$cell), $cells)));
+        $amountSource = trim(implode(' ', array_map(static fn ($cell): string => trim((string)$cell), $cells)));
         if (preg_match('/([0-9][0-9,\.]{1,12})/', $amountSource, $match) === 1) {
             return $match[1];
         }
@@ -509,7 +520,7 @@ final class ManufacturingDashboardBlockService
             $statusTone = strtolower(trim((string)($row['status_tone'] ?? '')));
             $status = strtolower(trim((string)($row['status'] ?? $row['state'] ?? '')));
             $cells = is_array($row['cells'] ?? null) ? array_values((array)$row['cells']) : [];
-            $signalText = strtolower(trim($status . ' ' . implode(' ', array_map(static fn($cell): string => trim((string)$cell), $cells))));
+            $signalText = strtolower(trim($status . ' ' . implode(' ', array_map(static fn ($cell): string => trim((string)$cell), $cells))));
 
             if ($statusTone === 'danger' || preg_match('/\b(critical|blocked|delay|late|overdue|risk|shortage|hold)\b/', $signalText) === 1) {
                 $hasCriticalSignals = true;

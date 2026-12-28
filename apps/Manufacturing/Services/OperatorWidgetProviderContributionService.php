@@ -1,8 +1,19 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
 
+/**
+ * Responsibility: Static catalog of Manufacturing operator widget
+ * providers (module key → registry class/file) consumed by Shell
+ * widget discovery.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: none at catalog-build time (class/file strings
+ * resolved lazily by the Shell registry).
+ * Key Side Effects: none — pure metadata.
+ * Tables: none.
+ */
 final class OperatorWidgetProviderContributionService
 {
     /**
