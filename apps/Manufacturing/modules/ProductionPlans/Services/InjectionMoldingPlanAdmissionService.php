@@ -10,12 +10,12 @@ use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\InjectionMolding\Services\MoldMaterialContextService;
 use Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProductionRequirementCalculator.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMaterialContextService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/RevisionAdmissionException.php';
 
 /**

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 325 Catalog shim migration batch: ProductionPlans/Queue + MoldRevision
+
+- Catalog namespace migration batch: `InjectionMoldingPlanAdmissionService`, `ProductionPlanningRecommendationService`, `ProductionQueueController`, `ProductionQueueWidgetRegistry`, `MoldRevisionController` now require/call Catalog-owned `ProductOrganizationScope` directly. `ProductMold*` classes in the Products module are genuine Manufacturing-owned subordinate extensions (Pass 231 model) and correctly stay. Verified: `ipm-consolidated` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders; PHPStan/CS clean. `leader-plan-intake` remains at its documented baseline (same 2 pre-existing failures, verified at Pass 311).
+
+
 ## 2026-12-28 — Pass 324 Catalog shim migration batch: ProductionEntries
 
 - Catalog namespace migration, ProductionEntries batch: `ProductionEntriesController`, `ProductionEntryAuthority` (incl. both `ProductReadService::findById` finder defaults — Catalog signature identical via inheritance), `ProductionEntryRecordingService`, `ProductionEntryReportDesignerProvider` now require and call Catalog-owned services directly. Shim retained for remaining consumers. Verified: `work-entry-entry-persistence` PASS; `manufacturing-posting-concurrency` PASS; `mfg-posting-operator` PASS; posting-authority probe 81/81; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders; PHPStan/CS clean.

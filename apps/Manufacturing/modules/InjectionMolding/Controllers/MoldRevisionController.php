@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\InjectionMolding\Controllers;
@@ -13,7 +14,7 @@ use Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationException;
 use Plugins\InjectionMolding\Services\MoldRevisionMutationService;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/../Services/MoldRevisionReadService.php';
 require_once __DIR__ . '/../Services/MoldMachineCompatibilityAssessmentService.php';
@@ -21,7 +22,7 @@ require_once __DIR__ . '/../Services/MoldMaterialContextService.php';
 require_once __DIR__ . '/../Services/MoldProcessConfigurationCalculator.php';
 require_once __DIR__ . '/../Services/MoldProductionRequirementCalculator.php';
 require_once __DIR__ . '/../Services/MoldRevisionMutationService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 final class MoldRevisionController
 {

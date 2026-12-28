@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionQueue\Services;
@@ -6,10 +7,10 @@ namespace Plugins\ProductionQueue\Services;
 use App\Core\DB;
 use Apps\Manufacturing\Services\ModuleSurfaceWidgetFactory;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 /**
  * ProductionQueue widget (OH-MFG-WIDGET-SCOPE-01).

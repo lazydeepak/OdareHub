@@ -1,16 +1,17 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionQueue\Controllers;
 
 use App\Core\Auth;
 use App\Core\View;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\ProductionQueue\Services\ProductionQueueReportService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
 
 require_once __DIR__ . '/../Services/ProductionQueueReportService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 
 final class ProductionQueueController
