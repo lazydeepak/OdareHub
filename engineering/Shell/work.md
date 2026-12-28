@@ -1,5 +1,11 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 167 Preparation ready-row part links (direct on main)
+
+- Preparation surface trace: Prepare Order creation is correctly gated (unavailable notice, no dispatch-execute affordance), but Ready-to-Dispatch rows were plain text with no drill-down, even though dispatch projection rows already carry `product_id` (dropped by `OperatorPreparationFocusComposer` shaping).
+- Fix: forward `product_id` in ready rows; part cell renders as a confined Parts Detail link when id > 0 (plain text otherwise) in all three ready-table twins (Manufacturing fulfillment/preparation + Shell fulfillment). No data, admission, bundle-row, or creation-gate changes.
+- Verification (browser): both `/u/admin/preparation` (alias-redirects to fulfillment) and `?tab=prepare` show all 10 ready rows linked to the correct parts/detail ids. Preparation focus composer probe 23/23; PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean.
+
 ## 2026-12-28 — Pass 162 Data Exchange file-input label (direct on main)
 
 - Sweep of remaining operator surfaces (assembly, fulfillment prepare/dispatch, orders, coverage, materials, critical, data-exchange, preferences, SBAIO tabs, account, notifications, messages) found exactly one unlabeled control: the Data Exchange `import_file` input (heading text existed but was not associated). Fulfillment dispatch correctly shows the unavailable-action notice; assembly/handoff/filters verified clean.

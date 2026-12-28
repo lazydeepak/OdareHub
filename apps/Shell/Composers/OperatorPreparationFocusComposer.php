@@ -102,6 +102,7 @@ final class OperatorPreparationFocusComposer
                     $readyRows[] = [
                         'destination' => (string)($readyRow['destination'] ?? ''),
                         'dispatch_date' => (string)($readyRow['dispatch_date'] ?? ''),
+                        'product_id' => (int)($readyRow['product_id'] ?? 0),
                         'part_name' => (string)($readyRow['parts_name'] ?? ''),
                         'part_number' => (string)($readyRow['parts_number'] ?? ''),
                         'ready_qty' => (float)($readyRow['dispatchable_qty'] ?? 0),

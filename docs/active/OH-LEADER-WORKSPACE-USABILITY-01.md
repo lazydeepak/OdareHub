@@ -6975,3 +6975,11 @@ Status: Pass 165 implemented and pushed directly on `main`. Umbrella technically
 - Verification: browser — Demand first row exposes `<a href="/u/admin/parts/detail?part_id=6">` with row role=link; Coverage first row product `<a href="…?part_id=2">` with role=link. PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS/diff-check clean.
 
 Status: Pass 166 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 167 — Preparation ready rows link to their parts (2026-12-28)
+
+- Trace (material preparation): Prepare Order creation is correctly gated behind the unavailable notice; the Ready-to-Dispatch table (10 demo rows) was plain text with no drill-down, although dispatch projection rows already carry `product_id` — dropped during preparation shaping.
+- Fix: `OperatorPreparationFocusComposer` forwards `product_id` in ready rows; all three ready-table twins (Manufacturing fulfillment/preparation + Shell fulfillment) render the part cell as a confined Parts Detail link when id > 0 (plain text otherwise). Bundle rows, creation gates, admission, and data unchanged.
+- Verification: browser — both preparation routes show all 10 ready rows linked to correct part ids; preparation composer probe 23/23; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean.
+
+Status: Pass 167 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

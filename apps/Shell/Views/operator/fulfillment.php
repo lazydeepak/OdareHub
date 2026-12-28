@@ -121,7 +121,7 @@
                                 <tr>
                                     <td><?php echo htmlspecialchars((string)($row['destination'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars((string)($row['dispatch_date'] ?? '')); ?></td>
-                                    <td><?php echo htmlspecialchars(trim((string)($row['part_name'] ?? '-')) . ' (' . trim((string)($row['part_number'] ?? '-')) . ')'); ?></td>
+                                    <td><?php if ((int)($row['product_id'] ?? 0) > 0): ?><a href="/u/<?php echo $uUser; ?>/parts/detail?part_id=<?php echo (int)$row['product_id']; ?>"><?php echo htmlspecialchars(trim((string)($row['part_name'] ?? '-')) . ' (' . trim((string)($row['part_number'] ?? '-')) . ')'); ?></a><?php else: ?><?php echo htmlspecialchars(trim((string)($row['part_name'] ?? '-')) . ' (' . trim((string)($row['part_number'] ?? '-')) . ')'); ?><?php endif; ?></td>
                                     <td><?php echo htmlspecialchars((string)($row['ready_qty'] ?? '0')); ?></td>
                                 </tr>
                             <?php endforeach; ?>
