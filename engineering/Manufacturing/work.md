@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 77 Disposable: free-machine evidence (integrated onto published main)
+
+- leader-dashboard-admission suite extended to briefing free-machine slot evidence (occupied seq excludes booked; next seq admitted machine available w/ fresh operational observation). 90/90 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 76 Disposable: briefing runtime overflow (integrated onto published main)
 
 - leader-dashboard-admission suite extended to leaderCreateBriefing runtime-overflow evidence (23h seeded: 2h flags, 0.5h fits). 88/88 PASS.

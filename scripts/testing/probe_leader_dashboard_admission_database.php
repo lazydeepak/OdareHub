@@ -24,7 +24,7 @@ declare(strict_types=1);
  * leader print pack, creation-briefing slot/comparison evidence, and
  * exact-plan recorded-entry admission, exact-plan planning readiness
  * states, briefing material estimates, and briefing runtime-overflow
- * evidence.
+ * evidence, and free-machine slot evidence.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -754,6 +754,31 @@ $check(($briefingOverflow['runtime_overflow'] ?? null) === true && is_numeric($b
     json_encode([$briefingOverflow['runtime_overflow'] ?? null, $briefingOverflow['day_runtime_total'] ?? null]));
 $briefingFits = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, 0, 0, 0.5);
 $check(($briefingFits['runtime_overflow'] ?? null) === false, 'briefing: runtime within remaining day capacity does not flag overflow');
+
+// Briefing free-machine evidence: explicit occupied sequence lists no
+// free machines among seeded machines (all booked at sequence 1); the
+// next sequence lists the admitted machine as available.
+DB::query('UPDATE machines SET operational_state = ?, operational_state_updated_at = ? WHERE id = ?', ['idle', date('Y-m-d H:i:s'), $machineA]);
+$_SESSION['user_id'] = $actorAId;
+$briefingSeq1 = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 1);
+$freeSeq1Ids = [];
+foreach ((array)($briefingSeq1['free_machines'] ?? []) as $freeRow) {
+    if (is_array($freeRow) && isset($freeRow['id'])) {
+        $freeSeq1Ids[] = (int)$freeRow['id'];
+    }
+}
+$check(!in_array($machineA, $freeSeq1Ids, true) && !in_array($machineLegacy, $freeSeq1Ids, true),
+    'briefing free machines: occupied sequence excludes booked machines', json_encode($freeSeq1Ids));
+$briefingSeq2 = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 2);
+$freeSeq2ById = [];
+foreach ((array)($briefingSeq2['free_machines'] ?? []) as $freeRow) {
+    if (is_array($freeRow) && isset($freeRow['id'])) {
+        $freeSeq2ById[(int)$freeRow['id']] = (string)($freeRow['state'] ?? '');
+    }
+}
+$check(($freeSeq2ById[$machineA] ?? '') === 'available',
+    'briefing free machines: admitted machine available at next sequence',
+    json_encode($freeSeq2ById));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

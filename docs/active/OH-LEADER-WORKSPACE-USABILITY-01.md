@@ -6107,3 +6107,13 @@ Dev commit `a9fc38fb`:
 Verification: governed suite **SUITE PASS (88/88)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 76 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 77 — Disposable coverage for briefing free-machine evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `4ef0fc91`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies free-machine slot evidence in `leaderCreateBriefing`: at the occupied seeded sequence the admitted machine is excluded from free machines; at the next sequence it appears with state `available` (fresh operational-state observation seeded). Suite now **90 passed, 0 failed**. First run honestly failed on `unresolved` states — the availability service requires a fresh operational-state observation, now seeded with a PHP-clock timestamp.
+
+Verification: governed suite **SUITE PASS (90/90)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 77 integrated onto published main and qualified; Planner technical review pending.
