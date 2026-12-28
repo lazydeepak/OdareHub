@@ -97,10 +97,16 @@ ProcurementOverviewService::createReceipt([
 $receipt4 = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id = ? AND po_line_id IS NULL ORDER BY id DESC LIMIT 1", [$poId]);
 $check(is_array($receipt4) && $ledgerFor((int)$receipt4['id']) === [], 'line-less posted receipt creates no stock row (no fabricated product)');
 
-// 5) Cancelling after posting does not reverse stock in this pass (documented boundary).
+// 5) Cancelling after posting posts a compensating OUT reversal (Pass 216).
 ProcurementOverviewService::setReceiptStatus((int)$receipt2['id'], 'cancelled', 'probe-actor', 'probe cancel');
 $ledgerAfterCancel = $ledgerFor((int)$receipt2['id']);
-$check(count($ledgerAfterCancel) === 1, 'cancel after posting leaves posted stock row untouched (reversal is a separate lifecycle decision)');
+$outRows = array_values(array_filter($ledgerAfterCancel, static fn ($r): bool => ($r['movement_type'] ?? '') === 'OUT'));
+$check(count($ledgerAfterCancel) === 2 && count($outRows) === 1 && abs((float)($outRows[0]['qty_delta'] ?? 0) + 10.0) < 0.001 && abs((float)($outRows[0]['balance_after'] ?? -1) - 25.0) < 0.001, 'cancel after posting posts compensating OUT reversal restoring balance', json_encode($ledgerAfterCancel));
+
+// 6) Re-cancelling does not double-reverse.
+ProcurementOverviewService::setReceiptStatus((int)$receipt2['id'], 'cancelled', 'probe-actor', 'probe re-cancel');
+$ledgerAfterRecancel = $ledgerFor((int)$receipt2['id']);
+$check(count($ledgerAfterRecancel) === 2, 're-cancel does not double-reverse stock');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

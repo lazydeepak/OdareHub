@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 216 Posted receipt reversal (direct on main)
+
+- Governed cancellation/reversal for posted receipts (priority 3): transitioning a posted receipt to cancelled posts a compensating `OUT` ledger entry through `LedgerMutationService` inside the same transaction (distinct source movement keeps idempotence; audit records the stock adjustment). Re-posting after cancel reuses the original IN identity (no duplicate); re-cancelling cannot double-reverse because the transition guard fires only when leaving `posted`. Line-less/product-less receipts reverse nothing (nothing was posted).
+- Verification: receipt-stock disposable probe extended (cancel posts compensating OUT restoring balance 35→25; re-cancel does not double-reverse); full runner green; PHPStan/gates/CS clean. Decision recorded in `engineering/Procurement/decisions.md` (supersedes the Pass 211 cancel boundary).
+
 ## 2026-12-28 — Pass 215 End-to-end manufacturing qualification (direct on main)
 
 - Authorized isolated test environment exercised end to end on a disposable database with five role actors (planner, operator, QC leader, assembly leader, shift leader; real memberships + stubbed assignment contexts): material receipt → planner pinned-plan creation → operator plan start → material consumption → linked production recording (submission-identity replay proven) → QC inspection recording → assembly progress with explicit plan link → shift handover create/acknowledge/visibility. Every step asserts downstream effect through owning services (production ledger sync, QC entry linkage, assembly link, handoff ack flag). Disposable probe `manufacturing-e2e-cycle` green (full runner 16 suites). Browser mutation on the served DB was not used: the disposable environment is the authorized test target and served-account seeding was deliberately avoided (recorded in the probe header records).

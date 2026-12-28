@@ -1944,8 +1944,7 @@ final class ProcurementOverviewService
         if (!is_file($ledgerServicePath)) {
             return;
         }
-        $line = DB::fetchOne('SELECT product_id FROM procurement_purchase_order_lines WHERE id = ? LIMIT 1', [$poLineId]);
-        $productId = is_array($line) ? (int)($line['product_id'] ?? 0) : 0;
+        $productId = self::receiptLineProductId($poLineId);
         if ($productId <= 0) {
             return;
         }
@@ -1968,6 +1967,58 @@ final class ProcurementOverviewService
             null,
             true
         );
+    }
+
+    private static function receiptLineProductId(int $poLineId): int
+    {
+        if ($poLineId <= 0) {
+            return 0;
+        }
+        $line = DB::fetchOne('SELECT product_id FROM procurement_purchase_order_lines WHERE id = ? LIMIT 1', [$poLineId]);
+        return is_array($line) ? (int)($line['product_id'] ?? 0) : 0;
+    }
+
+    /**
+     * Compensating stock reversal for a posted receipt leaving `posted`
+     * (Pass 216): posts a negative OUT entry through the owning
+     * LedgerMutationService under the distinct (ProcurementReceipts,
+     * receipt id, OUT) source identity, inside the caller's transaction.
+     * Returns whether a reversal was posted. Line-less/product-less
+     * receipts posted nothing and reverse nothing.
+     */
+    private static function reverseReceiptStock(int $receiptId, int $poLineId, float $qty, string $receiptRef): bool
+    {
+        if ($receiptId <= 0 || $poLineId <= 0 || $qty <= 0) {
+            return false;
+        }
+        $ledgerServicePath = APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
+        if (!is_file($ledgerServicePath)) {
+            return false;
+        }
+        $productId = self::receiptLineProductId($poLineId);
+        if ($productId <= 0) {
+            return false;
+        }
+        require_once $ledgerServicePath;
+        \Plugins\Ledger\Services\LedgerMutationService::post(
+            $productId,
+            'OUT',
+            -$qty,
+            $receiptRef,
+            'ProcurementReceipts',
+            $receiptId,
+            'Goods receipt reversal (posting cancelled).',
+            null,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true
+        );
+        return true;
     }
 
     /**
@@ -2202,12 +2253,21 @@ final class ProcurementOverviewService
             );
 
             $oldState = strtolower(trim((string)($before['receipt_status'] ?? '')));
+            $stockReversed = false;
+            if ($oldState === 'posted' && $status === 'cancelled') {
+                $stockReversed = self::reverseReceiptStock(
+                    $id,
+                    (int)($before['po_line_id'] ?? 0),
+                    (float)($before['received_qty'] ?? 0),
+                    (string)($before['receipt_ref'] ?? '')
+                );
+            }
             if ($oldState !== $status) {
                 self::recordAudit(
                     'procurement_receipt',
                     $id,
                     AuditLogService::EVENT_WORKFLOW,
-                    $status === 'posted' ? AuditLogService::ACTION_STOCK_ADJUSTMENT_POSTED : AuditLogService::ACTION_UPDATED,
+                    ($status === 'posted' || $stockReversed) ? AuditLogService::ACTION_STOCK_ADJUSTMENT_POSTED : AuditLogService::ACTION_UPDATED,
                     $actor,
                     [
                         'app' => 'procurement',
@@ -2215,7 +2275,7 @@ final class ProcurementOverviewService
                         'old_state' => $oldState,
                         'new_state' => $status,
                         'note' => $note !== '' ? $note : 'Receipt status updated.',
-                        'metadata' => ['po_id' => $poId],
+                        'metadata' => ['po_id' => $poId, 'stock_reversed' => $stockReversed],
                     ]
                 );
             }
