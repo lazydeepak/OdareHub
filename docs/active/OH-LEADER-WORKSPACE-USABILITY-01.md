@@ -6117,3 +6117,13 @@ Dev commit `4ef0fc91`:
 Verification: governed suite **SUITE PASS (90/90)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 77 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 78 — Disposable coverage for briefing machine/roster evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `8c01d30e`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies selected-machine briefing evidence: availability resolves `available` for the freshly observed admitted machine, catalog capacity surfaces (12.5/h seeded), and roster/on-leave reflect the seeded SBAIO fixtures (day roster leave-filtered to zero, one on-leave staff). Suite now **93 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (93/93)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 78 integrated onto published main and qualified; Planner technical review pending.

@@ -24,7 +24,8 @@ declare(strict_types=1);
  * leader print pack, creation-briefing slot/comparison evidence, and
  * exact-plan recorded-entry admission, exact-plan planning readiness
  * states, briefing material estimates, and briefing runtime-overflow
- * evidence, and free-machine slot evidence.
+ * evidence, free-machine slot evidence, and selected-machine
+ * availability/capacity/roster evidence.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -779,6 +780,21 @@ foreach ((array)($briefingSeq2['free_machines'] ?? []) as $freeRow) {
 $check(($freeSeq2ById[$machineA] ?? '') === 'available',
     'briefing free machines: admitted machine available at next sequence',
     json_encode($freeSeq2ById));
+
+// Briefing selected-machine evidence: availability resolves available for
+// the freshly observed admitted machine, catalog capacity surfaces, and
+// roster/on-leave reflect the seeded SBAIO fixtures (leave-filtered).
+DB::query('UPDATE machines SET capacity_per_hour = 12.5 WHERE id = ?', [$machineA]);
+$_SESSION['user_id'] = $actorAId;
+$briefingEvidence = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 2);
+$check(($briefingEvidence['machine_availability']['state'] ?? '') === 'available',
+    'briefing evidence: admitted machine availability resolves available',
+    (string)($briefingEvidence['machine_availability']['state'] ?? 'none'));
+$check(is_numeric($briefingEvidence['machine_catalog_capacity'] ?? null) && (float)$briefingEvidence['machine_catalog_capacity'] === 12.5,
+    'briefing evidence: catalog capacity surfaces for admitted machine');
+$check((int)($briefingEvidence['roster']['day_count'] ?? -1) === 0 && (int)($briefingEvidence['on_leave']['count'] ?? -1) === 1,
+    'briefing evidence: roster is leave-filtered with one on-leave staff',
+    json_encode([$briefingEvidence['roster']['day_count'] ?? null, $briefingEvidence['on_leave']['count'] ?? null]));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 78 Disposable: briefing machine/roster evidence (integrated onto published main)
+
+- leader-dashboard-admission suite extended to briefing selected-machine evidence (availability available, catalog capacity 12.5, roster leave-filtered + on_leave count 1). 93/93 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 77 Disposable: free-machine evidence (integrated onto published main)
 
 - leader-dashboard-admission suite extended to briefing free-machine slot evidence (occupied seq excludes booked; next seq admitted machine available w/ fresh operational observation). 90/90 PASS.
