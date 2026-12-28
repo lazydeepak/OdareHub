@@ -182,7 +182,7 @@ final class ProductionDisruptionImpactService
                 $planIds[] = (int)$row['id'];
             }
         }
-        $checkedByPlan = self::checkedByPlan($planIds);
+        $qcEvidenceByPlan = self::qcEvidenceByPlan($planIds);
 
         $plans = [];
         $remainingTotal = 0.0;
@@ -208,7 +208,9 @@ final class ProductionDisruptionImpactService
                 'machine_id' => (int)($row['machine_id'] ?? 0),
                 'mold_id' => (int)($row['mold_id'] ?? 0),
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
-                'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
+                'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
+                'fail_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['fail'] ?? 0.0),
+                'pending_qc_qty' => $qcEvidenceByPlan === null ? null : max(0.0, $posted - (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0)),
             ];
         }
 
@@ -321,7 +323,7 @@ final class ProductionDisruptionImpactService
                 $planIds[] = (int)$row['id'];
             }
         }
-        $checkedByPlan = self::checkedByPlan($planIds);
+        $qcEvidenceByPlan = self::qcEvidenceByPlan($planIds);
 
         $onHand = null;
         try {
@@ -357,7 +359,9 @@ final class ProductionDisruptionImpactService
                 'machine_id' => (int)($row['machine_id'] ?? 0),
                 'mold_id' => (int)($row['mold_id'] ?? 0),
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
-                'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
+                'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
+                'fail_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['fail'] ?? 0.0),
+                'pending_qc_qty' => $qcEvidenceByPlan === null ? null : max(0.0, $posted - (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0)),
             ];
         }
 
@@ -456,6 +460,7 @@ final class ProductionDisruptionImpactService
         }
 
         $plans = self::enrichPlanWindows($plans, $user);
+        $plans = self::enrichDownstream($plans);
 
         return [
             'state' => 'available',
@@ -580,6 +585,7 @@ final class ProductionDisruptionImpactService
             : self::materialExposure($plans);
 
         $plans = self::enrichPlanWindows($plans, $user);
+        $plans = self::enrichDownstream($plans);
 
         return [
             'state' => 'available',
@@ -1000,29 +1006,114 @@ final class ProductionDisruptionImpactService
     }
 
     /**
-     * Recorded checked quantities per plan, or null when the QC evidence
-     * is unavailable (callers render pending-QC as unknown then).
+     * Recorded QC checked/fail quantities per plan, or null when the QC
+     * evidence is unavailable (callers render pending-QC as unknown then).
      *
      * @param array<int,int> $planIds
-     * @return array<int,float>|null
+     * @return array<int,array{checked:float,fail:float}>|null
      */
-    private static function checkedByPlan(array $planIds): ?array
+    private static function qcEvidenceByPlan(array $planIds): ?array
     {
         if ($planIds === []) {
             return [];
         }
         try {
-            $checkedByPlan = [];
+            $qcEvidenceByPlan = [];
             $placeholders = implode(',', array_fill(0, count($planIds), '?'));
-            foreach (DB::fetchAll("SELECT production_plan_id, COALESCE(SUM(checked_qty), 0) AS checked_qty FROM qc_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $qcRow) {
+            foreach (DB::fetchAll("SELECT production_plan_id, COALESCE(SUM(checked_qty), 0) AS checked_qty, COALESCE(SUM(fail_qty), 0) AS fail_qty FROM qc_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $qcRow) {
                 if (is_array($qcRow)) {
-                    $checkedByPlan[(int)($qcRow['production_plan_id'] ?? 0)] = (float)($qcRow['checked_qty'] ?? 0);
+                    $qcEvidenceByPlan[(int)($qcRow['production_plan_id'] ?? 0)] = [
+                        'checked' => (float)($qcRow['checked_qty'] ?? 0),
+                        'fail' => (float)($qcRow['fail_qty'] ?? 0),
+                    ];
                 }
             }
-            return $checkedByPlan;
+            return $qcEvidenceByPlan;
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Downstream evidence per affected plan from owning-module records:
+     * recorded dispatch commitments linked by production plan, and
+     * product-level open-order shortage exposure (estimated delivery
+     * risk; no delay inferred). Assembly has no plan-level link
+     * contract, so its lane stays explicitly unknown. Map failures
+     * degrade that lane to null (unknown), never to zero.
+     *
+     * @param array<int,array<string,mixed>> $plans
+     * @return array<int,array<string,mixed>>
+     */
+    private static function enrichDownstream(array $plans): array
+    {
+        if ($plans === []) {
+            return $plans;
+        }
+        $planIds = [];
+        $productIds = [];
+        foreach ($plans as $planRow) {
+            if (is_array($planRow)) {
+                if ((int)($planRow['id'] ?? 0) > 0) {
+                    $planIds[] = (int)$planRow['id'];
+                }
+                if ((int)($planRow['product_id'] ?? 0) > 0) {
+                    $productIds[(int)$planRow['product_id']] = true;
+                }
+            }
+        }
+        $dispatchByPlan = null;
+        try {
+            $dispatchByPlan = [];
+            if ($planIds !== []) {
+                $placeholders = implode(',', array_fill(0, count($planIds), '?'));
+                foreach (DB::fetchAll("SELECT production_plan_id, COUNT(*) AS n, COALESCE(SUM(dispatchable_qty), 0) AS qty FROM dispatch_entries WHERE production_plan_id IN ({$placeholders}) GROUP BY production_plan_id", $planIds) ?: [] as $dispatchRow) {
+                    if (is_array($dispatchRow)) {
+                        $dispatchByPlan[(int)($dispatchRow['production_plan_id'] ?? 0)] = [
+                            'count' => (int)($dispatchRow['n'] ?? 0),
+                            'qty' => round((float)($dispatchRow['qty'] ?? 0), 2),
+                        ];
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $dispatchByPlan = null;
+        }
+        $ordersByProduct = null;
+        try {
+            $ordersByProduct = [];
+            $productIdList = array_keys($productIds);
+            if ($productIdList !== []) {
+                $placeholders = implode(',', array_fill(0, count($productIdList), '?'));
+                foreach (DB::fetchAll("SELECT product_id, COUNT(*) AS n, COALESCE(SUM(shortage_qty), 0) AS shortage_qty, MIN(COALESCE(required_date, order_date)) AS earliest_required FROM daily_orders WHERE product_id IN ({$placeholders}) AND LOWER(COALESCE(status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled') AND COALESCE(shortage_qty, 0) > 0 GROUP BY product_id", $productIdList) ?: [] as $orderRow) {
+                    if (is_array($orderRow)) {
+                        $ordersByProduct[(int)($orderRow['product_id'] ?? 0)] = [
+                            'count' => (int)($orderRow['n'] ?? 0),
+                            'shortage_qty' => round((float)($orderRow['shortage_qty'] ?? 0), 2),
+                            'earliest_required' => $orderRow['earliest_required'] === null ? null : (string)$orderRow['earliest_required'],
+                        ];
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $ordersByProduct = null;
+        }
+
+        foreach ($plans as &$planRow) {
+            if (!is_array($planRow)) {
+                continue;
+            }
+            $planId = (int)($planRow['id'] ?? 0);
+            $productId = (int)($planRow['product_id'] ?? 0);
+            $planRow['downstream'] = [
+                'dispatch' => $dispatchByPlan === null ? null : ($dispatchByPlan[$planId] ?? ['count' => 0, 'qty' => 0.0]),
+                'orders' => $ordersByProduct === null ? null : ($ordersByProduct[$productId] ?? ['count' => 0, 'shortage_qty' => 0.0, 'earliest_required' => null]),
+                'assembly' => ['state' => 'unknown'],
+            ];
+        }
+        unset($planRow);
+
+        return $plans;
     }
 
     /**
@@ -1124,7 +1215,7 @@ final class ProductionDisruptionImpactService
                 $revisionIds[] = (int)$row['mold_revision_id'];
             }
         }
-        $checkedByPlan = self::checkedByPlan($planIds);
+        $qcEvidenceByPlan = self::qcEvidenceByPlan($planIds);
 
         $changeoverByRevision = null;
         if ($revisionIds !== []) {
@@ -1179,7 +1270,9 @@ final class ProductionDisruptionImpactService
                 'remaining_qty' => $remaining,
                 'machine_id' => (int)($row['machine_id'] ?? 0),
                 'runtime_hours' => isset($row['runtime']) && is_numeric($row['runtime']) ? (float)$row['runtime'] : null,
-                'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
+                'checked_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0),
+                'fail_qty' => $qcEvidenceByPlan === null ? null : (float)(($qcEvidenceByPlan[$planId] ?? [])['fail'] ?? 0.0),
+                'pending_qc_qty' => $qcEvidenceByPlan === null ? null : max(0.0, $posted - (float)(($qcEvidenceByPlan[$planId] ?? [])['checked'] ?? 0.0)),
                 'changeover_sec' => $changeoverSec === null ? null : round($changeoverSec, 2),
             ];
         }

@@ -76,6 +76,8 @@ $migration->runMigrations('manufacturing.products', 'qualification', $productsFi
 $migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
+$migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
+$migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 $migration->runMigrations('manufacturing.part_machine_map', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/migrations');
 $migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
@@ -286,10 +288,31 @@ DB::query(
 $actorBId = (int)DB::conn()->insert_id;
 DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$actorBId, $orgB, 'active']);
 
+DB::query(
+    "INSERT INTO qc_entries (production_plan_id, product_id, qc_type, checked_qty, pass_qty, fail_qty, status) VALUES (?, ?, 'Final', 4, 3, 1, 'Open')",
+    [$target, $productA1]
+);
+DB::query(
+    "INSERT INTO dispatch_entries (dispatch_date, production_plan_id, product_id, dispatchable_qty, destination, dispatch_status) VALUES (?, ?, ?, 7, 'Probe Yard', 'Ready')",
+    [date('Y-m-d'), $target, $productA1]
+);
+DB::query(
+    "INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, status) VALUES (?, ?, 'Probe Customer', ?, 10, 40, 'Low', 6, 'Open')",
+    [date('Y-m-d', strtotime('-2 days')), date('Y-m-d', strtotime('-1 day')), $productA1]
+);
+DB::query(
+    "INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, status) VALUES (?, ?, 'Probe Customer', ?, 10, 100, 'Full', 0, 'Open')",
+    [date('Y-m-d', strtotime('-2 days')), date('Y-m-d', strtotime('-1 day')), $productA1]
+);
+DB::query(
+    "INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, status) VALUES (?, ?, 'Probe Customer', ?, 10, 70, 'Low', 3, 'Open')",
+    [date('Y-m-d', strtotime('-2 days')), date('Y-m-d', strtotime('-1 day')), $productA2]
+);
+
 $unifiedMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forResource('machine', $machineA, ['id' => $actorId], []);
 $unifiedMachineIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($unifiedMachine['plans'] ?? []));
 $check(($unifiedMachine['state'] ?? '') === 'available' && $unifiedMachineIds === [$target, $siblingMachine, $unpinnedPlan], 'unified machine: deduped affected plans across resources', json_encode($unifiedMachineIds));
-$check(abs((float)(($unifiedMachine['totals'] ?? [])['remaining_qty'] ?? -1) - 60.0) < 0.001 && abs((float)(($unifiedMachine['totals'] ?? [])['pending_qc_qty'] ?? -1) - 15.0) < 0.001, 'unified machine: totals remaining 60 / pending QC 15 without double-counting', json_encode($unifiedMachine['totals'] ?? null));
+$check(abs((float)(($unifiedMachine['totals'] ?? [])['remaining_qty'] ?? -1) - 60.0) < 0.001 && abs((float)(($unifiedMachine['totals'] ?? [])['pending_qc_qty'] ?? -1) - 11.0) < 0.001, 'unified machine: totals remaining 60 / pending QC 11 (target checked 4 of posted 10) without double-counting', json_encode($unifiedMachine['totals'] ?? null));
 $check(count((array)($unifiedMachine['machines'] ?? [])) === 1 && count((array)($unifiedMachine['molds'] ?? [])) === 1, 'unified machine: connected machine + mold identified', json_encode([($unifiedMachine['machines'] ?? [])[0]['machine_name'] ?? null, ($unifiedMachine['molds'] ?? [])[0]['mold_code'] ?? null]));
 $unifiedExposure = (array)(($unifiedMachine['materials'] ?? [])[0] ?? []);
 $check((int)($unifiedExposure['material_id'] ?? 0) === $materialId && abs((float)($unifiedExposure['required_qty'] ?? -1) - 90.0) < 0.001 && abs((float)($unifiedExposure['shortfall_qty'] ?? -1) - 40.0) < 0.001, 'unified machine: material exposure required 90 (mapped-product plans only) vs on-hand 50 = shortfall 40', json_encode($unifiedExposure));
@@ -320,7 +343,7 @@ foreach ((array)($combined['plans'] ?? []) as $combinedRow) {
     }
 }
 $check(($combined['state'] ?? '') === 'available' && $combinedIds === [$target, $siblingMachine, $siblingMold, $unpinnedPlan], 'combined machine+material: union of affected plans deduped', json_encode($combinedIds));
-$check(abs((float)(($combined['totals'] ?? [])['remaining_qty'] ?? -1) - 90.0) < 0.001 && abs((float)(($combined['totals'] ?? [])['pending_qc_qty'] ?? -1) - 15.0) < 0.001, 'combined: totals counted once (90 remaining / 15 pending QC, no double-count)', json_encode($combined['totals'] ?? null));
+$check(abs((float)(($combined['totals'] ?? [])['remaining_qty'] ?? -1) - 90.0) < 0.001 && abs((float)(($combined['totals'] ?? [])['pending_qc_qty'] ?? -1) - 11.0) < 0.001, 'combined: totals counted once (90 remaining / 11 pending QC, no double-count)', json_encode($combined['totals'] ?? null));
 $check(count((array)($combinedById[$target]['disrupted_by'] ?? [])) === 2 && count((array)($combinedById[$siblingMachine]['disrupted_by'] ?? [])) === 1, 'combined: overlapping plan attributed to both disruptions, single-source plan to one', json_encode($combinedById[$target]['disrupted_by'] ?? null));
 $check(count((array)($combined['selections'] ?? [])) === 2, 'combined: per-selection breakdown preserved');
 
@@ -349,6 +372,19 @@ foreach ((array)($unifiedMold['plans'] ?? []) as $unifiedMoldRow) {
     }
 }
 $check((($unifiedMoldById[$siblingMold]['window']['interventions_state'] ?? '') === 'unknown'), 'window: foreign-machine plan window stays unknown (no context leak)', json_encode($unifiedMoldById[$siblingMold]['window'] ?? null));
+
+$targetDownstream = (array)($combinedById[$target]['downstream'] ?? []);
+$targetDispatch = (array)($targetDownstream['dispatch'] ?? []);
+$targetOrders = (array)($targetDownstream['orders'] ?? []);
+$check(abs((float)($combinedById[$target]['checked_qty'] ?? -1) - 4.0) < 0.001 && abs((float)($combinedById[$target]['fail_qty'] ?? -1) - 1.0) < 0.001 && abs((float)($combinedById[$target]['pending_qc_qty'] ?? -1) - 6.0) < 0.001, 'downstream: target QC checked 4 / fail 1 / pending 6 from posted 10 (reconciled, not summed)', json_encode($combinedById[$target] ?? null));
+$check((int)($targetDispatch['count'] ?? -1) === 1 && abs((float)($targetDispatch['qty'] ?? -1) - 7.0) < 0.001, 'downstream: target recorded dispatch commitment 1 x 7 via production_plan_id', json_encode($targetDispatch));
+$check((int)($targetOrders['count'] ?? -1) === 1 && abs((float)($targetOrders['shortage_qty'] ?? -1) - 6.0) < 0.001 && ($targetOrders['earliest_required'] ?? '') === date('Y-m-d', strtotime('-1 day')), 'downstream: target product open-order exposure 1 x shortage 6 (zero-shortage and closed rows excluded)', json_encode($targetOrders));
+$check((($targetDownstream['assembly'] ?? [])['state'] ?? '') === 'unknown', 'downstream: assembly lane explicitly unknown (no plan-level link contract)');
+$siblingDownstream = (array)($combinedById[$siblingMachine]['downstream'] ?? []);
+$siblingOrders = (array)($siblingDownstream['orders'] ?? []);
+$siblingDispatch = (array)($siblingDownstream['dispatch'] ?? []);
+$check((int)($siblingOrders['count'] ?? -1) === 1 && abs((float)($siblingOrders['shortage_qty'] ?? -1) - 3.0) < 0.001 && (int)($siblingDispatch['count'] ?? -1) === 0 && abs((float)($siblingDispatch['qty'] ?? -1)) < 0.001, 'downstream: sibling product exposure 1 x shortage 3 with no recorded dispatch', json_encode([$siblingOrders, $siblingDispatch]));
+$check(abs((float)($combinedById[$siblingMachine]['checked_qty'] ?? -1)) < 0.001 && abs((float)($combinedById[$siblingMachine]['pending_qc_qty'] ?? -1) - 5.0) < 0.001, 'downstream: sibling QC checked 0 / pending equals posted 5', json_encode($combinedById[$siblingMachine] ?? null));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

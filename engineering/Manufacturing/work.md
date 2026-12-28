@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 183 Per-plan downstream consequences (direct on main)
+
+- Unified view gains downstream evidence per affected plan from owning-module records: QC checked/fail quantities (pending inspection), recorded dispatch commitments linked by `production_plan_id`, and product-level open-order shortage exposure (estimated delivery risk; no delay inferred). Assembly has no plan-level link contract (`mfg_assembly_entries` link to assembly demands, not production plans), so its lane stays explicitly unknown rather than inferred from product/date matching.
+- Quantities stay reconciled: posted output, pending inspection (posted − checked), remaining production, and downstream figures are reported side by side without summing unlike quantities; combined totals remain deduplicated. Map failures degrade a lane to null (unknown), never zero.
+- Verification: disposable probe extended to **70/70 PASS** (target QC checked 4/fail 1/pending 6 from posted 10, dispatch 1×7, orders 1×shortage 6 with zero/closed rows excluded, sibling 1×3 + no dispatch, assembly unknown; unified/combined pending totals corrected 15→11); PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution gates PASS; CS clean. Browser: combined legacy view renders Downstream column live (e.g. plan #1 QC checked 30.00/failed 0.60, dispatch 1·30.00, orders 0; plan #5 orders 2·78.00), assembly unknown, no fatal (pre-existing WS 404 endpoint errors unchanged).
+
 ## 2026-12-28 — Pass 182 Per-plan disruption-window evidence (direct on main)
 
 - Unified view gains per-plan window evidence: each affected plan’s scheduled window (plan date + recorded runtime when present, else the calendar day; `runtime_hours` now threaded through machine/material/mold plan rows) is compared against its own machine’s interventions via the Machines-owned `listInterventions()` seam with half-open semantics — open-ended interventions overlap, a closure exactly at window start does not. Aggregate-window overlaps from Pass 179 no longer imply per-plan overlap. Organization contexts resolve per machine org (foreign/legacy lanes stay unknown, never leaked); quantities remain deduped (Pass 181) and feasibility unclaimed.
