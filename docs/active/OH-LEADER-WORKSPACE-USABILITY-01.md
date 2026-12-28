@@ -6348,3 +6348,13 @@ Dev commit `05bbb65d`:
 Verification: governed suite **SUITE PASS (131/131)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 100 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 101 — Disposable coverage for positive Draft filtering (integrated onto published main, 2026-12-28)
+
+Dev commit `a9ea6568`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the positive Draft filter path: after transitioning the seeded legacy plan to Draft, the draft filter selects it (and not the InProgress admitted plan), while the planned filter no longer selects it. Suite now **133 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (133/133)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 101 integrated onto published main and qualified; Planner technical review pending.

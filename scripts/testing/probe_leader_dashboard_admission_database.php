@@ -36,7 +36,7 @@ declare(strict_types=1);
  * unsupported-contract reasons), assignment-scoped focus datasets, and
  * denied-scope fail-closed behavior, malformed plan-filter handling,
  * status-filter normalization edges (incl. alias/case canonicalization
- * and positive InProgress selection).
+ * and positive InProgress selection, plus positive Draft selection).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1158,6 +1158,29 @@ foreach ((array)($focusPlannedAfter['queue_rows'] ?? []) as $plannedAfterRow) {
     }
 }
 $check(!in_array($planA, $plannedAfterIds, true), 'status filter: planned no longer selects the transitioned plan', json_encode($plannedAfterIds));
+
+// Status filter positive Draft path: after transitioning the seeded
+// legacy plan to Draft, the draft filter selects it while planned does not.
+DB::query('UPDATE production_plans SET status = ? WHERE id = ?', ['Draft', $planLegacy]);
+$_SESSION['user_id'] = $actorAId;
+$focusDraftPositive = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'draft');
+$draftPositiveIds = [];
+foreach ((array)($focusDraftPositive['queue_rows'] ?? []) as $draftPositiveRow) {
+    if (is_array($draftPositiveRow) && isset($draftPositiveRow['id'])) {
+        $draftPositiveIds[] = (int)$draftPositiveRow['id'];
+    }
+}
+$check(in_array($planLegacy, $draftPositiveIds, true) && !in_array($planA, $draftPositiveIds, true),
+    'status filter: draft selects the transitioned legacy plan only', json_encode($draftPositiveIds));
+$focusPlannedAfterDraft = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'planned');
+$plannedAfterDraftIds = [];
+foreach ((array)($focusPlannedAfterDraft['queue_rows'] ?? []) as $plannedAfterDraftRow) {
+    if (is_array($plannedAfterDraftRow) && isset($plannedAfterDraftRow['id'])) {
+        $plannedAfterDraftIds[] = (int)$plannedAfterDraftRow['id'];
+    }
+}
+$check(!in_array($planLegacy, $plannedAfterDraftIds, true),
+    'status filter: planned no longer selects the draft legacy plan', json_encode($plannedAfterDraftIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

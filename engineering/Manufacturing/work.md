@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 101 Disposable: positive Draft filtering (integrated onto published main)
+
+- leader-dashboard-admission suite extended to positive Draft selection (transitioned legacy plan selected by draft, excluded by planned). 133/133 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 100 Disposable: positive InProgress filtering (integrated onto published main)
 
 - leader-dashboard-admission suite extended to positive InProgress selection (transitioned plan selected by inprogress + spaced alias, excluded by planned). 131/131 PASS.
