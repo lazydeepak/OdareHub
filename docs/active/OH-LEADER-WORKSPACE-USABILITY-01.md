@@ -7769,6 +7769,13 @@ Status: Pass 276 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 277 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 278 — CORE-4 SupplyModel bridge removal (2026-12-28)
+
+- Implemented under `OWNER-DEC-20261228T135224Z-CORE34` (recorded before implementation): verified zero `App\Core\SupplyModel` consumers repo-wide (all consumers — Products, Dispatch workflow/release authority, demand services — import the Manufacturing-owned `Plugins\Supply\Services\SupplyModel`, and supply probes load that file directly), then deleted `app/Core/SupplyModel.php`. Compatibility/transaction behavior is unchanged because no runtime path referenced the bridge alias.
+- Qualification: `manufacturing-transaction` and `manufacturing-concurrency` disposable suites PASS both before and after deletion; `manufacturing-e2e-cycle` and `lifecycle-decisions` PASS after; PHPStan clean (no orphan baseline entries); core-lock gate PASS via the documented `ARCHITECTURE_GATE_ALLOW_CORE=1` exception scoped to the approved Core file.
+
+Status: Pass 278 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
