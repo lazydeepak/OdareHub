@@ -78,7 +78,7 @@ input[type="checkbox"]:checked::after{content:'✓';font-size:13px;font-weight:7
 
 .status-chip{display:inline-flex;align-items:center;justify-content:center;min-width:0;max-width:100%;width:auto;padding:2px 8px;border:1px solid var(--style-border-soft);border-radius:999px;background:var(--style-subtle-bg);color:var(--text);font-size:11px;font-weight:700;line-height:1.1;letter-spacing:.03em;white-space:normal;text-align:center;vertical-align:middle;flex:0 0 auto;box-sizing:border-box;overflow-wrap:break-word;word-break:normal;hyphens:none}
 
-:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.table-mobile-cards){width:max-content;table-layout:auto}
+:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.table-mobile-cards):not(.recent-focus-table){width:max-content;table-layout:auto}
 
 .table-link-row-meta{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border:1px solid var(--style-border-soft);border-radius:999px;background:var(--style-subtle-bg);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1;text-transform:uppercase;flex-shrink:0}
 
@@ -696,7 +696,7 @@ html,
 .topbar-sub{padding:8px 16px;border-bottom:1px solid var(--line);font-size:13px}
 
 @media (max-width:860px) {
-:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.table-mobile-cards){width:max-content;min-width:100%;table-layout:auto}
+:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.table-mobile-cards):not(.recent-focus-table){width:max-content;min-width:100%;table-layout:auto}
 }
 
 @media (max-width:720px) {
@@ -719,7 +719,7 @@ html,
   }
 /* Filter form action buttons span full width */
 .card form.row>.row{width:100%;margin-top:4px}
-:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.table-mobile-cards){width:max-content;min-width:100%;table-layout:auto}
+:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.table-mobile-cards):not(.recent-focus-table){width:max-content;min-width:100%;table-layout:auto}
 :is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.table-mobile-cards) td :is(.control-actions,.module-filterbar-actions,.daily-orders-table-actions,[class$="-actions"],[class*="-actions "]){
     display:flex;
     flex-wrap:nowrap;

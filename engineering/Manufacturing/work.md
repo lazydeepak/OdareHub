@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 127 Browser walkthrough + queue table fix (served dev tree)
+
+- In-app browser walkthrough on served dev tree: queue/Draft filter/Planning/print pack verified read-only for admin actor (can_mutate=false by assignment gating); realtime WS 404 spam remains the pending endpoint decision. Paired browse profile still `paired-offline`.
+- Fix: Shell generic table-wrap `:is()` overrides now exclude `.recent-focus-table` (restores 760px min-width, horizontal scroll); Manufacturing `.mfg-plan-date-nowrap` keeps plan dates on one line. CSS republished (verify rc=0). Browser-verified computed styles.
+- Verification: 10 gates PASS, PHPStan OK (2G), leader-plan-intake PASS, leader-dashboard-admission 170/170 PASS. Served-tree evidence only, not published-main acceptance.
+
 ## 2026-12-28 — Pass 126 Disposable: malformed scope (served dev tree)
 
 - leader-dashboard-admission suite extended to malformed assignment scope (mixed sentinel, zero/non-numeric id, missing dimension → null scope, unauthorized focus). 170/170 PASS.

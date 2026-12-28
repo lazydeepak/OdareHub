@@ -529,6 +529,8 @@
 .mfg-reset-contents { border: 0; padding: 0; margin: 0; display: contents; }
 .mfg-minw-140 { min-width: 140px; }
 .mfg-minw-150 { min-width: 150px; }
+/* Production queue plan-date cell: keep YYYY-MM-DD on one line (no hyphen breaks). */
+.mfg-plan-date-nowrap { white-space: nowrap; }
 /* Queue progress track and now-marker (static styling; width/left stay data-driven). */
 .mfg-bar-track { background: var(--style-subtle-bg); }
 .mfg-bar-marker { position: absolute; top: -2px; width: 2px; height: 10px; background: var(--style-subtle-bg); border-radius: 1px; }

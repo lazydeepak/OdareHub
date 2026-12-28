@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 126 implemented in served dev tree: disposable suite extended to malformed-scope fail-closed behavior (170/170). Verified: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS; browser retry still disconnected. Next: commit and integrate onto published main (08405020).'
+  next_action: 'Pass 127 implemented in served dev tree: in-app browser walkthrough (served tree) found queue table min-width defeated (computed 100%); Shell :is() overrides now exclude .recent-focus-table (760px restored) + Manufacturing plan-date nowrap; CSS republished, browser-verified. Verified: 10 gates PASS, PHPStan OK (2G), both disposables PASS. Paired browse still paired-offline; realtime WS 404 spam + published-main browser acceptance outstanding. Next: commit and integrate onto published main (df7f4a46).'
   provenance:
     derived_from: []
   extensions:

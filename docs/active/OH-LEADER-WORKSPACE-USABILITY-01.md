@@ -4420,3 +4420,21 @@ Status: Pass 125 implemented and verified on the served dev tree; to be committe
 Verification: governed suite **SUITE PASS (170/170)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 126 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 127 — Browser walkthrough (in-app browser, served dev tree) + queue table width fix (served dev tree, 2026-12-28)
+
+Browser evidence (served dev tree `402a3ffd` + this pass's working changes at `https://odarehub.local.com/u/admin/production`, via the OpenCode in-app browser; the paired browse profile remains disconnected — status `paired-offline`):
+
+- Page loads with no application console errors. KPI strip, date/print-pack form, status chips, queue (12 demo plans), and coverage-risk table render. Draft chip filters to the single Draft plan; the row Planning link opens the planning workspace (demand/stock evidence, legacy-readiness note, current-plan progress bar); `?print_date=2026-12-28` renders the leader print pack with Print button.
+- The signed-in `admin` actor renders read-only (`can_mutate=false`): create panel, row mutation actions, and recorded-entry forms are hidden by assignment gating, by design. Mutation acceptance therefore still needs an actor holding the production assignment profile.
+- Remaining console noise: realtime WebSocket handshake 404 retries (`/operator/{user}/production`) — the previously recorded pending realtime endpoint decision; unchanged by this pass.
+- Visual defect found: at tablet width the queue table crushed to its container (computed `min-width:100%`), defeating the shared `.recent-focus-table{min-width:760px}` primitive — plan dates wrapped mid-value at hyphens.
+
+Fix (architecture law: Shell owns the shared table primitive; Manufacturing owns its queue-cell presentation):
+
+- `apps/Shell/styles/shell-forms.css` + `shell-layout.css`: generic `:is(...-table-wrap) > table` overrides now exclude `.recent-focus-table`, restoring the intended 760px min-width (wrap already scrolls horizontally). Registered CSS republished to `public/assets/apps/shell/...` (verify rc=0).
+- `apps/Manufacturing/Views/operator/production.php` + `apps/Manufacturing/styles/manufacturing.css`: queue plan-date cell carries `.mfg-plan-date-nowrap` so `YYYY-MM-DD` never hyphen-wraps. CSS republished likewise.
+
+Verification: in-browser after fix — computed table `min-width:760px`, table 760px inside 676px wrap (horizontal scroll), date cell `white-space:nowrap`, date text on one line; gates core-lock/operator confinement/display readonly/business-module/shell-CSS-ownership/asset-registry/style-catalog/platform-registry/style-chain/shell-consumption PASS; PHPStan no errors (`--memory-limit=2G`); disposable suites `leader-plan-intake` and `leader-dashboard-admission` (170/170) PASS. This is served-dev-tree browser evidence, not published-main acceptance.
+
+Status: Pass 127 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

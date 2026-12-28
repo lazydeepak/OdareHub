@@ -429,7 +429,7 @@
                                         <?php foreach ($productionQueueRows as $planRow): ?>
                                             <tr id="plan-row-<?php echo (int)($planRow['id'] ?? 0); ?>"<?php echo ((int)($production['production_plan_id'] ?? 0) > 0 && (int)($production['production_plan_id'] ?? 0) === (int)($planRow['id'] ?? 0)) ? ' class="row-selected"' : ''; ?>>
                                                 <td><?php echo htmlspecialchars(trim((string)($planRow['part_name'] ?? '-')) . ' (' . trim((string)($planRow['part_number'] ?? '-')) . ')'); ?><div class="u-muted-compact">#<?php echo (int)($planRow['id'] ?? 0); ?></div></td>
-                                                <td><?php echo htmlspecialchars((string)($planRow['plan_date'] ?? '')); ?></td>
+                                                <td class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($planRow['plan_date'] ?? '')); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['planned_qty'] ?? '0')); ?>
                                                     <?php $planPlannedQtyVal = is_numeric($planRow['planned_qty'] ?? null) ? (float)$planRow['planned_qty'] : 0.0; $planPostedQtyVal = is_numeric($planRow['posted_good_qty'] ?? null) ? (float)$planRow['posted_good_qty'] : 0.0; ?>
                                                     <?php if ($planPlannedQtyVal > 0): ?>
