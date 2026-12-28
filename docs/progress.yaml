@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 217: governed dispatch execution implemented and qualified disposable-only (release-boundary + authority + idempotent DISPATCH_OUT; probe green). Remaining under OWNER-DEC-20261228T101356Z-01: identified persistent migrations with backup/rollback on the local served target, trigger evaluations T1/T3, partial-completion/reversal lifecycles if desired. Mutation-browser blocker preserved (authorized environment); Decision D superseded only to the extent of the governed execution path.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 218: identified persistent migrations executed on the local served target with backups (assembly link + personnel link columns applied and verified; ledger uniq_source already present, no duplicates). Remaining by recorded boundary: trigger-based T1/T3 evaluations, cancel-after-post reversal is implemented (Pass 216), partial-completion dispatch lifecycle if desired, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
   provenance:
     derived_from: []
   extensions:
