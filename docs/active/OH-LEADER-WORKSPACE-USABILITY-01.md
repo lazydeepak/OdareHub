@@ -7069,3 +7069,11 @@ Status: Pass 177 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disposable probe extended to **43/43 PASS** (order [unloaded compatible, loaded compatible, incompatible] with ranks 1..3 under the evidence-service snapshot); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only rendering).
 
 Status: Pass 178 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 179 — Intervention-window overlap evidence (2026-12-28)
+
+- Availability-window depth for assessed candidates, via owned seams only: `MachineOperationalStateService::listInterventions()` (bounded, org-scoped history) compared with the affected-plans window using half-open interval semantics — open-ended interventions overlap, closures exactly at window start do not, and read failures stay unknown (signalled by the availability lane) rather than none-recorded. A truncation flag discloses when the bounded history cap is hit. No direct `machine_interventions` table access from the disruption service.
+- Each assessed candidate now carries an `interventions` lane (confirmed overlap with reason codes / none recorded / unknown); the planner lines append confirmed overlaps. Scheduling feasibility remains explicitly unclaimed.
+- Verification: disposable probe extended to **45/45 PASS** (closed-overlap + open-ended overlap confirmed, past intervention excluded, boundary closure none-recorded, open intervention flips availability to unavailable); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only rendering).
+
+Status: Pass 179 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

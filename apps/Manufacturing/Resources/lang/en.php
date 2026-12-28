@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'If this machine becomes unavailable',
     'operator.production.planning.disrupt.affected' => 'Affected plans',
     'operator.production.planning.disrupt.qty_at_risk' => 'Quantity at risk',
+    'operator.production.planning.disrupt.interventions' => 'intervention overlaps',
+    'operator.production.planning.disrupt.no_interventions' => 'no intervention overlap recorded',
     'operator.production.planning.disrupt.est_hours' => 'est.',
     'operator.production.planning.disrupt.workload' => 'active plans',
     'operator.production.planning.disrupt.overlapping' => 'overlapping',

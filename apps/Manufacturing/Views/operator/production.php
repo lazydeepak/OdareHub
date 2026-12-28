@@ -910,6 +910,18 @@
                                                     $line .= ' · ' . $this->tr('operator.production.planning.disrupt.est_hours', 'est.') . ' ' . number_format((float)$altWorkload['overlap_est_hours'], 2) . 'h';
                                                 }
                                             }
+                                            $altInterventions = is_array($altMachine['interventions'] ?? null) ? (array)$altMachine['interventions'] : [];
+                                            if (($altInterventions['state'] ?? '') === 'confirmed_overlap') {
+                                                $interventionReasons = [];
+                                                foreach (array_slice((array)($altInterventions['overlapping'] ?? []), 0, 3) as $interventionRow) {
+                                                    if (is_array($interventionRow) && trim((string)($interventionRow['reason_code'] ?? '')) !== '') {
+                                                        $interventionReasons[] = $this->tr('operator.machines.availability.reason.' . trim((string)$interventionRow['reason_code']), trim((string)$interventionRow['reason_code']));
+                                                    }
+                                                }
+                                                $line .= ' · ' . count((array)($altInterventions['overlapping'] ?? [])) . ' ' . $this->tr('operator.production.planning.disrupt.interventions', 'intervention overlaps') . ($interventionReasons !== [] ? ': ' . implode(', ', $interventionReasons) : '');
+                                            } elseif (($altInterventions['state'] ?? '') === 'none_recorded') {
+                                                $line .= ' · ' . $this->tr('operator.production.planning.disrupt.no_interventions', 'no intervention overlap recorded');
+                                            }
                                             if (($altMachine['mold_changeover_duration_sec'] ?? null) !== null && trim((string)$altMachine['mold_changeover_duration_sec']) !== '') {
                                                 $line .= ' · ' . $this->tr('operator.production.planning.disrupt.changeover', 'Changeover estimate') . ' ' . number_format((float)$altMachine['mold_changeover_duration_sec'], 0) . 's';
                                             }

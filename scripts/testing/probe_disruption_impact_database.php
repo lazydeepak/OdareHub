@@ -225,6 +225,16 @@ DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, stat
 $machineA3 = (int)DB::conn()->insert_id;
 DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?, ?, ?, 1)', [$productA1, $machineA3, $orgA]);
 DB::query('UPDATE ipm_mold_revisions SET min_clamp_ton_required = 50, min_shot_g_required = 100, mold_width_mm = 200, mold_height_mm = 200, mold_thickness_mm = 300 WHERE revision_id = ?', [$moldRevisionId]);
+$insertIntervention = static function (int $machineId, string $reason, string $state, string $openedAt, ?string $closedAt) use ($orgA, $actorId): void {
+    DB::query(
+        'INSERT INTO machine_interventions (machine_id, organization_id, reason_code, intervention_state, opened_at, opened_by_user_id, closed_at, closed_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [$machineId, $orgA, $reason, $state, $openedAt, $actorId, $closedAt, $closedAt === null ? null : $actorId]
+    );
+};
+$insertIntervention($machineA, 'breakdown', 'closed', date('Y-m-d 08:00:00', strtotime('-1 day')), date('Y-m-d 09:00:00'));
+$insertIntervention($machineA, 'maintenance', 'closed', date('Y-m-d 08:00:00', strtotime('-10 days')), date('Y-m-d 08:00:00', strtotime('-9 days')));
+$insertIntervention($machineA, 'maintenance', 'open', date('Y-m-d 07:00:00'), null);
+$insertIntervention($machineA2, 'breakdown', 'closed', date('Y-m-d 08:00:00', strtotime('-1 day')), date('Y-m-d 00:00:00'));
 $byMoldAssessed = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextA, []);
 $altMachines = (array)(($byMoldAssessed['alternatives'] ?? [])['machines'] ?? []);
 $altById = [];
@@ -247,7 +257,7 @@ $missingMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::f
 $check(($missingMold['state'] ?? '') === 'unavailable', 'mold-centric: unknown mold unavailable');
 
 $altA = $altById[$machineA] ?? [];
-$check(($altA['availability']['state'] ?? '') === 'unresolved', 'mold-fit: candidate availability unresolved without fresh operational evidence (never inferred available)', json_encode($altA['availability'] ?? null));
+$check(($altA['availability']['state'] ?? '') === 'unavailable' && (($altA['availability']['open_intervention'] ?? [])['reason_code'] ?? '') === 'maintenance', 'mold-fit: open intervention reported as unavailable with reason (never inferred available)', json_encode($altA['availability'] ?? null));
 $check((int)(($altA['workload'] ?? [])['active_count'] ?? -1) === 3 && abs((float)(($altA['workload'] ?? [])['remaining_qty'] ?? -1) - 60.0) < 0.001 && (int)(($altA['workload'] ?? [])['overlap_count'] ?? -1) === 3, 'mold-fit: candidate workload 3 active plans / 60 remaining / 3 overlapping the affected window', json_encode($altA['workload'] ?? null));
 $check((int)(($altById[$machineA2]['workload'] ?? [])['active_count'] ?? -1) === 0, 'mold-fit: unloaded candidate workload zero', json_encode($altById[$machineA2]['workload'] ?? null));
 
@@ -261,6 +271,11 @@ $check(($altA2Workload['plans'] ?? null) === [] && (float)($altA2Workload['overl
 $altOrder = array_map(static fn ($m): int => (int)($m['machine_id'] ?? 0), $altMachines);
 $check($altOrder === [$machineA3, $machineA, $machineA2], 'ordering: compatible unloaded candidate first, compatible loaded second, incompatible last', json_encode($altOrder));
 $check((int)(($altById[$machineA3] ?? [])['rank'] ?? -1) === 1 && (int)(($altById[$machineA] ?? [])['rank'] ?? -1) === 2 && (int)(($altById[$machineA2] ?? [])['rank'] ?? -1) === 3, 'ordering: ranks assigned 1..3 in presentation order', json_encode(array_map(static fn ($m): int => (int)($m['rank'] ?? -1), $altMachines)));
+
+$altAInterventions = (array)(($altById[$machineA] ?? [])['interventions'] ?? []);
+$altAInterventionReasons = array_map(static fn ($r): string => (string)($r['reason_code'] ?? ''), (array)($altAInterventions['overlapping'] ?? []));
+$check(($altAInterventions['state'] ?? '') === 'confirmed_overlap' && count((array)($altAInterventions['overlapping'] ?? [])) === 2 && in_array('breakdown', $altAInterventionReasons, true) && in_array('maintenance', $altAInterventionReasons, true), 'interventions: closed-overlap + open-ended overlap confirmed, past intervention excluded', json_encode($altAInterventions));
+$check(($altById[$machineA2]['interventions']['state'] ?? '') === 'none_recorded', 'interventions: closure exactly at window start does not overlap (half-open boundary)', json_encode($altById[$machineA2]['interventions'] ?? null));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

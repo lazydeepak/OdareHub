@@ -645,6 +645,8 @@ final class ProductionDisruptionImpactService
                 $params
             ) ?: [];
             require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
         } catch (\Throwable) {
             return ['state' => 'unknown', 'machines' => []];
         }
@@ -789,6 +791,55 @@ final class ProductionDisruptionImpactService
             } catch (\Throwable) {
                 // Keep the unresolved default: missing evidence is never available.
             }
+            // Intervention-window overlap via the Machines-owned history
+            // seam (no direct table access). Half-open window semantics:
+            // [windowFrom, windowTo + 1 day) vs [opened_at, closed_at);
+            // open-ended interventions overlap; a closure exactly at
+            // window start does not.
+            $interventions = [
+                'state' => 'unknown',
+                'window' => ['from' => $windowFrom, 'to' => $windowTo],
+                'overlapping' => [],
+                'truncated' => false,
+            ];
+            if ($windowFrom !== null && $windowTo !== null && $availability['reason'] !== 'intervention_evidence_unavailable') {
+                try {
+                    $history = \Plugins\Machines\Services\MachineOperationalStateService::listInterventions($machineId, $context, 50);
+                    $interventions['truncated'] = count($history) >= 50;
+                    $fromTs = strtotime($windowFrom . ' 00:00:00');
+                    $toExclusiveTs = strtotime($windowTo . ' 00:00:00');
+                    if ($fromTs !== false && $toExclusiveTs !== false) {
+                        $toExclusiveTs += 86400;
+                        $overlapping = [];
+                        foreach ($history as $historyRow) {
+                            if (!is_array($historyRow)) {
+                                continue;
+                            }
+                            $openedTs = strtotime(trim((string)($historyRow['opened_at'] ?? '')));
+                            if ($openedTs === false) {
+                                continue;
+                            }
+                            $closedRaw = trim((string)($historyRow['closed_at'] ?? ''));
+                            $closedTs = $closedRaw === '' ? null : strtotime($closedRaw);
+                            if ($closedRaw !== '' && $closedTs === false) {
+                                continue;
+                            }
+                            if ($openedTs < $toExclusiveTs && ($closedTs === null || $closedTs > $fromTs)) {
+                                $overlapping[] = [
+                                    'reason_code' => (string)($historyRow['reason_code'] ?? ''),
+                                    'opened_at' => (string)($historyRow['opened_at'] ?? ''),
+                                    'closed_at' => $closedRaw === '' ? null : $closedRaw,
+                                    'open_ended' => $closedTs === null,
+                                ];
+                            }
+                        }
+                        $interventions['overlapping'] = array_slice($overlapping, 0, 5);
+                        $interventions['state'] = $overlapping !== [] ? 'confirmed_overlap' : 'none_recorded';
+                    }
+                } catch (\Throwable) {
+                    // Keep unknown: missing evidence is never "no overlap".
+                }
+            }
             $reasons = array_values(array_map('strval', (array)($assessment['reasons'] ?? [])));
             if ($snapshot === null) {
                 $classification = 'unresolved';
@@ -814,6 +865,7 @@ final class ProductionDisruptionImpactService
                 'setup_duration_sec' => $assessment['setup_duration_sec'] ?? null,
                 'mold_changeover_duration_sec' => $assessment['mold_changeover_duration_sec'] ?? null,
                 'availability' => $availability,
+                'interventions' => $interventions,
                 'workload' => $workloadByMachine[$machineId] ?? ['active_count' => 0, 'remaining_qty' => 0.0, 'overlap_count' => ($windowFrom === null || $windowTo === null) ? null : 0, 'earliest_date' => null, 'latest_date' => null, 'plans' => [], 'overlap_est_hours' => ($windowFrom === null || $windowTo === null) ? null : 0.0, 'duration_known_count' => 0, 'duration_unknown_count' => 0],
             ];
             if (count($out) >= 20) {

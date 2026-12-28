@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 179 Intervention-window overlap evidence (direct on main)
+
+- Availability-window depth for assessed candidates using only owned seams: `MachineOperationalStateService::listInterventions()` (bounded recent history, org-scoped) compared against the affected-plans window with half-open interval semantics (`opened < windowEndExclusive && (closed IS NULL || closed > windowStart)`; open-ended interventions overlap; a closure exactly at window start does not). States: confirmed overlap / none recorded in returned history / unknown (no window, or intervention read failure signalled by the availability lane). Truncation flag discloses when the bounded history cap is hit.
+- Per-candidate `interventions` lane added to assessed rows; view appends confirmed overlaps with reason codes (and explicit none-recorded state). No direct `machine_interventions` table access from the disruption service; scheduling feasibility remains unclaimed.
+- Verification: disposable probe extended to **45/45 PASS** (closed-overlap + open-ended overlap confirmed with reasons, past intervention excluded, boundary closure at window start correctly none-recorded, open intervention flips candidate availability to unavailable); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: legacy panel intact, no fatal (admitted-only rendering).
+
 ## 2026-12-28 — Pass 178 Candidate ordering + evidence-boundary alignment (direct on main)
 
 - Architecture audit of Pass 170–177 disruption code: snapshot sourcing in the mold-fit assessment read the Machines catalog directly, duplicating `MachineEvidenceReadService::findForOrganization()` (the IPM-044A admitted-snapshot boundary the readiness projection already uses). Refactored assessed snapshots to that service (null snapshot → unresolved with `machine_engineering_snapshot_not_supplied`, never compatible); enumeration/eligibility/availability/workload already flow through their owning read services. No tables, subsystems, or parallel engines added.

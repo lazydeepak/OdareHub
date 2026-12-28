@@ -210,6 +210,8 @@ return [
     'operator.production.planning.disrupt.machine_title' => 'この機械が利用できなくなった場合',
     'operator.production.planning.disrupt.affected' => '影響を受ける計画',
     'operator.production.planning.disrupt.qty_at_risk' => 'リスク数量',
+    'operator.production.planning.disrupt.interventions' => 'インターベンション重複',
+    'operator.production.planning.disrupt.no_interventions' => 'インターベンション重複なし',
     'operator.production.planning.disrupt.est_hours' => '見積',
     'operator.production.planning.disrupt.workload' => 'アクティブな計画',
     'operator.production.planning.disrupt.overlapping' => '重複',
