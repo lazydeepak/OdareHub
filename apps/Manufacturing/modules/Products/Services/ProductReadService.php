@@ -8,7 +8,18 @@ use App\Core\DB;
 use Apps\Platform\Services\OrganizationMembershipContext;
 
 /**
- * Products-owned organization-scoped read seam.
+ * Products-owned organization-scoped read seam — the Product Catalog
+ * read contract (Pass 225, ownership map).
+ *
+ * Ownership terms: Manufacturing owns the `products` master and every
+ * subordinate extension (part_molds + mold revisions, part_machine_map,
+ * part_material_map, BOM/routing, execution records). Independent Apps
+ * consume catalog data only through this seam and must tolerate
+ * unavailable evidence when Manufacturing is absent. The single
+ * documented exception is `activeProductOptions()` for admin-gated
+ * label/stock utilities. Catalog extraction to a shared owner remains
+ * trigger-based (a second real consumer); master IDs are stable and
+ * subordinate tables stay Manufacturing-owned regardless.
  *
  * Callers must already hold an opaque, membership-validated context. This
  * service does not resolve request organization IDs and does not offer an

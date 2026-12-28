@@ -30,5 +30,7 @@ $check(!str_contains($productsSegment, 'FROM products'), 'QRCode product list no
 $check(str_contains($readService, 'function activeProductOptions'), 'Products-owned active options read exists for admin utilities');
 $check(str_contains($readService, 'WHERE is_active = 1 ORDER BY parts_name ASC LIMIT 1000'), 'options read preserves the established bounded active-only ordering');
 
+$check(str_contains($readService, 'Product Catalog') && str_contains($readService, 'trigger-based'), 'catalog ownership terms documented on the read seam (Pass 225)');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

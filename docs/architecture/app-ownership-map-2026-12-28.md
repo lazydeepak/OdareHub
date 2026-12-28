@@ -16,7 +16,7 @@ composition only.
 |---|---|---|---|---|
 | Accounting (money records) | SBAIO `Expenses`, `Payroll` (`sbaio_payroll_runs/records/rates/profiles`), `Sales` (`sbaio_sales`) | SBAIO-only tables | SBAIO surfaces | Correct. Manufacturing has **no** GL/journal (grep: none); its `Ledger` module is product-stock ledger, not accounting. No shared accounting module needed. |
 | HR (staff, attendance, leave, schedules, payroll) | SBAIO bundle: `Staff` (`sbaio_staff`), `Attendance` (`sbaio_attendance_daily`), `Leave` (`sbaio_leave_requests`), `Schedules` (`sbaio_schedule_assignments/templates`), `Timecards` (generated), `Payroll` | `sbaio_*` tables, SBAIO migrations | Manufacturing reads via the shared HR contract `SBAIO\Services\StaffingAvailabilityReadService` (counts/roster/leave/recorded assignments/staff options); Work Entry submits via SBAIO submission services (Pass 207) | **Shared HR ownership established (Pass 224):** SBAIO owns the masters and submission services; the read contract's header now states the ownership terms (consumers tolerate `unavailable`; descriptive only). SBAIO tables carry no organization dimension and staff has no user link (recorded assignments added the org dimension per-row in Pass 209) — see F4/F5. Independence verified disposable-side (Pass 224 probe): Manufacturing focus authorizes and renders with SBAIO tables absent. |
-| Parts & Products | Manufacturing `Products` (+ `PartMachineMap`, `InjectionMolding` molds) | `products` → `part_molds`, `part_material_map`, `part_machine_map`, `ipm_mold_revisions` | Manufacturing only (no other App reads `products`/`machines`; grep: 0) | Correct, single owner. |
+| Parts & Products | Manufacturing `Products` (+ `PartMachineMap`, `InjectionMolding` molds) | `products` → `part_molds`, `part_material_map`, `part_machine_map`, `ipm_mold_revisions` | Manufacturing (master); QRCode labels/stock via `ProductReadService` contract (Pass 205/225); Procurement holds `product_id` values only | **Catalog contract formalized (Pass 225):** master + subordinate extensions stay Manufacturing-owned; consumers use the org-scoped read seam (`activeProductOptions` is the documented admin-utility exception). Extraction remains trigger-based (no second consumer today); master IDs stable under any future transfer. |
 | Inventory — materials | Manufacturing `MaterialManagement` | `materials` → `material_ledger`, `material_reservations`, `part_material_map` | Manufacturing services | Correct. Distinct master (materials) from product stock — not duplication. |
 | Inventory — product stock | Manufacturing `Ledger` | `stock_ledger_entries` (source_module/source_id/movement identity) | Manufacturing writers via `LedgerMutationService`; QRCode (Platform) now delegates (F1) | Correct after Pass 200. |
 | Inventory — finished/movements | Manufacturing `ProductionEntries`, `QCEntries`, `DispatchEntries` | `production_entries`, `qc_entries`, `dispatch_entries` (each optionally plan/entry-linked) | Manufacturing surfaces | Correct, module-owned lifecycles. |
@@ -241,3 +241,22 @@ Re-evaluated the two trigger-based decisions against current evidence
 
 Both decisions therefore remain in their approved trigger-based posture;
 no extraction work is released by this evaluation.
+
+## Dependency-order review (Pass 225)
+
+Reviewed in the Owner's dependency order after HR (Pass 224):
+
+- **Product Catalog:** contract formalized on `ProductReadService`
+  (above). Trigger for extraction still not met — no second consumer.
+- **Accounting:** re-checked — SBAIO-only money records; no GL/journal
+  anywhere; Manufacturing ledgers remain quantity-only. Trigger not met;
+  no change.
+- **Procurement:** contracts already established both directions
+  (Manufacturing demand read contract Pass 201; Procurement receipt
+  posting/reversal Passes 211/216; Purchasing seam for Manufacturing
+  previews pre-existing). No further change identified.
+- **Inventory:** two Manufacturing masters remain distinct by meaning
+  (raw materials vs product stock); Procurement receipts credit product
+  stock (Pass 213 verified). No merge warranted.
+- **Hospitality:** zero cross-App references re-verified in Pass 224
+  evidence; fully independent.

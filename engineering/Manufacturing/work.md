@@ -1,6 +1,10 @@
 # Manufacturing — Work
 
-## 2026-12-28 — Pass 224 Shared HR contract + SBAIO independence hardening (in progress)
+## 2026-12-28 — Pass 225 Product Catalog contract formalized (direct on main)
+
+- Catalog ownership terms stated on `ProductReadService`: Manufacturing owns the `products` master and all subordinate extensions (molds/revisions, machine map, BOM/routing, material map); other Apps consume catalog data only through this seam (organization-scoped membership reads; `activeProductOptions` is the documented admin-utility exception behind admin-gated routes). QRCode by-id/part-number label reads remain direct guarded reads (F7 residual — org-scoped delegation would change admin label behavior across organizations). No extraction triggered: no second catalog consumer exists today (Procurement holds `product_id` values only). Dependency-order review recorded in the ownership map (Accounting/Procurement/Inventory/Hospitality re-checked; no further changes identified).
+
+## 2026-12-28 — Pass 224 Shared HR contract + SBAIO independence hardening (direct on main)
 
 - Shared HR ownership established on the existing SBAIO-owned seam: `StaffingAvailabilityReadService` is now the documented shared HR read contract (SBAIO owns `sbaio_staff`/`sbaio_schedule_assignments`/`sbaio_leave_requests` masters and submission services; Manufacturing owns production assignments; consumers tolerate `unavailable` when SBAIO is absent). New `activeStaffOptions()` identity read replaces Work Entry's direct `sbaio_staff` query; SBAIO submission requires are is_file-guarded with a localized unavailable error (all other Manufacturing→SBAIO sites already sit inside try/catch — verified missing-file require is a catchable Error). Disposable independence probe: with the SBAIO read-service file renamed away in the staged root, production focus still authorizes and renders with staffing evidence unavailable, and the staff loader degrades to [].
 
