@@ -217,6 +217,7 @@ return [
     'work_entry.error.order_unavailable' => '',
     'work_entry.error.produced_qty_required' => '',
     'work_entry.error.production_entry_unavailable' => '',
+    'work_entry.error.production_entry_denied' => 'この機械と製品は生産記録に利用できません。',
     'work_entry.error.production_plan_unavailable' => '',
     'work_entry.error.record_not_pending' => '',
     'work_entry.error.record_unavailable' => '',

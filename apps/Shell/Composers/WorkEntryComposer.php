@@ -279,11 +279,71 @@ final class WorkEntryComposer
 
     // ─── Data loaders ────────────────────────────────────────────────────────
 
+    /**
+     * Owned-or-legacy admission predicate for the production-entry option
+     * lists, mirroring the operator adapters: member organizations plus
+     * the legacy NULL-organization lane, intersected with the actor's
+     * assignment-scope lists when restricted. Returns null when the
+     * assignment scope is explicitly denied (lists fail closed).
+     * Record-level creation admission remains authoritative at save.
+     *
+     * @return array{sql:string,params:array<int,int>}|null
+     */
+    private function entryOptionScope(string $kind): ?array
+    {
+        $user = Auth::user();
+        $scope = ProductionOperationService::operatorAssignmentScope(is_array($user) ? $user : null);
+        if (is_array($scope) && ($scope['denied'] ?? false)) {
+            return null;
+        }
+        $memberOrganizationIds = [];
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                    if ((int)$membershipId > 0) {
+                        $memberOrganizationIds[] = (int)$membershipId;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $memberOrganizationIds = [];
+        }
+        $params = [];
+        if ($memberOrganizationIds === []) {
+            $orgSql = '(organization_id IS NULL)';
+        } else {
+            $orgSql = '(organization_id IN (' . implode(',', array_fill(0, count($memberOrganizationIds), '?')) . ') OR organization_id IS NULL)';
+            $params = $memberOrganizationIds;
+        }
+        $scopeKey = $kind === 'machine' ? 'machine_ids' : 'part_ids';
+        $scopeIds = [];
+        if (is_array($scope)) {
+            foreach ((array)($scope[$scopeKey] ?? []) as $scopeId) {
+                if ((int)$scopeId > 0) {
+                    $scopeIds[] = (int)$scopeId;
+                }
+            }
+        }
+        $sql = $orgSql;
+        if ($scopeIds !== []) {
+            $sql .= ' AND id IN (' . implode(',', array_fill(0, count($scopeIds), '?')) . ')';
+            $params = array_merge($params, $scopeIds);
+        }
+        return ['sql' => $sql, 'params' => $params];
+    }
+
     private function loadProducts(): array
     {
         try {
+            $scope = $this->entryOptionScope('product');
+            if ($scope === null) {
+                return [];
+            }
             return DB::fetchAll(
-                'SELECT id, parts_name, parts_number FROM products ORDER BY parts_name, parts_number LIMIT 300'
+                'SELECT id, parts_name, parts_number FROM products WHERE ' . $scope['sql'] . ' ORDER BY parts_name, parts_number LIMIT 300',
+                $scope['params']
             ) ?: [];
         } catch (\Throwable) {
             return [];
@@ -293,8 +353,13 @@ final class WorkEntryComposer
     private function loadMachines(): array
     {
         try {
+            $scope = $this->entryOptionScope('machine');
+            if ($scope === null) {
+                return [];
+            }
             return DB::fetchAll(
-                'SELECT id, machine_name, machine_no FROM machines ORDER BY machine_name LIMIT 100'
+                'SELECT id, machine_name, machine_no FROM machines WHERE ' . $scope['sql'] . ' ORDER BY machine_name LIMIT 100',
+                $scope['params']
             ) ?: [];
         } catch (\Throwable) {
             return [];
@@ -1619,10 +1684,29 @@ final class WorkEntryComposer
             throw new \InvalidArgumentException($this->tr('work_entry.error.rejected_qty_invalid', 'Rejected quantity cannot exceed produced quantity.'));
         }
 
+        // Delegate admission to the owning ProductionEntries authority:
+        // owned machine/product parity + membership, assignment scope,
+        // legacy-pair handling. The previous direct INSERT recorded
+        // entries for any machine/product with no organization stamp.
+        $user = Auth::user();
+        $userArr = is_array($user) ? $user : null;
+        $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+        $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [$productId]);
+        $decision = ProductionEntryAuthority::authorizeCreationScope(
+            is_array($machineRow) ? $machineRow : null,
+            is_array($productRow) ? $productRow : null,
+            $userArr,
+            ProductionOperationService::operatorAssignmentScope($userArr)
+        );
+        if (!($decision['allowed'] ?? false)) {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.production_entry_denied', 'This machine and product are not available for production recording.'));
+        }
+        $organizationId = (int)($decision['organization_id'] ?? 0);
+
         DB::query(
-            'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes)
-             VALUES (?,?,?,?,?,?,?,?,?)',
-            [$date, $shift, $machineId, $productId, $produced, $rejected, $goodQty, 'Draft', $notes]
+            'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes, organization_id)
+             VALUES (?,?,?,?,?,?,?,?,?,?)',
+            [$date, $shift, $machineId, $productId, $produced, $rejected, $goodQty, 'Draft', $notes, $organizationId > 0 ? $organizationId : null]
         );
     }
 

@@ -217,6 +217,7 @@ return [
     'work_entry.error.order_unavailable' => 'Order is not available.',
     'work_entry.error.produced_qty_required' => 'Produced quantity must be greater than zero.',
     'work_entry.error.production_entry_unavailable' => 'Production entry is not available.',
+    'work_entry.error.production_entry_denied' => 'This machine and product are not available for production recording.',
     'work_entry.error.production_plan_unavailable' => 'Production plan is not available.',
     'work_entry.error.record_not_pending' => 'Selected record is no longer pending approval.',
     'work_entry.error.record_unavailable' => 'Selected record is not available.',

@@ -226,6 +226,7 @@ run_static "procurement-method-boundaries" "apps/Procurement/Tests/probe_order_r
 run_static "ipm033-process-configuration" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm033_process_configuration.php"
 run_static "ipm034-material-bom" "apps/Manufacturing/modules/InjectionMolding/Tests/probe_ipm034_material_bom.php"
 run_static "ipm040-qualification-contract" "apps/Manufacturing/modules/QCEntries/Tests/probe_ipm040_qualification_contract.php"
+run_static "work-entry-creation-admission" "apps/Shell/Tests/probe_work_entry_creation_admission.php"
 
 case "${OH_TEST_ONLY:-}" in
     '')

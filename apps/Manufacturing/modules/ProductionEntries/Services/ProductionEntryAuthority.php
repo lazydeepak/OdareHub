@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ProductionEntries\Services;
@@ -56,13 +57,13 @@ final class ProductionEntryAuthority
             return self::deny('entry_locked', $capability);
         }
 
-        $checkAcl = $aclChecker ?? static fn(string $cap, array $actor): bool => AclPolicy::can($cap, $actor);
+        $checkAcl = $aclChecker ?? static fn (string $cap, array $actor): bool => AclPolicy::can($cap, $actor);
         if (!$checkAcl($capability, $userArr)) {
             return self::deny('capability_denied', $capability);
         }
 
         $resolveContext = $assignmentContextResolver
-            ?? static fn(array $actor): array => class_exists(UserDashboardAssignmentService::class)
+            ?? static fn (array $actor): array => class_exists(UserDashboardAssignmentService::class)
                 ? UserDashboardAssignmentService::resolveUserContext($actor)
                 : [];
         $assignmentContext = $resolveContext($userArr);
@@ -78,7 +79,7 @@ final class ProductionEntryAuthority
             return self::deny('record_ownership_unproven', $capability);
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn(int $organizationId, array $actor): array => ProductOrganizationScope::resolve(
+            ?? static fn (int $organizationId, array $actor): array => ProductOrganizationScope::resolve(
                 $organizationId,
                 static fn (): array => $actor
             );
@@ -124,7 +125,7 @@ final class ProductionEntryAuthority
             return ['allowed' => false, 'reason' => 'organization_selection_required', 'organization_id' => 0];
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn(int $requestedOrganizationId): array => ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId): array => ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): ?array => Auth::user()
             );
@@ -136,7 +137,7 @@ final class ProductionEntryAuthority
             return ['allowed' => false, 'reason' => 'organization_scope_denied', 'organization_id' => 0];
         }
         $admitProduct = $productAdmissionResolver
-            ?? static fn(int $requestedProductId, OrganizationMembershipContext $membership): ?array => \Plugins\Products\Services\ProductReadService::findById($requestedProductId, $membership);
+            ?? static fn (int $requestedProductId, OrganizationMembershipContext $membership): ?array => \Plugins\Products\Services\ProductReadService::findById($requestedProductId, $membership);
         $product = $admitProduct($productId, $context);
         if (!is_array($product)
             || (int)($product['id'] ?? 0) !== $productId
@@ -181,7 +182,7 @@ final class ProductionEntryAuthority
         }
 
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn(int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): array => $actor
             );
@@ -195,7 +196,7 @@ final class ProductionEntryAuthority
 
         if ($productChanged) {
             $admitProduct = $productAdmissionResolver
-                ?? static fn(int $requestedProductId, OrganizationMembershipContext $context): ?array => \Plugins\Products\Services\ProductReadService::findById($requestedProductId, $context);
+                ?? static fn (int $requestedProductId, OrganizationMembershipContext $context): ?array => \Plugins\Products\Services\ProductReadService::findById($requestedProductId, $context);
             $product = $admitProduct($submittedProductId, $membership);
             if (!is_array($product)
                 || (int)($product['id'] ?? 0) !== $submittedProductId
@@ -233,7 +234,7 @@ final class ProductionEntryAuthority
             return ['allowed' => false, 'reason' => 'record_ownership_unproven'];
         }
         $resolveOrganization = $organizationScopeResolver
-            ?? static fn(int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
+            ?? static fn (int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
                 $requestedOrganizationId,
                 static fn (): array => $actor
             );
@@ -267,6 +268,74 @@ final class ProductionEntryAuthority
             return ['allowed' => false, 'reason' => 'assignment_scope_denied'];
         }
         return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * Admission for creating a NEW production entry against an explicit
+     * machine/product pair (the confined Work Entry surface). The caller
+     * loads the two rows (id, organization_id, is_active); this authority
+     * performs no reads of its own.
+     *
+     * Owned pairs (both records carry the same positive organization)
+     * require an identity-matching membership in that organization.
+     * Legacy pairs (both records unowned) require only assignment-scope
+     * admission, mirroring authorizeEditScope. Mixed owned/legacy pairs,
+     * cross-organization pairs, and missing/inactive records are denied.
+     * The returned organization_id is stamped on the new entry (0 for the
+     * legacy lane).
+     *
+     * @param array<string,mixed>|null $machine
+     * @param array<string,mixed>|null $product
+     * @return array{allowed:bool,reason:string,organization_id:int}
+     */
+    public static function authorizeCreationScope(
+        ?array $machine,
+        ?array $product,
+        ?array $user = null,
+        ?array $operatorScope = null,
+        ?callable $organizationScopeResolver = null
+    ): array {
+        if ($machine === null || $product === null) {
+            return ['allowed' => false, 'reason' => 'record_missing', 'organization_id' => 0];
+        }
+        $machineId = (int)($machine['id'] ?? 0);
+        $productId = (int)($product['id'] ?? 0);
+        if ($machineId <= 0 || $productId <= 0) {
+            return ['allowed' => false, 'reason' => 'record_identity_missing', 'organization_id' => 0];
+        }
+        if ((int)($machine['is_active'] ?? 0) !== 1 || (int)($product['is_active'] ?? 0) !== 1) {
+            return ['allowed' => false, 'reason' => 'record_missing', 'organization_id' => 0];
+        }
+
+        $assignment = self::authorizeAssignment($operatorScope, $machineId, $productId);
+        if (!$assignment['allowed']) {
+            return ['allowed' => false, 'reason' => (string)($assignment['reason'] ?? 'assignment_scope_denied'), 'organization_id' => 0];
+        }
+
+        $machineOrganizationId = (int)($machine['organization_id'] ?? 0);
+        $productOrganizationId = (int)($product['organization_id'] ?? 0);
+        if ($machineOrganizationId <= 0 && $productOrganizationId <= 0) {
+            return ['allowed' => true, 'reason' => '', 'organization_id' => 0];
+        }
+        if ($machineOrganizationId !== $productOrganizationId) {
+            return ['allowed' => false, 'reason' => 'organization_mismatch', 'organization_id' => 0];
+        }
+
+        $user = $user ?? Auth::user();
+        $userArr = is_array($user) ? $user : [];
+        $resolveOrganization = $organizationScopeResolver
+            ?? static fn (int $requestedOrganizationId, array $actor): array => ProductOrganizationScope::resolve(
+                $requestedOrganizationId,
+                static fn (): array => $actor
+            );
+        $scope = $resolveOrganization($productOrganizationId, $userArr);
+        $membership = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$membership instanceof OrganizationMembershipContext
+            || $membership->organizationId() !== $productOrganizationId) {
+            return ['allowed' => false, 'reason' => 'organization_scope_denied', 'organization_id' => 0];
+        }
+        return ['allowed' => true, 'reason' => '', 'organization_id' => $productOrganizationId];
     }
 
     /**
