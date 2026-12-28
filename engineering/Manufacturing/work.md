@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 76 Disposable: briefing runtime overflow (served dev tree)
+
+- leader-dashboard-admission suite extended to leaderCreateBriefing runtime-overflow evidence (23h seeded: 2h flags, 0.5h fits). 88/88 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 75 Disposable: briefing material estimate (served dev tree)
 
 - leader-dashboard-admission suite extended to pinned mold/revision briefing estimates (admitted positive gross; foreign none). 86/86 PASS. Notes: unplanned planned-supply component is null by design; mapping qty_per_part required for readiness.
