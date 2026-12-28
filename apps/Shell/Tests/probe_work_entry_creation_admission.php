@@ -99,8 +99,10 @@ $check(str_contains($saveSegment, 'authorizeProductionPair'), 'saveProductionEnt
 $createSegPos = strpos($composer, 'function createProductionEntry');
 $createSegment = $createSegPos === false ? '' : substr($composer, $createSegPos, 4200);
 $check(str_contains($createSegment, '\'organization_id\' => $organizationId > 0 ? $organizationId : null'), 'production entry creation stamps organization_id');
-$check(str_contains($composer, 'FROM products WHERE ') && !str_contains($composer, 'FROM products ORDER BY'), 'product loader is scoped (no global unscoped list)');
-$check(str_contains($composer, 'FROM machines WHERE ') && !str_contains($composer, 'FROM machines ORDER BY'), 'machine loader is scoped (no global unscoped list)');
+$catalogRead = (string)file_get_contents($root . '/apps/Catalog/Services/ProductReadService.php');
+$kpiRead = (string)file_get_contents($root . '/apps/Manufacturing/Services/ProductionKpiReadService.php');
+$check(str_contains($composer, 'optionsForScope') && str_contains($catalogRead, 'FROM products WHERE ') && !str_contains($catalogRead, 'FROM products ORDER BY'), 'product loader is scoped via Catalog optionsForScope (no global unscoped list)');
+$check(str_contains($composer, 'machineOptionsForScope') && str_contains($kpiRead, 'FROM machines WHERE ') && !str_contains($kpiRead, 'FROM machines ORDER BY'), 'machine loader is scoped via Manufacturing machineOptionsForScope (no global unscoped list)');
 $check(str_contains($composer, 'eligibleMembershipsForCurrentUser') && str_contains($composer, 'entryOptionScope'), 'loaders use owned-or-legacy membership predicate helper');
 
 $wastePos = strpos($composer, 'function saveReportWaste');

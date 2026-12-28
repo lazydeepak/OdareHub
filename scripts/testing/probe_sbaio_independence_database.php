@@ -202,6 +202,34 @@ DB::query('INSERT INTO users (email, password_hash, username, display_name, role
 $leaderBId = (int)DB::conn()->insert_id;
 DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$leaderBId, $orgB, 'active']);
 
+spl_autoload_register(static function (string $class): void {
+    $map = [
+        'Plugins\\Base\\Services\\' => '/plugins/Base/Services/',
+        'Plugins\\' => '/plugins/',
+    ];
+    foreach ($map as $prefix => $base) {
+        if (str_starts_with($class, $prefix)) {
+            $file = APP_ROOT . $base . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+            if (is_file($file)) {
+                require_once $file;
+            }
+            return;
+        }
+    }
+});
+
+// Real scope resolution parity (Pass 258 baseline): assignment +
+// operational-scope rows resolve through the real Base service.
+require_once APP_ROOT . '/plugins/Base/Services/UserDashboardAssignmentService.php';
+\Plugins\Base\Services\UserDashboardAssignmentService::ensureSchema();
+DB::query("INSERT INTO user_dashboard_assignments (user_id, dashboard_type, default_app, assigned_apps, access_profiles, permissions, account_class) VALUES (?, 'production_leader', 'manufacturing', 'manufacturing', 'production_operations', '', 'app_user') ON DUPLICATE KEY UPDATE assigned_apps='manufacturing'", [$leaderId]);
+DB::query("INSERT INTO user_operational_scopes (user_id, machine_id, part_id, is_active) VALUES (?, ?, ?, 1)", [$leaderId, $machineId, $productId]);
+DB::query("INSERT IGNORE INTO user_module_visibility (user_id, module_key, is_enabled) VALUES (?, 'production', 1), (?, 'machines', 1)", [$leaderId, $leaderId]);
+$resolvedContext = \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext($leader);
+$check(($resolvedContext['scope']['machine_ids'] ?? []) === [$machineId] && ($resolvedContext['scope']['part_ids'] ?? []) === [$productId], 'real scope resolution returns seeded machine/part scope (Pass 258 baseline)', json_encode($resolvedContext['scope'] ?? null));
+$check(in_array('manufacturing', (array)($resolvedContext['assigned_apps'] ?? []), true), 'real context resolves manufacturing assignment (Pass 258 baseline)', json_encode($resolvedContext['active_assigned_apps'] ?? null));
+$check(\Plugins\Base\Services\UserDashboardAssignmentService::canAccessModule($leader, 'machines') === true && \Plugins\Base\Services\UserDashboardAssignmentService::canAccessModule($leader, 'sbaio_staff') === false, 'real module visibility gates unlisted modules (Pass 258 baseline)');
+
 // Write-path isolation (Pass 240): submission services validate and
 // stamp organization; foreign/legacy-with-expected writes fail closed.
 $writeDate = date('Y-m-d', strtotime('-1 day'));

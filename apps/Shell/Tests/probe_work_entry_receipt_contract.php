@@ -64,7 +64,8 @@ $check($consumePos !== false && $saveCallPos !== false && $consumePos < $saveCal
 
 // --- Owning-service sign contract ---
 $service = (string)file_get_contents($root . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php');
-$check(str_contains($service, '\'opening\', \'receipt\', \'return\', \'adjustment_plus\' => $qty'), 'owning service enforces positive sign for receipt movements');
+$coverageService = (string)file_get_contents($root . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialCoverageCalculationService.php');
+$check(str_contains($coverageService, '\'opening\', \'receipt\', \'return\', \'adjustment_plus\' => $qty') && str_contains($service, 'normalizeQtyDeltaForMovement'), 'owning services enforce positive sign for receipt movements (normalization extracted Pass 257)');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

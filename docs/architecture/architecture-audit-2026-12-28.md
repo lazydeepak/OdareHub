@@ -59,7 +59,7 @@ identical (disposable suites green).
 
 ### A4 — Oversized files / extraction candidates (Low, first increment done)
 
-Pass 257 additionally extracted the material coverage/demand calculation block (~1350 lines) from `MaterialManagementService` into new `MaterialCoverageCalculationService` (verbatim SQL/math; old class delegates, shared helpers/constants carried with the block and repointed). Largest production files now: `UserDashboardAssignmentService` (~7000),
+Pass 257 additionally extracted the material coverage/demand calculation block (~1350 lines) from `MaterialManagementService` into new `MaterialCoverageCalculationService` (verbatim SQL/math; old class delegates, shared helpers/constants carried with the block and repointed). Pass 258 extracted its scope-resolution cluster (`scopeForUser`, `emptyScope`, read-only scope shaping/state, `scopeFiltersForTable`) into new `UserScopeResolutionService` with delegates preserving every signature; parity asserted in the `sbaio-independence` suite (real resolveUserContext scope/visibility checks run before and after). Largest production files now: `UserDashboardAssignmentService` (~6850 after extraction),
 Studio GUI service/controller/view (~4800–6100), `ProductionOperationService`
 (3764 pre-extraction), `MaterialManagementService` (2718),
 `ProcurementOverviewService` (2651). **Corrected (Pass 251):**

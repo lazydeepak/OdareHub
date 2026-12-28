@@ -7624,6 +7624,13 @@ Status: Pass 255 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 256 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 258 — Scope-resolution extraction from UserDashboardAssignmentService (2026-12-28)
+
+- Next A4 increment on the largest remaining service: extracted the operational-scope cluster (`scopeForUser`, `emptyScope`, `readOnlyScopeFromRows`, `readOnlyScopeState`, `scopeFiltersForTable`, plus internal `columnExists`) verbatim into new `Plugins\Base\Services\UserScopeResolutionService`; `UserDashboardAssignmentService` keeps same-signature delegates (public interfaces, permissions, scope and visibility behavior preserved). Parity was baseline-asserted before the move and re-verified after: the `sbaio-independence` suite now seeds assignment/operational-scope/module-visibility rows and asserts real `resolveUserContext` scope resolution, manufacturing assignment resolution, and module gating.
+- Verification: `sbaio-independence`, `lifecycle-decisions`, `plant-performance`, `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement).
+
+Status: Pass 258 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.

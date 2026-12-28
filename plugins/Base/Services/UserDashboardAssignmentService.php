@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
@@ -1322,12 +1323,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'System baseline profile for platform administrators.',
                 'app_key'         => 'platform',
                 'authority_role'  => 'platform_admin',
-                'governance_scope'=> 'platform',
+                'governance_scope' => 'platform',
                 'landing_route'   => '/',
                 'default_app'     => 'platform',
                 'assigned_apps'   => self::ALL_ENABLED_APPS_TOKEN,
                 'access_profiles' => 'platform_administration',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 1,
             ],
             [
@@ -1336,12 +1337,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'System baseline profile for app-level administrators (non-platform).',
                 'app_key'         => 'manufacturing',
                 'authority_role'  => 'app_admin',
-                'governance_scope'=> 'app',
+                'governance_scope' => 'app',
                 'landing_route'   => '/',
                 'default_app'     => 'manufacturing',
                 'assigned_apps'   => 'manufacturing,sbaio',
                 'access_profiles' => 'manufacturing_admin',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 1,
             ],
             [
@@ -1350,12 +1351,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'System baseline profile for operators with broad app work access.',
                 'app_key'         => 'manufacturing',
                 'authority_role'  => 'app_user',
-                'governance_scope'=> 'app',
+                'governance_scope' => 'app',
                 'landing_route'   => '/u/{user}/dashboard',
                 'default_app'     => 'manufacturing',
                 'assigned_apps'   => 'manufacturing,sbaio',
                 'access_profiles' => 'production_operations',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 1,
             ],
             [
@@ -1364,12 +1365,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'System baseline profile for readonly display users.',
                 'app_key'         => 'manufacturing',
                 'authority_role'  => 'tv_display',
-                'governance_scope'=> 'shared',
+                'governance_scope' => 'shared',
                 'landing_route'   => '/displays/user',
                 'default_app'     => 'manufacturing',
                 'assigned_apps'   => 'manufacturing',
                 'access_profiles' => 'readonly_observer',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 1,
             ],
             // Editable starter profiles (non-system templates)
@@ -1379,12 +1380,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'Editable starter profile for manufacturing operators.',
                 'app_key'         => 'manufacturing',
                 'authority_role'  => 'app_user',
-                'governance_scope'=> 'app',
+                'governance_scope' => 'app',
                 'landing_route'   => '/u/{user}/dashboard',
                 'default_app'     => 'manufacturing',
                 'assigned_apps'   => 'manufacturing',
                 'access_profiles' => 'production_operations',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 0,
             ],
             [
@@ -1393,12 +1394,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'Editable starter profile for SBAIO operators.',
                 'app_key'         => 'sbaio',
                 'authority_role'  => 'app_user',
-                'governance_scope'=> 'app',
+                'governance_scope' => 'app',
                 'landing_route'   => '/u/{user}/dashboard',
                 'default_app'     => 'sbaio',
                 'assigned_apps'   => 'sbaio',
                 'access_profiles' => 'sbaio_operations',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 0,
             ],
             [
@@ -1407,12 +1408,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'Editable starter profile for platform app users.',
                 'app_key'         => 'platform',
                 'authority_role'  => 'app_user',
-                'governance_scope'=> 'platform',
+                'governance_scope' => 'platform',
                 'landing_route'   => '/u/{user}/dashboard',
                 'default_app'     => 'platform',
                 'assigned_apps'   => 'platform',
                 'access_profiles' => 'operator_workboard',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 0,
             ],
             [
@@ -1421,12 +1422,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'Editable starter profile for floor displays.',
                 'app_key'         => 'manufacturing',
                 'authority_role'  => 'tv_display',
-                'governance_scope'=> 'shared',
+                'governance_scope' => 'shared',
                 'landing_route'   => '/displays/user',
                 'default_app'     => 'manufacturing',
                 'assigned_apps'   => 'manufacturing',
                 'access_profiles' => 'readonly_observer',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 0,
             ],
             [
@@ -1435,12 +1436,12 @@ final class UserDashboardAssignmentService
                 'description'     => 'Editable starter profile for manufacturing app administrators.',
                 'app_key'         => 'manufacturing',
                 'authority_role'  => 'app_admin',
-                'governance_scope'=> 'app',
+                'governance_scope' => 'app',
                 'landing_route'   => '/',
                 'default_app'     => 'manufacturing',
                 'assigned_apps'   => 'manufacturing',
                 'access_profiles' => 'manufacturing_admin',
-                'widget_discovery'=> 'auto',
+                'widget_discovery' => 'auto',
                 'is_system'       => 0,
             ],
         ];
@@ -1642,88 +1643,13 @@ final class UserDashboardAssignmentService
      */
     private static function readOnlyScopeFromRows(array $rows): array
     {
-        $scope = self::emptyScope();
-        foreach ($rows as $row) {
-            foreach (['machine_id' => 'machine_ids', 'part_id' => 'part_ids'] as $column => $key) {
-                $value = $row[$column] ?? null;
-                if ($value === null || $value === '') {
-                    continue;
-                }
-                if (!is_int($value) && !(is_string($value) && preg_match('/^-?[0-9]+$/', trim($value)) === 1)) {
-                    throw new \UnexpectedValueException('Malformed operational scope identifier');
-                }
-                $id = (int)$value;
-                if ($id === -1 || $id > 0) {
-                    $scope[$key][] = $id;
-                } else {
-                    throw new \UnexpectedValueException('Malformed operational scope identifier');
-                }
-            }
-
-            $taskType = $row['task_type'] ?? null;
-            if ($taskType !== null && $taskType !== '') {
-                if (!is_string($taskType) || trim($taskType) === '') {
-                    throw new \UnexpectedValueException('Malformed operational task scope');
-                }
-                $scope['task_types'][] = trim($taskType);
-            }
-
-            foreach (['department_code', 'branch_code', 'ownership_role'] as $key) {
-                $value = $row[$key] ?? null;
-                if ($value === null || $value === '') {
-                    continue;
-                }
-                if (!is_string($value) || trim($value) === '') {
-                    throw new \UnexpectedValueException('Malformed operational scope attribute');
-                }
-                $value = trim($value);
-                if ($scope[$key] !== '' && $scope[$key] !== $value) {
-                    throw new \UnexpectedValueException('Conflicting operational scope evidence');
-                }
-                $scope[$key] = $value;
-            }
-        }
-
-        foreach (['machine_ids', 'part_ids', 'task_types'] as $key) {
-            $scope[$key] = array_values(array_unique($scope[$key], SORT_REGULAR));
-        }
-        return $scope;
+        return UserScopeResolutionService::readOnlyScopeFromRows($rows);
     }
 
     /** @param array<string,mixed> $scope */
     private static function readOnlyScopeState(array $scope): string
     {
-        foreach (['machine_ids', 'part_ids', 'task_types'] as $key) {
-            if (!array_key_exists($key, $scope) || !is_array($scope[$key])) {
-                return 'unavailable';
-            }
-        }
-        foreach (['machine_ids', 'part_ids'] as $key) {
-            foreach ($scope[$key] as $value) {
-                if ((is_int($value) && $value === -1) || (is_string($value) && trim($value) === '-1')) {
-                    return 'restricted';
-                }
-            }
-        }
-        foreach ($scope['task_types'] as $value) {
-            if (trim((string)$value) === '-1') {
-                return 'restricted';
-            }
-        }
-        foreach (['department_code', 'branch_code', 'ownership_role'] as $key) {
-            if (!array_key_exists($key, $scope) || !is_string($scope[$key])) {
-                return 'unavailable';
-            }
-            if (trim($scope[$key]) !== '') {
-                return 'restricted';
-            }
-        }
-        foreach (['machine_ids', 'part_ids', 'task_types'] as $key) {
-            if ($scope[$key] !== []) {
-                return 'restricted';
-            }
-        }
-        return 'unrestricted';
+        return UserScopeResolutionService::readOnlyScopeState($scope);
     }
 
     /**
@@ -2024,7 +1950,7 @@ final class UserDashboardAssignmentService
             $defaultApp,
             (string)($defaults['assigned_apps'] ?? '')
         );
-        $activeAssignedApps = array_values(array_filter($assignedApps, static fn(string $app): bool => self::isAppEnabled($app)));
+        $activeAssignedApps = array_values(array_filter($assignedApps, static fn (string $app): bool => self::isAppEnabled($app)));
         $assignedAppDefaults = self::normalizeAssignedAppDefaultsForContext(
             self::composeAssignedAppsDefaults($assignedApps),
             $authorityRole,
@@ -2252,7 +2178,9 @@ final class UserDashboardAssignmentService
 
         foreach ($candidates as $candidate) {
             $candidate = trim((string)$candidate);
-            if ($candidate === '') continue;
+            if ($candidate === '') {
+                continue;
+            }
 
             $decision = self::routeAccessDecision($user, $candidate);
             if ($decision['allowed']) {
@@ -2381,39 +2309,7 @@ final class UserDashboardAssignmentService
      */
     public static function scopeFiltersForTable(array $scope, string $table, array $columnToScopeKey): array
     {
-        self::ensureSchema();
-
-        $sql = '';
-        $params = [];
-        foreach ($columnToScopeKey as $column => $scopeKey) {
-            if (!self::columnExists($table, $column)) {
-                continue;
-            }
-
-            if (in_array($scopeKey, ['machine_ids', 'part_ids'], true)) {
-                $values = array_values(array_filter(array_map('intval', (array)($scope[$scopeKey] ?? [])), static fn(int $v): bool => $v > 0));
-                if (!$values) {
-                    continue;
-                }
-                $holders = implode(',', array_fill(0, count($values), '?'));
-                $sql .= " AND {$column} IN ({$holders})";
-                foreach ($values as $v) {
-                    $params[] = $v;
-                }
-                continue;
-            }
-
-            if (in_array($scopeKey, ['department_code', 'branch_code'], true)) {
-                $value = trim((string)($scope[$scopeKey] ?? ''));
-                if ($value === '') {
-                    continue;
-                }
-                $sql .= " AND {$column} = ?";
-                $params[] = $value;
-            }
-        }
-
-        return ['sql' => $sql, 'params' => $params];
+        return UserScopeResolutionService::scopeFiltersForTable($scope, $table, $columnToScopeKey);
     }
 
     /**
@@ -4116,7 +4012,7 @@ final class UserDashboardAssignmentService
         DB::query('UPDATE users SET role_tier=?, authority_role=?, role=? WHERE id=?', [$roleTier, $authorityRole, $assignableRole, $userId]);
 
         DB::query(
-                "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, default_landing_page, assigned_apps, access_profiles, permissions, view_access, table_access, chart_access, module_visibility, dashboard_mode, default_app_mode, landing_mode, access_profiles_mode, module_visibility_mode, account_class, selected_role_packs, cross_functional_access, me_dashboard_blocks, me_plugin_cards, updated_by)
+            "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, default_landing_page, assigned_apps, access_profiles, permissions, view_access, table_access, chart_access, module_visibility, dashboard_mode, default_app_mode, landing_mode, access_profiles_mode, module_visibility_mode, account_class, selected_role_packs, cross_functional_access, me_dashboard_blocks, me_plugin_cards, updated_by)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                 dashboard_type=VALUES(dashboard_type),
@@ -4419,7 +4315,7 @@ final class UserDashboardAssignmentService
                 $map[$profileSlug] = [];
             }
             $alternateLandingPages = array_values(array_unique(array_map(
-                static fn($route): string => self::normalizeLandingRouteForUi((string)$route),
+                static fn ($route): string => self::normalizeLandingRouteForUi((string)$route),
                 (array)($cfg['alternate_landing_pages'] ?? [])
             )));
 
@@ -4478,7 +4374,7 @@ final class UserDashboardAssignmentService
             'appOptions' => self::APP_OPTIONS,
             'appRegistry' => $appRegistry,
             'allEnabledAppsToken' => self::ALL_ENABLED_APPS_TOKEN,
-            'enabledAppKeys' => array_values(array_map(static fn(array $row): string => (string)($row['key'] ?? ''), $appRegistry)),
+            'enabledAppKeys' => array_values(array_map(static fn (array $row): string => (string)($row['key'] ?? ''), $appRegistry)),
             'moduleRegistry' => $moduleRegistry,
             'appAdminOnlyAccessProfiles' => self::APP_ADMIN_ONLY_ACCESS_PROFILES,
             'leaderAccessProfiles' => self::LEADER_ACCESS_PROFILES,
@@ -5218,9 +5114,9 @@ final class UserDashboardAssignmentService
         $authorityRole = strtolower(trim($authorityRole));
         $dashboardType = strtolower(trim($dashboardType));
         $assignedApps = array_values(array_unique(array_filter(array_map(
-            static fn(string $app): string => strtolower(trim($app)),
+            static fn (string $app): string => strtolower(trim($app)),
             $assignedApps
-        ), static fn(string $app): bool => $app !== '')));
+        ), static fn (string $app): bool => $app !== '')));
 
         $allowLeaderOps = in_array($dashboardType, ['production_leader', 'assembly_leader', 'qc_leader', 'dispatch_leader'], true);
         $allowed = [];
@@ -5339,9 +5235,9 @@ final class UserDashboardAssignmentService
         $authorityRole = strtolower(trim((string)($row['authority_role'] ?? '')));
         $dashboardType = strtolower(trim((string)($row['dashboard_type'] ?? '')));
         $assignedApps = array_values(array_unique(array_filter(array_map(
-            static fn(string $app): string => strtolower(trim($app)),
+            static fn (string $app): string => strtolower(trim($app)),
             preg_split('/\s*,\s*/', (string)($row['assigned_apps'] ?? '')) ?: []
-        ), static fn(string $app): bool => $app !== '')));
+        ), static fn (string $app): bool => $app !== '')));
         $allowLeaderOps = in_array($dashboardType, ['production_leader', 'assembly_leader', 'qc_leader', 'dispatch_leader'], true);
 
         $filtered = [];
@@ -5471,7 +5367,7 @@ final class UserDashboardAssignmentService
 
             DB::query('UPDATE users SET role_tier=?, authority_role=? WHERE id=? LIMIT 1', [$roleTier, $authorityRole, $userId]);
             DB::query(
-                     "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, default_landing_page, assigned_apps, access_profiles, permissions, dashboard_mode, default_app_mode, landing_mode, access_profiles_mode, module_visibility_mode, cross_functional_access, updated_by)
+                "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, default_landing_page, assigned_apps, access_profiles, permissions, dashboard_mode, default_app_mode, landing_mode, access_profiles_mode, module_visibility_mode, cross_functional_access, updated_by)
                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'auto', 'auto', 'auto', 'auto', 'auto', NULL, ?)
                  ON DUPLICATE KEY UPDATE
                     dashboard_type=VALUES(dashboard_type),
@@ -5507,41 +5403,7 @@ final class UserDashboardAssignmentService
 
     private static function scopeForUser(int $userId): array
     {
-        $rows = DB::fetchAll('SELECT * FROM user_operational_scopes WHERE user_id=? AND is_active=1', [$userId]);
-        if (!$rows) {
-            return self::emptyScope();
-        }
-
-        $scope = self::emptyScope();
-        foreach ($rows as $row) {
-            $machineId = (int)($row['machine_id'] ?? 0);
-            $partId = (int)($row['part_id'] ?? 0);
-            $taskType = trim((string)($row['task_type'] ?? ''));
-            if ($machineId > 0) {
-                $scope['machine_ids'][$machineId] = $machineId;
-            }
-            if ($partId > 0) {
-                $scope['part_ids'][$partId] = $partId;
-            }
-            if ($taskType !== '') {
-                $scope['task_types'][$taskType] = $taskType;
-            }
-
-            if ($scope['department_code'] === '' && trim((string)($row['department_code'] ?? '')) !== '') {
-                $scope['department_code'] = trim((string)$row['department_code']);
-            }
-            if ($scope['branch_code'] === '' && trim((string)($row['branch_code'] ?? '')) !== '') {
-                $scope['branch_code'] = trim((string)$row['branch_code']);
-            }
-            if ($scope['ownership_role'] === '' && trim((string)($row['ownership_role'] ?? '')) !== '') {
-                $scope['ownership_role'] = trim((string)$row['ownership_role']);
-            }
-        }
-
-        $scope['machine_ids'] = array_values($scope['machine_ids']);
-        $scope['part_ids'] = array_values($scope['part_ids']);
-        $scope['task_types'] = array_values($scope['task_types']);
-        return $scope;
+        return UserScopeResolutionService::scopeForUser($userId);
     }
 
     private static function moduleVisibilityForUser(int $userId): array
@@ -5771,14 +5633,7 @@ final class UserDashboardAssignmentService
 
     private static function emptyScope(): array
     {
-        return [
-            'machine_ids' => [],
-            'part_ids' => [],
-            'task_types' => [],
-            'department_code' => '',
-            'branch_code' => '',
-            'ownership_role' => '',
-        ];
+        return UserScopeResolutionService::emptyScope();
     }
 
     private static function addUserColumnIfMissing(string $column, string $ddl): void
@@ -6257,7 +6112,7 @@ final class UserDashboardAssignmentService
 
         if (in_array(self::ALL_ENABLED_APPS_TOKEN, $apps, true)) {
             $apps = array_values(array_unique(array_merge(
-                array_filter($apps, static fn(string $app): bool => $app !== self::ALL_ENABLED_APPS_TOKEN),
+                array_filter($apps, static fn (string $app): bool => $app !== self::ALL_ENABLED_APPS_TOKEN),
                 self::allEnabledGovernanceAppKeys()
             )));
         }
@@ -6562,7 +6417,7 @@ final class UserDashboardAssignmentService
         }
 
         $permissions = array_values(array_map(
-            static fn(string $token): string => strtolower(trim($token)),
+            static fn (string $token): string => strtolower(trim($token)),
             (array)($ctx['permissions'] ?? [])
         ));
 

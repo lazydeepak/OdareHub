@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 258 User scope-resolution extraction (Base plugin)
+
+- Extracted the operational-scope cluster from UserDashboardAssignmentService (7000 lines) into new Plugins\Base\Services\UserScopeResolutionService: scopeForUser, emptyScope, readOnlyScopeFromRows, readOnlyScopeState, scopeFiltersForTable (+ columnExists copy for internal use). Original class keeps same-signature delegates; ensureSchema still invoked via the original class. Baseline parity assertions added to sbaio-independence probe (real resolveUserContext scope/assignment/visibility) and re-verified green post-extraction along with lifecycle/plant/e2e suites. Remaining UserDashboardAssignmentService responsibilities (permission audit builders, lifecycle writes, UI/governance registries) stay staged candidates.
+
+
 ## 2026-12-28 — Pass 257 Material coverage calculation extraction (A4)
 
 - MaterialManagementService 2735 -> 1429 lines: coverage/demand calculation block (raw/base stock, capacity summary, coverage model, demand summaries, plan trace, status classifiers, movement normalization helpers + constants) extracted verbatim into new MaterialCoverageCalculationService; old class delegates (readOnly flag synced per call, caches moved with the block). Two probe-loading defects caught and fixed during qualification (shared helpers/constants carried with the block; service file required from MaterialManagementService for non-autoloaded probe paths). Suites green: material-consumption-concurrency, materials-adapter-isolation, plant-performance, lifecycle-decisions, e2e.
