@@ -43,7 +43,8 @@ declare(strict_types=1);
  * past-due Draft routing, future InProgress routing, and per-branch
  * LIMIT truncation incl. earliest-date ordering, past-due window
  * included, upcoming window included, same-date tie-breaks included
- * for past-due, draft, and upcoming branches).
+ * for past-due, draft, and upcoming branches, and denied-scope
+ * briefing behavior).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1477,6 +1478,13 @@ foreach ((array)($focusUpcomingTie['queue_rows'] ?? []) as $upcomingTieRow) {
 $check($upcomingTieShownIds === [$tieUpcomingIds[24]],
     'queue branches: upcoming same-date tie-break keeps newest id in final window slot',
     json_encode([$upcomingTieShownIds, $tieUpcomingIds[24] ?? null]));
+
+// Denied-scope briefing: -1 sentinel scope yields the empty briefing.
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [-1], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$briefingDenied = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId]);
+$check($briefingDenied === [], 'briefing: denied part scope yields empty briefing');
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

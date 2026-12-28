@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 116 Disposable: denied-scope briefing (served dev tree)
+
+- leader-dashboard-admission suite extended to denied-scope briefing (part_ids -1 → empty briefing). 152/152 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 115 Disposable: upcoming tie-break (served dev tree)
 
 - leader-dashboard-admission suite extended to upcoming-branch same-date tie-break (newest id takes final slot). All branches covered. 151/151 PASS.

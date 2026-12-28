@@ -4332,3 +4332,11 @@ Status: Pass 114 implemented and verified on the served dev tree; to be committe
 Verification: governed suite **SUITE PASS (151/151)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 115 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 116 — Disposable coverage for denied-scope briefing (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies denied-scope briefing behavior: with the `-1` part-scope sentinel the creation briefing returns empty (fail-closed), matching the focus denial semantics. Suite now **152 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (152/152)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 116 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
