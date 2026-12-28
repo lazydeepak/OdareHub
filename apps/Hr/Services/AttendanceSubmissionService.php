@@ -111,6 +111,34 @@ class AttendanceSubmissionService
         return (int)($row['id'] ?? 0);
     }
 
+    /**
+     * Import insert for the Shell data-exchange `sbaio.attendance_daily`
+     * definition (Pass 317; verbatim behavior from the former Shell-side
+     * insert). Import semantics deliberately differ from
+     * recordManualEntry: unresolved staff imports as a null staff_id row
+     * and rows plain-insert (no upsert, no active-staff/actor gates —
+     * import authorization happens at the Shell job/definition layer).
+     *
+     * @param array{staff_id:?int,organization_id:?int,attendance_date:string,work_start_at:?string,work_end_at:?string,day_marker:string,correction_note:?string} $fields
+     */
+    public static function insertImportedAttendance(array $fields): bool
+    {
+        if (\Apps\Hr\Services\StaffingAvailabilityReadService::organizationStampingAvailable()) {
+            DB::query(
+                'INSERT INTO sbaio_attendance_daily (staff_id, organization_id, attendance_date, work_start_at, work_end_at, day_marker, source_label, is_manual_correction, correction_note)
+                 VALUES (?,?,?,?,?,?,?,?,?)',
+                [$fields['staff_id'], $fields['organization_id'], $fields['attendance_date'], $fields['work_start_at'], $fields['work_end_at'], $fields['day_marker'], 'import:data_exchange', 1, $fields['correction_note']]
+            );
+        } else {
+            DB::query(
+                'INSERT INTO sbaio_attendance_daily (staff_id, attendance_date, work_start_at, work_end_at, day_marker, source_label, is_manual_correction, correction_note)
+                 VALUES (?,?,?,?,?,?,?,?)',
+                [$fields['staff_id'], $fields['attendance_date'], $fields['work_start_at'], $fields['work_end_at'], $fields['day_marker'], 'import:data_exchange', 1, $fields['correction_note']]
+            );
+        }
+        return true;
+    }
+
     private static function combineDateTime(string $date, string $time): ?string
     {
         $time = trim($time);

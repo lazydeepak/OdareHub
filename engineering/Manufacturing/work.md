@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 317 Attendance import write delegated
+
+- A1 import-write increment: `sbaio.attendance_daily` previously inserted directly from Shell. It now delegates to HR-owned `AttendanceSubmissionService::insertImportedAttendance` (verbatim branch insert incl. organization-stamping variant). HR `recordManualEntry` semantics deliberately differ (active-staff required, actor fail-closed, upsert-as-correction) from import semantics (nullable unresolved staff, plain insert, import authorization at the Shell job layer) — so delegation uses the verbatim import method rather than forcing submission semantics. Applier keeps per-row try/catch skip behavior. Verified: `sbaio-submission-contracts` PASS incl. new assertions (imported row persists with import source/correction flag; unresolved-staff row preserved with null staff); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan/CS/gates clean. Remaining import writes staged: `mfg.dispatch_manifest` (governed-dispatch decision needed), `sbaio.timecard_weekly`.
+
+
 ## 2026-12-28 — Pass 316 Production-daily import write delegated
 
 - A1 import-write increment: `mfg.production_daily` previously inserted `production_entries` directly from Shell. It now delegates to owning `ProductionEntryService::create` with normalized fields (same produced/rejected/good derivation — entity hooks recompute unlinked good qty identically, verified), Draft-only with no ledger sync (exactly prior behavior), `organization_id` null as before, context from the authenticated session user. Per-row try/catch skip semantics unchanged. Verified: `manufacturing-e2e-cycle` PASS incl. new applier-level assertion (reflection-invoked `applyMfgProductionImport` inserts 1 row: produced 10, rejected 2, good 8, Draft, import note); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan/CS/gates clean. Remaining import writes staged: `mfg.dispatch_manifest` (governed dispatch restrictions — direct inserts bypass release governance and need a dedicated decision), SBAIO attendance/timecard definitions.

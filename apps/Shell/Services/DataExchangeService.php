@@ -748,20 +748,16 @@ final class DataExchangeService
             $correctionNote = trim(($employeeCode !== '' ? ('employee_code=' . $employeeCode . '; ') : '') . $notes);
 
             try {
-                require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
-                if (\Apps\Hr\Services\StaffingAvailabilityReadService::organizationStampingAvailable()) {
-                    DB::query(
-                        'INSERT INTO sbaio_attendance_daily (staff_id, organization_id, attendance_date, work_start_at, work_end_at, day_marker, source_label, is_manual_correction, correction_note)
-                         VALUES (?,?,?,?,?,?,?,?,?)',
-                        [$staffId > 0 ? $staffId : null, self::staffOrganizationIdForImport($staffId), $date, $startAt, $endAt, $dayMarker, 'import:data_exchange', 1, $correctionNote !== '' ? $correctionNote : null]
-                    );
-                } else {
-                    DB::query(
-                        'INSERT INTO sbaio_attendance_daily (staff_id, attendance_date, work_start_at, work_end_at, day_marker, source_label, is_manual_correction, correction_note)
-                         VALUES (?,?,?,?,?,?,?,?)',
-                        [$staffId > 0 ? $staffId : null, $date, $startAt, $endAt, $dayMarker, 'import:data_exchange', 1, $correctionNote !== '' ? $correctionNote : null]
-                    );
-                }
+                require_once APP_ROOT . '/apps/Hr/Services/AttendanceSubmissionService.php';
+                \Apps\Hr\Services\AttendanceSubmissionService::insertImportedAttendance([
+                    'staff_id' => $staffId > 0 ? $staffId : null,
+                    'organization_id' => self::staffOrganizationIdForImport($staffId),
+                    'attendance_date' => $date,
+                    'work_start_at' => $startAt,
+                    'work_end_at' => $endAt,
+                    'day_marker' => $dayMarker,
+                    'correction_note' => $correctionNote !== '' ? $correctionNote : null,
+                ]);
                 $inserted++;
             } catch (\Throwable) {
                 $skipped++;

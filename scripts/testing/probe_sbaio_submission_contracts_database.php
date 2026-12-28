@@ -68,6 +68,24 @@ $count = (int)(DB::fetchOne('SELECT COUNT(*) AS n FROM sbaio_attendance_daily WH
 $row2 = DB::fetchOne('SELECT * FROM sbaio_attendance_daily WHERE id = ?', [$secondId]);
 $check($secondId === $firstId && $count === 1 && ($row2['work_start_at'] ?? '') === $today . ' 08:30:00' && ($row2['day_marker'] ?? '') === 'late', 'same staff+date upserts as correction (single row)', json_encode($row2));
 
+// Import insert (Pass 317): verbatim import semantics via HR owner —
+// plain insert with import source label; unresolved staff imports null.
+$importDate = date('Y-m-d', strtotime('+1 day'));
+$importOk = \Apps\Hr\Services\AttendanceSubmissionService::insertImportedAttendance([
+    'staff_id' => 9103, 'organization_id' => null, 'attendance_date' => $importDate,
+    'work_start_at' => $importDate . ' 09:00:00', 'work_end_at' => $importDate . ' 17:00:00',
+    'day_marker' => 'workday', 'correction_note' => 'employee_code=PL-1; probe import',
+]);
+$importRow = DB::fetchOne('SELECT * FROM sbaio_attendance_daily WHERE staff_id = 9103 AND attendance_date = ?', [$importDate]);
+$check($importOk === true && is_array($importRow) && ($importRow['source_label'] ?? '') === 'import:data_exchange' && (int)($importRow['is_manual_correction'] ?? 0) === 1, 'imported attendance persists via HR verbatim import insert (Pass 317)', json_encode($importRow));
+$importNullOk = \Apps\Hr\Services\AttendanceSubmissionService::insertImportedAttendance([
+    'staff_id' => null, 'organization_id' => null, 'attendance_date' => $importDate,
+    'work_start_at' => null, 'work_end_at' => null,
+    'day_marker' => 'absent', 'correction_note' => 'employee_code=UNKNOWN; probe import',
+]);
+$importNullRow = DB::fetchOne('SELECT * FROM sbaio_attendance_daily WHERE staff_id IS NULL AND attendance_date = ? LIMIT 1', [$importDate]);
+$check($importNullOk === true && is_array($importNullRow) && ($importNullRow['day_marker'] ?? '') === 'absent', 'unresolved-staff import row preserved with null staff (Pass 317)', json_encode($importNullRow));
+
 // Denials leave no rows.
 $threw = false;
 try {

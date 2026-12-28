@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 316: mfg.production_daily import write delegated to owning ProductionEntryService (Draft-only, no ledger sync, E2E applier-asserted). Remaining A1 import writes: dispatch_manifest (needs governed-dispatch decision — direct inserts bypass release governance), SBAIO attendance/timecard definitions. Catalog shim full migration staged. Environment/decision items unchanged (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 317: sbaio.attendance_daily import write delegated to HR-owned verbatim insertImportedAttendance (submission semantics deliberately not forced). Remaining A1 import writes: dispatch_manifest (governed-dispatch decision), sbaio.timecard_weekly. Catalog shim full migration staged. Environment/decision items unchanged (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

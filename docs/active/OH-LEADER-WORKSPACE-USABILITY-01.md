@@ -8051,6 +8051,13 @@ Status: Pass 315 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 316 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 317 — Attendance import write delegated (2026-12-28)
+
+- A1 import-write increment for `sbaio.attendance_daily`: Shell applier delegates to HR-owned `insertImportedAttendance` (verbatim import semantics preserved — nullable unresolved staff, plain insert, org-stamp branch inside the HR service; submission-service gates deliberately not forced onto imports).
+- Verification: `sbaio-submission-contracts` PASS incl. new import assertions (resolved + unresolved staff); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan OK; CS clean; operator-confinement PASS. Remaining: dispatch_manifest (governed decision), timecard_weekly.
+
+Status: Pass 317 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
