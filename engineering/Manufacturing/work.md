@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 119 Disposable: denied leave/print (integrated onto published main)
+
+- leader-dashboard-admission suite extended to denied-scope leave alerts (none) + print pack (unavailable empty). 156/156 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 118 Disposable: denied-scope urgent parts (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope urgent parts (part_ids -1 → no rows). 154/154 PASS.

@@ -6528,3 +6528,13 @@ Dev commit `d353cb17`:
 Verification: governed suite **SUITE PASS (154/154)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 118 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 119 — Disposable coverage for denied-scope leave/print (integrated onto published main, 2026-12-28)
+
+Dev commit `9d31e62a`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies denied-scope behavior for the remaining composer-fed surfaces: with the `-1` part-scope sentinel, leave-impact alerts yield no rows and the print pack yields the unavailable empty state. Suite now **156 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (156/156)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 119 integrated onto published main and qualified; Planner technical review pending.
