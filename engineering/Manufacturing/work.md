@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 315 Daily-orders import write delegated
+
+- A1 import-write increment (one coherent definition): the `mfg.daily_orders` import previously inserted into `daily_orders` directly from Shell `DataExchangeService`. Following the Pass 256 defect-insert precedent, the verbatim INSERT (same columns/defaults: coverage 0/Low, shortage/planned 0) now lives in owning `DailyOrderService::insertImportedDailyOrder`; the applier delegates inside its existing per-row try/catch (skip-on-failure semantics unchanged), with product identity already delegated in Pass 313. EntityStore `create` was deliberately not used — it requires `EntityContext` plumbing through the import executor, which has no actor context today; recorded as the follow-up if import attribution is ever required. E2E fixture gained the `dispatch_deadline`/`notes` columns the insert always wrote. Verified: `manufacturing-e2e-cycle` PASS incl. new assertion (delegated insert lands qty 7 with Low/0 coverage defaults); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan/CS/gates clean. Remaining import writes staged per definition: `mfg.production_daily`, `mfg.dispatch_manifest` (governed dispatch restrictions apply), SBAIO attendance/timecard.
+
+
 ## 2026-12-28 — Pass 314 Catalog shim migration (Shell routes + Studio)
 
 - Catalog shim migration, coherent subset: cross-app consumers of the `Plugins\Products\Services\ProductOrganizationScope` shim in Shell setup routes (2 sites) and Studio `ReportRuntimeService` (1 site) now call the Catalog-owned `Apps\Catalog\Services\ProductOrganizationScope` directly (require paths updated; the Catalog file self-requires its Platform dependencies). Manufacturing-internal consumers (~40 files incl. tests) retain the shim — full namespace migration remains staged, no mass move. Verified: `catalog-independence` PASS; `studio-controller-http` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Machines page (setup routes' surface) renders; PHPStan/CS clean.

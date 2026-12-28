@@ -8037,6 +8037,13 @@ Status: Pass 313 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 314 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 315 — Daily-orders import write delegated (2026-12-28)
+
+- A1 import-write increment for `mfg.daily_orders`: the verbatim INSERT moved from Shell DataExchangeService into owning `DailyOrderService::insertImportedDailyOrder` (Pass 256 precedent); per-row skip semantics unchanged. EntityStore create not used (no actor EntityContext in the import executor today — recorded). Remaining import writes staged per definition: production_daily, dispatch_manifest (governed restrictions), SBAIO attendance/timecard.
+- Verification: `manufacturing-e2e-cycle` PASS incl. new delegated-insert assertion (defaults verified); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange renders; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 315 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

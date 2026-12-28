@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DailyOrders;
@@ -65,6 +66,40 @@ class DailyOrderService
         register_daily_orders_entity();
         return self::getStore()->find('DailyOrder', $id, $context);
     }
+
+    /**
+     * Import insert for the Shell data-exchange `mfg.daily_orders`
+     * definition (Pass 315; verbatim column list/defaults from the
+     * former Shell-side insert). Coverage starts at 0/Low with zero
+     * shortage/planned supply, exactly as imports behaved before;
+     * per-row failure propagates to the caller's skip handling.
+     *
+     * @param array<string,mixed> $fields Normalized import fields:
+     *   order_date, required_date (nullable), customer_name,
+     *   product_id, qty, dispatch_deadline (nullable), status, notes (nullable)
+     */
+    public static function insertImportedDailyOrder(array $fields): bool
+    {
+        \App\Core\DB::query(
+            'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, dispatch_deadline, coverage_pct, coverage_status, shortage_qty, planned_supply_qty, status, notes)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+            [
+                $fields['order_date'],
+                $fields['required_date'],
+                $fields['customer_name'],
+                $fields['product_id'],
+                $fields['qty'],
+                $fields['dispatch_deadline'],
+                0.0,
+                'Low',
+                0.0,
+                0.0,
+                $fields['status'],
+                $fields['notes'],
+            ]
+        );
+        return true;
+    }
 }
 
 class DBDailyOrderGateway
@@ -74,12 +109,12 @@ class DBDailyOrderGateway
         $columns = implode(', ', array_keys($row));
         $placeholders = implode(', ', array_fill(0, count($row), '?'));
         $values = array_values($row);
-        
+
         \App\Core\DB::query(
             "INSERT INTO daily_orders ({$columns}) VALUES ({$placeholders})",
             $values
         );
-        
+
         return (int)\App\Core\DB::conn()->insert_id;
     }
 

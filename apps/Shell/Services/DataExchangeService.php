@@ -491,6 +491,7 @@ final class DataExchangeService
     private static function applyMfgDailyOrdersImport(array $rows): array
     {
         require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
+        require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/DailyOrderService.php';
         $processed = 0;
         $inserted = 0;
         $skipped = 0;
@@ -545,24 +546,16 @@ final class DataExchangeService
             }
 
             try {
-                DB::query(
-                    'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, dispatch_deadline, coverage_pct, coverage_status, shortage_qty, planned_supply_qty, status, notes)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-                    [
-                        $orderDate,
-                        $requiredDate !== '' ? $requiredDate : null,
-                        $customerName,
-                        $productId,
-                        $qty,
-                        $dispatchDeadline !== '' ? $dispatchDeadline : null,
-                        0.0,
-                        'Low',
-                        0.0,
-                        0.0,
-                        $status !== '' ? $status : 'Open',
-                        $notes !== '' ? $notes : null,
-                    ]
-                );
+                \Plugins\DailyOrders\DailyOrderService::insertImportedDailyOrder([
+                    'order_date' => $orderDate,
+                    'required_date' => $requiredDate !== '' ? $requiredDate : null,
+                    'customer_name' => $customerName,
+                    'product_id' => $productId,
+                    'qty' => $qty,
+                    'dispatch_deadline' => $dispatchDeadline !== '' ? $dispatchDeadline : null,
+                    'status' => $status !== '' ? $status : 'Open',
+                    'notes' => $notes !== '' ? $notes : null,
+                ]);
                 $inserted++;
             } catch (\Throwable) {
                 $skipped++;

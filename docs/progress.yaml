@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 314: Shell routes + Studio migrated from the Catalog ProductOrganizationScope shim to the owning Catalog class (Manufacturing-internal consumers retain shim; full migration staged). Pass 313 delegated DataExchange lookups; Pass 312 remediated the LabelDesigner gate. Remaining staged: A1 import-write migration, full Catalog shim namespace migration, environment/decision items (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 315: mfg.daily_orders import write delegated to owning DailyOrderService (verbatim insert, E2E-asserted). Remaining A1 import writes staged per definition: production_daily, dispatch_manifest (governed), SBAIO attendance/timecard. Pass 314 migrated Shell/Studio shim consumers; full Catalog namespace migration staged. Environment/decision items unchanged (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

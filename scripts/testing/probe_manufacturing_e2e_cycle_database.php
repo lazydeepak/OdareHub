@@ -108,7 +108,7 @@ foreach (['001_production_entries.sql', '002_ipm037_plan_references_and_actuals.
 }
 $migration->runMigrations('manufacturing.production_entries', 'qualification', $entriesFixture);
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
-DB::query("CREATE TABLE IF NOT EXISTS daily_orders (id INT AUTO_INCREMENT PRIMARY KEY, organization_id INT NULL, product_id INT NOT NULL, qty DECIMAL(14,2) NOT NULL DEFAULT 0, coverage_pct DECIMAL(8,2) NULL, coverage_status VARCHAR(40) NULL, usable_stock_qty DECIMAL(14,2) NULL, shortage_qty DECIMAL(14,2) NULL, planned_supply_qty DECIMAL(14,2) NULL, status VARCHAR(40) NULL, order_date DATE NULL, required_date DATE NULL, customer_name VARCHAR(190) NULL)");
+DB::query("CREATE TABLE IF NOT EXISTS daily_orders (id INT AUTO_INCREMENT PRIMARY KEY, organization_id INT NULL, product_id INT NOT NULL, qty DECIMAL(14,2) NOT NULL DEFAULT 0, coverage_pct DECIMAL(8,2) NULL, coverage_status VARCHAR(40) NULL, usable_stock_qty DECIMAL(14,2) NULL, shortage_qty DECIMAL(14,2) NULL, planned_supply_qty DECIMAL(14,2) NULL, status VARCHAR(40) NULL, order_date DATE NULL, required_date DATE NULL, customer_name VARCHAR(190) NULL, dispatch_deadline DATETIME NULL, notes TEXT NULL)");
 DB::query("CREATE TABLE IF NOT EXISTS part_molds (id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, mold_code VARCHAR(90) NOT NULL DEFAULT '', mold_name VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL)");
 $migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
 MaterialSchemaService::ensureSchema();
@@ -319,6 +319,19 @@ foreach ((array)$failedRowsFiltered as $failedFilteredRow) {
     }
 }
 $check($failedFilterOk, 'QC failed queue exact-plan filter returns only the selected plan (Pass 307)', json_encode(array_map(static fn (array $r): int => (int)($r['production_plan_id'] ?? 0), (array)$failedRowsFiltered)));
+require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/DailyOrderService.php';
+$importedOrderOk = \Plugins\DailyOrders\DailyOrderService::insertImportedDailyOrder([
+    'order_date' => date('Y-m-d'),
+    'required_date' => null,
+    'customer_name' => 'E2E Import Customer',
+    'product_id' => $productId,
+    'qty' => 7,
+    'dispatch_deadline' => null,
+    'status' => 'Open',
+    'notes' => 'e2e-import',
+]);
+$importedOrderRow = DB::fetchOne("SELECT qty, coverage_pct, coverage_status, shortage_qty, planned_supply_qty, status FROM daily_orders WHERE customer_name = 'E2E Import Customer' LIMIT 1");
+$check($importedOrderOk === true && (float)($importedOrderRow['qty'] ?? 0) === 7.0 && (float)($importedOrderRow['coverage_pct'] ?? -1) === 0.0 && ($importedOrderRow['coverage_status'] ?? '') === 'Low' && (float)($importedOrderRow['shortage_qty'] ?? -1) === 0.0 && ($importedOrderRow['status'] ?? '') === 'Open', 'daily-order import insert delegates to owning service with import defaults (Pass 315)', json_encode($importedOrderRow));
 
 // 5) Assembly leader records linked assembly progress.
 \Apps\Manufacturing\Services\DemandEngineService::ensureSchema();
