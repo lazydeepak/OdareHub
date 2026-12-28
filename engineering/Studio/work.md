@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 269 first-apply orchestration characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_apply.php` (isolated temp APP_ROOT; upgrade-required/stale-hash/approval denials with no live/temp residue, successful staging+commit with persisted snapshot/registry/apply records and generated-scope verification, duplicate denial, rollback-lock denial, tamper-then-restore rollback with temp cleanup, missing-snapshot denial) and extracted the 24-method orchestration slice from `GuiStudioService` (3679 -> 2911 lines) into new `Apps\Studio\Services\GuiStudioGeneratedApplyService` (mutating only inside safe generated paths; planning/templates/verification/persistence consumed from owning services). Facade delegates preserve all signatures; Pass 264-268 probes (28/28, 23/23, 27/27, 21/21, 25/25), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
+
+
 ## 2026-12-28 — Pass 268 file-generation templates characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_file_templates.php` (isolated temp APP_ROOT with seeded live styles; locked normalized template hashes for the full module file set + app templates, manifest safety-flag assertions, user-styles preservation cases) and extracted the 11-method template slice from `GuiStudioService` (4118 -> 3679 lines) into new `Apps\Studio\Services\GuiStudioGeneratedFileTemplateService` (pure string generation + read-only live-styles extraction; compile constants mirrored). Facade delegates preserve all signatures; Pass 264–267 probes (28/28, 23/23, 27/27, 21/21), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
