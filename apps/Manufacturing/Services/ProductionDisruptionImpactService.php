@@ -670,7 +670,7 @@ final class ProductionDisruptionImpactService
                 }
                 $idPlaceholders = implode(',', array_fill(0, count($candidateIds), '?'));
                 $workloadRows = DB::fetchAll(
-                    "SELECT pp.machine_id, pp.plan_date, pp.planned_qty,
+                    "SELECT pp.machine_id, pp.id, pp.plan_date, pp.planned_qty,
                             COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
                      FROM production_plans pp
                      LEFT JOIN (
@@ -685,6 +685,13 @@ final class ProductionDisruptionImpactService
                        {$partScopeSql}",
                     $workloadParams
                 ) ?: [];
+                $capacityByMachine = [];
+                foreach ($machines as $capacityMachine) {
+                    if (is_array($capacityMachine) && (int)($capacityMachine['id'] ?? 0) > 0) {
+                        $rawCapacity = $capacityMachine['capacity_per_hour'] ?? null;
+                        $capacityByMachine[(int)$capacityMachine['id']] = is_numeric($rawCapacity) ? (float)$rawCapacity : 0.0;
+                    }
+                }
                 foreach ($workloadRows as $workloadRow) {
                     if (!is_array($workloadRow)) {
                         continue;
@@ -692,23 +699,47 @@ final class ProductionDisruptionImpactService
                     $wlMachineId = (int)($workloadRow['machine_id'] ?? 0);
                     $wlDate = trim((string)($workloadRow['plan_date'] ?? ''));
                     $wlRemaining = max(0.0, (float)($workloadRow['planned_qty'] ?? 0) - (float)($workloadRow['posted_good_qty'] ?? 0));
-                    $entry = $workloadByMachine[$wlMachineId] ?? ['active_count' => 0, 'remaining_qty' => 0.0, 'overlap_count' => 0, 'earliest_date' => null, 'latest_date' => null];
+                    $entry = $workloadByMachine[$wlMachineId] ?? ['active_count' => 0, 'remaining_qty' => 0.0, 'overlap_count' => 0, 'earliest_date' => null, 'latest_date' => null, 'plans' => [], 'overlap_est_hours' => 0.0, 'duration_known_count' => 0, 'duration_unknown_count' => 0];
                     $entry['active_count']++;
                     $entry['remaining_qty'] += $wlRemaining;
-                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $wlDate) === 1) {
+                    $wlValidDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $wlDate) === 1;
+                    $wlOverlapping = $wlValidDate && $windowFrom !== null && $windowTo !== null && $wlDate >= $windowFrom && $wlDate <= $windowTo;
+                    if ($wlValidDate) {
                         $entry['earliest_date'] = $entry['earliest_date'] === null || $wlDate < $entry['earliest_date'] ? $wlDate : $entry['earliest_date'];
                         $entry['latest_date'] = $entry['latest_date'] === null || $wlDate > $entry['latest_date'] ? $wlDate : $entry['latest_date'];
-                        if ($windowFrom !== null && $windowTo !== null && $wlDate >= $windowFrom && $wlDate <= $windowTo) {
-                            $entry['overlap_count']++;
+                    }
+                    $wlCapacity = (float)($capacityByMachine[$wlMachineId] ?? 0.0);
+                    $wlEstHours = $wlCapacity > 0 ? round($wlRemaining / $wlCapacity, 2) : null;
+                    if ($wlOverlapping) {
+                        $entry['overlap_count']++;
+                        if ($wlEstHours !== null) {
+                            $entry['overlap_est_hours'] += $wlEstHours;
+                            $entry['duration_known_count']++;
+                        } else {
+                            $entry['duration_unknown_count']++;
                         }
                     }
+                    $entry['plans'][] = [
+                        'id' => (int)($workloadRow['id'] ?? 0),
+                        'date' => $wlDate,
+                        'remaining_qty' => round($wlRemaining, 2),
+                        'est_hours' => $wlEstHours,
+                        'overlapping' => $wlOverlapping,
+                    ];
                     $workloadByMachine[$wlMachineId] = $entry;
                 }
                 foreach ($workloadByMachine as &$workloadEntry) {
                     $workloadEntry['remaining_qty'] = round((float)$workloadEntry['remaining_qty'], 2);
                     if ($windowFrom === null || $windowTo === null) {
                         $workloadEntry['overlap_count'] = null;
+                        $workloadEntry['overlap_est_hours'] = null;
+                    } else {
+                        $workloadEntry['overlap_est_hours'] = (int)$workloadEntry['overlap_count'] === 0
+                            ? 0.0
+                            : ((int)$workloadEntry['duration_known_count'] > 0 ? round((float)$workloadEntry['overlap_est_hours'], 2) : null);
                     }
+                    usort($workloadEntry['plans'], static fn (array $a, array $b): int => [$a['date'], $a['id']] <=> [$b['date'], $b['id']]);
+                    $workloadEntry['plans'] = array_slice($workloadEntry['plans'], 0, 5);
                 }
                 unset($workloadEntry);
             } catch (\Throwable) {
@@ -772,7 +803,7 @@ final class ProductionDisruptionImpactService
                 'setup_duration_sec' => $assessment['setup_duration_sec'] ?? null,
                 'mold_changeover_duration_sec' => $assessment['mold_changeover_duration_sec'] ?? null,
                 'availability' => $availability,
-                'workload' => $workloadByMachine[$machineId] ?? ['active_count' => 0, 'remaining_qty' => 0.0, 'overlap_count' => ($windowFrom === null || $windowTo === null) ? null : 0, 'earliest_date' => null, 'latest_date' => null],
+                'workload' => $workloadByMachine[$machineId] ?? ['active_count' => 0, 'remaining_qty' => 0.0, 'overlap_count' => ($windowFrom === null || $windowTo === null) ? null : 0, 'earliest_date' => null, 'latest_date' => null, 'plans' => [], 'overlap_est_hours' => ($windowFrom === null || $windowTo === null) ? null : 0.0, 'duration_known_count' => 0, 'duration_unknown_count' => 0],
             ];
             if (count($out) >= 20) {
                 break;

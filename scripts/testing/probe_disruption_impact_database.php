@@ -218,7 +218,7 @@ $moldSibling = ($byMold['plans'] ?? [])[1] ?? [];
 $check(abs((float)($moldTarget['changeover_sec'] ?? -1) - 1800.0) < 0.001 && ($moldSibling['changeover_sec'] ?? null) === null, 'mold-centric: changeover known from pinned revision, unknown without revision', json_encode([$moldTarget['changeover_sec'] ?? null, $moldSibling['changeover_sec'] ?? null]));
 $moldTotals = (array)($byMold['totals'] ?? []);
 $check((int)($moldTotals['changeover_known_count'] ?? -1) === 1 && (int)($moldTotals['changeover_unknown_count'] ?? -1) === 1 && abs((float)($moldTotals['changeover_total_sec'] ?? -1) - 1800.0) < 0.001, 'mold-centric: changeover totals known1/unknown1/1800s', json_encode($moldTotals));
-DB::query('UPDATE machines SET clamping_force_ton = 100, shot_capacity_g = 500, tie_bar_spacing_mm = ?, platen_size_mm = ?, min_mold_height_mm = 100, max_mold_height_mm = 500 WHERE id = ?', ['400x400', '400x400', $machineA]);
+DB::query('UPDATE machines SET clamping_force_ton = 100, shot_capacity_g = 500, tie_bar_spacing_mm = ?, platen_size_mm = ?, min_mold_height_mm = 100, max_mold_height_mm = 500, capacity_per_hour = 10 WHERE id = ?', ['400x400', '400x400', $machineA]);
 DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active, clamping_force_ton, shot_capacity_g, tie_bar_spacing_mm, platen_size_mm, min_mold_height_mm, max_mold_height_mm) VALUES (?,?,?,?,1,20,500,?,?,100,500)', ['DM-A2-' . $suffix, 'Disruption Machine A2', $orgA, 'Available', '400x400', '400x400']);
 $machineA2 = (int)DB::conn()->insert_id;
 DB::query('UPDATE ipm_mold_revisions SET min_clamp_ton_required = 50, min_shot_g_required = 100, mold_width_mm = 200, mold_height_mm = 200, mold_thickness_mm = 300 WHERE revision_id = ?', [$moldRevisionId]);
@@ -247,6 +247,13 @@ $altA = $altById[$machineA] ?? [];
 $check(($altA['availability']['state'] ?? '') === 'unresolved', 'mold-fit: candidate availability unresolved without fresh operational evidence (never inferred available)', json_encode($altA['availability'] ?? null));
 $check((int)(($altA['workload'] ?? [])['active_count'] ?? -1) === 3 && abs((float)(($altA['workload'] ?? [])['remaining_qty'] ?? -1) - 60.0) < 0.001 && (int)(($altA['workload'] ?? [])['overlap_count'] ?? -1) === 3, 'mold-fit: candidate workload 3 active plans / 60 remaining / 3 overlapping the affected window', json_encode($altA['workload'] ?? null));
 $check((int)(($altById[$machineA2]['workload'] ?? [])['active_count'] ?? -1) === 0, 'mold-fit: unloaded candidate workload zero', json_encode($altById[$machineA2]['workload'] ?? null));
+
+$altAWorkload = (array)($altA['workload'] ?? []);
+$altAPlanIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($altAWorkload['plans'] ?? []));
+$check($altAPlanIds === [$target, $siblingMachine, $unpinnedPlan], 'scheduling: candidate workload lists overlapping plans in date/id order', json_encode($altAPlanIds));
+$check(abs((float)($altAWorkload['overlap_est_hours'] ?? -1) - 6.0) < 0.001 && (int)($altAWorkload['duration_known_count'] ?? -1) === 3 && (int)($altAWorkload['duration_unknown_count'] ?? -1) === 0, 'scheduling: overlap estimated hours 6.0 from catalog capacity (40+15+5 qty at 10/h)', json_encode($altAWorkload['overlap_est_hours'] ?? null));
+$altA2Workload = (array)($altById[$machineA2]['workload'] ?? []);
+$check(($altA2Workload['plans'] ?? null) === [] && (float)($altA2Workload['overlap_est_hours'] ?? -1) === 0.0, 'scheduling: unloaded candidate has no overlapping plans or estimated hours', json_encode($altA2Workload));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

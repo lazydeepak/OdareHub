@@ -906,6 +906,12 @@
                                                 if (($altWorkload['overlap_count'] ?? null) !== null) {
                                                     $line .= ' · ' . (int)$altWorkload['overlap_count'] . ' ' . $this->tr('operator.production.planning.disrupt.overlapping', 'overlapping');
                                                 }
+                                                if (($altWorkload['overlap_est_hours'] ?? null) !== null && (float)$altWorkload['overlap_est_hours'] > 0) {
+                                                    $line .= ' · ' . $this->tr('operator.production.planning.disrupt.est_hours', 'est.') . ' ' . number_format((float)$altWorkload['overlap_est_hours'], 2) . 'h';
+                                                }
+                                            }
+                                            if (($altMachine['mold_changeover_duration_sec'] ?? null) !== null && trim((string)$altMachine['mold_changeover_duration_sec']) !== '') {
+                                                $line .= ' · ' . $this->tr('operator.production.planning.disrupt.changeover', 'Changeover estimate') . ' ' . number_format((float)$altMachine['mold_changeover_duration_sec'], 0) . 's';
                                             }
                                             return $line;
                                         };

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 177 Scheduling-conflict detail for assessed machines (direct on main)
+
+- Extended candidate workload from counts to conflict evidence: per-candidate overlapping active plans (ids/dates/remaining), estimated run hours from documented catalog `capacity_per_hour` (remaining ÷ rate; null when unrecorded), overlap estimated-hours sum with known/unknown split, and changeover seconds from the assessed revision surfaced per candidate line. Date-level overlap against the affected window is confirmed scheduling evidence; durations remain estimates and feasibility is still not claimed. Availability lane unchanged (window-scoped read service); no new capacity assumptions (plans’ recorded `runtime` stays descriptive context only, not used as candidate duration).
+- Verification: disposable probe extended to **41/41 PASS** (workload plans [1,2,6] in date/id order; overlap estimated hours 6.0 = (40+15+5) at 10/h with known/unknown split; unloaded candidate zero); PHPStan OK (numeric-guard inference resolved by storing the rate as float with 0.0 default); core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: legacy served panel intact, no fatal (admitted-only rendering).
+
 ## 2026-12-28 — Pass 176 Availability + workload evidence for assessed machines (direct on main)
 
 - Extended mold-fit alternatives with operational evidence per candidate, keeping the three lanes distinct: technical compatibility (Pass 175 classification), operational availability (`MachineAvailabilityReadService::forOrganization` window-scoped to the affected-plans window: state/reason/open intervention/staleness), and workload (active committed plans on the candidate within scope, remaining quantity, earliest/latest dates, and overlap count against the affected window, batched in one grouped query). Scheduling feasibility itself remains unclaimed; availability read failures degrade that candidate to unresolved evidence, never to available.

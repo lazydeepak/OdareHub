@@ -7054,3 +7054,10 @@ Status: Pass 175 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disposable probe extended to **38/38 PASS** (unresolved availability without fresh evidence, workload 3/60/3-overlap vs zero for the unloaded candidate); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only rendering).
 
 Status: Pass 176 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 177 — Scheduling-conflict detail for assessed machines (2026-12-28)
+
+- Extended candidate workload from overlap counts to conflict evidence: per-candidate overlapping active plans (ids/dates/remaining quantities), estimated run hours from documented catalog `capacity_per_hour` (remaining ÷ rate; unknown when unrecorded), overlap estimated-hours totals with known/unknown split, and per-candidate changeover seconds from the assessed revision. Date-level overlap with the affected window is confirmed scheduling evidence; durations are estimates and scheduling feasibility remains explicitly unclaimed. Availability lane (Pass 176) unchanged; no new capacity assumptions are invented (recorded plan `runtime` remains descriptive context only).
+- Verification: disposable probe extended to **41/41 PASS** (workload plans [1,2,6]; overlap estimated 6.0h from 60 units at 10/h with full known split; unloaded candidate zero); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only rendering).
+
+Status: Pass 177 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
