@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 144 Posted-actual basis explicit (direct on main)
+
+- Traced plan #2 readiness→execution→QC→handoff end-to-end (consistent chain). One contradiction: Demand card `Posted actual: -` vs Current plan `Posted good: 35.28` (windowed comparison component state `none` rendered as bare dash).
+- Fix: non-recorded posted-actual now shows localized state parenthetical (`state.none` key en/ja/ne), mirroring Stock/Shortage pattern. No values/bases changed.
+- Browser-verified. PHPStan OK, gates PASS, disposables PASS. Direct-to-main.
+
 ## 2026-12-28 — Pass 143 Leader path: Planning action visibility (direct on main)
 
 - Planner review: Pass 142 commit/publication/170-170 claims reproduced; narrow-width nowrap audit (84–149px in-wrap excess, no page overflow, actions reachable).

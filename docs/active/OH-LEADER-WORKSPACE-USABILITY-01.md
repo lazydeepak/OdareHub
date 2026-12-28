@@ -6779,3 +6779,13 @@ Status: Pass 142 implemented, verified and pushed directly on `main`; Planner te
 Verification: in-browser on the merged main tree — Planning button fully visible (556–649px at 732px viewport, was 648–741px clipped); PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Landed directly on `main`.
 
 Status: Pass 143 implemented, verified and pushed directly on `main`; Planner technical review and Owner acceptance remain pending.
+
+## Pass 144 — Posted-actual basis made explicit in Planning workspace (direct on main, 2026-12-28)
+
+- Planner direction (Relay f9716429434e41968cfbb6bc): trace one representative plan readiness → execution → QC → handoff. Plan #2 (Planned, overdue, posted 35.28/36) traced end-to-end: Production queue/planning, Machines Delayed (Machine 02 ✓), QC Pending/Closed rows with exact-plan links, admin Handoff Board (#2 Quality Control, SLA Breach, Owner Board links) — chain consistent except one in-panel contradiction.
+- Defect: Planning workspace Demand-and-stock card rendered `Posted actual: -` while the Current-plan card on the same panel showed `Posted good: 35.28`. Root cause: comparison `posted_actual` component state is `none/no_rows_in_window` (windowed, org-parity comparison basis) rendered as a bare dash, while Current-plan progress uses the plan-lifetime queue aggregate — different bases, unexplained at the point of reading.
+- Fix (view only, Manufacturing-owned): when the posted-actual component state is not `recorded`, the figure now carries its localized state parenthetical (new `operator.production.planning.state.none` key, en/ja/ne), mirroring the existing Stock/Shortage state pattern: `Posted actual: - (No rows in window)`. No values, bases or calculations changed.
+
+Verification: in-browser on the served (main) tree — plan #2 panel now reads `Posted actual: - (No rows in window)` beside `Posted good: 35.28`, screenshot-confirmed; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Mutation flows remain unverified (no mutate-capable session; nothing seeded or changed).
+
+Status: Pass 144 implemented, verified and pushed directly on `main`; Planner technical review and Owner acceptance remain pending.

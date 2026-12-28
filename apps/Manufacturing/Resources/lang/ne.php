@@ -42,6 +42,7 @@ return [
     'operator.production.planning.state.complete' => 'पूरा',
     'operator.production.planning.state.incomplete' => 'अधूरा',
     'operator.production.planning.state.not_authorized' => 'अनुमति छैन',
+    'operator.production.planning.state.none' => 'विन्डोमा रेकर्ड छैन',
     'operator.production.planning.open' => 'योजना',
     'operator.production.planning.title' => 'योजनाबद्ध कार्यक्षेत्र',
     'operator.production.planning.subtitle' => 'छानिएको योजनाका लागि माग, स्टक, आपूर्ति, जनशक्ति र मेसिन प्रमाण एउटै स्थानमा। तथ्याङ्कले आफ्नै मिति र दायरा आधार राख्छ।',

@@ -42,6 +42,7 @@ return [
     'operator.production.planning.state.complete' => '完了',
     'operator.production.planning.state.incomplete' => '不完全',
     'operator.production.planning.state.not_authorized' => '承認されていません',
+    'operator.production.planning.state.none' => 'ウィンドウ内に記録なし',
     'operator.production.planning.open' => '計画',
     'operator.production.planning.title' => '計画ワークスペース',
     'operator.production.planning.subtitle' => '選択した計画に対する需要、在庫、供給、人材、機械の証拠を一箇所に表示します。各数値はそれぞれの日付と範囲の基準を保持します。',

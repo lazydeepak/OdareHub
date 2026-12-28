@@ -42,6 +42,7 @@ return [
     'operator.production.planning.state.complete' => 'Complete',
     'operator.production.planning.state.incomplete' => 'Incomplete',
     'operator.production.planning.state.not_authorized' => 'Not authorized',
+    'operator.production.planning.state.none' => 'No rows in window',
     'operator.production.planning.open' => 'Planning',
     'operator.production.planning.title' => 'Planning workspace',
     'operator.production.planning.subtitle' => 'Demand, stock, supplies, people and machine evidence for the selected plan in one place. Figures keep their own date and scope basis.',
