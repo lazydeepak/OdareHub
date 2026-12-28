@@ -33,7 +33,7 @@ $mchAvailability = (array)($mch['machine_availability'] ?? []);
                          $html = ' <span class="badge ' . $badgeClass . '">' . htmlspecialchars($this->tr($labelKey, $labelFallback)) . '</span>';
                          $detailParts = [];
                          if (trim((string)($evidence['reason'] ?? '')) !== '') {
-                             $detailParts[] = (string)$evidence['reason'];
+                             $detailParts[] = $this->tr('operator.machines.availability.reason.' . trim((string)$evidence['reason']), (string)$evidence['reason']);
                          }
                          if (is_array($evidence['open_intervention'] ?? null) && trim((string)($evidence['open_intervention']['reason_code'] ?? '')) !== '') {
                              $detailParts[] = (string)$evidence['open_intervention']['reason_code'];

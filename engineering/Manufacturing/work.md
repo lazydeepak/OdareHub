@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 130 Localize availability tokens (served dev tree)
+
+- Machines badge detail leaked raw `organization_context_unavailable`; same pattern in Production briefing/planning machine evidence + lane badges + stock states.
+- Added 9 reason + 9 state lang keys (en/ja/ne parity 18/18); all sites render via tr() with raw code only as unmapped fallback. [i18n: clean]
+- Browser-verified: Machines shows localized reason, Production planning renders localized states. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 129 Date nowrap Demand/Orders/Coverage (served dev tree)
 
 - Browser tour: Demand target dates + Orders order/required dates hyphen-wrapped mid-value (same defect as Pass 127 production queue); Coverage due dates same.

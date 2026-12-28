@@ -282,8 +282,8 @@
                                     </div>
                                     <div class="u-muted-compact">
                                         <strong>🛠️ <?php echo htmlspecialchars($this->tr('operator.production.planning.machine', 'Machine')); ?>:</strong>
-                                        <?php echo htmlspecialchars((string)($briefMachine['state'] ?? 'unavailable')); ?>
-                                        <?php if (trim((string)($briefMachine['reason'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)$briefMachine['reason']); ?><?php endif; ?>
+                                        <?php echo htmlspecialchars($this->tr('operator.production.planning.state.' . (string)($briefMachine['state'] ?? 'unavailable'), (string)($briefMachine['state'] ?? 'unavailable'))); ?>
+                                        <?php if (trim((string)($briefMachine['reason'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars($this->tr('operator.machines.availability.reason.' . trim((string)$briefMachine['reason']), (string)$briefMachine['reason'])); ?><?php endif; ?>
                                         <?php if (trim((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'] ?? '')) !== ''): ?>· <?php echo htmlspecialchars((string)($briefMachine['operational_state_observed_at'] ?? $briefMachine['observed_at'])); ?><?php endif; ?>
                                         <?php $briefSchedule = is_array($createBriefing['machine_schedule'] ?? null) ? $createBriefing['machine_schedule'] : []; ?>
                                         <?php if ($briefSchedule !== []): ?>
@@ -645,12 +645,12 @@
                             $planState = static function ($lane): string {
                                 return is_array($lane) ? (string)($lane['state'] ?? 'unavailable') : 'unavailable';
                             };
-                            $planBadge = static function ($lane) use ($planState): string {
+                            $planBadge = function ($lane) use ($planState): string {
                                 $state = $planState($lane);
                                 $tone = in_array($state, ['available', 'recorded', 'calculated', 'historical_evidence', 'complete'], true)
                                     ? 'badge--success'
                                     : (in_array($state, ['unresolved', 'incomplete', 'not_authorized'], true) ? 'badge--warn' : '');
-                                return '<span class="badge' . ($tone !== '' ? ' ' . $tone : '') . '">' . htmlspecialchars($state) . '</span>';
+                                return '<span class="badge' . ($tone !== '' ? ' ' . $tone : '') . '">' . htmlspecialchars($this->tr('operator.production.planning.state.' . $state, $state)) . '</span>';
                             };
                             $demandBuckets = is_array($planComparisonRow['demand_buckets'] ?? null) ? $planComparisonRow['demand_buckets'] : [];
                             $stockObservation = is_array($planComparisonRow['stock_observation'] ?? null) ? $planComparisonRow['stock_observation'] : [];
@@ -694,8 +694,8 @@
                                         <div class="u-muted-compact"><span class="badge badge--success"><?php echo htmlspecialchars($this->tr('operator.production.planning.planned_supply', 'Planned supply')); ?></span> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.gap', 'Gap to plan')); ?></span></div>
                                     <?php endif; ?>
                                     <div class="u-muted-compact">
-                                        <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars(is_numeric($stockObservation['value'] ?? null) ? number_format((float)$stockObservation['value']) : '-'); ?> (<?php echo htmlspecialchars((string)($stockObservation['state'] ?? 'unavailable')); ?><?php if (trim((string)($stockObservation['observed_at'] ?? '')) !== ''): ?> · <?php echo htmlspecialchars((string)$stockObservation['observed_at']); ?><?php endif; ?>)
-                                        · <?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?>: <?php echo htmlspecialchars(is_numeric($shortageObservation['value'] ?? null) ? number_format((float)$shortageObservation['value']) : '-'); ?> (<?php echo htmlspecialchars((string)($shortageObservation['state'] ?? 'unavailable')); ?>)
+                                        <?php echo htmlspecialchars($this->tr('operator.production.planning.stock', 'Stock')); ?>: <?php echo htmlspecialchars(is_numeric($stockObservation['value'] ?? null) ? number_format((float)$stockObservation['value']) : '-'); ?> (<?php echo htmlspecialchars($this->tr('operator.production.planning.state.' . (string)($stockObservation['state'] ?? 'unavailable'), (string)($stockObservation['state'] ?? 'unavailable'))); ?><?php if (trim((string)($stockObservation['observed_at'] ?? '')) !== ''): ?> · <?php echo htmlspecialchars((string)$stockObservation['observed_at']); ?><?php endif; ?>)
+                                        · <?php echo htmlspecialchars($this->tr('operator.production.planning.shortage', 'Shortage')); ?>: <?php echo htmlspecialchars(is_numeric($shortageObservation['value'] ?? null) ? number_format((float)$shortageObservation['value']) : '-'); ?> (<?php echo htmlspecialchars($this->tr('operator.production.planning.state.' . (string)($shortageObservation['state'] ?? 'unavailable'), (string)($shortageObservation['state'] ?? 'unavailable'))); ?>)
                                         · <?php echo htmlspecialchars($this->tr('operator.production.planning.coverage', 'Order coverage')); ?>: <?php echo htmlspecialchars(is_numeric($coverageObservation['value'] ?? null) ? number_format((float)$coverageObservation['value'], 1) . '%' : '-'); ?>
                                     </div>
                                 </div>
@@ -760,7 +760,7 @@
                                         $machineAvailability = is_array($planResources['machine_availability'] ?? null) ? $planResources['machine_availability'] : [];
                                         $machineDetailParts = [];
                                         if (trim((string)($machineAvailability['reason'] ?? '')) !== '') {
-                                            $machineDetailParts[] = (string)$machineAvailability['reason'];
+                                            $machineDetailParts[] = $this->tr('operator.machines.availability.reason.' . trim((string)$machineAvailability['reason']), (string)$machineAvailability['reason']);
                                         }
                                         if (trim((string)($machineAvailability['observed_at'] ?? '')) !== '') {
                                             $machineDetailParts[] = (string)$machineAvailability['observed_at'];

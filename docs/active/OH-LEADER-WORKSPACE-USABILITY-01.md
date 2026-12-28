@@ -4457,3 +4457,12 @@ Status: Pass 128 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — all sampled Demand/Orders/Coverage date cells compute `white-space:nowrap` and render on one line; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 129 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 130 — Localize machine-availability reason/state tokens (served dev tree, 2026-12-28)
+
+- Browser tour of Machines/Materials/Parts found the Machines page leaking the raw system token `organization_context_unavailable` under machine names (badge detail renders `evidence['reason']` verbatim), and the same raw-token pattern in Production machine evidence (briefing state/reason, planning machine detail, readiness-lane badges, stock/shortage state parentheticals) — violating UI localization compliance (en/ja/ne surfaces must not show raw codes).
+- Fix: added 9 `operator.machines.availability.reason.*` keys and 9 `operator.production.planning.state.*` keys to Manufacturing lang files (en/ja/ne, parity-checked 18/18 in all three). `machines.php` badge detail, Production briefing machine state/reason, planning machine detail, `$planBadge` lane states (closure now binds the view translator), and stock/shortage states all render through `tr()` with the raw code only as the fallback for unmapped future codes. Operator-entered intervention/disposition reason codes (data, not system tokens) remain verbatim by design.
+
+Verification: in-browser on the served tree — Machines page shows "Organization context unavailable" (raw token absent), Production planning workspace renders with localized "Recorded" stock state and no fatal from the badge closure; Materials/Parts render clean (no bad links, no non-realtime console errors); PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only. [i18n: clean]
+
+Status: Pass 130 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
