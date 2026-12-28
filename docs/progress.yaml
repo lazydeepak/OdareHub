@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 323: Machines batch migrated off the Catalog shim. machine-availability failure verified pre-existing at baseline ea3ed2a5. Remaining shim batches staged (ProductionEntries, ProductionPlans/Queue, Products internals, app-level services/controllers, tests). Environment/decision items unchanged (tablet, served-demo mutation, zero-reorder product decision, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 324: ProductionEntries batch migrated off Catalog shims (posting/work-entry suites PASS). Remaining batches staged: ProductionPlans/Queue, Products internals, app-level services/controllers, tests — then shim deletion after zero-consumer verification. Pre-existing baseline failures unchanged (dispatch-adapter, machine-availability, leader-intake, processing-scope, preparation contract). Environment/decision items unchanged. Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

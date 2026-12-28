@@ -11,9 +11,9 @@ use App\Core\EntityContext;
 use Plugins\Base\Services\HandoffTrackingService;
 use Plugins\Coverage\Services\CoverageService;
 use Plugins\ProductionEntries\ProductionEntryService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
 require_once __DIR__ . '/ProductionEntryPlanReferenceService.php';
 require_once __DIR__ . '/ProductionEntrySubmissionIdentityService.php';

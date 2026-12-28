@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Plugins\ProductionEntries\Services;
 
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once __DIR__ . '/ProductionEntryMonitoringService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
 
 /**

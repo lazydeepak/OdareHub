@@ -21,7 +21,7 @@ use Plugins\ProductionEntries\Services\ProductionEntryShiftReportService;
 use Plugins\ProductionEntries\Services\ProductionEntrySubmissionIdentityService;
 use Plugins\ProductionEntries\Services\ProductionDispositionService;
 use Plugins\ProductionEntries\Services\ProductionEntryAuthority;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 use Plugins\QCEntries\Services\QcTraceabilityService;
 use Apps\Manufacturing\Services\OrganizationSelectionInput;
@@ -35,8 +35,8 @@ require_once __DIR__ . '/../Services/ProductionEntrySubmissionIdentityService.ph
 require_once __DIR__ . '/../Services/ProductionDispositionService.php';
 require_once __DIR__ . '/../Services/ProductionEntryAuthority.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OrganizationSelectionInput.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 

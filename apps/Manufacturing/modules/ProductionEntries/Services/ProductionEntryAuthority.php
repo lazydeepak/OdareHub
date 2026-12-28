@@ -11,7 +11,7 @@ use App\Core\EntityWorkflowGuard;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\Base\Services\UserDashboardAssignmentService;
 use Plugins\ProductionEntries\ProductionEntryPolicies;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/ProductionEntryPolicies.php';
 
@@ -137,7 +137,7 @@ final class ProductionEntryAuthority
             return ['allowed' => false, 'reason' => 'organization_scope_denied', 'organization_id' => 0];
         }
         $admitProduct = $productAdmissionResolver
-            ?? static fn (int $requestedProductId, OrganizationMembershipContext $membership): ?array => \Plugins\Products\Services\ProductReadService::findById($requestedProductId, $membership);
+            ?? static fn (int $requestedProductId, OrganizationMembershipContext $membership): ?array => \Apps\Catalog\Services\ProductReadService::findById($requestedProductId, $membership);
         $product = $admitProduct($productId, $context);
         if (!is_array($product)
             || (int)($product['id'] ?? 0) !== $productId
@@ -196,7 +196,7 @@ final class ProductionEntryAuthority
 
         if ($productChanged) {
             $admitProduct = $productAdmissionResolver
-                ?? static fn (int $requestedProductId, OrganizationMembershipContext $context): ?array => \Plugins\Products\Services\ProductReadService::findById($requestedProductId, $context);
+                ?? static fn (int $requestedProductId, OrganizationMembershipContext $context): ?array => \Apps\Catalog\Services\ProductReadService::findById($requestedProductId, $context);
             $product = $admitProduct($submittedProductId, $membership);
             if (!is_array($product)
                 || (int)($product['id'] ?? 0) !== $submittedProductId

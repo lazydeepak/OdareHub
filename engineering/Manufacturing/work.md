@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 324 Catalog shim migration batch: ProductionEntries
+
+- Catalog namespace migration, ProductionEntries batch: `ProductionEntriesController`, `ProductionEntryAuthority` (incl. both `ProductReadService::findById` finder defaults — Catalog signature identical via inheritance), `ProductionEntryRecordingService`, `ProductionEntryReportDesignerProvider` now require and call Catalog-owned services directly. Shim retained for remaining consumers. Verified: `work-entry-entry-persistence` PASS; `manufacturing-posting-concurrency` PASS; `mfg-posting-operator` PASS; posting-authority probe 81/81; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 323 Catalog shim migration batch: Machines
 
 - Catalog namespace migration, Machines batch: `MachinesController` and `MachineOperationalStateService` now require and call the Catalog-owned `Apps\Catalog\Services\ProductOrganizationScope` directly. Shim retained for remaining consumers. Verified: `machine-setup-recording` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Machines page renders; PHPStan/CS clean. `machine-availability` FAILs identically at the pre-batch baseline `ea3ed2a5` (worktree-verified pre-existing freshness/count assertions; adapter read path untouched by this batch).
