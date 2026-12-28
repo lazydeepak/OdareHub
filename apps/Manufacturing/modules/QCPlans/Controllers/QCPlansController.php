@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QCPlans\Controllers;
@@ -12,6 +13,16 @@ use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
+/**
+ * Responsibility: QC plan administration — list, range PDF,
+ * create/edit/update/delete over the QCEntries owning services.
+ * Layer: Plugins\QCPlans\Controllers
+ * Dependencies: App\Core\DB/View/PdfService, PackageManager,
+ * ExportHistoryService, ProductionPlanRecordAdmissionService.
+ * Authorization: admin ACL gates on mutations (routes/controller);
+ * plan-to-entry linkage admission is revalidated server-side.
+ * Tables: qc_plans via owning services.
+ */
 final class QCPlansController
 {
     /**

@@ -37,6 +37,19 @@ use Plugins\QCEntries\Services\QcReportPdfService;
 use Plugins\QCEntries\Services\QcSubmissionTokenService;
 use Plugins\QCEntries\Services\QcReportService;
 
+/**
+ * Responsibility: Administrative QC surface — reports/PDF/export,
+ * leader dashboard, CRUD, and draft creation over the QC owning
+ * services.
+ * Layer: Plugins\QCEntries\Controllers
+ * Dependencies: QCEntryService, QcEntryRecordingService,
+ * QcLeaderDashboardService, QcTraceabilityService, Catalog
+ * ProductOrganizationScope, HandoffTrackingService.
+ * Authorization: admin ACL per action; organization admission is
+ * recomputed server-side (admin scope decision) and never trusted
+ * from input. Recorded pass quantity is evidence, not approval.
+ * Tables: qc_entries/qc_plans via owning services only.
+ */
 final class QCEntriesController
 {
     /**

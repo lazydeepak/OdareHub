@@ -1,10 +1,19 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QCPlans\Services;
 
 use Apps\Manufacturing\Services\ModuleSurfaceWidgetFactory;
 
+/**
+ * Responsibility: Host-surface widget contributions for QC plans.
+ * Layer: Plugins\QCPlans\Services
+ * Dependencies: ModuleSurfaceWidgetFactory, QC plan reads.
+ * Key Side Effects: read-only; unavailable evidence omits widgets
+ * rather than manufacturing zero states.
+ * Tables: qc_plans reads.
+ */
 final class QCPlanWidgetRegistry
 {
     /**

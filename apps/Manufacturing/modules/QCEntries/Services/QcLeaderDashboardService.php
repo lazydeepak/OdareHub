@@ -7,6 +7,22 @@ namespace Plugins\QCEntries\Services;
 use App\Core\DB;
 use App\Core\HandoffEngine;
 
+/**
+ * Responsibility: QC leader dashboard datasets — run-now plans,
+ * pending quantities, failed/recheck queue, ready-to-dispatch and
+ * backlog evidence, scoped by actor part/organization predicates.
+ * Layer: Plugins\QCEntries\Services
+ * Dependencies: App\Core\DB, HandoffEngine ownership board,
+ * platform user-context contract (scope resolution).
+ * Authorization: scope is resolved before any query; owned products
+ * require membership, legacy NULL-org products follow the documented
+ * legacy lane; recorded quantities are evidence only and never
+ * certify approval, readiness, or release authority.
+ * Key Side Effects: read-only; optional exact-plan filter narrows
+ * every dataset for drill-downs (Pass 307).
+ * Tables: qc_plans, qc_entries, production_entries, daily_orders,
+ * dispatch_entries (reads).
+ */
 final class QcLeaderDashboardService
 {
     /**

@@ -8196,6 +8196,13 @@ Status: Pass 334 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 335 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 336 — Track 2 docblocks: QC/disposition (2026-12-28)
+
+- Documentation-only: contract headers for the six QC classes lacking them. Remaining Track 2 batches: handover/assembly, then remaining Manufacturing services.
+- Verification: `qc-authorization-route`/`qc-plan-linkage`/`ipm040-qc-traceability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served QC page renders; PHPStan OK; CS clean.
+
+Status: Pass 336 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QCEntries;
@@ -13,6 +14,17 @@ use App\Core\EntityWorkflowGuard;
 use App\Core\EntityDefinitionValidator;
 use App\Core\ManufacturingGateway;
 
+/**
+ * Responsibility: EntityStore facade for the QCEntry entity used by
+ * admin CRUD and recording paths.
+ * Layer: Plugins\QCEntries
+ * Dependencies: App\Core EntityStore stack (registry, hooks,
+ * policy, SLA, workflow guard, validator, ManufacturingGateway).
+ * Lifecycle: exact production-entry linkage is validated by the
+ * recording/traceability services before persistence; unlinked
+ * legacy rows remain unattributed and are never backfilled.
+ * Tables: qc_entries (master owned by this module).
+ */
 class QCEntryService
 {
     private static ?EntityStore $store = null;

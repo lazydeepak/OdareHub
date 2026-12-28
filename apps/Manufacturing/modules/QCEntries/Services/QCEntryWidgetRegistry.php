@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QCEntries\Services;
@@ -7,6 +8,15 @@ use App\Core\DB;
 use Apps\Manufacturing\Services\ModuleSurfaceWidgetFactory;
 use Plugins\QCEntries\Services\QcLeaderDashboardService;
 
+/**
+ * Responsibility: Host-surface widget contributions for QC entries
+ * (summary cards from the leader dashboard datasets).
+ * Layer: Plugins\QCEntries\Services
+ * Dependencies: ModuleSurfaceWidgetFactory, QcLeaderDashboardService.
+ * Key Side Effects: read-only; unavailable evidence omits widgets
+ * rather than manufacturing zero states.
+ * Tables: qc dashboard reads via QcLeaderDashboardService.
+ */
 final class QCEntryWidgetRegistry
 {
     /**
