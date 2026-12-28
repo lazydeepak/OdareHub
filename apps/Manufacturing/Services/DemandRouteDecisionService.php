@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -6,6 +7,16 @@ namespace Apps\Manufacturing\Services;
 use Plugins\Products\Services\PartExecutionRouteResolver;
 use Plugins\Supply\Services\SupplyModel;
 
+/**
+ * Responsibility: Pure route-decision logic mapping a part profile
+ * (supply/fulfillment/QC/assembly/processing/dispatch modes) plus
+ * demand context to an execution route decision.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: SupplyModel, PartExecutionRouteResolver.
+ * Key Side Effects: none — deterministic function of its inputs;
+ * persistence belongs to the demand generation callers.
+ * Tables: none.
+ */
 final class DemandRouteDecisionService
 {
     /**
@@ -160,8 +171,7 @@ final class DemandRouteDecisionService
         bool $needsAssembly,
         bool $needsQc,
         bool $needsProcessing
-    ): string
-    {
+    ): string {
         if (!$needsExecution) {
             return 'Stock Covered (No New Execution)';
         }

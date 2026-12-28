@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Coverage\Controllers;
@@ -6,6 +7,15 @@ namespace Plugins\Coverage\Controllers;
 use App\Core\DB;
 use App\Core\View;
 
+/**
+ * Responsibility: Administrative coverage surface — summary KPIs
+ * and shortage-priority order rows for the selected window.
+ * Layer: Plugins\Coverage\Controllers
+ * Dependencies: App\Core\DB/View, CoverageService aggregates.
+ * Authorization: admin ACL at the route layer; rows are read-only
+ * evidence (coverage recalculation lives in CoverageService).
+ * Tables: daily_orders/products (reads).
+ */
 final class CoverageController
 {
     public static function index(View $view): void

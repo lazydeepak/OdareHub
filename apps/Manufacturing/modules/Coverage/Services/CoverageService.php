@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Coverage\Services;
@@ -7,6 +8,21 @@ use App\Core\AuditLogService;
 use App\Core\Auth;
 use App\Core\DB;
 
+/**
+ * Responsibility: Daily-order coverage recalculation — stock,
+ * planned supply, QC-pass and dispatched quantities rolled into
+ * per-order coverage/shortage fields.
+ * Layer: Plugins\Coverage\Services
+ * Dependencies: App\Core\DB/Auth/AuditLogService; app-owned
+ * handoff/audit resolvers registered via setResolvers.
+ * Authorization: recalculation entry points are invoked from
+ * admitted application paths; coverage is evidence, never release
+ * authority.
+ * Key Side Effects: UPDATEs daily_orders coverage columns inside
+ * its recalculation transactions (with audit/handoff sync hooks).
+ * Tables: daily_orders (coverage fields owned here), stock/QC/
+ * dispatch sources read.
+ */
 final class CoverageService
 {
     private const CLOSED_ORDER_STATUSES = ['closed', 'completed', 'cancelled', 'canceled'];

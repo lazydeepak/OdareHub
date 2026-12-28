@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 338 Track 2 docblocks: demand/coverage
+
+- Documentation-only: class-level contract headers for `DemandEngineService` (demand lifecycle), `DemandExecutionService` (fresh org-admission reads, fail-closed), `DemandWorkBucketService` (pure bucketing), `DemandWorkExecutionGeneratorService` (dry-run default, DDL only on applied runs), `DemandRouteDecisionService` (pure routing), `CoverageService` (recalculation writes with hook resolvers), `CoverageController`, and `DemandDashboardController`. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Demand page renders; PHPStan/CS clean; repo-layout PASS (3 documented warnings). Diff is doc-only plus fixer blank-line normalization on touched files.
+
+
 ## 2026-12-28 — Pass 337 Track 2 docblocks: handover/assembly
 
 - Documentation-only: class-level contract headers for `HandoffBoardService`, `HandoffBoardController`, `StageTransitionController`, `AssemblyEntryService`, `AssemblyPlanService` (module), assembly hooks, and assembly widget registries (assembly controllers/app-level plan service already documented). Contracts documented: audit-backed owner assignment/escalation, service-evaluated transition authority, entity hook defaults, omit-on-unavailable widgets. Diff is headers plus fixer whitespace normalization on touched legacy files (StageTransitionController fn-spacing/block indent; behavior unchanged). Verified: `manufacturing-e2e-cycle` PASS (handover assertions included); served-bootstrap-loading PASS (35/35); served Assembly page renders; PHPStan/CS clean.

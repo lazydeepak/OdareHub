@@ -11,6 +11,20 @@ use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
+/**
+ * Responsibility: Organization-admitted demand execution reads —
+ * production/QC/assembly demand rows and pressure summaries for
+ * leader surfaces.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: AssemblyPlanService, StageTransitionService,
+ * ProductionPlanRecordAdmissionService, App\Core\DB.
+ * Authorization: product-organization predicate is resolved fresh
+ * per call (deliberately uncached); non-ok/empty membership
+ * evidence fails closed to zero rows and NULL-org products never
+ * match an IN(...) admission.
+ * Key Side Effects: read-only.
+ * Tables: mfg_part_demands, daily_orders, products (reads).
+ */
 final class DemandExecutionService
 {
     /**

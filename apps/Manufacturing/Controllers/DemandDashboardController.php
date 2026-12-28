@@ -14,6 +14,19 @@ use Apps\Catalog\Services\ProductOrganizationScope;
 require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOverviewService.php';
 
+/**
+ * Responsibility: Administrative demand dashboard — open-order,
+ * pre-order, due-today/delayed and coverage/shortage summaries,
+ * including procurement linkage counts.
+ * Layer: Apps\Manufacturing\Controllers
+ * Dependencies: ProcurementOverviewService (cross-app read via
+ * owning service), Catalog ProductOrganizationScope, TileAction
+ * Resolver, App\Core\DB/View.
+ * Authorization: admin ACL at the route layer; organization
+ * selection resolves through the Catalog scope contract.
+ * Key Side Effects: read-only.
+ * Tables: daily_orders/pre_orders (reads via owning services).
+ */
 final class DemandDashboardController
 {
     public static function index(View $view): void

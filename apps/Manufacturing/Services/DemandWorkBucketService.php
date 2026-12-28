@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -6,6 +7,15 @@ namespace Apps\Manufacturing\Services;
 use App\Core\DB;
 use Plugins\Supply\Services\SupplyModel;
 
+/**
+ * Responsibility: Pure bucketing of route-decision rows into work
+ * lanes (production/procurement/assembly/QC/processing/dispatch)
+ * with quantity summaries.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: App\Core\DB, SupplyModel (preview path only).
+ * Key Side Effects: bucketRows is pure; previewBuckets is read-only.
+ * Tables: none directly (decision rows supplied by callers).
+ */
 final class DemandWorkBucketService
 {
     /**
@@ -115,7 +125,7 @@ final class DemandWorkBucketService
      */
     private static function fallbackPreviewRows(?string $targetDate, array $productIds, int $limit): array
     {
-        $productIds = array_values(array_filter(array_map(static fn($v): int => (int)$v, $productIds), static fn(int $v): bool => $v > 0));
+        $productIds = array_values(array_filter(array_map(static fn ($v): int => (int)$v, $productIds), static fn (int $v): bool => $v > 0));
         if (!$productIds) {
             return [];
         }

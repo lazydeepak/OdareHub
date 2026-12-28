@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -6,6 +7,17 @@ namespace Apps\Manufacturing\Services;
 use App\Core\Auth;
 use App\Core\DB;
 
+/**
+ * Responsibility: Demand work-execution generation — previews route
+ * decisions and (only on explicitly non-dry runs) persists the
+ * generated work rows.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: DemandEngineService preview decisions,
+ * DemandWorkBucketService, App\Core\DB/Auth.
+ * Key Side Effects: dry-run/inspection paths never perform schema
+ * DDL; schema preparation happens only on authorized applied runs.
+ * Tables: generated work-execution records (owned here).
+ */
 final class DemandWorkExecutionGeneratorService
 {
     /**
@@ -20,7 +32,7 @@ final class DemandWorkExecutionGeneratorService
             self::ensureSchema();
         }
 
-        $productIds = array_values(array_filter(array_map(static fn($v): int => (int)$v, $productIds), static fn(int $v): bool => $v > 0));
+        $productIds = array_values(array_filter(array_map(static fn ($v): int => (int)$v, $productIds), static fn (int $v): bool => $v > 0));
         $decisionRows = DemandEngineService::previewRouteDecisions($targetDate, $limit, $productIds);
         $bucketed = DemandWorkBucketService::bucketRows($decisionRows);
         $rows = (array)($bucketed['rows'] ?? []);

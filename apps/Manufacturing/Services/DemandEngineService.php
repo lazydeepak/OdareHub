@@ -8,6 +8,19 @@ use App\Core\Auth;
 use App\Core\DB;
 use Plugins\Supply\Services\SupplyModel;
 
+/**
+ * Responsibility: Demand calculation and lifecycle for
+ * mfg_part_demands — system-quantity recalculation from orders/
+ * supply, adjustment, approval, and manual demand creation.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: App\Core\DB/Auth, SupplyModel supply semantics.
+ * Authorization: callers hold the confined mutation authority
+ * (ProcessingOperationService); this service persists decisions
+ * without re-deriving actor scope.
+ * Key Side Effects: recalculate/adjust/approve/create write
+ * mfg_part_demands rows; reads never mutate.
+ * Tables: mfg_part_demands (owned), daily_orders/products (reads).
+ */
 final class DemandEngineService
 {
     private const DEMAND_TYPES = ['production', 'qc', 'assembly'];
