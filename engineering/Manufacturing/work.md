@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 117 Disposable: machine-denied briefing (integrated onto published main)
+
+- leader-dashboard-admission suite extended to machine-dimension denied sentinel for briefing (machine_ids -1 → empty). 153/153 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 116 Disposable: denied-scope briefing (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope briefing (part_ids -1 → empty briefing). 152/152 PASS.

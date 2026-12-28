@@ -6508,3 +6508,13 @@ Dev commit `c323b30d`:
 Verification: governed suite **SUITE PASS (152/152)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 116 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 117 — Disposable coverage for machine-denied briefing scope (integrated onto published main, 2026-12-28)
+
+Dev commit `c3be215f`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the machine-dimension denied sentinel for briefing: with `machine_ids = [-1]` the creation briefing returns empty (fail-closed), completing both denied-scope dimensions. Suite now **153 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (153/153)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 117 integrated onto published main and qualified; Planner technical review pending.
