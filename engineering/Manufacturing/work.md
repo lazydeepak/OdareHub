@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 96 Disposable: denied scope (integrated onto published main)
+
+- leader-dashboard-admission suite extended to denied-scope sentinel assertions (part_ids/machine_ids -1 → unauthorized empty focus). 123/123 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 95 Disposable: assignment-scoped focus (integrated onto published main)
 
 - leader-dashboard-admission suite extended to assignment-scoped operatorFocus (queue/summary/coverage restricted to assigned product+machine). 121/121 PASS.
