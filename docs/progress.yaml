@@ -1132,8 +1132,8 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: 'OWNER-GRANT-2026-12-26-D1-D2 (chat-recorded)'
-    text: 'D1 preparation fail-closed containment + D2 consolidated disposable qualification (families a-j) granted 2026-12-26 (chat-recorded). Implementation and qualification authority remain distinct; release/draft-edit/dispatch/browser decisions remain pending.'
+    ref: 'OWNER-GRANT-2026-12-26-D1-D2 (chat-recorded) + OWNER-DEC-20261228T135224Z-CORE34'
+    text: 'D1 preparation fail-closed containment + D2 consolidated disposable qualification (families a-j) granted 2026-12-26 (chat-recorded). Implementation and qualification authority remain distinct; release/draft-edit/dispatch/browser decisions remain pending. CORE-3/CORE-4 authorized 2026-12-28 (OWNER-DEC-20261228T135224Z-CORE34): relocate demo-seed responsibilities to owning Apps (HR workbook parsing + HR tables; SBAIO salary/fixed/money/timecard seeding), remove the Core demo-seed service, and delete the obsolete Core SupplyModel bridge after consumer parity verification — Core-lock exception applies to exactly these two Core files (app/Services/SbaioWorkbookDemoSeedService.php, app/Core/SupplyModel.php). Persistent DB execution and governed dispatch restrictions unchanged.'
     scope_in: []
     scope_out: []
   acceptance:

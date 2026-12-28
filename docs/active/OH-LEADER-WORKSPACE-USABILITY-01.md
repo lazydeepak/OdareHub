@@ -7762,6 +7762,13 @@ Status: Pass 275 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 276 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## CORE-3/CORE-4 authorization recorded (2026-12-28)
+
+- Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
+  - **CORE-3:** relocate demo-seed responsibilities to their owning Apps per the audit A2 proposal — HR owns workbook parsing plus HR-table seeding (staff/schedules/holidays/leave/attendance, physical `sbaio_*` names and IDs preserved); SBAIO owns salary/fixed-profile/sales/expenses/timecard/payroll seeding — then remove `app/Services/SbaioWorkbookDemoSeedService.php` (Core). Supported installation/demo-seeding behavior preserved (the Core service had no static callers; workbook resolution/exception behavior carries into the HR-owned seed service).
+  - **CORE-4:** delete the obsolete `app/Core/SupplyModel.php` compatibility bridge after verifying all consumers use the Manufacturing-owned `Plugins\Supply\Services\SupplyModel` contract (audit A5 proposal).
+- The Core-lock exception (`ARCHITECTURE_GATE_ALLOW_CORE=1`) applies to exactly these two Core files. Persistent database execution and governed dispatch restrictions are unchanged; Decision D preserved.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.

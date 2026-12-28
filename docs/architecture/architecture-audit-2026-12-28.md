@@ -104,8 +104,8 @@ transitions. Documented residual duality; no demonstrated defect.
 
 ## Pending specific decisions
 
-- **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file).
-- **CORE-4:** delete obsolete Core `SupplyModel` bridge.
+- **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Authorized 2026-12-28** (`OWNER-DEC-20261228T135224Z-CORE34`): relocate to owning Apps (HR workbook/HR tables; SBAIO money/timecard seeding), remove Core file.
+- **CORE-4:** delete obsolete Core `SupplyModel` bridge. **Authorized 2026-12-28** (same decision): delete after consumer parity verification.
 - Previously recorded: `sbaio_*` rename (separate authorization),
   Accounting extraction (trigger-based), tablet viewport
   (environment), served-demo mutation acceptance (environment).
