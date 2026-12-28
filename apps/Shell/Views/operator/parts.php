@@ -71,12 +71,12 @@
                                                         <?php echo htmlspecialchars((string)($partRow['parts_name'] ?? '')); ?>
                                                     </a>
                                                 </td>
-                                                <td><?php echo htmlspecialchars((string)($partRow['parts_number'] ?? '')); ?></td>
-                                                <td><?php echo htmlspecialchars((string)($partRow['model'] ?? '')); ?></td>
+                                                <td class="operator-text-nowrap"><?php echo htmlspecialchars((string)($partRow['parts_number'] ?? '')); ?></td>
+                                                <td class="operator-text-nowrap"><?php echo htmlspecialchars((string)($partRow['model'] ?? '')); ?></td>
                                                 <td class="operator-text-right"><?php echo number_format((float)($partRow['stock'] ?? 0), 2, '.', ''); ?></td>
                                                 <td class="operator-text-right"><?php echo number_format((float)($partRow['today_demand'] ?? 0), 2, '.', ''); ?></td>
                                                 <td><?php echo htmlspecialchars((string)($partRow['coverage'] ?? '100%')); ?></td>
-                                                <td><?php echo htmlspecialchars((string)($partRow['next_plan_date'] ?? '-')); ?></td>
+                                                <td class="operator-text-nowrap"><?php echo htmlspecialchars((string)($partRow['next_plan_date'] ?? '-')); ?></td>
                                                 <td class="operator-text-right"><?php echo number_format((float)($partRow['next_plan_qty'] ?? 0), 2, '.', ''); ?></td>
                                             </tr>
                                         <?php endforeach; ?>

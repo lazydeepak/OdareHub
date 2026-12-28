@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 139 Parts code nowrap (integrated onto published main)
+
+- Shell `.operator-text-nowrap` on part-number/model/next-plan-date cells. CSS republished rc=0.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 138 Display kiosk brand/KPI fit (integrated onto published main)
 
 - Single brand identity in kiosk header; KPI values clamp()-scaled. CSS republished rc=0.

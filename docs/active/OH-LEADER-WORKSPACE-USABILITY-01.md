@@ -6730,3 +6730,13 @@ Dev commit `1dde381b`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS incl. display-readonly; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 138 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 139 — Parts table code cells nowrap (integrated onto published main, 2026-12-28)
+
+Dev commit `0ed60603`:
+
+- New Shell utility `.operator-text-nowrap` applied to Parts part-number, model, and next-plan-date cells so codes/dates render on one line (names still wrap at spaces). CSS republished (verify rc=0).
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 139 integrated onto published main and qualified; Planner technical review pending.
