@@ -1,0 +1,53 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261228T101356Z-01",
+  "kind": "approval",
+  "title": "2026-12-28 — Owner authorized all outstanding work and next milestone (resume direction broad approval)",
+  "owner_statement": "Owner direction received 2026-12-28 via Planner relay a39ebdc458514affb48b3b1d follow-up resume instruction (Relay d3b7dc76d5d741ca9093b3d5): Resume OdareHub development. The Owner has instructed \"authorized all\" in response to the outstanding work and next milestone. Priorities: (1) End-to-end manufacturing qualification — prepare an authorized, isolated test environment with planner, operator, QC, assembly and shift-leader accounts; exercise planning -> material consumption -> production -> QC -> assembly -> handover. (2) Persistent schema execution — identify the exact pending migrations, affected tables, target environment, backup and rollback procedure; execute only where the target and execution conditions are covered by this grant. (3) Posted receipt reversal — implement a governed cancellation/reversal lifecycle using compensating ledger entries, preserving audit history, idempotence and transaction safety. (4) Shared Accounting and Product Catalog — apply the approved trigger-based architecture; establish shared ownership when another App has a documented need; preserve stable master IDs and Manufacturing subordinate tables. (5) Dispatch execution — review previously recorded Decision D and dispatch-execute restrictions against this latest direction; identify the precise execution scope before enabling real dispatch; qualify the governed workflow in the test environment first. Schema changes may be developed and qualified on authorized disposable databases; persistent execution only where target and conditions are covered above. Escalate only concrete unresolved execution details that the broad approval does not establish, such as an unidentified persistent database target.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-28",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-28T10:13:56Z",
+  "provenance": {
+    "type": "conversation",
+    "reference": "Owner direction relayed 2026-12-28 (Relay d3b7dc76d5d741ca9093b3d5 resume instruction quoting Owner 'authorized all')",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "End-to-end manufacturing qualification in an authorized isolated (disposable) test environment with planner/operator/QC/assembly/shift-leader role actors",
+      "Persistent schema execution limited to identified pending migrations on the identified local served target with backup and rollback, only where covered by this grant",
+      "Governed posted-receipt cancellation/reversal via compensating ledger entries (audit-preserving, idempotent, transactional)",
+      "Trigger evaluation for shared Accounting and Product Catalog; extraction only on a documented second consumer with stable master IDs",
+      "Governed dispatch execution implementation qualified in the test environment first; precise execution scope recorded before any real-dispatch enablement beyond existing release gates"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "Deployment excluded",
+      "Decision D persistent execution beyond the identified local target and conditions above remains separately bounded",
+      "No fabricated identities, anchors, or assignments",
+      "Unidentified persistent targets or unscoped production execution excluded; escalate concrete unresolved execution details only"
+    ]
+  },
+  "constraints": [
+    "Disposable/disposable-qualified first for dispatch execution and schema changes",
+    "Backup and rollback procedure recorded before any persistent migration execution",
+    "Independent Apps preserved; cross-App access through owning services only"
+  ],
+  "valid_from": "2026-12-28",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/architecture/owner-decision-handoff-2026-12-28.md",
+    "docs/architecture/app-ownership-map-2026-12-28.md",
+    "docs/governance/owner-register/entries/OWNER-DEC-20261228T095030Z-01.json"
+  ],
+  "runtime_reference": null
+}
