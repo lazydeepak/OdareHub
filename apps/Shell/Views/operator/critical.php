@@ -30,7 +30,7 @@
                                                 ?>
                                                 <div class="critical-focus-row">
                                                     <div class="critical-focus-row-head">
-                                                        <span class="critical-focus-row-name"><?php echo htmlspecialchars((string)($criticalRow['name'] ?? '')); ?></span>
+                                                        <span class="critical-focus-row-name"><?php if (trim((string)($criticalRow['url'] ?? '')) !== ''): ?><a href="<?php echo htmlspecialchars((string)$criticalRow['url']); ?>"><?php echo htmlspecialchars((string)($criticalRow['name'] ?? '')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($criticalRow['name'] ?? '')); ?><?php endif; ?></span>
                                                         <span class="critical-focus-row-value"><?php echo htmlspecialchars((string)($criticalRow['value_label'] ?? '')); ?></span>
                                                     </div>
                                                     <div class="critical-focus-bar-track" role="img" aria-label="<?php echo htmlspecialchars((string)($criticalRow['name'] ?? '') . ' ' . (string)($criticalRow['value_label'] ?? '')); ?>">

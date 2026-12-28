@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 291: Machines Delayed Jobs now show plan date + remaining + Open plan link, and Currently Running gained Open links (verified live + e2e; served-bootstrap-loading re-run PASS). Pass 290 handoff previous-day/context states also landed. Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 292: Critical Items rows now deep-link to confined Parts Detail/Materials drill-downs (verified live for Material Pressure; e2e + served-bootstrap-loading PASS). Passes 290-291 landed shift-start/grading navigation. Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

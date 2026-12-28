@@ -1645,6 +1645,7 @@ final class OperatorSurfaceComposer
             $stock = max(0.0, (float)($row['stock_qty'] ?? 0));
             $formatted[] = [
                 'name' => trim((string)($row['part_name'] ?? '')),
+                'url' => (int)($row['product_id'] ?? 0) > 0 ? $this->operatorUrl('parts/detail', ['part_id' => (int)$row['product_id']]) : '',
                 'value_label' => number_format($shortage, 0, '.', ''),
                 'bar_percent' => $maxShortage > 0 ? round(($shortage / $maxShortage) * 100, 2) : 0.0,
                 'detail_left' => $this->tr('operator.critical.coverage', 'Coverage') . ': ' . number_format($coverage, 1, '.', '') . '%',
@@ -1690,6 +1691,7 @@ final class OperatorSurfaceComposer
             $uom = trim((string)($row['uom'] ?? 'kg'));
             $formatted[] = [
                 'name' => trim((string)($row['material_name'] ?? '')),
+                'url' => (int)($row['material_id'] ?? 0) > 0 ? $this->operatorUrl('materials', ['material_id' => (int)$row['material_id']]) : '',
                 'value_label' => number_format($shortage, 2, '.', '') . ' ' . ($uom !== '' ? $uom : 'kg'),
                 'bar_percent' => $maxShortage > 0 ? round(($shortage / $maxShortage) * 100, 2) : 0.0,
                 'detail_left' => $this->tr('operator.critical.required', 'Required') . ': ' . number_format($required, 2, '.', '') . ' ' . ($uom !== '' ? $uom : 'kg'),

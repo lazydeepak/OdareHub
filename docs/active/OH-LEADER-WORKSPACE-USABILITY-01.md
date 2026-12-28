@@ -7870,6 +7870,13 @@ Status: Pass 290 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 291 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 292 — Critical Items deep links (2026-12-28)
+
+- Shift Leader during-shift increment from live evaluation (Critical Items page): Parts Criticality and Material Pressure rows were dead ends — a leader seeing a shortage could not navigate to the part/material record without manual searching. Implemented: the Manufacturing KPI read service now also selects the already-grouped `product_id`/`material_id` (calculations unchanged); the Shell surface composer adds confined row urls (Parts Detail `?part_id=`, Materials `?material_id=`, matching existing Coverage/Demand/Materials drill-down conventions) and the Shell critical view renders linked row names when a url is present. No scope, calculation or ordering changes.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Critical Items page live-verified (Material Pressure row links to `/u/admin/materials?material_id=6`; Parts Criticality empty on demo today — same verified rendering path); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 292 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

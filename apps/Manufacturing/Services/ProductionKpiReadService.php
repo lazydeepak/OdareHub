@@ -617,6 +617,7 @@ final class ProductionKpiReadService
     {
         return DB::fetchAll(
             "SELECT
+                    d.product_id AS product_id,
                     COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
                     COALESCE(SUM(GREATEST(COALESCE(d.shortage_qty, 0), 0)), 0) AS shortage_qty,
                     COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS demand_qty,
@@ -642,6 +643,7 @@ final class ProductionKpiReadService
     {
         return DB::fetchAll(
             "SELECT
+                    m.id AS material_id,
                     COALESCE(NULLIF(TRIM(m.material_name), ''), CONCAT('Material #', m.id)) AS material_name,
                     COALESCE(SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100)), 0) AS required_qty,
                     COALESCE(led.on_hand_qty, 0) AS on_hand_qty,
