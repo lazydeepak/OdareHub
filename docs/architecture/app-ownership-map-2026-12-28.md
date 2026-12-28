@@ -146,6 +146,47 @@ filtering only, no SBAIO writes — see F4).
   Manufacturing's SBAIO roster calls). `class_exists` guards added with
   identical unavailable behavior.
 
+## Target ownership recommendation (Pass 204)
+
+Current state (above) vs target state if the Owner pursues shared
+Accounting / HR / Product Catalog capabilities. Consumer count today
+does **not** by itself decide the target; triggers below do.
+
+| Capability | Current owner | Proposed target | Existing consumers | Master → child tables | Migration implication |
+|---|---|---|---|---|---|
+| Accounting | SBAIO (`Expenses`, `Payroll`, `Sales`) | Shared Accounting **only when a second consumer materializes** (candidate: Manufacturing stock valuation — today Manufacturing tracks quantities only, no values) | SBAIO surfaces only | `sbaio_expenses`, `sbaio_payroll_runs/records/rates/profiles`, `sbaio_sales` | No move now. When triggered: GL/journal behind an Accounting service contract; SBAIO keeps UI/reporting adapters; Manufacturing posts valuation events through the contract, never tables. |
+| HR | SBAIO bundle (`Staff`, `Attendance`, `Leave`, `Schedules`, `Timecards`, `Payroll`) | SBAIO-owned shared HR service contract consumed by independent Apps (structure stays in SBAIO; contract becomes the boundary) | Manufacturing (descriptive roster/leave counts via `StaffingAvailabilityReadService`) | `sbaio_staff` → `sbaio_attendance_daily`, `sbaio_leave_requests`, `sbaio_schedule_assignments/templates`, payroll tables | Formalize submissions (D1/T2): per-module submission services + explicit staff selection. No table moves; Manufacturing never writes HR tables. |
+| Product Catalog | Manufacturing `Products` | Shared catalog master **only when a second real consumer appears**; until then Manufacturing-owned | Manufacturing only (Procurement holds `product_id` values only; Hospitality none) | `products` → subordinate extensions below | Trigger-based: (1) catalog read contract first (F2 pattern, incl. QRCode list reads F7); (2) master transfer later with id-stable migration — `product_id` values preserved so subordinate tables need no rewrite. Products read seam stays org-scoped by design. |
+| Inventory | Manufacturing (`MaterialManagement` + `Ledger`) | Remains Manufacturing-owned: two masters, distinct meanings (raw materials vs finished-product stock). Procurement receipts stay independent evidence unless T4 integration is approved | Manufacturing services; QRCode via `LedgerMutationService` (W-owned writes fixed F1) | `materials` → `material_ledger`, `material_reservations`; `products` → `stock_ledger_entries` | No merge of the two ledgers. Optional T4: Procurement receipt posting credits `material_ledger` through a Manufacturing service contract — integration decision, not assumed. |
+| Machines/assets | Manufacturing `Machines` | Remains Manufacturing-owned | Manufacturing only | `machines` → `machine_interventions` | None. |
+
+**Manufacturing-owned extensions of the products master** (stay in
+Manufacturing under any catalog target; reference `product_id`):
+`part_molds` + `ipm_mold_revisions` (mold setup/changeover evidence),
+`part_machine_map` (machine eligibility), BOM structures
+(`PartExecutionRouteResolver`, `PreOrders`), `part_material_map` and
+material consumption (`material_ledger`/`material_reservations` via
+`MaterialManagementService`), and all execution tables
+(`production_plans/entries`, `qc_plans/entries`, assembly, dispatch).
+These are production semantics, not catalog data — extracting the
+catalog master would leave them as Manufacturing subordinates keyed by
+the preserved product ids.
+
+**Recommended migration order:** (1) keep contracts explicit and
+guarded (F2 done; HR read contract exists; SBAIO submissions = D1);
+(2) catalog read contract for QRCode/Procurement list consumers (F7
+staging); (3) only on trigger, master transfers with id-stable
+migration and dual-read rollback. Independent Apps remain operable
+without each other at every step (absence guards: F8).
+
+**Owner choices (smallest set):** T1 approve deferring shared Accounting
+until a second consumer exists (recommended) vs commissioning GL now;
+T2 = D1 (SBAIO submission services + staff identity model);
+T3 approve trigger-based catalog extraction (recommended) vs immediate
+extraction; T4 decide Procurement-receipt → material-stock integration
+or permanent independence; T5 = D6 delay anchor requirement. D2
+(Proposals A/B) and D7 (F3 timing) are unchanged.
+
 ## Owner decisions needed to unblock remaining architecture work
 
 Smallest decision set (each independently approvable):

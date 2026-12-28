@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 203: target ownership recorded (Accounting/HR/Parts/Inventory all remain App-owned; no shared extraction warranted) and Procurement absent-Manufacturing guards fixed (F8). Smallest Owner decision set D1-D7 recorded in docs/architecture/app-ownership-map-2026-12-28.md; no eligible implementation remains beyond those decisions and mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 204: target ownership recorded (Accounting/HR/Product Catalog trigger-based; Manufacturing extensions inventory; migration order contracts-first). Smallest Owner choices T1-T5 plus D2/D7 in docs/architecture/app-ownership-map-2026-12-28.md; no eligible implementation remains beyond those decisions and mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:
