@@ -44,7 +44,8 @@ declare(strict_types=1);
  * LIMIT truncation incl. earliest-date ordering, past-due window
  * included, upcoming window included, same-date tie-breaks included
  * for past-due, draft, and upcoming branches, and denied-scope
- * briefing behavior, both part- and machine-dimension sentinels).
+ * briefing behavior (both part- and machine-dimension sentinels), and
+ * denied-scope urgent-parts behavior.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1491,6 +1492,13 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [-1], 'part_i
 $_SESSION['user_id'] = $actorAId;
 $briefingDeniedMachine = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId]);
 $check($briefingDeniedMachine === [], 'briefing: denied machine scope yields empty briefing');
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Denied-scope urgent parts: -1 part sentinel yields no urgent rows.
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [-1], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$urgentDenied = ProductionOperationService::leaderUrgentParts(['id' => $actorAId]);
+$check($urgentDenied === [], 'urgent parts: denied part scope yields no rows');
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";

@@ -6518,3 +6518,13 @@ Dev commit `c3be215f`:
 Verification: governed suite **SUITE PASS (153/153)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 117 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 118 — Disposable coverage for denied-scope urgent parts (integrated onto published main, 2026-12-28)
+
+Dev commit `d353cb17`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies denied-scope urgent-parts behavior: with the `-1` part-scope sentinel, `leaderUrgentParts` yields no rows (fail-closed through the comparison scope). Suite now **154 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (154/154)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 118 integrated onto published main and qualified; Planner technical review pending.
