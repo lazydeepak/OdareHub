@@ -370,7 +370,9 @@ jobs:
     scope_in: []
     scope_out: []
   acceptance:
-    criteria: []
+    criteria:
+      - 'Operator-confined posting qualification (disposable only, OWNER-DEC-20261225T124536Z-01 conditions): authorized sequential Draft->Open->Posted posts exactly once with one ledger effect; Draft->Posted skip, missing post grant, foreign organization, assignment-scope-out and -1 sentinel scope all deny without ledger effect; concurrent attempts yield exactly one Posted transition and one ledger row; ledger-boundary failure rolls back (entry Open, no ledger) and retry posts exactly once (probe_posting_operator_concurrency_database.php via OH_TEST_ONLY=mfg-posting-operator)'
+      - 'Production-model acceptance (who may post, recorder/poster segregation, Posted reversal semantics) confirmed by Owner decision before any production enablement beyond the measured paths'
     technical:
       mode: planner_required
       state: pending
@@ -386,7 +388,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Decision packet recorded 2026-12-28 (docs/active/OH-MFG-POSTING-AUTHORITY-01.md): probed mapping = review cap Draft->Open/Cancelled, post cap Open->Posted/Cancelled, Posted terminal, no recorder/poster segregation enforced. Exact Owner decision needed: confirm mapping as production rule incl. segregation (yes/no) and reversal semantics (currently none; compensating entries). Disposable qualification of existing behavior already authorized (OWNER-DEC-20261225T124536Z-01 conditions satisfiable via governed runner); implementation of proposed slice pending Planner agreement on criteria. Broader acceptance remains pending.'
+  next_action: 'Operator-confined disposable qualification slice implemented+PASS 13/13 (mfg-posting-operator, 2026-12-28; evidence in docs/active/OH-MFG-POSTING-AUTHORITY-01.md). Production-model acceptance pending Owner decision: confirm probed mapping as production rule incl. segregation (yes/no) and Posted-terminal/no-reversal semantics (packet Pass 148). No production code changed by the slice.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1160,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner, Pass 147); Owner acceptance pending. Residual mutation-browser limitation preserved in blockers. Decision packets recorded: posting (docs/active/OH-MFG-POSTING-AUTHORITY-01.md) awaits Owner posting-model confirmation + Planner agreement on disposable slice; inventory M1 awaits explicit limited Owner authorization (Decision B). No eligible implementation job until those decisions; awaiting Planner/Owner direction.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 148 decision packets + Pass 149: three claimed follow-ups technically accepted (Planner, Owner pending each), operator posting disposable slice qualified 13/13 (production-model acceptance still Owner decision). Next: Owner decisions on posting model + inventory M1 Decision B; mutation browser acceptance needs authorized test environment.'
   provenance:
     derived_from: []
   extensions:
@@ -2274,7 +2276,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Reconcile served dev range (Passes 1-4) with published main
   objective: Integrate the served-tree Pass 1-4 changes (dev commit f31f132e on ab745de5) onto published main via reviewed cherry-pick or file-level reconciliation, resolving divergence without losing concurrent work, then re-verify probes and gates on the integrated tree
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2295,8 +2297,8 @@ jobs:
       - 'Focused probes and architecture gates pass on the integrated tree; register regenerated and validated'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -2310,7 +2312,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Worker review 2026-12-28: objective met — served dev range integrated onto published main (Passes 1-4 cherry-picks, then Pass 141 full merge alignment; local main == origin/main). Awaiting Planner technical acceptance/closure.'
+  next_action: 'Technically accepted (Planner, Relay 60a1bbf69f1a44f285dc91c3): Pass 1-4 commit f31f132e and both Pass 140 parents verified ancestors of unified main 09896a1f; concurrent-origin probes present in tree; progress check OK. Owner acceptance pending.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
@@ -2322,7 +2324,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Machines availability badges parity in served tree
   objective: Bring published-main machine availability enrichment (adapter plus badge rendering) to the served dev tree template so Machines rows show Available/Unavailable/Unresolved with reason and observation, reusing the IPM-045 read contract unchanged
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2343,8 +2345,8 @@ jobs:
       - 'No new availability semantics, queries beyond the existing bounded enrichment, or authorization changes'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -2358,7 +2360,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Worker review 2026-12-28: implemented+integrated (Pass 13); browser re-verified on merged main (Machines rows show Available/Unavailable/Unresolved badge with localized reason, Pass 130). Awaiting Planner technical acceptance/closure.'
+  next_action: 'Technically accepted (Planner, Relay 60a1bbf69f1a44f285dc91c3): badges render state+reason+observation from existing read service (browser-verified, reasons localized Pass 130); probes machine-leader 20/20 + machine-availability 18/18 reproduced. Owner acceptance pending.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
@@ -2370,7 +2372,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Legacy null-organization planning evidence admission contract
   objective: Decide and, if approved, implement fail-closed planning evidence (comparison and readiness) for legacy null-organization plans and products consistent with the documented legacy index policy, without widening admitted-organization disclosure
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2391,8 +2393,8 @@ jobs:
       - 'Legacy evidence either populated under the approved contract or honestly unavailable; no fabricated values'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -2405,7 +2407,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Worker review 2026-12-28: implemented+integrated (Pass 14; readiness context-gated Pass 25); browser re-verified legacy note with demand/stock evidence retained (Passes 143-144, plans #2/#3). Awaiting Planner technical acceptance/closure.'
+  next_action: 'Technically accepted (Planner, Relay 60a1bbf69f1a44f285dc91c3): admission contract recorded in brief (Pass 14/25); legacy comparison evidence retained with readiness honestly context-gated (browser-verified Passes 143-145); admission suite legacy branches PASS in 170/170. Owner acceptance pending.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01

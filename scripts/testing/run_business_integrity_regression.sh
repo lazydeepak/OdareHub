@@ -244,6 +244,9 @@ case "${OH_TEST_ONLY:-}" in
     manufacturing-posting-concurrency)
         run_disposable_probe "manufacturing-posting-concurrency" "OH_MFG" "scripts/testing/probe_posting_concurrency_database.php"
         ;;
+    mfg-posting-operator)
+        run_disposable_probe "mfg-posting-operator" "OH_MFG" "scripts/testing/probe_posting_operator_concurrency_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

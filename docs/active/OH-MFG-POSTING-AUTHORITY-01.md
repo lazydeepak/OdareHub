@@ -222,3 +222,28 @@ lifecycle posting path in disposable DB (exactly-one Posted + one ledger
 effect; authority-deny arms; rollback on ledger failure), reusing existing
 workflow/authority code; exclusions: no new posting model, no segregation/
 reversal design, no schema/Core/live-DB changes.
+
+## Operator-confined qualification slice implemented (2026-12-28, Pass 149)
+
+Planner agreed the bounded criteria (Relay 60a1bbf69f1a44f285dc91c3) under
+`OWNER-DEC-20261225T120006Z-01` + `OWNER-DEC-20261225T124536Z-01`
+(disposable conditions). New governed probe
+`scripts/testing/probe_posting_operator_concurrency_database.php`
+(selector `mfg-posting-operator`, standalone like the admin-path probe)
+races/posts through the operator confined executor:
+`ProductionOperationService::operatorAssignmentScope` (stubbed platform
+context per admission-suite pattern) →
+`ProductionEntriesController::lifecycleAction` with confined scope — the
+identical executor the Shell operator route calls (route CSRF/redirect
+wrapper excluded; noted limitation).
+
+Measured (disposable DB, cleanup=true, installed preserved): **13 passed /
+0 failed** — authorized sequential Draft→Open→Posted with exactly one
+ledger effect; Draft→Posted skip denied untouched; reviewer-only actor
+denied; foreign-organization actor denied; machine-outside-assignment
+denied; `-1` sentinel scope denied; concurrent race ends Posted with
+exactly one ledger row of good qty; ledger-boundary failure leaves entry
+Open and retry after restore posts exactly once. No production code
+changed. Production-model acceptance (who may post / segregation /
+reversal) remains the pending Owner decision from the packet above; this
+slice qualifies existing behavior only and grants no production authority.

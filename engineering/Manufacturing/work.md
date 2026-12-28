@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 149 Operator posting qualification (direct on main)
+
+- Three claimed follow-ups technically accepted (Planner): reconcile (merge ancestry verified), machine badges (probes 20/20+18/18, browser), legacy planning (contract recorded, browser+suite evidence). Owner pending on each.
+- Posting slice implemented per Planner-agreed criteria: new disposable probe probe_posting_operator_concurrency_database.php (selector mfg-posting-operator) 13/13 PASS — authorized sequential, skip/no-cap/foreign/scope/sentinel denials, race exactly-one, rollback+retry. Disposable only under recorded OWNER-DECs; production-model acceptance still Owner decision.
+- Inventory Decision B + posting model decisions remain Owner-gated (packets Pass 148).
+
 ## 2026-12-28 — Pass 148 Decision packets (direct on main)
 
 - Posting packet in its active record: mapping/segregation(none enforced)/terminal-Posted facts; disposable qualification already authorized (124536Z conditions) — slice awaits Planner criteria agreement.
