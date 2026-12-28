@@ -46,9 +46,9 @@
 <?php foreach ($rows as $r): ?>
 <tr>
 <td><?= (int)$r['id'] ?></td>
-<td><?= e((string)$r['order_date']) ?></td>
+<td class="operator-text-nowrap"><?= e((string)$r['order_date']) ?></td>
 <td><?= e((string)$r['customer_name']) ?></td>
-<td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td>
+<td><?= e((string)$r['parts_name']) ?> <span class="muted operator-text-nowrap">(<?= e((string)$r['parts_number']) ?>)</span></td>
 <td><?= e((string)$r['qty']) ?></td>
 <td><?= e((string)$r['coverage_pct']) ?> (<?= e((string)$r['coverage_status']) ?>)</td>
 <td><?= e((string)$r['shortage_qty']) ?></td>

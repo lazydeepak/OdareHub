@@ -54,9 +54,9 @@ $tt = static function (string $key): string {
 <?php foreach ($rows as $r): ?>
 <tr>
 <td><?= (int)$r['id'] ?></td>
-<td><?= e((string)$r['order_date']) ?></td>
+<td class="operator-text-nowrap"><?= e((string)$r['order_date']) ?></td>
 <td><?= e((string)$r['customer_name']) ?></td>
-<td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td>
+<td><?= e((string)$r['parts_name']) ?> <span class="muted operator-text-nowrap">(<?= e((string)$r['parts_number']) ?>)</span></td>
 <td><?= e((string)$r['qty']) ?></td>
 <td><?= e((string)($r['open_demand_qty'] ?? '0')) ?></td>
 <td><?= e((string)($r['usable_supply_qty'] ?? '0')) ?></td>

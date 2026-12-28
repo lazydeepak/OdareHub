@@ -230,7 +230,7 @@ function ml_risk_badge(string $risk): string {
           <?php foreach ($nextQueue as $row): ?>
             <tr>
               <td><?= e((string)$row['machine_no']) ?></td>
-              <td><?= e((string)$row['plan_date']) ?> / #<?= (int)$row['sequence_no'] ?></td>
+              <td class="operator-text-nowrap"><?= e((string)$row['plan_date']) ?> / #<?= (int)$row['sequence_no'] ?></td>
               <td><?= e((string)$row['parts_name']) ?> <span class="muted"><?= e((string)$row['parts_number']) ?></span></td>
               <td class="ml-mono"><?= e(number_format((float)$row['remaining_qty'], 2, '.', ',')) ?></td>
               <td><span class="ml-risk <?= ml_risk_badge((string)$row['risk_level']) ?>"><?= e(strtoupper((string)$row['risk_level'])) ?></span></td>
@@ -303,7 +303,7 @@ function ml_risk_badge(string $risk): string {
         <?php foreach ($delayedJobs as $row): ?>
           <tr>
             <td><?= e((string)$row['machine_no']) ?></td>
-            <td><?= e((string)$row['plan_date']) ?></td>
+            <td class="operator-text-nowrap"><?= e((string)$row['plan_date']) ?></td>
             <td><?= e((string)$row['parts_name']) ?></td>
             <td class="ml-mono"><?= e(number_format((float)$row['good_qty'], 2, '.', ',')) ?> / <?= e(number_format((float)$row['planned_qty'], 2, '.', ',')) ?></td>
             <td class="ml-mono"><?= e(number_format((float)$row['remaining_qty'], 2, '.', ',')) ?></td>

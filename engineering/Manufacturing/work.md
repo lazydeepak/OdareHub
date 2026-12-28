@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 142 Admin-layer evaluation (direct on main)
+
+- Ground truth: unified main @09896a1f; umbrella active OWNER-GRANT-2026-12-26-D1-D2; decision-gated backlog untouched.
+- Admin tour (Portal/Queue/Demand/Management/Engine/Dispatch Ops/Daily Orders/Workboard/QC/Assembly/Stage/Handoff/Approval/Operation): honest states, no fatals/links/tokens; one transient 500 not reproduced. SBAIO operator tabs honest fail-closed.
+- Fix: `.operator-text-nowrap` on admin date/code cells (demands, dispatch_ops, daily_orders both twins, Machines leader). Browser-verified one-line. PHPStan OK, gates PASS, disposables PASS. Direct-to-main commit.
+
 ## 2026-12-28 — Pass 141 Merge origin/main into served dev tree
 
 - Owner-directed alignment: local dev main (9510e17f, 159 local-only commits) merged with origin/main (c5f9fcbe, 252 origin-only incl. concurrent prep/materials/machine work). Backup branch `backup/dev-pre-merge-2026-12-28`.

@@ -98,7 +98,7 @@ $statusLabelMap = [
       <?php foreach ($rows as $r): ?>
         <tr>
           <td><?= (int)$r['id'] ?></td>
-          <td><?= e((string)$r['demand_date']) ?></td>
+          <td class="operator-text-nowrap"><?= e((string)$r['demand_date']) ?></td>
           <td><?= e((string)$r['parts_name']) ?> <span class="muted">(<?= e((string)$r['parts_number']) ?>)</span></td>
           <td><?php $demandType = strtolower(trim((string)($r['demand_type'] ?? ''))); ?><?= e((string)($demandTypeLabelMap[$demandType] ?? (string)($r['demand_type'] ?? ''))) ?></td>
           <td><?= e((string)$r['system_qty']) ?></td>

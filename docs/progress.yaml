@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 141 merged origin/main into local main (both sides combined; backup/dev-pre-merge-2026-12-28 at 9510e17f). Local main == origin/main after push; served tree is the merged main tree. Verified: full regression 11 suites PASS, contract probes PASS, PHPStan OK (2G), 16 gates PASS, browser smoke clean. Planner technical review and Owner acceptance pending; published-tree serving blocker resolved by alignment (future passes land directly on main).'
+  next_action: 'Pass 142 landed directly on main: admin-layer Manufacturing evaluation (Portal/Queue/Demand/Management/Engine/Dispatch/Daily Orders/Workboard/QC/Assembly/Stage/Handoff/Approval) clean except admin date/code wraps, now nowrap in four views. Browser-verified on merged main tree; PHPStan OK (2G), 9 gates PASS, disposables PASS. Planner review + Owner acceptance pending; mutate-capable session still needed for POST workflow browser acceptance. Next: continue eligible read-only/workspace increments directly on main.'
   provenance:
     derived_from: []
   extensions:

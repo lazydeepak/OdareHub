@@ -131,8 +131,8 @@ $statusLabelMap = [
           $completionLabel = (string)($statusLabelMap[$completion] ?? (string)($r['completion_status'] ?? ''));
         ?>
         <tr>
-          <td><?= e((string)($r['dispatch_date'] ?? '')) ?></td>
-          <td><?= e((string)($r['parts_name'] ?? '')) ?> <span class="muted">(<?= e((string)($r['parts_number'] ?? '')) ?>)</span></td>
+          <td class="operator-text-nowrap"><?= e((string)($r['dispatch_date'] ?? '')) ?></td>
+          <td><?= e((string)($r['parts_name'] ?? '')) ?> <span class="muted operator-text-nowrap">(<?= e((string)($r['parts_number'] ?? '')) ?>)</span></td>
           <td><?= e((string)($r['dispatchable_qty'] ?? 0)) ?></td>
           <td><?= e($completionLabel) ?></td>
           <td>
