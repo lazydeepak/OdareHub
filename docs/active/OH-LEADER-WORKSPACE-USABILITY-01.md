@@ -7863,6 +7863,13 @@ Status: Pass 289 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 290 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 291 — Machines Delayed/Running plan navigation (2026-12-28)
+
+- Shift Leader during-shift increment from live evaluation (Machines workspace): the Delayed Jobs table showed Machine/Product/Planned/Status only — rows are sorted by plan date upstream but the date was invisible, so delay age could not be judged; there was no remaining quantity and no Open link, unlike Next Queue/Waiting QC/Shift exceptions. Currently Running likewise lacked an Open link. Implemented (view-only): Delayed Jobs now shows Plan Date, Remaining (new localized key, Manufacturing lang en/ja/ne) and an Open action to the exact confined production plan; Currently Running gains the same Open action. No service, scope or ordering changes.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Machines page live-verified (Delayed rows show 2026-12-17 dates, remaining quantities and Open; Running rows show Open); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 291 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
