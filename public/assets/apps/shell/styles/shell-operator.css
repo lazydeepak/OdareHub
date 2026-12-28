@@ -447,7 +447,6 @@
 .operator-action-cell { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .operator-text-right { text-align: right; }
-.operator-text-nowrap { white-space: nowrap; }
 
 .coverage-orders-cell--danger { color: var(--tone-danger-text) !important; font-weight: 800; }
 

@@ -1678,6 +1678,8 @@ tr[data-href]:hover > td,
                     color: var(--accent);
                 }
 
+.operator-text-nowrap { white-space: nowrap; }
+
 .coverage-orders-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 
 .coverage-orders-table th { background: var(--shell-surface-subtle-bg); padding: 7px 10px; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); text-align: left; position: sticky; top: 0; }

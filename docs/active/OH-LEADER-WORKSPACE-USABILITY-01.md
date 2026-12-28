@@ -6740,3 +6740,13 @@ Dev commit `0ed60603`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 139 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 140 — Admin Demand Dashboard dates/codes nowrap (integrated onto published main, 2026-12-28)
+
+Dev commit `9510e17f`:
+
+- `.operator-text-nowrap` moved from operator-only `shell-operator.css` to shared `shell-forms.css` and applied to admin Demand Dashboard date/code cells (risk + procurement tables). CSS republished (verify rc=0).
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 140 integrated onto published main and qualified; Planner technical review pending.
