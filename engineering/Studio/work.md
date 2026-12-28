@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 276 library/manager composition characterization + extraction (audit closeout)
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_library_composition.php` (kind-resolution precedence table, library-kind mapping, loadability gating, artifact-types mirror check, manager merge dedupe/core-precedence over seeded package registry, sidebar entries over seeded generated module + enabled/disabled studio apps) and extracted the 6-method composition cluster from `GuiStudioService` (1447 -> 1376 lines) into new `Apps\Studio\Services\GuiStudioLibraryCompositionService` with facade delegates. Compile-plan/library wrappers were already one-line delegates to their owning services; the facade now retains only delegates plus the `applySnapshot` dispatcher by design. All Studio probes (12–37/37 each) and HTTP harness + sbaio-independence suites PASS. Audit A4 closed; CORE-3/CORE-4 remain pending Owner decisions.
+
+
 ## 2026-12-28 — Pass 275 submission/workflow characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_module_submission.php` (isolated temp APP_ROOT with seeded generated module/registry/rows; locked hashes for denials/lifecycle/uninstall outcomes, byte-identical rows file after denials proving no partial state, authorized create/update coercion, workflow transition authorization + history actor audit, lifecycle missing-files denial, rollback-lock uninstall denial, audit-log lifecycle events) and extracted the 10-method write cluster from `GuiStudioService` (1760 -> 1447 lines) into new `Apps\Studio\Services\GuiStudioGeneratedModuleSubmissionService` with facade delegates. All prior Studio probes (22–28/28) and the HTTP harness suite still PASS. Remaining facade residue (library/compile wrappers, manager/sidebar composition) recorded in the audit closeout as staged behind a small characterization probe.
