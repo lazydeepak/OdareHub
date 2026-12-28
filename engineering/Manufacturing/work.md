@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 107 Disposable: past-due Draft routing (integrated onto published main)
+
+- leader-dashboard-admission suite extended to past-due Draft variant (surfaces via any-date draft branch). 143/143 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 106 Disposable: queue branch variants (integrated onto published main)
 
 - leader-dashboard-admission suite extended to branch variants (past-due InProgress surfaces; future Draft surfaces via draft branch). 142/142 PASS.

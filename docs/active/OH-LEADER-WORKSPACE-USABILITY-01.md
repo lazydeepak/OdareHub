@@ -6408,3 +6408,13 @@ Dev commit `d876acfd`:
 Verification: governed suite **SUITE PASS (142/142)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 106 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 107 — Disposable coverage for past-due Draft routing (integrated onto published main, 2026-12-28)
+
+Dev commit `18babb9e`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies past-due Draft routing: transitioning the dated admitted plan to Draft keeps it in the unfiltered queue via the any-date Draft branch (it is excluded from the past-due Planned/InProgress branch). Suite now **143 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (143/143)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 107 integrated onto published main and qualified; Planner technical review pending.
