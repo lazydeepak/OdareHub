@@ -7681,6 +7681,14 @@ Status: Pass 264 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 265 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 266 — Studio rollback characterized + extracted (2026-12-28)
+
+- Next staged Studio increment: characterized rollback/snapshot restoration before extraction with a new committed isolated-root probe (`probe_gui_studio_rollback`: locked normalized hashes for plan/bind/denial/execution outcomes, backup-content capture and restore/delete file-state assertions in seeded fixtures, safe-path preflight denial before any step, reverse-order execution with stop-on-failure, non-reversible/no-backup skips), then extracted the 9-method rollback slice verbatim into new `Apps\Studio\Services\GuiStudioRollbackService`. `GuiStudioService` keeps same-signature delegates (4612 lines remain) so rollback integrity and the governed Analyze -> Apply -> History workflow are unchanged; execution remains confined by `isSafePath` to app/plugin/storage prefixes. Pass 264/265 probes (28/28, 23/23), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
+- Remaining staged paths recorded precisely in the audit closeout: generated file-generation templates + governed apply execution (needs isolated-filesystem apply fixtures), `StudioController` handlers (needs HTTP/session probe harness), and `UserDashboardAssignmentService` lifecycle writes (needs disposable-DB write characterization).
+- Verification: rollback probe 27/27 PASS (25 baseline + 2 facade-vs-direct); PHPStan OK; CS clean; gates PASS (Studio boundary, capability ownership, core-lock, Studio enforcement readiness).
+
+Status: Pass 266 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.

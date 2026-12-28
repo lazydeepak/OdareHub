@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 266 rollback characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_rollback.php` (isolated temp APP_ROOT with seeded files; locked normalized hashes for plan/bind/denials/execution outcomes, backup capture + restore/delete file-state assertions, unsafe-path preflight denial, reverse-order + stop-on-failure semantics) and extracted the 9-method rollback slice from `GuiStudioService` (4897 -> 4612 lines) into new `Apps\Studio\Services\GuiStudioRollbackService` (mutating only via safe-path-confined rollback steps; preview UUIDs via the Pass 264 planning service, history via the Pass 260 persistence service). Facade delegates preserve all signatures; Pass 264/265 probes (28/28, 23/23), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
+
+
 ## 2026-12-28 — Pass 265 generated apply-plan characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_apply_plan.php` (isolated temp APP_ROOT; locked deterministic plan hashes, invalid/reserved app-key and unsafe-route denials, field normalization/dedupe, artifact types/risks, compile-identity derivation) and extracted the 16-method generated-compilation planning slice from `GuiStudioService` (5159 -> 4897 lines) into new `Apps\Studio\Services\GuiStudioGeneratedApplyPlanService` (planning-only, no file writes; compile constants mirrored). Metadata helpers are called directly on `StudioMetadataService` inside the moved bodies. Facade delegates preserve all signatures; Pass 264 planning probe (28/28), structured-diff probe (22/22) and Pass 260 snapshot filesystem parity still green.
