@@ -41,7 +41,7 @@ declare(strict_types=1);
  * reachability, cancelled-terminal exclusion/reachability, and
  * past-due/future queue-branch visibility incl. branch variants,
  * past-due Draft routing, future InProgress routing, and per-branch
- * LIMIT truncation).
+ * LIMIT truncation incl. earliest-date ordering).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1330,6 +1330,23 @@ foreach ((array)($focusBranchLimit['queue_rows'] ?? []) as $branchLimitRow) {
 $check($branchLimitDraftCount === 20 && count((array)($focusBranchLimit['queue_rows'] ?? [])) <= 60,
     'queue branches: draft branch truncates at LIMIT 20 under seeded 25 drafts',
     (string)$branchLimitDraftCount . '/' . count((array)($focusBranchLimit['queue_rows'] ?? [])));
+
+// Draft-branch ordering: earliest dates win the LIMIT 20 window (past-due
+// draft first, then future drafts ascending); the latest seeded draft is
+// truncated out.
+$_SESSION['user_id'] = $actorAId;
+$focusDraftOrder = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$draftDatesShown = [];
+foreach ((array)($focusDraftOrder['queue_rows'] ?? []) as $draftOrderRow) {
+    if (is_array($draftOrderRow) && strtolower(trim((string)($draftOrderRow['status'] ?? ''))) === 'draft') {
+        $draftDatesShown[] = (string)($draftOrderRow['plan_date'] ?? '');
+    }
+}
+sort($draftDatesShown);
+$expectedLatestDraft = date('Y-m-d', strtotime('+20 day'));
+$check(count($draftDatesShown) === 20 && ($draftDatesShown[19] ?? '') === $expectedLatestDraft,
+    'queue branches: draft LIMIT window keeps earliest dates (latest shown is +20d)',
+    json_encode([$draftDatesShown[0] ?? null, $draftDatesShown[19] ?? null, $expectedLatestDraft]));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
