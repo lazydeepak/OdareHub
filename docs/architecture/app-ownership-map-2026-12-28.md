@@ -242,22 +242,28 @@ Re-evaluated the two trigger-based decisions against current evidence
 Both decisions therefore remain in their approved trigger-based posture;
 no extraction work is released by this evaluation.
 
-## Dependency-order review (Pass 225)
+## Dependency-order review (Passes 225-228)
 
-Reviewed in the Owner's dependency order after HR (Pass 224):
+Reviewed in the Owner's dependency order after HR (Pass 224); re-verified Pass 228 against runtime references:
 
 - **HR:** independent HR App established (Pass 226) — see HR row above.
 - **Product Catalog:** contract formalized on `ProductReadService`
-  (above). Trigger for extraction still not met — no second consumer.
+  (above); label seam consumed by QRCode + Procurement reports
+  (Pass 227). Master extraction trigger still not met — no consumer
+  needs the master itself.
 - **Accounting:** re-checked — SBAIO-only money records; no GL/journal
   anywhere; Manufacturing ledgers remain quantity-only. Trigger not met;
   no change.
-- **Procurement:** contracts already established both directions
+- **Procurement:** contracts established both directions
   (Manufacturing demand read contract Pass 201; Procurement receipt
   posting/reversal Passes 211/216; Purchasing seam for Manufacturing
-  previews pre-existing). No further change identified.
+  previews pre-existing; report labels via catalog seam Pass 227).
+  No further change identified.
 - **Inventory:** two Manufacturing masters remain distinct by meaning
   (raw materials vs product stock); Procurement receipts credit product
-  stock (Pass 213 verified). No merge warranted.
+  stock (Pass 213 verified); no direct stock-table reads exist in
+  Procurement/SBAIO/Hospitality/Hr (Shell operator composers read
+  within admitted Manufacturing scopes as frame composition). No
+  merge warranted.
 - **Hospitality:** zero cross-App references re-verified in Pass 224
   evidence; fully independent.

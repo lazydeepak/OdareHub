@@ -7409,3 +7409,10 @@ Status: Pass 226 implemented and pushed directly on `main`. Umbrella technically
 - Verification: database-free report probe 71/71; disposable `procurement-report-acceptance` suite PASS; catalog contract probe extended 8/8; PHPStan OK; CS clean (file normalized by php-cs-fixer); gates PASS (core-lock, capability ownership, business-app modules); browser: live `/apps/procurement/report` renders, no fatal.
 
 Status: Pass 227 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 228 — Dependency-order independence review completed (2026-12-28)
+
+- Re-verified the remaining capabilities against actual runtime references (not declarations): Manufacturing->SBAIO runtime references = 0; Manufacturing/Shell->Hr consumer sites = 19 (all via `Apps\Hr\Services\*`); SBAIO/Hospitality->Manufacturing = 0; Procurement->Manufacturing only via owning-service contracts (demand generation Pass 201, catalog labels Pass 227, receipt posting Passes 211/216); Hospitality zero cross-references. Accounting: no GL/journal/chart-of-accounts exists anywhere and no salary/payroll reads occur outside SBAIO/Hr — SBAIO-only money records, extraction trigger not met. Inventory: no direct stock-table reads in Procurement/SBAIO/Hospitality/Hr; the two Manufacturing masters (raw materials vs product stock) remain distinct by meaning — no merge warranted. Product Catalog: seam now has two consumers (QRCode, Procurement reports) but no consumer needs the master itself — extraction stays trigger-based. No code change; evidence recorded in the map's dependency-order section.
+- Verification: reference scans executed this pass (counts above); gates unchanged from Pass 227 (no code touched).
+
+Status: Pass 228 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.

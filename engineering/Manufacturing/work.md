@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 228 Dependency-order independence review completed
+
+- Re-verified actual cross-App runtime references: Manufacturing->SBAIO = 0 (reads/submissions now Hr-owned); Manufacturing+Shell->Hr = 19 consumer sites; SBAIO/Hospitality->Manufacturing = 0; Hospitality cross-refs = 0; no salary/payroll reads outside SBAIO/Hr; no GL/journal/chart-of-accounts anywhere; no direct stock-ledger reads in Procurement/SBAIO/Hospitality/Hr. Accounting extraction trigger not met (SBAIO-only money records, no valuation consumer); Inventory masters remain distinct by meaning; Catalog master extraction trigger not met (seam consumed by QRCode + Procurement). No code change in this pass; evidence recorded in the ownership map dependency-order section.
+
+
 ## 2026-12-28 — Pass 227 Catalog label seam for Procurement reports
 
 - `ProductReadService::labelsByIds()` added: organization-scoped batch
