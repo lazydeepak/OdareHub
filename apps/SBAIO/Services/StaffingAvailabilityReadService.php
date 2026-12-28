@@ -7,10 +7,19 @@ namespace SBAIO\Services;
 use App\Core\DB;
 
 /**
- * Responsibility: Read-only scheduled-staff evidence for a calendar date.
+ * Responsibility: Shared HR read contract (SBAIO-owned masters:
+ * sbaio_staff, sbaio_schedule_assignments, sbaio_leave_requests).
  * Layer: SBAIO\Services
  * Dependencies: App\Core\DB (sbaio_schedule_assignments, sbaio_staff)
  * Key Side Effects: None beyond returning its computed data.
+ *
+ * Ownership terms (Pass 224): SBAIO owns employee identity, attendance,
+ * leave, schedules and time records. Independent Apps (Manufacturing,
+ * Hospitality) consume workforce evidence ONLY through this contract
+ * and must tolerate `unavailable` states when SBAIO is absent.
+ * Manufacturing production assignments remain Manufacturing-owned
+ * (production_plans); scheduled-staff evidence here is descriptive
+ * only and never certifies sufficiency, qualification, or authorization.
  *
  * SBAIO staff and schedule assignments carry no organization dimension,
  * so the count is a site workforce figure for the date — descriptive
@@ -155,6 +164,25 @@ final class StaffingAvailabilityReadService
         } catch (\Throwable) {
             $unavailable['reason'] = 'sbaio_staffing_evidence_unavailable';
             return $unavailable;
+        }
+    }
+
+    /**
+     * Active staff options for explicit staff selection on submission
+     * forms (id, full_name, employee_code). Mirrors the SBAIO Attendance
+     * module's active-staff predicate. Returns [] when the HR tables
+     * are unavailable.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function activeStaffOptions(): array
+    {
+        try {
+            return DB::fetchAll(
+                "SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status = 'active' OR employment_status IS NULL ORDER BY full_name ASC LIMIT 500"
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
         }
     }
 

@@ -1,5 +1,9 @@
 # SBAIO — Work
 
+## 2026-12-28 — Pass 224 Shared HR contract formalized
+
+- `StaffingAvailabilityReadService` header now states the shared-HR ownership terms (SBAIO owns staff/attendance/leave/schedule masters and submission services; independent Apps consume workforce evidence only through this contract and must tolerate `unavailable`; descriptive only — never certifies sufficiency, qualification, or authorization; Manufacturing production assignments remain Manufacturing-owned). New `activeStaffOptions()` identity read (mirrors the Attendance module's active-staff predicate, unavailable-safe) now backs the Work Entry staff select instead of a direct cross-App table query. Disposable independence probe `sbaio-independence`: with SBAIO tables absent, Manufacturing focus still authorizes/renders and HR reads report `unavailable`.
+
 ## 2026-12-28 — Pass 209 Recorded personnel assignments (Proposal B)
 
 - Additive nullable `organization_id`/`machine_id`/`assignment_role` on `sbaio_schedule_assignments` (standalone migration file for existing installs — deliberately not wired into automatic install/update execution; convergent columns in the fresh-install CREATE). Capture is explicit-only in `SchedulesController::assignRange` form/controller (validated machine existence + organization parity, fail-closed when link columns are absent, legacy unlinked capture unchanged when fields are omitted; recorded links are overwritten only by an explicit relink submission or preserved on unlinked re-saves). Read contract: `StaffingAvailabilityReadService::recordedAssignmentsForMachineDate` returns recorded/none_recorded counts with role breakdown (active staff, non-cancelled only) and `unavailable` pre-migration — descriptive recorded assignments only, never presence/qualification/authorization. Disposable probe `personnel-assignment-link` green. Persistent migration execution remains separately authorized.

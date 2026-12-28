@@ -1,0 +1,143 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Governed disposable-database independence qualification (Pass 224).
+ * With SBAIO HR tables dropped (SBAIO absent at the data layer),
+ * Manufacturing production focus still authorizes and renders with
+ * staffing evidence unavailable, and the Work Entry staff loader
+ * degrades to []. File-level absence is covered by is_file guards /
+ * catchable require Errors audited structurally in this probe.
+ */
+
+$repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
+require_once $repositoryRoot . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
+
+try {
+    $guard = DisposableDbTestEntryPointGuard::authorize('OH_IPM', $repositoryRoot);
+} catch (Throwable $e) {
+    echo "INCONCLUSIVE: independence authorization unavailable: {$e->getMessage()}\n";
+    exit(2);
+}
+
+define('APP_ROOT', $guard['app_root']);
+require_once APP_ROOT . '/vendor/autoload.php';
+
+$_SESSION = [];
+\App\Core\Auth::bootSession();
+
+$GLOBALS['probe_context'] = [];
+final class IndependenceProbeContext
+{
+    public function resolveUserContext(?array $user): array
+    {
+        return $GLOBALS['probe_context'] ?? [];
+    }
+}
+final class IndependenceProbePolicy
+{
+    public function isAppEnabled(string $app): bool
+    {
+        return strtolower($app) === 'manufacturing';
+    }
+    public function canAccessModule(?array $user, string $key): bool
+    {
+        return true;
+    }
+}
+function platform_user_context_contract(): object
+{
+    return new IndependenceProbeContext();
+}
+function platform_user_access_policy_contract(): object
+{
+    return new IndependenceProbePolicy();
+}
+
+use App\Core\DB;
+use App\Services\AppMigrationService;
+use Apps\Manufacturing\Services\ProductionOperationService;
+
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService.php';
+require_once APP_ROOT . '/apps/Shell/Composers/WorkEntryComposer.php';
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
+    echo ($condition ? 'PASS ' : 'FAIL ') . $label . ($detail !== '' ? ": {$detail}" : '') . "\n";
+    $condition ? $passed++ : $failed++;
+};
+
+$migration = new AppMigrationService();
+$migration->ensureCoreTables();
+DB::query("CREATE TABLE IF NOT EXISTS users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL DEFAULT '', display_name VARCHAR(190) NULL, username VARCHAR(190) NULL, role VARCHAR(50) NOT NULL DEFAULT 'User', authority_role VARCHAR(50) NULL, role_tier VARCHAR(50) NULL, account_status VARCHAR(30) NOT NULL DEFAULT 'active', twofa_enabled TINYINT(1) NOT NULL DEFAULT 0, twofa_secret VARCHAR(255) NULL, auth_session_version INT NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+
+DB::query("CREATE TABLE IF NOT EXISTS products (id INT AUTO_INCREMENT PRIMARY KEY, parts_name VARCHAR(190) NOT NULL DEFAULT '', parts_number VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, requires_assembly TINYINT(1) NULL, requires_ipm_qc TINYINT(1) NULL)");
+DB::query("CREATE TABLE IF NOT EXISTS machines (id INT AUTO_INCREMENT PRIMARY KEY, machine_no VARCHAR(90) NOT NULL DEFAULT '', machine_name VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, section VARCHAR(90) NULL)");
+DB::query("CREATE TABLE IF NOT EXISTS production_plans (id INT AUTO_INCREMENT PRIMARY KEY, organization_id INT NULL, product_id INT NOT NULL, machine_id INT NULL, mold_id INT NULL, mold_revision_id INT NULL, mold_revision_no INT NULL, ipm_contract_version VARCHAR(60) NULL, ipm_engineering_snapshot TEXT NULL, ipm_assumptions_snapshot TEXT NULL, ipm_calculation_snapshot TEXT NULL, plan_date DATE NOT NULL, status VARCHAR(40) NOT NULL DEFAULT 'Planned', planned_qty DECIMAL(14,2) NOT NULL DEFAULT 0, runtime DECIMAL(14,2) NULL, approval_status VARCHAR(40) NULL, locked_at DATETIME NULL, notes TEXT NULL, coverage_pct DECIMAL(8,2) NULL, shortage_qty DECIMAL(14,2) NULL)");
+DB::query("CREATE TABLE IF NOT EXISTS production_entries (id INT AUTO_INCREMENT PRIMARY KEY, production_plan_id INT NULL, organization_id INT NULL, product_id INT NULL, machine_id INT NULL, production_date DATE NULL, shift VARCHAR(20) NULL, produced_qty DECIMAL(14,2) NOT NULL DEFAULT 0, rejected_qty DECIMAL(14,2) NOT NULL DEFAULT 0, good_qty DECIMAL(14,2) NOT NULL DEFAULT 0, setup_minutes DECIMAL(14,2) NULL, changeover_minutes DECIMAL(14,2) NULL, downtime_minutes DECIMAL(14,2) NULL, status VARCHAR(40) NOT NULL DEFAULT 'Draft')");
+DB::query("CREATE TABLE IF NOT EXISTS qc_entries (id INT AUTO_INCREMENT PRIMARY KEY, production_plan_id INT NULL, production_entry_id INT NULL, product_id INT NOT NULL, checked_qty DECIMAL(14,2) NOT NULL DEFAULT 0, pass_qty DECIMAL(14,2) NOT NULL DEFAULT 0, fail_qty DECIMAL(14,2) NOT NULL DEFAULT 0, status VARCHAR(40) NOT NULL DEFAULT 'Open', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+DB::query("CREATE TABLE IF NOT EXISTS daily_orders (id INT AUTO_INCREMENT PRIMARY KEY, organization_id INT NULL, product_id INT NOT NULL, qty DECIMAL(14,2) NOT NULL DEFAULT 0, coverage_pct DECIMAL(8,2) NULL, coverage_status VARCHAR(40) NULL, usable_stock_qty DECIMAL(14,2) NULL, shortage_qty DECIMAL(14,2) NULL, planned_supply_qty DECIMAL(14,2) NULL, status VARCHAR(40) NULL, order_date DATE NULL, required_date DATE NULL, customer_name VARCHAR(190) NULL)");
+// SBAIO HR tables intentionally NOT created (absence simulation).
+
+$suffix = bin2hex(random_bytes(4));
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', ['IND-' . $suffix, 'Independence Org']);
+$orgId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO users (email, password_hash, username, display_name, role, authority_role, role_tier) VALUES (?,?,?,?,?,?,?)', ['ind-leader-' . $suffix . '@example.test', 'not-used', 'indleader' . $suffix, 'Ind Leader', 'Production Leader', 'app_user', 'editor']);
+$leaderId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$leaderId, $orgId, 'active']);
+$leader = ['id' => $leaderId, 'email' => 'ind-leader-' . $suffix . '@example.test', 'username' => 'indleader' . $suffix, 'display_name' => 'Ind Leader', 'role' => 'Production Leader', 'authority_role' => 'app_user'];
+
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,?,1)', ['Ind Part', 'IP-' . $suffix, $orgId]);
+$productId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, is_active) VALUES (?,?,?,1)', ['IM-' . $suffix, 'Ind Machine', $orgId]);
+$machineId = (int)DB::conn()->insert_id;
+DB::query("INSERT INTO production_plans (organization_id, product_id, machine_id, plan_date, status, planned_qty) VALUES (?, ?, ?, ?, 'Planned', 10)", [$orgId, $productId, $machineId, date('Y-m-d')]);
+
+$GLOBALS['probe_context'] = [
+    'active_assigned_apps' => ['manufacturing'],
+    'access_profiles' => ['production_operations'],
+    'app_roles' => ['production_leader'],
+    'duty_codes' => [],
+    'authority_role' => 'app_user',
+    'account_class' => 'app_user',
+    'dashboard_type' => 'production_leader',
+    'scope' => ['machine_ids' => [$machineId], 'part_ids' => [$productId]],
+];
+
+$focus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
+$check(($focus['authorized'] ?? false) === true, 'manufacturing focus authorizes without SBAIO tables', json_encode([$focus['authorized'] ?? null, $focus['can_mutate'] ?? null]));
+$check(count((array)($focus['queue_rows'] ?? [])) === 1, 'queue rows render without SBAIO evidence');
+
+// Work Entry staff loader degrades to [] (service contract catches missing tables).
+$composer = new \Apps\Shell\Composers\WorkEntryComposer('indleader' . $suffix, ['dashboard_type' => 'operator']);
+$loader = new ReflectionMethod($composer, 'loadActiveStaff');
+$options = $loader->invoke($composer);
+$check(is_array($options) && $options === [], 'staff options degrade to [] without SBAIO tables');
+
+// Staffing read contract itself reports unavailable (not a fatal, not zeros-as-evidence).
+require_once APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+$scheduled = \SBAIO\Services\StaffingAvailabilityReadService::scheduledForDate(date('Y-m-d'));
+$check(($scheduled['state'] ?? '') === 'unavailable', 'HR read contract reports unavailable without SBAIO tables', json_encode($scheduled['state'] ?? null));
+$recorded = \SBAIO\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate($orgId, $machineId, date('Y-m-d'));
+$check(($recorded['state'] ?? '') === 'unavailable', 'recorded-assignments read reports unavailable without SBAIO tables');
+
+// Structural: every Manufacturing/Shell SBAIO require site is guarded.
+$guardedFiles = [
+    '/apps/Manufacturing/Services/ProductionOperationService.php',
+    '/apps/Manufacturing/Services/ProductionDisruptionImpactService.php',
+    '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php',
+    '/apps/Shell/Composers/WorkEntryComposer.php',
+];
+foreach ($guardedFiles as $relativePath) {
+    $source = (string)file_get_contents(APP_ROOT . $relativePath);
+    $hasSbaioRequire = str_contains($source, "require_once APP_ROOT . '/apps/Sbaio/") || str_contains($source, "require_once APP_ROOT . '/apps/SBAIO/");
+    if (!$hasSbaioRequire) {
+        continue;
+    }
+    $check(str_contains($source, 'is_file(') || str_contains($source, 'catch'), 'SBAIO require sites guarded in ' . basename($relativePath));
+}
+
+echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
+exit($failed === 0 ? 0 : 1);

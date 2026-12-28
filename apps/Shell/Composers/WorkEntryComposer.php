@@ -375,9 +375,12 @@ final class WorkEntryComposer
     private function loadActiveStaff(): array
     {
         try {
-            return DB::fetchAll(
-                "SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status = 'active' OR employment_status IS NULL ORDER BY full_name ASC LIMIT 500"
-            ) ?: [];
+            $servicePath = APP_ROOT . '/apps/SBAIO/Services/StaffingAvailabilityReadService.php';
+            if (!is_file($servicePath)) {
+                return [];
+            }
+            require_once $servicePath;
+            return \SBAIO\Services\StaffingAvailabilityReadService::activeStaffOptions();
         } catch (\Throwable) {
             return [];
         }
@@ -2237,7 +2240,11 @@ final class WorkEntryComposer
             if ($startDate === '' || $endDate === '' || $leaveType === '' || $description === '') {
                 throw new \InvalidArgumentException('Leave request details are required.');
             }
-            require_once APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveSubmissionService.php';
+            $leaveServicePath = APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveSubmissionService.php';
+            if (!is_file($leaveServicePath)) {
+                throw new \RuntimeException($this->tr('work_entry.error.sbaio_unavailable', 'SBAIO HR submissions are not available on this installation.'));
+            }
+            require_once $leaveServicePath;
             \Plugins\Leave\Services\LeaveSubmissionService::createRequest([
                 'staff_id' => $staffId,
                 'leave_type' => $leaveType,
@@ -2252,7 +2259,11 @@ final class WorkEntryComposer
             throw new \InvalidArgumentException('A valid date is required.');
         }
 
-        require_once APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceSubmissionService.php';
+        $attendanceServicePath = APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceSubmissionService.php';
+        if (!is_file($attendanceServicePath)) {
+            throw new \RuntimeException($this->tr('work_entry.error.sbaio_unavailable', 'SBAIO HR submissions are not available on this installation.'));
+        }
+        require_once $attendanceServicePath;
         if ($entryType === 'attendance_entry') {
             $attendanceStatus = $this->safeText((string)($p['attendance_status'] ?? ''), 40);
             if ($attendanceStatus === '') {
