@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 242: real browser workflow qualification in isolated env (planner->setup gate->leader->operator->QC->assembly->handover with replay/validation/foreign-org checks; mold-options defect fixed). Remaining gaps: assembly progress browser form (service-only today), tablet viewport pass, Work Entry material-consumption browser pass, served-demo mutation acceptance (authorized environment), sbaio_* rename, trigger-based Accounting. Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 243: browser gaps closed in isolated env (material receipt/consumption/insufficient-stock/replay verified; handover shift_label was script artifact; assembly progress via existing admin route, no new confined form per role model). Remaining: tablet viewport live-verification (extension popup blocked emulation), assembly plan-link field on progress form if desired, served-demo mutation acceptance (authorized environment), sbaio_* rename, trigger-based Accounting. Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
   provenance:
     derived_from: []
   extensions:
