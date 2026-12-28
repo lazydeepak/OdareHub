@@ -9,6 +9,19 @@ use App\Core\DB;
 use Apps\Manufacturing\Services\DemandEngineService;
 use Apps\Manufacturing\Services\StageTransitionService;
 
+/**
+ * Responsibility: Assembly-plan availability and demand-backed plan
+ * provisioning over DemandEngineService, including schema
+ * readiness checks for the assembly lane.
+ * Layer: Apps\Manufacturing\Modules\AssemblyPlans
+ * Dependencies: DemandEngineService, StageTransitionService,
+ * App\Core\DB/Auth.
+ * Authorization: callers pass admitted actors; availability
+ * reporting is read-only and missing-schema states are explicit
+ * (`ready=false` with missing tables), never manufactured zeroes.
+ * Tables: mfg_part_demands / assembly plan records via
+ * DemandEngineService.
+ */
 final class AssemblyPlanService
 {
     /**

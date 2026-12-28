@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Modules\AssemblyEntries;
@@ -12,6 +13,18 @@ use App\Core\EntitySlaEngine;
 use App\Core\EntityWorkflowGuard;
 use App\Core\EntityDefinitionValidator;
 
+/**
+ * Responsibility: EntityStore facade for the AssemblyEntry entity
+ * (definition, hooks, workflow defaults) used by assembly recording
+ * and admin CRUD paths.
+ * Layer: Apps\Manufacturing\Modules\AssemblyEntries
+ * Dependencies: App\Core EntityStore stack (registry, hooks,
+ * policy, SLA, workflow guard, validator).
+ * Lifecycle: hooks default status to draft and validate quantities
+ * against the parent assembly plan/demand; completion flows through
+ * the confined Processing boundary, not direct edits here.
+ * Tables: mfg_assembly_entries (master owned by this module).
+ */
 class AssemblyEntryService
 {
     private static ?EntityStore $store = null;

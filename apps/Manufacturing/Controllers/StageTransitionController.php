@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -7,6 +8,17 @@ use App\Core\Auth;
 use App\Core\DB;
 use Apps\Manufacturing\Services\StageTransitionService;
 
+/**
+ * Responsibility: Stage-transition actions (release/override) and
+ * board rendering delegating to StageTransitionService.
+ * Layer: Apps\Manufacturing\Controllers
+ * Dependencies: StageTransitionService (Manufacturing-owned
+ * transition authority), App\Core\View.
+ * Authorization: transition authority is evaluated server-side in
+ * the service for the authenticated actor; overrides are explicit
+ * audited acts, not silent state edits.
+ * Tables: stage-transition records via StageTransitionService.
+ */
 final class StageTransitionController
 {
     /**
@@ -172,7 +184,7 @@ final class StageTransitionController
             [$slaLabel, $slaTone] = self::slaState((string)($ctx['required_date'] ?? ''), $today);
 
             $blocked = !empty($row['block_reasons'])
-                || in_array('blocked', array_map(static fn($s): string => (string)($s['status'] ?? ''), (array)($row['stages'] ?? [])), true);
+                || in_array('blocked', array_map(static fn ($s): string => (string)($s['status'] ?? ''), (array)($row['stages'] ?? [])), true);
 
             $priority = 'normal';
             if ($blocked || $slaTone === 'overdue') {
@@ -255,8 +267,8 @@ final class StageTransitionController
                 return $score($b) <=> $score($a);
             });
             $column['count'] = count($column['items']);
-            $column['overdue_count'] = count(array_filter($column['items'], static fn(array $i): bool => (string)($i['sla_tone'] ?? '') === 'overdue'));
-            $column['blocked_count'] = count(array_filter($column['items'], static fn(array $i): bool => !empty($i['blocked'])));
+            $column['overdue_count'] = count(array_filter($column['items'], static fn (array $i): bool => (string)($i['sla_tone'] ?? '') === 'overdue'));
+            $column['blocked_count'] = count(array_filter($column['items'], static fn (array $i): bool => !empty($i['blocked'])));
             $columns[$key] = $column;
         }
 
@@ -276,10 +288,10 @@ final class StageTransitionController
         $ph = implode(',', array_fill(0, count($productIds), '?'));
         $ctx = [];
 
-                $orderRows = [];
-                try {
-                        $orderRows = DB::fetchAll(
-                                "SELECT id, product_id, order_date, required_date, shortage_qty, coverage_pct
+        $orderRows = [];
+        try {
+            $orderRows = DB::fetchAll(
+                "SELECT id, product_id, order_date, required_date, shortage_qty, coverage_pct
                                  FROM daily_orders
                                  WHERE product_id IN ({$ph})
                                      AND LOWER(COALESCE(status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
@@ -288,11 +300,11 @@ final class StageTransitionController
                                                     required_date ASC,
                                                     order_date ASC,
                                                     id ASC",
-                                $productIds
-                        );
-                } catch (\Throwable $e) {
-                        $orderRows = [];
-                }
+                $productIds
+            );
+        } catch (\Throwable $e) {
+            $orderRows = [];
+        }
         foreach ($orderRows as $row) {
             $pid = (int)($row['product_id'] ?? 0);
             if ($pid <= 0 || isset($ctx[$pid]['daily_order_id'])) {
@@ -325,19 +337,19 @@ final class StageTransitionController
             $ctx[$pid]['production_plan_id'] = (int)($row['id'] ?? 0);
         }
 
-                $qcRows = [];
-                try {
-                        $qcRows = DB::fetchAll(
-                                "SELECT id, product_id
+        $qcRows = [];
+        try {
+            $qcRows = DB::fetchAll(
+                "SELECT id, product_id
                                  FROM qc_entries
                                  WHERE product_id IN ({$ph})
                                      AND COALESCE(DATE(updated_at), DATE(created_at), CURDATE()) = ?
                                  ORDER BY id DESC",
-                                array_merge($productIds, [$date])
-                        );
-                } catch (\Throwable $e) {
-                        $qcRows = [];
-                }
+                array_merge($productIds, [$date])
+            );
+        } catch (\Throwable $e) {
+            $qcRows = [];
+        }
         foreach ($qcRows as $row) {
             $pid = (int)($row['product_id'] ?? 0);
             if ($pid <= 0 || isset($ctx[$pid]['qc_entry_id'])) {

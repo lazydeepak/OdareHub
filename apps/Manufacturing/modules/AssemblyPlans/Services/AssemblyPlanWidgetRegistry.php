@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Modules\AssemblyPlans\Services;
@@ -6,6 +7,15 @@ namespace Apps\Manufacturing\Modules\AssemblyPlans\Services;
 use App\Core\DB;
 use Apps\Manufacturing\Services\ModuleSurfaceWidgetFactory;
 
+/**
+ * Responsibility: Host-surface widget contributions for assembly
+ * plans.
+ * Layer: Apps\Manufacturing\Modules\AssemblyPlans\Services
+ * Dependencies: ModuleSurfaceWidgetFactory.
+ * Key Side Effects: read-only; unavailable evidence omits widgets
+ * rather than manufacturing zero states.
+ * Tables: assembly plan reads.
+ */
 final class AssemblyPlanWidgetRegistry
 {
     /**

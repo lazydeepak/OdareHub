@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -25,6 +26,23 @@ if (!class_exists(DispatchLeaderDashboardService::class)) {
 }
 require_once APP_ROOT . '/plugins/Base/Services/NotificationService.php';
 
+/**
+ * Responsibility: Cross-stage handover board aggregation —
+ * production→QC, QC→assembly, and dispatch stage tracking composed
+ * from the Machine/QC/Dispatch leader dashboard services.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: MachineLeaderDashboardService,
+ * QcLeaderDashboardService, DispatchLeaderDashboardService,
+ * HandoffEngine, PackageManager, NotificationService,
+ * AppLegacyBridgeService.
+ * Authorization: board visibility follows the underlying leader
+ * datasets' actor scopes; owner assignment/escalation writes are
+ * admin-gated at the controller and audited.
+ * Key Side Effects: tracking writes go through HandoffEngine;
+ * dashboard reads are non-mutating.
+ * Tables: handoff tracking + leader-dataset sources (reads via
+ * owning services).
+ */
 final class HandoffBoardService
 {
     private const STAGE_PROD_TO_QC = 'production_to_qc';
@@ -827,7 +845,7 @@ final class HandoffBoardService
             ];
         }
 
-        usort($rows, static function(array $a, array $b): int {
+        usort($rows, static function (array $a, array $b): int {
             $severityRank = ['breach' => 3, 'warning' => 2, 'ok' => 1];
             $ar = $severityRank[(string)($a['sla_level'] ?? 'ok')] ?? 0;
             $br = $severityRank[(string)($b['sla_level'] ?? 'ok')] ?? 0;
@@ -1071,7 +1089,7 @@ final class HandoffBoardService
             ];
         }
 
-        usort($result, static function(array $a, array $b): int {
+        usort($result, static function (array $a, array $b): int {
             if ((int)$a['blocked_items'] !== (int)$b['blocked_items']) {
                 return ((int)$b['blocked_items']) <=> ((int)$a['blocked_items']);
             }

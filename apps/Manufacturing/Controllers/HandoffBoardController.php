@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -7,6 +8,15 @@ use App\Core\Auth;
 use App\Core\View;
 use Apps\Manufacturing\Services\HandoffBoardService;
 
+/**
+ * Responsibility: Administrative handover board surface — index
+ * rendering plus owner assignment and escalation actions.
+ * Layer: Apps\Manufacturing\Controllers
+ * Dependencies: HandoffBoardService, App\Core\View.
+ * Authorization: admin ACL gates on mutations; board data remains
+ * scoped by the underlying leader services.
+ * Tables: handoff tracking via HandoffBoardService.
+ */
 final class HandoffBoardController
 {
     /**

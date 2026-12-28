@@ -1,10 +1,20 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Modules\AssemblyEntries;
 
 use App\Core\EntityContext;
 
+/**
+ * Responsibility: Entity lifecycle hooks for AssemblyEntry —
+ * create/update defaulting and audit capture for the EntityStore.
+ * Layer: Apps\Manufacturing\Modules\AssemblyEntries
+ * Dependencies: App\Core\EntityContext.
+ * Key Side Effects: mutates only the in-flight entity data array
+ * (defaults/derivations); persistence remains with the gateway.
+ * Tables: none directly.
+ */
 class AssemblyEntryHooks
 {
     private static array $auditLog = [];

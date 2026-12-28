@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Pass 336: Track 2 QC/disposition docblocks (6 files, doc-only). Next Track 2 batches: handover/assembly, remaining Manufacturing services. Remaining decisions unchanged (Core-gated Locale cleanup, deptrac environment, tablet, served-demo mutation, zero-reorder semantics, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Pass 337: Track 2 handover/assembly docblocks (9 files, doc-only + fixer whitespace). Remaining Track 2: remaining Manufacturing services/controllers headers. Remaining decisions unchanged (Core-gated Locale cleanup, deptrac environment, tablet, served-demo mutation, zero-reorder semantics, exception role semantics, sbaio_* rename, trigger-based Accounting). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 337 Track 2 docblocks: handover/assembly
+
+- Documentation-only: class-level contract headers for `HandoffBoardService`, `HandoffBoardController`, `StageTransitionController`, `AssemblyEntryService`, `AssemblyPlanService` (module), assembly hooks, and assembly widget registries (assembly controllers/app-level plan service already documented). Contracts documented: audit-backed owner assignment/escalation, service-evaluated transition authority, entity hook defaults, omit-on-unavailable widgets. Diff is headers plus fixer whitespace normalization on touched legacy files (StageTransitionController fn-spacing/block indent; behavior unchanged). Verified: `manufacturing-e2e-cycle` PASS (handover assertions included); served-bootstrap-loading PASS (35/35); served Assembly page renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 336 Track 2 docblocks: QC/disposition
 
 - Documentation-only: class-level contract headers for `QcLeaderDashboardService`, `QCEntryService`, `QCEntriesController`, `QCPlansController`, `QCEntryWidgetRegistry`, `QCPlanWidgetRegistry` (recording/traceability/disposition/reporting/token services already documented). Contracts documented: scoped dashboard evidence semantics, entity linkage lifecycle, admin ACL/organization admission, omit-on-unavailable widgets. Verified: `qc-authorization-route` PASS; `qc-plan-linkage` PASS; `ipm040-qc-traceability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served QC page renders; PHPStan/CS clean. Diff is doc-only plus fixer blank-line normalization.
