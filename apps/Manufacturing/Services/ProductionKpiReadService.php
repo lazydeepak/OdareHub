@@ -234,6 +234,204 @@ final class ProductionKpiReadService
     }
 
     /**
+     * Daily-order count between dates (moved Pass 254 from the Shell
+     * dashboard-insights composer; SQL verbatim).
+     */
+    public static function ordersCountBetween(string $fromDate, string $toDate): int
+    {
+        $row = DB::fetchOne(
+            'SELECT COUNT(*) AS c FROM daily_orders WHERE order_date BETWEEN ? AND ?',
+            [$fromDate, $toDate]
+        );
+        return (int)($row['c'] ?? 0);
+    }
+
+    /**
+     * Ordered quantity sum between dates (moved Pass 254).
+     */
+    public static function orderedPartsSumBetween(string $fromDate, string $toDate): int
+    {
+        $row = DB::fetchOne(
+            'SELECT COALESCE(SUM(COALESCE(qty, 0)), 0) AS total_qty FROM daily_orders WHERE order_date BETWEEN ? AND ?',
+            [$fromDate, $toDate]
+        );
+        return (int)round((float)($row['total_qty'] ?? 0));
+    }
+
+    /**
+     * Critical-parts count + top shortage rows for a date (moved Pass 254).
+     *
+     * @return array{count:int,rows:array<int,array<string,mixed>>}
+     */
+    public static function criticalPartsInsights(string $today): array
+    {
+        $countRow = DB::fetchOne(
+            "SELECT COUNT(DISTINCT product_id) AS c
+             FROM daily_orders
+             WHERE order_date = ?
+               AND (
+                   LOWER(COALESCE(coverage_status, '')) = 'low'
+                   OR COALESCE(shortage_qty, 0) > 0
+               )",
+            [$today]
+        ) ?: [];
+        $rows = DB::fetchAll(
+            "SELECT
+                COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
+                COALESCE(SUM(COALESCE(d.shortage_qty, 0)), 0) AS total_shortage,
+                MIN(COALESCE(d.coverage_pct, 100)) AS min_coverage
+             FROM daily_orders d
+             LEFT JOIN products p ON p.id = d.product_id
+             WHERE d.order_date = ?
+               AND (
+                   LOWER(COALESCE(d.coverage_status, '')) = 'low'
+                   OR COALESCE(d.shortage_qty, 0) > 0
+               )
+             GROUP BY d.product_id, part_name
+             ORDER BY total_shortage DESC, min_coverage ASC, part_name ASC
+             LIMIT 4",
+            [$today]
+        ) ?: [];
+
+        return ['count' => (int)($countRow['c'] ?? 0), 'rows' => $rows];
+    }
+
+    /**
+     * Overstock strict count + top rows for a date (moved Pass 254).
+     *
+     * @return array{strict_count:int,rows:array<int,array<string,mixed>>}
+     */
+    public static function overstockInsights(string $today): array
+    {
+        $countRow = DB::fetchOne(
+            "SELECT COUNT(*) AS c
+             FROM (
+                SELECT d.product_id
+                FROM daily_orders d
+                WHERE d.order_date = ?
+                GROUP BY d.product_id
+                HAVING COALESCE(MAX(d.usable_stock_qty), 0) > COALESCE(SUM(d.qty), 0)
+             ) overstock",
+            [$today]
+        ) ?: [];
+        $rows = DB::fetchAll(
+            "SELECT
+                COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
+                COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS demand_qty,
+                COALESCE(MAX(d.usable_stock_qty), 0) AS stock_qty,
+                CASE
+                    WHEN COALESCE(SUM(COALESCE(d.qty, 0)), 0) <= 0 THEN 0
+                    ELSE COALESCE(MAX(d.usable_stock_qty), 0) / COALESCE(SUM(COALESCE(d.qty, 0)), 0)
+                END AS days_cover
+             FROM daily_orders d
+             LEFT JOIN products p ON p.id = d.product_id
+             WHERE d.order_date = ?
+             GROUP BY d.product_id, part_name
+             HAVING stock_qty > demand_qty
+             ORDER BY days_cover DESC, stock_qty DESC, part_name ASC
+             LIMIT 4",
+            [$today]
+        ) ?: [];
+        if ($rows === []) {
+            $rows = DB::fetchAll(
+                "SELECT
+                    COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
+                    COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS demand_qty,
+                    COALESCE(MAX(d.usable_stock_qty), 0) AS stock_qty,
+                    CASE
+                        WHEN COALESCE(SUM(COALESCE(d.qty, 0)), 0) <= 0 THEN 0
+                        ELSE COALESCE(MAX(d.usable_stock_qty), 0) / COALESCE(SUM(COALESCE(d.qty, 0)), 0)
+                    END AS days_cover
+                 FROM daily_orders d
+                 LEFT JOIN products p ON p.id = d.product_id
+                 WHERE d.order_date = ?
+                 GROUP BY d.product_id, part_name
+                 HAVING demand_qty > 0
+                 ORDER BY days_cover DESC, stock_qty DESC, part_name ASC
+                 LIMIT 4",
+                [$today]
+            ) ?: [];
+        }
+
+        return ['strict_count' => (int)($countRow['c'] ?? 0), 'rows' => $rows];
+    }
+
+    /**
+     * Waste total + top rows for a date (moved Pass 254).
+     *
+     * @return array{total:float,rows:array<int,array<string,mixed>>}
+     */
+    public static function wasteInsights(string $today): array
+    {
+        $totalRow = DB::fetchOne(
+            'SELECT COALESCE(SUM(COALESCE(rejected_qty, 0)), 0) AS total_waste
+             FROM production_entries
+             WHERE production_date = ?
+               AND COALESCE(rejected_qty, 0) > 0',
+            [$today]
+        ) ?: [];
+        $rows = DB::fetchAll(
+            "SELECT
+                COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pe.product_id)) AS part_name,
+                COALESCE(SUM(COALESCE(pe.rejected_qty, 0)), 0) AS waste_qty
+             FROM production_entries pe
+             LEFT JOIN products p ON p.id = pe.product_id
+             WHERE pe.production_date = ?
+               AND COALESCE(pe.rejected_qty, 0) > 0
+             GROUP BY pe.product_id, part_name
+             ORDER BY waste_qty DESC, part_name ASC
+             LIMIT 4",
+            [$today]
+        ) ?: [];
+
+        return ['total' => (float)($totalRow['total_waste'] ?? 0), 'rows' => $rows];
+    }
+
+    /**
+     * Dispatch signal counts for a date (moved Pass 254).
+     *
+     * @return array{delayed:int,postponed:int,cancelled:int,preponned:int}
+     */
+    public static function dispatchInsightCounts(string $today): array
+    {
+        $row = DB::fetchOne(
+            "SELECT
+                COALESCE(SUM(CASE
+                    WHEN LOWER(COALESCE(dispatch_status, '')) IN ('hold', 'blocked')
+                      OR LOWER(COALESCE(status_reason, '')) LIKE '%delay%'
+                      OR LOWER(COALESCE(status_note, '')) LIKE '%delay%'
+                      OR LOWER(COALESCE(remarks, '')) LIKE '%delay%'
+                    THEN 1 ELSE 0 END), 0) AS delayed_count,
+                COALESCE(SUM(CASE
+                    WHEN LOWER(COALESCE(status_reason, '')) LIKE '%postpon%'
+                      OR LOWER(COALESCE(status_note, '')) LIKE '%postpon%'
+                      OR LOWER(COALESCE(remarks, '')) LIKE '%postpon%'
+                    THEN 1 ELSE 0 END), 0) AS postponed_count,
+                COALESCE(SUM(CASE
+                    WHEN LOWER(COALESCE(dispatch_status, '')) IN ('cancelled', 'canceled')
+                      OR LOWER(COALESCE(status_reason, '')) LIKE '%cancel%'
+                      OR LOWER(COALESCE(status_note, '')) LIKE '%cancel%'
+                      OR LOWER(COALESCE(remarks, '')) LIKE '%cancel%'
+                    THEN 1 ELSE 0 END), 0) AS cancelled_count,
+                COALESCE(SUM(CASE
+                    WHEN LOWER(COALESCE(status_reason, '')) LIKE '%prepon%'
+                      OR LOWER(COALESCE(status_note, '')) LIKE '%prepon%'
+                      OR LOWER(COALESCE(remarks, '')) LIKE '%prepon%'
+                    THEN 1 ELSE 0 END), 0) AS preponned_count
+             FROM dispatch_entries
+             WHERE dispatch_date = ?",
+            [$today]
+        ) ?: [];
+
+        return [
+            'delayed' => (int)($row['delayed_count'] ?? 0),
+            'postponed' => (int)($row['postponed_count'] ?? 0),
+            'cancelled' => (int)($row['cancelled_count'] ?? 0),
+            'preponned' => (int)($row['preponned_count'] ?? 0),
+        ];
+    }
+
+    /**
      * Plant-performance aggregates for the operator focus summary
      * (Pass 223 block, extracted Pass 251): same assignment +
      * membership admission as the summary tiles. Each query is

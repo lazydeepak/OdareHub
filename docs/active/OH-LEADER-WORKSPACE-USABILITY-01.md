@@ -7602,3 +7602,10 @@ Status: Pass 252 implemented and pushed directly on `main`. Umbrella technically
 - Verification: `plant-performance` and `lifecycle-decisions` suites PASS; PHPStan OK; CS clean; gates PASS (capability ownership, operator confinement).
 
 Status: Pass 253 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 254 — Dashboard insights delegated to Manufacturing KPI service (2026-12-28)
+
+- Completed audit A1 for the dashboard-insights composer: orders/parts/overstock/waste/dispatch insight queries moved verbatim into `ProductionKpiReadService` (`ordersCountBetween`, `orderedPartsSumBetween`, `criticalPartsInsights`, `overstockInsights`, `wasteInsights`, `dispatchInsightCounts`); `OperatorDashboardInsightsComposer` now contains zero DB access and retains only date math, trend/bar computation and display shaping (unused `use App\Core\DB` removed). Remaining Shell direct reads are the larger operator surface/recent-activity composers, documented as staged debt in the audit.
+- Verification: `plant-performance`, `lifecycle-decisions`, `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement).
+
+Status: Pass 254 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 254 Dashboard insights queries delegated to KPI service
+
+- OperatorDashboardInsightsComposer orders/parts/overstock/waste/dispatch insight queries moved verbatim into ProductionKpiReadService (ordersCountBetween, orderedPartsSumBetween, criticalPartsInsights, overstockInsights, wasteInsights, dispatchInsightCounts); composer keeps date math, trends and display shaping only (zero DB:: references remain, unused DB import removed). Suites green (plant-performance, lifecycle-decisions, e2e).
+
+
 ## 2026-12-28 — Pass 253 OperatorKpiFeedService fully delegated
 
 - Remaining KPI feed queries (orders today, critical parts, overstock, dispatch problems) moved verbatim into ProductionKpiReadService; Shell OperatorKpiFeedService now contains zero DB access and only delegates + formats. Dead first overstock query dropped (behavior-identical; effective query preserved).

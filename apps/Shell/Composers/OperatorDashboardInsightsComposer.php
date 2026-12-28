@@ -84,34 +84,9 @@ final class OperatorDashboardInsightsComposer
         $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
 
         try {
-            $countRow = DB::fetchOne(
-                "SELECT COUNT(DISTINCT product_id) AS c
-                 FROM daily_orders
-                 WHERE order_date = ?
-                   AND (
-                       LOWER(COALESCE(coverage_status, '')) = 'low'
-                       OR COALESCE(shortage_qty, 0) > 0
-                   )",
-                [$today]
-            );
-
-            $topRows = DB::fetchAll(
-                "SELECT
-                    COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
-                    COALESCE(SUM(COALESCE(d.shortage_qty, 0)), 0) AS total_shortage,
-                    MIN(COALESCE(d.coverage_pct, 100)) AS min_coverage
-                 FROM daily_orders d
-                 LEFT JOIN products p ON p.id = d.product_id
-                 WHERE d.order_date = ?
-                   AND (
-                       LOWER(COALESCE(d.coverage_status, '')) = 'low'
-                       OR COALESCE(d.shortage_qty, 0) > 0
-                   )
-                 GROUP BY d.product_id, part_name
-                 ORDER BY total_shortage DESC, min_coverage ASC, part_name ASC
-                 LIMIT 4",
-                [$today]
-            );
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsInsights($today);
+            $countRow = ['c' => $insights['count']];
+            $topRows = $insights['rows'];
         } catch (\Throwable $e) {
             error_log('OperatorDashboardInsightsComposer::buildPartsInsights: ' . $e->getMessage());
             return ['count' => '--', 'items' => []];
@@ -134,58 +109,9 @@ final class OperatorDashboardInsightsComposer
         $strictCount = 0;
 
         try {
-            $countRow = DB::fetchOne(
-                "SELECT COUNT(*) AS c
-                 FROM (
-                    SELECT d.product_id
-                    FROM daily_orders d
-                    WHERE d.order_date = ?
-                    GROUP BY d.product_id
-                    HAVING COALESCE(MAX(d.usable_stock_qty), 0) > COALESCE(SUM(d.qty), 0)
-                 ) overstock",
-                [$today]
-            );
-            $strictCount = (int)($countRow['c'] ?? 0);
-
-            $topRows = DB::fetchAll(
-                "SELECT
-                    COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
-                    COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS demand_qty,
-                    COALESCE(MAX(d.usable_stock_qty), 0) AS stock_qty,
-                    CASE
-                        WHEN COALESCE(SUM(COALESCE(d.qty, 0)), 0) <= 0 THEN 0
-                        ELSE COALESCE(MAX(d.usable_stock_qty), 0) / COALESCE(SUM(COALESCE(d.qty, 0)), 0)
-                    END AS days_cover
-                 FROM daily_orders d
-                 LEFT JOIN products p ON p.id = d.product_id
-                 WHERE d.order_date = ?
-                 GROUP BY d.product_id, part_name
-                 HAVING stock_qty > demand_qty
-                 ORDER BY days_cover DESC, stock_qty DESC, part_name ASC
-                 LIMIT 4",
-                [$today]
-            );
-
-            if ($topRows === []) {
-                $topRows = DB::fetchAll(
-                    "SELECT
-                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
-                        COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS demand_qty,
-                        COALESCE(MAX(d.usable_stock_qty), 0) AS stock_qty,
-                        CASE
-                            WHEN COALESCE(SUM(COALESCE(d.qty, 0)), 0) <= 0 THEN 0
-                            ELSE COALESCE(MAX(d.usable_stock_qty), 0) / COALESCE(SUM(COALESCE(d.qty, 0)), 0)
-                        END AS days_cover
-                     FROM daily_orders d
-                     LEFT JOIN products p ON p.id = d.product_id
-                     WHERE d.order_date = ?
-                     GROUP BY d.product_id, part_name
-                     HAVING demand_qty > 0
-                     ORDER BY days_cover DESC, stock_qty DESC, part_name ASC
-                     LIMIT 4",
-                    [$today]
-                );
-            }
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::overstockInsights($today);
+            $strictCount = $insights['strict_count'];
+            $topRows = $insights['rows'];
         } catch (\Throwable $e) {
             error_log('OperatorDashboardInsightsComposer::buildOverstockInsights: ' . $e->getMessage());
             return ['count' => '--', 'items' => []];
@@ -212,27 +138,9 @@ final class OperatorDashboardInsightsComposer
         $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
 
         try {
-            $totalRow = DB::fetchOne(
-                'SELECT COALESCE(SUM(COALESCE(rejected_qty, 0)), 0) AS total_waste
-                 FROM production_entries
-                 WHERE production_date = ?
-                   AND COALESCE(rejected_qty, 0) > 0',
-                [$today]
-            );
-
-            $topRows = DB::fetchAll(
-                "SELECT
-                    COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pe.product_id)) AS part_name,
-                    COALESCE(SUM(COALESCE(pe.rejected_qty, 0)), 0) AS waste_qty
-                 FROM production_entries pe
-                 LEFT JOIN products p ON p.id = pe.product_id
-                 WHERE pe.production_date = ?
-                   AND COALESCE(pe.rejected_qty, 0) > 0
-                 GROUP BY pe.product_id, part_name
-                 ORDER BY waste_qty DESC, part_name ASC
-                 LIMIT 4",
-                [$today]
-            );
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::wasteInsights($today);
+            $totalRow = ['total_waste' => $insights['total']];
+            $topRows = $insights['rows'];
         } catch (\Throwable $e) {
             error_log('OperatorDashboardInsightsComposer::buildWasteInsights: ' . $e->getMessage());
             return ['total' => '--', 'items' => []];
@@ -290,34 +198,13 @@ final class OperatorDashboardInsightsComposer
         $today = date('Y-m-d');
 
         try {
-            $row = DB::fetchOne(
-                "SELECT
-                    COALESCE(SUM(CASE
-                        WHEN LOWER(COALESCE(dispatch_status, '')) IN ('hold', 'blocked')
-                          OR LOWER(COALESCE(status_reason, '')) LIKE '%delay%'
-                          OR LOWER(COALESCE(status_note, '')) LIKE '%delay%'
-                          OR LOWER(COALESCE(remarks, '')) LIKE '%delay%'
-                        THEN 1 ELSE 0 END), 0) AS delayed_count,
-                    COALESCE(SUM(CASE
-                        WHEN LOWER(COALESCE(status_reason, '')) LIKE '%postpon%'
-                          OR LOWER(COALESCE(status_note, '')) LIKE '%postpon%'
-                          OR LOWER(COALESCE(remarks, '')) LIKE '%postpon%'
-                        THEN 1 ELSE 0 END), 0) AS postponed_count,
-                    COALESCE(SUM(CASE
-                        WHEN LOWER(COALESCE(dispatch_status, '')) IN ('cancelled', 'canceled')
-                          OR LOWER(COALESCE(status_reason, '')) LIKE '%cancel%'
-                          OR LOWER(COALESCE(status_note, '')) LIKE '%cancel%'
-                          OR LOWER(COALESCE(remarks, '')) LIKE '%cancel%'
-                        THEN 1 ELSE 0 END), 0) AS cancelled_count,
-                    COALESCE(SUM(CASE
-                        WHEN LOWER(COALESCE(status_reason, '')) LIKE '%prepon%'
-                          OR LOWER(COALESCE(status_note, '')) LIKE '%prepon%'
-                          OR LOWER(COALESCE(remarks, '')) LIKE '%prepon%'
-                        THEN 1 ELSE 0 END), 0) AS preponned_count
-                 FROM dispatch_entries
-                 WHERE dispatch_date = ?",
-                [$today]
-            );
+            $counts = \Apps\Manufacturing\Services\ProductionKpiReadService::dispatchInsightCounts($today);
+            $row = [
+                'delayed_count' => $counts['delayed'],
+                'postponed_count' => $counts['postponed'],
+                'cancelled_count' => $counts['cancelled'],
+                'preponned_count' => $counts['preponned'],
+            ];
         } catch (\Throwable $e) {
             error_log('OperatorDashboardInsightsComposer::buildDispatchInsights: ' . $e->getMessage());
             return ['total' => '--', 'items' => []];
@@ -343,20 +230,12 @@ final class OperatorDashboardInsightsComposer
 
     private static function countOrdersBetween(string $fromDate, string $toDate): int
     {
-        $row = DB::fetchOne(
-            'SELECT COUNT(*) AS c FROM daily_orders WHERE order_date BETWEEN ? AND ?',
-            [$fromDate, $toDate]
-        );
-        return (int)($row['c'] ?? 0);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::ordersCountBetween($fromDate, $toDate);
     }
 
     private static function sumOrderedPartsBetween(string $fromDate, string $toDate): int
     {
-        $row = DB::fetchOne(
-            'SELECT COALESCE(SUM(COALESCE(qty, 0)), 0) AS total_qty FROM daily_orders WHERE order_date BETWEEN ? AND ?',
-            [$fromDate, $toDate]
-        );
-        return (int)round((float)($row['total_qty'] ?? 0));
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::orderedPartsSumBetween($fromDate, $toDate);
     }
 
     private static function makeDeltaTrend(string $period, int $current, int $previous): array
