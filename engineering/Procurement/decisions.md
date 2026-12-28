@@ -709,3 +709,20 @@ this pass (separate lifecycle decision, documented).
 **Evidence:** disposable `probe_procurement_receipt_stock_database.php`
 6/6 (create-as-posted balance, received-no-post, transition balances
 25→35, re-post idempotency, line-less skip, cancel boundary).
+
+### 2026-12-28 — Pass 211 destination verification (T4/D5 review)
+
+**Status:** Verified — no correction required; technical acceptance recorded.
+
+Review against OWNER-DEC-20261228T095030Z-01 ("receipt-to-material-stock")
+confirmed the posted-receipt destination implemented in Pass 211 is the
+technically correct one for this receipt type: purchase-order lines and
+requests reference `product_id` only (no `material_id` exists anywhere in
+Procurement schema or code), so receipts credit **product stock**
+(`stock_ledger_entries` via the owning `LedgerMutationService`), not the
+raw-material ledger (`material_ledger`, owned by MaterialManagement for
+material receipts such as Work Entry receive). Crediting raw materials
+from a finished-part receipt would corrupt material balances. Idempotence
+(source identity) and in-transaction posting were re-verified disposable
+6/6. If raw-material procurement receipts are ever wanted, PO lines would
+need material references — a new schema decision, not assumed here.

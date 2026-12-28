@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 213 Pass 211 destination review — supported acceptance (documentation)
+
+- Reviewed Pass 211 against OWNER-DEC-20261228T095030Z-01 ("receipt-to-material-stock"): destination verified correct as implemented. Procurement PO lines/requests carry `product_id` only — no `material_id` exists anywhere in Procurement schema or code (grep: 0) — so receipts are finished/part goods receipts whose stock master is `stock_ledger_entries` (owning service `LedgerMutationService`, used with idempotent `ProcurementReceipts` source identity inside the receipt transaction). Crediting raw-material `material_ledger` from a part receipt would corrupt material balances; that ledger's receipts remain the MaterialManagement path (e.g. Work Entry receive). Passes 207–212 ownership re-checked: SBAIO services/schema/capture in SBAIO modules, Manufacturing capture/reads in Manufacturing services, cross-app access only via owning contracts (StaffingAvailabilityReadService, LedgerMutationService, UpstreamSupplyGenerationService read contract), Core audit contract unchanged. No code correction required; acceptance recorded in `engineering/Procurement/decisions.md`. Disposable receipt-stock suite re-run green (16 suites total).
+
 ## 2026-12-28 — Pass 212 Manifest alignment (D7) (direct on main)
 
 - Staged verification executed as recorded: generated contracts snapshotted pre-alignment via `AppManifestService::buildRuntimeContract` (7 entries), `native_modules` aligned to all 20 module-directory keys (snake_case with `qc_` normalization), regeneration diffed — **0 existing entries changed** (list ordering only), 14 additive default entries, 21 total. Probe `probe_manifest_alignment.php` pins directory-set equality, no duplicates, verbatim preservation (as sets), and additive count. Rollback is restoring the prior manifest file.
