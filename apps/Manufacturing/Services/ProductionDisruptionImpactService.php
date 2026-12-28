@@ -1038,8 +1038,12 @@ final class ProductionDisruptionImpactService
      * Downstream evidence per affected plan from owning-module records:
      * recorded dispatch commitments linked by production plan, and
      * product-level open-order shortage exposure (estimated delivery
-     * risk; no delay inferred). Assembly has no plan-level link
-     * contract, so its lane stays explicitly unknown. Map failures
+     * risk; no delay inferred). mfg_assembly_entries has no
+     * production_plan_id/production_entry_id/lot link (it keys to the
+     * shared mfg_part_demands assembly bucket by product+date), so the
+     * assembly lane stays explicitly unknown with reason
+     * no_production_plan_link and is never inferred from product/date.
+     * Map failures
      * degrade that lane to null (unknown), never to zero.
      *
      * @param array<int,array<string,mixed>> $plans
@@ -1108,7 +1112,7 @@ final class ProductionDisruptionImpactService
             $planRow['downstream'] = [
                 'dispatch' => $dispatchByPlan === null ? null : ($dispatchByPlan[$planId] ?? ['count' => 0, 'qty' => 0.0]),
                 'orders' => $ordersByProduct === null ? null : ($ordersByProduct[$productId] ?? ['count' => 0, 'shortage_qty' => 0.0, 'earliest_required' => null]),
-                'assembly' => ['state' => 'unknown'],
+                'assembly' => ['state' => 'unknown', 'reason' => 'no_production_plan_link'],
             ];
         }
         unset($planRow);

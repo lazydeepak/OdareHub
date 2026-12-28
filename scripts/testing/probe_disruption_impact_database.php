@@ -78,6 +78,8 @@ $migration->runMigrations('manufacturing.production_entries', 'qualification', A
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
 $migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
 $migration->runMigrations('manufacturing.daily_orders', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/migrations');
+$migration->runMigrations('manufacturing.assembly_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/migrations');
+$migration->runMigrations('manufacturing.assembly_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/migrations');
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 $migration->runMigrations('manufacturing.part_machine_map', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/migrations');
 $migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
@@ -309,6 +311,16 @@ DB::query(
     [date('Y-m-d', strtotime('-2 days')), date('Y-m-d', strtotime('-1 day')), $productA2]
 );
 
+DB::query(
+    "INSERT INTO mfg_part_demands (product_id, demand_date, demand_type, system_qty, status) VALUES (?, ?, 'assembly', 12, 'calculated')",
+    [$productA1, date('Y-m-d')]
+);
+$assemblyDemandId = (int)DB::conn()->insert_id;
+DB::query(
+    "INSERT INTO mfg_assembly_entries (assembly_plan_id, product_id, source_type, source_id, assembly_date, planned_qty, completed_qty, rejected_qty, status) VALUES (?, ?, 'work_demand', NULL, ?, 12, 5, 0, 'in_progress')",
+    [$assemblyDemandId, $productA1, date('Y-m-d')]
+);
+
 $unifiedMachine = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forResource('machine', $machineA, ['id' => $actorId], []);
 $unifiedMachineIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($unifiedMachine['plans'] ?? []));
 $check(($unifiedMachine['state'] ?? '') === 'available' && $unifiedMachineIds === [$target, $siblingMachine, $unpinnedPlan], 'unified machine: deduped affected plans across resources', json_encode($unifiedMachineIds));
@@ -379,7 +391,10 @@ $targetOrders = (array)($targetDownstream['orders'] ?? []);
 $check(abs((float)($combinedById[$target]['checked_qty'] ?? -1) - 4.0) < 0.001 && abs((float)($combinedById[$target]['fail_qty'] ?? -1) - 1.0) < 0.001 && abs((float)($combinedById[$target]['pending_qc_qty'] ?? -1) - 6.0) < 0.001, 'downstream: target QC checked 4 / fail 1 / pending 6 from posted 10 (reconciled, not summed)', json_encode($combinedById[$target] ?? null));
 $check((int)($targetDispatch['count'] ?? -1) === 1 && abs((float)($targetDispatch['qty'] ?? -1) - 7.0) < 0.001, 'downstream: target recorded dispatch commitment 1 x 7 via production_plan_id', json_encode($targetDispatch));
 $check((int)($targetOrders['count'] ?? -1) === 1 && abs((float)($targetOrders['shortage_qty'] ?? -1) - 6.0) < 0.001 && ($targetOrders['earliest_required'] ?? '') === date('Y-m-d', strtotime('-1 day')), 'downstream: target product open-order exposure 1 x shortage 6 (zero-shortage and closed rows excluded)', json_encode($targetOrders));
-$check((($targetDownstream['assembly'] ?? [])['state'] ?? '') === 'unknown', 'downstream: assembly lane explicitly unknown (no plan-level link contract)');
+$assemblyFixture = DB::fetchOne('SELECT COUNT(*) AS n, COALESCE(SUM(completed_qty), 0) AS completed_qty FROM mfg_assembly_entries WHERE product_id = ? AND assembly_date = ?', [$productA1, date('Y-m-d')]);
+$check((int)($assemblyFixture['n'] ?? 0) === 1 && abs((float)($assemblyFixture['completed_qty'] ?? -1) - 5.0) < 0.001, 'assembly fixture: demand-bucket entry exists for product A1 today (completed 5)', json_encode($assemblyFixture));
+$check((($targetDownstream['assembly'] ?? [])['state'] ?? '') === 'unknown' && (($targetDownstream['assembly'] ?? [])['reason'] ?? '') === 'no_production_plan_link', 'downstream: assembly lane explicitly unknown with reason (no plan-level link contract)', json_encode($targetDownstream['assembly'] ?? null));
+$check((($combinedById[$unpinnedPlan]['downstream']['assembly']['state'] ?? '') === 'unknown'), 'assembly: second same-product same-day plan also unknown (product/date never attributed to a plan)', json_encode($combinedById[$unpinnedPlan]['downstream']['assembly'] ?? null));
 $siblingDownstream = (array)($combinedById[$siblingMachine]['downstream'] ?? []);
 $siblingOrders = (array)($siblingDownstream['orders'] ?? []);
 $siblingDispatch = (array)($siblingDownstream['dispatch'] ?? []);
