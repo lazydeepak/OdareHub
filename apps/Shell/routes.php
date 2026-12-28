@@ -1107,6 +1107,7 @@ $router->post('/u/production/plan/record', function () use ($resolveOperatorPost
         'notes' => is_scalar($_POST['notes'] ?? null) ? (string)$_POST['notes'] : '',
         'setup_minutes' => is_scalar($_POST['setup_minutes'] ?? null) ? (string)$_POST['setup_minutes'] : '',
         'changeover_minutes' => is_scalar($_POST['changeover_minutes'] ?? null) ? (string)$_POST['changeover_minutes'] : '',
+        'downtime_minutes' => is_scalar($_POST['downtime_minutes'] ?? null) ? (string)$_POST['downtime_minutes'] : '',
     ];
 
     try {
@@ -1127,9 +1128,18 @@ $router->post('/u/production/plan/record', function () use ($resolveOperatorPost
                 $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.recording_partial', 'Production was recorded, but a follow-up step failed. Please review before recording again.');
             }
         }
-    } catch (\Throwable) {
+    } catch (\Throwable $e) {
         $_SESSION['operator_production_old'] = $recordOld;
-        $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.error.recording', 'Unable to record production output.');
+        $recordingErrorKey = match ($e->getMessage()) {
+            'operator_recording_invalid_date' => 'operator.production.error.recording_invalid_date',
+            'operator_recording_invalid_plan' => 'operator.production.error.recording_invalid_plan',
+            'operator_recording_unauthorized' => 'operator.production.error.recording_unauthorized',
+            'operator_recording_not_member' => 'operator.production.error.recording_not_member',
+            'operator_recording_machine_not_assigned' => 'operator.production.error.recording_machine_not_assigned',
+            'operator_recording_product_not_assigned' => 'operator.production.error.recording_product_not_assigned',
+            default => 'operator.production.error.recording',
+        };
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr($recordingErrorKey, 'Unable to record production output.');
     }
 
     header('Location: ' . $redirectTo, true, 302);

@@ -7919,6 +7919,13 @@ Status: Pass 297 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 298 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 299 — Actionable recording errors + downtime preservation (2026-12-28)
+
+- Machine Operator increment from code evaluation (recording validation): the plan/record route collapsed every failure into one generic message and dropped `downtime_minutes` from preserved form values. Implemented: downtime preserved on failure, and the service's coded reasons map to localized actionable flash messages (invalid date / plan unavailable / unauthorized / not a member / machine not assigned / part not assigned), generic fallback retained. New keys in Shell lang (en/ja/ne). No service or authorization changes.
+- Verification: `probe_operator_recording` 56/56 PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Production page renders after the route change; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 299 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
