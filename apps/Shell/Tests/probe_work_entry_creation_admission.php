@@ -92,11 +92,23 @@ $check(($zero['allowed'] ?? false) === false && ($zero['reason'] ?? '') === 'rec
 $composer = (string)file_get_contents($root . '/apps/Shell/Composers/WorkEntryComposer.php');
 $savePos = strpos($composer, 'function saveProductionEntry');
 $saveSegment = $savePos === false ? '' : substr($composer, $savePos, 3600);
-$check(str_contains($saveSegment, 'authorizeCreationScope'), 'saveProductionEntry delegates admission to ProductionEntryAuthority');
+$helperPos = strpos($composer, 'function authorizeProductionPair');
+$helperSegment = $helperPos === false ? '' : substr($composer, $helperPos, 1800);
+$check(str_contains($helperSegment, 'authorizeCreationScope'), 'shared pair helper delegates admission to ProductionEntryAuthority');
+$check(str_contains($saveSegment, 'authorizeProductionPair'), 'saveProductionEntry delegates admission via the shared pair helper');
 $check(str_contains($saveSegment, 'organization_id') && str_contains($saveSegment, "VALUES (?,?,?,?,?,?,?,?,?,?)"), 'production entry insert stamps organization_id');
 $check(str_contains($composer, 'FROM products WHERE ') && !str_contains($composer, 'FROM products ORDER BY'), 'product loader is scoped (no global unscoped list)');
 $check(str_contains($composer, 'FROM machines WHERE ') && !str_contains($composer, 'FROM machines ORDER BY'), 'machine loader is scoped (no global unscoped list)');
 $check(str_contains($composer, 'eligibleMembershipsForCurrentUser') && str_contains($composer, 'entryOptionScope'), 'loaders use owned-or-legacy membership predicate helper');
+
+$wastePos = strpos($composer, 'function saveReportWaste');
+$wasteSegment = $wastePos === false ? '' : substr($composer, $wastePos, 2200);
+$check(str_contains($wasteSegment, "\$p['machine_id']") && str_contains($wasteSegment, 'authorizeProductionPair'), 'waste save requires a machine and delegates pair admission');
+$check(str_contains($wasteSegment, "'Draft'") && str_contains($wasteSegment, 'organization_id'), 'waste rows are Draft production entries with organization stamped');
+$check(!str_contains($wasteSegment, 'VALUES (?,?,0,') && !str_contains($wasteSegment, "'Waste',"), 'waste save no longer writes machine_id=0 / off-lifecycle Waste rows');
+$wasteFormPos = strpos($composer, 'function fieldsReportWaste');
+$wasteFormSegment = $wasteFormPos === false ? '' : substr($composer, $wasteFormPos, 1400);
+$check(str_contains($wasteFormSegment, 'machine_id'), 'waste form offers the scoped machine select');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

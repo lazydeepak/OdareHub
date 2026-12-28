@@ -7140,3 +7140,10 @@ Status: Pass 187 documentation pushed directly on `main`. Umbrella technically_a
 - Verification: new DB-free probe `probe_work_entry_receipt_contract.php` **13/13 PASS**, registered in the regression runner (runner green, disruption 73/73); defect-replay 20/20; QC submission replay 21/21; material-consumption contract 13/13; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean. Browser: receive form renders the hidden receipt token live, no fatal (submit not exercised — served actor read-only).
 
 Status: Pass 188 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 189 — Waste report production-recording alignment (2026-12-28)
+
+- Waste reporting was the remaining production-recording bypass in Work Entry: rows were inserted with `machine_id = 0` and off-lifecycle status `Waste` (no consumer anywhere reads that status; the ProductionEntries lifecycle is Draft/Open/Posted/Cancelled), with no admission and no organization stamp — and machine 0 escapes downstream assignment-scope machine checks. The waste form now requires a scoped Machine selection, and save shares the extracted `authorizeProductionPair()` helper (Pass 186 block) with production-entry creation: same owning-authority admission, real machine, rejected = waste qty, status `Draft`, organization stamped, `[WASTE]` note marker preserved. Review/posting lifecycle thereafter governs waste rows like any production recording.
+- Verification: creation-admission probe extended to **22/22 PASS**; posting authority 81/81; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean. Browser: waste form renders the scoped machine select live; production-entry form unaffected; no fatal.
+
+Status: Pass 189 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

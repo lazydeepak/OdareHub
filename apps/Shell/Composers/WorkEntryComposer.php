@@ -1048,7 +1048,7 @@ final class WorkEntryComposer
         $data = [];
         $allTypes = array_merge(...array_values($actions));
 
-        if (in_array('production_entry', $allTypes, true)) {
+        if (in_array('production_entry', $allTypes, true) || in_array('waste', $allTypes, true)) {
             $data['products']  = $this->loadProducts();
             $data['machines']  = $this->loadMachines();
         }
@@ -1408,6 +1408,7 @@ final class WorkEntryComposer
     {
         ?>
         <div class="we-field-group">
+          <?php $this->field('Machine', $this->selectHtml('machine_id', $data['machines'] ?? [], 'id', 'machine_name', '-- Select Machine --', true)); ?>
           <?php $this->field('Part / Product', $this->selectProductHtml('product_id', $data['products'] ?? [])); ?>
           <?php $this->field('Waste Qty', '<input class="input" type="number" name="waste_qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
           <?php $this->field('Reason Code',
@@ -1677,6 +1678,31 @@ final class WorkEntryComposer
 
     // ─── Save methods ─────────────────────────────────────────────────────────
 
+    /**
+     * Delegate machine/product creation admission to the owning
+     * ProductionEntries authority (owned parity + membership, assignment
+     * scope, legacy-pair handling) and return the organization to stamp
+     * (0 for the legacy lane). Shared by production entry and waste
+     * recording so both follow the same admission law.
+     */
+    private function authorizeProductionPair(int $machineId, int $productId): int
+    {
+        $user = Auth::user();
+        $userArr = is_array($user) ? $user : null;
+        $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+        $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [$productId]);
+        $decision = ProductionEntryAuthority::authorizeCreationScope(
+            is_array($machineRow) ? $machineRow : null,
+            is_array($productRow) ? $productRow : null,
+            $userArr,
+            ProductionOperationService::operatorAssignmentScope($userArr)
+        );
+        if (!($decision['allowed'] ?? false)) {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.production_entry_denied', 'This machine and product are not available for production recording.'));
+        }
+        return (int)($decision['organization_id'] ?? 0);
+    }
+
     private function saveProductionEntry(array $p, int $userId): void
     {
         $date     = $this->safeDate((string)($p['production_date'] ?? ''));
@@ -1698,24 +1724,7 @@ final class WorkEntryComposer
             throw new \InvalidArgumentException($this->tr('work_entry.error.rejected_qty_invalid', 'Rejected quantity cannot exceed produced quantity.'));
         }
 
-        // Delegate admission to the owning ProductionEntries authority:
-        // owned machine/product parity + membership, assignment scope,
-        // legacy-pair handling. The previous direct INSERT recorded
-        // entries for any machine/product with no organization stamp.
-        $user = Auth::user();
-        $userArr = is_array($user) ? $user : null;
-        $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [$machineId]);
-        $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [$productId]);
-        $decision = ProductionEntryAuthority::authorizeCreationScope(
-            is_array($machineRow) ? $machineRow : null,
-            is_array($productRow) ? $productRow : null,
-            $userArr,
-            ProductionOperationService::operatorAssignmentScope($userArr)
-        );
-        if (!($decision['allowed'] ?? false)) {
-            throw new \InvalidArgumentException($this->tr('work_entry.error.production_entry_denied', 'This machine and product are not available for production recording.'));
-        }
-        $organizationId = (int)($decision['organization_id'] ?? 0);
+        $organizationId = $this->authorizeProductionPair($machineId, $productId);
 
         DB::query(
             'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes, organization_id)
@@ -1951,20 +1960,26 @@ final class WorkEntryComposer
 
     private function saveReportWaste(array $p, int $userId): void
     {
+        $machineId  = (int)($p['machine_id'] ?? 0);
         $productId  = (int)($p['product_id'] ?? 0);
         $wasteQty   = max(0.0, (float)($p['waste_qty'] ?? 0));
         $reasonCode = $this->safeText((string)($p['reason_code'] ?? 'Other'), 60);
         $notes      = $this->safeText((string)($p['notes'] ?? ''), 1000);
 
-        if ($productId <= 0 || $wasteQty <= 0) {
-            throw new \InvalidArgumentException('Product and waste qty are required.');
+        if ($machineId <= 0 || $productId <= 0 || $wasteQty <= 0) {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.waste_required', 'Machine, product, and waste qty are required.'));
         }
 
-        // Record as a production entry with zero production and waste qty as rejected
+        $organizationId = $this->authorizeProductionPair($machineId, $productId);
+
+        // Record as a Draft production entry with zero production and
+        // waste qty as rejected, governed by the normal review/posting
+        // lifecycle. The previous machine_id=0 / status='Waste' rows
+        // were off-lifecycle and escaped machine assignment scope.
         DB::query(
-            'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes)
-             VALUES (?,?,0,?,0,?,0,?,?)',
-            [date('Y-m-d'), 'Day', $productId, $wasteQty, 'Waste', '[WASTE] '.$reasonCode.($notes !== '' ? ': '.$notes : '')]
+            'INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, notes, organization_id)
+             VALUES (?,?,?,?,0,?,0,?,?,?)',
+            [date('Y-m-d'), 'Day', $machineId, $productId, $wasteQty, 'Draft', '[WASTE] '.$reasonCode.($notes !== '' ? ': '.$notes : ''), $organizationId > 0 ? $organizationId : null]
         );
     }
 

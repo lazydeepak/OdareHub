@@ -218,6 +218,7 @@ return [
     'work_entry.error.produced_qty_required' => '',
     'work_entry.error.production_entry_unavailable' => '',
     'work_entry.error.production_entry_denied' => 'यो मेसिन र उत्पादन उत्पादन दर्ताका लागि उपलब्ध छैन।',
+    'work_entry.error.waste_required' => 'मेसिन, उत्पादन र फोहोर मात्रा आवश्यक छ।',
     'work_entry.error.production_plan_unavailable' => '',
     'work_entry.error.record_not_pending' => '',
     'work_entry.error.record_unavailable' => '',
