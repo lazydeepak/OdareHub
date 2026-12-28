@@ -1357,7 +1357,13 @@ final class WorkEntryComposer
 
     private function fieldsReceiveMaterial(array $data): void
     {
+        // Purpose-scoped single-use token: a double submit must not
+        // credit material stock twice (consumption precedent).
+        $receiptSubmissionToken = \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(
+            purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_RECEIPT
+        );
         ?>
+        <input type="hidden" name="receipt_submission_token" value="<?php echo htmlspecialchars($receiptSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
           <?php $this->field('Material', $this->selectHtml('material_id', $data['materials'] ?? [], 'id', 'material_name', '-- Select Material --', true)); ?>
           <?php $this->field('Quantity Received', '<input class="input" type="number" name="qty" min="0.01" step="0.01" placeholder="0.00" required>'); ?>
@@ -1621,6 +1627,14 @@ final class WorkEntryComposer
                     $composer->saveApproval('dispatch_entries', 'dispatch_id', $post, $userId);
                     break;
                 case 'receive/material':
+                    if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume(
+                        (string)($post['receipt_submission_token'] ?? ''),
+                        purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_RECEIPT
+                    )) {
+                        self::setFlash('err', $composer->tr('work_entry.flash.receipt_replay', 'This material receipt form was already submitted or has expired. Reopen the form and try again.'));
+                        header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
+                        exit;
+                    }
                     $composer->saveReceiveMaterial($post, $userId);
                     break;
                 case 'report/defect':
@@ -1896,11 +1910,22 @@ final class WorkEntryComposer
             throw new \InvalidArgumentException('Material and quantity are required.');
         }
 
-        DB::query(
-            'INSERT INTO material_ledger (material_id, movement_type, qty_delta, reserved_delta, ledger_reference, reference_type, notes, updated_by)
-             VALUES (?,?,?,0,?,?,?,?)',
-            [$materialId, 'RECEIPT', abs($qty), $poRef, 'receipt', $notes, $userId]
-        );
+        // Delegate to the owning MaterialManagement service: it locks
+        // the material row, verifies existence, and enforces the
+        // canonical positive sign for receipt movements inside its own
+        // transaction. The previous direct INSERT bypassed all three.
+        $servicePath = APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
+        if (!class_exists(\Plugins\MaterialManagement\Services\MaterialManagementService::class, false) && is_file($servicePath)) {
+            require_once $servicePath;
+        }
+        \Plugins\MaterialManagement\Services\MaterialManagementService::postLedgerAdjustment([
+            'material_id' => $materialId,
+            'movement_type' => 'receipt',
+            'qty_delta' => abs($qty),
+            'notes' => $notes,
+            'reference_type' => 'receipt',
+            'ledger_reference' => $poRef !== '' ? $poRef : null,
+        ], $userId);
     }
 
     private function saveReportDefect(array $p, int $userId): void

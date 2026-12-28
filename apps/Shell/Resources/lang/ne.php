@@ -935,6 +935,7 @@ return [
     'operator.materials.col.projected_requirement' => '',
     'operator.preparation.error.contained' => '',
     'work_entry.flash.material_replay' => 'यो सामग्री खपत फारम पहिले नै पेश भइसकेको छ वा समाप्त भएको छ। फारम पुनः खोल्नुहोस्।',
+    'work_entry.flash.receipt_replay' => 'यो सामग्री प्राप्ति फारम पहिले नै पेश भइसकेको छ वा समाप्त भएको छ। फारम पुनः खोल्नुहोस्।',
     'operator.impact.title' => 'आपतकालीन प्रभाव विश्लेषण',
     'operator.impact.downstream' => 'डाउनस्ट्रीम',
     'operator.impact.qc_checked' => 'QC जाँच गरिएको',
