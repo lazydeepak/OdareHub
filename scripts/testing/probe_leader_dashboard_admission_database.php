@@ -21,7 +21,8 @@ declare(strict_types=1);
  * the Materials operator adapter (mapping-derived visibility), and the
  * ProductionOperationService queue/status-filter datasets, and urgent
  * parts evidence, production focus queue, leave-impact alerts, and the
- * leader print pack, and creation-briefing slot/comparison evidence.
+ * leader print pack, creation-briefing slot/comparison evidence, and
+ * exact-plan recorded-entry admission.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -658,6 +659,35 @@ $briefingB = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $pr
 $check(($briefingB['comparison_row'] ?? null) === [], 'briefing: foreign product comparison evidence is withheld');
 $briefingNull = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, null);
 $check($briefingNull === [], 'briefing: null actor yields empty briefing');
+
+// Exact-plan recorded entries (operatorFocus selected-plan boundary):
+// admitted plan shows its entries; foreign plan denies without disclosure.
+$insertEntry = static function (?int $organizationId, int $machineId, int $productId, int $planId): int {
+    DB::query(
+        'INSERT INTO production_entries (production_date, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, production_plan_id, organization_id, planned_machine_id)
+         VALUES (?, ?, ?, 10, 2, 8, ?, ?, ?, ?)',
+        [date('Y-m-d'), $machineId, $productId, 'Posted', $planId, $organizationId, $machineId]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$entryA = $insertEntry($orgA, $machineA, $productA, $planA);
+$entryB = $insertEntry($orgB, $machineB, $productB, $planB);
+$check($entryA > 0 && $entryB > 0, 'production entries seeded for A and B plans');
+
+$_SESSION['user_id'] = $actorAId;
+$focusExactA = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
+$check(($focusExactA['recorded_entries_state'] ?? '') === 'ready', 'exact plan: admitted plan recorded state ready', (string)($focusExactA['recorded_entries_state'] ?? 'none'));
+$exactEntryIds = [];
+foreach ((array)($focusExactA['recorded_entries'] ?? []) as $exactEntry) {
+    if (is_array($exactEntry) && isset($exactEntry['id'])) {
+        $exactEntryIds[] = (int)$exactEntry['id'];
+    }
+}
+$check(in_array($entryA, $exactEntryIds, true) && !in_array($entryB, $exactEntryIds, true), 'exact plan: admitted entries visible, foreign entries absent', json_encode($exactEntryIds));
+
+$focusExactB = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planB);
+$check(($focusExactB['recorded_entries_state'] ?? '') === 'denied' && ($focusExactB['recorded_entries'] ?? null) === [],
+    'exact plan: foreign plan denies recorded entries without disclosure');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

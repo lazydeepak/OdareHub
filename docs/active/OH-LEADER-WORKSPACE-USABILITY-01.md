@@ -3987,3 +3987,11 @@ Status: Pass 71 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (76/76)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 72 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 73 — Disposable coverage for exact-plan recorded entries (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies the exact-plan recorded-entry boundary in `operatorFocus`: seeded Posted entries for the A and B plans assert that focusing the admitted plan returns ready state with only its own entry visible, while focusing the foreign plan returns denied with no entries disclosed. Suite now **80 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (80/80)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 73 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

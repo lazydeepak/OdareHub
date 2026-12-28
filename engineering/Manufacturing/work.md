@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 73 Disposable: exact-plan entries (served dev tree)
+
+- leader-dashboard-admission suite extended to operatorFocus exact-plan recorded-entry admission (admitted ready+own entry; foreign denied, no disclosure). 80/80 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 72 Disposable: creation briefing (served dev tree)
 
 - leader-dashboard-admission suite extended to leaderCreateBriefing slot/comparison two-org assertions (auto free@2, explicit occupied, foreign withheld, null empty). 76/76 PASS.
