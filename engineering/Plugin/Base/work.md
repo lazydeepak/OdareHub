@@ -1,5 +1,10 @@
 # Plugin/Base — Work
 
+## 2026-12-28 — Pass 262 permission-audit extraction (A4)
+
+- Extracted the permission-audit construction block from UserDashboardAssignmentService (5368 -> 4614 lines) into new Plugins\Base\Services\UserPermissionAuditService: buildEffectivePermissionAudit/buildPermissionTraceAudit/buildAreaAccessAudit/buildVisibilityAudit + source-token, surface-classification and token helpers (appendSourceTokens, primarySource, sourceLabels, normalizeOperatorViewsCsv, classifyFlags, authorityLevelForToken, allowedSurfaceClassesForAccountType, surfaceClassForToken, filterGeneratedTokensForAccountType, tokensDifference, normalizeTokenArray) and 17 audit-local constant tables. Audit bodies now consume UserAccessDefaultsService (Pass 261) for defaults/normalization and UserScopeResolutionService for module-visibility reads; moduleVisibilityForUser moved to the scope service as peer of scopeForUser. Original keeps same-signature delegates; listAssignmentRows diagnostics unchanged. Parity asserted before/after via sbaio-independence (audit structure/authority/visibility, operator-view normalization, governance/supervisory token filtering denials by account type, module-visibility read).
+
+
 ## 2026-12-28 — Pass 261 access-defaults extraction (A4)
 
 - Extracted the access-defaults/normalization cluster from UserDashboardAssignmentService (6592 -> 5368 lines) into new Plugins\Base\Services\UserAccessDefaultsService: account-type/class, dashboard, operational-role/mode normalization; access-profile/permission context normalization (admin-only + leader-token denials preserved); compose* defaults (account class, assigned apps, access profiles, cross-functional); suggestedDefaultsForRole/canonicalMapping; resolveDefaultApp/resolveAssignedApps incl. governance registry chain (governanceAppRegistry/allEnabledGovernanceAppKeys/appDisplayLabel/canonicalAppKey); csvTokens/mergeTokenCsv/nullIfEmpty; plus 17 constant tables (remaining original references repointed to the owning service). Module-key normalization now calls UserPathClassificationService directly inside the moved bodies. Original keeps same-signature delegates. Parity asserted before/after via sbaio-independence (incl. denial cases). This unblocks the Pass 262 permission-audit extraction.
@@ -36,9 +41,7 @@ Not documented yet.
 
 ## In Progress
 
-- Pass 262 (A4, next): extract permission-audit construction from
-  UserDashboardAssignmentService into UserPermissionAuditService behind
-  the Pass 261 defaults service; audit-baseline parity already in probe.
+- None recorded.
 
 ## Next
 

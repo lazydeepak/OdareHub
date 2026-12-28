@@ -274,6 +274,13 @@ $roleDefaults = $pathCall('suggestedDefaultsForRole', ['Production', 'app_user']
 $check(($roleDefaults['authority_role'] ?? '') === 'app_user' && ($roleDefaults['dashboard_type'] ?? '') === 'my_work' && ($roleDefaults['default_app'] ?? '') === 'manufacturing' && ($roleDefaults['access_profiles'] ?? '') === 'production_operations', 'access defaults suggest role defaults for Production (Pass 261 baseline)', json_encode($roleDefaults));
 $check($pathCall('resolveAssignedApps', ['manufacturing,Platform', 'manufacturing']) === ['manufacturing', 'platform'] && $pathCall('resolveDefaultApp', ['', 'HR']) === 'hr', 'access defaults resolve assigned/default apps (Pass 261 baseline)');
 
+// Permission-audit leaf helpers (Pass 262 baseline): operator-view
+// normalization, token set math, and surface-class token filtering denials.
+$check($pathCall('normalizeOperatorViewsCsv', ['parts-detail,unknown-view,alerts']) === 'parts,notifications,dashboard,account' && $pathCall('normalizeOperatorViewsCsv', ['']) === 'dashboard,account', 'permission audit normalizes operator views csv (Pass 262 baseline)');
+$check($pathCall('tokensDifference', [['a', 'b', 'c'], ['b']]) === ['a', 'c'] && $pathCall('normalizeTokenArray', [[' A ', 'b', 'A', '']]) === ['a', 'b'], 'permission audit token set helpers (Pass 262 baseline)');
+$check($pathCall('filterGeneratedTokensForAccountType', [['ops.my_work.view', 'admin.tools.access', 'workflow.qc_entry.approve'], 'permission', 'app_user']) === ['ops.my_work.view'] && $pathCall('filterGeneratedTokensForAccountType', [['ops.my_work.view', 'admin.tools.access', 'workflow.qc_entry.approve'], 'permission', 'app_admin']) === ['ops.my_work.view', 'workflow.qc_entry.approve'], 'permission audit filters governance/supervisory tokens by account type (Pass 262 baseline)');
+$check($pathCall('moduleVisibilityForUser', [$leaderId]) === ['machines', 'production'], 'module visibility read returns seeded modules (Pass 262 baseline)', json_encode($pathCall('moduleVisibilityForUser', [$leaderId])));
+
 // Write-path isolation (Pass 240): submission services validate and
 // stamp organization; foreign/legacy-with-expected writes fail closed.
 $writeDate = date('Y-m-d', strtotime('-1 day'));

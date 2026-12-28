@@ -162,7 +162,7 @@ final class UserScopeResolutionService
             }
 
             if (in_array($scopeKey, ['machine_ids', 'part_ids'], true)) {
-                $values = array_values(array_filter(array_map('intval', (array)($scope[$scopeKey] ?? [])), static fn(int $v): bool => $v > 0));
+                $values = array_values(array_filter(array_map('intval', (array)($scope[$scopeKey] ?? [])), static fn (int $v): bool => $v > 0));
                 if (!$values) {
                     continue;
                 }
@@ -199,4 +199,16 @@ final class UserScopeResolutionService
         }
     }
 
+    public static function moduleVisibilityForUser(int $userId): array
+    {
+        $rows = DB::fetchAll('SELECT module_key FROM user_module_visibility WHERE user_id=? AND is_enabled=1 ORDER BY module_key ASC', [$userId]);
+        $keys = [];
+        foreach ($rows as $row) {
+            $module = trim((string)($row['module_key'] ?? ''));
+            if ($module !== '') {
+                $keys[] = $module;
+            }
+        }
+        return $keys;
+    }
 }
