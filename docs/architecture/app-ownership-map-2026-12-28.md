@@ -265,3 +265,53 @@ Reviewed in the Owner's dependency order after HR (Pass 224); re-verified Pass 2
   merge warranted.
 - **Hospitality:** zero cross-App references re-verified in Pass 224
   evidence; fully independent.
+
+## Accounting boundary (Pass 233)
+
+Inspected SBAIO's actual financial responsibilities against the
+shared-capability principle:
+
+- **Financial masters (all SBAIO-owned, no cross-App readers):**
+  payroll (`sbaio_payroll_runs`, `sbaio_payroll_records`,
+  `sbaio_salary_monthly_rates`, `sbaio_payroll_fixed_profiles`),
+  expenses (`sbaio_expenses`), sales (`sbaio_sales`), and derived
+  timecards (`sbaio_timecards_daily`, `sbaio_timecard_periods`).
+  Grep-verified: zero reads of these tables in Manufacturing,
+  Procurement, Hospitality, Hr or Catalog (one HR nav link to the
+  SBAIO payroll screen only); the SBAIO payroll operator widget is
+  fail-closed. There is no general ledger, journal, chart of
+  accounts, or posting engine anywhere in the codebase.
+- **Lifecycle rules (SBAIO-specific):** timecard generation from
+  HR attendance/leave, period approval, payroll run creation from
+  approved periods (run_status/approval_status/locked_at), salary
+  rates/profiles, payslip calculation incl. statutory deductions.
+  These are SBAIO business workflows consuming HR-owned attendance
+  records; they stay SBAIO-owned.
+- **Verdict:** no meaningful independent Accounting capability
+  exists yet. Extracting an Accounting App now would invent a GL /
+  posting engine without documented business requirements and
+  without a second consumer (T1 trigger still not met). SBAIO
+  retains payroll/expenses/sales/timecards. Manufacturing costing
+  inputs (cycle_time, material yields) remain Catalog/Manufacturing
+  fields; Manufacturing ledgers remain quantity-only.
+- **Extraction triggers (any one reopens T1):** (1) a second real
+  consumer of money records (e.g. Manufacturing stock valuation,
+  Hospitality folio settlement against expenses); (2) a documented
+  GL/journal requirement; (3) a shared expense-approval workflow.
+  When triggered: Accounting App owns GL/journal behind a posting
+  contract; SBAIO keeps payroll UI/calculation adapters;
+  Manufacturing posts valuation events through the contract only.
+- **Ownership cleanup landed (Pass 233):** SBAIO's
+  ModuleReportRegistryService no longer carries CSV export
+  definitions or owner-decision keys for the four HR-migrated
+  masters (staff/attendance/leave/schedules) — HR exports those via
+  `HrReportExportService`. Remaining SBAIO-internal direct reads of
+  HR-owned attendance/leave/staff tables (timecard generation,
+  payroll parity/legacy import, dashboard counts) are the staged
+  contract-expansion remainder, not Accounting scope.
+- **Escalation (Core-owned, not edited):** `app/Core/ManufacturingPostPersistHelper.php`
+  in locked Core writes `stock_ledger_entries` directly
+  (INSERT + balance UPDATE), bypassing Manufacturing's
+  LedgerMutationService. Correcting it is a Core change requiring
+  explicit approval; recorded here as the concrete remaining
+  inventory-boundary defect.

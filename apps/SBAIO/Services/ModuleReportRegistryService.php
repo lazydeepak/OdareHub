@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\SBAIO\Services;
@@ -22,11 +23,7 @@ final class ModuleReportRegistryService
      * @var array<string,true>
      */
     private const REPORTS_REQUIRING_OWNER_DECISION = [
-        'sbaio.attendance.overview' => true,
-        'sbaio.leave.overview' => true,
         'sbaio.payroll.overview' => true,
-        'sbaio.schedules.overview' => true,
-        'sbaio.staff.overview' => true,
         'sbaio.timecards.overview' => true,
     ];
 
@@ -34,10 +31,6 @@ final class ModuleReportRegistryService
      * @var array<string,array{table:string,order_by:string,direction:string,filename_prefix:string,columns?:list<string>}>
      */
     private const CSV_REPORT_SOURCES = [
-        'sbaio.attendance.overview' => [
-            'table' => 'sbaio_attendance_daily', 'order_by' => 'id', 'direction' => 'DESC', 'filename_prefix' => 'sbaio-attendance',
-            'columns' => ['id', 'staff_id', 'attendance_date', 'work_start_at', 'work_end_at', 'break_start_at', 'break_end_at', 'day_marker', 'source_label', 'is_manual_correction', 'correction_note', 'created_at', 'updated_at'],
-        ],
         'sbaio.customers.overview' => [
             'table' => 'sbaio_customers', 'order_by' => 'id', 'direction' => 'DESC', 'filename_prefix' => 'sbaio-customers',
             'columns' => ['id', 'customer_name', 'contact_name', 'email', 'phone', 'status', 'created_at', 'updated_at'],
@@ -45,10 +38,6 @@ final class ModuleReportRegistryService
         'sbaio.expenses.overview' => [
             'table' => 'sbaio_expenses', 'order_by' => 'id', 'direction' => 'DESC', 'filename_prefix' => 'sbaio-expenses',
             'columns' => ['id', 'expense_ref', 'category_name', 'amount', 'expense_status', 'expense_date', 'created_at', 'updated_at'],
-        ],
-        'sbaio.leave.overview' => [
-            'table' => 'sbaio_leave_requests', 'order_by' => 'id', 'direction' => 'DESC', 'filename_prefix' => 'sbaio-leave',
-            'columns' => ['id', 'staff_id', 'legacy_name_ref', 'leave_code', 'leave_type', 'start_date', 'end_date', 'partial_day_unit', 'leave_status', 'notes', 'approved_by', 'approved_at', 'created_at', 'updated_at'],
         ],
         'sbaio.notices.overview' => [
             'table' => 'sbaio_notices',
@@ -64,14 +53,6 @@ final class ModuleReportRegistryService
         'sbaio.sales.overview' => [
             'table' => 'sbaio_sales', 'order_by' => 'id', 'direction' => 'DESC', 'filename_prefix' => 'sbaio-sales',
             'columns' => ['id', 'sale_ref', 'customer_name', 'amount', 'sale_status', 'sale_date', 'created_at', 'updated_at'],
-        ],
-        'sbaio.schedules.overview' => [
-            'table' => 'sbaio_schedule_assignments', 'order_by' => 'id', 'direction' => 'DESC', 'filename_prefix' => 'sbaio-schedules',
-            'columns' => ['id', 'staff_id', 'legacy_name_ref', 'schedule_date', 'template_id', 'expected_start_time', 'expected_end_time', 'break_start_time', 'break_end_time', 'expected_break_minutes', 'day_of_week', 'range_start_date', 'range_end_date', 'job_label', 'scheduled_minutes', 'assignment_status', 'created_at', 'updated_at'],
-        ],
-        'sbaio.staff.overview' => [
-            'table' => 'sbaio_staff', 'order_by' => 'id', 'direction' => 'DESC', 'filename_prefix' => 'sbaio-staff',
-            'columns' => ['id', 'legacy_sn', 'employee_code', 'full_name', 'name_ref', 'email', 'role_label', 'staff_type', 'salary_type', 'salary_rate', 'helper_classification', 'nationality', 'gender', 'date_of_birth', 'employment_status', 'department_name', 'branch_name', 'hire_date', 'join_date', 'exit_date', 'legacy_job_details', 'residence_card_front', 'residence_card_back', 'status', 'created_at', 'updated_at'],
         ],
         'sbaio.tasks.overview' => [
             'table' => 'sbaio_tasks',

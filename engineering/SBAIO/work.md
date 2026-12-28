@@ -1,5 +1,10 @@
 # SBAIO — Work
 
+## 2026-12-28 — Pass 233 Accounting boundary determined; HR export definitions removed from SBAIO registry
+
+- Inspection: payroll/expenses/sales/timecard masters have zero cross-App readers, no GL/journal/posting engine exists, and payroll lifecycle (period approval -> run -> payslip calc) is SBAIO-specific. No meaningful independent Accounting capability exists yet; SBAIO retains these modules (T1 trigger documented in the ownership map). Cleanup: ModuleReportRegistryService CSV sources + owner-decision keys for staff/attendance/leave/schedules removed (HR-owned since Pass 229, exported via HrReportExportService); CSV admission probe updated (157 assertions). Remaining SBAIO-internal direct reads of HR tables (timecard generation, payroll parity/import, dashboard counts) are staged contract-expansion remainder.
+
+
 ## 2026-12-28 — Pass 230 Legacy SBAIO HR access narrowed to view-only
 
 - SBAIO-assigned users retain read access to HR screens via the transition rule in `hr_require_access()` (view level only); HR mutations and exports now require HR assignment or explicit `hr.*` ACL permissions. SBAIO compat redirects remain unauthenticated 302s to canonical HR routes that enforce admission.
