@@ -26,7 +26,7 @@ declare(strict_types=1);
  * states, briefing material estimates, and briefing runtime-overflow
  * evidence, free-machine slot evidence, and selected-machine
  * availability/capacity/roster evidence, and exact-plan QC evidence
- * withholding without a leader-view grant.
+ * withholding without a leader-view grant (incl. handoff/disposition).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -810,10 +810,14 @@ $_SESSION['user_id'] = $actorAId;
 $focusQc = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
 $qcStateForEntry = null;
 $qcRowCountForEntry = -1;
+$handoffStateForEntry = null;
+$dispositionKeysPresent = false;
 foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcFocusEntry) {
     if (is_array($qcFocusEntry) && (int)($qcFocusEntry['id'] ?? 0) === $entryA) {
         $qcStateForEntry = (string)(($qcFocusEntry['qc_evidence'] ?? [])['state'] ?? 'none');
         $qcRowCountForEntry = count((array)(($qcFocusEntry['qc_evidence'] ?? [])['rows'] ?? []));
+        $handoffStateForEntry = (string)(($qcFocusEntry['handoff'] ?? [])['state'] ?? 'none');
+        $dispositionKeysPresent = isset($qcFocusEntry['disposition_summary']) || isset($qcFocusEntry['disposition_preview']);
         break;
     }
 }
@@ -822,6 +826,11 @@ foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcFocusEntry) {
 $check($qcStateForEntry === 'unavailable_under_authorization' && $qcRowCountForEntry === 0,
     'qc evidence: admitted exact plan without leader-view grant withholds rows fail-closed',
     (string)$qcStateForEntry . '/' . $qcRowCountForEntry);
+$check($handoffStateForEntry === 'unavailable_under_authorization',
+    'handoff evidence: admitted exact plan without handoff-view grant withholds tracking fail-closed',
+    (string)$handoffStateForEntry);
+$check($dispositionKeysPresent === false,
+    'disposition evidence: keys absent behind the QC authorization gate on exact plan');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

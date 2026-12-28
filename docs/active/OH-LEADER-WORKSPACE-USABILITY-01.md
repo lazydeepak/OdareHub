@@ -4076,3 +4076,11 @@ Status: Pass 82 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (95/95)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 83 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 84 — Disposable coverage for handoff/disposition withholding (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies the sibling exact-plan evidence gates on the admitted entry: without handoff-view permission the handoff state is `unavailable_under_authorization`, and disposition summary/preview keys are absent behind the QC authorization gate (the loop continues before disposition computation). Suite now **97 passed, 0 failed**. This records the current coupling honestly: disposition evidence on this surface requires QC leader-view authorization in the disposable evidence level (no ACL grants seeded).
+
+Verification: governed suite **SUITE PASS (97/97)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 84 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
