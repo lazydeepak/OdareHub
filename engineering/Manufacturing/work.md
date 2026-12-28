@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 91 Disposable: setup-evidence reasons (served dev tree)
+
+- leader-dashboard-admission suite extended to queue setup_evidence_reason assertions (admitted unpinned=unlinked; legacy=unauthorized). 112/112 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 90 Disposable: dispatch-draft gating (served dev tree)
 
 - leader-dashboard-admission suite extended to dispatch-draft eligibility (focus + per-entry flags fail closed without disposition-record grant). 110/110 PASS.

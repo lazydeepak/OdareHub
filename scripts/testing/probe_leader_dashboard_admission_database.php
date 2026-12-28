@@ -30,7 +30,8 @@ declare(strict_types=1);
  * and production-focus today-aggregate organization filtering
  * (incl. overstock tile, incl. no-membership legacy-only branch),
  * print-pack roster evidence, exact-plan status summaries, and
- * lifecycle gating, and dispatch-draft eligibility fail-closed checks.
+ * lifecycle gating, dispatch-draft eligibility fail-closed checks, and
+ * queue setup-evidence reasons.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -939,6 +940,21 @@ foreach ((array)($focusExactA['recorded_entries'] ?? []) as $draftCandidate) {
     }
 }
 $check($draftEntryFlag === false, 'dispatch draft: per-entry eligibility fails closed without grant', json_encode($draftEntryFlag));
+
+// Queue setup-evidence reasons: membership-proven unpinned plan reports
+// unlinked; legacy row (no organization to prove) stays unauthorized.
+$setupReasonByPlan = [];
+foreach ((array)($focusForA['queue_rows'] ?? []) as $setupRow) {
+    if (is_array($setupRow) && isset($setupRow['id'])) {
+        $setupReasonByPlan[(int)$setupRow['id']] = (string)($setupRow['setup_evidence_reason'] ?? 'none');
+    }
+}
+$check(($setupReasonByPlan[$planA] ?? '') === 'unlinked',
+    'queue setup evidence: admitted unpinned plan reports unlinked',
+    json_encode($setupReasonByPlan));
+$check(($setupReasonByPlan[$planLegacy] ?? '') === 'unauthorized',
+    'queue setup evidence: legacy plan reports unauthorized (no org to prove)',
+    json_encode($setupReasonByPlan));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
