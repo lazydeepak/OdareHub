@@ -31,6 +31,10 @@ $check(str_contains($readService, 'function activeProductOptions'), 'Products-ow
 $check(str_contains($readService, 'WHERE is_active = 1 ORDER BY parts_name ASC LIMIT 1000'), 'options read preserves the established bounded active-only ordering');
 
 $check(str_contains($readService, 'Product Catalog') && str_contains($readService, 'trigger-based'), 'catalog ownership terms documented on the read seam (Pass 225)');
+$check(str_contains($readService, 'function labelsByIds'), 'org-scoped batch label read exists on the catalog seam (Pass 227)');
+$reportService = (string)file_get_contents($root . '/apps/Procurement/Services/ProcurementReportService.php');
+$check(!str_contains($reportService, 'JOIN products'), 'Procurement reports no longer JOIN the products master directly (Pass 227)');
+$check(str_contains($reportService, 'fillProductLabels'), 'Procurement reports fill labels through the catalog seam (Pass 227)');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

@@ -1,5 +1,18 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 227 Catalog label seam for Procurement reports
+
+- `ProductReadService::labelsByIds()` added: organization-scoped batch
+  display-label read (id -> parts_number/parts_name) so independent
+  Apps consume catalog labels through the owning service instead of
+  JOINing `products` directly. ProcurementReportService rewired
+  (7 JOINs removed; fill-or-null semantics preserved; disclosure
+  gates unchanged). This corrects the Pass 225 map note: Procurement
+  was a real direct-table consumer for report labels. Master and
+  subordinate extensions remain Manufacturing-owned; extraction stays
+  trigger-based.
+
+
 ## 2026-12-28 — Pass 226 Independent HR app established (direct on main)
 
 - Owner direction: HR ownership must become an independent shared capability (not SBAIO-owned) so Manufacturing operates without SBAIO. Phase 1: new `apps/Hr` business app (manifest discovered by the existing glob loader; minimal routes/view) owns the shared HR read contract — `StaffingAvailabilityReadService` moves to `Apps\Hr\Services\` (SBAIO class becomes an inheritance shim), and every Manufacturing/Shell consumer is rewired to the HR namespace with the same absence guards. Physical tables keep their `sbaio_*` names in this phase (stable IDs/history; rename is a later persistent decision). SBAIO payroll/leave-approval workflows stay SBAIO-owned consumers of HR records.

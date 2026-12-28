@@ -47,6 +47,52 @@ final class ProductReadService
     }
 
     /**
+     * Batch display labels for report consumers in another App
+     * (Pass 227): id => {parts_number, parts_name} for products in the
+     * given organization (legacy unscoped NULL-organization products
+     * included, matching prior report-join behavior). Cross-
+     * organization products are never disclosed. Returns [] when the
+     * products table is unavailable.
+     *
+     * @param array<int,int> $productIds
+     * @return array<int,array{parts_number:mixed,parts_name:mixed}>
+     */
+    public static function labelsByIds(array $productIds, int $organizationId): array
+    {
+        $ids = [];
+        foreach ($productIds as $productId) {
+            $productId = (int)$productId;
+            if ($productId > 0) {
+                $ids[$productId] = true;
+            }
+        }
+        if ($ids === [] || $organizationId <= 0) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $rows = DB::fetchAll(
+                "SELECT id, parts_number, parts_name FROM products
+                 WHERE id IN ({$placeholders})
+                   AND (organization_id = ? OR organization_id IS NULL)",
+                [...array_keys($ids), $organizationId]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+        $labels = [];
+        foreach ($rows as $row) {
+            if (is_array($row) && isset($row['id'])) {
+                $labels[(int)$row['id']] = [
+                    'parts_number' => $row['parts_number'] ?? null,
+                    'parts_name' => $row['parts_name'] ?? null,
+                ];
+            }
+        }
+        return $labels;
+    }
+
+    /**
      * Bounded active-product option list for admin label/stock
      * utilities (QRCode module). This is the one deliberately
      * unscoped read on this seam: callers must already sit behind an

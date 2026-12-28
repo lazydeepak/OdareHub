@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Procurement\Services;
@@ -218,7 +219,7 @@ final class ProcurementReportService
         try {
             $context = platform_user_context_contract()->resolveUserContext($user);
             $apps = array_map(
-                static fn($value): string => strtolower(trim((string)$value)),
+                static fn ($value): string => strtolower(trim((string)$value)),
                 (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? [])
             );
             $policy = platform_user_access_policy_contract();
@@ -257,14 +258,13 @@ final class ProcurementReportService
         }
 
         $rows = DB::fetchAll(
-            'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
+            'SELECT r.id, r.request_ref, r.product_id, NULL AS parts_number, NULL AS parts_name,
                     r.requested_qty, r.request_status, r.needed_date, r.created_at,
                     r.source_app, r.source_ref_type, r.source_ref_id,
                     ' . ($discloseLinkedPo
                         ? 'po.id AS linked_po_id, po.po_ref AS linked_po_ref, po.po_status AS linked_po_status'
                         : 'NULL AS linked_po_id, NULL AS linked_po_ref, NULL AS linked_po_status') . '
              FROM procurement_requests r
-             LEFT JOIN products p ON p.id = r.product_id
              LEFT JOIN (
                  SELECT request_id, MAX(id) AS id
                  FROM procurement_purchase_orders
@@ -278,6 +278,8 @@ final class ProcurementReportService
              LIMIT ' . ($limit + 1),
             $params
         ) ?: [];
+
+        $rows = self::fillProductLabels($rows, $organizationId);
 
         return self::bounded($rows, $limit);
     }
@@ -318,12 +320,11 @@ final class ProcurementReportService
             'SELECT po.id AS po_id, po.po_ref, po.po_status, po.order_date, po.expected_date,
                     po.request_id, ' . ($discloseRequest ? 'r.request_ref' : 'NULL AS request_ref') . ',
                     ' . ($discloseSupplier ? "COALESCE(s.supplier_name, '') AS supplier_name" : "'' AS supplier_name") . ',
-                    l.id AS line_id, l.product_id, p.parts_number, p.parts_name,
+                    l.id AS line_id, l.product_id, NULL AS parts_number, NULL AS parts_name,
                     l.ordered_qty, l.line_status,
                     COALESCE(posted.posted_qty, 0) AS line_posted_received_qty
              FROM procurement_purchase_orders po
              INNER JOIN procurement_purchase_order_lines l ON l.po_id = po.id
-             LEFT JOIN products p ON p.id = l.product_id
              LEFT JOIN procurement_suppliers s ON s.id = po.supplier_id
              LEFT JOIN procurement_requests r
                     ON r.id = po.request_id AND r.organization_id = po.organization_id
@@ -347,6 +348,7 @@ final class ProcurementReportService
             $row['outstanding_qty'] = self::lineOutstandingText($row);
         }
         unset($row);
+        $bounded['rows'] = self::fillProductLabels($bounded['rows'], $organizationId);
 
         return $bounded;
     }
@@ -381,12 +383,11 @@ final class ProcurementReportService
 
         $rows = DB::fetchAll(
             'SELECT rc.id, rc.receipt_ref, rc.po_id, ' . ($disclosePurchaseOrder ? 'po.po_ref, po.po_status' : 'NULL AS po_ref, NULL AS po_status') . ',
-                    rc.po_line_id, l.product_id, ' . ($disclosePurchaseOrder ? 'p.parts_number, p.parts_name' : 'NULL AS parts_number, NULL AS parts_name') . ',
+                    rc.po_line_id, l.product_id, ' . 'NULL AS parts_number, NULL AS parts_name' . ',
                     rc.received_qty, rc.receipt_date, rc.receipt_status
              FROM procurement_receipts rc
              INNER JOIN procurement_purchase_orders po ON po.id = rc.po_id
              LEFT JOIN procurement_purchase_order_lines l ON l.id = rc.po_line_id AND l.po_id = rc.po_id
-             LEFT JOIN products p ON p.id = l.product_id
              WHERE ' . implode(' AND ', $conditions) . ' AND ' . $lineParity . '
              ORDER BY rc.receipt_date DESC, rc.id DESC
              LIMIT ' . ($limit + 1),
@@ -407,6 +408,9 @@ final class ProcurementReportService
 
         $bounded = self::bounded($rows, $limit);
         $bounded['contradictory_rows'] = $contradictoryRows;
+        if ($disclosePurchaseOrder) {
+            $bounded['rows'] = self::fillProductLabels($bounded['rows'], $organizationId);
+        }
 
         return $bounded;
     }
@@ -454,7 +458,7 @@ final class ProcurementReportService
         bool $canReceipts,
         bool $canSuppliers
     ): array {
-        $empty = static fn(string $state): array => [
+        $empty = static fn (string $state): array => [
             'state' => $state,
             'request' => null,
             'purchase_orders' => [],
@@ -492,10 +496,9 @@ final class ProcurementReportService
                 return $empty('denied');
             }
             $requestRow = DB::fetchOne(
-                'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
+                'SELECT r.id, r.request_ref, r.product_id, NULL AS parts_number, NULL AS parts_name,
                         r.requested_qty, r.request_status, r.needed_date, r.created_at
                  FROM procurement_requests r
-                 LEFT JOIN products p ON p.id = r.product_id
                  WHERE r.request_ref = ? AND r.organization_id = ?
                  LIMIT 1',
                 [$requestRef, $organizationId]
@@ -503,6 +506,7 @@ final class ProcurementReportService
             if (!is_array($requestRow)) {
                 return $empty('none');
             }
+            $requestRow = self::fillProductLabels([$requestRow], $organizationId)[0];
             if ($canPurchaseOrders) {
                 $poRows = DB::fetchAll(
                     'SELECT po.id, po.po_ref, po.po_status, po.order_date, po.expected_date, po.request_id,
@@ -546,15 +550,14 @@ final class ProcurementReportService
                 }
                 if ($canRequests) {
                     $linkedRequest = DB::fetchOne(
-                        'SELECT r.id, r.request_ref, r.product_id, p.parts_number, p.parts_name,
+                        'SELECT r.id, r.request_ref, r.product_id, NULL AS parts_number, NULL AS parts_name,
                                 r.requested_qty, r.request_status, r.needed_date, r.created_at
                          FROM procurement_requests r
-                         LEFT JOIN products p ON p.id = r.product_id
                          WHERE r.id = ? AND r.organization_id = ?
                          LIMIT 1',
                         [(int)$poRow['request_id'], $organizationId]
                     );
-                    $requestRow = is_array($linkedRequest) ? $linkedRequest : null;
+                    $requestRow = is_array($linkedRequest) ? self::fillProductLabels([$linkedRequest], $organizationId)[0] : null;
                 }
             }
         }
@@ -568,11 +571,10 @@ final class ProcurementReportService
         foreach ($poRows as $poRow) {
             $poId = (int)($poRow['id'] ?? 0);
             $lines = DB::fetchAll(
-                'SELECT l.id AS line_id, l.product_id, p.parts_number, p.parts_name,
+                'SELECT l.id AS line_id, l.product_id, NULL AS parts_number, NULL AS parts_name,
                         l.ordered_qty, l.line_status,
                         COALESCE(posted.posted_qty, 0) AS line_posted_received_qty
                  FROM procurement_purchase_order_lines l
-                 LEFT JOIN products p ON p.id = l.product_id
                  LEFT JOIN (
                      SELECT rc.po_line_id, SUM(rc.received_qty) AS posted_qty
                      FROM procurement_receipts rc
@@ -591,6 +593,7 @@ final class ProcurementReportService
             if ($linesTruncated) {
                 $lines = array_slice($lines, 0, 50);
             }
+            $lines = self::fillProductLabels($lines, $organizationId);
             foreach ($lines as &$line) {
                 $line['outstanding_qty'] = self::lineOutstandingText($line);
             }
@@ -600,11 +603,10 @@ final class ProcurementReportService
             if ($canReceipts) {
                 $receiptRows = DB::fetchAll(
                     'SELECT rc.id, rc.receipt_ref, rc.po_line_id, l.product_id,
-                            p.parts_number, p.parts_name, rc.received_qty, rc.receipt_date, rc.receipt_status
+                            NULL AS parts_number, NULL AS parts_name, rc.received_qty, rc.receipt_date, rc.receipt_status
                      FROM procurement_receipts rc
                      LEFT JOIN procurement_purchase_order_lines l
                             ON l.id = rc.po_line_id AND l.po_id = rc.po_id
-                     LEFT JOIN products p ON p.id = l.product_id
                      WHERE rc.po_id = ?
                        AND (rc.po_line_id IS NULL OR EXISTS (
                            SELECT 1 FROM procurement_purchase_order_lines lx
@@ -614,6 +616,7 @@ final class ProcurementReportService
                      LIMIT 51',
                     [$poId]
                 ) ?: [];
+                $receiptRows = self::fillProductLabels($receiptRows, $organizationId);
                 $receiptsTruncated = count($receiptRows) > 50;
                 foreach (array_slice($receiptRows, 0, 50) as $receiptRow) {
                     $receipts[] = [
@@ -647,6 +650,59 @@ final class ProcurementReportService
             'purchase_orders' => $purchaseOrders,
             'orders_truncated' => $ordersTruncated,
         ];
+    }
+
+    /**
+     * Fill display-only product labels through the Manufacturing-owned
+     * Product Catalog read seam (Pass 227). Reports are read-only
+     * consumers of owner data: this App never queries the products
+     * master directly. Missing/absent-catalog labels stay null,
+     * matching the previous LEFT JOIN miss semantics.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     * @return array<int,array<string,mixed>>
+     */
+    private static function fillProductLabels(array $rows, int $organizationId): array
+    {
+        if ($rows === [] || $organizationId <= 0) {
+            return $rows;
+        }
+        $productIds = [];
+        foreach ($rows as $row) {
+            $productId = (int)($row['product_id'] ?? 0);
+            if ($productId > 0) {
+                $productIds[] = $productId;
+            }
+        }
+        $labels = self::productLabelsByIds($productIds, $organizationId);
+        foreach ($rows as &$row) {
+            $label = $labels[(int)($row['product_id'] ?? 0)] ?? null;
+            $row['parts_number'] = $label['parts_number'] ?? null;
+            $row['parts_name'] = $label['parts_name'] ?? null;
+        }
+        unset($row);
+        return $rows;
+    }
+
+    /**
+     * @param array<int,int> $productIds
+     * @return array<int,array{parts_number:mixed,parts_name:mixed}>
+     */
+    private static function productLabelsByIds(array $productIds, int $organizationId): array
+    {
+        try {
+            $servicePath = APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+            if (!is_file($servicePath)) {
+                return [];
+            }
+            require_once $servicePath;
+            if (!class_exists('\\Plugins\\Products\\Services\\ProductReadService')) {
+                return [];
+            }
+            return \Plugins\Products\Services\ProductReadService::labelsByIds($productIds, $organizationId);
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**

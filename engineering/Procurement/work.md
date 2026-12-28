@@ -1,5 +1,21 @@
 # Procurement — Work
 
+## 2026-12-28 — Pass 227 Report product labels via Catalog seam
+
+- `ProcurementReportService` no longer JOINs the Manufacturing-owned
+  `products` master (7 sites removed). Display labels are filled
+  through `Plugins\Products\Services\ProductReadService::labelsByIds()`
+  (organization-scoped batch read; cross-organization products never
+  disclosed; legacy NULL-organization products keep prior display
+  behavior; missing catalog degrades labels to null, matching LEFT
+  JOIN miss semantics). Disclosure gates unchanged (receipt labels
+  only when purchase-order disclosure is on). Verification:
+  database-free report probe 71/71, disposable
+  `procurement-report-acceptance` suite PASS, catalog contract probe
+  8/8, PHPStan/CS/gates clean, live `/apps/procurement/report`
+  browser-verified.
+
+
 ## 2026-12-16 — OH-PROC-REPORT-ACCEPTANCE-01 disposable authenticated acceptance
 
 **Status: IMPLEMENTED as qualification (database-free 71/71; disposable
