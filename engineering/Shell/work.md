@@ -1,5 +1,11 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 159 operator grid overflow containment (direct on main)
+
+- Browser inspection at 665px found Parts and Processing operator surfaces stretching their cards past the viewport (796px/825px wide): grid items kept `min-width:auto`, so the 760px-minimum `.recent-focus-table` widened the card instead of scrolling inside `.recent-focus-table-wrap`, pushing the Parts search input and trailing table columns off-screen. Production happened to constrain already; the defect class is any `.app-stack`/`.recent-focus` grid item wrapping a wide table.
+- Fix at the shared layout primitive (`shell-layout.css`): `.app-stack > *` and `.recent-focus > *` now `min-width:0`, so cards shrink to their track and wide tables scroll inside their wraps. Registered CSS republished (`shell-layout` public asset updated). No view markup, routes, business logic, localization, or Core changes; no new Shell-owned app-specific selectors.
+- Browser re-verification (665px, cache-bypass reload): Parts card 796→641px (right edge 653), search input fully in viewport, table wrap scrolls internally (client 606 < scroll 760); Processing cards/wraps contained likewise; Production/Fulfillment/Recent unchanged-contained; zero console errors other than the two pre-existing realtime WebSocket handshake failures (endpoint decision still pending). Gates PASS: core-lock, shell-css-ownership, asset-registry, style-chain-parity, shell-style-consumption/catalog boundaries, operator-confinement, display-readonly, business-module contracts.
+
 ## 2026-12-28 — Pass 4 print primitives + pack forwarding (served dev tree `ab745de5`)
 
 - Shared `@media print` rules in `shell-layout.css`: hide operator chrome/toolbars (`.no-print`, `.u-header`, `.operator-subnav`, `.sidebar-toggle`), expand table wrappers, avoid card splits. Tokens unchanged; published asset regenerated (`shell-layout` only).

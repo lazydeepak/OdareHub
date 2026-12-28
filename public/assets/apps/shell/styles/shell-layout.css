@@ -902,6 +902,14 @@ body {
                     min-width: 0;
                 }
 
+/* Grid items must shrink below content min-width: a wide table then
+   scrolls inside its wrap instead of stretching the whole card (and
+   any sibling form controls) past the viewport. */
+.app-stack > *,
+.recent-focus > * {
+                    min-width: 0;
+                }
+
 .dashboard-tile {
                     --tile-accent: var(--style-active-border);
                     --tile-value-color: var(--text);
