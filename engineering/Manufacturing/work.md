@@ -1,612 +1,607 @@
 # Manufacturing — Work
 
-## 2026-12-28 — Pass 140 Admin demand dates nowrap (served dev tree)
+## 2026-12-28 — Pass 141 Merge origin/main into served dev tree
 
-- Admin-layer tour (Portal/Queue/Demand/Management) clean except Demand Dashboard dates/codes hyphen-wrapping.
-- Moved `.operator-text-nowrap` to shared shell-forms.css (admin loads it, operator-only sheet did not apply there); applied in admin demand dashboard. CSS republished rc=0.
-- Browser-verified one-line dates on admin + operator Parts still nowrap. PHPStan OK, gates PASS, disposables PASS.
+- Owner-directed alignment: local dev main (9510e17f, 159 local-only commits) merged with origin/main (c5f9fcbe, 252 origin-only incl. concurrent prep/materials/machine work). Backup branch `backup/dev-pre-merge-2026-12-28`.
+- Conflicts combined both sides (docs=integrated origin records; lang union deduped; POS notes+Draft/Planned; machines next-queue vars; qc colspan 9 + failed-row resolver kept; fulfillment F30 toggle pattern kept).
+- Verification: full regression 11 suites PASS, 8 contract probes PASS, PHPStan OK, 16 gates PASS, browser smoke (Production/Preparation/Machines/QC) clean.
 
-## 2026-12-28 — Pass 139 Parts code nowrap (served dev tree)
+## 2026-12-28 — Pass 140 Admin demand dates nowrap (integrated onto published main)
 
-- Notifications/Messages/Account/Data Exchange/Tasks tour clean (DX identifiers are functional contract names).
-- Parts table hyphen-wrapped part numbers/models: new Shell `.operator-text-nowrap` utility applied to part-number/model/next-plan-date cells. CSS republished rc=0.
-- Browser-verified one-line codes. PHPStan OK, gates PASS, disposables PASS.
+- `.operator-text-nowrap` now in shared shell-forms.css; applied in admin demand dashboard. CSS republished rc=0.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 138 Display kiosk brand/KPI fit (served dev tree)
+## 2026-12-28 — Pass 139 Parts code nowrap (integrated onto published main)
 
-- Floor display duplicated brand text (logo wordmark + company block) and clipped the Coverage % value (fixed 52px in overflow-hidden card).
-- Fix: company text only when no logo (fallback prefers company name); KPI values clamp()-scaled by viewport. CSS republished rc=0. Read-only contract unchanged.
-- Browser-verified single brand + fully visible 18.2%. Gates PASS incl. display-readonly, PHPStan OK, disposables PASS.
+- Shell `.operator-text-nowrap` on part-number/model/next-plan-date cells. CSS republished rc=0.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 137 Part360 stage labels (served dev tree)
+## 2026-12-28 — Pass 138 Display kiosk brand/KPI fit (integrated onto published main)
 
-- Parts-detail Recent Work leaked raw `demand_ready`/`breach`: Part360 SLA_HOURS covered only 4 engine stages.
-- Added engine warn/breach/label for demand_ready, production_planning, assembly_execution + label-only map for execution/completed stages; SLA-level status localized (3 keys en/ja/ne). [i18n: clean]
-- Browser-verified. Probes 9/9 + 21/21 + 14/14, PHPStan OK, gates PASS, disposables PASS.
+- Single brand identity in kiosk header; KPI values clamp()-scaled. CSS republished rc=0.
+- Verification: PHPStan OK (2G), gates PASS incl. display-readonly, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 136 On-accent contrast (served dev tree)
+## 2026-12-28 — Pass 137 Part360 stage labels (integrated onto published main)
 
-- Print pack verified rendering. Work Entry Submit paired dark `--text` on solid `--accent` (unreadable; wrong in every theme).
-- Fix: `.we-btn-primary` + Shell avatar badge now `color: var(--bg)` on accent (flips correctly per theme). CSS republished rc=0.
-- Browser-verified legible Submit. PHPStan OK, gates PASS, disposables PASS.
+- Engine stage labels/SLA completed in Part360Service; activity SLA status localized. [i18n: clean]
+- Verification: probes 9/9+21/21+14/14, PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 135 Operator table provisioning (served dev tree)
+## 2026-12-28 — Pass 136 On-accent contrast (integrated onto published main)
 
-- Handoff/Tasks permanently load-failed: operator_shift_handoff(_ack)/operator_tasks existed only in restore dump, never provisioned by installers.
-- Fix: Shell services lazily CREATE TABLE IF NOT EXISTS (restore-dump schema) inside existing try/catch error handling (DataExchange precedent).
-- Browser-verified: Handoff/Tasks load honest empty states. Shell probe 42/42, PHPStan OK, gates PASS, disposables PASS.
+- Solid-accent surfaces use `var(--bg)` text (per-theme contrast); CSS republished rc=0.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 134 Active-token text fix (served dev tree)
+## 2026-12-28 — Pass 135 Operator table provisioning (integrated onto published main)
 
-- Work Entry pills/back link washed out: translucent `--style-active-border` misused as text color (same class as Pass 132).
-- All 9 text-color misuses (ProductionEntries we-pill/we-back + 7 Shell rules) now `var(--accent)`; borders untouched; scan = 0 remaining. CSS republished rc=0.
-- Tour note: Handoff/Tasks honest load-failure on served DB (missing operator_* tables; schema only in restore dump) — Shell provisioning follow-up.
-- Browser-verified solid accent; PHPStan OK, gates PASS, disposables PASS.
+- Shell handoff/task services lazily provision their tables (restore-dump schema) inside existing honest error handling.
+- Verification: Shell probe 42/42, PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 133 Parts-detail supply tokens (served dev tree)
+## 2026-12-28 — Pass 134 Active-token text fix (integrated onto published main)
 
-- Parts detail Context leaked raw `in_house`/`via_ipm` codes; Production invalid-param states verified honest on tour.
-- 9 supply/fulfillment lang keys (en/ja/ne parity) + tr() rendering in Shell parts-detail; Preferences Save gained base `btn` class (42px, solid accent). [i18n: clean]
-- Browser-verified. PHPStan OK, gates PASS, disposables PASS.
+- 9 text-color misuses of `--style-active-border` switched to solid `var(--accent)`; CSS republished rc=0.
+- Follow-up: Shell provisioning for operator_shift_handoff/operator_tasks tables (served DB lacks them).
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 132 Primary button legibility (served dev tree)
+## 2026-12-28 — Pass 133 Parts-detail supply tokens (integrated onto published main)
 
-- Assembly/QC Apply rendered washed-out (36% alpha border token as text color) and tiny (missing base btn class), reading as disabled though enabled.
-- Fix: Shell `.btn-primary` text -> solid `var(--accent)`; CSS republished (verify rc=0); Assembly/QC buttons now `btn btn-primary`.
-- Browser-verified computed color/size. PHPStan OK, gates PASS, disposables PASS.
+- Supply/fulfillment codes localized via 9 lang keys (en/ja/ne); Preferences Save base btn class. [i18n: clean]
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 131 QC date nowrap (served dev tree)
+## 2026-12-28 — Pass 132 Primary button legibility (integrated onto published main)
 
-- Related-surface tour (Dashboard/QC/Assembly/Processing/Dispatch/Preparation): no escaped links/raw tokens/console errors; QC plan/production dates hyphen-wrapped beside Overdue badge.
-- Fix: date spans carry `.mfg-plan-date-nowrap` in qc.php (Run Now + Pending). Browser-verified one-line dates. PHPStan OK, gates PASS, disposables PASS.
+- Shell `.btn-primary` text -> solid `var(--accent)`; CSS republished. Assembly/QC Apply gained base `btn` class.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS, CSS verify rc=0 on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 130 Localize availability tokens (served dev tree)
+## 2026-12-28 — Pass 131 QC date nowrap (integrated onto published main)
 
-- Machines badge detail leaked raw `organization_context_unavailable`; same pattern in Production briefing/planning machine evidence + lane badges + stock states.
-- Added 9 reason + 9 state lang keys (en/ja/ne parity 18/18); all sites render via tr() with raw code only as unmapped fallback. [i18n: clean]
-- Browser-verified: Machines shows localized reason, Production planning renders localized states. PHPStan OK, gates PASS, disposables PASS.
+- QC date spans carry `.mfg-plan-date-nowrap` (Run Now + Pending tables).
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 129 Date nowrap Demand/Orders/Coverage (served dev tree)
+## 2026-12-28 — Pass 130 Localize availability tokens (integrated onto published main)
 
-- Browser tour: Demand target dates + Orders order/required dates hyphen-wrapped mid-value (same defect as Pass 127 production queue); Coverage due dates same.
-- Fix: `.mfg-plan-date-nowrap` applied to demand target_date, orders order/required dates, coverage due_date (x2). Browser-verified one-line dates on served tree.
-- Verification: PHPStan OK (2G), gates PASS, disposables PASS.
+- 18 lang keys (reason+state, en/ja/ne); Machines/Production machine evidence renders localized text. [i18n: clean]
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 128 Realtime circuit breaker (served dev tree)
+## 2026-12-28 — Pass 129 Date nowrap Demand/Orders/Coverage (integrated onto published main)
 
-- Operator realtime JS: session-storage breaker after exhausted reconnects stops per-reload WS attempt storms (404 endpoint pending); lifecycle console spam downgraded; bootstrap ?v=2. Clearing on successful connect.
-- Browser-verified (0 attempts when tripped, meta-refresh fallback), Shell probe 89/89, PHPStan OK, gates PASS, disposables PASS.
+- `.mfg-plan-date-nowrap` applied to demand target_date, orders order/required dates, coverage due_date x2.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
 
-## 2026-12-28 — Pass 127 Browser walkthrough + queue table fix (served dev tree)
+## 2026-12-28 — Pass 128 Realtime circuit breaker (integrated onto published main)
 
-- In-app browser walkthrough on served dev tree: queue/Draft filter/Planning/print pack verified read-only for admin actor (can_mutate=false by assignment gating); realtime WS 404 spam remains the pending endpoint decision. Paired browse profile still `paired-offline`.
-- Fix: Shell generic table-wrap `:is()` overrides now exclude `.recent-focus-table` (restores 760px min-width, horizontal scroll); Manufacturing `.mfg-plan-date-nowrap` keeps plan dates on one line. CSS republished (verify rc=0). Browser-verified computed styles.
-- Verification: 10 gates PASS, PHPStan OK (2G), leader-plan-intake PASS, leader-dashboard-admission 170/170 PASS. Served-tree evidence only, not published-main acceptance.
+- Shell realtime JS session breaker stops per-reload WS storms; auto-refresh fallback; ?v=2 bootstrap.
+- Verification: Shell probe 89/89, PHPStan OK, gates PASS, disposables PASS on integrated tree; browser check on served tree.
 
-## 2026-12-28 — Pass 126 Disposable: malformed scope (served dev tree)
+## 2026-12-28 — Pass 127 Browser walkthrough + queue table fix (integrated onto published main)
+
+- In-app browser walkthrough (served dev tree): queue/Draft/Planning/print pack verified; realtime WS 404 pending decision unchanged.
+- Shell `.recent-focus-table` min-width 760px restored (generic `:is()` overrides exclude it); Manufacturing plan-date nowrap. CSS republished, verify rc=0.
+- Verification: gates PASS, PHPStan OK (2G), disposables PASS on integrated tree. Served-tree browser evidence only.
+
+## 2026-12-28 — Pass 126 Disposable: malformed scope (integrated onto published main)
 
 - leader-dashboard-admission suite extended to malformed assignment scope (mixed sentinel, zero/non-numeric id, missing dimension → null scope, unauthorized focus). 170/170 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 125 Disposable: legacy scope denial (served dev tree)
+## 2026-12-28 — Pass 125 Disposable: legacy scope denial (integrated onto published main)
 
 - leader-dashboard-admission suite extended to legacy-plan machine/product scope denial (machine: denied+legacy_plan; product: denied+empty planning). 165/165 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 124 Disposable: admitted-plan product denial (served dev tree)
+## 2026-12-28 — Pass 124 Disposable: admitted-plan product denial (integrated onto published main)
 
 - leader-dashboard-admission suite extended to admitted-plan product-scope denial (entries denied; planning empty). 163/163 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 123 Disposable: admitted-plan machine downgrade (served dev tree)
+## 2026-12-28 — Pass 123 Disposable: admitted-plan machine downgrade (integrated onto published main)
 
 - leader-dashboard-admission suite extended to admitted-plan machine-scope downgrade (entries denied; readiness membership_required). 162/162 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 122 Disposable: machine-scoped-out exact plan (served dev tree)
+## 2026-12-28 — Pass 122 Disposable: machine-scoped-out exact plan (integrated onto published main)
 
 - leader-dashboard-admission suite extended to machine-dimension scoped-out exact-plan denial (entries denied; planning membership_required). 160/160 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 121 Disposable: scoped-out exact plan (served dev tree)
+## 2026-12-28 — Pass 121 Disposable: scoped-out exact plan (integrated onto published main)
 
 - leader-dashboard-admission suite extended to assignment-scoped exact-plan denial (foreign product denied entries + empty planning). 158/158 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 120 Disposable: denied exact plan (served dev tree)
+## 2026-12-28 — Pass 120 Disposable: denied exact plan (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope exact-plan fail-closed (unauthorized, not_selected, empty queue). 157/157 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 119 Disposable: denied leave/print (served dev tree)
+## 2026-12-28 — Pass 119 Disposable: denied leave/print (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope leave alerts (none) + print pack (unavailable empty). 156/156 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 118 Disposable: denied-scope urgent parts (served dev tree)
+## 2026-12-28 — Pass 118 Disposable: denied-scope urgent parts (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope urgent parts (part_ids -1 → no rows). 154/154 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 117 Disposable: machine-denied briefing (served dev tree)
+## 2026-12-28 — Pass 117 Disposable: machine-denied briefing (integrated onto published main)
 
 - leader-dashboard-admission suite extended to machine-dimension denied sentinel for briefing (machine_ids -1 → empty). 153/153 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 116 Disposable: denied-scope briefing (served dev tree)
+## 2026-12-28 — Pass 116 Disposable: denied-scope briefing (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope briefing (part_ids -1 → empty briefing). 152/152 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 115 Disposable: upcoming tie-break (served dev tree)
+## 2026-12-28 — Pass 115 Disposable: upcoming tie-break (integrated onto published main)
 
 - leader-dashboard-admission suite extended to upcoming-branch same-date tie-break (newest id takes final slot). All branches covered. 151/151 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 114 Disposable: draft tie-break (served dev tree)
+## 2026-12-28 — Pass 114 Disposable: draft tie-break (integrated onto published main)
 
 - leader-dashboard-admission suite extended to Draft-branch same-date tie-break (newest id takes final window slot). 150/150 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 113 Disposable: same-date tie-break (served dev tree)
+## 2026-12-28 — Pass 113 Disposable: same-date tie-break (integrated onto published main)
 
 - leader-dashboard-admission suite extended to past-due same-date tie-break (newest ids fill remaining window slots). 149/149 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 112 Disposable: upcoming LIMIT window (served dev tree)
+## 2026-12-28 — Pass 112 Disposable: upcoming LIMIT window (integrated onto published main)
 
 - leader-dashboard-admission suite extended to upcoming-branch LIMIT ordering (future InProgress + 25 Planned → earliest 20 dates, latest +48d). All branches covered. 148/148 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 111 Disposable: past-due LIMIT window (served dev tree)
+## 2026-12-28 — Pass 111 Disposable: past-due LIMIT window (integrated onto published main)
 
 - leader-dashboard-admission suite extended to past-due branch LIMIT ordering (25 seeded past-due Planned → earliest 20 dates shown). 147/147 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 110 Disposable: draft-branch ordering (served dev tree)
+## 2026-12-28 — Pass 110 Disposable: draft-branch ordering (integrated onto published main)
 
 - leader-dashboard-admission suite extended to Draft LIMIT window ordering (earliest dates shown, latest +20d). 146/146 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 109 Disposable: queue branch limits (served dev tree)
+## 2026-12-28 — Pass 109 Disposable: queue branch limits (integrated onto published main)
 
 - leader-dashboard-admission suite extended to per-branch LIMIT truncation (25 seeded drafts → 20 shown, total ≤60). 145/145 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 108 Disposable: future InProgress routing (served dev tree)
+## 2026-12-28 — Pass 108 Disposable: future InProgress routing (integrated onto published main)
 
 - leader-dashboard-admission suite extended to future InProgress variant (surfaces via upcoming branch). 144/144 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 107 Disposable: past-due Draft routing (served dev tree)
+## 2026-12-28 — Pass 107 Disposable: past-due Draft routing (integrated onto published main)
 
 - leader-dashboard-admission suite extended to past-due Draft variant (surfaces via any-date draft branch). 143/143 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 106 Disposable: queue branch variants (served dev tree)
+## 2026-12-28 — Pass 106 Disposable: queue branch variants (integrated onto published main)
 
 - leader-dashboard-admission suite extended to branch variants (past-due InProgress surfaces; future Draft surfaces via draft branch). 142/142 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 105 Disposable: queue date branches (served dev tree)
+## 2026-12-28 — Pass 105 Disposable: queue date branches (integrated onto published main)
 
 - leader-dashboard-admission suite extended to past-due/future queue branch visibility (both admitted Planned plans surface unfiltered). 140/140 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 104 Disposable: cancelled-terminal handling (served dev tree)
+## 2026-12-28 — Pass 104 Disposable: cancelled-terminal handling (integrated onto published main)
 
 - leader-dashboard-admission suite extended to cancelled-terminal exclusion + exact-plan reachability. 138/138 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 103 Disposable: exact terminal reachability (served dev tree)
+## 2026-12-28 — Pass 103 Disposable: exact terminal reachability (integrated onto published main)
 
 - leader-dashboard-admission suite extended to exact-plan terminal reachability (completed plan loads by id with ready recorded state). 136/136 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 102 Disposable: terminal exclusion (served dev tree)
+## 2026-12-28 — Pass 102 Disposable: terminal exclusion (integrated onto published main)
 
 - leader-dashboard-admission suite extended to terminal-status queue exclusion (completed plan leaves unfiltered queue; completed filter normalizes unfiltered). 135/135 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 101 Disposable: positive Draft filtering (served dev tree)
+## 2026-12-28 — Pass 101 Disposable: positive Draft filtering (integrated onto published main)
 
 - leader-dashboard-admission suite extended to positive Draft selection (transitioned legacy plan selected by draft, excluded by planned). 133/133 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 100 Disposable: positive InProgress filtering (served dev tree)
+## 2026-12-28 — Pass 100 Disposable: positive InProgress filtering (integrated onto published main)
 
 - leader-dashboard-admission suite extended to positive InProgress selection (transitioned plan selected by inprogress + spaced alias, excluded by planned). 131/131 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 99 Disposable: filter alias normalization (served dev tree)
+## 2026-12-28 — Pass 99 Disposable: filter alias normalization (integrated onto published main)
 
 - leader-dashboard-admission suite extended to status-filter alias/case canonicalization (in progress→inprogress, DRAFT→draft). 128/128 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 98 Disposable: filter normalization edges (served dev tree)
+## 2026-12-28 — Pass 98 Disposable: filter normalization edges (integrated onto published main)
 
 - leader-dashboard-admission suite extended to status-filter normalization (unknown → unfiltered; exact-plan mode ignores filter). 126/126 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 97 Disposable: malformed plan filter (served dev tree)
+## 2026-12-28 — Pass 97 Disposable: malformed plan filter (integrated onto published main)
 
 - leader-dashboard-admission suite extended to malformed-filter handling (authorized, invalid flag, empty queue, default status filter). 124/124 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 96 Disposable: denied scope (served dev tree)
+## 2026-12-28 — Pass 96 Disposable: denied scope (integrated onto published main)
 
 - leader-dashboard-admission suite extended to denied-scope sentinel assertions (part_ids/machine_ids -1 → unauthorized empty focus). 123/123 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 95 Disposable: assignment-scoped focus (served dev tree)
+## 2026-12-28 — Pass 95 Disposable: assignment-scoped focus (integrated onto published main)
 
 - leader-dashboard-admission suite extended to assignment-scoped operatorFocus (queue/summary/coverage restricted to assigned product+machine). 121/121 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 94 Disposable: setup-evidence reasons complete (served dev tree)
+## 2026-12-28 — Pass 94 Disposable: setup-evidence reasons complete (integrated onto published main)
 
 - leader-dashboard-admission suite extended to malformed/incomplete/unsupported_contract setup-evidence reasons. All 8 reasons disposable-verified. 118/118 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 93 Disposable: setup-evidence negatives (served dev tree)
+## 2026-12-28 — Pass 93 Disposable: setup-evidence negatives (integrated onto published main)
 
 - leader-dashboard-admission suite extended to setup-evidence negative paths (identity_mismatch, missing_snapshot on pinned plan). 115/115 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 92 Disposable: pinned setup evidence (served dev tree)
+## 2026-12-28 — Pass 92 Disposable: pinned setup evidence (integrated onto published main)
 
 - leader-dashboard-admission suite extended to positive setup-evidence path (pinned mold/revision + snapshot identity resolves ok). 113/113 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 91 Disposable: setup-evidence reasons (served dev tree)
+## 2026-12-28 — Pass 91 Disposable: setup-evidence reasons (integrated onto published main)
 
 - leader-dashboard-admission suite extended to queue setup_evidence_reason assertions (admitted unpinned=unlinked; legacy=unauthorized). 112/112 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 90 Disposable: dispatch-draft gating (served dev tree)
+## 2026-12-28 — Pass 90 Disposable: dispatch-draft gating (integrated onto published main)
 
 - leader-dashboard-admission suite extended to dispatch-draft eligibility (focus + per-entry flags fail closed without disposition-record grant). 110/110 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 89 Disposable: status summary + lifecycle gating (served dev tree)
+## 2026-12-28 — Pass 89 Disposable: status summary + lifecycle gating (integrated onto published main)
 
 - leader-dashboard-admission suite extended to exact-plan status summary (Posted n=1 good=8) and lifecycle capability absence without QC grant. 108/108 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 88 Disposable: print-pack roster (served dev tree)
+## 2026-12-28 — Pass 88 Disposable: print-pack roster (integrated onto published main)
 
 - leader-dashboard-admission suite extended to print-pack roster assertion (recorded, day_count 0 leave-filtered). 106/106 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 87 Disposable: no-membership branch (served dev tree)
+## 2026-12-28 — Pass 87 Disposable: no-membership branch (integrated onto published main)
 
 - leader-dashboard-admission suite extended to no-membership actor (legacy-only summary/coverage/queue). 105/105 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 86 Disposable: overstock tile (served dev tree)
+## 2026-12-28 — Pass 86 Disposable: overstock tile (integrated onto published main)
 
 - leader-dashboard-admission suite extended to Pass 85 overstock sibling query (foreign overstock 0, admitted 1). 101/101 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 85 Membership-filter today aggregates (served dev tree)
+## 2026-12-28 — Pass 85 Membership-filter today aggregates (integrated onto published main)
 
 - operatorFocus summary/overstock/coverage queries now carry owned-or-legacy org predicate (membership resolved first); previously assignment-scoped only (foreign counts/rows leaked). Suite 99/99 incl. new assertions.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 84 Disposable: handoff/disposition withholding (served dev tree)
+## 2026-12-28 — Pass 84 Disposable: handoff/disposition withholding (integrated onto published main)
 
 - leader-dashboard-admission suite extended to exact-plan handoff/disposition gates (handoff unavailable_under_authorization; disposition keys absent behind QC gate). 97/97 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 83 Disposable: QC evidence withholding (served dev tree)
+## 2026-12-28 — Pass 83 Disposable: QC evidence withholding (integrated onto published main)
 
 - leader-dashboard-admission suite extended to exact-plan QC evidence: seeded linked inspection withheld fail-closed (unavailable_under_authorization, 0 rows) without leader-view grant on admitted plan. 95/95 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 82 Recorded status badges (served dev tree)
+## 2026-12-28 — Pass 82 Recorded status badges (integrated onto published main)
 
 - Recorded entry statuses render toned badges (posted/open/draft/cancelled) consistent with queue rows. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 81 Deployment readiness (served dev tree, docs-only)
+## 2026-12-28 — Pass 81 Deployment readiness (integrated onto published main, docs-only)
 
 - bash scripts/system/check_deployment_readiness.sh: DEPLOYMENT READINESS PASS (aggregate gates PASS, diff hygiene clean, generated assets current).
 
-## 2026-12-28 — Pass 80 Full gate/unit baseline (served dev tree, docs-only)
+## 2026-12-28 — Pass 80 Full gate/unit baseline (integrated onto published main, docs-only)
 
 - Aggregate architecture gates PASS. composer test: 470 tests, 7 failures all pre-existing (6 analytics CSRF + 1 resolved-experience inventory), verified identical on clean published-main worktree 7fa83641. Not introduced by production passes.
 
-## 2026-12-28 — Pass 79 Forward dispatch-draft capability (served dev tree)
+## 2026-12-28 — Pass 79 Forward dispatch-draft capability (integrated onto published main)
 
 - Composer now forwards can_prepare_dispatch_draft (service-computed, view-gated) — Prepare Draft section was unreachable. Payload audit clean (0 missing keys).
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 78 Disposable: briefing machine/roster evidence (served dev tree)
+## 2026-12-28 — Pass 78 Disposable: briefing machine/roster evidence (integrated onto published main)
 
 - leader-dashboard-admission suite extended to briefing selected-machine evidence (availability available, catalog capacity 12.5, roster leave-filtered + on_leave count 1). 93/93 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 77 Disposable: free-machine evidence (served dev tree)
+## 2026-12-28 — Pass 77 Disposable: free-machine evidence (integrated onto published main)
 
 - leader-dashboard-admission suite extended to briefing free-machine slot evidence (occupied seq excludes booked; next seq admitted machine available w/ fresh operational observation). 90/90 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 76 Disposable: briefing runtime overflow (served dev tree)
+## 2026-12-28 — Pass 76 Disposable: briefing runtime overflow (integrated onto published main)
 
 - leader-dashboard-admission suite extended to leaderCreateBriefing runtime-overflow evidence (23h seeded: 2h flags, 0.5h fits). 88/88 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 75 Disposable: briefing material estimate (served dev tree)
+## 2026-12-28 — Pass 75 Disposable: briefing material estimate (integrated onto published main)
 
 - leader-dashboard-admission suite extended to pinned mold/revision briefing estimates (admitted positive gross; foreign none). 86/86 PASS. Notes: unplanned planned-supply component is null by design; mapping qty_per_part required for readiness.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 74 Disposable: readiness states (served dev tree)
+## 2026-12-28 — Pass 74 Disposable: readiness states (integrated onto published main)
 
 - leader-dashboard-admission suite extended to exact-plan planning readiness_state assertions (admitted/membership_required/legacy_plan). 83/83 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 73 Disposable: exact-plan entries (served dev tree)
+## 2026-12-28 — Pass 73 Disposable: exact-plan entries (integrated onto published main)
 
 - leader-dashboard-admission suite extended to operatorFocus exact-plan recorded-entry admission (admitted ready+own entry; foreign denied, no disclosure). 80/80 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 72 Disposable: creation briefing (served dev tree)
+## 2026-12-28 — Pass 72 Disposable: creation briefing (integrated onto published main)
 
 - leader-dashboard-admission suite extended to leaderCreateBriefing slot/comparison two-org assertions (auto free@2, explicit occupied, foreign withheld, null empty). 76/76 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 71 Disposable: print pack (served dev tree)
+## 2026-12-28 — Pass 71 Disposable: print pack (integrated onto published main)
 
 - leader-dashboard-admission suite extended to leaderPrintPack two-org assertions (available pack own+legacy, foreign excluded; null unavailable). 71/71 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 70 Disposable: leave alerts (served dev tree)
+## 2026-12-28 — Pass 70 Disposable: leave alerts (integrated onto published main)
 
 - leader-dashboard-admission suite extended to leaderLeaveAlerts with minimal inline SBAIO fixtures (admitted plan alerts w/ staff name; null actor none). 67/67 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 69 Disposable: urgent parts (served dev tree)
+## 2026-12-28 — Pass 69 Disposable: urgent parts (integrated onto published main)
 
 - leader-dashboard-admission suite extended to leaderUrgentParts two-org assertions (unplanned A shortage surfaces; foreign never; planned excluded). 63/63 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 68 Cap QC evidence rows (served dev tree)
+## 2026-12-28 — Pass 68 Cap QC evidence rows (integrated onto published main)
 
 - Per-entry QC evidence displays 10 most recent inspections + localized truncation note. Display-only.
-- Verification: probes 44/44 + 25/25 (QC recording failure pre-existing), PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 26/26 (QC recording failure pre-existing), PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 67 Cap on-leave name lists (served dev tree)
+## 2026-12-28 — Pass 67 Cap on-leave name lists (integrated onto published main)
 
 - Briefing badge + leave-alert cells show first 5 on-leave names + remainder count. Display-only.
-- Verification: probes 44/44 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 66 Disposable: production focus queue (served dev tree)
+## 2026-12-28 — Pass 66 Disposable: production focus queue (integrated onto published main)
 
 - leader-dashboard-admission suite extended to operatorFocus queue + status filter two-org assertions (59/59). Caught+fixed missing plan_status_filter in authorized payload shape.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 65 Invalid briefing-date feedback (served dev tree)
+## 2026-12-28 — Pass 65 Invalid briefing-date feedback (integrated onto published main)
 
 - Composer flags create_date_invalid; briefing shows localized danger badge (using today). Valid dates unchanged.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 64 Invalid print-date feedback (served dev tree)
+## 2026-12-28 — Pass 64 Invalid print-date feedback (integrated onto published main)
 
 - Composer flags print_date_invalid; view shows localized danger badge. Valid dates unchanged.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 63 Bar width fallback (served dev tree)
+## 2026-12-28 — Pass 63 Bar width fallback (integrated onto published main)
 
 - All 23 production h-bar fills carry inline width fallback alongside data-bar-width (JS hydration unchanged); bars render without JS and in early print.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates incl CSS PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates incl CSS PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 62 Dynamic localization audit (served dev tree, docs-only)
+## 2026-12-28 — Pass 62 Dynamic localization audit (integrated onto published main, docs-only)
 
 - Verified all dynamic tr() suffix families in production.php exist en/ja/ne (disposition kinds, QC actions, workflow states, handoff stage states entered/ready/blocked/released per HandoffBoardService). No change needed.
 
-## 2026-12-28 — Pass 61 Complete view localization coverage (served dev tree)
+## 2026-12-28 — Pass 61 Complete view localization coverage (integrated onto published main)
 
 - Full tr() key scan of production.php: added missing Shell en/ja/ne keys common.action, select_mold/revision, dispatch draft_action.*, workflow.draft. 209/209 static keys resolve. Lang-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 60 Localize lifecycle labels (served dev tree)
+## 2026-12-28 — Pass 60 Localize lifecycle labels (integrated onto published main)
 
 - Added Shell en/ja/ne keys for entry_actions.title + entry_action.{draft,open,posted,cancelled} (previously English fallback only). Lang-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 59 Chips exact-plan gating (served dev tree)
+## 2026-12-28 — Pass 59 Chips exact-plan gating (integrated onto published main)
 
 - Status chips render only in browse mode (no exact plan selected); scope note unchanged. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 58 Filtered-empty message (served dev tree)
+## 2026-12-28 — Pass 58 Filtered-empty message (integrated onto published main)
 
 - Filtered-empty queue state uses status-specific localized text; unfiltered empty unchanged. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 57 Queue status filter (served dev tree)
+## 2026-12-28 — Pass 57 Queue status filter (integrated onto published main)
 
 - operatorFocus optional plan_status filter (canonical allowlist; exact-plan/print unaffected) + composer threading + queue chips (new en/ja/ne keys). Probe signature assertion updated.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
 
-## 2026-12-28 — Pass 56 Print color fidelity (served dev tree)
+## 2026-12-28 — Pass 56 Print color fidelity (integrated onto published main)
 
 - Print-pack h-bar fills/badges use print-color-adjust:exact so progress survives paper; scoped to .leader-print-pack. Asset republished.
-- Verification: probes 44/44 + 25/25, PHPStan OK (2G), gates incl CSS PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 26/26, PHPStan OK (2G), gates incl CSS PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 55 Print isolation (served dev tree)
+## 2026-12-28 — Pass 55 Print isolation (integrated onto published main)
 
 - Non-print-pack workspace blocks carry no-print so browser printing emits only the leader print pack. Screen unchanged.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
 
-## 2026-12-28 — Pass 54 Localize Auto placeholders (served dev tree)
+## 2026-12-28 — Pass 54 Localize Auto placeholders (integrated onto published main)
 
 - Sequence Auto placeholders + free-slot (Auto) label now localized en/ja/ne via create_briefing.sequence_auto. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 53 Toggle state + Edit labels (served dev tree)
+## 2026-12-28 — Pass 53 Toggle state + Edit labels (integrated onto published main)
 
 - Create toggle aria-expanded matches server-rendered open state; queue Edit summaries include plan id. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
 
-## 2026-12-28 — Pass 52 Briefing copy honesty (served dev tree)
+## 2026-12-28 — Pass 52 Briefing copy honesty (integrated onto published main)
 
 - Briefing unavailable states use dedicated create_briefing.unavailable key (selections wording); planning workspace copy unchanged.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
 
-## 2026-12-28 — Pass 51 KPI anchor + scroll-margin polish (served dev tree)
+## 2026-12-28 — Pass 51 KPI anchor + scroll-margin polish (integrated onto published main)
 
 - a.coverage-kpi-card link reset + .surface-card[id] scroll-margin in shell-forms.css; asset republished. Browser paired extension not connected (acceptance still outstanding).
-- Verification: probes 44/44 + 25/25, PHPStan OK (2G), gates incl CSS ownership PASS, disposables PASS.
+- Verification: probes 44/44 + 26/26, PHPStan OK (2G), gates incl CSS ownership PASS, disposables PASS.
 
-## 2026-12-28 — Pass 50 Disposable admission: Materials adapter (served dev tree)
+## 2026-12-28 — Pass 50 Disposable admission: Materials adapter (integrated onto published main)
 
 - leader-dashboard-admission suite extended to MaterialsAdapter mapping-derived visibility (A+legacy+unmapped visible, foreign-mapped excluded; unresolved fail-closed). 51/51 PASS. Admission family disposable evidence complete.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 49 Disposable admission: Coverage adapter (served dev tree)
+## 2026-12-28 — Pass 49 Disposable admission: Coverage adapter (integrated onto published main)
 
 - leader-dashboard-admission suite extended to CoverageAdapter explicit-actor two-org assertions (summary counts + critical orders; unresolved fail-closed). 47/47 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 48 Briefing link parameters (served dev tree)
+## 2026-12-28 — Pass 48 Briefing link parameters (integrated onto published main)
 
 - Free-machine links preserve create_runtime; edit-evidence links carry pinned mold/revision ids. Wiring only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
 
-## 2026-12-28 — Pass 47 Urgent header honesty + roster badges (served dev tree)
+## 2026-12-28 — Pass 47 Urgent header honesty + roster badges (integrated onto published main)
 
 - Urgent table quantity header corrected Planned Qty -> Demand (new en/ja/ne key). Briefing/print roster counts render as badges.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS.
 
-## 2026-12-28 — Pass 46 Edit machine preservation (served dev tree)
+## 2026-12-28 — Pass 46 Edit machine preservation (integrated onto published main)
 
 - Inline edit select prepends current machine when absent from membership-filtered list (legacy plans), preventing silent machine switch on untouched edits. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables 188/188 + suite PASS.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables 188/188 + suite PASS.
 
-## 2026-12-28 — Pass 45 Disposable admission: Dispatch dashboard (served dev tree)
+## 2026-12-28 — Pass 45 Disposable admission: Dispatch dashboard (integrated onto published main)
 
 - leader-dashboard-admission suite extended to DispatchLeaderDashboardService published explicit-actor contract (A+legacy ready rows, never B; null fail-closed empty). 43/43 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 44 Disposable admission: Processing projection (served dev tree)
+## 2026-12-28 — Pass 44 Disposable admission: Processing projection (integrated onto published main)
 
 - leader-dashboard-admission suite extended to ProcessingOperationService::operatorFocus (products/assembly/QC rows, two-org). 38/38 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 43 Disposable admission: Assembly adapter (served dev tree)
+## 2026-12-28 — Pass 43 Disposable admission: Assembly adapter (integrated onto published main)
 
 - leader-dashboard-admission suite extended to AssemblyAdapter two-org assertions (A+legacy visible/KPI 2, never B; null legacy KPI 3). 32/32 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 42 Disposable admission: Machines dashboard (served dev tree)
+## 2026-12-28 — Pass 42 Disposable admission: Machines dashboard (integrated onto published main)
 
 - leader-dashboard-admission suite extended to MachineLeaderDashboardService two-org assertions (scoped/filter machines + RunNow plans). 26/26 PASS.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 41 Disposable admission: QC dashboard (served dev tree)
+## 2026-12-28 — Pass 41 Disposable admission: QC dashboard (integrated onto published main)
 
 - leader-dashboard-admission suite extended to QcLeaderDashboardService RunNow two-org assertions (session actor A: A+legacy, never B; null legacy). 19/19 PASS, warning-free.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 40 Disposable admission: Demand snapshot (served dev tree)
+## 2026-12-28 — Pass 40 Disposable admission: Demand snapshot (integrated onto published main)
 
 - leader-dashboard-admission suite extended to PartsMasterSnapshotService two-org assertions; 14/14 PASS. Inline user_operational_scopes fixture.
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 39 Disposable two-org admission qualification (served dev tree)
+## 2026-12-28 — Pass 39 Disposable two-org admission qualification (integrated onto published main)
 
 - New governed suite leader-dashboard-admission: two orgs + legacy product vs DailyOrdersAdapter explicit-actor admission (A sees A+legacy, never B; null legacy; malformed fail-closed). 10/10 PASS. Seed with PHP dates (DB TZ skew noted).
 - Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake 188/188.
 
-## 2026-12-28 — Pass 38 Current-plan progress + incomplete badge (served dev tree)
+## 2026-12-28 — Pass 38 Current-plan progress + incomplete badge (integrated onto published main)
 
 - Current plan card shows posted/remaining bar. Incomplete posted status renders danger badge. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 37 Record remaining hint + print counts (served dev tree)
+## 2026-12-28 — Pass 37 Record remaining hint + print counts (integrated onto published main)
 
 - Record forms show posted/remaining balance hint; print assignments show per-machine plan-count badges. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 36 Briefing schedule table (served dev tree)
+## 2026-12-28 — Pass 36 Briefing schedule table (integrated onto published main)
 
 - Briefing machine schedule renders as compact table; booked day runtime total now displayed. Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 35 QC prefill + disposition/SLA visuals (served dev tree)
+## 2026-12-28 — Pass 35 QC prefill + disposition/SLA visuals (integrated onto published main)
 
 - QC checked qty prefills from entry good qty. Disposition disposed/remaining bar; SLA warning/breach badges in handoff lines.
-- Verification: probes 44/44 + 39/39 + 25/25 (QC recording 44/45 pre-existing failure identical on clean tree), PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26 (QC recording failure pre-existing), PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 34 Overdue queue flags (served dev tree)
+## 2026-12-28 — Pass 34 Overdue queue flags (integrated onto published main)
 
 - Past-due Planned/InProgress queue rows show danger Overdue badge (existing localized key). Display-only.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 33 Edit evidence links + coverage de-clutter (served dev tree)
+## 2026-12-28 — Pass 33 Edit evidence links + coverage de-clutter (integrated onto published main)
 
 - Inline edit details link to prefilled briefing evidence. Queue coverage scope note shown once above table; cells compact.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 32 Lifecycle landing wiring (served dev tree)
+## 2026-12-28 — Pass 32 Lifecycle landing wiring (integrated onto published main)
 
 - Entry lifecycle forms carry redirect_to selected plan; Shell route normalizes confined redirect (fallback preserved). Form audit complete.
-- Verification: probes 44/44 + 39/39 + 21/21 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 21/21 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 31 Record-output landing (served dev tree)
+## 2026-12-28 — Pass 31 Record-output landing (integrated onto published main)
 
 - Record output forms redirect to the recorded plan id (was current filter/bare list).
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 30 Landing consistency + entry quality bars (served dev tree)
+## 2026-12-28 — Pass 30 Landing consistency + entry quality bars (integrated onto published main)
 
 - Start/Complete queue forms now redirect back to the acted plan (like Submit/Edit). Recorded entries show good/rejected share bars when produced > 0.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 29 Create prefill + print-pack progress (served dev tree)
+## 2026-12-28 — Pass 29 Create prefill + print-pack progress (integrated onto published main)
 
 - POST part prefill falls back to payload create_product_id. Print pack plans carry posted_good_qty with progress bars in print table.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 28 Briefing auto-sequence evidence (served dev tree)
+## 2026-12-28 — Pass 28 Briefing auto-sequence evidence (integrated onto published main)
 
 - Briefing Sequence defaults Auto (was forced 1); service reports next_free_sequence + free slot for auto; POST runtime prefills from briefing runtime.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 27 Queue progress + coverage create wiring (served dev tree)
+## 2026-12-28 — Pass 27 Queue progress + coverage create wiring (integrated onto published main)
 
-- Queue rows carry posted_good_qty aggregate + progress/gap bars. Coverage table gains coverage bars and per-row Create plan links (today basis, mutating users). No new lang keys.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposable 188/188.
+- Queue rows carry posted_good_qty aggregate + progress/gap bars. Coverage table gains coverage bars and per-row Create plan links (today basis, mutating users).
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 26 Queue-Planning wiring + selected-row highlight (served dev tree)
+## 2026-12-28 — Pass 26 Queue-Planning wiring + selected-row highlight (integrated onto published main)
 
 - Per-row Planning action anchors queue to #productionPlanningPanel; selected/:target rows highlight via shell-forms.css primitives, published asset regenerated. New planning.open key en/ja/ne.
-- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates incl CSS ownership PASS, disposable 188/188.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates incl CSS ownership PASS, disposable 188/188.
 
-## 2026-12-28 — Pass 25 Production readiness honesty + KPI wiring (served dev tree)
+## 2026-12-28 — Pass 25 Production readiness honesty + KPI wiring (integrated onto published main)
 
-- planning.readiness_state (legacy_plan/membership_required/admitted); legacy/non-admitted plans show explicit readiness note instead of unavailable badges. KPI strip gains urgent/leave danger cards anchored to their sections. New en/ja/ne keys.
-- Verification: probes 44/44 + 39/39 + 25/25, lang parity 4/4 x3, PHPStan OK (2G), gates PASS, disposable 188/188. Browser check blocked by login (no acceptance claimed).
+- planning.readiness_state (legacy_plan/membership_required/admitted); explicit readiness note for legacy/non-admitted plans. KPI strip gains urgent/leave danger cards anchored to sections. New en/ja/ne keys.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposable 188/188. Browser check login-blocked.
 
-## 2026-12-28 — Pass 24 WorkProcessSummary audit (served dev tree, docs-only)
+## 2026-12-28 — Pass 24 WorkProcessSummary audit (integrated onto published main, docs-only)
 
 - OperatorWorkProcessSummaryService has no direct queries; it summarizes the Processing operatorFocus projection, so Pass 20 admission applies transitively. Adapter-family audit complete. Probe 23/23.
 
-## 2026-12-28 — Pass 23 Demand snapshot admission (served dev tree)
+## 2026-12-28 — Pass 23 Demand snapshot admission (integrated onto published main)
 
 - PartsMasterSnapshotService applies explicit-actor org admission in baseRows when userId > 0 (owned-or-legacy; fail-closed evidence; userId 0 legacy). Covers DemandAdapter/ProductsController/ProductWidgetRegistry callers.
-- Verification: parts probes 14/14 + 18/18, prod-auth 44/44, QC visibility 25/25, PHPStan OK (2G), gates PASS, disposable 188/188. WorkSummary remains next.
+- Verification: parts probes 14/14 + 18/18, prod-auth 44/44, QC visibility 26/26, PHPStan OK (2G), gates PASS, disposable 188/188. WorkSummary remains next.
 
-## 2026-12-28 — Pass 22 DailyOrders membership admission (served dev tree)
+## 2026-12-28 — Pass 22 DailyOrders membership admission (integrated onto published main)
 
 - DailyOrdersAdapter gains optional actor parameter; with actor it applies explicit-actor memberships + shared indexOrganizationPredicate (Coverage fail-closed pattern). Composer threads authenticated actor. Null actor keeps legacy behavior.
-- Verification: probes 44/44 + 25/25, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Demand/WorkSummary contracts remain open.
+- Verification: probes 44/44 + 26/26, PHPStan OK (2G), gates PASS, disposable leader-plan-intake 188/188. Demand/WorkSummary contracts remain open.
 
-## 2026-12-28 — Pass 21 Dispatch admission reconciliation (served dev tree corrected)
+## 2026-12-28 — Pass 21 Dispatch admission reconciliation
 
-- Dev Pass 21 draft superseded: published main already enforces stronger Dispatch admission (3e3a5108). Dev tree DispatchLeaderDashboardService replaced byte-for-byte with the published service; dev draft discarded. Dispatch continuity probe 48/48 on dev tree with published contract.
+- Dev-tree audit finding corrected at integration: published main already enforces Dispatch leader organization admission (3e3a5108; explicit actor, shared index predicate, fail-closed unresolved actor) — stronger than the dev Pass 21 draft, which was discarded. No Dispatch code change integrated.
 - DailyOrdersAdapter/Demand/WorkSummary admission contracts remain open items.
 
 ## 2026-12-28 — Pass 20 Assembly/Processing membership admission (served dev tree)

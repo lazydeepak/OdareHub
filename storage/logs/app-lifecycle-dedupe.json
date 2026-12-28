@@ -18,9 +18,9 @@
                 "search_entries entry `material_stock` uses hardcoded label; add label_key for EN/JA readiness"
             ]
         },
-        "count": 641,
+        "count": 643,
         "first_seen": "2026-08-25T22:36:49+09:00",
-        "last_seen": "2026-12-18T21:52:37+09:00"
+        "last_seen": "2026-12-28T14:34:10+09:00"
     },
     "46669a5609562438850207ceca0b963f2cf325f8": {
         "signature": "46669a5609562438850207ceca0b963f2cf325f8",
@@ -61,8 +61,8 @@
                 "search_entries entry `procurement_requests` uses hardcoded label; add label_key for EN/JA readiness"
             ]
         },
-        "count": 426,
+        "count": 428,
         "first_seen": "2026-12-17T23:15:09+09:00",
-        "last_seen": "2026-12-18T21:52:37+09:00"
+        "last_seen": "2026-12-28T14:34:10+09:00"
     }
 }

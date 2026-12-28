@@ -25,13 +25,17 @@ final class OperatorPreparationFocusComposer
     /** @var callable(string, string, array<string,mixed>):string */
     private $translator;
 
+    /** @var null|callable(string, ?array):array<string,mixed> */
+    private $dispatchProjection;
+
     /**
      * @param null|callable(string, ?array, int, string):array<string,mixed> $processingProjection
      * @param null|callable():mixed $userResolver
      * @param null|callable(string, string, array<string,mixed>):string $translator
      */
-    public function __construct(?callable $processingProjection = null, ?callable $userResolver = null, ?callable $translator = null)
+    public function __construct(?callable $processingProjection = null, ?callable $userResolver = null, ?callable $translator = null, ?callable $dispatchProjection = null)
     {
+        $this->dispatchProjection = $dispatchProjection;
         $this->processingProjection = $processingProjection
             ?? static fn (string $date, ?array $user, int $selectedProductId, string $dashboardType): array => ProcessingAdapter::getData($date, $user, $selectedProductId, $dashboardType);
         $this->userResolver = $userResolver ?? static fn () => Auth::user();
@@ -87,7 +91,29 @@ final class OperatorPreparationFocusComposer
         $error = (string)($_SESSION['operator_processing_flash_err'] ?? '');
         unset($_SESSION['operator_processing_flash_ok'], $_SESSION['operator_processing_flash_err']);
 
+        $readyRows = [];
+        if ($this->dispatchProjection !== null) {
+            try {
+                $dispatchData = ($this->dispatchProjection)($selectedDate, is_array($user) ? $user : null);
+                foreach ((array)($dispatchData['ready_now'] ?? []) as $readyRow) {
+                    if (!is_array($readyRow)) {
+                        continue;
+                    }
+                    $readyRows[] = [
+                        'destination' => (string)($readyRow['destination'] ?? ''),
+                        'dispatch_date' => (string)($readyRow['dispatch_date'] ?? ''),
+                        'part_name' => (string)($readyRow['parts_name'] ?? ''),
+                        'part_number' => (string)($readyRow['parts_number'] ?? ''),
+                        'ready_qty' => (float)($readyRow['dispatchable_qty'] ?? 0),
+                    ];
+                }
+            } catch (\Throwable) {
+                $readyRows = [];
+            }
+        }
+
         return [
+            'ready_rows' => $readyRows,
             'title' => $this->tr('operator.processing.title', 'Processing'),
             'subtitle' => $this->tr('operator.processing.subtitle', 'Minimal workbench for assembly and QC planning queues.'),
             'selected_date' => (string)($projection['selected_date'] ?? $selectedDate),

@@ -16,7 +16,7 @@ $assert = static function (bool $condition, string $message) use (&$passed, &$fa
 $translator = static fn(string $key, string $fallback, array $params = []): string => 'L:' . $key;
 
 $expectedKeys = [
-    'title', 'subtitle', 'selected_date', 'selected_product_id', 'products',
+    'ready_rows', 'title', 'subtitle', 'selected_date', 'selected_product_id', 'products',
     'assembly_rows', 'qc_rows', 'authorized', 'can_mutate', 'assembly_allowed',
     'qc_allowed', 'flash', 'error',
 ];
@@ -52,6 +52,7 @@ $assert(array_keys($payload) === $expectedKeys, 'payload keeps the exact owner-f
 $assert(!array_key_exists('extra_secret', $payload), 'unexpected projection keys do not leak into the payload');
 $assert($payload['selected_date'] === '2026-12-05' && $payload['selected_product_id'] === 77, 'projection identity wins over the requested defaults');
 $assert($payload['products'] === [['id' => 1]] && $payload['assembly_rows'] === [['id' => 2]] && $payload['qc_rows'] === [['id' => 3]], 'projection rows are preserved as arrays');
+$assert($payload['ready_rows'] === [], 'ready rows stay empty without a dispatch projection (existing fixtures unaffected)');
 $assert($payload['authorized'] === true && $payload['can_mutate'] === false, 'authority flags are cast to booleans');
 $assert($payload['assembly_allowed'] === true && $payload['qc_allowed'] === false, 'lane flags are cast to booleans');
 $assert($payload['flash'] === 'Saved' && $payload['error'] === 'Old error', 'session flash values populate the payload');

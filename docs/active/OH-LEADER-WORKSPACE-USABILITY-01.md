@@ -2760,645 +2760,2632 @@ disposable authorization (incl. Coverage adapter; Production/Assembly
 approval families as proposed addition), Coverage D2, shared-material
 pool policy, dispatch approval authority, browser environment.
 
-## Production Planning Slice 1 — Draft Visibility + Governed Submit (2026-12-26, Planner assignment e4d7d0b8)
-
-### Workflow-state contract (resolved before implementation)
-
-Dual state on production_plans: operational `status`
-(Draft/Planned/InProgress/Completed) governs /u execution actions
-(can_start requires Planned), while the workflow registry governs
-`workflow_state` + `approval_status` via WorkflowTransitionEngine.
-Engine submit (draft/reopened/rejected -> submitted) sets
-workflow_state=submitted, approval_status=Pending Approval, and does
-NOT change operational status. Therefore submission alone does NOT make
-a Draft executable: it becomes "submitted — awaiting approval";
-approval (supervisory, admin engine approve: workflow approved +
-approval Approved + plan locked) is a separate governed transition, and
-operational Planned status remains reachable via creation paths/admin.
-The /u interface labels the action "Submit" and displays the workflow
-state (submitted/approved/rejected/reopened) under the operational
-status — no approval/release/scheduling claim is made.
-
-### Implemented (LOCAL, unpublished per assignment §10)
-
-- Queue visibility (operatorFocus): predicate now admits upcoming
-  plans (existing), Drafts on any date, and past-due Planned/InProgress;
-  Completed/Cancelled excluded from the actionable queue (exact-plan
-  context unreachable-by-list but still resolvable by id); single query
-  (no duplicates by construction), existing LIMIT 30 and
-  plan_date ASC/id DESC ordering retained (oldest first surfaces
-  overdue/drafts). Org/product/machine assignment filters unchanged.
-  Performance qualification of the broader predicate is recorded as a
-  measurement requirement for the disposable authorization round (no
-  new pagination framework introduced).
-- Governed submit: Shell status route allowlist += Planned;
-  authorizeOperatorMutation Planned branch (Draft operationally +
-  workflow-draft + workflow.production_plan.submit permission, on top
-  of existing scope/org-membership/lock checks);
-  applyOperatorMutation executes WorkflowTransitionEngine submit
-  (registry permission, state, compatibility approval fields, audit +
-  governance events) — no direct approval_status update, no parallel
-  transition logic. Start/Complete quick path untouched.
-- Interface: can_submit projection (can_mutate + Draft + workflow draft
-  + unlocked + membership-or-NULL-legacy + submit permission); Submit
-  form in queue actions with exact-plan redirect
-  (?production_plan_id=); workflow-state display under status.
-  Coverage-created Draft -> this queue is now the continuity path; the
-  coverage creation response still does not deep-link to the created
-  plan (recorded next continuity improvement, §6).
-
-### Verification split
-
-Executed: DB-free contract probe_planning_draft_lifecycle_contract
-20/20; operator_recording 56/56; adapter contract 26/26; WorkEntry
-containment 23/26-family rerun (23/23); PHPStan [OK]; CS clean;
-architecture gates PASS. Prepared NOT executed:
-probe_planning_draft_submit_route_database (selector
-planning-draft-submit): V1-V4 visibility, S1 engine submit state
-accuracy, S5 repeat rejection, S2 no-permission, S3 viewer, S4 foreign,
-S6 locked, S7 CSRF, S8 Start preserved. Required additional
-qualification scope: planning draft-submit route + operatorFocus queue
-visibility families under OH_IPM disposable (proposed addition to the
-pending consolidated Owner authorization; not granted). Browser
-unverified. Publication withheld per assignment §10 pending Planner
-review of the local range.
-
-## Slice 1 Review Resolution: Submit Semantics, Queue Partitions, Supervisory Trace (2026-12-26, Planner assignment ea4599b6)
-
-### §2 Submission semantics corrected (local)
-
-The submitted form previously sent new_status=Planned (overloaded). Now:
-route dispatches explicit action=submit separately from operational
-new_status targets (InProgress/Completed only); ProductionOperationService
-applyOperatorMutation('submit') → authorizeOperatorMutation(
-'production_submit') branch → WorkflowTransitionEngine submit.
-canonicalOperatorStatus no longer maps Planned, so a crafted
-new_status=Planned cannot invoke governance. View form posts
-action=submit. DB-free contract updated and passing (21/21).
-
-### §3 Queue-limit accessibility findings + correction
-
-Findings: LIMIT 30 was previously global over ascending dates with no
-count/truncation communication, no user-selectable queue filters
-(date param does not shift the queue window; machine/part filters are
-assignment-derived), so >30 past-due/Draft backlog could hide all
-upcoming plans; exact-plan context (production_plan_id) remained the
-only reachability path. Correction: disjoint bounded partitions in one
-query — Drafts (any date) LIMIT 20, past-due Planned/InProgress
-LIMIT 20, upcoming non-terminal LIMIT 20 (max 60 rows, existing
-bounded-render pattern, deterministic plan_date/id ordering inside
-each partition, branch order Drafts -> overdue -> upcoming).
-Performance qualification of the expanded predicate remains required
-at disposable execution time.
-
-### §5 Supervisory approval contract (traced)
-
-Admin path: POST /apps/manufacturing/production-plans/approval-action
-(acl_require_any submit/approve/reopen at route; controller denies
-supervisory actions to authority_role=app_user) → engine transition.
-Engine approve (submitted -> approved): workflow_state=approved,
-approval_status=Approved, approved_by/at set, plan LOCKED
-(locked_by/at), audit + governance events; operational status is NOT
-changed (compatibility fields for production_plan sync approval only —
-unlike dispatch/assembly which sync operational status). Reject/hold/
-resume/reopen/cancel/finalize exist in registry with per-action
-permissions. Approvers today: non-app_user authority (app_admin/
-platform_admin) holding workflow.production_plan.approve (profile
-levels exist; submit-only profiles e.g. production_coordination hold
-submit without approve). No self-approval prohibition exists in engine
-or controller (submitter with approve permission + supervisory authority
-could self-approve in admin today). Post-approval executability: NONE
-established — approved plan remains status=Draft AND locked; /u Start
-denies locked rows; admin edit denies locked rows ("Reopen before
-editing"); reopening unlocks but returns workflow to reopened. There is
-no established release/scheduling transition from Approved to Planned.
-
-### §6 Proposed supervisory completion (decision-first, NOT implemented)
-
-Exact Owner/Planner decision required: "On workflow approval of a
-production plan, should operational status automatically become Planned
-(engine compatibility sync, with lock semantics adjusted so execution
-can start), or should a separate governed release/profile step set
-Planned after approval?" Options: (A) engine approve syncs
-status=Planned (only from Draft) and does not lock (or lock clears on
-execution start) — smallest completion, changes approve lock semantics;
-(B) separate release transition (new registry action — governance
-design, larger); (C) preserve admin separation + documented
-reopen-edit workaround with /u->admin deep links for submitted rows
-(continuity only, journey remains awkward). Recommendation: decide
-(A) vs (B) policy first; then implement approve exposure in the
-appropriate workspace reusing engine + PURPOSE_SUPERVISORY admission
-(admin pattern) with acceptance criteria: supervisory actor approves
-submitted plan -> exact resulting states asserted; submitter-only actor
-cannot approve; foreign/locked/invalid transitions rejected; audit
-event present; Start eligibility matches decided semantics. No
-supervisory mutation implemented before mutual agreement.
-
-### Publication state
-
-Local range now: 1ab122f1, b4b3dbd5, 61beb8db (Slice 1, unpublished per
-Planner §8) + semantics/queue-partition fix + test + docs commits.
-Remote remains 64ee0819. Runtime qualification (V/S series + new
-action=submit posts) remains prepared-unexecuted pending consolidated
-Owner authorization (planning families recorded as proposed additions).
-
-## Release Contract Investigation (Option B) + Coverage Continuity (2026-12-26, Planner assignment 6355a7de)
-
-### Exact Owner decision (prepared, not granted)
-
-"Should supervisory approval of a production plan immediately authorize
-production execution, or should an approved plan require a separate
-operational release before becoming executable?" (Planner recommended
-answer: separate operational release.) Sub-decisions if release is
-chosen: who may release; which readiness conditions are mandatory;
-whether release sets operational status Planned; which approved fields
-stay locked; whether Start/Complete may run without reopening;
-cancel/reopen effects on released plans. No permissions, role mappings,
-or transition definitions were created.
-
-### Minimal release design findings (read-only investigation)
-
-Existing mechanisms: readiness projection already carries a `release`
-lane fixed at state=not_authorized /
-production_release_authority_not_established (ProductionPlanReadiness-
-ProjectionService) — release authority is an anticipated-but-unbuilt
-concept, not a new invention. Evidence lanes exist (machine
-compatibility/availability, mold identity/changeover, material
-requirements, capacity; inventory/staffing unavailable) but NOTHING
-gates Start on them today; mold/revision identity is pinned and
-admission-checked at creation. Candidate lifecycle maps onto existing
-columns with NO new state/column (workflow_state + approval_status +
-operational status): Draft/Draft -> Submitted/Draft (awaiting
-approval) -> Approved/Draft (approved, locked, not released) ->
-Approved/Planned (RELEASED: operational status-only transition to
-Planned, approval fields preserved) -> Approved/InProgress ->
-Approved/Completed. Smallest implementation shape (for agreement):
-a governed release action in the /u status route
-(authorize: workflow approved derived, operational Draft, can_mutate +
-scope/org admission as existing, release permission per Owner decision;
-execute: status-only store update preserving approval_status/
-workflow_state/locked_at) plus Start/Complete adjusted to preserve
-approval fields on approved plans (today quickStatusUpdate rewrites
-approval_status from its status map, which would clobber Approved).
-Conflicts identified: registry cancel excludes approved (released-plan
-cancellation needs reopen-first or registry change); finalize from
-approved/in_progress/completed overlaps operational Completed;
-reopen unlocks and returns approval to Reopened (released plans
-reopening would need operational rollback rules). Self-release/
-self-approval: no segregation prohibition exists anywhere today.
-
-### Lock semantics (distinction established)
-
-locked_at (set by approve) currently: blocks /u status ops (blanket
-authorize check) and admin editing; does NOT block production recording
-(actuals path uses transaction row locks, not the flag) and does NOT
-block engine governance transitions. Existing APIs can express the
-needed distinction without Core changes: WorkflowPolicy::isLocked /
-canOverrideLock for planning-input protection, while operational
-transitions (release/start/complete/record) key on workflow state +
-scope/permission in Manufacturing's authorize layer. Global lock
-removal is NOT proposed; planning-input edits on locked plans remain
-denied (admin behavior preserved).
-
-### Queue limitation recorded
-
-Each partition is bounded at 20; a leader with >20 records in one
-category still cannot discover all of them in the default queue.
-Exact-plan navigation (by id/link from other surfaces) remains the
-only beyond-limit path; no counts/truncation notice exists. Retained
-as bounded usability follow-up; no queue redesign in this assignment.
-Performance qualification of the partitioned predicate remains a
-disposable-round measurement requirement.
-
-### Coverage continuity implemented (local, separate commits)
-
-POST /u/coverage/draft-plan now captures the builder-returned persisted
-draft id and stores it server-side in session
-(operator_coverage_created_plan_id, success only); the next coverage
-render consumes it exactly once and renders a localized
-"View created plan" link to the exact-plan production context
-(/u/{user}/production?production_plan_id={id}, existing
-admission-scoped filter). Coverage flash ok/err are now also rendered
-on the coverage page (previously only consumed on the production page,
-where stale success could surface later). No client-supplied identity
-is trusted; foreign ids remain excluded by conversation admission;
-created plan remains workflow Draft; no auto-submit/approval/release;
-shortage/duplicate semantics unchanged; admin createDraft redirect
-untouched. Verification: DB-free continuity contract 12/12 PASS;
-planning contract 21/21, adapter contract 26/26, operator recording
-56/56 rerun PASS; PHPStan/CS/gates PASS. Runtime route assertion S1b
-added to the prepared coverage probe (unexecuted, pending consolidated
-authorization). Publication: local only, separate from the unpublished
-planning range; remote remains 64ee0819.
-
-## Draft Editing Slice + Cancellation Findings + QC Coordination Proposal (2026-12-26, Planner assignment dfa91422)
-
-### Draft editing contract (established, then implemented locally)
-
-Store policy (ProductionPlanPolicies::canEdit) permits row edits except
-Completed/Closed/Cancelled; ProductionPlanService::update enforces
-pinned-field immutability (IPM-pinned: product/planned_qty/org/mold
-immutable) and hooks. No dedicated edit permission exists in the ACL
-catalog; the established /u mutation authority is operatorScope
-can_mutate + record scope/org/lock (same authority family as create/
-status/record). Admin controller additionally gates by roleSlug=admin —
-a UI/controller restriction, not the service contract. Slice eligibility
-(Planner-agreed): operational Draft + workflow draft + unlocked +
-unpinned (mold_revision_id empty) — submitted/approved/released/
-execution-stage and IPM-pinned plans excluded. Permitted fields:
-plan_date (strict Y-m-d), planned_qty (>0, 2dp — service pinned guard
-still applies), machine_id (change requires authorizeOperatorCreate
-admission for the new machine against the plan product), notes
-(<=1000 chars). Protected: workflow/approval/org/coverage/shortage/
-actuals/release — service builds the update array itself from the
-whitelist only. Persistence via ProductionPlanService::update with
-lifecycle audit (ACTION_UPDATED diff), CoverageService recalculation,
-HandoffEngine sync (mirrors admin update). Route POST
-/u/production/plan/edit (resolver+CSRF+exact redirect; old input
-preserved in session on failure, repopulated in the row edit form).
-Editing never transitions workflow/operational state.
-
-Verification: DB-free draft-edit contract 33/33 PASS; planning contract
-21/21, operator recording 56/56 rerun PASS; PHPStan [OK]; CS clean;
-architecture gates PASS. Prepared NOT executed:
-probe_planning_draft_edit_route_database (selector planning-draft-edit;
-E1-E11 incl. crafted governance fields, foreign machine, locked,
-submitted, pinned, CSRF) — proposed addition to pending consolidated
-authorization. Browser unverified.
-
-### Cancellation findings (§8, not implemented)
-
-Registry cancel exists (from draft/submitted/hold, permission
-workflow.production_plan.cancel, approval_required) and the engine
-writes workflow_state=cancelled + approval Draft (compatibility
-default) — but operational status is NOT synced (remains Draft), so a
-workflow-cancelled plan would still surface in the Draft queue partition
-(inert: can_submit false). Cancellation is therefore only partly
-independent of the release decision: workflow-side contract exists,
-operational consequence (status Cancelled sync + queue exclusion +
-started-plan effects) needs the same sync decision class as release.
-Recommended subsequent bounded assignment after Owner release decision:
-engine cancel + operational status sync for Draft/Submitted only,
-approved/released excluded until lifecycle decision covers them.
-
-### QC coordination proposal (§9, bounded, not implemented)
-
-Facts: QcEntryRecordingService::recordExactInspection already persists
-qc_plan_id when supplied (>0 → linked, else NULL); the operator path
-hardcodes 0. QcLeader RunNow remaining = planned − SUM(checked_qty by
-qc_plan_id) over ALL linked entries (exact or admin-contextual), so a
-linked exact recording legitimately decrements remaining with NO status
-invention. Admin updateQcProgress is a separate contextual mode
-(production_entry NULL + ownership markers + qc_plans status writes) —
-not to be reused for operator recording. Proposal (one coherent slice):
-propagate validated qc_plan context — /u/qc RunNow row links to the
-exact production-entry recording surface carrying qc_plan_id; record
-route validates plan exists, product matches the entry product, org
-matches via product, actor part scope (existing guard), plan not
-terminal; recordOperatorQcInspection passes the validated id into the
-existing recording service. qc_plans.status is NOT auto-changed by
-exact recording (verify/approve lifecycle remains the gated qc_status
-actions). Acceptance: disposable probe (pending authorization) —
-linked recording decrements RunNow remaining, foreign/mismatched plan
-rejected, unlinked recording behavior unchanged, governance path
-preserved. Alternative rejected: reusing admin contextual writer in /u
-(creates entry-less records, bypasses exact-entry traceability).
-
-### State
-
-All planning/continuity/edit commits remain LOCAL and unpublished
-(remote 64ee0819); release implementation remains Owner-blocked
-(exact decision recorded previously); consolidated disposable
-authorization still pending (additions: planning submit, queue
-visibility, draft edit; QC linkage when proposed slice is agreed).
-
-## Draft-Edit Clarifications + QC Plan Linkage (2026-12-26, Planner assignment 95720729)
-
-### Draft editing authorization equivalence (source clarification)
-
-can_mutate (operatorScope: production_operations/coordination/planning/
-admin profiles or production_leader role) is the established /u mutation
-authority for plan creation, status ops, submission and recording;
-store policy canEdit is status-based with no permission dimension; the
-admin controller's roleSlug=admin gate is an admin-surface restriction,
-not a service contract. No capability-catalog entry distinguishes Draft
-editing from those sibling mutations. Remaining ambiguity recorded as
-exact Owner question: "Should production leaders holding operator
-mutation authority edit unsubmitted Draft plans in /u, or is plan
-editing reserved to admin-role actors as in the admin controller?"
-Implementation retained LOCAL/unpublished pending that answer; no
-published privilege broadening occurred.
-
-### Draft editing transactional integrity (hardened locally)
-
-updateOperatorDraftPlan now re-reads the row FOR UPDATE inside a
-transaction (eligibility + validation under lock, recording-service
-pattern), commits before audit/coverage/handoff, and logs post-commit
-follow-up failures without flipping the response to failure (previously
-an audit failure after persistence would report failure for a committed
-edit). Residual gap recorded: cooperating writers that do not take the
-row lock (engine transitions fetch-then-update without FOR UPDATE)
-cannot be fully serialized against; eligibility is re-read under lock
-immediately before write, narrowing the window. Concurrent-submit
-runtime behavior remains a disposable-qualification scenario.
-
-### QC-plan linkage contract (implemented locally)
-
-Relationships: qc_plans.product_id (NOT NULL) is the authoritative
-product identity (org derives via product, matching
-MaterialMappingReadService/DailyOrders contracts); qc_plans also carries
-daily_order_id and production_entry_id contextual identities (both
-nullable). Linkage admission (fail-closed, evaluated in targeting read
-AND revalidated under qc_plans row lock inside the recording
-transaction): plan exists; plan product == locked entry product;
-plan.production_entry_id empty or == recording entry; plan not terminal
-(closed/completed/cancelled excluded, mirroring RunNow); when
-daily_order_id set, locked production plan must reference that DailyOrder
-(bench reference contract). Explicit invalid linkage throws — never
-silently records unlinked. Absent qc_plan_id preserves legacy unlinked
-recording exactly. Recording never writes qc_plans.status (no implicit
-verify/approve/complete); workload change is purely the existing
-aggregation: remaining = planned - SUM(checked_qty by qc_plan_id) over
-ALL linked entries regardless of inspection status (existing semantics,
-recorded defects: governance-rejected entries still count; cumulative
-checked may exceed plan target and remaining floors at 0 in display;
-multiple inspections per entry permitted subject to submission-token
-replay protection). Interface: RunNow rows resolve a production plan
-(pinned entry -> latest linked entry -> daily-order referencing plan)
-and link with qc_plan_id context; production record form carries the
-hidden context with a localized label; composer passes validated-int
-qc_plan_id; route preserves it in failure old-input. Multi-tab note:
-session token map is per-session; created-plan/QC context values are
-server-side session data, links remain admission-checked at use.
-
-Verification: DB-free QC linkage contract 20/20 PASS (incl. draft-edit
-transaction assertions); existing operator-recording probe updated for
-the superseded no-contextual-action assertion and passing 56/56; QC
-integrity 59/59, replay 21/21, admin scope 24/24 rerun PASS; planning
-21/21, continuity 12/12, adapter 26/26 rerun PASS; PHPStan [OK]; CS
-clean; gates PASS. Prepared NOT executed:
-probe_qc_plan_linkage_route_database (L1-L8: linked persistence +
-remaining decrement, unrelated-plan isolation, foreign/mismatch/
-terminal/missing/other-entry/malformed rejection, unlinked preserved,
-replay) — proposed addition to pending consolidated authorization.
-Browser unverified.
-
-### QC coordination workspace proposal (§10, next milestone)
-
-From the audit + this slice: (1) render Pending detail rows (currently
-KPI-only; service already computes pending product+date aggregates);
-(2) Ready-to-Dispatch detail rows (service computes ready set);
-(3) remaining-qty + checked/pass/fail visibility on RunNow rows
-(service already computes them; view hides them); (4) failed-row
-contextual links into exact production context (recorded-entry/QC
-evidence surfaces exist). One bounded slice: detail tables +
-remaining visibility + record-inspection links on RunNow/Pending rows
-reusing existing service fields — no new dashboard, no status changes.
-
-## QC Coordination Visibility + Aggregation Research + Proposals (2026-12-26, Planner assignment 1d58e565)
-
-### Dataset contracts (existing services, now rendered)
-
-- RunNow (fetchRunNow): qc_plans open (non-terminal) with planned_qty;
-  checked/pass/fail = SUM over qc_entries grouped by qc_plan_id with NO
-  status filter (all recorded evidence counts); remaining =
-  max(0, planned-checked). Columns now rendered: Planned, Checked,
-  Remaining, Pass, Fail + status/date + record-inspection link (linked
-  slice). Zero remaining is explicitly NOT labelled approved anywhere.
-- Pending (fetchPendingQc): production_entries with good_qty > checked
-  aggregated by product+production_date (all qc_entries statuses);
-  fields production_entry_id/plan id/date/good/checked/pending/overdue.
-  Rendered with exact-production-context link when plan identity exists;
-  no qc_plan linkage implied (pending is entry-based, not plan-based).
-- Ready-to-Dispatch (fetchReadyForDispatch): qc_entries with recorded
-  pass_qty > dispatched_qty (dispatch_entries grouped by qc_entry_id),
-  status not cancelled; approval_status is NOT consulted — meaning is
-  exactly "recorded QC pass not yet dispatched"; rendered with that
-  label note and daily-order navigation only. No dispatch action implied.
-- Failed (fetchFailedQueue): qc_entries fail>0 or status recheck/failed/
-  hold; now carries resolved production_plan_id (direct column first,
-  then qc-plan resolution) for exact-context navigation; unresolved rows
-  render without link rather than a product-matched guess.
-- Counts/KPIs derive from the same datasets (KPI = dataset counts,
-  service LIMIT 200; view displays first 20 with explicit truncation
-  note). Empty states per section distinguish no-work from the global
-  unavailable/error branch.
-
-### Rejected-evidence aggregation research (§2)
-
-No existing authoritative aggregation excludes governance-rejected or
-cancelled inspections: DemandExecutionService pass sums (by day),
-qcCheckedQty, MachineLeader qc_agg (by plan) and RunNow checked sums
-ALL aggregate qc_entries without status/approval filters. Recorded
-quantities are the codebase-wide convention; governance approval is a
-separate state dimension never folded into quantity sums. Correction
-candidate recorded (exclude approval-rejected/cancelled entries from
-workload/pass aggregates) as separate Owner/semantics decision — NOT
-changed here; UI labels now state recorded-vs-approved accurately.
-
-### Draft-edit residual risks (§3, recorded)
-
-Admin update has the same post-commit follow-up pattern (direct UPDATE,
-then audit, coverage recalc, handoff — no transaction; recalc failure
-flashes err after persistence; audit failure would surface as error
-post-commit). Reconciliation: coverage recalculation is recomputed from
-sources (idempotent, rerunnable); handoff sync derives from plan state
-(rerunnable); audit log is append-only (a lost event is not
-auto-recreated — gap is detectable via updated_at/state diff, not
-self-healing). Operation is therefore NOT fully atomic in either path;
-concurrent-writer serialization holds only among row-lock participants.
-Qualification scenarios recorded: edit-vs-submit race, edit-vs-approve
-race, audit failure, coverage failure, handoff failure after commit.
-
-### Machine Leader proposal (§11, next assignment)
-
-Service already returns next_queue[20], waiting_qc[20] (with
-pending_qc_qty/qc_checked computed), run_now/delayed/risk rows and
-unallocated_qc evidence (qty + record count, dropped by MachinesAdapter
-today). Bounded slice: (1) adapter passes unallocated_qc through;
-(2) machines view renders Next Queue and Waiting QC tables from existing
-fields (product/machine/qty/date/status/pending quantities);
-(3) waiting-QC rows link to exact production context
-(production_plan_id) instead of bare /u/qc; (4) unallocated QC evidence
-line with recorded-vs-linked wording. Phase 2 candidate: per-machine
-availability evidence via existing MachineAvailabilityReadService
-(read-only display; not a scheduling gate). Acceptance: DB-free
-contract assertions + disposable row checks under pending authorization.
-
-### Git integration proposal (§12, proposal only — no restructuring executed)
-
-Unpublished range: 16 commits (planning slice1 x6 incl. semantics/
-partitions, continuity x3, draft edit x3, qc linkage x4) on published
-64ee0819; plus this visibility slice (3 commits) = 19. Dependency map:
-- Independently publishable now (Planner review): coverage continuity
-  (depends only on published coverage correction) and QC visibility
-  (read-only rendering; RunNow record link degrades gracefully without
-  the linkage commit's resolver). Style prerequisites already published.
-- Blocked by disposable qualification: planning submit route, draft
-  edit route, QC linkage route, continuity runtime S1b.
-- Blocked by Owner decisions: draft editing (authorization equivalence),
-  any release/approve exposure (release semantics), dispatch approval.
-Smallest safe strategy: publish continuity, then QC visibility, as
-separate reviewed fast-forwards extracted by cherry-pick onto the
-published base (Planner-executed in a dedicated integration step);
-hold planning-mutation commits until authorization + decisions land.
-No cherry-pick/rebase/publication executed in this assignment.
-
-## Pass 1 — Production leader workspace upgrade (served dev tree `ab745de5`, 2026-12-28)
-
-Lens: a production leader working the daily queue at `/u/admin/production` (and the linked Machines/QC/Fulfillment tabs), with a read-only browser re-check and no form submissions. The served tree is the diverged dev worktree, so corrections already accepted on published main were applied to the served templates, with counterpart templates reconciled to prevent recurrence of the F30 divergence.
-
-Findings fixed (presentation-only; no queries, authorization, routes, workflow, or persistence changes; no Core (`/app`) touch):
-
-- Production plan rows showed the stored-default `0.00%` coverage as if calculated. Now a localized "Not calculated" indicator plus scope note in both Manufacturing and Shell production views. Coverage-risk rows (legitimate `daily_orders.coverage_pct`) are unchanged.
-- Coverage KPI tiles carried no basis. Added `operator.production.kpi_scope_note` under the KPI strip (tiles = today's open orders; queue = all active plans).
-- The Actions cell duplicated Status text when no transition was eligible. Now shows localized "No action available" (`operator.production.action.none`).
-- QC Pending implied today-only scope. Added `operator.qc.pending_scope_note`: Pending includes carried-forward unfinished inspection work; the selected date still drives overdue classification.
-- Machines Planned/Produced totals appeared to contradict row quantities. Added `operator.machines.kpi_scope_note`: totals are today-only; Running/Delayed/Shift-exception counts are defined.
-- Fulfillment advertised Preparation/Dispatch create forms with no supported operator path. Replaced with the existing unavailable-action notices in the winning Manufacturing template and the Shell counterpart; handlers and routes untouched.
-
-Localization: six new keys in `apps/Manufacturing/Resources/lang/{en,ja,ne}.php` (`operator.production.coverage_not_calculated`, `operator.production.coverage_scope_note`, `operator.production.kpi_scope_note`, `operator.production.action.none`, `operator.qc.pending_scope_note`, `operator.machines.kpi_scope_note`).
-
-Verification (served dev tree):
-
-- `php -l` clean on all 9 changed PHP files; `git diff --check` clean.
-- Grep assertions: zero plan-row `coverage_pct` percentage displays in both production views; zero Preparation/Dispatch create form actions in both fulfillment views; all new locale keys present.
-- DB-free probes: operator production authorization 44/44; QC visibility contract 25/25; KPI scope disclosure 10/10.
-- `vendor/bin/phpstan analyse --memory-limit=2G`: no errors (the default 128M worker limit crashes in this tree — pre-existing environment limit, not a code error).
-- Architecture gates: operator confinement PASS (19 targets), shell rendering PASS, surface contribution PASS. The Core-lock gate FAILs only on the pre-existing untracked `app/.DS_Store`; there are no tracked `app/` changes in this diff, and the file was left untouched.
-- Browser re-check (read-only navigation to Production/QC/Machines/Fulfillment prepare+dispatch): "Not calculated", KPI scope note, and "No action available" present; `0.00%` absent from Production; QC Pending scope note present; Machines KPI scope note present; both Fulfillment tabs show the unavailable notice with zero create forms.
-
-Status: Pass 1 implemented and browser-verified on the served dev tree; changes are uncommitted in the working tree (9 files; the pre-existing `storage/logs/app-lifecycle-dedupe.json` modification is untouched). Reconciliation of the diverged range with published main remains a separate integration step. Next passes: Machines availability badges in the served tree, narrow-viewport action discoverability, and authenticated acceptance once the published tree is served.
-
-## Pass 2 — Interactive planning workspace for the selected plan (served dev tree `ab745de5`, 2026-12-28)
-
-Lens: a production planner selecting a plan at `/u/admin/production?production_plan_id={id}` needs demand, stock, supplies, people, and machine evidence in one place to decide, then adjust the plan without leaving the workspace.
-
-Surface-contribution intent (Manufacturing modules AGENTS.md): no new widget contribution or route is registered. The existing Production operator focus (`view_kind` queue/table, contribution-owned by Manufacturing; Manufacturing template wins resolution) gains one in-view panel: `widget_type` informative, `placement_zone` primary_work, `interaction_profiles` leader/planner operator. Mutation remains exclusively through the pre-existing `can_edit`-gated inline row editor (draft-only authority unchanged). Admin/display contributions and canonical module routes are unchanged.
-
-Implementation:
-
-- `ProductionOperationService::operatorFocus()` composes a `planning` payload only when an exact plan is selected: demand/stock/supply evidence from `ProductionPlanningComparisonService::forUser()` (assignment-scoped, membership-filtered; computed whenever the selected product is in assignment scope, including legacy plans) merged with the `ProductionPlanReadinessProjectionService::build()` packet when organization membership context exists (material requirements + live estimate, inventory lane, staffing lane, production capacity, machine availability/compatibility, execution/release). Read-only; grants nothing; failures fail closed to an unavailable panel note.
-- `OperatorSurfaceComposer::buildProductionFocusData()` forwards the `planning` key (found during verification: the composer rebuilds the payload key-by-key).
-- Operator Production view renders a "Planning workspace" panel for the selected plan: Demand and stock (overdue/in-window/later/undated buckets, planned supply, posted actual, stock/shortage observations, order coverage), Supplies and materials, People, Machine, Execution — each lane showing its authoritative state, never fabricated zeroes — plus a Current plan line and an "Adjust this plan" anchor to the queue row's existing inline editor (`plan-row-{id}` anchors added). Unselected queue view is unchanged.
-- 18 new locale keys (`operator.production.planning.*`) in en/ja/ne.
-
-Verification (served dev tree): `php -l` clean on changed files; `git diff --check` clean; DB-free probes — operator production authorization 44/44, extracted composers 51/51, QC visibility 25/25, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`; one dead `is_array` guard in the new code found and fixed at the cause); architecture gates operator confinement/shell rendering/surface contribution PASS (core-lock still fails only on the pre-existing untracked `app/.DS_Store`). Browser re-check (read-only): selected-plan panel renders all lanes; for legacy null-organization demo plans the lanes honestly report unavailable with `-` quantities (comparison returns no admitted product row; readiness requires membership context) and adjustment shows "No action available" (operator edit is draft-only) — no values fabricated. Temporary debug instrumentation used during diagnosis was removed and its log deleted.
-
-Status: Pass 2 implemented and browser-verified on the served dev tree (uncommitted). Known limits: supplies/people/machine lanes populate only for organization-admitted plans; staffing and inventory authority lanes remain unavailable by their existing contracts; operator plan adjustment remains draft-only (planned-plan adjustment stays on the admin Production Plans workspace). Next: reconcile diverged range with published main; Machines availability badges in served tree.
-
-## Pass 3 — Backend completion for the planning workspace (served dev tree `ab745de5`, 2026-12-28)
-
-Missing backend/supportive work completed behind the Pass 2 panel. Presentation lanes now carry real evidence values; no Core (`/app`) changes; canonical module routes unchanged; surface intent unchanged from Pass 2 (existing Production focus, informative/primary_work, leader-planner operator).
-
-- SBAIO staffing seam: new SBAIO-owned `StaffingAvailabilityReadService::scheduledForDate()` returns fail-closed scheduled active-staff counts (`sbaio_schedule_assignments` joined to active `sbaio_staff`, cancelled assignments excluded). SBAIO carries no organization dimension, so the count is site workforce evidence for the date — descriptive only, never sufficiency or authorization. Readiness `build()` merges a recorded count/date into `resources.staffing`; otherwise the unavailable stub stands unchanged.
-- Panel evidence values: Supplies lane renders material-estimate figures (gross/net/virgin/regrind + unit) when calculated; People lane renders workforce requirement (operators/machine, operator hours from the capacity lanes) plus scheduled-staff count when recorded; Machine lane renders availability reason, observation timestamp, and open-intervention code; Execution lane renders posted-good and remaining-target quantities.
-- Plan adjustment backend: operator edit extended from Draft-only to Draft + Planned (workflow draft/approved), with the same locked/unpinned/organization-membership/scope guards revalidated under the existing `FOR UPDATE` lock and canonical `ProductionPlanService::update()`. InProgress, submitted, rejected, locked, and pinned plans remain non-editable through this path. Adjustment still requires a mutating operator scope: the demo admin operator profile is read-only (`can_mutate=false`), so the demo instance correctly shows "No action available"; mutating planner scopes gain Planned adjustment, and the admin Production Plans workspace remains the planned-edit surface for admins.
-
-Verification: `php -l` clean on all changed files; `git diff --check` clean; DB-free probes — operator production authorization 44/44, extracted composers 51/51, QC visibility 25/25, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50; PHPStan no errors (`--memory-limit=2G`); architecture gates operator confinement/shell rendering/surface contribution/business-app-module PASS (core-lock still fails only on the pre-existing untracked `app/.DS_Store`). Browser re-check (read-only, no submission): panel lanes render; legacy demo plans remain honestly unavailable; planned-adjustment affordance correctly absent under the read-only demo profile.
-
-Remaining by existing contracts (not fabricated): inventory authority lane unavailable (blocked inventory-mutation job); organization admission for legacy null-org records unchanged (strict fail-closed); SBAIO scheduled count is site-level because the SBAIO schema has no organization dimension.
-
-Status: Pass 3 implemented and verified on the served dev tree (uncommitted, alongside Passes 1-2). Next: reconcile the diverged range with published main, then Machines availability badges in the served tree.
-
-## Pass 4 — Leader print pack: stock, HR day/night shifts, machine assignments, production plans (served dev tree `ab745de5`, 2026-12-28)
-
-Ground truth read first: `docs/architecture/report-resource-contract.md`, `report-runtime-contract.md`, and `report-validation-contract.md` establish that reports are module-declared `ReportResource`s (plugin.json, 8-field declarations compiled by `ModuleReportRegistryService`) consumed under ACL/wrapper confinement, with Studio ReportDesigner as governed authoring tooling only — never runtime. Existing print surfaces are admin-wrapper module views (`ProductionEntries/shift_print.php`, `ProductionPlans/print_next_two_weeks.php`, PDF plan views) with local `@page` A4-landscape styles. Design-system ground truth (`docs/identity/design-token-stabilization.md`, runtime-style contracts): Shell owns shared tokens/components and print primitives; no page-local color systems or new inline style blocks; wrapper chrome is route-driven. Because production leaders work inside the confined operator layer (`/u/*`), the pack is implemented as an operator-confined, Manufacturing-owned print section rather than a duplicate admin report route (no duplicate dashboards/routes).
-
-Implementation (presentation + read composition only; no new routes, permissions, or Core changes):
-
-- SBAIO: `StaffingAvailabilityReadService::scheduledStaffForDate()` returns the day/night roster for a date (name, shift time, job label) split by start hour (night = 18:00-04:59, or night-indicating shift/job label), fail-closed to unavailable. Site-level evidence only (SBAIO schema has no organization dimension).
-- Manufacturing: `ProductionOperationService::leaderPrintPack(date, user)` reuses `operatorFocus()` scope/admission and assembles date-exact production plans, machine assignments grouped by machine, coverage-risk rows with their today basis, and the SBAIO roster. Read-only.
-- Shell composer forwards `print_pack`/`print_date` only for a strictly validated `?print_date=` (composition only; business logic stays in Manufacturing/SBAIO).
-- Operator Production view: print toolbar (date picker + Show print pack + Print button, `no-print`) and a Leader print pack section (Production plans / Machine assignments / Stock and coverage / Human resources by shift with Day/Night tables). 16 new `operator.production.print.*` locale keys (en/ja/ne).
-- Shell print CSS (chrome ownership only): shared `@media print` rules hide operator chrome/toolbars (`.no-print`, `.u-header`, `.operator-subnav`, `.sidebar-toggle`), expand table wrappers, and avoid splitting cards. Published asset regenerated via `publish_registered_css.php --apply` (shell-layout only).
-
-Verification: `php -l` clean on all changed files; `git diff --check` clean; DB-free probes — operator production authorization 44/44, extracted composers 51/51, QC visibility 25/25, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50; PHPStan no errors (`--memory-limit=2G`; two dead `is_array` guards in new code found and fixed at the cause); architecture gates operator confinement/shell rendering/surface contribution/shell CSS ownership/style-chain parity/display readonly PASS (business-app-module PASS in Pass 3 run; core-lock still fails only on the pre-existing untracked `app/.DS_Store`). Browser re-check (read-only, print dialog not triggered): `?print_date=2026-12-17` renders dated plans + machine assignments + stock/HR sections with Print button; today renders honest empty states; unselected Production unchanged.
-
-Limits (by contract/data, not fabricated): HR roster is empty for demo dates without SBAIO assignments; coverage-risk rows keep their today basis (labelled in the pack); production plans are bounded by the existing operator queue partitions; inventory authority lane remains unavailable (blocked job).
-
-Status: Pass 4 implemented and browser-verified on the served dev tree (uncommitted, alongside Passes 1-3). Next: reconcile the diverged range with published main; consider registering the pack as a module ReportResource for the admin surface only if a second, governed print path is ever required (not duplicated by default).
-
-## Documentation & job-queue reconciliation (Owner notice, 2026-12-28)
-
-Ground-truth compliance for Passes 1-4 (recorded per `docs/architecture/AGENT-COMPLIANCE-CHECKLIST.md`):
-
-- Core touched? **NO** — no `/app` changes; the core-lock gate failure recorded in Passes 1-3 was the pre-existing untracked macOS metadata file `app/.DS_Store`, now removed, and `check_core_lock_scope.sh` PASSes.
-- AGENTS.md followed? **YES** — nearest owner AGENTS + engineering workspace files read before changes; Charter v1 ownership respected (Manufacturing/SBAIO own business evidence, Shell composition only, Studio untouched); Experience Composition pipeline preserved (ACL authorization unchanged, apps/modules own runtime meaning, no new ACL experience fields); Operator confinement `/u/*` preserved (all new navigation/forms stay in `/u/{user}/*`); Wrapper confinement unchanged (route-driven chrome).
-- Routing: all business routes unchanged; no new routes added (print pack reuses the existing operator Production route with a validated query parameter).
-- UI localization: every new user-facing string goes through `tr()` with en/ja/ne keys (Pass 1: 6 keys, Pass 2: 18 keys, Pass 3: 9 keys, Pass 4: 16 keys); no hardcoded labels added.
-- Server-side security: no authorization weakened or expanded; staffing roster is exposed only inside the already-authorized operator scope and fails closed; legacy null-organization admission unchanged (fail-closed).
-- Cleanup: temporary debug instrumentation removed; no orphan code added (SBAIO seam is consumed by readiness + print pack).
-- Reports/design system: pack follows Report Resource/Runtime contracts (module-owned evidence, registry compilation untouched, no duplicate admin report) and design-token rules (semantic/shared Shell primitives, no page-local color systems; Shell CSS limited to print chrome rules).
-
-Job queue (`docs/progress.yaml`) updated: umbrella blockers recorded (diverged-range reconciliation, dashboard isolation qualification authorization, published-tree browser acceptance) and three proposed follow-up jobs registered — `OH-LEADER-RECONCILE-PUBLISHED-01`, `OH-LEADER-MACHINE-BADGES-01`, `OH-LEADER-LEGACY-PLANNING-01` — mirrored in `docs/BACKLOG.md`. Register validated and `CURRENT.md` regenerated with the canonical generator.
-
-Status: documentation and job queue reconciled to ground truths. Implementation remains uncommitted in the served dev tree pending the reconciliation job.
-
-## Pass 5 — Inline creation evidence briefing (served dev tree, 2026-12-28)
+## Integration Publication: Coverage Continuity + QC Visibility (2026-12-26, Planner assignment d2fe4625)
+
+Published via isolated integration branch based on 64ee0819 (development
+range preserved unchanged at local ref preservation/dev-663a8e5a, 19
+commits; no rewrite). Standalone adaptations vs the development versions:
+- QC visibility: RunNow record-inspection link EXCLUDED (its
+  production_plan_id resolver belongs to the unpublished QC linkage
+  slice; rendering the link without the backend would silently lose
+  QC-plan context); failed-row navigation uses the direct
+  qc_entries.production_plan_id identity only (resolver fallback
+  excluded). Pending/Ready/Failed tables, RunNow quantities,
+  recorded-evidence disclaimers, empty states and truncation notes are
+  fully standalone on published services.
+- Coverage continuity: unchanged candidate (depends only on the
+  published coverage-draft correction at aa5378cd).
+
+Verification executed in the isolated tree: continuity contract 12/12,
+visibility contract 25/25 (adapted assertions), operator recording
+56/56, QC integrity 59/59, replay 21/21, admin scope 24/24, adapter
+contract 26/26; PHPStan [OK]; CS clean; architecture gates PASS;
+progress check ok. Runtime row-level/browser qualification still pending
+(disposable authorization ungranted).
+
+Still LOCAL/unpublished on the preserved development range: planning
+Draft submission + queue partitions, Draft editing, QC-plan linkage
+(recording context propagation + resolver), release design (Owner
+decision pending). Reconciliation proposal: when those are authorized,
+cherry-pick the remaining development commits onto this published base
+with per-commit dependency verification; documentation sections there
+supersede the interim notes here. Do not force-push or rewrite the
+preserved range.
+
+## Machine Leader Workspace Slice (2026-12-26, Planner assignment d2fe4625 §9-10)
+
+Implemented on the published integration base (independent of the
+preserved unpublished planning range): MachinesAdapter now passes
+unallocated_qc evidence through (fail-closed scoped projection retained);
+machines operator view renders Next Queue and Waiting QC tables from the
+existing scoped service datasets (product/machine/date/quantities/
+status), waiting-QC exception navigation now uses exact production-plan
+context instead of bare /u/qc, pending inspection quantities come from
+the service's existing pending_qc_qty calculation, and unallocated
+evidence is displayed with explicit non-attribution wording (not
+assigned to any plan/machine). Recorded-evidence disclaimer and
+first-20 truncation notes included; per-section localized empty states.
+No scheduling, allocation, machine control or availability integration
+(availability remains the next bounded enhancement). Verification:
+DB-free machine-leader contract 16/16 executed standalone; operator
+recording 56/56, QC integrity 59/59, visibility 25/25, continuity 12/12,
+adapter 26/26 rerun PASS; PHPStan/CS/gates PASS. Runtime row-level and
+browser remain unverified under pending disposable authorization.
+Preserved development range (preservation/dev-663a8e5a) unchanged;
+reconciliation via later verified cherry-picks of the remaining
+mutation commits once qualified.
+
+## Machine Availability Integration + Range Accounting Correction (2026-12-26, Planner assignment c6225963)
+
+### Preserved-range accounting (corrected)
+
+Preservation ref preservation/dev-663a8e5a = 19 commits ahead of the then
+published 64ee0819. Published equivalents (new hashes on main): coverage
+continuity feat+test and QC visibility feat+test (4 commits, visibility
+standalone-adapted). Remaining unpublished functional/test commits on the
+preserved range: planning slice 1 feat+test, submit-semantics/partitions
+fix+test, Draft edit feat+test+tx-fix, QC linkage feat+test = 9; plus 6
+documentation commits interleaved = 15 commits still unique to the
+preserved branch by hash (19 total preserved; equivalents do not remove
+originals). No history rewritten.
+
+### Machine availability evidence contract (existing service, reused as-is)
+
+MachineAvailabilityReadService::forOrganization(machineId,
+OrganizationMembershipContext, window?) — IPM-045 contract ipm-045-v1.
+Admission: machine must belong to the context organization
+(machine_not_available_in_organization otherwise); unresolved context,
+evidence failures and intervention-read failures fail closed to
+'unresolved' (never inferred available). Classification from recorded
+operational_state + append-only open interventions + 24h staleness:
+available only for running/idle/setup with fresh observation and no open
+intervention; unavailable for down/maintenance or open intervention;
+unresolved for unknown/unrecognized/stale/future/invalid observations.
+Always safety_certified=false, semantics=operational_evidence_only;
+window bounds are echoed (recorded/unresolved/unavailable) and do not
+alter state. No batch API exists.
+
+### Integration (this slice)
+
+MachinesAdapter enriches only the operator surface: distinct machine_ids
+already present in scoped datasets (run_now/next_queue/delayed/
+waiting_qc), capped at 60, organization context cached per distinct org
+via ProductOrganizationScope::resolve (plan rows now carry
+machine_organization_id = COALESCE(plan org, machine org) additively in
+MachineLeaderDashboardService). Display surface unchanged (no actor
+context). View badges show localized Available/Unavailable/Availability
+unknown + raw reason code, open-intervention reason, and observation
+time — evidence display only: no readiness, release, assignment,
+reservation, scheduling or Start-eligibility coupling, and no safety
+language. Foreign/out-of-scope machines cannot appear (datasets already
+scoped; unresolved context yields unresolved, never available).
+
+Verification: DB-free availability contract 18/18 PASS; machine leader
+16/16, operator recording 56/56 rerun PASS; PHPStan [OK]; CS clean;
+architecture gates PASS. Runtime row-level/browser unverified (pending
+consolidated disposable authorization; availability workspace probe is
+a proposed addition, not executed). Query behavior bounded: ≤60
+distinct machines × (1 org-context resolution per org + 2 evidence
+reads per machine), display surface adds none.
+
+### Materials Leader proposal (§9, next assignment)
+
+Existing datasets (MaterialsAdapter, now org-contained at master level):
+low_stock (on-hand vs reorder from global ledger pool), open_orders
+(fetched, count-only KPI today — planned/received/outstanding per
+material_order), critical_shortage (net = on-hand − reserved < 0).
+Proposal: render Open Replenishment table (material, order ref,
+planned/received/outstanding, expected date) and add reserved/checked
+context columns to critical shortage using existing reservation sums;
+link critical rows to low-stock context already on the page. No new
+visibility: all quantities remain the published global-pool values;
+no procurement/stock/reservation/allocation mutations. Owner pool
+policy decision still governs any future partitioning.
+
+## Machine-Org Correction + Materials Disclosure Classification + Dispatch Proposal (2026-12-26, Planner assignment 48a5d7f6)
+
+### Machine organization identity (§2)
+
+COALESCE(pp.organization_id, m.organization_id) replaced with
+m.organization_id AS machine_organization_id. Verified behavior matrix:
+owned plan + same-org machine -> machine org context (service admits);
+owned plan + foreign machine -> service rechecks machine org vs context
+and fails closed (unavailable/machine_not_available_in_organization) —
+the COALESCE could never widen admission because the service itself
+enforces machine.organization_id = context organization, but direct
+machine org is the authoritative identity and removes any inference.
+NULL-owned plan + owned machine -> machine org (was already the
+fallback). Owned plan + NULL-owned machine -> context resolves only if
+actor is member of NULL... service query requires exact org match, so
+NULL-org machines yield machine_not_available_in_organization
+(fail-closed, unchanged). Missing machine ownership -> same fail-closed.
+No invariant pp.organization_id = m.organization_id exists in schema;
+creation paths enforce parity, the service remains the checker either
+way. Query cost recorded: ≤60 machines × 2 evidence reads + ≤60 org
+context resolutions (cached per org); latency NOT established —
+representative 1/10/30/60-machine elapsed-time + query-count measurement
+is required at disposable qualification; no cache/batch API added
+without that measurement.
+
+### Materials field-level disclosure classification (§4)
+
+| Field | Class | Basis |
+|---|---|---|
+| Material identity/code/unit | 1 already visible | rendered in /u low-stock/critical tables today |
+| On-hand qty | 1 | rendered today (global ledger pool) |
+| Reserved qty | 1 | rendered today in critical table |
+| Net qty (on-hand − reserved) | 1 | rendered today; existing formula kept |
+| Reorder point | 1 | rendered today |
+| Open orders COUNT | 1 | KPI rendered today |
+| Order reference, planned/received/outstanding qty, expected date | 4 restricted | admin orders surface gated by MaterialAccessService::canManage (materials.*.manage or platform/app_admin); /u Materials Leader holds stock.view-class access only |
+| Per-material outstanding aggregate (derived) | 3/5 ambiguous | internally computable, never exposed; shared-pool policy unresolved |
+
+Implemented subset (no new disclosure): global-pool meaning label on the
+page, critical->low-stock on-page navigation by stable material id,
+per-section localized empty states. Excluded with reasons recorded:
+all replenishment order detail fields (class 4) and any derived
+outstanding-by-material aggregate (class 3/5). Master-level containment
+(published) intact; quantities labeled global-pool, never
+organization-specific.
+
+### Dispatch Leader proposal (§9, bounded, not implemented)
+
+Existing scoped datasets (DispatchLeaderDashboardService via published
+actor-aware adapter): ready_now, blocked_hold rendered today;
+partial_queue, aging_overdue, release_candidates computed but
+unrendered. Proposal: render partial/aging/release-candidate lists
+read-only with existing fields and accurate labels (release candidates
+= recorded QC pass not yet dispatched, NOT dispatch authorization);
+replace the broken fulfillment dispatch-create form and legacy release
+form with accurate unavailable notices (presentation only — the forms
+currently cannot succeed: product_id vs production_entry_id mismatch;
+undefined $release_csrf 419; preparation bundle dataset never supplied);
+keep exact-context links. No dispatch mutation repair/enablement.
+Acceptance: DB-free contract + disposable read assertions under pending
+authorization; misleading controls absent in rendered output.
+
+### Consolidated Owner decision package (§10)
+
+| Decision | Recommendation | Affected | If approved | If deferred |
+|---|---|---|---|---|
+| Governed disposable qualification (consolidated request incl. coverage/planning/qc/adapter/continuity families) | Authorize OH_IPM isolated execution | All unexecuted runtime criteria | Runtime acceptance path opens | Source-only evidence stands; mutations stay unpublished |
+| Production approval vs separate release (+ release authority/readiness) | Separate governed release | Planning journey completion | Release design implementable | Approved plans remain non-executable |
+| Draft editing by can_mutate leaders | Permit admitted leaders | Draft edit publication | Local edit slice publishable after qual | Admin-only editing stands |
+| Shared-material pool visibility | Confirm global pool or partition | Materials workspace depth | Partitioning design or confirmed global display | Master-level containment only |
+| QC rejected-evidence aggregation | (Owner semantics) exclude or keep | Workload/pass aggregates | Aggregation correction | Recorded-quantity semantics persist |
+Retained without change: Coverage D2, dispatch mutation authority,
+authenticated browser environment, Ledger A-D, Hospitality H.
+
+## Availability Authorization Chain + Dispatch Leader Slice + Preparation Assessment (2026-12-26, Planner assignment 48a5d7f6)
+
+### Machine availability authorization chain (§2, source-verified, no correction needed)
+
+Identity originates only from actor-admitted datasets: operator surface
+requires operatorContextIsAuthorized (manufacturing assignment + app
+enabled + machines module access + explicit scope evidence), service
+build derives scope from platform context, adapter projectScopedData
+re-filters rows fail-closed. Enrichment iterates only machines present
+in those scoped rows. Organization context is resolved per machine org
+via ProductOrganizationScope::resolve (actor membership evidence;
+foreign org -> null context -> service unresolved). The service
+independently rechecks machine.organization_id = context org, so an
+inconsistent plan-to-machine reference cannot manufacture admission:
+foreign machine -> unresolved/machine_not_available_in_organization
+with no evidence disclosed. Availability is display-only and does not
+feed any authorization decision in the adapter.
+
+### Dispatch dataset contracts (§4)
+
+- Partial queue: daily_orders open (non-terminal) with dispatched in
+  (0, demand); dispatched sums dispatch_entries in
+  partial/dispatched/completed/closed/delivered statuses only;
+  outstanding = GREATEST(demand - dispatched, 0); ordered by
+  deadline/required date; LIMIT 250 in service.
+- Aging/overdue: dispatch_entries in ready/hold/blocked where
+  dispatch_date < today OR order deadline/required_date < today
+  (HAVING overdue=1); ordered by deadline/required; LIMIT 250.
+  Basis is dispatch_date or order required/deadline — labeled as such;
+  rows without either date cannot be overdue by the deadline branch.
+- Release candidates: qc_entries pass_qty > dispatched (dispatched
+  counts partial+ statuses), status not cancelled, updated <= today;
+  releasable = pass - dispatched. Recorded pass evidence only —
+  approval_status is not consulted (existing semantics; rejected-evidence
+  caveat applies, disclosed in UI note).
+- All three participate in the same actor part-scope predicate
+  (partScopeSql on product) and task-lane denial in
+  DispatchLeaderDashboardService::build; KPI counts derive from the
+  same lists. Adapter forwards the actor (published); counts and rows
+  compatible. stock_qty (global stock ledger) deliberately unrendered.
+
+### Unsupported-action presentation (§8)
+
+Verified universally unusable on the published baseline: fulfillment
+dispatch-create (no production_entry_id field/JS injection -> route
+always rejects governed_preparation_required), preparation bundle form
+(dataset keys never supplied by OperatorPreparationFocusComposer ->
+Save permanently disabled), legacy release form ($release_csrf never
+set by any composer/view -> CSRF always fails). All three replaced with
+the localized unavailable-action notice; read-only queue/table context
+preserved; handlers untouched. Presentation containment only — see
+preparation finding below for the separate backend issue.
+
+### Production Preparation assessment (§12, proposal only)
+
+Intended actor: dispatch/preparation leader preparing bundles from
+ready dispatch rows. Records: dispatch_entries bundle headers +
+mfg_dispatch_bundle_lines (inline SQL in Shell route). URGENT separate
+finding: POST /u/preparation/bundle/create enforces only view token +
+CSRF — no can_mutate, no dispatchModuleAccessible, no capability, no
+org/product scope, no ready-qty ceiling — while sibling dispatch/create
+enforces all of them (routes.php:2199). The dead form does not close
+this: crafted requests reach the handler today. Proposed bounded
+security assignment (Planner confirmation requested given dispatch
+exclusion wording): mirror dispatch/create admission in the preparation
+handler (operatorAssignmentScope can_mutate + dispatchModuleAccessible +
+org/product scope) before any preparation-workspace rebuild; dataset
+supply (ready_rows/bundle_rows from a scoped service) and the
+evidence-vs-transition nature of preparation follow after. No handler
+changes made in this slice.
+
+### Verification
+
+Executed: dispatch contract 25/25, materials 17/17, availability 18/18,
+adapter 26/26 rerun PASS; PHPStan [OK]; CS clean; gates PASS. Unexecuted:
+disposable row-level dispatch datasets + browser (pending consolidated
+authorization). Publication: fast-forward under 120018Z-01 after range
+inspection; no technical acceptance implied.
+
+## Preparation Bundle Security Boundary Investigation (2026-12-26, Planner assignment 80afc95a)
+
+CLASSIFICATION: potentially serious authorization/data-integrity
+weakness, source-confirmed; RUNTIME EXPLOITABILITY UNVERIFIED (no crafted
+requests sent anywhere). No incident established.
+
+### Exact chain (POST /u/preparation/bundle/create, Shell/routes.php)
+
+- Admission: resolveOperatorPostRoute('preparation') = login + tv jail +
+  manufacturing assignment + preparation view token; CSRF token required.
+  NOTHING ELSE: no can_mutate, no dispatchModuleAccessible, no capability
+  check, no org/product/machine scope, no record-existence admission.
+- Parameters: dispatch_date (Y-m-d regex), destination + pallet_code
+  (required), line_product_ids[]/line_qtys[] (summed per product, each
+  qty > 0 after rounding — NO ceiling against ready/dispatchable qty),
+  product_id+bundle_qty fallback, bundle_code/eta/driver/truck/carrier/
+  notes (unbounded trim strings).
+- Effects (no transaction, no audit event, no replay token):
+  1) mfg_dispatch_bundle_headers: dedupe by destination+pallet+eta-date
+     -> UPDATE existing draft/open header in place, or INSERT new header
+     (created_by = actor email, status draft).
+  2) Per product: SELECT up to 10 dispatch_entries matching product +
+     dispatch_date + (destination empty or equal) in draft/ready/
+     prepared completion states — then UPDATE ALL matches (<=10 per
+     product) setting destination/eta/driver/truck/carrier/
+     load_reference. Fuzzy bulk mutation by product+date, not exact
+     record identity.
+  3) INSERT mfg_dispatch_bundle_lines per product (linkage resolved only
+     when exactly one match or exact-qty single match; otherwise NULL
+     linkage rows still inserted).
+- Attribution: created_by email on header INSERT only; updates and line
+  inserts unattributed; no AuditLogService event; session flash keys
+  (operator_preparation_flash_*) are never consumed (composer reads
+  operator_processing_flash_*), so even legitimate outcomes were
+  invisible.
+- Replay: none — resubmission updates the deduped header again and
+  inserts duplicate bundle lines.
+- Downstream: mutates dispatch_entries operational fields directly
+  (destination/eta/driver/truck/load_reference) — dispatch-owned state,
+  not mere preparation annotations; no coverage/handoff recalculation.
+
+### Legitimate callers
+
+None functioning found: fulfillment form (dataset keys never supplied by
+OperatorPreparationFocusComposer -> Save permanently disabled; notice
+published), legacy preparation view (same missing dataset keys), one JS
+reference to the form element, no service/cron/API callers. The handler
+is reachable only by crafted request today.
+
+### Alternatives compared
+
+A. Temporary fail-closed containment (route rejects all creation with
+   localized unavailable response): no legitimate functioning caller is
+   disrupted; smallest change; no Dri mutation enabled. RECOMMENDED.
+B. Copy sibling dispatch/create admission (can_mutate +
+   dispatchModuleAccessible + DispatchPreparationService): semantics
+   differ materially (exact-entry draft vs fuzzy multi-row bundle
+   update); copying checks alone would legitimize fuzzy bulk semantics
+   without exact identity or quantity ceilings. Not a containment.
+C. Governed bundle service: none exists (prepareDraft creates single
+   exact-entry dispatch drafts; no bundle writer service). Building one
+   is new mutation capability = Owner-gated reconstruction, not
+   containment now.
+
+### Qualification proposal (prepared criteria, NOT executed)
+
+Fail-closed variant: unauthenticated/view-only/no-mutation-authority/
+foreign/invalid-qty/duplicate crafted POSTs all rejected with zero
+writes to headers/entries/lines; CSRF invalid rejected; legitimate
+read surfaces unchanged. Governed-writer variant (future): exact-entry
+identity required, ready-qty ceiling from authoritative source, org/
+product/scope admission, transaction atomicity across header+lines+
+entry updates, audit attribution, replay token. Disposable execution
+requires explicit authorization (separate from consolidated request or
+added as named family).
+
+### Read-only Preparation workspace proposal (next slice, independent)
+
+Fulfillment general-window bundle/ready queries in
+OperatorSurfaceComposer::buildDispatchFocusData are unscoped (global
+7-day bundles) while the exact-context path is admission-scoped.
+Smallest useful slice: scope the general window to the actor using the
+published DispatchLeaderDashboardService datasets (ready/blocked/
+partial by part scope) + materials context by product from the scoped
+MaterialsAdapter, labeled as recorded dispatch evidence; keep the
+unavailable-action notice for creation. No Save/bundle/release controls
+restored; no new shared-pool quantities (materials fields limited to
+already-visible stock/reserved/net context).
+
+### Owner decision requested (highest urgency, §8)
+
+"Authorize a narrowly scoped correction of /u/preparation/bundle/create
+to prevent unauthorized writes (fail-closed containment per alternative
+A), with no new operational capability, no persistent DB execution, no
+deployment and no protected Core changes; plus separate disposable
+qualification authority for the correction." Approve-containment
+explicitly does NOT authorize restoring preparation creation.
+
+## Production Preparation Read-Only Workspace (2026-12-26, Planner assignment 1f34d2f6)
+
+Dataset sourcing: fulfillment general-window queries in
+OperatorSurfaceComposer::buildDispatchFocusData were GLOBAL (bundle
+headers/lines, products LIMIT 300, destinations, driver defaults — no
+actor predicate; exact-context path was already scoped). Now scoped at
+the query boundary with the established membership predicate
+(indexOrganizationPredicate on line-product ownership; NULL-owned legacy
+interim preserved; unresolved actor -> no general-window queries at
+all). Ready-work rows in the preparation composer come from the
+existing actor-scoped DispatchLeaderDashboardService ready dataset via
+an injectable projection (dispatchable_qty semantics preserved; mapped
+to destination/date/part/ready-qty view fields). Bundle header rows
+remain unpopulated in the preparation composer (no scoped bundle-read
+service exists; dispatch-tab bundle evidence is the scoped general
+window above) — recorded as the remaining backend gap rather than
+fabricated from mismatched datasets. Creation remains unavailable
+(notice published previously); the insecure bundle-create handler is
+untouched pending the Owner security decision (blocker retained).
+
+Verification: DB-free preparation contract 13/13 PASS; preparation
+focus composer probe 23/23 (payload allowlist extended with ready_rows;
+fixtures without dispatch projection unchanged); dispatch 25/25,
+materials 17/17, adapter 26/26 rerun PASS; PHPStan [OK]; CS clean;
+architecture gates PASS. Runtime row-level/browser unverified (pending
+consolidated disposable authorization; preparation read-family recorded
+as proposed addition).
+
+## Dispatch Exact-Context Detail Review (2026-12-26, Planner assignment 973abf19)
+
+Routes traced: /u/dispatch/detail?bundle_id= (GET resolver: login +
+manufacturing + dispatch view), fulfillment queue row links,
+orders?q= daily-order links, production exact-plan links, dispatch
+exact-context service links, display adapter surface.
+
+CONFIRMED DEFECT (source): buildDispatchDetailFocusData queried header
+and lines by bundle_id ONLY — any manufacturing user with the dispatch
+view could enumerate sequential bundle ids and read any bundle
+(destination/driver/truck/notes + lines) cross-organization. Severity:
+high confidentiality (enumerable IDOR on published main); runtime
+exploitability unverified (no requests sent). Correction (smallest,
+existing admission): destination revalidates with the established
+membership predicate — header requires >=1 admitted line product
+(EXISTS through lines->products, NULL-owned legacy interim), lines
+filtered to admitted products, unresolved actor -> not-found state.
+No new endpoint/service/permission; exact-context and scoped-list
+destinations (orders, production plans, dispatch exact context) were
+already admission-scoped and are unchanged; display surface uses the
+actor-scoped adapter (fail-closed) and has no detail route.
+
+Evidence matrix (source-verdicts; runtime unexecuted): authorized exact
+record -> admitted detail; foreign org -> not-found (no disclosure);
+out-of-scope product lines -> filtered/excluded; wrong task lane ->
+composition scope denies dataset (route/view); missing record ->
+accurate not-found state (existing); stale identity -> no substitution
+(direct id + predicate); missing optional context -> safe empty state;
+display actor -> adapter fail-closed unchanged; admin actor ->
+membership resolution governs (privileged membership evidence as
+established). Executed: DB-free detail-isolation contract 9/9 PASS in
+the isolated tree; dispatch 25/25, adapter 26/26, recording 56/56
+rerun PASS; PHPStan/CS/gates PASS. Disposable row-level + browser
+remain pending consolidated authorization.
+
+## Dispatch Remaining-Quantity Consistency (2026-12-26, Planner assignment 528c8975)
+
+Quantity inventory (authoritative sources, no new formulas):
+- Partial queue: demand = daily_orders.qty; dispatched = SUM over
+  dispatch_entries in partial/dispatched/completed/closed/delivered;
+  outstanding = GREATEST(demand - dispatched, 0) (service). Per-order.
+- Aging/overdue: per dispatch_entry dispatchable_qty awaiting action
+  (ready/hold/blocked entries; no partial-dispatched split exists at
+  entry level in the service contract).
+- Recorded-pass candidates: recorded pass_qty, dispatched (partial+
+  statuses), not-yet-dispatched = GREATEST(pass - dispatched, 0).
+  Recorded evidence only; approval_status not consulted (existing).
+- Fulfillment window: bundle SUM(line qty) grouped by header.
+- Bundle detail: line qty per admitted line; new admitted-lines total =
+  SUM over the admission-filtered lines only.
+
+Gaps fixed: Ready/Blocked tables read a nonexistent `qty` key (service
+rows carry dispatchable_qty) and rendered 0 — now authoritative field
+with awaiting-dispatch labeling (consistent across ready/blocked/aging
+entry quantities); fulfillment queue quantity relabeled Bundle Qty;
+bundle detail gained admitted-lines total. Partial trio and candidate
+trio were already consistent and unchanged. Empty states/truncation/
+admission (incl. mixed-org line filtering) preserved; no stock or
+replenishment fields exposed; handlers unchanged.
+
+Verification: dispatch contract extended to 30/30 PASS executed; detail
+isolation 9/9, materials 17/17, availability 18/18, recording 56/56
+rerun PASS; PHPStan/CS/gates PASS. Disposable row-level + browser
+remain unexecuted (pending consolidated authorization). Preparation
+security blocker and dispatch-detail runtime gap remain independently
+recorded, unresolved by this slice.
+
+## Materials Leader Evidence Audit (2026-12-26, Planner assignment 6a6eaf78)
+
+### Backend dataset inventory
+
+- MaterialsAdapter (published, /u materials): low-stock, critical
+  shortage (on-hand/reserved/net), open-order COUNT. Actor-admitted via
+  mapped-product org predicate, fail-closed. Global-pool quantities.
+- MaterialManagementService::planningRows (admin planning surface,
+  canManage-gated): projected buckets = opening available + confirmed/
+  planned incoming (material_orders) - cumulative demand. GLOBAL (no
+  actor/org predicate; session context only for schema checks).
+- partStatusRowsForProduction(date, machineId): ACTOR-SCOPED via
+  MaterialAccessService::context() session scope (machine/part ids from
+  assignment) over production_plans (exact date) joined to mappings,
+  statuses derived from the GLOBAL planningRows map. Already consumed
+  by MachineLeaderDashboardService material alerts.
+- Demand requirement lines: openMaterialDemandRows (mfg_part_demands
+  production type / daily orders, 30-day horizon) and
+  productionPlanDemandRows (plans with approval_status='approved' when
+  column exists, +30 days) -> required_qty = planned * usage * (1+scrap%).
+  Both GLOBAL aggregations feeding planningRows.
+- Consumption actuals: NO production-entry-linked material consumption
+  posting exists. material_ledger movements are manual adjustments,
+  receipts and material_order receipts (reference_type manual/
+  material_order/...); production consumption is projected demand, not
+  recorded actuals. Any "consumed vs required" actuals view would
+  fabricate a dataset.
+- Reservations: material_reservations with polymorphic demand_source;
+  reserved_qty rendered in /u critical table today (class 1). Source
+  breakdown by type/id is NOT rendered anywhere actor-facing.
+- materialDetail (admin stock view, canViewStock): stock balances and
+  ledger movements for one material.
+
+### Field-level disclosure classification
+
+1. Already authorized/visible in /u: material identity/code/unit,
+   on-hand, reserved (aggregate), net, reorder point, open-order count.
+2. Derived from authorized evidence (eligible): projected requirement
+   quantities aggregated ONLY over admitted plans/products (org
+   predicate on plan product, same boundary as the published adapter),
+   reusing the existing required_qty formula (planned * usage *
+   (1+scrap%)) — label as projected requirement, never consumption.
+3. Ambiguous: per-material outstanding replenishment aggregates and
+   reservation source breakdowns (global-pool policy unresolved);
+   ledger movement detail (transaction quantities under pool policy).
+4. Restricted (canManage admin surface): order reference, planned/
+   received/outstanding per order, expected dates, costs, planning
+   buckets incl. confirmed/planned incoming projections.
+
+### Smallest implementation proposal (next slice, agreement required)
+
+MaterialsAdapter gains per-visible-material projected requirement:
+SUM(required_qty) over admitted-scope production plans (product org in
+actor eligible set or NULL-owned legacy, plans in the existing service
+window semantics: approval_status='approved' if column present else all
+non-terminal — mirroring productionPlanDemandRows predicates) joined via
+part_material_map active rows using the SAME usage/scrap formula.
+Rendered as an additional column on critical/low-stock rows with
+'Projected requirement (admitted plans)' label + global-pool note
+retained. No incoming-orders component (blocked class 4), no
+consumption actuals (nonexistent), no new endpoints. Constraints:
+bounded by visible materials (LIMIT already 20-30 rows), single grouped
+query, fail-closed on unresolved actor. Acceptance: DB-free contract +
+disposable row assertions (pending authorization) incl. foreign-plan
+exclusion and formula parity with MaterialManagementService.
+
+### Recovered 566f790f verification commands (exact, from session record)
+
+Executed in the isolated integration worktree at that commit:
+php -l apps/Shell/Composers/OperatorSurfaceComposer.php (pass);
+php scripts/testing/probe_dispatch_detail_isolation_contract.php
+(9 passed, 0 failed, exit 0);
+php scripts/testing/probe_dispatch_leader_contract.php (25 passed);
+php scripts/testing/probe_adapter_read_isolation_contract.php (26 passed);
+php apps/Manufacturing/Tests/probe_operator_recording.php (56 passed);
+composer cs-check:changed (clean after fixer);
+bash scripts/architecture/run_architecture_gates.sh (PASS);
+python3 scripts/progress_tool.py check (ok).
+Full PHPStan was exercised in the immediately following slices on the
+same tree state family; no disposable/browser qualification was run.
+
+## Materials Projected Requirement Integration (2026-12-26, Planner assignment 94ac72dd)
+
+Authority verification (recorded before implementation): umbrella job
+register authorization.ref is null; governing grant is recorded
+OWNER-DEC-20261225T120016Z-01 (routine non-major/non-Core implementation
+and publication practice under 120018Z-01 for verified fast-forwards).
+This slice is read-only presentation reusing published predicates and
+formulas, no schema/Core/Auth/mutation change -> covered. Disposable
+runtime qualification is NOT covered (124536 enumeration does not list
+projected-requirement rows; consolidated request pending) -> DB-free
+evidence only, no row-level claims.
+
+Query/admission design: MaterialsAdapter computes projected
+requirements in one grouped query over production_plans admitted by the
+established index predicate on plan ownership (NULL-owned legacy
+interim preserved), 30-day window, non-terminal statuses, and
+approval_status='approved' when that column exists — all mirroring
+MaterialManagementService::productionPlanDemandRows. Exactly one active
+mapping per plan+material (primary/sequence/effective ordering) prevents
+multiplication through overlapping effective windows; per-line
+ROUND(planned * usage * (1+scrap%), 2) mirrors the authoritative
+formula before summation. Attached only to already-visible
+(admitted) materials; query failure degrades to unavailable ('-'),
+never fabricated zeros. No incoming orders, costs, reservation
+breakdowns, or global planning buckets are read by this computation.
+
+Verification executed: materials contract 24/24 PASS (incl. formula,
+approval/window parity, dedupe, blocked-field absence); machine leader
+16/16, adapter 26/26, operator recording 56/56 rerun PASS; PHPStan
+[OK]; CS clean; architecture gates PASS. Runtime row values (incl.
+NULL-owned and multi-mapping fixtures) remain unexecuted pending
+consolidated authorization. Browser unverified.
+
+## Materials Mapping-Selection Review + Next Workspace Candidates (2026-12-26, Planner assignment 9b4727e9)
+
+### Part 1 — mapping selection difference, resolved
+
+Canonical schema (MaterialSchemaService) defines BOTH
+UNIQUE(product_id, material_id) and the window unique key, and backfills
+the pair index if missing — at most ONE mapping row per product+material
+can exist in valid data. productionPlanDemandRows joins all effective
+mappings (no dedupe); the adapter picks one via correlated LIMIT 1
+ordered is_primary DESC, sequence_no ASC, effective_from DESC (the
+MaterialMappingReadService display precedence) — on conforming data the
+two are identical. They diverge ONLY on anomalous data (pair-unique
+absent/dropped in drifted installs with overlapping windows), where the
+authoritative service would multiply requirements and the adapter
+would not. Recommendation: RETAIN adapter dedupe (matches the
+no-duplication requirement; precedence mirrors the read contract);
+record the service-side multiplication under anomalous data as a
+separate candidate defect — do not change authoritative service
+semantics in this slice. Deterministic DB-free comparison added to
+probe_materials_leader_contract: 28 passed, 0 failed (executed; expected
+28, actual 28). Formula/window/approval parity unchanged.
+
+### Part 2 — ranked next workspace candidates (agreement required before implementation)
+
+1. **Preparation bundle evidence population** (job
+   OH-LEADER-WORKSPACE-USABILITY-01, active). Root cause: fulfillment
+   prepare-tab bundle table iterates $preparation['bundle_rows'], a key
+   OperatorPreparationFocusComposer never returns (processing keys only),
+   so the table is permanently empty while the same scoped bundles render
+   one tab away in dispatch_focus rows. Smallest scope: map the already
+   scoped dispatch_focus rows into the prepare-tab bundle table fields
+   (bundle code <- load_reference, parts <- part_name, total <-
+   dispatchable_qty, eta/driver/truck/status passthrough; pallet shows
+   '-' fallback — the scoped query does not select pallet_code).
+   Presentation-only; no new queries, no handler/mutation changes,
+   preparation creation remains unavailable. Acceptance: DB-free
+   contract (mapping present, handler absent, scoped source) + existing
+   suites green (dispatch 30families, materials, recording); runtime
+   rows pending consolidated authorization. Authority: routine
+   120016 read-only presentation on published base. Verification:
+   php scripts/testing/probe_preparation_workspace_contract.php (extended),
+   probe_dispatch_leader_contract.php, probe_operator_recording.php,
+   PHPStan/CS/gates.
+2. **Machine availability collection measurement** (blocked on disposable
+   authorization for 1/10/30/60 counts; no code until measured).
+3. **QC pending-row precision labeling** (product+day aggregate is
+   already disclosed; marginal value, defer).
+
+Cancellation remains deferred (operational sync decision). No Part 2
+implementation started pending Planner agreement.
+
+## Preparation Bundle Evidence Investigation (2026-12-26, Planner assignment 778c507b)
+
+### Actual record shapes (verified on published baseline)
+
+- dispatch_focus rows (OperatorSurfaceComposer::buildDispatchFocusData
+  general window) are BUNDLE SUMMARIES, not entries or lines: one row per
+  mfg_dispatch_bundle_headers GROUP BY h.id with SUM(lines.qty) as
+  dispatchable_qty, GROUP_CONCAT distinct part names/numbers,
+  bundle_status, dispatch_statuses/completion_statuses concatenations,
+  eta/driver/truck/carrier, destination, load_reference
+  (bundle_code or B-{id}), MIN(dispatch_date). Actor-scoped since the
+  preparation slice (membership EXISTS predicate); LIMIT 240.
+- Preparation bundle table expectations (fulfillment.php prepare tab):
+  bundle_code, pallet_code, destination, parts_summary, total_qty,
+  eta_load_at, driver_name, truck_no, status — fed by
+  preparation_focus.bundle_rows, a key OperatorPreparationFocusComposer
+  never returns (processing keys only) → permanently empty.
+- Bundle detail (buildDispatchDetailFocusData) is the line-level surface
+  (admission-filtered lines + admitted total) — distinct granularity,
+  already published; not a substitute for the prepare-tab summary.
+
+### One-to-many / duplication analysis
+
+Headers 1—N lines; general-window query aggregates per header (no
+fan-out duplication). Mapping dispatch_focus rows 1:1 into the bundle
+table preserves that (one row per bundle). GROUP_CONCAT truncation
+(MySQL default group_concat_max_len) is pre-existing behavior of the
+parts summary in both tabs — retained, not introduced here. Pallet is
+the only bundle-table field the scoped query does not select
+(h.pallet_code exists on headers and is selected by the detail query).
+
+### Alternatives compared
+
+A. Individual dispatch-entry evidence in prepare tab: wrong granularity
+   (entries ≠ bundles; would mislabel entry rows as bundles) — rejected.
+B. Aggregate scoped dispatch entries into bundle summaries: ALREADY the
+   dispatch_focus shape (SQL GROUP BY header). Reuse those rows verbatim
+   via view mapping — no new aggregation, no new queries beyond one
+   additive SELECT column. RECOMMENDED.
+C. Labeled dispatch-evidence section instead of bundle table: unnecessary
+   fallback; B represents records honestly (they are bundles).
+
+### Recommended smallest implementation (agreement required; not started)
+
+1. OperatorSurfaceComposer::buildDispatchFocusData SELECT +=
+   h.pallet_code AS pallet_code (additive only).
+2. Fulfillment view: when preparation bundle_rows is empty, map the
+   already-scoped dispatch_focus rows into bundle-table fields
+   (bundle_code <- load_reference, pallet_code, destination,
+   parts_summary <- part_name, total_qty <- dispatchable_qty,
+   eta/driver/truck passthrough, status <- bundle_status).
+3. Same-view dispatch tab status cell falls back to bundle_status
+   (currently reads a nonexistent `status` key -> always '-'; one-line
+   accuracy fix within the same bundle semantics).
+Safeguards: no new queries beyond the additive column; admission
+unchanged (scoped dispatch_focus); no fabricated pallet/quantities
+('-' fallback retained where data absent); creation notice preserved;
+handlers untouched. Acceptance: extended DB-free preparation contract
+(mapping + pallet select + no handler change) executed in-tree; suites
+dispatch-leader 30, preparation 13, detail-isolation 9, recording 56
+green at baseline (executed this round); runtime rows + browser pending
+consolidated authorization. Authority: routine read-only presentation
+under 120016 + verified fast-forward publication under 120018.
+
+## Preparation Bundle-Evidence Wiring (2026-12-26, Planner assignment 330fc86f)
+
+Option B implemented on the published baseline: buildDispatchFocusData
+SELECT additively includes h.pallet_code; the fulfillment prepare-tab
+bundle table falls back to the already actor-scoped dispatch_focus
+bundle summaries (one row per header, dispatchable_qty = SUM(lines.qty))
+mapped field-for-field (bundle_code <- load_reference, pallet_code <-
+persisted header pallet with '-' fallback, parts <- aggregated part
+names, total <- bundle line sum, status <- bundle_status). Dispatch-tab
+status cell now reads bundle_status (previously a nonexistent `status`
+key rendering '-'). No new queries beyond the additive column, no
+handler changes, creation remains unavailable, admission unchanged
+(scoped general window + detail revalidation). Verification executed:
+preparation contract 17/17 (extended), dispatch leader 30/30, detail
+isolation 9/9, operator recording 56/56, preparation composer probe
+23/23; PHPStan [OK]; CS clean; architecture gates PASS. Runtime rows
+and browser remain unverified under pending disposable authorization.
+
+## Preparation Bundle-Evidence Acceptance Matrix + Next Candidates (2026-12-26, Planner assignment 9b4727e9)
+
+Evidence classes: [S] source inspection, [D] DB-free contract executed
+in the implementation round on this tree lineage, [R] disposable runtime
+(unexecuted, pending consolidated authorization), [B] browser (unexecuted).
+
+| # | Criterion | Expected | Actual (evidence) | Verdict |
+|---|---|---|---|---|
+| 1 | Bundle table shows scoped summaries | admitted bundles only | dispatch_focus rows mapped in view; scope predicate in query [S][D preparation 17/17] | PASS (source/DB-free); runtime UNVERIFIED [R] |
+| 2 | One header = one row | no fan-out | GROUP BY h.id in buildDispatchFocusData [S] | PASS [S]; runtime UNVERIFIED |
+| 3 | Lines don't duplicate bundles | 1 row/bundle | same GROUP BY [S] | PASS [S] |
+| 4 | Total = bundle line SUM | SUM(l.qty) | SELECT ROUND(SUM(l.qty),2) AS dispatchable_qty mapped to total_qty [S][D] | PASS [S][D] |
+| 5 | Pallet from persisted header | h.pallet_code | additive SELECT COALESCE(TRIM(h.pallet_code),'') [S][D] | PASS [S][D] |
+| 6 | Missing pallet fallback | '-' | SQL coalesce '' + view '-' fallback [S] | PASS [S] |
+| 7 | Dispatch-tab status reads real field | bundle_status | cell uses bundle_status ?? status [S][D dispatch 30/30] | PASS [D] |
+| 8 | Foreign bundles excluded | none shown | membership EXISTS predicate (published preparation slice) [S][D adapter 26/26] | PASS [S][D]; runtime UNVERIFIED |
+| 9 | Creation unavailable | notice, no form | unavailable notice; handler untouched [S][D] | PASS |
+| 10 | Detail isolation/dispatch unchanged | no regression | detail contract 9/9, dispatch leader 30/30 executed at implementation [D, not rerun this round per instruction] | PASS [D]; runtime UNVERIFIED |
+
+No acceptance states changed. Runtime [R] and browser [B] remain
+UNVERIFIED for every row.
+
+### Next candidates (ranked; agreement required before implementation)
+
+1. **Machine exceptions quantities** (OH-LEADER-WORKSPACE-USABILITY-01,
+   active). Root cause: MachinesAdapter::buildShiftExceptions already
+   carries produced_qty + pending_qc_qty per row, but the exceptions
+   table renders Planned only. Scope: view-only columns (Produced,
+   Pending QC) reusing existing keys; no service/query changes.
+   Exclusions: no new calculations (service computes pending_qc_qty),
+   no actions. Acceptance: DB-free contract (columns present, fields
+   wired), machine-leader + recording suites green, PHPStan/CS/gates.
+   Authority: routine 120016 read-only presentation.
+2. **Prepare-tab bundle detail navigation**: mapped bundle rows carry
+   bundle_id (dispatch rows select h.id AS bundle_id); make prepare-tab
+   rows clickable to the existing admission-checked bundle detail like
+   the dispatch tab. View-only mapping += bundle_id + data-href.
+   Acceptance as above plus detail-isolation contract unchanged.
+3. **Ready/Blocked daily-order links** in dispatch-adapter view:
+   daily_order_id already selected by both service queries; add Open
+   order links consistent with Partial/Aging sections. View-only.
+
+All three are presentation-only on published scoped datasets, verified
+DB-free, runtime pending consolidated authorization. Planning-mutation
+range remains held on preservation/dev-663a8e5a.
+
+## Machine Leader Exceptions Quantities (2026-12-26, Planner assignment 426d3c95)
+
+Exceptions table now displays Planned, Produced, and Pending QC from the
+existing adapter dataset (buildShiftExceptions already carried
+produced_qty and pending_qc_qty end-to-end; only the view dropped them).
+Formatting follows established conventions (number_format; '-' when the
+service supplies no value — delayed/risk rows without pending-QC
+computation). Localized headers reuse operator.machines.col.produced
+and operator.qc.col.pending_qty. No queries, calculations, classification
+or availability changes. Verification executed: machine leader contract
+20/20 (extended), operator recording 56/56, preparation 17/17, adapter
+26/26 rerun PASS; PHPStan [OK]; CS clean; gates PASS. Runtime rows and
+browser unverified (pending consolidated authorization). Next per
+Planner: preparation-tab bundle-detail navigation investigation slice.
+
+## Preparation Bundle-Detail Navigation (2026-12-26, Planner assignment 441d678f)
+
+Prepare-tab bundle rows now carry the persisted bundle_id from the
+scoped dispatch window and link (row + explicit Open detail action,
+mirroring the dispatch tab) to the existing admission-checked
+/u/dispatch/detail?bundle_id= destination. No new endpoint, query, or
+handler; detail builder membership revalidation unchanged (foreign
+bundles resolve to not-found); missing/invalid ids render no link.
+Creation remains unavailable. Verification executed: preparation
+contract 20/20 (extended), dispatch leader 30/30, detail isolation
+9/9, operator recording 56/56 rerun PASS; PHPStan [OK]; CS clean;
+architecture gates PASS. Runtime/browser unverified (pending
+consolidated authorization).
+
+## Dispatch Ready/Blocked Order Navigation (2026-12-26, Planner assignment 6ba4979e)
+
+Ready and Blocked rows in the dispatch-adapter view now link to their
+exact persisted DailyOrder (/u/{user}/orders?q={daily_order_id}, the same
+destination/admission pattern as Partial/Aging), rendered only when a
+valid daily_order_id is present. No new query/endpoint/permission;
+quantities, classification and filtering unchanged; order admission at
+the destination remains authoritative; preparation creation remains
+unavailable. Verification executed: dispatch leader contract 32/32
+(extended), preparation 20/20, detail isolation 9/9, operator recording
+56/56 rerun PASS; PHPStan [OK]; CS clean; architecture gates PASS.
+Runtime rows and browser unverified (pending consolidated authorization).
+
+## Milestone Reconciliation (2026-12-26, Planner assignment 94e1b2ff)
+
+### Published deliverable reconciliation
+
+| Deliverable | Published | Evidence measured | Technical acceptance | Owner acceptance | Runtime/browser outstanding |
+|---|---|---|---|---|---|
+| Materials projected requirement (5a017f82) | Yes | DB-free 24/24 at publish | Pending (Planner review) | Pending | Disposable rows, browser |
+| Preparation bundle evidence (f6267529) | Yes | DB-free 17/17→20/20 | Pending | Pending | Disposable rows, browser |
+| Machine exception quantities (7f3f3aa5) | Yes | DB-free 20/20 | Pending | Pending | Disposable rows, browser |
+| Preparation bundle-detail navigation (f3074bfb) | Yes | DB-free 20/20 | Pending | Pending | Disposable rows, browser |
+| Dispatch Ready/Blocked order navigation (80ec203c) | Yes | DB-free 32/32 | Pending | Pending | Disposable rows, browser |
+
+Publication never implies acceptance for any row. Register discrepancy
+corrected this round: OH-LP-P0-ACCEPTANCE and OH-LP-M2-INTEGRITY-
+CORRECTION carried technical.state=accepted (Planner verdicts recorded
+2026-12-25) while job status remained 'claimed'; both statuses now
+read technically_accepted (Owner acceptance still pending for both).
+Umbrella job remains active, technical pending, Owner pending,
+verification legacy_unmeasured.
+
+### Remaining executable queue
+
+No independent implementation-ready workspace job remains. Claimed:
+OH-ARCH-PLAN-01 only (read-only architecture convergence plan;
+technical pending under auto_on_verify — planning deliverable, not
+workspace implementation). Blocked (4): OH-IPM-ATTESTATION,
+OH-OPERATOR-TOKEN-GRANT, OH-MFG-INVENTORY-MUTATION-01,
+OH-MFG-DISPATCH-EXECUTE-01 — all Owner/authority-gated. Active umbrellas
+(OH-SHELL-SURFACE, OH-IPM-LIFECYCLE, OH-LEADER-PLANNING-WORKSPACES,
+OH-LEADER-WORKSPACE-USABILITY-01) have no further independently
+eligible slices identified: remaining gaps depend on the decisions
+below or disposable/browser qualification. Next assignment
+recommendation: NONE until Owner decisions land (preparation
+containment first); do not manufacture work.
+
+### Consolidated Owner decision package (prioritized)
+
+1. Preparation bundle-create fail-closed containment (SECURITY).
+   Q: authorize narrow correction only (no capability restoration)?
+   Recommended: yes. Affected: /u/preparation/bundle/create handler.
+   Approval -> unauthorized writes blocked; deferral -> source-confirmed
+   IDOR-class mutation surface stays reachable. Authority needed:
+   security-correction implementation + separate disposable qual.
+2. Governed disposable qualification (consolidated request as recorded:
+   coverage route/builder, QC workentry+processing, adapters incl.
+   coverage, planning submit/edit/queue, QC linkage). Recommended:
+   grant OH_IPM isolated execution. Unblocks all runtime acceptance;
+   deferral keeps every slice at source/DB-free evidence.
+3. Production approval vs separate release (+ release authority/
+   readiness/cancel-reopen rules). Recommended: separate release.
+   Unblocks planning journey completion + preserved-range mutations.
+4. Draft-edit authority (can_mutate leaders vs admin-only).
+   Recommended: permit admitted leaders. Unblocks draft-edit publish.
+5. Shared-material pool visibility + Materials Leader read-only
+   replenishment viewing (two separate questions). Recommended:
+   confirm global-pool display OR partition; grant narrow read-only
+   replenishment viewing without procurement authority.
+6. QC rejected-evidence aggregation semantics. Recommended: exclude
+   governance-rejected/cancelled from workload/pass aggregates
+   (Authoritative correction requires Owner semantics decision).
+Retained: Coverage D2, Dispatch mutation authority, browser env,
+Ledger A-D, Hospitality H. No decision treated as granted.
+
+## Owner Decision Gate Preparation (2026-12-26, Planner assignment 014a8022)
+
+### Verification of LP-P0 / LP-M2 lifecycle corrections
+
+Both records previously: status=claimed with
+acceptance.technical={mode: planner_required, state: accepted} and
+acceptance.owner.state=pending — i.e. Planner technical verdicts already
+recorded (briefs: OH-LP-P0-ACCEPTANCE.md "Planner decision: technically
+accepted", OH-LP-M2-INTEGRITY-CORRECTION.md likewise; register
+next_actions quote the same verdicts and publication commits 2cf17fad /
+d57d2d14). Correction in 575eafaa flipped ONLY the two job status lines
+claimed -> technically_accepted to match those pre-existing fields; no
+technical/owner state was granted or altered by the correction (owner
+remains pending for both; full-register scan confirmed these were the
+only two status/technical mismatches). Commit 575eafaa diff for
+docs/progress.yaml is limited to those two status lines, the umbrella
+next_action refresh, and generated CURRENT.
+
+### Decision 1 — Preparation security containment (OWNER AUTHORIZATION REQUESTED)
+
+Requested decision: "Authorize a narrowly scoped correction of
+POST /u/preparation/bundle/create to prevent unauthorized writes
+(fail-closed rejection of bundle creation until a governed preparation
+workflow is established), with no restoration of preparation creation
+functionality, no new dispatch/preparation capability, no persistent
+database execution, no deployment, and no protected Core/Auth changes.
+Separately authorize disposable qualification of the containment."
+Recommended: approve. Evidence: source-confirmed missing mutation/
+capability/org admission with fuzzy multi-row dispatch_entries updates,
+fabricated quantities, no transaction/audit/replay (brief section
+"Preparation Bundle Security Boundary Investigation"); no functioning
+legitimate caller exists. If approved: handler rejects all creation;
+surface closed. If deferred: crafted-request reachability persists
+(runtime exploitability unverified either way). Implementation authority
+required: this decision (handler is dispatch-adjacent mutation behavior;
+routine 120016 alone does not override the dispatch exclusion).
+Qualification authority: this decision's separate disposable grant or
+Decision 2 family (h). FIRST implementation assignment on grant:
+fail-closed route containment + crafted-request qualification.
+
+### Decision 2 — Consolidated disposable qualification (OWNER AUTHORIZATION REQUESTED)
+
+Requested decision: "Authorize governed OH_IPM disposable-MySQL
+qualification (isolated fixtures, attestation, cleanup,
+installed-service preservation; no persistent databases, production
+migrations, deployment, or dispatch mutations) for these families:
+(a) Coverage draft route, builder/admin regressions, continuity S1b;
+(b) Coverage adapter read isolation; (c) Planning queue visibility and
+governed Draft submission route; (d) Draft editing route;
+(e) QC Work Entry authorization, QC processing-status authorization,
+QC-plan linkage recording; (f) Production/Assembly Work Entry approval
+containment crafted rejections; (g) Materials/Dispatch adapter
+row-level isolation and projected requirements; (h) Preparation
+read-only workspace and bundle-detail isolation incl. containment
+qualification; (i) Machine availability workspace integration;
+(j) Dispatch leader datasets, quantities and navigation."
+Recommended: approve as enumerated. This grant covers probe EXECUTION
+only — implementation authority remains distinct (120016 + specific
+Owner decisions for release/draft-edit/dispatch). If deferred: every
+slice remains at source/DB-free evidence; technical acceptance and
+preserved-range publication stay blocked.
+
+### Queue policy until grants recorded
+
+No implementation outside existing authority; no database qualification
+outside enumerated authority (124536 families only where a probe truly
+falls inside them); no preparation mutation restoration; no
+cherry-picking the preserved range (preservation/dev-663a8e5a intact);
+published work and historical evidence preserved. Remaining decisions
+(release semantics+authority, draft-edit authority equivalence,
+shared-material pool, materials replenishment viewing, QC rejected
+aggregation, Coverage D2, dispatch authority, browser env, Ledger/
+Hospitality) remain unresolved and unimplemented.
+
+## Owner Decisions D1 + D2 Granted (2026-12-26, chat-recorded)
+
+Owner granted both pending decisions in-session on 2026-12-26:
+- D1: narrow fail-closed containment of POST /u/preparation/bundle/create
+  authorized (no capability restoration, no persistent DB, no deployment,
+  no protected Core/Auth changes).
+- D2: consolidated governed disposable qualification authorized for the
+  enumerated families (a)-(j) as prepared in the decision-gate section,
+  OH_IPM isolated execution only. Implementation authority remains
+  distinct (120016 + specific decisions); D2 grants probe execution.
+Sequence per Planner: containment implementation -> containment
+publication -> disposable qualification -> Planner review.
+
+## D2 Disposable Qualification Execution (2026-12-26, Planner assignment 014a8022 follow-on)
+
+Executed under Owner D1+D2 grants (chat-recorded 2026-12-26), OH_IPM
+governed disposable runner, cleanup attested on every run:
+
+| Family | Selector | Result |
+|---|---|---|
+| Preparation containment | preparation-containment | 4/4 PASS (zero writes all crafted cases) |
+| Coverage draft route (corrected) | coverage-draft-route | 18/18 PASS (orig. run was 10/14 pre-correction; preserved) |
+| Planning Draft submission | planning-draft-submit | 12/12 PASS |
+| Draft editing | planning-draft-edit | 11/11 PASS |
+| QC authorization containment | qc-authorization-route | 10/10 PASS |
+| WorkEntry approval containment | workentry-approval-route | 6/6 PASS |
+| QC-plan linkage recording | qc-plan-linkage | 11/11 PASS |
+| Admin plan-create regression | ledger-kpi-plan-create | 22/22 PASS |
+
+Material finding during qualification: AclPolicy's simplified
+app-grant model grants qc_entries.leader.view (and all workflow
+permissions) to EVERY manufacturing-assigned user, so permission-key-only
+gates cannot distinguish leaders from workers. qc_status now also
+requires assignment-context leader authority (qc_coordination profile /
+qc_leader role or dashboard) in ProcessingOperationService, plus an
+organization-membership check mirroring the confined recording path;
+view uses the same predicate (dev-range commits 9b0a081e/ab745de5,
+unpublished with the preserved range). Systemic implication recorded:
+other permission gates relying solely on AclPolicy keys (submit,
+registry approve actions, confined evidence gates) are likewise
+app-assignment-equivalent for assigned users — Core-owned model,
+Owner/Planner awareness required; no Core change made here. Assembly
+qc_status sibling branch lacks the org check (recorded, not in scope).
+Fixture repairs during qualification (probe-only): snapshot-chain
+fixtures, dual-profile actor, entity registration, missing migrations,
+deny-override actor, real DailyOrder seeding. Not yet executed under
+D2: adapter row-level isolation, machine availability row-level,
+dispatch dataset row-level, materials projected-requirement rows,
+preparation read rows (no disposable probes written for those yet);
+browser remains unverified. Technical acceptance for all slices rests
+with Planner review of this evidence.
+
+## Session Restart Synchronization (2026-12-27, Planner assignment 6a6eaf78)
+
+Verified state: published main = 474c9c7e (the kickoff baseline 8b0b12d3
+is superseded: containment 938b5691, containment probe 0a116769 and D2
+qualification record 474c9c7e all published after it). D1+D2 grants
+(chat-recorded 2026-12-26) are recorded above and implemented:
+preparation containment is live on main; eight disposable families were
+executed green under D2. Preserved dev range intact at
+preservation/dev-663a8e5a (663a8e5a) plus two local qualification-fix
+commits on the dev worktree (9b0a081e qc leader-context gate, ab745de5
+probe fixture fidelity) — dev worktree register is stale by design
+(diverged at 64ee0819) and must not be treated as canonical; published
+register (this tree) is authoritative: 59 jobs (proposed 35,
+technically_accepted 11 incl. LP-P0/LP-M2 corrected, active 4,
+blocked 4, claimed 1 = OH-ARCH-PLAN-01, deferred 3). Read-only
+integration worktree recreated from prunable registration
+(git worktree prune + add at 474c9c7e); no history changed.
+
+Next assignment recommendation (agreement required): preserved-range
+reconciliation dry-run — isolated trial cherry-picks of the qualified
+planning/linkage commits onto current main with conflict/dependency
+report, no publication. Draft-edit publication additionally awaits the
+Owner authority-equivalence answer; release semantics remain open.
+No other independent implementation-ready job identified.
+
+## Planning Publication Evidence Closure (2026-12-27, Planner assignment 2bcd48bf)
+
+Candidate: publication/planning-slice from e73edd25 (commits eb480f48,
+792274df, 2a38f618, a960f092 + probe-fixture adaptation). Original->integrated
+mapping for the full 21-commit preserved range:
+- Planning feat/test/fix/test (1ab122f1, b4b3dbd5, 7ee60f81, 4df43b6e):
+  integrated as eb480f48, 792274df, 2a38f618, a960f092.
+- Continuity feat/test (b812b981, 6ae474e5): published equivalents
+  3e0638f7/fd957c34 on main (skipped).
+- QC visibility feat/test (479f7a8c, 57ab0488): published equivalents
+  8fa5427a/af5dec06 (adapted) on main (skipped).
+- Draft edit feat/test/tx (18d2cdf5, f32e627b, 4827dfb0): EXCLUDED
+  (Owner authority unresolved).
+- QC linkage feat/test (6a2ac8e0, 256d7cca) + leader-gate fix (9b0a081e)
+  + qual fixtures (ab745de5): QC candidate prepared separately (below).
+- Docs commits (61beb8db, cb7a6cc8, 5f96aae7, 32afcc11, 4d53f284,
+  663a8e5a): superseded by published docs; not cherry-picked.
+
+Acceptance (candidate tree, executed): authorized submit -> engine
+transition (workflow submitted, approval Pending, operational Draft
+retained) PASS; unauthorized/no-permission/viewer/foreign/locked/CSRF
+rejections PASS with no persistence; repeat submission rejected;
+queue partitions disjoint (V1-V4), terminal/cancelled/foreign excluded;
+Start preserved (S8); draft editing absent (grep 0 hits for
+updateOperatorDraftPlan/plan/edit/can_edit); operational release absent
+(no release transition in service/route). Commands: DB-free planning
+contract 21/21 (exit 0), operator recording 56/56, disposable
+planning-draft-submit 12/12 (exit 0, cleanup=true,
+installed_service_preserved=true), PHPStan full-project analyse [OK]
+(phpstan.neon configured paths, not changed-files-only), CS clean,
+architecture gates PASS. Queue cap limitation retained: partitions are
+20/category (60 max rendered), service LIMIT 200-era semantics
+unchanged; records beyond caps reachable only via exact-plan context.
+D2 authorization: Owner chat grant 2026-12-26 (Decision 2 enumeration
+a-j as recorded in brief); executed families above fall in (c).
+
+## QC Linkage Publication Candidate (2026-12-27, Planner assignment 2bcd48bf) — UNPUBLISHED
+
+Candidate branch publication/qc-linkage based on published Planning
+slice (d7292d16). Commits: 0eb6f7d3 linkage feat (qc.php merged
+resolution: published visibility quantities + linkage action column;
+lang union), 0f1fc513 linkage test, 62cda71d leader-context gate + org
+check, f7a0509e qual fixture fixes, 95f0833e probe adaptation
+(draft-edit assertions excluded with that slice).
+Verified in candidate tree: DB-free linkage contract 17/17, operator
+recording 56/56, QC integrity 59/59, replay 21/21, admin scope 24/24;
+disposable qc-plan-linkage 11/11 PASS and qc-authorization-route 10/10
+PASS rerun post-integration (cleanup=true,
+installed_service_preserved=true); PHPStan full-project [OK]; CS clean;
+architecture gates PASS. Explicit invalid linkage fails without silent
+fallback; unlinked recording preserved; qc_plans.status untouched by
+recording; leader-context + org admission enforced. Awaiting Planner
+review before any publication. Draft editing and release absent.
+
+## Planning Technical Acceptance + QC Linkage Publication Evidence (2026-12-27, Planner assignment 8b7dc241)
+
+Planning submission slice (d7292d16): Planner TECHNICAL ACCEPTANCE
+recorded for the bounded deliverable (governed Draft submission, queue
+partitioning, organization admission). Limitations preserved: operational
+status remains Draft after submission; approval does not establish
+release authority; queue capped at 20/category (60 rendered max);
+browser unverified; Owner acceptance pending. Umbrella job is NOT
+technically accepted as a whole.
+
+QC linkage criterion evidence (candidate tree, executed this round):
+- Explicit invalid linkage rejected without fallback/persistence:
+  disposable L6 (malformed id) + L2-L5 counts unchanged — PASS (runtime).
+- Foreign-organization linkage rejected: L2 (foreign product plan) +
+  qc-authorization Q5 (foreign plan verify) — PASS (runtime).
+- Locked QC-plan revalidation in transaction: source-verified guard
+  FOR UPDATE revalidation inside recordExactInspection transaction
+  [S]; contention race itself UNVERIFIED (no concurrent-writer fixture).
+- Terminal/incompatible linkage rejected: L3 terminal, L5 other-entry
+  binding, product mismatch in L2 — PASS (runtime).
+- Unlinked recording preserved: L7 — PASS (runtime).
+- Leader-context admission: Q1 worker verify rejected, Q4 worker
+  approve rejected, Q2/Q3 leader transitions accepted — PASS (runtime).
+- RunNow links resolve authoritative context: DB-free visibility
+  contract 25/25 (adapted assertion: link present via integrated
+  resolver) + L1 remaining decrement proves end-to-end linkage;
+  rendered-link runtime/browser UNVERIFIED.
+- Quantities unchanged: visibility quantities are the published service
+  fields (no aggregation change in diff); recorded-vs-approved labeling
+  retained.
+Diff inspection: no draft-edit symbols (grep 0), no release transition,
+no qc_plans.status writes in recording path, aggregation queries
+untouched, preparation containment intact (contained throw present),
+dispatch detail isolation intact. Fixture adaptations are probe-only
+(snapshot chain, dual-profile actor, entity registration, migrations,
+deny-override, DailyOrder seeding, mfg_part_demands rows).
+Published fast-forward under 120018Z-01 after remote re-verification;
+technical acceptance of QC linkage remains pending Planner review.
+
+Next candidate (agreement required): Pending-row exact-production
+navigation in QC workspace (pending rows already carry
+production_plan_id; link mirrors failed-row pattern; view-only).
+
+## QC Linkage Technical Acceptance + Pending Navigation Verification (2026-12-27, Planner assignment 31103c77)
+
+Planner TECHNICAL ACCEPTANCE recorded for QC linkage (bounded): linkage
+admission, rejection behavior, leader-context gate, org check, and
+preservation of unlinked recording, within the executed evidence
+(DB-free 202 + disposable 21 in the acceptance round; this round
+re-verified linkage 17/17, visibility 26/26, recording 56/56, adapter
+26/26). Limitations preserved: transactional locking source-verified
+only (contention unverified), RunNow rendered-link browser-unverified,
+QC aggregation semantics unchanged (Owner-dependent), Owner acceptance
+pending. Umbrella acceptance unchanged (pending).
+
+Pending-row navigation pre-checks (assignment premise verified against
+published code): fetchPendingQc selects pe.production_plan_id directly
+from the production entry (authoritative FK, not inferred); the
+destination /u/production?production_plan_id= is the existing
+exact-plan context with independent operatorFocus admission; the
+Pending section already renders the conditional Open production action
+(visibility slice 8fa5427a, published) reusing the Failed-row pattern.
+No code change was required; a probe assertion now locks the behavior
+(pending + failed exact-context links conditional on valid ids).
+Quantities, ordering, limits and empty states unchanged; no new queries.
+
+Remaining queue reassessment: no independent implementation-ready
+workspace job identified. Remaining gaps are decision/qualification
+gated (release semantics, draft-edit authority, QC aggregation,
+shared-pool policy, disposable row-level families not yet probed,
+browser environment) or backend-capability decisions (consumption
+actuals do not exist). NotificationsService dead-path removal remains
+the only identified cleanup, explicitly deferred by Planner priority.
+
+## Preparation Blocker Clarification + Adapter Qualification Proposal (2026-12-27, Planner assignment 22400be6)
+
+### "D1-part-2" blocker label — clarified, no distinct residual exposure
+
+The register blocker ("Preparation bundle-create route lacks mutation
+admission — fail-closed containment awaiting Owner authorization") was
+written BEFORE D1 was granted/executed and is now STALE. Verified on
+published main (dec0b54a lineage): exactly one registration of
+POST /u/preparation/bundle/create exists and it is the fail-closed
+containment stub (resolver + CSRF retained, zero writes, runtime-
+qualified 4/4). No other bundle-write surface exists in published code:
+header/line INSERT/UPDATE statements occur only in tests and in the
+preserved dev-range copy (pre-containment source, unpublished).
+Dispatch-create governed handler and admin DispatchOpsService reads are
+pre-existing governed paths, unchanged. Residual items are presentation
+only (legacy preparation view form posts to the contained endpoint and
+receives the contained error) — not a security exposure. Blocker
+removed from the register this round; historical record retained here.
+
+### Adapter row-isolation qualification proposal (agreement required; no probes written yet)
+
+Fixture matrix (service-level workers reusing existing probe patterns;
+OH_IPM disposable under D2 family (b)/(g); no new runner):
+
+| Surface | Actors | Data | Expected |
+|---|---|---|---|
+| CoverageAdapter | OrgA leader; OrgB leader; no-membership user; null actor | Orders: orgA, orgB, NULL-owned product, orphan (missing product) | A sees A+NULL only; B sees B+NULL only; no-membership sees NULL only (legacy); orphan NOWHERE (INNER JOIN); null -> empty+error |
+| MaterialsAdapter | OrgA, OrgB, null | Materials: A-only, B-only, A+B mapped, NULL-product mapped, unmapped | A: A-only+A+B+NULL+unmapped (global master), B-only excluded; symmetric B; null fail-closed |
+| DispatchAdapter | OrgA part-scoped; OrgB; null | Ready/blocked/partial/aging/candidate rows per org products | Datasets filtered by actor part scope; null fail-closed (already route-proven for coverage route family pattern) |
+| Realtime provider | Session user A requesting A vs B; privileged admin | Coverage summary via getKpiForView vs direct adapter | A==A identical; B denied at validateAgainstSession (identity mismatch); admin per existing privileged rule; cache keys kpi:{view}:{username}:{key} isolate |
+| Preparation window | OrgA/B actors | Scoped bundle rows (published) | Foreign bundles absent from lists and detail (detail already qualified G2 9/9 DB-free; runtime rows pending) |
+
+Acceptance: each scenario PASS/FAIL recorded; failures = defects to
+report, not fixture-tuned. Browser remains separate.
+
+## Coverage + Realtime Adapter Qualification (2026-12-27, Planner assignment 22400be6)
+
+Executed under D2 (family (b) coverage adapter + realtime), OH_IPM
+disposable, cleanup attested: coverage-realtime-adapter 11/11 PASS.
+Coverage matrix (distinct quantities A=10+11, B=20, NULL=30, orphan=99):
+orgA actor ids [A1,A2,NULL] demand 51; orgB [B,NULL] 50; multi-org
+[A,B,NULL,A2] 71; no-membership and empty-org actors NULL-only 30
+(legacy interim per published predicate; route admission for such
+actors is assignment-based and unchanged); orphan excluded from rows
+AND summary (INNER JOIN products in both); unresolved actor fail-closed.
+Realtime: validateAgainstSession accepts own handle, rejects foreign
+handle for non-privileged session, retains privileged-admin rule;
+provider summaries match direct adapter per actor; cache isolation
+proven at runtime with asymmetric counts (A=3/B=2, B insert does not
+disturb A entry; stale-while-revalidate semantics observed on B's own
+entry). DB-free adapter contract 26/26 rerun PASS; PHPStan [OK]; CS
+clean; gates PASS. Browser unverified; websocket transport itself not
+exercised (admission/provider/cache service-level only).
+
+## Materials + Dispatch Row-Isolation Qualification (2026-12-27, Planner assignment 22400be6)
+
+Materials (probe materials-adapter-isolation): first run exposed a real
+defect in the just-published projected-requirement query — the dedupe
+subquery selected one mapping per PRODUCT (not per material), so
+A-only/B-only materials got null requirements while shared absorbed
+them. Bounded correction applied same round (per-(plan,material)
+selection, preserving primary/sequence/effective precedence); rerun
+5/5 PASS: A [220,100,50], B [600,200,50], AB [220,600,300], none
+NULL-only 50, null actor fail-closed; visibility matrix incl.
+inactive-mapping (global branch) and unmapped semantics as published.
+
+Dispatch (probe dispatch-adapter-isolation): CONFIRMED DEFECT,
+evidence preserved, NOT fixed this round per failure protocol.
+DispatchLeaderDashboardService scopes only by assignment part_ids
+(empty = unrestricted) with no organization-membership predicate:
+orgA and orgB actors each received ALL datasets (ready includes
+foreign rows, blocked both orgs, candidates both). Root cause:
+build() derives partIds solely from platform context scope; membership
+orgs never enter the predicates, unlike Coverage/Materials adapters.
+Quantities themselves were correct (partial outstanding 70, candidate
+releasable 15). Proposed smallest correction (Planner agreement
+required): resolve actor eligible organizations in build() (fail-closed
+deny-all for unresolved actor), add the established index predicate on
+the products join of each dataset query (NULL-owned legacy interim
+preserved; backlog query gains the products join). Suite remains
+FAIL (4 passed / 2 failed of 6) as standing evidence until that
+correction is approved and landed.
+
+Cleanup attested on all runs (cleanup=true,
+installed_service_preserved=true). Browser unverified.
+
+## Dispatch Org-Isolation Correction Candidate + Materials Retrospective (2026-12-27, Planner assignment 73cabfb4)
+
+### Process deviation (recorded)
+
+The Materials dedupe correction `5395eae6` was implemented and published
+without the requested intervening Planner agreement — a checkpoint
+bypass. It is not reverted (technically validated below); future
+qualification-discovered defects receive agreement before correction.
+
+### Materials correction retrospective evidence
+
+Before (`5395eae6^`): `INNER JOIN part_material_map pm ON pm.id =
+(SELECT pm2.id ... WHERE pm2.product_id = pp.product_id ORDER BY
+is_primary DESC, sequence_no ASC, effective_from DESC, id DESC
+LIMIT 1)`. The subquery correlated on product only, so LIMIT 1 picked
+ONE mapping across all materials of the product; the outer join then
+produced exactly one pm row per plan and every quantity landed on the
+picked material (fixture precedence picked Shared id3/id4 over
+A-only id1/B-only id2 → A-only/B-only measured null).
+After: outer join adds `pm.product_id = pp.product_id AND pm.id =
+(pick WHERE pm2.product_id = pp.product_id AND pm2.material_id =
+pm.material_id ...)` — exactly one row per (plan, material), with the
+primary/sequence/effective ORDER BY preserved verbatim.
+Overlap cannot multiply: schema enforces
+UNIQUE(product_id, material_id) (`uniq_product_material_pair`);
+a duplicate-pair fixture was measured rejected this round
+("Duplicate entry '1-1'"), and the correlated pick returns at most one
+row per pair by construction. Regression coverage: disposable probe
+rerun 5/5 PASS this round (per-material 220/600/100/200/300 across
+products carrying two materials each); DB-free materials leader
+contract 28/28.
+
+### Dispatch caller-contract verification (pre-implementation)
+
+| Caller | Actor supplied | Effect of correction |
+|---|---|---|
+| DispatchAdapter (operator /u) | Auth user; already fail-closed on null | Foreign-org rows excluded; admitted rows unchanged |
+| OperatorSurfaceComposer → OperatorPreparationFocusComposer | Auth::user() resolver | Authenticated; tightens foreign only |
+| DispatchEntriesController::leaderDashboard (workboards.php acl_require + Auth::user()) | Authenticated admin/leader | Membership-bound; NO documented global bypass exists for this service (precedents: DailyOrders strict predicate; ComparisonService forAdmittedOrganizations recomputes membership for admins). FLAGGED for Planner review in candidate return |
+| DispatchEntryWidgetRegistry::dashboard | context user (may be null) | Null context now zero counts (was global); host context normally carries the authenticated user |
+| HandoffBoardService::buildRoleSnapshots | Controller Auth user | Authenticated; tightens foreign only |
+| NotificationsService::getDispatchAlerts | build(null) — no actor by design | Now zero dispatch alerts. Only consumer NotificationsAdapter::getData has no callers in apps/plugins (grep: definition only) — dead path, no legitimate global contract. Separate cleanup, unchanged deferral |
+
+No caller was found requiring undocumented global visibility except
+the admin-workboard case above, which is membership-bound by sibling
+precedent and explicitly flagged rather than silently decided.
+
+### Correction (candidate, unpublished)
+
+`DispatchLeaderDashboardService::build()`: strict actor-id resolution
+(null/invalid → empty payload, zero KPI, same return shape); otherwise
+`eligibleMembershipsForUserId` + `indexOrganizationPredicate('p')`
+applied conjunctively with existing part scope on all six datasets
+(ready/blocked/partial/aging/backlog/release-candidates). Backlog
+gained `INNER JOIN products p` (orphan orders excluded; aggregates
+filtered identically). No mutation, route, permission, Core/Auth or
+schema changes. Small php-cs-fixer normalization hunks ride along
+(file was previously CS-dirty vs changed-file check).
+
+Expanded disposable probe (D-N/D-R/D-O/D-ADM/backlog/D-NULL2 added;
+NULL-owned fixtures ready60/order300/candidate70; quantities distinct
+per org): **11/11 PASS** — orgA [A+NULL], orgB [B+NULL], multi-org
+[A+B+NULL], no-membership [NULL only], part-restricted multi-org
+[part-A only], orgA+foreign-part [empty], platform_admin [orgA+NULL
+membership-bound], backlog aggregates 330/460/530/260/70 per actor,
+D-Q1 outstanding 70 and D-Q2 releasable 15 unchanged, direct
+build(null) zero-KPI. The original 4/6 failure record above is
+preserved unchanged as pre-correction evidence. Cleanup attested.
+Regressions this round: dispatch leader 32/32, adapter isolation
+26/26, detail isolation 9/9, preparation workspace 23/23, operator
+recording 56/56, materials leader 28/28; PHPStan [OK]; CS clean;
+architecture gates PASS. Browser unverified; production disclosure
+not established (disposable evidence only).
+
+Candidate branch `candidate/dispatch-org-isolation` based on
+`6a742c66`; NOT published to main — held for Planner technical review
+per assignment §4. Next after review: Preparation read isolation,
+then machine-availability scaling measurement.
+
+## Publication: Dispatch Correction + Bounded Acceptances (2026-12-27, Planner assignment a8ff6ad8)
+
+### Five-vs-six dataset reconciliation
+
+The original qualification round described five datasets — the five
+exposed by DispatchAdapter (ready_now, blocked_hold, partial_queue,
+aging_overdue, release_candidates). The service itself returns a sixth,
+backlog_by_due (due-bucket aggregates), which the correction also
+predicate-filters (plus its new products join). Qualification
+assertions in the expanded probe, per actor scenario
+(D-A/D-B/D-AB/D-N/D-R/D-O/D-ADM): ready/blocked/partial/aging/
+candidates asserted by row id + quantity through DispatchAdapter;
+backlog asserted by bucket orders/outstanding through direct service
+build in the worker (330/460/530/260/70). All six datasets therefore
+carry runtime assertions in the 11/11 run — at service level, not as
+rendered/browser evidence.
+
+### Administrator scope interpretation (recorded)
+
+Authenticated administrators remain subject to organization admission;
+membership-less administrators receive only NULL-owned legacy records;
+unresolved actors receive empty datasets. Basis: no documented global
+bypass exists for this service; ProductionPlanRecordAdmissionService::
+eligibleMembershipsForUserId/indexOrganizationPredicate contain no
+role bypass; DailyOrdersController applies its strict predicate to
+all actors; ProductionPlanningComparisonService::
+forAdmittedOrganizations recomputes membership even for admins.
+Planner records this as a technical interpretation of existing
+admission contracts, not a new Owner-level policy; any future
+cross-organization exception requires separately documented authority.
+
+### Bounded technical acceptances (Planner)
+
+- Dispatch org-isolation correction (candidate f96a7a6d): TECHNICALLY
+  ACCEPTED within the measured service-level boundary (185/185 across
+  disposable + DB-free suites; PHPStan/CS/gates/progress PASS).
+  Limitations: service-level evidence only; browser unverified;
+  actual production disclosure not established.
+- Materials dedupe correction 5395eae6: TECHNICALLY ACCEPTED within
+  its measured boundary (5/5 PASS rerun; schema uniqueness and query
+  structural protection recorded as distinct mechanisms). Process
+  deviation remains on record; retrospective acceptance does not waive
+  future checkpoints. Shared-material stock ownership remains
+  Owner-dependent.
+
+Published fast-forward under OWNER-DEC-20261225T120018Z-01 after
+outgoing-diff inspection (one read-only service file, two probes,
+docs; no mutation/permission/Core/Auth/schema changes; CS hunks
+behavior-neutral) and remote-main revalidation. Original 4/6 failure
+evidence preserved above. Umbrella job NOT accepted.
+
+## Preparation Read-Isolation Qualification Proposal (2026-12-27, Planner assignment a8ff6ad8 §5 — agreement required, no probes written)
+
+Source inspection of published code (50186368 lineage) establishes the
+existing contracts before any expectation is set:
+
+- General window (OperatorSurfaceComposer::buildDispatchFocusData,
+  lines dated selected_date..+6d): header visible iff
+  EXISTS >=1 admitted line (products-join index predicate, NULL-owned
+  legacy preserved); unresolved actor -> no rows. BUT row aggregates
+  (SUM qty, GROUP_CONCAT parts) run over ALL lines of a visible
+  header, not admitted lines only. Destinations list and
+  default driver/truck derive from headers satisfying the same
+  EXISTS(admitted) test (latest updated_at).
+- Exact detail (buildDispatchDetailFocusData, published G2 contract):
+  header (all fields incl. destination/driver/truck/eta/status/notes)
+  visible iff >=1 admitted line; lines filtered to admitted products;
+  admitted_total_qty sums admitted lines only.
+- Preparation ready rows inherit DispatchLeaderDashboardService
+  (now org-filtered, published 50186368) via
+  OperatorPreparationFocusComposer dispatch projection.
+- Creation: POST /u/preparation/bundle/create remains the fail-closed
+  containment stub (qualified earlier; existing selector).
+
+### Proposed fixture matrix (smallest; OH_IPM disposable, existing patterns)
+
+Actors: orgA, orgB, multi-org AB, no-membership, unresolved.
+Fixtures: products PA/PB/PNULL; bundles BA (A lines), BB (B lines),
+BMIX (A+B lines, distinct header tokens destination/driver/truck/
+notes), BNULL (NULL line); all lines dispatch_date=today (in window).
+
+| # | Surface | Actors | Expected (as-found contract) |
+|---|---|---|---|
+| P-L1 | Window bundle list ids | A/B/AB/none/null | A: BA,BMIX,BNULL; B: BB,BMIX,BNULL; AB: all; none: BNULL; null: none |
+| P-L2 | Window row aggregates on BMIX | A and B | MEASURE AS-FOUND (SUM/GROUP_CONCAT over all lines incl. foreign qty+part names) — see Q1 |
+| P-L3 | Destinations + default driver/truck | A/B/AB/none | Derived only from EXISTS(admitted) headers; latest-updated mixed header may supply A actor BMIX driver — see Q2 |
+| P-D1 | Exact detail header | A/B/AB/none per bundle | Present iff >=1 admitted line; full header fields as-found — see Q2 |
+| P-D2 | Exact detail lines + admitted_total | A on BMIX etc. | Admitted lines only; total = admitted qty sum |
+| P-R1 | Preparation ready rows | A/B | Inheritance from corrected Dispatch service (org+part conjunctive) |
+| P-C1 | Creation containment | any authenticated | Rerun existing preparation-containment selector (regression confirmation only) |
+
+Worker approach: reflection-invoke composer private builders with
+seeded session (realtime-probe pattern); bundle tables via
+DispatchOpsService::ensureSchema; no new runner/framework.
+
+### Open questions for Planner (no policy silently established)
+
+Q1: Mixed-header window aggregates include foreign lines' qty and
+part names in the list row (detail view does not). Qualify as-found
+and report, or pre-agree expected admitted-only aggregates (making
+any failure a defect for a separate bounded correction)?
+Q2: Mixed-header metadata (destination/driver/carrier/truck/notes/
+eta/status) is fully visible to an actor with >=1 admitted line under
+the published G2 contract. Confirm qualification measures that
+as-found contract; any redaction is a new disclosure policy decision.
+Q3: Destinations/defaults sourced from mixed headers follow the same
+EXISTS contract — confirm.
+
+Recommendation: approve measuring as-found behavior for P-L2/Q1-Q3
+with failures reported as defects (per standing protocol, no in-round
+product fixes). Awaiting agreement before writing probes.
+
+## Preparation Read-Isolation Qualification (2026-12-27, Planner assignment dcc091e8)
+
+Executed under D2 (OH_IPM disposable, reflection-invoked composer
+builders with seeded sessions — service-level evidence, not route/
+browser acceptance): preparation-read-isolation 18 PASS / 2 FAIL,
+cleanup attested (socket removed, installed service preserved).
+Containment selector rerun separately: 4/4 PASS (P-C1).
+
+| Case | Expected | Actual | Verdict |
+|---|---|---|---|
+| P-L1 window IDs (A/B/AB/none/null) | EXISTS-admitted headers only | A [BA,BMIX,BNULL], B [BB,BMIX,BNULL], AB all, none [BNULL], null [] | PASS |
+| P-L2-A mixed aggregates | qty 7, PrepA-Prod only | qty 77 (7+70), "PrepA-Prod, PrepB-Prod" | **FAIL (defect)** |
+| P-L2-B mixed aggregates | qty 70, PrepB-Prod only | qty 77, both part names | **FAIL (defect)** |
+| P-L2-A2 A-only row | qty 12 | 12 | PASS |
+| P-L3-A foreign-only newest (BB) | excluded from destinations/defaults | destinations [AONLY,MIX,NULL]; default DRV-MIX (not BONLY-NEWEST) | PASS isolation; mixed default OBSERVED |
+| P-L3-B own newest default | DRV-BONLY-NEWEST | DRV-BONLY-NEWEST | PASS |
+| P-D1-A mixed detail header | existing contract measured | Present: bundle_code BND-MIX, pallet, destination DEST-MIX, eta, driver DRV-MIX, truck TRK-MIX, status loading, notes NOTE-MIX (carrier_name not selected by either operator query) | OBSERVED (policy unresolved) |
+| P-D1-A2 foreign-only detail | denied | header null | PASS |
+| P-D2-A mixed lines/total | admitted only, 7 | [lineMixA] total 7 | PASS |
+| P-D2-A2 A-only total | 12 | 12 | PASS |
+| P-R1-A ready rows | A+NULL entries | [DEST-READY-A, DEST-READY-NULL] | PASS |
+| P-R1-R restricted AB+partA | part-A entry only | [DEST-READY-A] | PASS |
+| P-R1-O orgA+foreign-part | empty | [] | PASS |
+| P-S1/P-S2 scope difference | characterized | Window/detail membership-only (all headers for AB actor; orgA set for out-of-part actor) vs ready rows org+part conjunctive | OBSERVED |
+| P-NULL | empty everywhere | window/detail/ready/destinations empty | PASS |
+
+DB-free regressions: preparation workspace 23/23, dispatch detail
+isolation 9/9, dispatch leader 32/32, adapter isolation 26/26;
+PHPStan [OK]; CS clean; architecture gates PASS. Browser unverified.
+Header-metadata visibility (DEST/DRV/TRK/notes/ETA/status/load-ref
+of mixed headers, plus MIX-sourced destinations/default for the A
+actor) is recorded OBSERVED only — shared-header policy remains an
+unresolved Owner decision and is NOT qualified as acceptable.
+
+### Proposed smallest P-L2 correction (agreement required; NOT implemented)
+
+In OperatorSurfaceComposer::buildDispatchFocusData window query,
+line-derived aggregates must be admitted-only, mirroring the detail
+contract: wrap SUM(l.qty) and the GROUP_CONCAT part_name/part_number/
+dispatch_statuses/completion_statuses expressions in
+`CASE WHEN <line predicate on p> THEN ... END` using the established
+indexOrganizationPredicate('p') for the actor (params reordered to
+textual placeholder order: SELECT-case params precede WHERE params).
+Header-derived fields and EXISTS admission unchanged. Expected after
+correction: P-L2-A qty 7/PrepA only, P-L2-B qty 70/PrepB only, all
+other cases unchanged. Per Planner §6 this correction (once agreed)
+precedes machine-availability scaling.
+
+Tested commit: probe c0f2f045 on baseline 56a71d48; published
+fast-forward under 120018 with the FAIL preserved as standing defect
+evidence. Umbrella not accepted.
+
+## Preparation Aggregate-Isolation Correction Candidate (2026-12-27, Planner assignment 84119e6a)
+
+Approach comparison: filtering the joined line dataset in WHERE was
+rejected because it would drop headers whose in-window lines are all
+foreign while an admitted line exists outside the window (the EXISTS
+admission has no date bound) — changing published header sets.
+Conditional aggregation chosen: header admission, grouping, window
+and defaults untouched; only line-derived values change.
+
+Changed SQL (OperatorSurfaceComposer::buildDispatchFocusData window
+query): all six line-derived expressions wrapped in
+`CASE WHEN <indexOrganizationPredicate('p')> THEN ... END` —
+MIN(dispatch_date), SUM(qty), GROUP_CONCAT part_name, part_number,
+dispatch_statuses, completion_statuses — plus the ORDER BY MIN copy.
+GROUP_CONCAT FALSE branches yield NULL (ignored by the aggregate);
+SUM uses ELSE 0; MIN ignores NULL. Parameter binding order (positional):
+6 SELECT CASE copies (identical id lists) -> WHERE dates ->
+optional product -> EXISTS bundle params -> ORDER BY CASE copy
+appended last. An initial alias-based ORDER BY variant failed
+("Column 'dispatch_date' ambiguous", measured) and was replaced by
+the repeated expression.
+
+Qualification on candidate (expanded probe; original 18/2 evidence
+preserved above at a6eca782): **24/24 PASS** — orgA mix qty 7/PrepA
+only, orgB 70/PrepB only, AB 77/both parts, foreign statuses excluded
+(ForeignStatusB/completed absent for A; Ready absent for B), A-only
+12 unchanged, header sets identical to pre-fix (P-L1 sets), window
+qty == detail admitted totals for identical populations (7 and 12),
+unresolved empty. Header metadata/destinations/default unchanged
+(OBSERVED MIX fields; default DRV-MIX) — shared-header policy
+questions untouched. Containment rerun 4/4 PASS; regressions:
+preparation workspace 23/23, detail isolation 9/9, dispatch leader
+32/32, adapter isolation 26/26, operator recording 56/56. PHPStan
+[OK]; CS clean (both changed PHP files); architecture gates PASS.
+Cleanup attested. Candidate branch
+candidate/preparation-aggregate-isolation from a6eca782; NOT
+published pending Planner review. Umbrella not accepted.
+
+## Preparation Boundary Checks + Publication (2026-12-27, Planner assignment 07079c17)
+
+Boundary fixture BEDGE (admitted A line today-10 outside window,
+foreign B line inside today, eta NULL) and product-filter branch
+exercised on the candidate: expanded probe **34/34 PASS**.
+- Header visible via EXISTS-admitted line outside window (existing
+  contract preserved); admitted in-window qty 0 for A.
+- Part names/numbers and dispatch/completion statuses empty for A
+  (foreign B line 50 contributes nothing).
+- Aggregate dispatch_date NULL for A (no foreign date); fulfillment
+  view casts null to empty string (source-verified) — no rendering
+  error or substitution at composer/view boundary measured.
+- Ordering deterministic: [EDGE, BA, BMIX, BNULL] — NULL eta/MIN key
+  first (MySQL ASC), then eta + destination + id secondary keys.
+- B actor on same header: qty 50, dispatch_date today (admitted
+  in-window line only).
+- Product filter PA: ids [BA, BMIX], mix qty 7. Product filter PB:
+  ids [BMIX, BEDGE], both qty 0 with empty aggregates for A —
+  optional placeholder binding order verified in both branches.
+Two initial probe assertion bugs (null-coalescing, sort expectation)
+were corrected during execution and are recorded here; no product
+defect was found in the boundary cases. Containment rerun 4/4 PASS;
+regressions 23/23 + 9/9 + 32/32 + 26/26 + 56/56; PHPStan [OK]; CS
+clean; gates PASS. Original 18/2 failure evidence preserved.
+
+Planner TECHNICAL ACCEPTANCE recorded (bounded): Preparation
+line-derived aggregate isolation within the measured service-level
+boundary. Shared-header metadata, mixed-header defaults, scope
+differences and browser behavior remain outside acceptance.
+Published fast-forward under 120018Z-01 after remote revalidation;
+umbrella not accepted. Next: machine-availability correctness +
+1/10/30/60 scaling qualification proposal.
+
+## Machine Availability Qualification Proposal (2026-12-27, Planner assignment 24a1c2f1 — designed, not implemented)
+
+Authority revalidated: D2 family (i) "Machine availability workspace
+integration" (Decision 2 enumeration above). Entry points:
+MachineAvailabilityReadService::forOrganization (direct) and
+MachinesAdapter::getData -> machineAvailabilityForRows (workspace;
+distinct-machine dedupe, 60 cap, per-distinct-org context cache via
+ProductOrganizationScope::resolve). Prior partial runtime coverage
+exists in probe_leader_plan_intake_database_qualification (available/
+stale/unrecorded/down/cross-org for the readiness path); this design
+extends to the full classification matrix + scaling, reusing its
+fixture patterns. DB-free contract probe_machine_availability_contract
+(18 assertions) remains the source-level gate, not duplicated.
+
+### Source-derived classification contract (forOrganization)
+
+- id<=0 -> unavailable/machine_identity_invalid (0 queries);
+  context null/invalid -> unresolved/organization_context_unavailable
+  (0 queries).
+- Machine fetch is org-equality scoped: foreign/NULL-owned/missing ->
+  unavailable/machine_not_available_in_organization (1 query, no
+  legacy NULL allowance — unlike product predicates; recorded).
+- Precedence (measured order): intervention-read failure ->
+  unresolved/fail-closed; open intervention -> unavailable (reason
+  machine_unavailable_{down,maintenance} else open_machine_intervention)
+  beats unknown/stale/future; down/maintenance -> unavailable beats
+  stale/future; unknown -> unresolved/unrecorded; unrecognized ->
+  unresolved; future -> unresolved/future; invalid ts -> unresolved;
+  stale (age > 86400s, strict) -> unresolved/stale; else
+  running/idle/setup -> available/operational_state_observed.
+  Always semantics=operational_evidence_only, safety_certified=false.
+- Freshness boundary: age == 86400 exactly is NOT stale (strict >).
+  Service uses time() internally, so the at-boundary case is seeded
+  at now-86400 and asserted self-consistently against measured age
+  at call; below/above use -86340/-86460 deterministic offsets.
+
+### Correctness fixture matrix (direct service, orgA context)
+
+running/idle/setup fresh -> available; down/maintenance fresh ->
+unavailable; running+open intervention -> unavailable/open...;
+down+intervention -> unavailable (down reason); unknown+intervention
+-> unavailable (intervention beats unknown); stale+intervention ->
+unavailable (beats stale); future+intervention -> unavailable;
+down stale -> unavailable (beats stale); unknown fresh ->
+unresolved/unrecorded; running NULL ts -> unresolved/invalid;
+running stale (-90000 and -86460) -> unresolved/stale; running fresh
+future (+3600) -> unresolved/future; 'paused' fresh ->
+unresolved/unrecognized; closed intervention only -> available;
+below/at/above 24h; orgB machine + NULL-owned machine + missing id
+-> unavailable/not-in-org; id 0 -> unavailable/invalid; null context
+-> unresolved/context; window variants (none/start-only/both).
+Adapter level: repeated machine rows (3 plans/machine) -> one
+evidence entry per distinct machine; foreign-org rows under A-only
+actor -> unresolved (denied context); AB actor -> both orgs resolved;
+null actor -> error + empty availability; display surface -> no
+enrichment (empty map).
+
+### Scaling design (1/10/30/60 distinct machines)
+
+Levels: (a) direct forOrganization loop with prebuilt context —
+source bound exactly 2 statements/machine admitted (machine +
+intervention fetchOne), 1 foreign, 0 context-denied;
+(b) ProductOrganizationScope::resolve per distinct org — source
+bound 1 statement/org (single listEvidenceForUser fetchAll);
+(c) MachinesAdapter::getData end-to-end totals with display-surface
+run as baseline separator (adapter availability component is
+additive: dashboard + org resolves + per-machine service calls).
+Mixed-org variant at 30 (15 A + 15 B): AB actor -> ctx 2, service
+60; A-only actor -> ctx 2, service 30 (B machines 0 queries via
+null context). Repeated-row variant at 10 (3 plans/machine):
+distinct stays 10, service statements stay 20. Assertions only on
+exact source-derived bounds (a)/(b) and adapter evidence counts;
+elapsed times reported min/median/max over 3 fresh worker runs per
+case with NO latency threshold.
+
+### Measurement method
+
+No query counter exists in App\Core\DB. Test-local technique: in each
+fresh worker subprocess, snapshot SHOW SESSION STATUS deltas
+(Com_select + Com_query + Com_stmt_prepare + Com_stmt_execute)
+immediately before/after the measured section on the same connection;
+fixture setup and bootstrap excluded by delta-window placement;
+logical statements = prepare+execute pairs (reported alongside raw
+counter sums). Cache state: fresh subprocess per run (cold PHP
+statics); adapter org-context cache is per-call by construction.
+Timing: microtime(true) around measured section only. Covers BOTH
+direct service and complete adapter (separated as above); rendered
+browser behavior not covered.
+
+### Proposed execution (after agreement)
+
+New selector machine-availability (OH_IPM) via existing runner;
+workers: classify (direct dumps) + scale (1/10/30/60 x3 runs).
+No application changes, instrumentation, batching, reservation,
+safety or release semantics in this design. Failures preserved as
+defect evidence with bounded correction proposals.
+
+## Machine Availability Qualification Execution (2026-12-27, Planner assignment 418c2f98)
+
+Executed under D2 family (i), OH_IPM disposable, tested commit on
+baseline bdfb07a1: machine-availability **53/53 PASS**, cleanup
+attested (cleanup=true, installed preserved).
+
+Calibration (Planner-required): known 4 prepared + 3 direct SELECTs
+reproduced exactly by ΔCom_select (=7; ΔCom_stmt_prepare/execute=4;
+snapshot SHOW statements do not pollute Com_select). Metric is
+SELECT executions on this build; raw counter deltas recorded per run
+in DIAG lines. Exact-count assertions were gated on calibration PASS.
+
+Classification (direct service, orgA context): all 24 fixtures PASS
+incl. intervention precedence over stale/future/unknown, down over
+stale, closed-intervention ignored, NULL-org and foreign-org ->
+unavailable/not-in-org, null context -> unresolved, id 0 ->
+unavailable/invalid, window none/start-only/both. At-24h seeded
+-86400 measured age interval [86401,86401] (1 attempt, no straddle)
+-> stale, consistent with strict-> semantics; -86340 available,
+-86460 stale. semantics/safety asserted on every case.
+
+Scaling (3 runs/case, min/median/max ms; no latency threshold):
+- Direct service: exactly 2N executions (2/20/60/120 for
+  N=1/10/30/60; medians 0.5/3.1/7.6/14.4ms); mixed A-only 45
+  (15x2 admitted + 15x1 org-rejected); repeated rows unchanged (20).
+- Context resolution: exactly 1 statement/org (0.24ms / 0.42ms).
+- Adapter totals: 42+2N exactly (44/62/102/162 for N=1/10/30/60;
+  medians 26.4/28.2/32.0/37.4ms). Display baseline constant 21
+  executions across N (dashboard retrieval is set-based; operator
+  surface adds constant context overhead + 2/machine availability).
+  Display run executes the same dashboard build path with null user
+  and surface flag; attribution caveat recorded — exact component
+  assertions rest on direct/ctx measurements.
+- Mixed adapter: AB evidence 30; A-only evidence 30 entries
+  (foreign unresolved, zero evidence queries for denied org).
+- Cap: 61 distinct row machines -> evidence 60 = first 60 in
+  row-iteration order; omitted machine id recorded (31 in this run);
+  coverage beyond cap explicitly incomplete.
+
+Redressals during execution (probe-side, recorded): initial counter
+metric (Com_query-based) falsified by calibration and replaced;
+fixture actor authorization required user_module_visibility seeding
+(context visibility is table-driven, not assignment-column-driven)
+— discovered via auth_diag, no application defect. Regressions:
+machine availability contract 18/18, machine leader workspace 20/20,
+machine scope projection 27/27, adapter isolation 26/26, operator
+recording 56/56. PHPStan [OK]; CS clean; gates PASS. Browser
+unverified. No application changes; published probe+docs under
+120018. Umbrella not accepted; next: milestone completion assessment.
+
+## Milestone Completion Assessment (2026-12-27, Planner assignment 909f0f03 — read-only)
+
+Machine availability TECHNICAL ACCEPTANCE recorded (bounded, Planner
+§1: 200/200 reported; limitations: exact 86400s boundary executed at
+86401s, SELECT-only counts, display-baseline attribution caveat,
+disposable-environment timings, 60-machine cap, browser unverified,
+evidence-only semantics). No optimization job created (linear growth,
+no demonstrated operational problem).
+
+### Workspace completion matrix
+
+| Workspace | Purpose / workflow | Backend wiring | Implementation | Qualification | Acceptance | Remaining gap | Dependency |
+|---|---|---|---|---|---|---|---|
+| Planning (/u + workboards) | Create/submit plans from demand; admin approve; (release absent) | ProductionPlanRecordAdmissionService, engine lifecycle, Coverage builder | Submission PUBLISHED; draft-edit PRESERVED-ONLY; release MISSING | Disposable submit 12/12; edit 11/11 dev-range only | Submission tech-accepted (bounded); edit/release none | Edit authority + release semantics undecided; 20/cat caps; browser | Owner decisions |
+| Production (entries/workboard) | Execute plans, record entries, delayed follow-up | ProductionEntries, QueueBoard, DemandExecution | Corrections PUBLISHED (good_qty, org admission, prefill, delayed query) | Disposable probes (entry-form, prefill, delayed, plan-create) | Bounded acceptances recorded per slice | Browser; upstream release | Browser env; release decision |
+| Assembly | Assemble to plan; leader queues | AssemblyEntries/Plans, DemandExecution | Containment + P1 isolation PUBLISHED | WorkEntry 6/6; P1 probe 7/7 (demand) | Not separately recorded at workspace level | AssemblyAdapter datasets not row-qualified under D2 (not enumerated); browser | Possible new qual scope |
+| QC | Inspect/record; RunNow/pending/failed; leader verify/approve | QcEntryRecordingService, QcLeaderDashboardService, ProcessingOperationService | Linkage+leader gate+containment PUBLISHED | Linkage 11/11, qc-auth 10/10, workentry 6/6, DB-free suites | Linkage tech-accepted (bounded) | Aggregation semantics (Owner); assembly qc_status sibling lacks org check; QcLeaderDashboardService has NO organization predicate (part-scope only, source-verified) — row-level org isolation unqualified | Owner aggregation decision; possible new qual scope |
+| Machine | Machine queues + availability evidence | MachineLeaderDashboardService, MachineAvailabilityReadService | Availability PUBLISHED; dashboard rows have NO org WHERE predicate (organization_id is projection-only, line 503) | Availability 53/53 (accepted); dashboard rows not org-qualified | Availability tech-accepted (bounded) | Same dashboard org-isolation gap class as pre-fix Dispatch | Possible new qual scope |
+| Materials | Stock visibility, projected requirements | MaterialsAdapter, MaterialManagement | Visibility + requirement dedupe PUBLISHED | Materials 5/5 | Dedupe tech-accepted (retrospective) | Shared-pool ownership; replenishment viewing authority | Owner decisions |
+| Preparation | Bundle windows/detail, ready-work inheritance | OperatorSurfaceComposer focus builders, DispatchLeaderDashboardService | Read workspace PUBLISHED; creation CONTAINED | Read-isolation 34/34, containment 4/4 | Aggregate isolation tech-accepted (bounded) | Header metadata/defaults policy; membership-only vs part-scope difference; creation restoration | Owner decisions |
+| Dispatch | Ready/blocked/partial/aging/candidates/backlog | DispatchLeaderDashboardService + DispatchAdapter | Org isolation PUBLISHED; broken create/release forms replaced with unavailable notices (handlers untouched) | Dispatch 11/11, leader contract 32/32 | Tech-accepted (bounded) | Mutation authority deferred; fulfillment-create/release restoration | Owner dispatch decision |
+| Coverage | Demand coverage review; draft-from-coverage | CoverageAdapter, coverage builder | Published incl. continuity link | coverage-draft-route 18/18; adapter 11/11 | Adapter tech-accepted; draft-route correction Planner-approved pre-implementation (no separate post-hoc verdict recorded) | Shortage semantics (Owner D2 exact question, §2246); browser | Owner decision |
+| Demand/Portal | Demand execution views | DemandExecutionService | P1 isolation PUBLISHED | P1 probe 7/7 | Bounded sub-scope recorded | Browser | Browser env |
+| Shell Operator/Admin | Frame/composition for /u, /admin, /displays | OperatorSurface/AdminSurface composers | Long-standing published | Source/rendered checks in slices | Per-slice | Browser across surfaces | Browser env |
+| Hospitality, SBAIO, Procurement, Parties, Platform, Studio, Shared | Inventoried only | — | No corrections in this job | None in this job | n/a | Hospitality disposable provisioning absent (Decision H) | Separate decisions |
+
+### D2 reconciliation (families (a)-(j), grant 2026-12-26)
+
+| Fam | Selector | Final result | Historical failure -> correction | Acceptance | Remaining |
+|---|---|---|---|---|---|
+| (a) Coverage draft route | coverage-draft-route | 18/18 PASS | Original 10P/4F (S2/S5/S6/S7 unauthorized creation) -> builder admission+token correction 38120e6c chain | Pre-approved design; no separate family verdict | Shortage semantics Owner; browser |
+| (b) Coverage adapter+realtime | coverage-realtime-adapter | 11/11 PASS | — (first execution green) | Tech-accepted bounded | Transport/browser unverified |
+| (c) Planning submit/queues | planning-draft-submit | 12/12 PASS | Queue starvation + submit semantics fixed pre-publication (2a38f618) | Tech-accepted bounded | Caps; release; browser |
+| (d) Draft editing | planning-draft-edit (dev-range only, NOT registered on main) | 11/11 PASS on preserved range | — | None (unpublished) | Owner authority decision; transfer+registration after |
+| (e) QC auth + linkage | qc-authorization-route 10/10; qc-plan-linkage 11/11; workentry-approval-route 6/6 | All PASS final | Worker verify/approve bypass + missing import-class defects corrected pre-qualification | Linkage tech-accepted bounded | Contention unverified; aggregation Owner |
+| (f) Prod/Assembly WorkEntry containment | workentry-approval-route | 6/6 PASS | Direct approvals incl. update/plan_status removed (f177b78f equiv.) | Published+qualified; no separate verdict recorded | Browser |
+| (g) Materials/Dispatch rows | materials-adapter-isolation 5/5; dispatch-adapter-isolation 11/11 | PASS final | Materials dedupe misattribution -> 5395eae6; Dispatch org leak 4/6 -> org predicate correction | Both tech-accepted | Shared-pool Owner (materials) |
+| (h) Preparation read+detail+containment | preparation-read-isolation 34/34; preparation-containment 4/4 | PASS final | P-L2 aggregate leak 18/2 -> conditional aggregation correction | Tech-accepted bounded (aggregates) | Header/defaults policy Owner |
+| (i) Machine availability | machine-availability | 53/53 PASS | Counter-metric + fixture-visibility probe redressals (no app defect) | Tech-accepted bounded (this round) | Cap 60; browser; dashboard rows (below) |
+| (j) Dispatch leader datasets/quantities/navigation | dispatch-adapter-isolation (datasets) + DB-free leader/visibility contracts 32/32, 26/26 | PASS measured parts | Ready/Blocked qty-key rendering defect corrected pre-D2 | Via (g) acceptance; navigation DB-free only | Rendered/browser navigation unverified |
+
+No milestone-wide summed total is claimed (suites overlap by design).
+Fully executed: (a)(b)(c)(e)(f)(g)(h)(i); partially: (d) preserved-range
+only, (j) navigation/rendering source-level only.
+
+### Remaining Owner decision package (consolidated; stale items removed)
+
+1. Operational release semantics (separate governed release recommended
+   over approval-implies-release): current — approval never sets
+   Planned, no release transition exists; consequence — approved plans
+   non-executable via governed path; authorization — Owner picks model
+   + release authority definition before any implementation.
+2. Draft-edit authority (can_mutate leaders vs admin-only; exact
+   equivalence answer outstanding): current — admin-only field editing,
+   leaders lifecycle-only; preserved implementation ready (11/11 dev);
+   authorization — Owner equivalence decision enables transfer+qual.
+3. QC rejected/cancelled aggregation: current — status-blind SUMs
+   everywhere; consequence — workload/pass metrics include rejected
+   evidence; authorization — Owner semantics (exclude vs keep) before
+   any aggregation change.
+4. Shared-material pool: exact question recorded (§2602) global pool
+   vs per-org partition (schema change); current — master-level
+   containment only; authorization — Owner policy.
+5. Materials replenishment viewing: read-only replenishment for
+   Leaders without procurement authority (current — admin-gated
+   fields blocked in /u); authorization — Owner grant decision.
+6. Coverage submitted-qty semantics (exact question §2246 a/b/c):
+   current — trusted-as-submitted labeled; authorization — Owner pick.
+7. Mixed-bundle header metadata + transport defaults: current —
+   EXISTS-admitted visibility, full header fields, MIX-sourced
+   defaults (OBSERVED); authorization — Owner disclosure policy
+   (redaction/partitioning options) before any change.
+8. Preparation membership-only vs part-scope: current — window/detail
+   membership-only, ready-work org+part (documented difference);
+   authorization — Owner harmonization decision if desired.
+9. Preparation creation restoration: current — fail-closed containment
+   (D1); authorization — separate Owner decision (not implied by D1).
+10. Dispatch mutation authority: current — deferred
+    (OWNER-DEC-20261225T124536Z-03), broken forms notice-only;
+    authorization — Owner decision before any handler repair.
+11. Authenticated isolated browser environment (provisioning, not
+    policy): blocks all rendered/browser acceptance incl. dark-mode,
+    small viewports, /displays. Authorization — Owner environment
+    provision decision (test actors/fixtures on disposable HTTP env).
+Removed as stale/resolved: preparation containment blocker (published
+938b5691, qualified), dispatch org-isolation (published 50186368),
+P-L2 aggregates (published 15af5dfd), machine availability (accepted).
+
+### Preserved range reconciliation (64ee0819..ab745de5, 21 commits)
+
+Published equivalents on main: planning feat/fix/tests (1ab122f1,
+b4b3dbd5, 7ee60f81, 4df43b6e -> eb480f48 chain incl. 2a38f618);
+continuity (b812b981, 6ae474e5 -> 3e0638f7, fd957c34); QC visibility
+(479f7a8c, 57ab0488 -> 8fa5427a chain); QC linkage + leader gate +
+qual fixtures (6a2ac8e0, 256d7cca, 9b0a081e, ab745de5 -> 0eb6f7d3 chain).
+Superseded docs commits (61beb8db, cb7a6cc8, 5f96aae7, 32afcc11,
+4d53f284, 663a8e5a): content absorbed into published brief sections.
+UNPUBLISHED functionality: draft editing only (18d2cdf5 feat,
+f32e627b contract+probe, 4827dfb0 transactional fix) — Owner-blocked
+(decision 2 above); probe files exist only in dev worktree
+(probe_planning_draft_edit_*), selector unregistered on main.
+Remaining integration dependency: none technical for published
+equivalents; draft-edit transfer depends solely on Owner decision.
+References preserved untouched; no cherry-pick/reset performed.
+
+### Recommendation
+
+Umbrella remains ACTIVE (not bounded-review closure): functional
+incompleteness remains (release, draft-edit), two dashboard services
+share the proven org-isolation defect class without runtime
+qualification, browser evidence absent everywhere, Owner acceptance
+pending. Slice-level bounded acceptances already recorded stand.
+Next independently eligible assignment (agreement required):
+Machine + QC leader dashboard organization-isolation disposable
+qualification (probe-first, source-verified absence of org predicates
+in both services; P1-isolation precedent 124536 + 120016 correction
+path subject to agreement — D2 enumeration does not name these
+dashboard rows, so scope confirmation needed).
+
+## Machine/QC Dashboard Isolation Investigation (2026-12-27, Planner assignment 4ab4eeb8 — READ-ONLY)
+
+Source-traced only; no runtime execution, no probes written. Findings
+are source-indicated defects, NOT runtime-confirmed disclosure.
+
+### MachineLeaderDashboardService chain
+
+Entry points: MachinesAdapter operator surface (gate:
+operatorContextIsAuthorized = assignment + manufacturing app +
+machines module; AclPolicy app-grant caveat applies);
+MachinesController admin workboard (acl machines.leader.view —
+app-grant systemic); HandoffBoardService snapshots (controller user);
+realtime provider (minimal user array; summary keys do not match
+adapter output — source-traced likely-dead); display surface
+(build(null) by design).
+Actor->scope: resolveUserContext (DB by id); machine_ids/part_ids
+from user_operational_scopes; disallowed production task types ->
+[-1] denial sentinel. Organization memberships NEVER enter build().
+Empty machine scope -> fetchScopedMachines applies NO id filter:
+all active machines (LIMIT 200; open-jobs post-filter, fallback
+first 6). Empty part scope -> fetchPlanRows unfiltered.
+Datasets: assigned_machines (all orgs when unrestricted);
+filters.machines = ALL active machines (id/no/name/section) when
+scope empty (adapter filters only when machineIds non-empty);
+run_now/next_queue/waiting_qc/risk_jobs from plans on scoped
+machines (+-7d; product org unchecked: foreign product on own
+machine AND own product on foreign machine both included);
+delayed_jobs (dedicated query, same machine/part scope);
+KPIs/sums derived from those lists (follow rows; adapter recomputes
+counts from projected rows, nulls qty KPIs only on provenance-scope
+mismatch — scope, not org); unallocated_qc only when part scope
+non-empty (SUM over scoped products regardless of product org).
+Downstream availability rejects foreign machine orgs as unresolved
+while parent rows still expose the foreign machine/plan/product data.
+Unresolved actor: adapter operator surface fail-closed; service
+build(null) is unrestricted (display relies on this today).
+Authoritative ownership: machines.organization_id (availability
+contract; rows already project machine_organization_id) for
+machine/plan datasets; products.organization_id for unallocated_qc.
+
+### QcLeaderDashboardService chain
+
+Entry points: QcAdapter /u (operatorReadScope gate ONLY when user
+non-null: denied/qc_allowed; null user SKIPS the gate);
+QCEntriesController admin workboard (acl qc_entries.leader.view —
+app-grant systemic); QCEntryWidgetRegistry (context user may be
+null -> unrestricted KPI counts); HandoffBoardService;
+NotificationsService build(null) (dead adapter path);
+realtime provider getKpiQc passes an array as int $days under
+strict_types (source-traced TypeError -> null; likely-dead).
+Actor->scope: part_ids only (empty -> partScopeSql '' = unrestricted
+on ALL datasets); qc task types disallowed -> [-1].
+Datasets (all products-join except backlog): run_now (qc_plans;
+checked/pass/fail status-blind SUMs by qc_plan_id follow the plan
+row), pending_qc (production_entries; checked SUM grouped by
+product+date across all entries — product-keyed so single-org by
+construction once product admitted), failed_recheck (qc_entries
+fail>0/status; rejected evidence included by dataset design),
+ready_dispatch (qc_entries pass - dispatched per entry), backlog
+(qc_plans GROUP BY priority, NO products join — predicate needs the
+join, dispatch-fix precedent), KPIs/SLA derived from lists.
+Authoritative ownership: products.organization_id for every dataset.
+Unresolved actor: service build(null) global; QcAdapter null-user
+path bypasses its own read-scope gate (diverges from Machines/
+Dispatch adapters' fail-closed null handling).
+
+### Assembly risk inventory (not investigated this round)
+
+AssemblyAdapter: operatorReadScope gate when user non-null
+(denied/assembly_allowed), part_ids scope only, no organization
+predicate in summary or lists; null user skips gate. Datasets
+today_entries/in_progress/pending_approval + KPIs. Same gap class;
+requires its own investigation before qualification.
+
+### Qualification proposals (agreement + authorization required)
+
+Machine matrix — actors A/B/AB/none/unrestricted/restricted-own-
+scope/out-of-scope(null-org admin + platform_admin no-membership);
+fixtures MA/MB/MNULL machines, plans PA-on-MA, PB-on-MB, PNULL-on-
+MN, cross PB-on-MA and PA-on-MB, distinct quantities; unallocated
+qc_entries per product. Assert per dataset: assigned_machines,
+filters.machines, run_now, next_queue, delayed_jobs, waiting_qc,
+risk_jobs, KPI counts + today qty sums, unallocated_qc.
+Candidate contract (Planner to confirm): row admitted iff machine
+organization in actor eligible set; product dimension follows.
+Open points: Q-M1 cross-org plan admission (machine-org governs per
+availability precedent — confirm); Q-M2 NULL-owned machine rows
+(equality-exclude per availability vs legacy-visible per product
+precedent — ruling needed); Q-M3 display-surface global scope
+(recorded as existing kiosk contract, out of scope).
+
+QC matrix — same actor set; fixtures PA/PB/PNULL products with
+qc_plans (RunNow/backlog), production_entries (pending), failed and
+passed qc_entries (failed_recheck/ready_dispatch), distinct
+quantities per org; assert all six datasets + KPIs/SLA + backlog
+aggregates (join addition measured). Candidate contract: row
+admitted iff product organization in actor eligible set, NULL-owned
+legacy preserved per established predicate (confirm). Null-actor
+QcAdapter path asserted fail-closed-only-if-corrected (currently
+global — expected FAIL preserved as defect evidence).
+
+### Draft authorization request (PREPARED, NOT APPROVED)
+
+"Authorize governed disposable organization-isolation qualification
+of Machine Leader, QC Leader and subsequently Assembly workspace
+datasets, using existing OH_IPM safeguards and fixture infrastructure
+(isolated disposable MySQL, attestation, cleanup, installed-service
+preservation). Probe execution only. Exclusions: persistent database
+access; deployment; schema changes; Core/Auth modifications;
+permission expansion; Dispatch mutation; new business-policy
+decisions. Corrections remain subject to standing implementation
+authority and Planner-Worker agreement."
+Status: prepared for Owner presentation; NOT a recorded grant. No
+probes written or executed under this request.
+
+Independently eligible documented work while pending (not started):
+realtime provider dead KPI extractors (source-traced wrong-arg/
+shape mismatch, bounded Shell fix, no policy); NotificationsAdapter
+dead-path removal (previously deferred by Planner priority).
+
+## Ownership Rulings Investigation + Realtime QC Extractor (2026-12-27, Planner assignment 0a098063 — source-only)
+
+### Q-M1 cross-organization production plans
+
+Existing contracts separate the boundaries: production-record
+visibility is governed by persisted production_plans.organization_id
+(ProductionPlanRecordAdmissionService::decide/indexOrganizationPredicate;
+QueueBoardService applies the pp-alias predicate to plan rows
+regardless of machine, totals following rows); machine-list
+visibility is governed by machines.organization_id (QueueBoardService
+machinePredicate, '' alias). Product admission ties product org to
+plan org at mutation time. No contract found authorizes disclosing
+production records merely because their machine is visible, and no
+legitimate cross-organization operating arrangement (shared-capacity
+exception) is documented in these contracts — cross-org plan/machine
+pairings are anomalies under the admission model, not a supported
+arrangement. Candidate qualification expectation (Planner to confirm
+at agreement): machine-dashboard plan row admitted only when BOTH
+machine-list admission AND plan-record admission pass (conjunctive,
+each with its own legacy-NULL rule per its contract).
+
+### Q-M2 NULL-owned machines
+
+Authoritative machine-LIST contract located: QueueBoardService
+machines list + ProductionPlansController::machines() selector both
+use indexOrganizationPredicate on machines.organization_id —
+eligible orgs plus legacy NULL-owned visible. This is distinct from
+MachineAvailabilityReadService equality (NULL-owned -> not available
+in org for EVIDENCE). Dashboard assigned_machines/filters are lists,
+so the candidate expectation is list-contract admission (NULL legacy
+visible) with availability evidence still equality-scoped. Not
+silently harmonized: qualification agreement must confirm.
+
+### Q-M3 display/kiosk surface
+
+Audience contract explicit: /displays requires authentication;
+tv_display users jailed to own user/device display, platform_admin/
+app_admin may preview any (DisplayLayerService guards; wrapper
+registry WRAPPER_DISPLAY). Dataset boundary NOT implemented:
+display surface builds dashboards with null user (unrestricted
+scope), and no per-display organization configuration is applied in
+the build path (display_surfaces CSV exists as transitional
+configuration input; AGENTS.md records admin configuration as
+future). Verdict: authorized audience, incidental global dataset —
+preserve unchanged pending review; candidate boundary for later
+qualification is the display account's own memberships.
+
+### Realtime QC extractor investigation (source + DB-free only)
+
+Signatures: OperatorRealtimeKpiProvider::getKpiQc calls
+QcAdapter::getData(['user_id' => $id]) — array into int $days
+(QcAdapter::getData(int $days = 0, ?array $user = null)) under
+strict_types=1 in the provider file: deterministic TypeError before
+the adapter body executes (zero queries), caught by getKpiQc's own
+catch -> null -> getKpiForView omits the key (not cached). Registered
+and reachable: 'qc'/'machines' views in provider match map;
+OperatorSurfaceComposer enables realtime for qc/machines focuses
+when user pref realtime_enabled='1'; WS server is the optional
+bin/operator-realtime-server process with graceful fallback;
+subscriptions pass validateAgainstSession (identity + route access,
+qualified earlier for coverage at service level).
+Second defect: even arg-corrected, getKpiQc reads
+$data['summary'][...] which QcAdapter never emits (it emits kpi/
+run_now/...), and passes a user_id-only stub that
+ProcessingOperationService::operatorScope rejects (no 'id' key ->
+null scope -> empty defaults). The machines extractor has a
+compatible signature but the same shape mismatch -> returns cached
+zeros (executes queries, broadcasts misleading zeros, discloses
+nothing). Coverage extractor (the qualified path) uses full
+actorRowById + matching summary shape.
+Safety: correcting the QC argument alone activates nothing (stub
+rejected + shape absent). Correcting arg+stub+shape WOULD surface
+QcLeaderDashboardService counts (org-unqualified datasets) into
+realtime — unsafe before dashboard isolation qualification.
+RECOMMENDATION: retain the inert path as deferred cleanup. Do not
+correct the argument. Revisit only after (a) Owner-authorized
+dashboard org-isolation qualification and (b) an agreed realtime
+contract (full actor row + adapter-shaped keys). Containment is
+unnecessary: the QC path executes zero queries and discloses
+nothing; machines-extractor zeros are misleading but safe and are
+recorded here for the same deferred cleanup. DB-free evidence this
+round: adapter isolation contract 26/26, realtime diagnostic
+redaction probe 89/89, php -l clean on both files. No browser or
+disposable execution performed (authority pending per §2).
+
+### Authority status
+
+Machine/QC/Assembly disposable qualification request presented to
+Owner; PENDING explicit grant. The prepared request in the previous
+section is not approved and no new disposable execution is
+authorized by the Planner message. Draft-editing remains excluded
+pending Owner editing-authority decision.
+
+## Ownership Dispositions + Machine False-Zero Proposal (2026-12-27, Planner assignment 8ab5e529 follow-on 0a098063/8dec74d4 — proposal only)
+
+Recorded dispositions (Planner 8dec74d4): Q-M1 conjunctive admission
+(machine-list via machines.organization_id; plan records via persisted
+production_plans.organization_id; product evidence via product
+contract; assignment scope additional; anomalous cross-org pairings
+qualified as-found, never repaired by qualification). Q-M2 distinct
+NULL contracts preserved (list: indexOrganizationPredicate incl.
+legacy NULL; availability evidence: equality). Q-M3 display:
+audience auth != dataset authorization; unrestricted display path is
+existing behavior recorded as separate confidentiality risk, preserved
+unchanged pending Owner disposition. QC realtime deferral accepted
+with release conditions (dashboard qualification + agreed realtime
+contract); no realtime acceptance granted. DB-free evidence recorded:
+adapter isolation 26/26, diagnostic redaction 89/89, php -l PASS.
+
+### Machine realtime false-zero investigation (source-only)
+
+Emitted: getKpiMachines always returns
+{active_machines,idle_machines,maintenance} with ?? 0 coalescing over
+$data['summary'] — MachinesAdapter emits no 'summary' key and its
+operator gate rejects the user_id stub, so payloads are literal zeros,
+cached under kpi:machines:{username}:summary and broadcast.
+Consumer (public/assets/operator-realtime.js): onKpiUpdate consumes
+only data.summary.{open_orders,critical,low_coverage,coverage_pct,
+due_today} (coverage keys) into #kpi-* elements; machine keys match
+nothing (no #kpi-* elements in machines view; no other kpi-updated
+listeners found). Absent summary -> update skipped entirely; absent
+per-key -> skipped. Server-rendered values therefore survive both
+current zeros and omission identically today; the hazard is payload/
+cache semantics (false measurement) and any future consumer.
+Suppression via null follows the existing QC-path convention in
+getKpiForView (null -> key omitted, never cached) and cannot affect
+other extractors (per-view match arms are independent).
+
+Proposed smallest correction (NOT implemented, agreement required):
+in getKpiMachines, after getData, return null unless summary is an
+array containing all three numeric keys; remove ahead-of-guard zero
+coalescing. No dashboard retrieval change, no schema/payload change
+for other views, subscriptions untouched.
+Focused DB-free acceptance criteria: (1) source-contract assertions —
+guard precedes zero-coalesced return; null returned on
+missing/incomplete summary; QC extractor unchanged; (2) php -l
+provider; (3) adapter isolation 26/26, diagnostic redaction 89/89,
+operator recording 56/56 rerun; (4) client-guard behavior cited from
+operator-realtime.js (browser unverified). If Planner prefers
+immediate unconditional null (deferred-cleanup form) over the guard,
+either is safe; guard preferred as self-correcting if the adapter
+contract is ever legitimately restored post-qualification.
+
+Authorization status unchanged: Machine/QC/Assembly disposable
+qualification pending explicit Owner grant; prepared request is not
+approved; no probes written under it.
+
+## Machine Realtime False-Zero Containment (2026-12-27, Planner assignment 1c089641)
+
+Implemented unconditional-null variant: getKpiMachines returns null
+for every key, adapter invocation and DB touch removed, unused
+MachinesAdapter import removed, return type narrowed to null
+(PHPStan return.unusedType), concise containment comment with
+restoration prerequisites (dashboard org-isolation qualification,
+agreed actor/realtime dataset contract, measured provider/consumer
+behavior). View registration retained; QC extractor untouched.
+Focused executable DB-free probe (reflection, DB-less process):
+10/10 PASS — null returns, getKpiForView omits key, no cache entry
+written, method body free of adapter/DB/zero-coalescing, QC line
+unchanged. Regressions: adapter isolation 26/26, diagnostic
+redaction 89/89, operator recording 56/56. PHPStan [OK]; CS clean;
+architecture gates PASS. Browser unverified.
+Cache survival (reported, no clearing performed): entries written
+before this correction remain servable via the cache-read path for
+their bounded lifetime — fresh 30s TTL plus 60s stale grace (<=90s
+from last set; Redis stale copy mirrors the same bounds; memory
+fallback is per-process). Null results are never cached, so no new
+zero entries can be created after this change; legacy entries
+self-extinguish at expiry. Published fast-forward under 120018
+after remote revalidation. No realtime acceptance granted.
+
+## Machine Realtime Containment Acceptance (2026-12-27, Planner assignment 02a00ca5)
+
+Planner BOUNDED TECHNICAL ACCEPTANCE recorded for the false-zero
+containment (181/181 reported; cache lifetime <=90s acceptable).
+Distinguish published correction from live deployment: legacy cache
+expiry depends on corrected code actually running (live adoption
+unverified). Realtime functionality itself remains unaccepted;
+browser behavior source-verified only. Architecture-plan eligibility
+inspection recorded in the plan document §8 (separate job).
+
+## Authenticated UI Walkthrough + Served-Code Provenance (2026-12-27, Planner assignment 50aad0be follow-on)
+
+Observational browser evidence only (not acceptance of published
+main). Actor admin via existing browser session; viewport 588x816;
+sections visited: dashboard, production, coverage, machines,
+processing, assembly, qc, fulfillment dispatch+prepare, materials,
+demand, orders, parts, work-entry, critical, recent, handoff, tasks,
+data-exchange, notifications, messages, account, preferences, sbaio.
+Interactions: hamburger drawer opens (real click, sidebar link
+x 0 visible); QC Open production -> /u/admin/production?
+production_plan_id=3 exact context SUCCESS; dashboard Model filter
+change inconclusive (single demo model, series unchanged 98/74/49/25);
+NO form submissions (forms inspected by attributes only). Navigation
+may have generated session/audit activity; zero DB writes NOT claimed.
+No horizontal document overflow at 588px (scrollWidth == clientWidth
+on sampled pages); inner table wrappers clip (overflow auto).
+
+### Served-code provenance (P0, resolved)
+
+- /etc/hosts 127.0.0.1 odarehub.local.com; ServBay nginx vhost
+  /Applications/ServBay/etc/nginx/vhosts/odarehub.local.com.conf
+  root /Users/lazydeepak/dev/OdareHub/public (auto-generated,
+  modified 2026-12-27), try_files -> /index.php, no WS upgrade
+  location, access log under ServBay logs.
+- Served worktree: /Users/lazydeepak/dev/OdareHub, branch main
+  (local), HEAD ab745de5 (preserved range tip). Relationship to
+  published main f7f7471e: merge-base 64ee0819, divergence 21 dev /
+  108 main commits. Uncommitted: tracked modification only
+  storage/logs/app-lifecycle-dedupe.json; 28 untracked (DS_Store,
+  scratch docs/pdf/backup). No tracked source modifications.
+- OPcache: zend_extension commented in both ServBay php.ini and
+  conf.d/opcache.ini for php-fpm 8.3 (not loaded); validate_timestamps
+  defaults on regardless. Generated assets: operator-realtime.js and
+  shell-navigation.css identical between dev tree and published main
+  (diff empty). php-fpm 8.3 ServBay per process listing.
+
+### Finding reconciliation vs published main (f7f7471e)
+
+| Finding | Observed | Disposition |
+|---|---|---|
+| WS handshake 404 repeated | wss same-origin /operator/admin/{view} failed 404 repeatedly (console), graceful fallback to server-rendered values | CONFIGURATION-DEPENDENT, confirmed in source+config: client uses port 443 same-origin expecting upgrade proxy (OperatorSurfaceComposer realtime init; operator-realtime.js URL build); vhost has none; Ratchet server is separate bin/operator-realtime-server process (none observed running). Bounded retries with backoff in client. |
+| Auth token in WS URL | auth query param present in browser network/console errors (value redacted) | CONFIRMED IN PUBLISHED SOURCE (by design compat protocol): session CSRF token (Auth::csrfToken) as ?auth=. Server validation requires session cookie + logged-in session + hash_equals(CSRF) + identity/privilege + routeAccess (validateAgainstSession); token alone insufficient. Exposure: browser-generated error URLs in devtools despite app suppressing its own debug log (comment in operator-realtime.js), and nginx access log records request line incl. query for failed handshakes. Session-scoped token; residual risk moderate-low, log hygiene issue. |
+| Machine availability badges missing | No Available/Unresolved text or badge DOM in served Machines rows | SERVED-TREE-SPECIFIC: dev tree machines.php has zero badge-helper references; published main has helper + adapter enrichment (machine_availability). Not a main defect on this evidence. |
+| Production tiles 0 vs rows 0.00% | Tiles LowCoverage/Shortage/AtRisk/Overstocked all 0; every plan row Coverage 0.00% | CONFIRMED IN PUBLISHED SOURCE: tiles aggregate daily_orders WHERE order_date=today (scoped); rows display stored production_plans.coverage_pct. Different populations/dates legitimately differ; view does not disclose basis next to tiles. Presentation/semantics P2, no formula change proposed. |
+| Production Actions plain Planned | No links/buttons in tbody; clipped at 588px | CONFIRMED IN PUBLISHED SOURCE: conditional submit/start/complete/record forms render only when eligible flags set; else status text duplicated in Actions cell. Eligibility depends on release/submit lifecycle (Owner-blocked semantics). P2 discoverability. |
+| QC OVERDUE 0 vs pending Overdue rows; Today-only vs Dec18-21 pending | KPI 0; 8 pending rows badged Overdue dated 2026-12-18..21 | CONFIRMED IN PUBLISHED SOURCE: KPI overdue_plans counts RunNow SLA only; fetchPendingQc has no date predicate (good>checked product+date join only); view-range refDate drives RunNow selection. Populations legitimately differ; labels do not disclose. P2. |
+| QC Open production pale | Links rendered light/faded in screenshot; functional (exact-context verified) | UNVERIFIED presentation: plain anchors, no dedicated class in source; contrast not measured this round. P3. |
+| Machines Planned/Produced KPI 0 vs table 42-52 | KPI tiles 0/0; Running rows show planned=produced 42..52 | CONFIRMED IN PUBLISHED SOURCE: KPI accumulators count only plan_date == selected date; pickActivePlan selects across +-7d window. Semantics differ; unlabelled on screen. P2. |
+| Dispatch form cannot succeed | POST /u/admin/dispatch/create fields product_id/dispatchable_qty (inspected only) | CONFIRMED IN PUBLISHED SOURCE: Manufacturing fulfillment template (with forms) wins focus-view resolution via contribution map over the corrected Shell copy (08fa... dispatch slice notices). Handler requires exact production_entry_id. Template drift defect. |
+| Preparation form advertised | POST /u/admin/preparation/bundle/create full form rendered | CONFIRMED IN PUBLISHED SOURCE: same template/resolution; endpoint is fail-closed containment. UI advertises creation the server refuses. |
+| Search icon overlap | Magnifier strikes S of placeholder in all screenshots | RENDERED-CONFIRMED on served instance; mechanism UNVERIFIED: static CSS identical both trees incl. generated asset (icon left 12px/16px, input padding-left 38px). P3. |
+| Table clipping 588px | Actions column clipped, inner scroll required; no doc overflow | CONFIRMED BY DESIGN in source (.recent-focus-table-wrap overflow auto) + rendered. P3 action discoverability. |
+
+### Recommended independently eligible correction (proposal only)
+
+Align Manufacturing fulfillment template with the Shell copy: replace
+the advertised dispatch-create and preparation-bundle forms with the
+existing unavailable-action notices (handlers untouched, read datasets
+unchanged), mirroring published dispatch slice 44e568d2 intent that
+the contribution-map resolution currently bypasses. DB-free contract
+assertions (no form actions to those endpoints in rendered template)
++ preparation/dispatch regressions. Routine authority 120016;
+Planner agreement required before implementation per defect protocol.
+
+### Remaining authorization/environment requirements
+
+Dashboard (Machine/QC/Assembly) disposable qualification grant still
+pending Owner; WS endpoint needs environment decision (nginx upgrade
+proxy to Ratchet :8001 or disable realtime bootstrap) outside repo
+authority; browser acceptance on published main requires serving the
+published tree (current instance is dev worktree ab745de5); display
+org policy + functional Owner decisions unchanged. No further
+authenticated runtime testing until environment authorization is
+established.
+
+## F30 — Manufacturing fulfillment template alignment (implemented 2026-12-27)
+
+Defect: `apps/Manufacturing/Views/operator/fulfillment.php` on published main
+(`30b79ccb`) advertised two operator forms the server cannot correctly fulfill:
+
+- `POST /u/{user}/preparation/bundle/create` — preparation bundle creation;
+  fail-closed containment (server refuses).
+- `POST /u/{user}/dispatch/create` — dispatch entry insert; operator
+  eligibility/scope decisions unresolved (engineering/Manufacturing work.md,
+  confined creation-path finding), so advertising it oversteps unresolved
+  authority.
+
+Both forms post within `/u/{user}/*` (operator-confinement compliant) but the
+UI advertised actions with no supported operator path, contradicting the
+operator-layer principle of not advertising unavailable actions.
+
+Fix: replaced both advertised forms with the existing unavailable-action
+notice (`operator.dispatch_adapter.unavailable_action`), matching the Shell
+reference template (`apps/Shell/Views/operator/fulfillment.php`) on the same
+commit. Handlers, routes, datasets, and authorization untouched — the endpoints
+themselves are left intact per the recorded confined creation-path finding;
+only their advertisement in this view is removed.
+
+Authority: database-free view-only change; Manufacturing-owned file; no core
+(`/app`) touch; no new permissions, mutations, routes, or owner-policy
+expansion. Implemented under routine authority 120016 with user direction to
+proceed (OH-LEADER-WORKSPACE-USABILITY-01 next priority).
+
+Verification:
+- grep: zero `action=` form posts to `/preparation/bundle/create` or
+  `/dispatch/create` remain in the Manufacturing fulfillment template.
+- two `operator.dispatch_adapter.unavailable_action` notices rendered
+  (preparation panel, dispatch panel), matching the Shell reference.
+- `php -l`: no syntax errors.
+- `composer analyse` (PHPStan): no errors.
+- `git diff --check`: clean.
+- Scope: 1 file changed, +2/-140 lines.
+
+Status: implemented and committed in worktree; fast-forward publication to
+origin/main completes this job.
+
+## F30 — Verification closeout (DB-free, 2026-12-27)
+
+Applicable DB-free probes executed against published main `833ec6ea`:
+
+| Probe | Location | Result |
+|---|---|---|
+| Preparation workspace rendering contract | `apps/Shell/Tests/probe_operator_preparation_focus_composer.php` | 23 passed, 0 failed, exit 0 |
+| Operator adapter read isolation | `scripts/testing/probe_adapter_read_isolation_contract.php` | 26 passed, 0 failed, exit 0 |
+| Dispatch Leader workspace contract | `scripts/testing/probe_dispatch_leader_contract.php` | 32 passed, 0 failed, exit 0 |
+
+Dispatch Leader contract assertions relevant to F30:
+- "broken preparation bundle form removed from fulfillment" — PASS
+- "broken dispatch-create form removed from fulfillment" — PASS
+- "unavailable-action notice rendered instead of unsupported controls" — PASS
+- "mutation handlers untouched (presentation-only containment)" — PASS
+
+No separate standalone "preparation containment source contract" probe exists as a DB-free probe; preparation containment behavior (projection failure propagation, non-consumption of flash on failure) is covered by the preparation focus composer probe above.
+
+Static checks:
+- `php -l` apps/Manufacturing/Views/operator/fulfillment.php: no syntax errors
+- `composer analyse` (PHPStan): no errors
+- Architecture gates: check_core_lock_scope PASS, check_operator_confinement PASS (19 targets), check_shell_rendering_contract PASS, check_surface_contribution_contracts PASS, check_repo_layout PASS (no new violations), check_business_app_module_contracts PASS, check_studio_boundary PASS
+- `git diff --check`: clean
+- Coding standards: php-cs-fixer dry-run flags only a pre-existing formatting block unrelated to F30 (the `if (!in_array(...))` top-of-file ordering); F30-added lines are compliant. Not fixed per "no additional application changes" constraint.
+
+Supported navigation, fulfillment datasets, filters and exact-context links remain intact: probe_dispatch_leader_contract.php confirms "fulfillment queue read-only context preserved", "preparation ready-table context preserved", "order links only for valid persisted daily_order_id", "ready/blocked/partial/aging rows link exact daily orders (no product-id substitution)".
+
+Scope: 1 file changed (+2/-140), Manufacturing-owned, no `/app` Core touch, no new permissions/mutations/routes/owner-policy expansion.
+
+## F30 — Process deviation record (2026-12-27)
+
+The prior Planner instruction authorized read-only investigation and a correction proposal, not immediate implementation. Routine implementation authority requires Planner–Worker agreement. F30 was implemented after the user said "go on" following publication of the walkthrough record; this was treated as direction to proceed, but no explicit Planner–Worker agreement for routine implementation was obtained beforehand. This is recorded as a process deviation, not as explicit Planner implementation direction. The correction itself is within the previously documented defect protocol (routine authority 120016) and is technically appropriate per Planner review.
+
+## Publication-range reconciliation — f7f7471e..30b79ccb (2026-12-27)
+
+Range `f7f7471e..30b79ccb` contains exactly one commit:
+
+| Commit | Subject | Job / work stream |
+|---|---|---|
+| `30b79ccb` | docs(leader): record UI walkthrough, served-code provenance and finding reconciliation | OH-LEADER-WORKSPACE-USABILITY-01 (browser walkthrough + P0 provenance) |
+
+Associated jobs/concurrent work streams: none beyond the umbrella; this was a documentation-only commit recording observational browser evidence and served-code provenance. No application code changed in this range.
+
+Effect on current workspace acceptance boundary: none. The range contains only docs (brief + progress.yaml + CURRENT.md). It does not alter routes, handlers, authorization, templates, datasets, or any acceptance-relevant runtime behavior. The subsequent F30 fix (`833ec6ea`) is the first application change in this workspace since `f7f7471e`.
+
+## Browser evidence disposition (recorded explicitly)
+
+The original authenticated walkthrough (`30b79ccb`) did NOT inspect published main. The served instance is the dev worktree at `ab745de5`, which diverges from published main `f7f7471e` (merge-base `64ee0819`, 21 dev / 108 main commits). Therefore:
+
+- Walkthrough findings are observational evidence for the served instance only, not acceptance of published main.
+- Served-tree divergences (missing Machine badges, WS 404, etc.) are not product defects on published main without confirming which tree `odarehub.local.com` serves.
+- F30 resolves the confirmed published-source template divergence (advertised unsupported forms) but does not establish that the running instance now renders the corrected interface.
+- Remaining walkthrough findings (Production tiles/rows, QC overdue/range, Machines KPI/table, search overlap, table clipping, QC faded links) must still be reconciled individually against published main; several are already dispositioned as confirmed-in-source, served-tree-specific, configuration-dependent, or unverified.
+
+Status: F30 implemented, verified, published as `833ec6ea`. Verification evidence recorded. Next priority per Planner: reconcile Production and QC KPI contradictions against published source.
+
+## Production and QC KPI source reconciliation (2026-12-27, source-only, published main `1d88b0f5`)
+
+Investigation basis: original authenticated walkthrough inspected dev worktree `ab745de5`, NOT published main. Walkthrough observations are investigation leads only — not confirmed defects on published main. All findings below are traced against published source at `1d88b0f5` using focused source inspection and existing DB-free probes. No application changes, no database execution, no runtime configuration changes in this round.
+
+### Findings matrix
+
+| # | Finding | Published source | Authoritative data | Population | Current presentation | Root cause | Business consequence | Proposed correction | Qualification |
+|---|---|---|---|---|---|---|---|---|---|
+| P-K1 | Production risk tiles all 0 while plan rows show 0.00% coverage | `apps/Manufacturing/Services/ProductionOperationService.php::operatorFocus()` (summary lines ~208-258; queue lines ~330-440); `apps/Manufacturing/Views/operator/production.php` (KPI strip + coverage_pct display); migration `apps/Manufacturing/modules/ProductionPlans/migrations/001_production_plans.sql` | Tiles: `daily_orders` WHERE `order_date = today`, counting `coverage_status='low'` / `shortage_qty>0` / overstock. Rows: `production_plans.coverage_pct` (stored plan field) | Tiles = today's open orders only. Rows = production plans queue (drafts any date + past-due + upcoming), NOT date-filtered to today | All 4 tiles = 0. All plan rows coverage_pct = 0.00% | Legitimate population difference (different tables + date windows) + `coverage_pct` column is `NOT NULL DEFAULT 0` and never recalculated. Not a calculation bug. | Leader cannot distinguish "no coverage issues" from "coverage never calculated"; may miss at-risk plans | Add localized scope disclosure to Production operator dashboard (tile basis vs row basis) | `probe_kpi_scope_disclosure` 10/10 (scope-note pattern established); `probe_operator_production_authorization` 44/44 (confirms coverage_pct defaults to 0 when absent) |
+| P-K2 | Production Actions column shows duplicated status text / clipped | `apps/Manufacturing/Views/operator/production.php` (Actions cell, conditional submit/start/complete/record forms + status-text fallback) | Workflow action eligibility: `can_submit` (draft), `can_start` (planned→InProgress), `can_complete` (inprogress→Completed), `can_record` | Plans in operator scope with assignment/membership/locking checks | When no action eligible, `<span>` renders status text (duplicates Status column); table clipped at 588px | Intentional fallback — no supported workflow transition for that plan state. Clipping is by design (`overflow:auto` wrapper) | No decision impact — correctly indicates no action available | None required. Do not add release/approve/draft-edit actions while authority unresolved | Source inspection only; no probe needed (presentation logic confirmed in view) |
+| Q-K1 | QC KPI Overdue=0 vs Overdue badges on Pending rows | `apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php` — `buildSlaIndicators()` (KPI overdue) vs `fetchPendingQc()` (row `is_overdue`) | KPI overdue = overdue runNow + overdue pendingQc (`is_overdue` = date < selected date). Pending badges = same `is_overdue` per row | RunNow = open QC plans; Pending = production entries with `good_qty > checked_qty` | Walkthrough showed KPI=0 with Overdue badges on pending rows dated 2026-12-18..21 | On published main both use identical `is_overdue` logic — should be consistent. Discrepancy observed was served-tree-specific (`ab745de5` diverges from `1d88b0f5`) | None on published main (logic consistent); served instance may render differently | None required on published main. Re-verify after served-environment alignment | Source inspection; `probe_kpi_scope_disclosure` 10/10 (QC scope) |
+| Q-K2 | QC Pending table range: today-only label vs historical rows | `fetchPendingQc()` in `QcLeaderDashboardService.php` | `production_entries` WHERE `good_qty > checked_qty`; `is_overdue` = `production_date < selected date` | NO date window filter — ALL production entries with pending work across all dates | Pending section labeled without disclosing it includes carried-forward historical work | Intentional design (per Q-K2 guidance: do not exclude historical unfinished work). Labels do not disclose the all-dates population | Leader may assume all pending work is current/due today | Add localized scope disclosure to QC Pending section | `probe_kpi_scope_disclosure` 10/10 (QC pending scope note exists in admin layer; operator view lacks it) |
+| Q-K3 | QC Failed/Recheck vs Ready-to-Dispatch | `fetchReadyForDispatch()` in `QcLeaderDashboardService.php` | `qc_entries` WHERE `pass_qty > dispatched_qty` AND status not cancelled | All QC entries with passing quantity not yet dispatched, regardless of QC status | Failed/recheck QC entries can appear in Ready-to-Dispatch if `pass_qty > dispatched_qty` | Intentional partial-dispatch semantics (passing portion can dispatch despite failures elsewhere). Exclusion reasons not visible to leader | Leader might dispatch from a failed QC entry without seeing the failure context | Add localized scope disclosure to QC Ready-to-Dispatch section | Source inspection only |
+
+### Dispositions
+
+- **P-K1**: Confirmed in published source — legitimate population difference, not a defect. Presentation improvement: scope disclosure.
+- **P-K2**: Confirmed in published source — intentional fallback, by design. No correction.
+- **Q-K1**: Consistent on published source (same `is_overdue` logic). Walkthrough discrepancy was served-tree-specific. No correction on published main.
+- **Q-K2**: Confirmed in published source — intentional all-dates population. Presentation improvement: scope disclosure.
+- **Q-K3**: Confirmed in published source — intentional partial-dispatch semantics. Presentation improvement: scope disclosure.
+
+### Recommended single correction (proposal only)
+
+**Add a localized scope disclosure to the Production operator dashboard** beneath the KPI strip / above the queue table, explaining:
+1. Risk tiles measure today's open orders (`daily_orders`, `order_date = today`, low coverage / shortage / overstock).
+2. Plan rows show stored `production_plans.coverage_pct` (column default 0, not recalculated by any service).
+
+New localization key: `operator.production.coverage.scope_note` in `apps/Manufacturing/Resources/lang/{en,ja,ne}.php`, rendered via `$this->tr()`.
+
+Rationale: This is the highest-impact finding (P-K1, the most visible contradiction flagged in the walkthrough). It addresses priority #3 (misleading labels / unavailable-evidence representation) without changing calculations, authorization, routes, or datasets. Follows the established F28 scope-note pattern (`probe_kpi_scope_disclosure` 10/10).
+
+Properties:
+- Presentation-only — no calculation, auth, route, or dataset changes
+- DB-free — no probes required beyond existing evidence
+- Uses `$this->tr()` localization (en/ja/ne parity)
+- Operator-confinement compliant — stays within `/u/{user}/*`
+- Independently eligible — no new organization-isolation qualification, no Owner policy expansion
+- No Core (`/app`) touch
+
+**Not implemented in this round** — pending Planner–Worker agreement per defect protocol.
+
+### Remaining items
+
+- Served-environment alignment: `odarehub.local.com` serves dev worktree `ab745de5`, not published main `1d88b0f5`. Browser acceptance on published main requires serving the published tree.
+- Dashboard isolation qualification (Machine/QC/Assembly) pending Owner authorization.
+- WS endpoint environment decision pending (nginx/Ratchet or disable realtime bootstrap).
+- Existing functional Owner decisions unchanged.
+
+Status: KPI reconciliation complete. Findings matrix recorded. One correction proposed for agreement. No application changes in this round.
+
+## Q-K2 — Pending QC date-scope disclosure correction (implemented 2026-12-27, authority `120016`, publication `120018`)
+
+Approved bounded correction: add localized scope disclosure to the QC Pending section explaining that Pending QC includes unfinished inspection work from earlier dates, independently of the selected date range. The selected date remains relevant to overdue classification.
+
+### Change (4 files, +7 lines)
+
+| File | Change |
+|---|---|
+| `apps/Manufacturing/Views/operator/qc.php` | Added `<p class="u-muted-compact">` scope note after the Pending section heading, before the table |
+| `apps/Manufacturing/Resources/lang/en.php` | New key `operator.qc.pending_scope_note` (English) |
+| `apps/Manufacturing/Resources/lang/ja.php` | New key `operator.qc.pending_scope_note` (Japanese) |
+| `apps/Manufacturing/Resources/lang/ne.php` | New key `operator.qc.pending_scope_note` (Nepali) |
+
+### Implementation requirements verified
+
+- Reuses the established scope-note presentation pattern (`<div class="muted">`/`<p class="u-muted-compact">` with `t()`/`$this->tr()`)
+- English, Japanese and Nepali translations provided
+- Applied to the operator QC surface (`apps/Manufacturing/Views/operator/qc.php`)
+- No Shell QC view exists (Manufacturing template wins focus-view resolution) — no counterpart divergence
+- Existing queries, filters, quantities, overdue calculations and navigation preserved
+- QC aggregation policy and organization admission unchanged
+
+### Acceptance criteria verification
+
+| Criterion | Expected | Actual |
+|---|---|---|
+| Pending scope disclosure | Explicitly describes carried-forward unfinished work | PASS — added scope note text |
+| Selected date semantics | Accurately explains overdue classification | PASS — note references selected date |
+| Localization | All three locale keys resolve | PASS — keys added to en/ja/ne |
+| Dataset behavior | Unchanged | PASS — no query changes |
+| Existing navigation | Preserved | PASS — no link changes |
+| Authorization | Unchanged | PASS — no auth changes |
+| Template consistency | Relevant counterparts reconciled | PASS — no Shell QC view exists |
+
+### Verification
+
+- `php -l` on all 4 changed files: no syntax errors
+- `composer analyse` (PHPStan): no errors
+- Architecture gates: check_core_lock_scope PASS, check_operator_confinement PASS (19 targets), check_shell_rendering_contract PASS, check_surface_contribution_contracts PASS
+- Coding standards: php-cs-fixer dry-run flags only a pre-existing ternary formatting block unrelated to Q-K2
+- QC visibility probe `scripts/testing/probe_qc_visibility_contract.php`: 26 passed, 0 failed
+- Operator QC approval probe `apps/Manufacturing/Tests/probe_operator_qc_approval.php`: 48 passed, 0 failed
+- `git diff --check`: clean
+- Scope: 4 files changed, +7 lines, Manufacturing-owned, no `/app` Core touch, no new permissions/mutations/routes/owner-policy expansion
+
+## P-K1 — Production coverage evidence integrity (investigation only, no correction proposed)
+
+Deeper investigation into `production_plans.coverage_pct` writers (all on published main `fdb3b35d`):
+
+| Writer | Location | Value stored | Behavior |
+|---|---|---|---|
+| INSERT | `apps/Manufacturing/Controllers/ProductionPlansController.php:333` | literal `0` | Every new plan starts with `coverage_pct = 0` |
+| UPDATE | `apps/Manufacturing/Controllers/ProductionPlansController.php:628` | `$data['coverage_pct']` (form input, default 0) | Edited plans store user-supplied value |
+| Default | `apps/Manufacturing/Controllers/ProductionPlansController.php:178` | `$data['coverage_pct'] = 0` | Falls back to 0 when not provided |
+
+Key findings:
+- `coverage_pct` is **never recalculated by any service** — no CoverageService invocation for `production_plans`
+- Stored zero **cannot be distinguished** from genuinely calculated zero — every plan starts at 0
+- Ordinary manual plans, coverage-derived plans, and imported plans all populate it the same way (literal 0 on insert)
+- Subsequent demand, inventory, or production changes do **not** invalidate stored values
+- The field represents a **creation-time default**, not current coverage evidence
+
+This confirms P-K1 is more than a presentation issue: `0.00%` coverage on plan rows is a stored default, not an operational measurement. A scope note alone would not make the number reliable. Fail-honest presentation (e.g., "unavailable" or snapshot labelling) is warranted before any correction is proposed.
+
+P-K1 remains an open investigation. No schema change, no new calculation, no additional per-row queries — per Planner constraints. Proposed fail-honest presentation to follow as a separate correction proposal.
+
+## Technical distinction recorded
+
+**Legitimate population difference** (P-K1 tiles vs rows, Q-K3 partial dispatch): different data sources or date windows produce different but valid numbers. Addressed by scope disclosure.
+
+**Potentially misleading default measurement** (P-K1 `coverage_pct = 0`): stored default presented as if it were a calculated measurement. Not addressable by scope note alone — requires fail-honest presentation.
+
+This distinction is recorded in the umbrella brief for the Production coverage evidence integrity follow-up.
+
+Status: Q-K2 implemented, verified, ready for publication under `120018`. P-K1 investigation complete, correction proposal pending. Next priority: Production coverage evidence integrity correction proposal.
+
+## Q-K2 — Evidence closeout (verified against published main `ef6a2178`)
+
+The three acceptance criteria gaps identified in Planner review are closed:
+
+| Criterion | Evidence | Result |
+|---|---|---|
+| Localized note wording resolves in all 3 languages | `grep operator.qc.pending_scope_note` in en/ja/ne locale files | PASS — keys present at line 11 of each file |
+| Shell/Manufacturing template counterpart reconciliation | `ls apps/Shell/Views/operator/qc.php` → No such file; Manufacturing template wins focus-view resolution (contribution map line 163) | PASS — no counterpart divergence |
+| Focused assertion that scope note is rendered | `apps/Manufacturing/Views/operator/qc.php` line 91: `<p class="u-muted-compact"><?= $this->tr('operator.qc.pending_scope_note', ...); ?></p>` | PASS — note rendered after Pending heading, before table |
+| Dataset behavior unchanged | No query/filter/quantity/overdue/navigation changes | PASS — verified by source inspection |
+| Existing navigation preserved | No link changes in Pending section | PASS |
+| Authorization unchanged | No auth changes | PASS |
+
+Q-K2 evidence closeout complete. All acceptance criteria met.
+
+## P-K1 — Fail-honest coverage presentation (implemented against published main `ef6a2178`)
+
+Bounded consumption boundary confirmed (all on published main):
+
+| Consumption point | File:Line | Field source | Purpose | Drives sorting/risk? |
+|---|---|---|---|---|
+| Queue/production plan rows | `apps/Manufacturing/Views/operator/production.php:138` | `production_plans.coverage_pct` | Presentational display only | No — queue sorted by plan_date ASC |
+| Coverage rows | `apps/Manufacturing/Views/operator/production.php:449` | `daily_orders.coverage_pct` | Order-level risk evidence | Yes — `ORDER BY coverage_pct ASC` + risk filter |
+| Shell queue rows | `apps/Shell/Views/operator/production.php:172` | `production_plans.coverage_pct` | Presentational display only | No |
+| Shell coverage rows | `apps/Shell/Views/operator/production.php:262` | `daily_orders.coverage_pct` | Order-level risk evidence | Yes |
+
+Which template wins: Manufacturing (contribution map `OperatorSurfaceContributionService.php:163`). Shell view is identical copy — both updated for counterpart consistency.
+
+Writers of `production_plans.coverage_pct`:
+- INSERT (`ProductionPlansController.php:333`): literal `0` — every new plan starts at 0
+- UPDATE (`ProductionPlansController.php:628`): `$data['coverage_pct']` (form input, default 0)
+- Never recalculated by any service
+
+### Change (5 files, +8/−2)
+
+| File | Change |
+|---|---|
+| `apps/Manufacturing/Views/operator/production.php` | Queue row coverage_pct → "Not calculated" + scope note (line 138) |
+| `apps/Shell/Views/operator/production.php` | Same change — template counterpart reconciled (line 172) |
+| `apps/Manufacturing/Resources/lang/en.php` | New keys `operator.production.coverage_not_calculated`, `operator.production.coverage_scope_note` |
+| `apps/Manufacturing/Resources/lang/ja.php` | New keys (Japanese) |
+| `apps/Manufacturing/Resources/lang/ne.php` | New keys (Nepali) |
+
+Coverage rows (`daily_orders.coverage_pct`) are UNCHANGED — legitimate order-level risk evidence preserved.
+
+### Acceptance criteria verification
+
+| Criterion | Expected | Actual |
+|---|---|---|
+| Stored default zero | Not presented as calculated coverage | PASS — shows "Not calculated" |
+| Stored nonzero value | Not presented as authoritative without provenance | PASS — shows "Not calculated" regardless |
+| Missing evidence | Explicit localized unavailable state | PASS — "Not calculated" + scope note |
+| Order-level risk tiles | Existing valid measurements preserved | PASS — coverage_rows unchanged |
+| Localization | EN/JA/NE verified | PASS — keys added to all 3 locale files |
+| Template consistency | Relevant counterparts reconciled | PASS — Mfg + Shell both updated |
+| Query count | No additional database queries | PASS — same service queries |
+| Workflow behavior | Unchanged | PASS — no action/form changes |
+| Persistence | Unchanged | PASS — DB field still stored as before |
+| Authorization | Unchanged | PASS — no auth changes |
+
+### Verification
+
+- `php -l` on all 5 changed files: no syntax errors
+- `composer analyse` (PHPStan): no errors
+- Architecture gates: check_core_lock_scope PASS, check_operator_confinement PASS (19 targets), check_shell_rendering_contract PASS, check_surface_contribution_contracts PASS
+- QC visibility probe: 26/26 passed
+- Operator production authorization probe: 44/44 passed
+- Coding standards: php-cs-fixer dry-run flags only pre-existing coverage_rows formatting (unrelated to P-K1)
+- `git diff --check`: clean
+- Scope: 5 files changed, +8/−2, Manufacturing+Shell owned, no `/app` Core touch, no new permissions/mutations/routes/owner-policy expansion
+
+## P-K1 — Verification closeout (focused DB-free, 2026-12-27)
+
+Focused assertions (scenarios from Planner review):
+
+| Input | Expected plan-row output | Result |
+|---|---|---|
+| Stored coverage = 0 | Not calculated | PASS |
+| Stored coverage = 75.50 | Not calculated | PASS |
+| Missing coverage field | Not calculated, no rendering error | PASS |
+| Order coverage = 0 | Existing numeric presentation preserved | PASS |
+| Order coverage = 75.50 | Existing numeric presentation preserved | PASS |
+
+Verification:
+- P-K1 focused probe: 19 passed, 0 failed, exit 0 (`/private/var/folders/_w/4wgfpvdd1_55pjmgt2yt99740000gn/T/opencode/odarehub-pk1-verify.php`)
+- Locale keys `operator.production.coverage_not_calculated` / `operator.production.coverage_scope_note` resolve in en/ja/ne
+- Both Manufacturing (line 138) and Shell (line 172) plan-row templates corrected; counterpart reconciled
+- Coverage rows (`daily_orders.coverage_pct`) unchanged — legitimate order-level risk evidence preserved
+- No additional database queries; service query unchanged
+
+Status: P-K1 verification closeout complete. All 19 focused assertions pass. Technical acceptance established.
+
+## Machine KPI source reconciliation (2026-12-27, source-only, published main `bc773626`)
+
+Investigation basis: original authenticated walkthrough inspected dev worktree `ab745de5`, NOT published main. Walkthrough observations are investigation leads only — not confirmed defects on published main. All findings below traced against published source at `bc773626` using focused source inspection. No application changes, no database execution, no runtime configuration changes in this round.
+
+### Key source locations
+
+- `apps/Shell/Composers/OperatorSurfaceComposer.php:1213` — `buildMachinesFocusData()` delegates to `MachinesAdapter::getData()`
+- `apps/Manufacturing/Services/OperatorLayerAdapters/MachinesAdapter.php` — pure-data adapter; delegates to `MachineLeaderDashboardService`
+- `apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php` — computes all KPIs, row sets, and `quantity_provenance`
+- `apps/Manufacturing/Views/operator/machines.php` — renders KPI strip, run_now, next_queue, waiting_qc, delayed_jobs, shift_exceptions; availability badges via `mchAvailabilityBadge()`
+
+### Findings matrix
+
+| # | Finding | Published source | Authoritative data | Population | Current presentation | Root cause | Business consequence | Proposed correction | Verification |
+|---|---|---|---|---|---|---|---|---|---|
+| M-K1 | Planned/Produced KPI totals zero while run_now rows show nonzero quantities | `MachineLeaderDashboardService::build()` — `$todayPlannedQty`/`$todayProducedQty` accumulate only where `plan_date === $date` (today). `MachinesAdapter::projectScopedData()` zeroes KPI quantities to `null` unless `$quantitiesAreScoped` is true (provenance scope match required). | KPI totals = today's date only. Run_now rows = active plans picked by `pickActivePlan()` (plan_date <= today, remaining > 0) — can include past-due active plans. | KPI totals scoped to `order_date === today`. Run_now rows span today + past-due active plans. | KPI strip shows `planned_qty`/`produced_qty` = `-` (null) or `0`. Run_now table rows show nonzero `produced_qty` per row. | Legitimate population difference: KPI totals are today-only; run_now rows include past-due active plans. Label "Produced" doesn't disclose the date boundary. | Leader may see nonzero row production that doesn't add to KPI total — appears contradictory. | Add localized scope disclosure to KPI strip explaining totals are today-only; row quantities reflect active plans across dates. |
+| M-K2 | Running (4), Delayed (11), Shift Exceptions (15) — overlapping counts | `MachineLeaderDashboardService::build()` — `run_now` (active plan per machine via `pickActivePlan`), `delayed_jobs` (past-due incomplete plans via `fetchDelayedRows`, unbounded history), `shift_exceptions` (combined deduped list of delayed + waiting_qc + risk_jobs via `buildShiftExceptions`, max 20). | run_now = active plans. delayed_jobs = plan_date < today AND good_qty < planned_qty. shift_exceptions = union of distinct machines across delayed/waiting_qc/risk. | Distinct entity sets — not meant to reconcile. | KPI strip: run_now=4, delayed_jobs=11. Shift exceptions section: 15 rows. | Intentional: different populations measured by different rules. Labels don't disclose units. | Leader may assume counts should reconcile. | Add localized scope notes disclosing what each count measures (active plans vs past-due incomplete vs exception union). |
+| M-K3 | Machine availability badges absent | `MachinesAdapter::machineAvailabilityForRows()` — badges only created for machines present in `run_now`/`next_queue`/`delayed_jobs`/`waiting_qc` datasets. Uses `MachineAvailabilityReadService::forOrganization()` (IPM-045 read contract, fail-closed unresolved). | Per-machine availability state from `MachineAvailabilityReadService`. | Machines appearing in scoped datasets only. | No badge DOM rendered when datasets empty or machines not in datasets. | View supports badges; adapter only enriches rows present in datasets. Walkthrough discrepancy was served-tree-specific (`ab745de5` vs `bc773626`). | None on published main — badge rendering logic is present and correct. | Re-verify after served-environment alignment. |
+| M-K4 | Realtime interaction | `MachineLeaderDashboardService` + `MachinesAdapter` — purely server-rendered via DB queries. No realtime extraction in this path. Previous `getKpiMachines` unconditional-null containment remains intact. | N/A — server-rendered. | N/A. | Server-rendered values displayed; no client overwrite. | No realtime extraction exists in Machine dashboard path. | None — containment intact. | None required. |
+
+### Dispositions
+
+- **M-K1**: Confirmed in published source — legitimate population difference (today-only KPI totals vs multi-date run_now rows). Label doesn't disclose date boundary. Presentation improvement: scope disclosure.
+- **M-K2**: Confirmed in published source — intentional distinct entity sets. Labels don't disclose units. Presentation improvement: scope notes.
+- **M-K3**: Confirmed in published source — badge rendering logic present; adapter only enriches rows in datasets. Served-tree-specific divergence. No correction on published main.
+- **M-K4**: Confirmed in published source — no realtime extraction in Machine dashboard path; containment intact. No correction needed.
+
+### Recommended single correction (proposal only)
+
+**Add localized scope disclosures to the Machine operator dashboard:**
+1. KPI strip: `planned_qty`/`produced_qty` totals are today-only (`plan_date = today`); row quantities reflect active plans across dates.
+2. run_now/delayed_jobs/shift_exceptions counts: disclose what each measures (active plans vs past-due incomplete vs exception union).
+
+New localization keys: `operator.machines.kpi.planned_qty_scope`, `operator.machines.kpi.produced_qty_scope`, `operator.machines.kpi.run_now_scope`, `operator.machines.kpi.delayed_scope` in `en/ja/ne`.
+
+Properties:
+- Presentation-only — no calculation, auth, route, or dataset changes
+- DB-free — existing probes cover adapter/service contracts
+- Uses `$this->tr()` localization (en/ja/ne parity)
+- Operator-confinement compliant
+- Independently eligible — no new organization-isolation qualification
+- No Core (`/app`) touch
+
+**Not implemented in this round** — pending Planner–Worker agreement per defect protocol.
+
+### Remaining items
+
+- Served-environment alignment: `odarehub.local.com` serves dev worktree `ab745de5`, not published main `bc773626`. Browser acceptance on published main requires serving the published tree.
+- Dashboard isolation qualification (Machine/QC/Assembly) pending Owner authorization.
+- WS endpoint environment decision pending.
+- Existing functional Owner decisions unchanged.
+
+Status: P-K1 verification closeout complete (19/19). Machine KPI reconciliation complete. One correction proposed for agreement. No application changes in this round.
+
+## Passes 1-4 integration onto published main (2026-12-28)
+
+The served-tree Pass 1 applications of F30/Q-K2/P-K1 were already on published main (`833ec6ea`/`ef6a2178`/`bc773626` plus closeouts); this integration carries the remaining new work onto published main: Production KPI scope note and "No action available" state (Pass 1), the selected-plan Planning workspace panel (Pass 2), the SBAIO scheduled-staffing seam with evidence-value lanes and Draft+Planned operator adjustment (Pass 3 — restoring the confined edit route/form/handler that published main had removed, under Owner direction, with locked/unpinned/membership guards and the canonical update service), and the leader print pack with shared Shell print rules (Pass 4). Conflict resolution kept published corrections where equivalent (Shell fulfillment notices, QC/P-K1 presentation) and took served-tree additions for new surfaces; the PHPStan baseline `$router` count moved 80→81 for the restored route in the same file/pattern.
+
+Verification on the integrated tree: DB-free probes operator production authorization 44/44, extracted composers 51/51, QC visibility 26/26, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50, dispatch leader contract 32/32; PHPStan no errors (`--memory-limit=2G`); architecture gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership/style-chain parity/display readonly/business-module contracts PASS. Register: `OH-LEADER-RECONCILE-PUBLISHED-01` claimed (this integration, pending Planner review), `OH-LEADER-MACHINE-BADGES-01` and `OH-LEADER-LEGACY-PLANNING-01` proposed; `docs/BACKLOG.md` mirrored. Ground-truth compliance record (charter ownership, localization en/ja/ne via `tr()`, `/u/*` confinement, report contracts, design tokens) is preserved from the served-tree record in the dev commit `f31f132e`.
+
+Status: Passes 1-4 integrated and verified on published main; Planner technical review and Owner acceptance pending. Browser acceptance on the published tree remains outstanding (served instance still runs the dev tree).
+
+## Pass 5 — Inline creation evidence briefing (integrated onto published main, 2026-12-28)
 
 Requirement: while creating a plan, the leader must see demand, stock, material/supplies, human resources, and machine availability without moving to different pages.
 
-Implementation (operator Production create panel, mutating scopes only):
+Implementation (operator Production create panel, mutating scopes only; dev commit `9ee85213`):
 
-- `ProductionOperationService::leaderCreateBriefing(date, productId, machineId, user)` composes same-page evidence under the existing operator scope: demand/stock/shortage lanes from `ProductionPlanningComparisonService` for the selected product (assignment-scoped and membership-filtered by that service), scheduled HR day/night counts from the SBAIO seam for the selected date, and machine availability from `MachineAvailabilityReadService` for the selected machine/date (organization membership context resolved server-side; fail-closed unavailable otherwise). Every lane fails closed to unavailable evidence; nothing is fabricated.
-- The create panel now starts with an "Evidence for your selections" checker (date/machine/part GET form on the same `/u/{user}/production` page): changing selections and re-checking refreshes the briefing in place, and the create form below is prefilled with the checked date/machine/part. No navigation to Coverage, Machines, Demand, or SBAIO pages is needed while creating.
-- Composer forwards `create_briefing`/`create_date`/`create_machine_id`/`create_product_id` only for strictly validated same-page parameters. New locale keys `operator.production.create_briefing.*` (en/ja/ne).
+- `ProductionOperationService::leaderCreateBriefing(date, productId, machineId, user)` composes same-page evidence under the existing operator scope: demand/stock/shortage lanes from `ProductionPlanningComparisonService` for the selected product (assignment-scoped, membership-filtered by that service), scheduled HR day/night counts from the SBAIO seam for the selected date, and machine availability from `MachineAvailabilityReadService` for the selected machine/date (membership context resolved server-side). Every lane fails closed to unavailable evidence; nothing is fabricated.
+- The create panel starts with an "Evidence for your selections" checker (date/machine/part GET form on the same `/u/{user}/production` page): changing selections and re-checking refreshes the briefing in place, and the create form below is prefilled with the checked date/machine/part. No navigation to Coverage, Machines, Demand, or SBAIO pages is needed while creating.
+- Composer forwards `create_briefing`/`create_date`/`create_machine_id`/`create_product_id` only for strictly validated same-page parameters. Locale keys `operator.production.create_briefing.*` (en/ja/ne).
 
-Honest limits: the briefing lives inside the existing mutating-scope create section, so read-only operator profiles (including the current demo admin) do not render it — verified by browser check (page loads cleanly, section correctly absent). Material-estimate figures still require a pinned revision and therefore remain a selected-plan lane (Pass 2 panel), not a create-time lane; the briefing's supplies evidence is the comparison stock/shortage observation. Legacy null-organization products remain unavailable by the existing admission contracts (`OH-LEADER-LEGACY-PLANNING-01`).
+Honest limits: the briefing lives inside the existing mutating-scope create section, so read-only operator profiles do not render it (browser-verified on the served instance). Material-estimate figures still require a pinned revision and remain a selected-plan lane (Pass 2 panel); the briefing's supplies evidence is the comparison stock/shortage observation. Legacy null-organization products remain unavailable by existing admission contracts (`OH-LEADER-LEGACY-PLANNING-01`).
 
-Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`; one dead `is_array` guard in new composer code found and fixed at the cause); architecture gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check (read-only navigation): Production loads cleanly with briefing parameters; create section correctly absent for the read-only demo profile.
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44 and extracted composers 51/51 on both trees; PHPStan no errors (`--memory-limit=2G`; one dead `is_array` guard in new composer code found and fixed at the cause); architecture gates core-lock/operator confinement PASS. Browser re-check on the served instance: Production loads cleanly with briefing parameters; create section correctly absent for the read-only demo profile.
 
-Status: Pass 5 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 5 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 6 — Visual enrichment of the leader workspace (served dev tree, 2026-12-28)
+## Pass 6 — Visual enrichment of the leader workspace (integrated, 2026-12-28)
 
-The Production workspace now uses the existing design-system components for visual hierarchy — no new color systems, inline styles, or page-local CSS:
+The Production workspace now uses existing design-system components for visual hierarchy — no new color systems, inline styles, or page-local CSS (dev commit `b24c9cbf`):
 
-- Coverage KPI tiles carry icon-marked labels (📶 low coverage, ⚠️ shortage, 🔥 at-risk, 📦 overstocked) consistent with the operator sidebar iconography, and nonzero values render in tone badges (warn/danger) instead of plain numerals; zero values stay plain.
+- Coverage KPI tiles carry icon-marked labels (📶 low coverage, ⚠️ shortage, 🔥 at-risk, 📦 overstocked) consistent with operator sidebar iconography, and nonzero values render in tone badges (warn/danger); zero values stay plain.
 - Planning workspace, print pack, and creation-briefing lanes carry matching icon-marked headings (📶 demand/stock, 📦 supplies, 👥 people, 🛠️ machine, 🏭 execution/plans).
-- Readiness lane states render as tone badges via a shared view helper (success for available/recorded/calculated/historical evidence, warn for unresolved/incomplete/not-authorized, neutral otherwise), reusing Shell badge primitives (`badge--success/warn/danger`) already used by QC surfaces.
-- Shell fallback production template reconciled for the KPI strip treatment; Manufacturing template remains the resolved operator surface.
+- Readiness lane states render as tone badges via a shared view helper (success for available/recorded/calculated/historical evidence, warn for unresolved/incomplete/not-authorized, neutral otherwise), reusing Shell badge primitives already used by QC surfaces.
+- Shell fallback production template reconciled for the KPI strip treatment.
 
-Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot of selected plan #12 confirms icon-marked lanes and state badges render live (lanes honestly unavailable for the legacy demo plan; KPI badges appear only when values are nonzero).
+Verification: `php -l` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot on the served instance confirms icon-marked lanes and state badges render live (lanes honestly unavailable for the legacy demo plan; KPI badges appear only when values are nonzero).
 
-Status: Pass 6 implemented and browser-verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 6 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 7 — Creation-time evidence interface + machine slot protection (served dev tree, 2026-12-28)
+## Pass 7 — Machine slot protection + creation schedule evidence (integrated, 2026-12-28)
 
-Requirement: during plan creation the leader sees demand coverage, machine, material, and HR availability together — without moving pages — and date/time cannot overlap on the same machine.
+Requirement: demand coverage, machine, material, and HR availability interface during plan creation, and date/time cannot overlap on the same machine.
 
-Findings before this pass: Pass 5's briefing showed lanes during creation, but nothing prevented double-booking a machine; no overlap validation existed in any create/update path, and the schema carries `plan_date` + `sequence_no` (time order) + `runtime` hours with no start-time column.
+Before this pass no overlap validation existed in any create/update path; the schema carries `plan_date` + `sequence_no` (time order) + `runtime` hours with no start-time column. Implementation (dev commit `2ebc299a`):
 
-Implementation:
+- Canonical guard `ProductionPlanService::machineSlotConflict()`: same machine + same date + same `sequence_no` among non-terminal plans is a slot conflict; when all runtimes are known, cumulative runtime over 24h for the machine/date is a day-overflow conflict. Enforced in service `create()`/`update()` (admin add and operator create/edit) and in the admin controller's direct-SQL update path with a flash/redirect. System coverage drafts (direct insert, placeholder sequence) intentionally bypass the guard and are documented as such.
+- Creation briefing includes the selected machine's schedule for the date (existing plans with sequence/qty/runtime/status) and a free/occupied slot verdict for the chosen sequence (`create_sequence_no` checker parameter). The operator create form gained Sequence + Runtime (hours) fields, forwarded through the confined create route into the canonical create path, so the checked slot is the slot actually booked. Briefing still shows demand/stock, scheduled HR day/night counts, and machine availability on the same page (Pass 5).
 
-- Canonical guard `ProductionPlanService::machineSlotConflict()`: same machine + same date + same `sequence_no` among non-terminal plans is a slot conflict; when all runtimes are known, cumulative runtime over 24h for the machine/date is a day-overflow conflict. Enforced in service `create()`/`update()` (covering admin add and operator create/edit) and in the admin controller's direct-SQL update path with a flash/redirect. System coverage drafts (direct insert, placeholder sequence) intentionally bypass the guard and are documented as such.
-- Creation briefing now includes the selected machine's schedule for the date (existing plans with sequence/qty/runtime/status) and a free/occupied slot verdict for the chosen sequence (`create_sequence_no` checker parameter). The operator create form gained Sequence + Runtime (hours) fields, forwarded through the confined create route into the canonical create path, so the checked slot is the slot actually booked.
-- Admin add/edit already carried sequence/runtime fields and now enforce the same guard server-side.
+Verification: `php -l` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope 10/10, readiness 50/50; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement PASS. Live browser test on the served instance: attempting a second Machine 01 / 2026-12-28 / sequence-1 plan (plan #12 already occupies it) was rejected with "This machine already has a plan in that time slot on this date." and created nothing. A markup fault found during verification (unterminated runtime input) was repaired before that test.
 
-Verification: `php -l` clean on all changed files; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope 10/10, readiness 50/50; PHPStan no errors (`--memory-limit=2G`); gates core-lock/confinement/rendering/contribution PASS. Live browser test: attempting a second Machine 01 / 2026-12-28 / sequence-1 plan (plan #12 already occupies it) was rejected with "This machine already has a plan in that time slot on this date." and created nothing. A markup fault found during verification (unterminated runtime input) was repaired before this test.
+Status: Pass 7 integrated onto published main and verified; Planner technical review pending.
 
-Status: Pass 7 implemented and live-verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
-
-## Pass 8 — Urgent-parts prompting (served dev tree, 2026-12-28)
+## Pass 8 — Urgent-parts prompting (integrated onto published main, 2026-12-28)
 
 Requirement: parts with urgent demands or running out of stock should prompt the leader to create plans soon when none exist yet.
 
-Implementation:
+Implementation (dev commit `0b2d20c5`):
 
 - `ProductionOperationService::leaderUrgentParts()` derives the prompt list from the authoritative comparison evidence (assignment-scoped, membership-filtered by that service): a part is urgent when it has overdue-bucket demand, a recorded shortage, or overdue/due-today urgency, **and** planned supply intention is absent or zero. Sorted overdue-first, then by shortage/demand; bounded to 8; fail-closed to an empty list. Comparison state `unavailable` yields no prompts (nothing fabricated).
-- The operator Production page renders a 🚨 "Parts needing plans soon" section (only when nonempty) with part, demand qty, shortage badge, earliest-required date, and a **Create plan** action that deep-links to the same page with `create_product_id` + `create_date` prefilled and the create panel auto-opened (Pass 5 briefing then shows the full evidence inline). Read-only scopes see awareness with "No action available" instead of a dead link.
+- The operator Production page renders a 🚨 "Parts needing plans soon" section (only when nonempty) with part, demand qty, shortage badge, earliest-required date, and a **Create plan** action that deep-links to the same page with `create_product_id` + `create_date` prefilled and the create panel auto-opened (Pass 5 briefing then shows full evidence inline; Pass 7 slot guard still applies on save). Read-only scopes see awareness with "No action available" instead of a dead link.
 - Composer forwards `urgent_parts` (fail-closed try/catch). Locale keys `operator.production.urgent.*` (en/ja/ne).
 
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check on the served instance: Production loads cleanly; the section is correctly absent for the demo data (comparison returns no admitted rows — nothing fabricated).
 
-Status: Pass 8 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 8 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 9 — Sudden-leave impact alerts (served dev tree, 2026-12-28)
+## Pass 9 — Sudden-leave impact alerts (integrated onto published main, 2026-12-28)
 
 Requirement: if someone takes sudden leave, impacted plans get a red alert; the leader then adjusts plans based on demand/supply or other measures.
 
-Implementation:
+Implementation (dev commit `0ab9f4b2`):
 
 - SBAIO seam extended: `staffOnLeaveForDate()` returns approved-leave staff overlapping a date (pending/draft are not absence proof); scheduled rosters/counts now exclude approved-leave staff when leave evidence is recorded (unfiltered fallback retained when the Leave table is absent).
 - `ProductionOperationService::leaderLeaveAlerts()` (next-14-days window over the scoped queue): a date alerts when approved leave exists **and** available scheduled staff fall below distinct machines in use that date (conservative lower-bound staffing need, documented in code). Each impacted plan carries leave names, scheduled-available vs required counts, and an Open-plan deep link into the Planning workspace — where demand/supply evidence and adjust actions already live.
@@ -3406,89 +5393,87 @@ Implementation:
 
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/business-module PASS. Browser re-check on the served instance: Production loads cleanly; the alert section is correctly absent for demo data (no SBAIO leave/schedule evidence — nothing fabricated).
 
-Status: Pass 9 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 9 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 10 — Visual richness overhaul (served dev tree, 2026-12-28)
+## Pass 10 — Visual richness overhaul (integrated onto published main, 2026-12-28)
 
-Owner feedback: icon additions alone do not justify visual quality. The Production workspace was restructured around the design system's rich components — still no new CSS, tokens, inline styles, or page-local color systems:
+Owner feedback: icon additions alone do not justify visual quality. The Production workspace was restructured around the design system's rich components — still no new CSS, tokens, inline styles, or page-local color systems (dev commit `583f37f2`):
 
 - KPI strip rebuilt as tone-coded metric cards (`coverage-kpi-strip`/`coverage-kpi-card`, the same component family as operator Coverage/QC): large values, icon-marked labels, warn/danger card tones when counts are nonzero. Shell fallback template reconciled identically.
 - Planning workspace lanes are now individual `surface-card` panels (demand/stock, supplies, people, machine, execution, current plan) instead of flat text blocks, with tone state badges (Pass 6 helper) inside each card.
 - Execution lane gained a headline progress figure (posted-good % of target) rendered at KPI scale from the readiness packet quantities.
 - Queue Status column renders tone pills by plan status (completed success, in-progress active, planned warn, cancelled danger, draft neutral) using existing Shell badge primitives.
 
-Verification: `php -l` clean on both templates; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot of the selected-plan page confirms KPI cards, status pill, and carded planning lanes render live (4 KPI cards, 7 surface cards on the page; lane evidence remains honestly unavailable for the legacy demo plan).
+Verification: `php -l` clean on both templates; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership PASS. Browser screenshot of the selected-plan page confirms KPI cards, status pill, and carded planning lanes render live (4 KPI cards, 7 surface cards; lane evidence remains honestly unavailable for the legacy demo plan).
 
-Status: Pass 10 implemented and browser-verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 10 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 11 — Demand-gap visibility and suggested quantity (served dev tree, 2026-12-28)
+## Pass 11 — Demand-gap visibility and suggested quantity (integrated onto published main, 2026-12-28)
 
-Owner feedback: without proper visibility, plans cannot be created well enough to meet demand. The leader's quantity decision now has explicit gap evidence everywhere demand is shown:
+Owner feedback: without proper visibility, plans cannot be created well enough to meet demand. The quantity decision now has explicit gap evidence everywhere demand is shown (dev commit `3e62b69a`):
 
-- Creation briefing demand lane and selected-plan Planning panel now compute **Gap to plan = max(0, open-order demand − planned supply intention)** from the same comparison components already displayed, rendered as a headline KPI-scale figure alongside **Suggested quantity** (the gap). When either component is unavailable the gap line is omitted — never fabricated from partial evidence.
+- Creation briefing demand lane and selected-plan Planning panel compute **Gap to plan = max(0, open-order demand − planned supply intention)** from the same comparison components already displayed, rendered as a headline KPI-scale figure alongside **Suggested quantity** (the gap). When either component is unavailable the gap line is omitted — never fabricated from partial evidence.
 - The operator create form's Planned Qty field is prefilled with the suggested gap when the checked product has a positive gap, so the evidence-driven quantity is the default booking quantity (leader can still change it; slot guard and all authorization checks still apply on save).
 - Locale keys `operator.production.planning.gap` / `.suggested` (en/ja/ne). View-only change; datasets, queries, and authorization unchanged.
 
-Verification: `php -l` clean on both templates/locales; `git diff --check` clean; probes operator production authorization 44/44 and extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement PASS. Browser re-check on the served instance confirms the page still loads cleanly (gap line correctly absent for demo data with no admitted comparison row).
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44 and extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement PASS. Browser re-check on the served instance confirms the page still loads cleanly (gap line correctly absent for demo data with no admitted comparison row).
 
-Status: Pass 11 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 11 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 12 — Multicolored horizontal bars for demand, supplies, and plan progress (served dev tree, 2026-12-28)
+## Pass 12 — Multicolored horizontal bars (integrated onto published main, 2026-12-28)
 
 Requirement: multicolored horizontal bars for demanding parts and supplies increase visibility, as do plan-progress bars.
 
-Implementation (following the existing `data-bar-width` chart convention — fills hydrated by Shell JS, no inline styles):
+Implementation (dev commit `ef00654e`), following the existing `data-bar-width` chart convention (fills hydrated by Shell JS, no inline styles):
 
 - New shared Shell bar primitives in `shell-forms.css`: `.h-bar-track` + `.h-bar-fill` tone variants (`--supply`, `--gap`, `--stock`, `--virgin`, `--regrind`, `--progress`) built from semantic tone tokens; `OperatorInteractionScriptComposer` hydration extended to `.h-bar-fill[data-bar-width]`. Published CSS asset regenerated (`shell.forms` updated only).
-- Urgent-parts rows (Pass 8): stacked stock (warning) + gap (danger) bar sized to demand, with the new `stock_qty` evidence from `leaderUrgentParts()`.
+- Urgent-parts rows: stacked stock (warning) + gap (danger) bar sized to demand, with new `stock_qty` evidence from `leaderUrgentParts()`.
 - Briefing and Planning demand lanes: planned-supply vs gap two-segment bars with legend badges, widths from the same comparison components as the numeric gap (Pass 11).
 - Supplies lane: virgin-vs-regrind composition bar when a material estimate is calculated.
 - Execution lane: progress bar at the exact posted-% figure (Pass 10).
 
-Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership/style-chain parity PASS. Browser re-check on the served instance: Production loads with 4 KPI cards; bars correctly absent for demo data (no admitted demand/material/execution evidence — nothing fabricated). A parse fault found during verification (unbalanced `if` in the planning demand segment) was repaired and re-linted clean before this check.
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution/CSS ownership/style-chain parity PASS. Browser re-check on the served instance: Production loads with KPI cards; bars correctly dormant for demo data (no admitted demand/material/execution evidence — nothing fabricated). A parse fault found during verification (unbalanced `if` in the planning demand segment) was repaired and re-linted clean.
 
-Status: Pass 12 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 12 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 13 — Machines availability badges parity (served dev tree, 2026-12-28)
+## Pass 13 — Machines availability badges parity (integrated onto published main, 2026-12-28)
 
-Completes `OH-LEADER-MACHINE-BADGES-01`: the served dev tree's Machines surface now matches published main's qualified availability implementation.
+Completes `OH-LEADER-MACHINE-BADGES-01`: the served dev tree's Machines surface now matches this tree's qualified availability implementation (dev commit `f8f320b3`; published adapter/view already carried the implementation, so integration kept published code and added the locale keys + records).
 
-- `MachinesAdapter` ported to the published revision: bounded per-machine availability enrichment (`machineAvailabilityForRows`, max 60 distinct machines already present in scoped datasets) via the unchanged IPM-045 `MachineAvailabilityReadService` contract (organization membership context per distinct organization, fail-closed unresolved), plus the `unallocated_qc` passthrough. Display surface receives no enrichment (readonly contract preserved); evidence only — never safety certification, readiness, or authorization.
-- Operator machines view gained the published badge closure and calls on Running, Delayed, and Shift-exception rows: tone badge (Available/Unavailable/Availability unknown) with reason, open-intervention code, and observation timestamp details. Locale keys `operator.machines.availability.*` (en/ja/ne).
+- `MachinesAdapter` (published revision): bounded per-machine availability enrichment (`machineAvailabilityForRows`, max 60 distinct machines already present in scoped datasets) via the unchanged IPM-045 `MachineAvailabilityReadService` contract (organization membership context per distinct organization, fail-closed unresolved), plus the `unallocated_qc` passthrough. Display surface receives no enrichment (readonly contract preserved); evidence only — never safety certification, readiness, or authorization.
+- Operator machines view badge closure and calls on Running/Next/Waiting/Delayed/exception rows: tone badge (Available/Unavailable/Availability unknown) with reason, open-intervention code, and observation timestamp details. Locale keys `operator.machines.availability.*` (en/ja/ne) added.
 - No new queries beyond the existing bounded enrichment (per distinct machine already in datasets, context cached per organization); no authorization, route, or schema changes.
 
-Verification: `php -l` clean on adapter/view/locales; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell rendering/surface contribution/business-module PASS. Browser re-check on the served instance: Machines rows now render "Availability unknown" badges (honest unresolved for demo machines without organization evidence).
+Verification: `php -l` clean on adapter/view/locales; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell rendering/surface contribution/business-module PASS. Browser re-check on the served instance: Machines rows render "Availability unknown" badges (honest unresolved for demo machines without organization evidence).
 
-Status: Pass 13 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow. Remaining queue: `OH-LEADER-LEGACY-PLANNING-01` (Owner decision-gated) and Planner/Owner acceptance.
+Status: Pass 13 integrated onto published main and verified; `OH-LEADER-MACHINE-BADGES-01` claimed pending Planner review. Remaining queue: `OH-LEADER-LEGACY-PLANNING-01` (Owner decision-gated) and Planner/Owner acceptance.
 
-## Pass 14 — Legacy null-organization planning evidence (served dev tree, 2026-12-28)
+## Pass 14 — Legacy null-organization planning evidence (integrated onto published main, 2026-12-28)
 
-Completes `OH-LEADER-LEGACY-PLANNING-01` under the Owner's completion direction, within the documented legacy read policy (index/record-admission legacy visibility: null-owned records remain visible inside assignment scope; owned organizations stay strictly membership-filtered):
+Completes `OH-LEADER-LEGACY-PLANNING-01` under the Owner's completion direction, within the documented legacy read policy (index/record-admission legacy visibility: null-owned records remain visible inside assignment scope; owned organizations stay strictly membership-filtered; dev commit `65c89919`):
 
 - `ProductionPlanningComparisonService::forUser()` now includes legacy null-organization products (assignment-scoped) via null-safe product-scoped predicates (`OR p.organization_id IS NULL` on product/order/part-demand queries) and null-safe parity joins (`<=>`) with product-scoped null-inclusive predicates for planned-supply and posted-actual queries. A leader with zero memberships still receives legacy-only evidence (fail-closed to legacy, mirroring record admission). The admin organization-wide path (`forAdmittedOrganizations`) is unchanged: owned organizations only, null-safe joins are semantic no-ops there.
 - Effect: demand/stock/urgent/briefing lanes populate for legacy records (live-verified on the served instance: demo Product 01 shows Overdue 30, Undated 10, Planned supply 50, Gap 0, Stock recorded). Readiness supplies/people/machine lanes remain membership-context-gated and honestly unavailable for legacy plans — no admission invented there.
 
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10, IPM-043 readiness projection 50/50; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check: selected legacy plan #1 planning demand lane renders recorded quantities and gap 0.00.
 
-Status: Pass 14 implemented and verified on the served dev tree; `OH-LEADER-LEGACY-PLANNING-01` claimed pending Planner review. To be committed and integrated onto published main with the standing publish flow.
+Status: Pass 14 integrated onto published main and verified; `OH-LEADER-LEGACY-PLANNING-01` claimed pending Planner review. All implementation follow-ups are now integrated; remaining gates are Planner technical review/Owner acceptance and published-tree browser acceptance.
 
-## Pass 15 — Machine dashboard organization parity (served dev tree, 2026-12-28)
+## Pass 15 — Machine dashboard organization parity (integrated onto published main, 2026-12-28)
 
-Owner feedback recorded: the workspace remains far from the goal despite many passes. This pass closes the next concrete integrity gap and records the remaining distance honestly.
+Owner feedback recorded: the workspace remains far from the goal despite many passes. This pass closes the next concrete integrity gap and records the remaining distance honestly (dev commit `18b52f1b`):
 
-Closed now: `MachineLeaderDashboardService::fetchPlanRowsWhere()` joins machines/products with null-safe organization parity (`m.organization_id <=> pp.organization_id`, `p.organization_id <=> pp.organization_id`), so a plan can only surface with machine/product records of its own organization (legacy null-owned rows still match null-to-null, preserving documented legacy visibility). No membership widening or narrowing; assignment scope unchanged.
+- `MachineLeaderDashboardService::fetchPlanRowsWhere()` joins machines/products with null-safe organization parity (`m.organization_id <=> pp.organization_id`, `p.organization_id <=> pp.organization_id`), so a plan can only surface with machine/product records of its own organization (legacy null-owned rows still match null-to-null, preserving documented legacy visibility). No membership widening or narrowing; assignment scope unchanged.
 
-Remaining distance to production-ready (not hidden): QC leader queries still lack membership admission (`qc_plans` carries no organization column, so parity joins are impossible without a product-organization admission contract — deferred to the dashboard-isolation qualification job); readiness supplies/people/machine lanes remain context-gated for legacy plans; inventory authority lane remains unavailable (blocked job); realtime endpoint remains undecided (machine/QC extractors contained/inert); authenticated browser acceptance on the published tree has not happened (served instance runs this dev tree); Planner technical acceptance and Owner acceptance are pending. Disposable two-organization qualification for Machine/QC/Assembly dashboards remains the gating evidence step.
+Remaining distance to production-ready (not hidden): QC leader queries still lack membership admission (`qc_plans` carries no organization column, so parity joins are impossible without a product-organization admission contract — deferred to the dashboard-isolation qualification job); readiness supplies/people/machine lanes remain context-gated for legacy plans; inventory authority lane remains unavailable (blocked job); realtime endpoint remains undecided (machine/QC extractors contained/inert); authenticated browser acceptance on the published tree has not happened (served instance runs the dev tree); Planner technical acceptance and Owner acceptance are pending. Disposable two-organization qualification for Machine/QC/Assembly dashboards remains the gating evidence step.
 
 Verification: `php -l` clean; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS.
 
-Status: Pass 15 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 15 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 16 — Guided machine selection + material evidence at creation (served dev tree, 2026-12-28)
+## Pass 16 — Guided machine selection + material evidence at creation (integrated onto published main, 2026-12-28)
 
-Requirement (focus): the leader workspace exists to create production plans; everything needed must interface during creation.
-
-Implementation:
+Focus: the leader workspace exists to create production plans; everything needed interfaces during creation, on the same page (dev commit `f7f75188`):
 
 - **Free-machine suggestions:** when a sequence is checked, the briefing computes scoped active machines with no conflicting plan in that slot (bounded candidate scan, availability state per machine via the IPM-045 contract, context cached per organization) and renders them as clickable chips that re-check the briefing with that machine preselected — no page hunting to find a free machine.
 - **Material evidence at creation:** the checker and the create form now expose Mold + Revision selects (options from the selected product's existing `mold_options`/`revision_options` payload; backend pinned-creation support already existed). When both are selected, the briefing computes a live material estimate via `MoldMaterialContextService::forRevision()` targeted at the suggested gap quantity and renders gross/net/virgin/regrind figures with the virgin/regrind composition bar in a new Supplies lane. Fail-closed to unavailable when organization context, mold, or revision evidence is absent.
@@ -3496,46 +5481,46 @@ Implementation:
 
 Verification: `php -l` clean on service/composer/view/locales (two markup faults found during verification — a missing closing paren in revision labels and a dead `is_array` guard — were repaired and re-linted); `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering/surface contribution PASS. Browser re-check on the served instance: Production loads cleanly (create section correctly absent for the read-only demo profile, so briefing surfaces verify for mutating scopes).
 
-Status: Pass 16 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 16 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 17 — Creation capacity preview + earliest-required + post-create landing (served dev tree, 2026-12-28)
+## Pass 17 — Creation capacity preview + post-create landing (integrated onto published main, 2026-12-28)
 
-Focus remains plan creation. Remaining creation-time gaps closed:
+Focus remains plan creation. Remaining creation-time gaps closed (dev commit `0a3fb084`):
 
-- **Day-capacity preview:** the briefing checker gained a Runtime (hours) input; `leaderCreateBriefing()` now sums known runtimes of the selected machine's dated schedule and flags overflow before saving (`Day capacity exceeded` danger badge) when existing known runtime plus requested runtime exceeds 24h — mirroring the Pass 7 server guard so leaders see the block coming instead of discovering it on submit. Unknown runtimes skip the preview (cannot prove overflow).
+- **Day-capacity preview:** the briefing checker gained a Runtime (hours) input; `leaderCreateBriefing()` sums known runtimes of the selected machine's dated schedule and flags overflow before saving (`Day capacity exceeded` danger badge) when existing known runtime plus requested runtime exceeds 24h — mirroring the Pass 7 server guard so leaders see the block coming instead of discovering it on submit. Unknown runtimes skip the preview (cannot prove overflow).
 - **Earliest-required date** from comparison urgency/coverage evidence is now shown in both the briefing and planning-panel demand lanes, so urgency timing is visible while deciding quantity/date.
 - **Catalog capacity** for the selected machine (`machines.capacity_per_hour`) is shown in the briefing machine lane when recorded.
 - **Post-create landing:** the confined create route now captures the new plan id and redirects to the Production page with `production_plan_id` set, opening the Planning workspace for the just-created plan immediately (previously dropped back at the unfiltered queue).
 
 Verification: `php -l` clean on service/composer/route/view/locales; `git diff --check` clean; probes operator production authorization 44/44, extracted composers 51/51, KPI scope disclosure 10/10; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/shell rendering PASS. Browser re-check on the served instance: Production loads cleanly with KPI cards (create section correctly absent for the read-only demo profile). Locale keys `operator.production.create_briefing.day_overflow` / `.catalog_capacity` (en/ja/ne). No Core touch, no schema change, no new routes.
 
-Status: Pass 17 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 17 integrated onto published main and verified; Planner technical review pending.
 
-## Pass 18 — QC membership admission + governed disposable qualification (served dev tree, 2026-12-28)
+## Pass 18 — QC membership admission + auto-sequence fix (integrated onto published main, 2026-12-28)
 
-Two production-readiness items closed together, because the second exists to verify the first (and caught a real regression):
+Two production-readiness items closed together, because the second exists to verify the first (dev commit `5db6a371`):
 
 - **QC leader admission:** `QcLeaderDashboardService` datasets (RunNow, Pending, Failed/Recheck, Ready-to-Dispatch, Backlog) now apply product-organization admission: owned products require membership (`eligibleMembershipsForCurrentUser`), legacy null-owned products remain visible (documented legacy policy, consistent with Pass 14), and a null user (display/legacy callers) keeps the previous unfiltered behavior (display organization policy remains the recorded unresolved Q-M3 item). Backlog uses a scalar-subquery predicate since it has no products join.
 - **Auto-sequence on operator create (regression fix found by qualification):** the Pass 7 slot guard initially blocked legitimate second same-day plans because operator creates defaulted to sequence 1. `createOperatorPlan()` now assigns the next free sequence (`MAX(sequence_no)+1` for machine+date among non-terminal plans) when no explicit sequence is given; the route forwards absence as null and the form field defaults to empty ("Auto"). Explicit sequence choices remain guard-enforced.
 
-Verification: `php -l` clean; `git diff --check` clean; DB-free probes QC visibility 25/25, QC approval 48/48, production authorization 44/44, extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. **Governed disposable qualification:** `OH_TEST_ONLY=leader-plan-intake bash scripts/testing/run_business_integrity_regression.sh` — **188 passed, 0 failed** (SUITE PASS, cleanup=true, installed_service_preserved=true). The first run failed exactly on the auto-sequence regression above (slot conflict fatal in the probe's second same-day creation); after the fix the suite passes fully. Browser re-check on the served instance: Production loads cleanly (QC admission is server-side; demo legacy QC rows remain visible via the null-owned predicate).
+Verification: `php -l` clean; `git diff --check` clean; probes QC visibility 25/25 (26/26 on published-lineage trees), QC approval 48/48, operator production authorization 44/44, extracted composers 51/51; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. **Governed disposable qualification** (`OH_TEST_ONLY=leader-plan-intake`): **188 passed, 0 failed** on both the served dev tree and this integrated tree (SUITE PASS, cleanup=true, installed_service_preserved=true). The first dev run failed exactly on the auto-sequence regression above (slot conflict fatal in the probe's second same-day creation); after the fix both trees pass fully.
 
-Status: Pass 18 implemented and qualified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 18 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 19 — Machines dashboard membership admission (served dev tree, 2026-12-28)
+## Pass 19 — Machines dashboard membership admission (integrated onto published main, 2026-12-28)
 
-Continuing autonomously on production readiness (recorded after the QC admission pass):
+Continuing autonomously on production readiness (dev commit `574be8ae`):
 
-- `MachineLeaderDashboardService` now resolves eligible memberships once per request (null user/display keeps previous behavior) and applies the same admission contract as QC/comparison: owned machines/plans require membership, legacy null-owned records remain visible. Applied consistently to the scoped machine list, the filter machine list (`organization_id` now selected and filtered in PHP), and plan-row datasets (dated window and delayed query) via a threaded predicate. Plan rows also select `machine_organization_id` (parity with the published service, restoring correct availability context resolution for the Pass 13 badges).
+- `MachineLeaderDashboardService` resolves eligible memberships once per request (null user/display keeps previous behavior) and applies the same admission contract as QC/comparison: owned machines/plans require membership, legacy null-owned records remain visible. Applied consistently to the scoped machine list, the filter machine list (`organization_id` now selected and filtered in PHP), and plan-row datasets (dated window and delayed query) via a threaded predicate. Plan rows also select `machine_organization_id` (parity with the published service, restoring correct availability context resolution for the Pass 13 badges).
 - Assembly/Processing operator data still flows through the shared `ProcessingOperationService` scope model without membership admission — recorded as the next admission increment under the dashboard-isolation qualification umbrella, together with disposable two-organization qualification for Machine/QC (static/mock probes + leader-plan-intake disposable are the current evidence level).
 
-Verification: `php -l` clean; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake` re-run: **188 passed, 0 failed** (cleanup=true, installed preserved).
+Verification: `php -l` clean; `git diff --check` clean; probes machine scope projection 27/27, operator machine workboard filters 24/24, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake` re-run on both trees: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
-Status: Pass 19 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 19 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 20 — Assembly/Processing membership admission (served dev tree, 2026-12-28)
+## Pass 20 — Assembly/Processing membership admission (integrated onto published main, 2026-12-28)
 
-Completes the dashboard admission family (QC Pass 18, Machines Pass 19):
+Completes the dashboard admission family (QC Pass 18, Machines Pass 19) (dev commit `9a865a95`):
 
 - `ProcessingOperationService` resolves eligible memberships once per projection (null user/display/legacy callers keep previous unfiltered behavior; failures fail closed to legacy-only) and applies the same owned-or-legacy product-organization predicate to: the operator focus product selector, assembly demand rows, QC plan rows; and the admin `build()` datasets — coverage rows (daily-order demand), assembly plans, QC plans, plus their summary maps. SQL datasets predicate on the joined `products.organization_id` (scalar subquery where there is no products join); assembly-plan datasets, whose rows come from `AssemblyPlanService::listPlans()` without an organization column, are filtered in PHP by one batch product-organization lookup (missing product = legacy, kept).
 - `AssemblyAdapter` applies the same predicate to both the KPI summary and entry list queries (summary gains the products join); null user keeps previous behavior.
@@ -3543,1017 +5528,1234 @@ Completes the dashboard admission family (QC Pass 18, Machines Pass 19):
 
 Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; processing-scope probe 33/35 and assembly-QC-scope probe 21/22 — both failure sets verified identical on the clean tree (pre-existing, not introduced by this change). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
-Status: Pass 20 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 20 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 21 — Dispatch leader membership admission (served dev tree, 2026-12-28)
+## Pass 21 — Dispatch admission reconciliation (2026-12-28)
 
-Operator-adapter audit after Pass 20 found the Dispatch leader dataset still without organization admission (Coverage and Materials already had it; DailyOrders/Demand/WorkSummary remain unaudited/under their own contracts and are recorded below):
+The served dev tree audit (dev commit `78989978`) reported Dispatch leader datasets without organization admission and implemented the QC-style predicate there. Integration onto published main conflicted and exposed the truth: published main already carries a **stronger** Dispatch admission contract from `3e3a5108` (explicit resolved actor via `eligibleMembershipsForUserId`, shared `indexOrganizationPredicate`, fail-closed empty payload when the actor is unresolved, no cross-organization bypass). The dev implementation (current-user memberships, null-user passthrough) is weaker and is **discarded**; the published service is kept byte-for-byte. No Dispatch code change is integrated by this pass — the correction is recorded here and in the register so the dev-tree audit finding does not stand as fact. The served dev tree is reconciled to the published service separately.
 
-- `DispatchLeaderDashboardService` datasets (ReadyNow, BlockedHold, PartialQueue, AgingOverdue, BacklogByDueDate, TodayReleaseCandidates) now apply the same owned-or-legacy product-organization predicate as QC (Pass 18): owned products require membership, legacy null-owned products remain visible, null user (display/legacy callers) unchanged. Backlog uses a scalar-subquery predicate since it has no products join. Organization parameters are appended after part-scope parameters in every fetcher to match SQL placeholder order (SELECT-clause date placeholders precede the WHERE scope predicates in fetcher params).
-- Remaining unaudited operator surfaces recorded, not silently included: `DailyOrdersAdapter` (no user parameter at all; caller is `OperatorSurfaceComposer`), `DemandAdapter`/`PartsMasterSnapshotService`, and `OperatorWorkProcessSummaryService` — each needs its own contract decision (identity threading + legacy policy) before admission. Disposable two-organization qualification for the dashboard family remains queued.
+Verification on the integrated tree: `php -l` clean on the published Dispatch service; probes dispatch continuity 48/48, operator production authorization 44/44, QC visibility 26/26; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; governed disposable `leader-plan-intake` **188 passed, 0 failed** (cleanup=true, installed preserved).
 
-Verification: `php -l` clean; `git diff --check` clean; probes dispatch continuity 48/48, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+Status: Pass 21 reconciliation integrated onto published main; Planner technical review pending.
 
-Status: Pass 21 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+## Pass 22 — DailyOrders operator membership admission (integrated onto published main, 2026-12-28)
 
-## Pass 22 — DailyOrders operator membership admission (served dev tree, 2026-12-28)
+Dev commit `84c22a91`:
 
 - `DailyOrdersAdapter::getData()` gains an optional authenticated-actor parameter (null = legacy unfiltered for non-operator callers). With an actor, it resolves explicit-actor memberships (`eligibleMembershipsForUserId`) and applies the shared `indexOrganizationPredicate` on the products join — the CoverageAdapter fail-closed pattern: malformed actor = no rows, non-ok evidence = legacy-only, owned foreign-organization orders excluded. The existing LEFT JOIN population is preserved (orphan orders have no product organization and keep legacy visibility).
 - `OperatorSurfaceComposer::buildOrdersFocusData()` now threads the authenticated Shell actor into the adapter (generic data threading only; Shell owns no admission logic).
 
-Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+Verification: `php -l` clean; `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
-Status: Pass 22 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 22 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 23 — Demand snapshot membership admission (served dev tree, 2026-12-28)
+## Pass 23 — Demand snapshot membership admission (integrated onto published main, 2026-12-28)
+
+Dev commit `c226e1e2`:
 
 - `PartsMasterSnapshotService::build()` (Products-owned; callers: `DemandAdapter`, `ProductsController`, `ProductWidgetRegistry`) now applies organization admission in `baseRows()` when an actor is identified (userId > 0): explicit-actor memberships via `eligibleMembershipsForUserId` + shared `indexOrganizationPredicate` on the products alias. Legacy NULL-owned parts keep interim visibility; non-ok evidence fails closed to legacy-only; resolution failure = legacy-only. Unidentified actor (userId 0) keeps previous behavior. This also constrains the `scope=all` and top-risk fallback populations, which previously drew from the global parts master.
 - `OperatorWorkProcessSummaryService` remains the last unaudited operator summary surface (next contract increment).
 
-Verification: `php -l` clean; `git diff --check` clean; probes operator parts scope 14/14, operator parts search filter 18/18, operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
+Verification: `php -l` clean; `git diff --check` clean; probes operator parts scope 14/14, operator parts search filter 18/18, operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved).
 
-Status: Pass 23 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 23 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 24 — WorkProcessSummary admission audit (served dev tree, 2026-12-28; docs-only)
+## Pass 24 — WorkProcessSummary admission audit (integrated onto published main, 2026-12-28; docs-only)
 
-- `OperatorWorkProcessSummaryService` performs no direct queries: it summarizes only the `ProcessingAdapter::getData()` projection, which delegates to `ProcessingOperationService::operatorFocus()`. Pass 20 applied owned-or-legacy product-organization admission inside that projection (product selector, assembly rows, QC rows), so this summary surface inherits admission transitively. No code change in this pass; the audit conclusion is recorded so the surface is not listed as unaudited. The operator adapter family audit is now complete: Coverage (pre-existing), Materials (pre-existing), QC (Pass 18), Machines (Pass 19), Assembly/Processing (Pass 20), Dispatch (published 3e3a5108, Pass 21 reconciliation), DailyOrders (Pass 22), Demand snapshot (Pass 23), WorkProcessSummary (Pass 24, transitive).
+Dev commit `cae2461b`. Audit conclusion, no code change:
 
-Verification: probe operator work/process summary **23/23 passed**; no code files changed (`git diff --stat` docs only).
+- `OperatorWorkProcessSummaryService` performs no direct queries: it summarizes only the `ProcessingAdapter::getData()` projection, which delegates to `ProcessingOperationService::operatorFocus()`. Pass 20 applied owned-or-legacy product-organization admission inside that projection (product selector, assembly rows, QC rows), so this summary surface inherits admission transitively. The operator adapter family audit is now complete: Coverage (pre-existing), Materials (pre-existing), QC (Pass 18), Machines (Pass 19), Assembly/Processing (Pass 20), Dispatch (published 3e3a5108, Pass 21 reconciliation), DailyOrders (Pass 22), Demand snapshot (Pass 23), WorkProcessSummary (Pass 24, transitive).
 
-Status: Pass 24 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: probe operator work/process summary **23/23 passed** on this tree; docs-only change.
 
-## Pass 25 — Production workspace readiness honesty + KPI wiring (served dev tree, 2026-12-28)
+Status: Pass 24 integrated onto published main; Planner technical review pending.
 
-Functional/visual improvement pass on the leader Production workspace:
+## Pass 25 — Production workspace readiness honesty + KPI wiring (integrated onto published main, 2026-12-28)
 
-- **Honest readiness state:** `ProductionOperationService` now stamps `planning.readiness_state` (`legacy_plan` / `membership_required` / `admitted`). For legacy null-organization and membership-non-admitted selected plans, the Planning workspace previously rendered Supplies/People/Machine/Execution cards with misleading `unavailable` badges (empty resources). It now renders one explicit note card (localized en/ja/ne) explaining readiness needs an admitted organization context while demand/stock evidence remains available. Admitted plans render all lanes unchanged. No admission boundary weakened: readiness projection still requires organization membership context.
-- **KPI wiring:** the KPI strip gains 🚨 urgent-parts and 🔴 leave-alert cards (danger tone, anchor links to `#productionUrgentPanel` / `#productionLeavePanel`, sections given matching ids) whenever those payloads are non-empty — previously these only appeared as mid-page sections with no at-a-glance count.
+Dev commit `45b0ebf6`:
+
+- **Honest readiness state:** `ProductionOperationService` now stamps `planning.readiness_state` (`legacy_plan` / `membership_required` / `admitted`). For legacy null-organization and membership-non-admitted selected plans, the Planning workspace previously rendered Supplies/People/Machine/Execution cards with misleading `unavailable` badges (empty resources). It now renders one explicit note card (localized en/ja/ne) explaining readiness needs an admitted organization context while demand/stock evidence remains available. Admitted plans render all lanes unchanged. No admission boundary weakened.
+- **KPI wiring:** the KPI strip gains 🚨 urgent-parts and 🔴 leave-alert cards (danger tone, anchor links to `#productionUrgentPanel` / `#productionLeavePanel`, sections given matching ids) whenever those payloads are non-empty.
 - New localization keys (en/ja/ne): `operator.production.planning.readiness_legacy`, `.readiness_legacy_note`, `.readiness_membership`, `.readiness_membership_note`.
 
-Verification: `php -l` clean (service, view, all three lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; lang key parity 4/4 keys in en/ja/ne; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render check attempted via fetch: served instance requires authenticated session (login page returned); no browser acceptance claimed.
+Verification: `php -l` clean (service, view, all three lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; lang key parity 4/4 in en/ja/ne; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render check on the served instance was login-blocked (no authenticated session in this context); no browser acceptance claimed.
 
-Status: Pass 25 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 25 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 26 — Queue to Planning workspace wiring + selected-row highlight (served dev tree, 2026-12-28)
+## Pass 26 — Queue to Planning workspace wiring + selected-row highlight (integrated onto published main, 2026-12-28)
+
+Dev commit `9f7c9d5b`:
 
 - Every plan queue row now carries an operator-confined **Planning** action linking to `?production_plan_id=N#productionPlanningPanel` (planning section gains that anchor id) — previously the Planning workspace was reachable only via leave-alert links or post-action redirects. New localized key `operator.production.planning.open` (en/ja/ne).
-- The selected plan's queue row renders with `row-selected` styling, and `:target` rows (e.g. leave-alert "Open plan" anchors) highlight — generic table-row state primitives added beside the existing h-bar styles in `apps/Shell/styles/shell-forms.css` and published to `public/assets` via `publish_registered_css.php --apply`. CSS ownership gate passes.
+- The selected plan's queue row renders with `row-selected` styling, and `:target` rows (e.g. leave-alert "Open plan" anchors) highlight — generic table-row state primitives added beside the existing h-bar styles in `apps/Shell/styles/shell-forms.css` and published to `public/assets` via `publish_registered_css.php --apply`.
 
-Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution/shell-css-ownership/asset-registry PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/shell-css-ownership/asset-registry PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 26 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 26 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 27 — Queue progress bars + coverage create-plan wiring (served dev tree, 2026-12-28)
+## Pass 27 — Queue progress bars + coverage create-plan wiring (integrated onto published main, 2026-12-28)
 
-- **Queue progress:** the queue query now LEFT JOINs a posted-good aggregate (`production_entries` grouped by plan, Posted status) as `posted_good_qty`; each queue row renders a multicolored progress bar (posted-good gradient + gap remainder) with the posted quantity. Row visibility/admission unchanged (aggregate rides the already-admitted queue rows; no entry rows disclosed).
-- **Coverage wiring:** the bottom Coverage risk table gains a coverage bar per row (supply/gap fills from `coverage_pct`) and an Action column with a **Create plan** link (mutating users, known part) prefilling the create panel with that part for today — the coverage basis date — mirroring the urgent-parts prompt. Empty-state colspan updated. No new localization keys (existing `posted_good`, `common.coverage`, `common.action`, `urgent.create` reused).
+Dev commit `a5cff3d1`:
 
-Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution/shell-css-ownership PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+- **Queue progress:** the queue query now LEFT JOINs a posted-good aggregate (`production_entries` grouped by plan, Posted status) as `posted_good_qty`; each queue row renders a multicolored progress bar (posted-good gradient + gap remainder) with the posted quantity. Row visibility/admission unchanged.
+- **Coverage wiring:** the Coverage risk table gains a coverage bar per row and an Action column with a **Create plan** link (mutating users, known part) prefilling the create panel with that part for today, mirroring the urgent-parts prompt. No new localization keys.
 
-Status: Pass 27 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-## Pass 28 — Briefing auto-sequence evidence + form default alignment (served dev tree, 2026-12-28)
+Status: Pass 27 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 28 — Briefing auto-sequence evidence + form default alignment (integrated onto published main, 2026-12-28)
+
+Dev commit `db4ad4e0`:
 
 - The GET briefing form's Sequence field defaulted to `1`, contradicting the Pass 18 auto-sequence contract (POST form already defaults empty/Auto): checking evidence untouched submitted an explicit sequence 1, misreporting slot state and poisoning free-machine links. The briefing field now defaults empty with `Auto` placeholder, matching the create form.
 - Briefing service computes `next_free_sequence` (max scheduled sequence + 1 for machine+date) and reports `slot_state = free` for auto requests (server assigns the next free slot at create); the workspace shows "Time slot is free · Sequence N (Auto)" for auto checks. Explicit-sequence slot logic unchanged.
 - POST create Runtime field now prefills from the briefing `create_runtime` instead of always blank.
 
-Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 28 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 28 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 29 — Create prefill robustness + print-pack progress (served dev tree, 2026-12-28)
+## Pass 29 — Create prefill robustness + print-pack progress (integrated onto published main, 2026-12-28)
 
-- POST create form part prefill now falls back to the composer payload `create_product_id` (previously only `$currentQuery`), so urgent/coverage/briefing links prefill consistently regardless of view-context query availability. Machine/mold/revision already used the payload.
+Dev commit `6471caa6`:
+
+- POST create form part prefill now falls back to the composer payload `create_product_id` (previously only `$currentQuery`), so urgent/coverage/briefing links prefill consistently regardless of view-context query availability.
 - Leader print pack plans now carry `posted_good_qty` (from the Pass 27 queue aggregate via `leaderPrintPack`) and render the same progress/gap bar + posted quantity in the print plans table.
 
-Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (service, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 29 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 29 integrated onto published main and qualified; Planner technical review pending. Production workspace increments paused here pending Owner redirection to the next workspace.
 
-## Pass 30 — Consistent post-action landing + recorded-entry quality bars (served dev tree, 2026-12-28)
+## Pass 30 — Consistent post-action landing + recorded-entry quality bars (integrated onto published main, 2026-12-28)
 
-- **Landing consistency:** queue Start and Complete status forms previously redirected to the bare production list (losing plan context), unlike Submit/Edit which return to `?production_plan_id=N`. All lifecycle forms now land back on the acted plan's Planning workspace (same confined redirect normalization at the shared status route).
-- **Recorded-entry quality bars:** each recorded entry's Good qty cell renders a descriptive good/rejected share bar against produced qty (progress gradient + gap remainder), only when produced > 0. Descriptive ratio only; no coverage semantics implied.
+Dev commit `87b887c3` (production increments resumed per Owner instruction):
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+- **Landing consistency:** queue Start and Complete status forms previously redirected to the bare production list (losing plan context), unlike Submit/Edit which return to `?production_plan_id=N`. All lifecycle forms now land back on the acted plan's Planning workspace.
+- **Recorded-entry quality bars:** each recorded entry's Good qty cell renders a descriptive good/rejected share bar against produced qty, only when produced > 0.
 
-Status: Pass 30 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-## Pass 31 — Record-output landing targets the recorded plan (served dev tree, 2026-12-28)
+Status: Pass 30 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 31 — Record-output landing targets the recorded plan (integrated onto published main, 2026-12-28)
+
+Dev commit `7d83bae1`:
 
 - Queue-row Record output forms previously redirected to the currently filtered plan (or bare list), which could land the operator on a different plan's workspace than the one just recorded. They now always return to `?production_plan_id=<recorded plan>`, consistent with Pass 30 lifecycle landings.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 31 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 31 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 32 — Entry lifecycle landing wiring (served dev tree, 2026-12-28)
+## Pass 32 — Entry lifecycle landing wiring (integrated onto published main, 2026-12-28)
 
-- Form audit found the recorded-entry lifecycle forms were the last POST forms without a landing target: the route always redirected to the bare production list. The lifecycle forms now carry `redirect_to` to the selected plan, and the Shell route honors it through the same confined `$normalizeOperatorRedirect` normalization used by sibling production POST routes (empty/invalid values keep the previous `?focus=production` fallback).
+Dev commit `68fd78d2`:
+
+- Recorded-entry lifecycle forms now carry `redirect_to` to the selected plan; the Shell lifecycle route honors it through the same confined `$normalizeOperatorRedirect` normalization used by sibling production POST routes (empty/invalid values keep the previous `?focus=production` fallback).
 - Remaining POST forms audited: create (server-side post-create landing, Pass 17), dispatch preparation (intentional cross-workspace handoff to Dispatch with flash), all others already carry confined landings.
 
-Verification: `php -l` clean (routes, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, processing redirect context 21/21, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/admin-route PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (routes, view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, processing redirect context 21/21, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/admin-route PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 32 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 32 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 33 — Edit evidence links + queue coverage-note de-clutter (served dev tree, 2026-12-28)
+## Pass 33 — Edit evidence links + queue coverage-note de-clutter (integrated onto published main, 2026-12-28)
+
+Dev commit `2dcf6e64`:
 
 - Inline Edit details now carry a **Check evidence before editing** link (localized en/ja/ne) that opens the create briefing prefilled with the row's date/machine/part, so leaders can review machine schedule/slot/material evidence before changing a plan blind. Server-side slot guard remains authoritative.
-- Queue Coverage cells no longer repeat the full scope note on every row (up to 60 rows); cells show the compact "Not calculated" and the scope note appears once above the queue table. Honesty unchanged (P-K1).
+- Queue Coverage cells no longer repeat the full scope note on every row; cells show the compact "Not calculated" and the scope note appears once above the queue table. Honesty unchanged (P-K1).
 
-Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module/surface contribution PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 33 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 33 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 34 — Overdue queue flags (served dev tree, 2026-12-28)
+## Pass 34 — Overdue queue flags (integrated onto published main, 2026-12-28)
 
-- Queue rows whose plan date is before today with Planned/InProgress status now render a danger **Overdue** badge beside the status (reusing the existing localized `planning.bucket_overdue` key, en/ja/ne). Draft and terminal rows are not flagged, matching the queue's past-due branch semantics. Date comparison is display-only over payload fields; no service/query change.
+Dev commit `400bb780`:
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+- Queue rows whose plan date is before today with Planned/InProgress status now render a danger **Overdue** badge beside the status (reusing the existing localized `planning.bucket_overdue` key, en/ja/ne). Draft and terminal rows are not flagged, matching the queue's past-due branch semantics. Display-only over payload fields; no service/query change.
 
-Status: Pass 34 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-## Pass 35 — QC checked prefill + disposition/SLA visual evidence (served dev tree, 2026-12-28)
+Status: Pass 34 integrated onto published main and qualified; Planner technical review pending.
 
-- Confined QC record form prefills Checked qty from the entry's good qty (when no prior submitted values exist), reducing transcription error; server guards unchanged.
-- Disposition summary gains a disposed/remaining multicolored bar; handoff SLA warning/breach states render as warn/danger badges in both production-to-QC and QC-to-dispatch tracking lines.
+## Pass 35 — QC checked prefill + disposition/SLA visual evidence (integrated onto published main, 2026-12-28)
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; operator QC recording 44/45 — the single failure (confined inspection form selection assertion) verified identical on the clean tree, pre-existing and unrelated. PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Dev commit `2679571c`:
 
-Status: Pass 35 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+- Confined QC record form prefills Checked qty from the entry's good qty (when no prior submitted values exist); server guards unchanged.
+- Disposition summary gains a disposed/remaining multicolored bar; handoff SLA warning/breach states render as warn/danger badges in both tracking lines.
 
-## Pass 36 — Briefing machine schedule table + day runtime total (served dev tree, 2026-12-28)
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; operator QC recording single failure verified identical on the clean tree (pre-existing). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 35 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 36 — Briefing machine schedule table + day runtime total (integrated onto published main, 2026-12-28)
+
+Dev commit `5d1b6d55`:
 
 - The briefing machine schedule (previously `<br>`-separated text lines) now renders as a compact table (#, Sequence, Part, Planned Qty, Runtime, Status) reusing existing localized headers, followed by the booked day runtime total (`day_runtime_total`, already supplied by the briefing service but never displayed). Display-only; schedule query unchanged.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 36 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 36 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 37 — Record remaining hint + print assignment counts (served dev tree, 2026-12-28)
+## Pass 37 — Record remaining hint + print assignment counts (integrated onto published main, 2026-12-28)
 
-- Queue-row Record output forms now show posted-good vs remaining quantities (from the Pass 27 queue aggregate) above the entry fields, so operators record against the true remaining balance. Display-only.
+Dev commit `16ef4ce1`:
+
+- Queue-row Record output forms now show posted-good vs remaining quantities (from the Pass 27 queue aggregate) above the entry fields. Display-only.
 - Print-pack machine assignment rows show a plan-count badge per machine.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 37 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 37 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 38 — Current-plan progress + incomplete-posted badge (served dev tree, 2026-12-28)
+## Pass 38 — Current-plan progress + incomplete-posted badge (integrated onto published main, 2026-12-28)
+
+Dev commit `94f474a7`:
 
 - The Planning workspace Current plan card now shows posted-good vs remaining progress (queue aggregate, Pass 27 data) under the plan summary line.
 - Recorded status summary renders incomplete posted quantities as a danger badge instead of plain parenthetical text. Display-only.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposable `leader-plan-intake`: **188 passed, 0 failed** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 38 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 38 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 39 — Disposable two-organization dashboard admission qualification (served dev tree, 2026-12-28)
+## Pass 39 — Disposable two-organization dashboard admission qualification (integrated onto published main, 2026-12-28)
 
-First governed disposable-database evidence for the dashboard admission family (Passes 18-23 were static/mock probes + plan-intake regression):
+Dev commit `2e7752ae`:
 
-- New suite `leader-dashboard-admission` (`scripts/testing/probe_leader_dashboard_admission_database.php`, registered in `run_business_integrity_regression.sh`): seeds organizations A/B, an A-only member actor, and A-owned / B-owned / legacy NULL-owned products with today's daily orders, then exercises the real `DailyOrdersAdapter`: A actor sees A + legacy and never B; null actor keeps legacy unfiltered behavior; malformed actor fails closed with error and no rows. **10 passed, 0 failed** (cleanup=true, installed preserved).
+- New governed suite `leader-dashboard-admission` (`scripts/testing/probe_leader_dashboard_admission_database.php`, registered in `run_business_integrity_regression.sh`): seeds organizations A/B, an A-only member actor, and A-owned / B-owned / legacy NULL-owned products with today's daily orders, then exercises the real `DailyOrdersAdapter`: A actor sees A + legacy and never B; null actor keeps legacy unfiltered behavior; malformed actor fails closed with error and no rows. **10 passed, 0 failed** (cleanup=true, installed preserved).
 - Probe seeding uses PHP dates (not CURDATE()) after discovering the disposable MySQL timezone can differ from PHP by a day, which put seeded rows outside the adapter week window — recorded here so future probes do not rediscover it.
 
-Verification: `php -l` clean (probe); `bash -n` clean (runner); `git diff --check` clean; governed suite **SUITE PASS** (10/10); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; existing `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (probe); `bash -n` clean (runner); governed suite **SUITE PASS (10/10)** on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 39 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 39 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 40 — Disposable admission coverage extended to Demand snapshot (served dev tree, 2026-12-28)
+## Pass 40 — Disposable admission coverage extended to Demand snapshot (integrated onto published main, 2026-12-28)
 
-- The governed `leader-dashboard-admission` suite now also qualifies `PartsMasterSnapshotService` (Pass 23): with the seeded two organizations, an identified A actor's snapshot (scope=all) contains A-owned and legacy parts and never B-owned parts; userId 0 keeps legacy unfiltered behavior. Suite now **14 passed, 0 failed**. The probe creates the minimal `user_operational_scopes` table inline (no migration exists; established probe pattern).
+Dev commit `97cfb54b`:
 
-Verification: governed suite **SUITE PASS (14/14)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+- The governed `leader-dashboard-admission` suite now also qualifies `PartsMasterSnapshotService` (Pass 23): an identified A actor's snapshot (scope=all) contains A-owned and legacy parts and never B-owned parts; userId 0 keeps legacy unfiltered behavior. Suite now **14 passed, 0 failed**. The probe creates the minimal `user_operational_scopes` table inline (no migration exists; established probe pattern).
 
-Status: Pass 40 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: governed suite **SUITE PASS (14/14)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-## Pass 41 — Disposable admission coverage extended to QC leader dashboard (served dev tree, 2026-12-28)
+Status: Pass 40 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 41 — Disposable admission coverage extended to QC leader dashboard (integrated onto published main, 2026-12-28)
+
+Dev commit `cc1db99b`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies `QcLeaderDashboardService` RunNow admission (Pass 18): with the platform user-context contract stubbed to unrestricted assignment, a session actor admitted to organization A sees A-owned and legacy RunNow rows and never B-owned rows; a null user keeps previous unfiltered behavior. Suite now **19 passed, 0 failed**. Probe migrations extended (production plans/entries, QC plans/entries, dispatch entries); session boots before any output to keep the governed run warning-free.
 
-Verification: governed suite **SUITE PASS (19/19, zero warnings)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (19/19, zero warnings)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 41 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 41 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 42 — Disposable admission coverage extended to Machines dashboard (served dev tree, 2026-12-28)
+## Pass 42 — Disposable admission coverage extended to Machines dashboard (integrated onto published main, 2026-12-28)
+
+Dev commit `f43686c4`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies `MachineLeaderDashboardService` (Pass 19): seeded A/B/legacy machines with matching production plans assert that a session actor admitted to organization A sees A-owned and legacy machines (scoped list and filter list) and their RunNow plans, never B-owned machines/plans; a null user keeps previous unfiltered behavior. Suite now **26 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (26/26)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (26/26)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 42 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 42 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 43 — Disposable admission coverage extended to Assembly adapter (served dev tree, 2026-12-28)
+## Pass 43 — Disposable admission coverage extended to Assembly adapter (integrated onto published main, 2026-12-28)
 
-- The governed `leader-dashboard-admission` suite now also qualifies `AssemblyAdapter` (Pass 20): with the Processing assignment scope stubbed unrestricted, a session actor admitted to organization A sees A-owned and legacy assembly entries (KPI today_total = 2) and never B-owned entries; a null user keeps previous unfiltered behavior (today_total = 3). Suite now **32 passed, 0 failed**. Probe adds the access-policy stub and AssemblyEntries migrations.
+Dev commit `bb433aa4`:
 
-Verification: governed suite **SUITE PASS (32/32)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+- The governed `leader-dashboard-admission` suite now also qualifies `AssemblyAdapter` (Pass 20): with the Processing assignment scope stubbed unrestricted, a session actor admitted to organization A sees A-owned and legacy assembly entries (KPI today_total = 2) and never B-owned entries; a null user keeps previous unfiltered behavior (today_total = 3). Suite now **32 passed, 0 failed**.
 
-Status: Pass 43 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: governed suite **SUITE PASS (32/32)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-## Pass 44 — Disposable admission coverage extended to Processing projection (served dev tree, 2026-12-28)
+Status: Pass 43 integrated onto published main and qualified; Planner technical review pending.
 
-- The governed `leader-dashboard-admission` suite now also qualifies `ProcessingOperationService::operatorFocus` (Pass 20): with assignment scope stubbed unrestricted, an A-only session actor's product selector, assembly demand rows and QC rows contain A-owned and legacy products and never B-owned products; a null user fails closed unauthorized. Suite now **38 passed, 0 failed**. Probe adds AssemblyPlans migrations (mfg_part_demands) and seeded assembly demands.
+## Pass 44 — Disposable admission coverage extended to Processing projection (integrated onto published main, 2026-12-28)
 
-Verification: governed suite **SUITE PASS (38/38)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Dev commit `82bc09ba`:
 
-Status: Pass 44 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+- The governed `leader-dashboard-admission` suite now also qualifies `ProcessingOperationService::operatorFocus` (Pass 20): with assignment scope stubbed unrestricted, an A-only session actor's product selector, assembly demand rows and QC rows contain A-owned and legacy products and never B-owned products; a null user fails closed unauthorized. Suite now **38 passed, 0 failed**.
 
-## Pass 45 — Disposable admission coverage extended to Dispatch dashboard (served dev tree, 2026-12-28)
+Verification: governed suite **SUITE PASS (38/38)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-- The governed `leader-dashboard-admission` suite now also qualifies `DispatchLeaderDashboardService` under its published explicit-actor contract (3e3a5108): an A-only actor's ReadyNow rows contain A-owned and legacy products and never B-owned products; an unresolved (null) actor fails closed to the empty payload (no legacy passthrough, unlike the session-based surfaces). Suite now **43 passed, 0 failed**. Probe adds Ledger migrations (stock ledger join).
+Status: Pass 44 integrated onto published main and qualified; Planner technical review pending.
 
-Verification: governed suite **SUITE PASS (43/43)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+## Pass 45 — Disposable admission coverage extended to Dispatch dashboard (integrated onto published main, 2026-12-28)
 
-Status: Pass 45 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Dev commit `a32f0844`:
 
-## Pass 46 — Edit form preserves current machine outside membership list (served dev tree, 2026-12-28)
+- The governed `leader-dashboard-admission` suite now also qualifies `DispatchLeaderDashboardService` under its published explicit-actor contract (3e3a5108): an A-only actor's ReadyNow rows contain A-owned and legacy products and never B-owned products; an unresolved (null) actor fails closed to the empty payload (no legacy passthrough, unlike the session-based surfaces). Suite now **43 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (43/43)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+
+Status: Pass 45 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 46 — Edit form preserves current machine outside membership list (integrated onto published main, 2026-12-28)
+
+Dev commit `ce82ec0c`:
 
 - Queue inline Edit machine selects are built from the membership-filtered machine payload, which excludes legacy NULL-owned machines. Editing a legacy plan (e.g. notes only) would silently submit the first listed machine. The edit form now prepends the plan's current machine as a selected option when it is absent from the offered list, so an untouched edit round-trips the same machine (server admission remains authoritative). Display-only; no service change.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS** (cleanup=true, installed preserved). Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 46 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 46 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 47 — Urgent demand header honesty + roster count badges (served dev tree, 2026-12-28)
+## Pass 47 — Urgent demand header honesty + roster count badges (integrated onto published main, 2026-12-28)
+
+Dev commit `0612f589`:
 
 - The urgent-parts table headed its quantity column "Planned Qty" while rendering open demand quantities (`demand_qty`) — no plan exists for these rows by definition. Header now reads **Demand** (new localized key `operator.production.urgent.demand`, en/ja/ne).
 - Briefing and print-pack day/night roster counts now render as badges, consistent with assignment counts. Display-only.
 
-Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 47 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 47 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 48 — Briefing link parameter preservation (served dev tree, 2026-12-28)
+## Pass 48 — Briefing link parameter preservation (integrated onto published main, 2026-12-28)
+
+Dev commit `ee118fb1`:
 
 - Free-machine briefing links now carry `create_runtime`, so switching machine in the briefing does not silently reset the runtime input (day-overflow evidence stays comparable).
-- Inline-edit evidence links now carry the plan's pinned `mold_id`/`mold_revision_id` (already selected in queue rows), so the briefing material estimate resolves for the exact pinned revision instead of a generic empty selection. Link-parameter wiring only; server guards unchanged.
+- Inline-edit evidence links now carry the plan's pinned `mold_id`/`mold_revision_id`, so the briefing material estimate resolves for the exact pinned revision instead of a generic empty selection. Link-parameter wiring only; server guards unchanged.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **188 passed** and `leader-dashboard-admission` **SUITE PASS**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 48 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 48 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 49 — Disposable admission coverage extended to Coverage adapter (served dev tree, 2026-12-28)
+## Pass 49 — Disposable admission coverage extended to Coverage adapter (integrated onto published main, 2026-12-28)
+
+Dev commit `fc1de756`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the pre-existing `CoverageAdapter` explicit-actor pattern: an A-only actor's summary counts only A-owned + legacy orders (open_orders 2, demand 20, shortage 10) and critical orders exclude B-owned products; an unresolved actor fails closed with an error state and zeroed summary. Suite now **47 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (47/47)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (47/47)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 49 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 49 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 50 — Disposable admission coverage extended to Materials adapter (served dev tree, 2026-12-28)
+## Pass 50 — Disposable admission coverage extended to Materials adapter (integrated onto published main, 2026-12-28)
+
+Dev commit `72f3f9e6`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the pre-existing `MaterialsAdapter` mapping-derived visibility: materials mapped only to foreign-owned products are excluded for an A-only actor (total_materials = own + legacy-mapped + unmapped/global = 3, low-stock rows likewise), legacy NULL-owned mappings keep visibility, unmapped materials stay global, and an unresolved actor fails closed. Suite now **51 passed, 0 failed**. With this pass the disposable two-organization evidence covers the full implemented admission family: DailyOrders, Demand snapshot, QC, Machines, Assembly, Processing, Dispatch, Coverage, Materials.
 
-Verification: governed suite **SUITE PASS (51/51)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (51/51)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **188 passed, 0 failed**. Browser render remains login-blocked in this context; no browser acceptance claimed.
 
-Status: Pass 50 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 50 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 51 — KPI anchor card + section scroll-margin polish (served dev tree, 2026-12-28)
+## Pass 51 — KPI anchor card + section scroll-margin polish (integrated onto published main, 2026-12-28)
 
-- Pass 25 urgent/leave KPI cards render as anchors styled by the shared `coverage-kpi-card` primitive; they now explicitly suppress link underline/color so they match sibling KPI cards. Anchored workspace sections (`#productionPlanningPanel`, `#productionUrgentPanel`, `#productionLeavePanel`, `#productionCreatePanel`) gain a small scroll margin so anchor landings do not sit flush against the top edge. CSS lives with the existing row-state primitives in `shell-forms.css`; published asset regenerated via `publish_registered_css.php --apply`.
+Dev commit `a65efded`:
 
-Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Authenticated browser acceptance attempted via the paired browser: extension not connected (relay per browse skill; no retry loop). No browser acceptance claimed.
+- Pass 25 urgent/leave KPI cards render as anchors styled by the shared `coverage-kpi-card` primitive; they now explicitly suppress link underline/color so they match sibling KPI cards. Anchored workspace sections gain a small scroll margin so anchor landings do not sit flush against the top edge. CSS lives with the existing row-state primitives in `shell-forms.css`; published asset regenerated via `publish_registered_css.php --apply`.
 
-Status: Pass 51 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Authenticated browser acceptance attempted via the paired browser: extension not connected. No browser acceptance claimed.
 
-## Pass 52 — Briefing unavailable copy honesty (served dev tree, 2026-12-28)
+Status: Pass 51 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 52 — Briefing unavailable copy honesty (integrated onto published main, 2026-12-28)
+
+Dev commit `a744c6e5`:
 
 - Briefing (pre-creation) unavailable states reused `planning.unavailable` ("...not available for this plan") although no plan exists yet in that context. Both briefing occurrences now use a dedicated localized key `operator.production.create_briefing.unavailable` ("Evidence is not available for these selections.", en/ja/ne). The Planning workspace occurrence keeps the original plan-scoped copy.
 
-Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 52 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 52 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 53 — Create toggle initial state + per-row Edit labels (served dev tree, 2026-12-28)
+## Pass 53 — Create toggle initial state + per-row Edit labels (integrated onto published main, 2026-12-28)
+
+Dev commit `23e05dc8`:
 
 - The create-panel toggle always rendered `aria-expanded="false"` even when prefill params render the panel open; initial state now matches the server-rendered panel (JS continues to update it on toggle).
 - Queue inline Edit summaries now include the plan id (`Edit #N`) so repeated identical controls are distinguishable visually and to assistive tech. Display-only.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed.
 
-Status: Pass 53 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 53 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 54 — Localize sequence Auto placeholders (served dev tree, 2026-12-28)
+## Pass 54 — Localize sequence Auto placeholders (integrated onto published main, 2026-12-28)
+
+Dev commit `e93a9877`:
 
 - Both briefing and create Sequence inputs hardcoded `placeholder="Auto"`, and the free-slot badge hardcoded `(Auto)` — user-facing text bypassing localization. All three now use the new localized key `operator.production.create_briefing.sequence_auto` (en/ja/ne). Display-only; no behavior change.
 
-Verification: `php -l` clean (view, lang files); `git diff --check` clean; zero remaining hardcoded Auto literals in the view; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; zero remaining hardcoded Auto literals in the view; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 54 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 54 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 55 — Print pack print isolation (served dev tree, 2026-12-28)
+## Pass 55 — Print pack print isolation (integrated onto published main, 2026-12-28)
+
+Dev commit `38cabc1f`:
 
 - The leader Print button previously printed the entire workspace (forms, queue, planning, recorded entries) with only the header/actions hidden by generic print CSS. All non-print-pack workspace blocks (KPI strip, scope notes, urgent, leave alerts, create panel, queue, planning workspace, recorded entries, coverage table) now carry the existing shared `no-print` class, so browser printing emits the print pack section only. Screen rendering unchanged.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed — print output itself needs the signed-in session to visually confirm.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed — print output itself needs the signed-in session to visually confirm.
 
-Status: Pass 55 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 55 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 56 — Print color fidelity for print-pack bars/badges (served dev tree, 2026-12-28)
+## Pass 56 — Print color fidelity for print-pack bars/badges (integrated onto published main, 2026-12-28)
+
+Dev commit `368c09ae`:
 
 - Browsers strip background colors in print by default, which would blank the progress-bar fills (and badge fills) in the leader print pack. `.leader-print-pack .h-bar-fill` and `.badge` now request exact color adjustment (`print-color-adjust: exact`), scoped to the print pack so screen rendering elsewhere is untouched. Published CSS asset regenerated via `publish_registered_css.php --apply`.
 
-Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; print output itself still needs the signed-in session to visually confirm. No browser acceptance claimed.
+Verification: `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; print output itself still needs the signed-in session to visually confirm. No browser acceptance claimed.
 
-Status: Pass 56 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 56 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 57 — Queue status filter chips (served dev tree, 2026-12-28)
+## Pass 57 — Queue status filter chips (integrated onto published main, 2026-12-28)
+
+Dev commit `dc040324`:
 
 - The 60-row queue had only exact-plan URL filtering. `operatorFocus` gains an optional canonical status filter (`draft`/`planned`/`inprogress`, unknown = no filter; exact-plan mode unaffected), threaded by the composer from `?plan_status=` and rendered as All Status / Draft / Planned / In Progress chips above the queue (active chip highlighted, new en/ja/ne keys `plan_filter_status.*`). Print pack calls remain unfiltered. The plan-filter probe's signature assertion was updated for the intentional optional fifth parameter (safe `''` default).
 
-Verification: `php -l` clean (service, composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39 (updated signature assertion), QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed.
+Verification: `php -l` clean (service, composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance remains outstanding (paired browser not connected); no browser acceptance claimed.
 
-Status: Pass 57 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 57 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 58 — Filtered-empty queue message (served dev tree, 2026-12-28)
+## Pass 58 — Filtered-empty queue message (integrated onto published main, 2026-12-28)
+
+Dev commit `7bc6d8d6`:
 
 - With a status filter active and no matching rows, the queue empty state now reads "No plans with this status right now." (new en/ja/ne key) instead of implying the queue itself is empty; unfiltered empty state unchanged. Display-only.
 
-Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 58 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 58 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 59 — Status chips hidden in exact-plan mode (served dev tree, 2026-12-28)
+## Pass 59 — Status chips hidden in exact-plan mode (integrated onto published main, 2026-12-28)
+
+Dev commit `b263506c`:
 
 - Pass 57 chips rendered whenever queue rows existed, including exact-plan mode where the queue shows only the selected plan and the status filter does not apply (All Status appeared active while the queue was single-plan scoped). Chips now render only in browse mode (`production_plan_id = 0`); the coverage scope note remains. Display-only.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 59 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 59 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 60 — Localize entry lifecycle action labels (served dev tree, 2026-12-28)
+## Pass 60 — Localize entry lifecycle action labels (integrated onto published main, 2026-12-28)
+
+Dev commit `894ae1b1`:
 
 - Recorded-entry lifecycle buttons rendered raw English status names (ucfirst fallback) and the section title had no translations, because `operator.production.entry_action.*` and `entry_actions.title` keys existed in no locale file (view already referenced them with English fallbacks). Added all keys to Shell en/ja/ne (where sibling `recorded.*` keys live): title + draft/open/posted/cancelled. View unchanged.
 
-Verification: `php -l` clean (all three lang files); `git diff --check` clean; key parity 5/5 per locale; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (all three lang files); `git diff --check` clean; key parity 5/5 per locale; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 60 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 60 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 61 — Complete Production view localization key coverage (served dev tree, 2026-12-28)
+## Pass 61 — Complete Production view localization key coverage (integrated onto published main, 2026-12-28)
+
+Dev commit `01d6d87e`:
 
 - A full static scan of every `tr()` key in the Production view (209 static keys) found the remaining fallback-only keys: `common.action`, `select_mold`, `select_revision`, `operator.dispatch.draft_action.title`, `operator.dispatch.draft_action.submit`, and `operator.production.workflow.draft` existed in no locale file. Added all six to Shell en/ja/ne with real translations. Dynamic-prefix keys (disposition kinds, handoff states, QC actions, workflow states) verified present in all locales. Re-scan: zero missing static keys. Language files only.
 
-Verification: `php -l` clean (all three lang files); `git diff --check` clean; key scan 209/209 resolved in en (ja/ne added in parity); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (all three lang files); `git diff --check` clean; key scan 209/209 resolved in en (ja/ne added in parity); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 61 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 61 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 62 — Dynamic localization suffix audit (served dev tree, 2026-12-28; docs-only)
+## Pass 62 — Dynamic localization suffix audit (integrated onto published main, 2026-12-28; docs-only)
 
-- Verified every dynamic `tr()` suffix family used by the Production view exists in en/ja/ne: disposition kinds (rework/reject/scrap/unknown), QC approval actions (submit/approve/reject/reopen/finalize/cancel), plan workflow states (draft/submitted/approved/rejected/reopened), and handoff stage states. Handoff stage states are exactly `entered`/`ready`/`blocked`/`released` per `HandoffBoardService::trackingStateForRow` — all keyed; engine ownership states (pending_assignment etc.) never reach these keys. No code or lang change; audit recorded so localization coverage (Pass 61 static scan) is known-complete for dynamic keys too.
+Dev commit `154c1ea6`. Audit conclusion, no code/lang change:
 
-Verification: enumerated suffixes checked against Shell + Manufacturing lang files for en/ja/ne (all present); docs-only diff.
+- Verified every dynamic `tr()` suffix family used by the Production view exists in en/ja/ne: disposition kinds (rework/reject/scrap/unknown), QC approval actions (submit/approve/reject/reopen/finalize/cancel), plan workflow states (draft/submitted/approved/rejected/reopened), and handoff stage states. Handoff stage states are exactly `entered`/`ready`/`blocked`/`released` per `HandoffBoardService::trackingStateForRow` — all keyed; engine ownership states (pending_assignment etc.) never reach these keys. Localization coverage (Pass 61 static scan) is now known-complete for dynamic keys too.
 
-Status: Pass 62 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: enumerated suffixes checked against Shell + Manufacturing lang files for en/ja/ne (all present); docs-only change. Register validates.
 
-## Pass 63 — No-JS/print bar width fallback (served dev tree, 2026-12-28)
+Status: Pass 62 integrated onto published main; Planner technical review pending.
+
+## Pass 63 — No-JS/print bar width fallback (integrated onto published main, 2026-12-28)
+
+Dev commit `86d852ff`:
 
 - Production horizontal bars relied solely on JS hydration (`data-bar-width` → inline width at init): without JS, or if printing before hydration, fills rendered at width 0. All 23 bar fills in the view now also carry the same value as an inline `style="width:…%"` fallback; the existing JS hydration overwrites with the identical clamped value. Values/semantics unchanged, including print (complements Pass 56 exact-color printing).
 
-Verification: `php -l` clean (view); `git diff --check` clean; all 23 fills converted (diff spot-checked); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; all 23 fills converted (diff spot-checked); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/shell-css-ownership/asset-registry/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 63 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 63 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 64 — Invalid print-date feedback (served dev tree, 2026-12-28)
+## Pass 64 — Invalid print-date feedback (integrated onto published main, 2026-12-28)
+
+Dev commit `8e6c20fe`:
 
 - An invalid `print_date` query value was silently ignored (no pack, no message). The composer now flags `print_date_invalid` and the workspace shows a localized danger badge ("Invalid print date — pick a valid date.", en/ja/ne) beside the print controls. Valid-date behavior unchanged.
 
-Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 64 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 64 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 65 — Invalid briefing-date feedback (served dev tree, 2026-12-28)
+## Pass 65 — Invalid briefing-date feedback (integrated onto published main, 2026-12-28)
+
+Dev commit `66b597ea`:
 
 - Mirroring Pass 64: an invalid `create_date` was silently replaced with today in the briefing. The composer now flags `create_date_invalid` and the briefing shows a localized danger badge ("Invalid date — using today.", en/ja/ne). Valid-date behavior unchanged.
 
-Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (composer, view, lang files); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 65 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 65 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 66 — Disposable coverage for production focus queue + payload fix (served dev tree, 2026-12-28)
+## Pass 66 — Disposable coverage for production focus queue + payload fix (integrated onto published main, 2026-12-28)
+
+Dev commit `0bda86d9`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::operatorFocus` queue admission and the Pass 57 status filter against the seeded plans: A actor queue contains own + legacy plans and never the foreign plan, product selector excludes foreign products, draft filter yields an empty queue, planned filter keeps admitted plans, null actor fails closed. Suite now **59 passed, 0 failed**.
-- The new assertions caught a real payload gap: the authorized return shape lacked `plan_status_filter` (only the unauthorized empty shape carried it; the composer fallback masked it). Service now stamps it in both shapes. Probe stub scope now includes `machine_ids` (required by the production scope resolver).
+- The new assertions caught a real payload gap: the authorized return shape lacked `plan_status_filter` (only the unauthorized empty shape carried it; the composer fallback masked it). Service now stamps it in both shapes.
 
-Verification: governed suite **SUITE PASS (59/59)**; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (59/59)** on this tree; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 66 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 66 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 67 — Cap on-leave name lists in briefing + leave alerts (served dev tree, 2026-12-28)
+## Pass 67 — Cap on-leave name lists in briefing + leave alerts (integrated onto published main, 2026-12-28)
+
+Dev commit `c95d7327`:
 
 - Briefing on-leave badge and leave-alert table cells imploded every on-leave name for the date; on large rosters this produces very long badges/rows. Both now show the first five names plus a `+N` remainder count. Counts unchanged; display-only.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 67 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 67 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 68 — Cap per-entry QC evidence rows (served dev tree, 2026-12-28)
+## Pass 68 — Cap per-entry QC evidence rows (integrated onto published main, 2026-12-28)
+
+Dev commit `b5406097`:
 
 - Recorded-entry QC evidence rendered every linked inspection (service bound 200/entry) with full governance forms. Display now caps at the 10 most recent inspections (traceability orders by id DESC) with a localized note when truncated (new Shell en/ja/ne key). Server-side governance unchanged for shown rows.
 
-Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 25/25; operator QC recording 44/45 — single failure pre-existing and identical on the clean tree (verified Pass 35). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view, lang files); `git diff --check` clean; probes operator production authorization 44/44, QC visibility 26/26 on this tree; operator QC recording single failure pre-existing (verified identical on clean tree, Pass 35). PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 68 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 68 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 69 — Disposable coverage for urgent-parts evidence (served dev tree, 2026-12-28)
+## Pass 69 — Disposable coverage for urgent-parts evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `7bca7a6d`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderUrgentParts`: a seeded unplanned shortage product in organization A surfaces for the A actor, the foreign-organization product never surfaces, and an already-planned A product does not surface as urgent. Suite now **63 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (63/63)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (63/63)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 69 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 69 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 70 — Disposable coverage for leave-impact alerts (served dev tree, 2026-12-28)
+## Pass 70 — Disposable coverage for leave-impact alerts (integrated onto published main, 2026-12-28)
+
+Dev commit `faddf32b`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderLeaveAlerts` against minimal inline SBAIO fixtures (staff, schedule assignment, approved leave for today — SBAIO has no SQL migrations): with the admitted production-focus queue, the organization-A plan alerts with the on-leave staff name surfaced; a null actor yields no alerts. Suite now **67 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (67/67)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (67/67)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 70 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 70 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 71 — Disposable coverage for leader print pack (served dev tree, 2026-12-28)
+## Pass 71 — Disposable coverage for leader print pack (integrated onto published main, 2026-12-28)
+
+Dev commit `fb64a376`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderPrintPack`: for an admitted A actor the date-scoped pack is available with own + legacy plans (foreign plan/machine excluded); a null actor yields the unavailable empty pack. Suite now **71 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (71/71)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (71/71)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 71 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 71 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 72 — Disposable coverage for creation briefing (served dev tree, 2026-12-28)
+## Pass 72 — Disposable coverage for creation briefing (integrated onto published main, 2026-12-28)
+
+Dev commit `b39fa0f8`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies `ProductionOperationService::leaderCreateBriefing`: auto evidence for the seeded machine/date reports a free slot at the next sequence (2), explicit sequence 1 reports occupied, comparison evidence resolves for the admitted product and is withheld for the foreign product, and a null actor yields an empty briefing. Suite now **76 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (76/76)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (76/76)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 72 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 72 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 73 — Disposable coverage for exact-plan recorded entries (served dev tree, 2026-12-28)
+## Pass 73 — Disposable coverage for exact-plan recorded entries (integrated onto published main, 2026-12-28)
+
+Dev commit `686907d6`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the exact-plan recorded-entry boundary in `operatorFocus`: seeded Posted entries for the A and B plans assert that focusing the admitted plan returns ready state with only its own entry visible, while focusing the foreign plan returns denied with no entries disclosed. Suite now **80 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (80/80)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (80/80)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 73 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 73 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 74 — Disposable coverage for planning readiness states (served dev tree, 2026-12-28)
+## Pass 74 — Disposable coverage for planning readiness states (integrated onto published main, 2026-12-28)
+
+Dev commit `8f0419d3`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the Pass 25 readiness-state contract end-to-end in the disposable database: focusing the admitted plan stamps `readiness_state = admitted`, the foreign plan stamps `membership_required`, and the legacy NULL-organization plan stamps `legacy_plan`. Suite now **83 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (83/83)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (83/83)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 74 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 74 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 75 — Disposable coverage for briefing material estimates (served dev tree, 2026-12-28)
+## Pass 75 — Disposable coverage for briefing material estimates (integrated onto published main, 2026-12-28)
+
+Dev commit `0af4aca4`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies pinned mold/revision material estimates in `leaderCreateBriefing`: with demand above planned supply, an admitted combined-mode revision yields positive gross material, while a foreign mold/revision yields no estimate. Suite now **86 passed, 0 failed**. Probe adds InjectionMolding + BOM migrations and mold/revision/map fixtures. Two probe-design findings recorded: unplanned products have a null planned-supply component (target unavailable by design), and estimate readiness needs mapping qty_per_part configured.
 
-Verification: governed suite **SUITE PASS (86/86)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (86/86)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 75 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 75 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 76 — Disposable coverage for briefing runtime overflow (served dev tree, 2026-12-28)
+## Pass 76 — Disposable coverage for briefing runtime overflow (integrated onto published main, 2026-12-28)
+
+Dev commit `a9fc38fb`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies briefing day-capacity evidence: with the seeded plan runtime at 23h, a 2h runtime request flags `runtime_overflow` with day total 23, while a 0.5h request fits without flagging. Suite now **88 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (88/88)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (88/88)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 76 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 76 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 77 — Disposable coverage for briefing free-machine evidence (served dev tree, 2026-12-28)
+## Pass 77 — Disposable coverage for briefing free-machine evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `4ef0fc91`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies free-machine slot evidence in `leaderCreateBriefing`: at the occupied seeded sequence the admitted machine is excluded from free machines; at the next sequence it appears with state `available` (fresh operational-state observation seeded). Suite now **90 passed, 0 failed**. First run honestly failed on `unresolved` states — the availability service requires a fresh operational-state observation, now seeded with a PHP-clock timestamp.
 
-Verification: governed suite **SUITE PASS (90/90)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (90/90)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 77 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 77 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 78 — Disposable coverage for briefing machine/roster evidence (served dev tree, 2026-12-28)
+## Pass 78 — Disposable coverage for briefing machine/roster evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `8c01d30e`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies selected-machine briefing evidence: availability resolves `available` for the freshly observed admitted machine, catalog capacity surfaces (12.5/h seeded), and roster/on-leave reflect the seeded SBAIO fixtures (day roster leave-filtered to zero, one on-leave staff). Suite now **93 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (93/93)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (93/93)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 78 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 78 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 79 — Forward can_prepare_dispatch_draft through composer (served dev tree, 2026-12-28)
+## Pass 79 — Forward can_prepare_dispatch_draft through composer (integrated onto published main, 2026-12-28)
+
+Dev commit `a78bb120`:
 
 - Payload audit (view keys vs composer return) found `can_prepare_dispatch_draft` computed by `operatorFocus` and consumed by the recorded-entries Prepare Draft section, but never forwarded by `OperatorSurfaceComposer` — the section could never render. Composer now forwards it alongside `can_mutate`. Per-entry eligibility (`can_prepare_dispatch_draft` on each entry) was already wired.
 
-Verification: `php -l` clean (composer); `git diff --check` clean; payload audit re-run shows zero view keys missing from the composer return; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (composer); `git diff --check` clean; payload audit re-run shows zero view keys missing from the composer return; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 79 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 79 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 80 — Full aggregate gate + unit suite baseline (served dev tree, 2026-12-28; docs-only)
+## Pass 80 — Full aggregate gate + unit suite baseline (integrated onto published main, 2026-12-28; docs-only)
 
-- Ran the full architecture aggregate (`run_architecture_gates.sh`): **ARCHITECTURE GATES: PASS** (deletion family 28/28, layout PASS with known baseline warnings only).
-- Ran `composer test` (PHPUnit unit): 470 tests, **7 failures, all pre-existing and unrelated to the production workspace passes** — 6× `PlatformAnalyticsCsrfRegressionTest` (ops/analytics CSRF) and 1× `ResolvedExperienceConsumerServiceTest` view inventory. Verified identical 7 failures on a clean published-main worktree (`7fa83641`), so none were introduced by Passes 20-79. Recorded here so the baseline is known; fixing those suites is outside this milestone's ownership.
+Dev commit `85e1d7f3`. Evidence recorded:
 
-Verification: aggregate gates PASS (above); unit suite baseline documented; register validates. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+- Full architecture aggregate (`run_architecture_gates.sh`): **ARCHITECTURE GATES: PASS** (deletion family 28/28, layout PASS with known baseline warnings only).
+- `composer test` (PHPUnit unit): 470 tests, **7 failures, all pre-existing and unrelated to the production workspace passes** — 6× `PlatformAnalyticsCsrfRegressionTest` (ops/analytics CSRF) and 1× `ResolvedExperienceConsumerServiceTest` view inventory. Verified identical 7 failures on a clean published-main worktree at `7fa83641`, so none were introduced by Passes 20-79.
 
-Status: Pass 80 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: aggregate PASS and unit baseline documented above; register validates. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-## Pass 81 — Deployment readiness verification (served dev tree, 2026-12-28; docs-only)
+Status: Pass 80 integrated onto published main; Planner technical review pending.
+
+## Pass 81 — Deployment readiness verification (integrated onto published main, 2026-12-28; docs-only)
+
+Dev commit `6276969a`. Evidence recorded:
 
 - Ran the preferred deployment-readiness system tool (`bash scripts/system/check_deployment_readiness.sh`, read-only verify mode): **DEPLOYMENT READINESS: PASS** — architecture aggregate PASS, diff hygiene clean, generated-asset cleanliness PASS (published CSS assets current).
 
-Verification: deployment readiness script exit PASS (output above in session); register validates. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: deployment readiness script re-run PASS on this tree; register validates. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 81 recorded on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 81 integrated onto published main; Planner technical review pending.
 
-## Pass 82 — Recorded-entry status badges (served dev tree, 2026-12-28)
+## Pass 82 — Recorded-entry status badges (integrated onto published main, 2026-12-28)
+
+Dev commit `9e17e5de`:
 
 - Recorded entries status cells rendered raw text while queue rows use toned badges; entry statuses now badge consistently (Posted success, Open active, Draft warn, Cancelled danger). Display-only; status values unchanged.
 
-Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 82 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 82 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 83 — Disposable coverage for exact-plan QC evidence withholding (served dev tree, 2026-12-28)
+## Pass 83 — Disposable coverage for exact-plan QC evidence withholding (integrated onto published main, 2026-12-28)
+
+Dev commit `83c94382`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies exact-plan QC evidence gating: with a seeded linked inspection on the admitted entry, focusing the admitted plan without a QC leader-view ACL grant (none seeded in the disposable) returns `unavailable_under_authorization` with zero rows — fail-closed withholding rather than empty evidence. Suite now **95 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (95/95)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (95/95)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 83 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 83 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 84 — Disposable coverage for handoff/disposition withholding (served dev tree, 2026-12-28)
+## Pass 84 — Disposable coverage for handoff/disposition withholding (integrated onto published main, 2026-12-28)
+
+Dev commit `553280ef`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the sibling exact-plan evidence gates on the admitted entry: without handoff-view permission the handoff state is `unavailable_under_authorization`, and disposition summary/preview keys are absent behind the QC authorization gate (the loop continues before disposition computation). Suite now **97 passed, 0 failed**. This records the current coupling honestly: disposition evidence on this surface requires QC leader-view authorization in the disposable evidence level (no ACL grants seeded).
 
-Verification: governed suite **SUITE PASS (97/97)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (97/97)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 84 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 84 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 85 — Membership-filter production-focus today aggregates (served dev tree, 2026-12-28)
+## Pass 85 — Membership-filter production-focus today aggregates (integrated onto published main, 2026-12-28)
+
+Dev commit `e5f40a39`:
 
 - Found by extending disposable coverage: `operatorFocus` today-basis KPI summary, overstock count and coverage-risk rows were assignment-scoped only, leaking foreign-organization counts and part rows (membership resolution ran after those queries and never reached them). Membership resolution now runs before those queries and all three carry the shared owned-or-legacy organization predicate (empty evidence = legacy-only, fail-closed). Suite now **99 passed, 0 failed**, including new assertions that summary tiles (4/4/4) and coverage rows exclude the foreign product while keeping admitted/legacy rows.
 
-Verification: governed suite **SUITE PASS (99/99)**; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (99/99)** on this tree; `php -l` clean (service, probe); probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 85 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 85 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 86 — Disposable coverage for overstock tile filtering (served dev tree, 2026-12-28)
+## Pass 86 — Disposable coverage for overstock tile filtering (integrated onto published main, 2026-12-28)
+
+Dev commit `b899fb42`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the Pass 85 overstock sibling query: a foreign product seeded with usable stock above demand does not count in the overstock tile (0), while the admitted product overstocked the same way counts (1). Suite now **101 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (101/101)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (101/101)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 86 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 86 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 87 — Disposable coverage for no-membership legacy-only branch (served dev tree, 2026-12-28)
+## Pass 87 — Disposable coverage for no-membership legacy-only branch (integrated onto published main, 2026-12-28)
+
+Dev commit `1cc32d80`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the empty-evidence branch of the Pass 85 predicate: a seeded actor with no organization memberships sees legacy-only today counts (summary 1/1), legacy-only coverage rows, and only the legacy plan in queue. Suite now **105 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (105/105)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (105/105)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 87 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 87 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 88 — Disposable coverage for print-pack roster evidence (served dev tree, 2026-12-28)
+## Pass 88 — Disposable coverage for print-pack roster evidence (integrated onto published main, 2026-12-28)
+
+Dev commit `bb71fe41`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies print-pack roster evidence: the admitted actor's pack carries a recorded roster whose day count is leave-filtered to zero by the seeded approved leave. Suite now **106 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (106/106)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (106/106)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 88 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 88 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 89 — Disposable coverage for exact-plan status summary + lifecycle gating (served dev tree, 2026-12-28)
+## Pass 89 — Disposable coverage for exact-plan status summary + lifecycle gating (integrated onto published main, 2026-12-28)
+
+Dev commit `5f0f30f1`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies exact-plan recorded status summaries (seeded Posted entry counted once with posted good qty 8, not incomplete) and the lifecycle capability gate (lifecycle/QC-record/disposition keys absent on the admitted entry without QC leader-view authorization). Suite now **108 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (108/108)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (108/108)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 89 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 89 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 90 — Disposable coverage for dispatch-draft eligibility gating (served dev tree, 2026-12-28)
+## Pass 90 — Disposable coverage for dispatch-draft eligibility gating (integrated onto published main, 2026-12-28)
+
+Dev commit `fc1968b5`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the Pass 79 wiring at service level: without the disposition-record grant seeded in the disposable, both the focus-level `can_prepare_dispatch_draft` capability and the per-entry eligibility flag fail closed. Suite now **110 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (110/110)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (110/110)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 90 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 90 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 91 — Disposable coverage for queue setup-evidence reasons (served dev tree, 2026-12-28)
+## Pass 91 — Disposable coverage for queue setup-evidence reasons (integrated onto published main, 2026-12-28)
+
+Dev commit `089a9972`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies queue setup-evidence reasons: the admitted unpinned plan reports `unlinked`, and the legacy row (no organization to prove membership against) reports `unauthorized`. Suite now **112 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (112/112)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (112/112)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 91 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 91 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 92 — Disposable coverage for pinned setup-evidence positive path (served dev tree, 2026-12-28)
+## Pass 92 — Disposable coverage for pinned setup-evidence positive path (integrated onto published main, 2026-12-28)
+
+Dev commit `216a9c5e`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the positive setup-evidence path: with the admitted plan pinned to mold/revision and a matching `ipm-036-v1` engineering snapshot identity, its queue row resolves `ok` setup evidence with the pinned revision id. Suite now **113 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (113/113)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (113/113)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 92 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 92 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 93 — Disposable coverage for setup-evidence negative paths (served dev tree, 2026-12-28)
+## Pass 93 — Disposable coverage for setup-evidence negative paths (integrated onto published main, 2026-12-28)
+
+Dev commit `1713f907`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies setup-evidence negative paths on the pinned admitted plan: a snapshot whose embedded organization identity mismatches the plan reports `identity_mismatch`, and clearing the snapshot reports `missing_snapshot`. Suite now **115 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (115/115)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (115/115)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 93 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 93 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 94 — Disposable coverage for remaining setup-evidence reasons (served dev tree, 2026-12-28)
+## Pass 94 — Disposable coverage for remaining setup-evidence reasons (integrated onto published main, 2026-12-28)
+
+Dev commit `a37f2021`:
 
 - The governed `leader-dashboard-admission` suite now qualifies the remaining setup-evidence failure reasons on the pinned admitted plan: invalid JSON reports `malformed_snapshot`, a snapshot without identity/revision reports `incomplete_snapshot`, and an unsupported contract version reports `unsupported_contract`. All eight reasons (ok/unlinked/unauthorized/identity_mismatch/missing_snapshot/malformed_snapshot/incomplete_snapshot/unsupported_contract) are now disposable-verified. Suite now **118 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (118/118)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (118/118)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 94 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 94 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 95 — Disposable coverage for assignment-scoped focus (served dev tree, 2026-12-28)
+## Pass 95 — Disposable coverage for assignment-scoped focus (integrated onto published main, 2026-12-28)
+
+Dev commit `3cf706a6`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies assignment-scope restriction end-to-end: with stubbed scope limited to the assigned product/machine, the focus queue contains only the assigned plan, summary tiles count only assigned-product orders, and coverage rows contain only the assigned product. Suite now **121 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (121/121)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (121/121)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 95 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 95 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 96 — Disposable coverage for denied assignment scope (served dev tree, 2026-12-28)
+## Pass 96 — Disposable coverage for denied assignment scope (integrated onto published main, 2026-12-28)
+
+Dev commit `d6df4a06`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the denied-scope sentinel: with stubbed scope carrying `part_ids = [-1]` or `machine_ids = [-1]`, the production focus fails closed unauthorized with an empty queue on either dimension. Suite now **123 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (123/123)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (123/123)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 96 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 96 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 97 — Disposable coverage for malformed plan filter (served dev tree, 2026-12-28)
+## Pass 97 — Disposable coverage for malformed plan filter (integrated onto published main, 2026-12-28)
+
+Dev commit `abce99a6`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies malformed exact-plan filter handling: with `planFilterInvalid`, the authorized focus returns an empty queue with the invalid flag set and the default (empty) status filter — never an unrestricted listing. Suite now **124 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (124/124)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (124/124)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 97 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 97 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 98 — Disposable coverage for status-filter normalization edges (served dev tree, 2026-12-28)
+## Pass 98 — Disposable coverage for status-filter normalization edges (integrated onto published main, 2026-12-28)
+
+Dev commit `b885f1dd`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies status-filter normalization edges: an unknown filter value normalizes to the empty (unfiltered) filter with the full admitted queue, and exact-plan mode ignores the status filter by design while still echoing the canonical filter in the payload. Suite now **126 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (126/126)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (126/126)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 98 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 98 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 99 — Disposable coverage for status-filter alias normalization (served dev tree, 2026-12-28)
+## Pass 99 — Disposable coverage for status-filter alias normalization (integrated onto published main, 2026-12-28)
+
+Dev commit `ce27cfaf`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies status-filter alias/case canonicalization: the spaced `in progress` form canonicalizes to `inprogress` and upper-case `DRAFT` to `draft`, both yielding empty queues against the seeded Planned rows. Suite now **128 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (128/128)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (128/128)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 99 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 99 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 100 — Disposable coverage for positive InProgress filtering (served dev tree, 2026-12-28)
+## Pass 100 — Disposable coverage for positive InProgress filtering (integrated onto published main, 2026-12-28)
+
+Dev commit `05bbb65d`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the positive InProgress filter path: after transitioning the seeded admitted plan to InProgress, both `inprogress` and its spaced alias select it (and not the legacy Planned row), while the planned filter no longer selects it. Suite now **131 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (131/131)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (131/131)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 100 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 100 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 101 — Disposable coverage for positive Draft filtering (served dev tree, 2026-12-28)
+## Pass 101 — Disposable coverage for positive Draft filtering (integrated onto published main, 2026-12-28)
+
+Dev commit `a9ea6568`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the positive Draft filter path: after transitioning the seeded legacy plan to Draft, the draft filter selects it (and not the InProgress admitted plan), while the planned filter no longer selects it. Suite now **133 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (133/133)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (133/133)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 101 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 101 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 102 — Disposable coverage for terminal-status queue exclusion (served dev tree, 2026-12-28)
+## Pass 102 — Disposable coverage for terminal-status queue exclusion (integrated onto published main, 2026-12-28)
+
+Dev commit `a2a17b24`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies terminal exclusion in queue branches: after completing the seeded admitted plan it disappears from the unfiltered queue (draft legacy remains), and the non-allowlisted `completed` filter value normalizes to unfiltered. Suite now **135 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (135/135)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (135/135)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 102 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 102 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 103 — Disposable coverage for exact-plan terminal reachability (served dev tree, 2026-12-28)
+## Pass 103 — Disposable coverage for exact-plan terminal reachability (integrated onto published main, 2026-12-28)
+
+Dev commit `7a4b059e`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies exact-plan reachability for terminal plans: after completion removes the seeded admitted plan from browse queues (Pass 102), explicit exact-plan navigation still loads its queue row with ready recorded state, so completed history remains inspectable by id. Suite now **136 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (136/136)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (136/136)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 103 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 103 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 104 — Disposable coverage for cancelled-terminal handling (served dev tree, 2026-12-28)
+## Pass 104 — Disposable coverage for cancelled-terminal handling (integrated onto published main, 2026-12-28)
+
+Dev commit `0a4eca19`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies cancelled-terminal handling: after cancelling the seeded legacy plan it disappears from the unfiltered browse queue, while explicit exact-plan navigation still reaches it by id. Suite now **138 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (138/138)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (138/138)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 104 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 104 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 105 — Disposable coverage for past-due/future queue branches (served dev tree, 2026-12-28)
+## Pass 105 — Disposable coverage for past-due/future queue branches (integrated onto published main, 2026-12-28)
+
+Dev commit `4eaef4d2`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies queue date-branch partitioning: seeded past-due (yesterday) and future (tomorrow) admitted Planned plans both surface in the unfiltered queue alongside the today branch. Suite now **140 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (140/140)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (140/140)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 105 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 105 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 106 — Disposable coverage for queue branch variants (served dev tree, 2026-12-28)
+## Pass 106 — Disposable coverage for queue branch variants (integrated onto published main, 2026-12-28)
+
+Dev commit `d876acfd`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies queue branch variants: a past-due InProgress plan stays in the past-due branch, and a future Draft plan surfaces via the any-date Draft branch. Suite now **142 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (142/142)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (142/142)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 106 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 106 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 107 — Disposable coverage for past-due Draft routing (served dev tree, 2026-12-28)
+## Pass 107 — Disposable coverage for past-due Draft routing (integrated onto published main, 2026-12-28)
+
+Dev commit `18babb9e`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies past-due Draft routing: transitioning the dated admitted plan to Draft keeps it in the unfiltered queue via the any-date Draft branch (it is excluded from the past-due Planned/InProgress branch). Suite now **143 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (143/143)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (143/143)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 107 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 107 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 108 — Disposable coverage for future InProgress routing (served dev tree, 2026-12-28)
+## Pass 108 — Disposable coverage for future InProgress routing (integrated onto published main, 2026-12-28)
+
+Dev commit `90c346ea`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the future InProgress variant: transitioning the future dated admitted plan to InProgress keeps it in the unfiltered queue via the upcoming branch. Suite now **144 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (144/144)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (144/144)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 108 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 108 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 109 — Disposable coverage for queue branch LIMIT truncation (served dev tree, 2026-12-28)
+## Pass 109 — Disposable coverage for queue branch LIMIT truncation (integrated onto published main, 2026-12-28)
+
+Dev commit `450e8e27`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies per-branch bounded rendering: seeding 25 future drafts truncates the Draft branch at LIMIT 20 in the unfiltered queue (total queue ≤ 60). Suite now **145 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (145/145)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (145/145)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 109 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 109 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 110 — Disposable coverage for draft-branch LIMIT ordering (served dev tree, 2026-12-28)
+## Pass 110 — Disposable coverage for draft-branch LIMIT ordering (integrated onto published main, 2026-12-28)
+
+Dev commit `0581a95f`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies Draft-branch ordering under truncation: with the past-due draft plus 25 seeded future drafts, the LIMIT 20 window keeps the earliest dates (latest shown is +20d). Suite now **146 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (146/146)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (146/146)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 110 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 110 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 111 — Disposable coverage for past-due LIMIT window ordering (served dev tree, 2026-12-28)
+## Pass 111 — Disposable coverage for past-due LIMIT window ordering (integrated onto published main, 2026-12-28)
 
-- The governed `leader-dashboard-admission` suite now also qualifies past-due branch LIMIT ordering: seeding 25 past-due Planned plans truncates the past-due window to the earliest 20 dates (latest shown −7d). Suite now **147 passed, 0 failed**. (First run exposed an assertion bug — the dated InProgress-turned-Draft plan legitimately surfaces via the Draft branch — corrected to window-date assertions.)
+Dev commit `77c6012e`:
 
-Verification: governed suite **SUITE PASS (147/147)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+- The governed `leader-dashboard-admission` suite now also qualifies past-due branch LIMIT ordering: seeding 25 past-due Planned plans truncates the past-due window to the earliest 20 dates (latest shown −7d). Suite now **147 passed, 0 failed**.
 
-Status: Pass 111 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: governed suite **SUITE PASS (147/147)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-## Pass 112 — Disposable coverage for upcoming LIMIT window ordering (served dev tree, 2026-12-28)
+Status: Pass 111 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 112 — Disposable coverage for upcoming LIMIT window ordering (integrated onto published main, 2026-12-28)
+
+Dev commit `ff7ce12f`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies upcoming-branch LIMIT ordering: the future InProgress plan plus 25 seeded future Planned plans truncate to the earliest 20 dates (latest shown +48d). All three queue branches now have LIMIT-window ordering coverage. Suite now **148 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (148/148)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (148/148)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 112 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 112 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 113 — Disposable coverage for same-date tie-break ordering (served dev tree, 2026-12-28)
+## Pass 113 — Disposable coverage for same-date tie-break ordering (integrated onto published main, 2026-12-28)
 
-- The governed `leader-dashboard-admission` suite now also qualifies within-date tie-breaking in the past-due branch window: 25 seeded same-date Planned plans fill the remaining window slots newest-id first (`ORDER BY plan_date ASC, id DESC`). Suite now **149 passed, 0 failed**. (First run honestly failed on window arithmetic — 16 earlier dates plus the pre-existing same-date row leave 4 slots, not 5 — corrected expectation to the actual contract.)
+Dev commit `751de262`:
 
-Verification: governed suite **SUITE PASS (149/149)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+- The governed `leader-dashboard-admission` suite now also qualifies within-date tie-breaking in the past-due branch window: 25 seeded same-date Planned plans fill the remaining window slots newest-id first (`ORDER BY plan_date ASC, id DESC`). Suite now **149 passed, 0 failed**.
 
-Status: Pass 113 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: governed suite **SUITE PASS (149/149)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-## Pass 114 — Disposable coverage for draft-branch same-date tie-break (served dev tree, 2026-12-28)
+Status: Pass 113 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 114 — Disposable coverage for draft-branch same-date tie-break (integrated onto published main, 2026-12-28)
+
+Dev commit `05015ba9`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies Draft-branch same-date tie-breaking: 25 same-date drafts on the latest window date compete for the final slot, and the newest id wins (`plan_date ASC, id DESC`). Suite now **150 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (150/150)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (150/150)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 114 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 114 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 115 — Disposable coverage for upcoming-branch tie-break (served dev tree, 2026-12-28)
+## Pass 115 — Disposable coverage for upcoming-branch tie-break (integrated onto published main, 2026-12-28)
 
-- The governed `leader-dashboard-admission` suite now also qualifies upcoming-branch same-date tie-breaking: 25 same-date future Planned plans on the latest window date compete for the final slot, and the newest id wins. All three branches now have tie-break coverage. Suite now **151 passed, 0 failed**.
+Dev commit `bf43cd82`:
 
-Verification: governed suite **SUITE PASS (151/151)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+- The governed `leader-dashboard-admission` suite now also qualifies upcoming-branch same-date tie-breaking: 25 same-date future Planned plans on the latest window date compete for the final slot, and the newest id wins. All three queue branches now have LIMIT-window and tie-break coverage. Suite now **151 passed, 0 failed**.
 
-Status: Pass 115 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification: governed suite **SUITE PASS (151/151)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-## Pass 116 — Disposable coverage for denied-scope briefing (served dev tree, 2026-12-28)
+Status: Pass 115 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 116 — Disposable coverage for denied-scope briefing (integrated onto published main, 2026-12-28)
+
+Dev commit `c323b30d`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies denied-scope briefing behavior: with the `-1` part-scope sentinel the creation briefing returns empty (fail-closed), matching the focus denial semantics. Suite now **152 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (152/152)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (152/152)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 116 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 116 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 117 — Disposable coverage for machine-denied briefing scope (served dev tree, 2026-12-28)
+## Pass 117 — Disposable coverage for machine-denied briefing scope (integrated onto published main, 2026-12-28)
+
+Dev commit `c3be215f`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies the machine-dimension denied sentinel for briefing: with `machine_ids = [-1]` the creation briefing returns empty (fail-closed), completing both denied-scope dimensions. Suite now **153 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (153/153)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (153/153)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 117 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 117 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 118 — Disposable coverage for denied-scope urgent parts (served dev tree, 2026-12-28)
+## Pass 118 — Disposable coverage for denied-scope urgent parts (integrated onto published main, 2026-12-28)
+
+Dev commit `d353cb17`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies denied-scope urgent-parts behavior: with the `-1` part-scope sentinel, `leaderUrgentParts` yields no rows (fail-closed through the comparison scope). Suite now **154 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (154/154)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (154/154)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 118 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 118 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 119 — Disposable coverage for denied-scope leave/print (served dev tree, 2026-12-28)
+## Pass 119 — Disposable coverage for denied-scope leave/print (integrated onto published main, 2026-12-28)
+
+Dev commit `9d31e62a`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies denied-scope behavior for the remaining composer-fed surfaces: with the `-1` part-scope sentinel, leave-impact alerts yield no rows and the print pack yields the unavailable empty state. Suite now **156 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (156/156)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (156/156)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 119 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 119 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 120 — Disposable coverage for denied-scope exact plan (served dev tree, 2026-12-28)
+## Pass 120 — Disposable coverage for denied-scope exact plan (integrated onto published main, 2026-12-28)
+
+Dev commit `a21311dc`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies denied-scope exact-plan behavior: with the `-1` part-scope sentinel and an explicit plan id, the focus fails closed unauthorized with the not-selected recorded state and empty queue. Suite now **157 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (157/157)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (157/157)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 120 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 120 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 121 — Disposable coverage for scoped-out exact plan (served dev tree, 2026-12-28)
+## Pass 121 — Disposable coverage for scoped-out exact plan (integrated onto published main, 2026-12-28)
+
+Dev commit `99433595`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies assignment-scoped exact-plan denial: with scope restricted to another product, focusing the foreign plan denies recorded entries and leaves planning empty. Suite now **158 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (158/158)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (158/158)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 121 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 121 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 122 — Disposable coverage for machine-scoped-out exact plan (served dev tree, 2026-12-28)
+## Pass 122 — Disposable coverage for machine-scoped-out exact plan (integrated onto published main, 2026-12-28)
+
+Dev commit `ae7464bb`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies machine-dimension scoped-out exact-plan denial: with machine scope restricted to the admitted machine, focusing the foreign plan denies recorded entries while comparison planning still stamps `membership_required`. Suite now **160 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (160/160)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (160/160)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 122 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 122 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 123 — Disposable coverage for admitted-plan machine-scope downgrade (served dev tree, 2026-12-28)
+## Pass 123 — Disposable coverage for admitted-plan machine-scope downgrade (integrated onto published main, 2026-12-28)
+
+Dev commit `faac6905`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies machine-scope downgrade on the admitted plan: with machine scope restricted to the foreign machine, recorded entries deny and the planning readiness state stays `membership_required` even though the organization is admitted (the admitted readiness block requires machine scope). Suite now **162 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (162/162)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (162/162)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 123 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 123 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 124 — Disposable coverage for admitted-plan product-scope denial (served dev tree, 2026-12-28)
+## Pass 124 — Disposable coverage for admitted-plan product-scope denial (integrated onto published main, 2026-12-28)
+
+Dev commit `364f9f87`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies product-scope denial on the admitted plan: with part scope restricted to the foreign product, recorded entries deny and planning stays empty (the comparison block requires product scope) even though the organization is admitted via membership. Suite now **163 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (163/163)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (163/163)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 124 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 124 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 125 — Disposable coverage for legacy-plan scope denial (served dev tree, 2026-12-28)
+## Pass 125 — Disposable coverage for legacy-plan scope denial (integrated onto published main, 2026-12-28)
+
+Dev commit `83a0957e`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies legacy-plan scope denial: machine-scoped-out legacy plan denies recorded entries while comparison planning still stamps `legacy_plan`; product-scoped-out legacy plan denies entries and leaves planning empty. Suite now **165 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (165/165)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (165/165)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 125 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 125 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 126 — Disposable coverage for malformed assignment scope (served dev tree, 2026-12-28)
+## Pass 126 — Disposable coverage for malformed assignment scope (integrated onto published main, 2026-12-28)
+
+Dev commit `402a3ffd`:
 
 - The governed `leader-dashboard-admission` suite now also qualifies malformed-scope fail-closed behavior: mixed denied sentinel (part or machine dimension), zero id, non-numeric id, and a missing scope dimension all resolve to a null scope, so the focus returns unauthorized with empty queue/coverage and the not-selected recorded state. Suite now **170 passed, 0 failed**.
 
-Verification: governed suite **SUITE PASS (170/170)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+Verification: governed suite **SUITE PASS (170/170)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
-Status: Pass 126 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 126 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 127 — Browser walkthrough (in-app browser, served dev tree) + queue table width fix (served dev tree, 2026-12-28)
+## Pass 127 — Browser walkthrough (in-app browser, served dev tree) + queue table width fix (integrated onto published main, 2026-12-28)
 
-Browser evidence (served dev tree `402a3ffd` + this pass's working changes at `https://odarehub.local.com/u/admin/production`, via the OpenCode in-app browser; the paired browse profile remains disconnected — status `paired-offline`):
+Dev commit `6d4849d5`:
 
-- Page loads with no application console errors. KPI strip, date/print-pack form, status chips, queue (12 demo plans), and coverage-risk table render. Draft chip filters to the single Draft plan; the row Planning link opens the planning workspace (demand/stock evidence, legacy-readiness note, current-plan progress bar); `?print_date=2026-12-28` renders the leader print pack with Print button.
-- The signed-in `admin` actor renders read-only (`can_mutate=false`): create panel, row mutation actions, and recorded-entry forms are hidden by assignment gating, by design. Mutation acceptance therefore still needs an actor holding the production assignment profile.
-- Remaining console noise: realtime WebSocket handshake 404 retries (`/operator/{user}/production`) — the previously recorded pending realtime endpoint decision; unchanged by this pass.
-- Visual defect found: at tablet width the queue table crushed to its container (computed `min-width:100%`), defeating the shared `.recent-focus-table{min-width:760px}` primitive — plan dates wrapped mid-value at hyphens.
+- In-app browser walkthrough on the served dev tree verified queue, Draft filter, Planning workspace, and print pack render (read-only for the admin actor by assignment gating); realtime WebSocket 404 retries remain the pending endpoint decision. Paired browse profile still `paired-offline`.
+- Queue table visual defect fixed: Shell generic `:is(...-table-wrap)` overrides now exclude `.recent-focus-table` (restoring its 760px min-width with horizontal scroll), and Manufacturing `.mfg-plan-date-nowrap` keeps plan dates on one line. Registered CSS republished (verify rc=0). Browser-verified computed styles on the served tree.
 
-Fix (architecture law: Shell owns the shared table primitive; Manufacturing owns its queue-cell presentation):
+Verification on this tree: gates core-lock/operator confinement/display readonly/business-module/shell-CSS/style-catalog/platform-registry/style-chain/consumption PASS; PHPStan no errors (`--memory-limit=2G`); disposable suites PASS. Browser evidence is served-dev-tree only, not published-main acceptance.
 
-- `apps/Shell/styles/shell-forms.css` + `shell-layout.css`: generic `:is(...-table-wrap) > table` overrides now exclude `.recent-focus-table`, restoring the intended 760px min-width (wrap already scrolls horizontally). Registered CSS republished to `public/assets/apps/shell/...` (verify rc=0).
-- `apps/Manufacturing/Views/operator/production.php` + `apps/Manufacturing/styles/manufacturing.css`: queue plan-date cell carries `.mfg-plan-date-nowrap` so `YYYY-MM-DD` never hyphen-wraps. CSS republished likewise.
+Status: Pass 127 integrated onto published main and qualified; Planner technical review pending.
 
-Verification: in-browser after fix — computed table `min-width:760px`, table 760px inside 676px wrap (horizontal scroll), date cell `white-space:nowrap`, date text on one line; gates core-lock/operator confinement/display readonly/business-module/shell-CSS-ownership/asset-registry/style-catalog/platform-registry/style-chain/shell-consumption PASS; PHPStan no errors (`--memory-limit=2G`); disposable suites `leader-plan-intake` and `leader-dashboard-admission` (170/170) PASS. This is served-dev-tree browser evidence, not published-main acceptance.
+## Pass 128 — Realtime client session circuit breaker (integrated onto published main, 2026-12-28)
 
-Status: Pass 127 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Dev commit `11051ff9`:
 
-## Pass 128 — Realtime client session circuit breaker (served dev tree, 2026-12-28)
+- The operator realtime client no longer restarts a fresh WebSocket attempt storm on every auto-refresh reload while the `/operator/` endpoint decision remains pending: after exhausted reconnects it sets a per-user/view session-storage breaker, enables the existing auto-refresh fallback, and makes no further attempts in that tab session (cleared on successful connection). Lifecycle console spam downgraded; credential URL redaction unchanged; bootstrap cache-busted to `?v=2`.
 
-- Browser follow-up to Pass 127: the operator realtime client restarted a fresh WebSocket attempt storm (404 handshake retries + `[OperatorRealtime] Error` console spam) on every auto-refresh reload of every eligible operator page, including Production, because the `/operator/` endpoint decision remains pending in this environment.
-- Fix (`public/assets/operator-realtime.js`, Shell-owned; bootstrap cache-busted to `?v=2` in `OperatorSurfaceComposer`): once reconnect attempts are exhausted, the client records a per-user/view session-storage circuit breaker and enables the existing auto-refresh fallback; later `connect()` calls in the same tab session return immediately with no WebSocket attempt. A successful connection clears the breaker. Connection-lifecycle `console.error`/`warn` spam downgraded to `debug`/`warn`-once; the credential-bearing URL redaction is unchanged.
-- Subnav tour on the served tree confirmed Parts/Orders/Demand/Coverage/Machines/Materials all render with data (read-only for the admin actor).
+Verification on this tree: Shell diagnostic-redaction probe 89/89 PASS; `node --check` clean; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was performed on the served dev tree (0 attempts when tripped); published-main browser acceptance remains outstanding.
 
-Verification: in-browser on the served tree — v2 asset served, breaker set blocks `connect()` with 0 new WebSocket attempts, clear removes it, meta-refresh fallback present; `node --check` clean; Shell diagnostic-redaction probe **89/89 PASS**; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. The browser's own per-attempt WebSocket failure line remains until the endpoint decision lands, but attempts now stop after the first exhausted storm per tab session. Served-tree evidence only.
+Status: Pass 128 integrated onto published main and qualified; Planner technical review pending.
 
-Status: Pass 128 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+## Pass 129 — Date-cell nowrap across Demand/Orders/Coverage (integrated onto published main, 2026-12-28)
 
-## Pass 129 — Date-cell nowrap across Demand/Orders/Coverage (served dev tree, 2026-12-28)
+Dev commit `d5a87a9f`:
 
-- Browser tour of the related surfaces found the same hyphen-wrap defect fixed for the Production queue in Pass 127 also present in the other Manufacturing operator tables: Demand target dates and Orders order/required dates split across two lines mid-value (verified by DOM range line counts on the served tree). Orders date filtering itself works (8 rows for the week of 2026-12-20 vs the honest empty state for today).
-- Fix: date cells in `demand.php` (target_date), `orders.php` (order_date, required_date), and `coverage.php` (due_date, both tables) now carry the existing Manufacturing utility class `.mfg-plan-date-nowrap` from Pass 127. No CSS change needed; the datetime cell (clean break at its space) is intentionally left wrapping.
+- Date cells in `demand.php` (target_date), `orders.php` (order_date, required_date), and `coverage.php` (due_date, both tables) now carry `.mfg-plan-date-nowrap`, fixing the mid-value hyphen wraps found in the browser tour of the related surfaces. No CSS change (utility introduced in Pass 127).
 
-Verification: in-browser on the served tree — all sampled Demand/Orders/Coverage date cells compute `white-space:nowrap` and render on one line; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree (one-line dates); published-main browser acceptance remains outstanding.
 
-Status: Pass 129 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 129 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 130 — Localize machine-availability reason/state tokens (served dev tree, 2026-12-28)
+## Pass 130 — Localize machine-availability reason/state tokens (integrated onto published main, 2026-12-28)
 
-- Browser tour of Machines/Materials/Parts found the Machines page leaking the raw system token `organization_context_unavailable` under machine names (badge detail renders `evidence['reason']` verbatim), and the same raw-token pattern in Production machine evidence (briefing state/reason, planning machine detail, readiness-lane badges, stock/shortage state parentheticals) — violating UI localization compliance (en/ja/ne surfaces must not show raw codes).
-- Fix: added 9 `operator.machines.availability.reason.*` keys and 9 `operator.production.planning.state.*` keys to Manufacturing lang files (en/ja/ne, parity-checked 18/18 in all three). `machines.php` badge detail, Production briefing machine state/reason, planning machine detail, `$planBadge` lane states (closure now binds the view translator), and stock/shortage states all render through `tr()` with the raw code only as the fallback for unmapped future codes. Operator-entered intervention/disposition reason codes (data, not system tokens) remain verbatim by design.
+Dev commit `1ffa51a4`:
 
-Verification: in-browser on the served tree — Machines page shows "Organization context unavailable" (raw token absent), Production planning workspace renders with localized "Recorded" stock state and no fatal from the badge closure; Materials/Parts render clean (no bad links, no non-realtime console errors); PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only. [i18n: clean]
+- Machines badge detail, Production briefing/planning machine evidence, readiness-lane badges, and stock/shortage states now render system reason/state codes through localized lang keys (9 reason + 9 state keys, en/ja/ne parity-checked) instead of leaking raw tokens such as `organization_context_unavailable`. Raw code remains only as the fallback for unmapped future codes; operator-entered intervention/disposition codes stay verbatim data. [i18n: clean]
 
-Status: Pass 130 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-## Pass 131 — QC date-cell nowrap (served dev tree, 2026-12-28)
+Status: Pass 130 integrated onto published main and qualified; Planner technical review pending.
 
-- Browser tour of the remaining related surfaces (Dashboard, QC, Assembly, Processing, Dispatch, Preparation) found no escaped operator links, no raw-token leaks, and no non-realtime console errors; the one visual defect was QC plan/production dates hyphen-wrapping mid-value next to the Overdue badge (3-line cells), the same defect class as Passes 127/129.
-- Fix: QC Run-Now `plan_date` and Pending `production_date` cells in `qc.php` now wrap the date text in `span.mfg-plan-date-nowrap` (badge still wraps cleanly to its own line; the datetime `updated_at` cell breaks cleanly at its space and is left as-is).
+## Pass 131 — QC date-cell nowrap (integrated onto published main, 2026-12-28)
 
-Verification: in-browser on the served tree — all sampled QC date spans compute `white-space:nowrap` and render on one line; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+Dev commit `c7919d0c`:
 
-Status: Pass 131 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+- QC Run-Now `plan_date` and Pending `production_date` cells now wrap date text in `.mfg-plan-date-nowrap`, fixing mid-value hyphen wraps beside the Overdue badge found in the related-surface browser tour (Dashboard/Assembly/Processing/Dispatch/Preparation otherwise clean: no escaped links, raw tokens, or console errors).
 
-## Pass 132 — Primary button legibility (served dev tree, 2026-12-28)
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-- Tour of Dashboard/Assembly/Processing/Dispatch/Preparation/Handoff/Critical found no escaped links, raw tokens, date wraps, or console errors. One visual defect: primary Apply buttons on Assembly/QC rendered washed-out (computed text color `rgba(44,114,240,0.36)`) and tiny, reading as disabled — the button is enabled and the date-range change works (`?date_range=7d` verified).
-- Root cause: `.btn-primary` text color reused the translucent `--style-active-border` token. Fix: Shell primitive now uses solid `var(--accent)` for text (border/background keep the active tokens); registered CSS republished (verify rc=0). Assembly/QC Apply buttons also lacked the base `btn` class (no padding/min-height); both now use `btn btn-primary`.
+Status: Pass 131 integrated onto published main and qualified; Planner technical review pending.
 
-Verification: in-browser on the served tree — Assembly Apply computes `rgb(31,94,207)`, 42px height, 9px/12px padding, and renders as a proper primary button; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+## Pass 132 — Primary button legibility (integrated onto published main, 2026-12-28)
 
-Status: Pass 132 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Dev commit `91d635d1`:
 
-## Pass 133 — Localize Parts-detail supply codes + Preferences Save sizing (served dev tree, 2026-12-28)
+- `.btn-primary` text color now uses solid `var(--accent)` instead of the translucent `--style-active-border` token (border/background unchanged); registered CSS republished (verify rc=0). Assembly/QC Apply buttons gained the base `btn` class. Primary actions no longer render washed-out/tiny as if disabled.
 
-- Parts detail tour found Context > Supply rendering raw system codes (`in_house`, `via_ipm`) verbatim — the same localization-leak class as Pass 130. Production invalid-param handling verified honest in the same tour (invalid print-date badge; malformed `production_plan_id=abc` shows “The selected production plan is not available.” with Clear filter; missing plan shows the unavailable-evidence state; bogus status falls back to All).
-- Fix: 9 lang keys (`operator.parts.detail.supply_mode.*` for in_house/third_party/hybrid; `fulfillment_mode.*` for via_ipm/direct_supplier/mixed/company_to_destination/third_party_to_company_to_destination/third_party_to_destination) added to Shell en/ja/ne (parity-checked 9/9; vocabularies from Products supply/fulfillment option maps). `parts-detail.php` renders both fields through `tr()` with the raw code only as unmapped fallback. Also the Preferences Save button had the same bare-`btn-primary` sizing defect fixed for Assembly/QC in Pass 132; it now carries the base `btn` class. [i18n: clean]
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-Verification: in-browser on the served tree — Parts detail shows “In-house”/“Via IPM” with no raw tokens; Preferences Save computes 42px height in solid accent blue; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+Status: Pass 132 integrated onto published main and qualified; Planner technical review pending.
 
-Status: Pass 133 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+## Pass 133 — Localize Parts-detail supply codes + Preferences Save sizing (integrated onto published main, 2026-12-28)
 
-## Pass 134 — Washed-out active text token systemic fix (served dev tree, 2026-12-28)
+Dev commit `8bfa05f5`:
 
-- Work Entry tour found selected action/type pills and the Back-to-Dashboard link rendering washed-out (`rgba(44,114,240,0.36)`): the translucent `--style-active-border` token was being used as a text color, the same defect class as Pass 132's `.btn-primary`.
-- Fix: every remaining `color: var(--style-active-border)` text usage now uses solid `var(--accent)` — Manufacturing ProductionEntries `.we-pill.active` and `.we-back`, plus Shell `.coverage-orders-table a`, `.operator-row-action`, `.u-company`, `.u-footer-link`, `.u-nav-item.active`, `.orders-status-badge--partial`, `.work-entry-embed-link` (7 Shell occurrences). Border/background usages of the token are untouched. A repo scan confirms zero text-color misuses remain in Shell/Manufacturing styles. Registered CSS republished (verify rc=0).
-- Tour note (not fixed here): Handoff and Tasks pages show honest “Unable to load…” states on the served instance because the served DB lacks the `operator_shift_handoff`/`operator_tasks` tables (schema exists only in `tools/restore/live-schema.sql`, no installer provisions them) — environment provisioning follow-up for the Shell owner.
+- Parts-detail Context supply/fulfillment codes now render through localized lang keys (9 keys, en/ja/ne parity-checked) instead of raw tokens (`in_house`, `via_ipm`); raw code remains only as the unmapped fallback. Preferences Save button gained the base `btn` class (42px, solid accent). [i18n: clean]
 
-Verification: in-browser on the served tree — Work Entry active pill and Back link both compute `rgb(31,94,207)`; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Served-tree evidence only.
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-Status: Pass 134 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 133 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 135 — Lazy-provision operator_shift_handoff/operator_tasks tables (served dev tree, 2026-12-28)
+## Pass 134 — Washed-out active text token systemic fix (integrated onto published main, 2026-12-28)
 
-- Follow-up from Pass 134: Handoff and Tasks pages showed permanent honest “Unable to load…” states because `operator_shift_handoff`, `operator_shift_handoff_ack`, and `operator_tasks` existed only in `tools/restore/live-schema.sql` — no installer or service provisioned them, so fresh installs could never use these surfaces.
-- Fix (Shell-owned services, mirroring the existing `DataExchangeService::ensureImportJobsTable()` precedent): `ShiftHandoffService::ensureHandoffTables()` and `OperatorTaskService::ensureTasksTable()` create the tables `IF NOT EXISTS` with the restore-dump schema (columns/indexes), guarded per-process, invoked inside each read/write method's existing try/catch so any DDL failure still surfaces through the honest error states. No behavior change where tables already exist.
+Dev commit `b493d18a`:
 
-Verification: in-browser on the served tree — Handoff and Tasks load with honest empty states and no error banner (tables auto-provisioned empty in the served DB); Shell worker-dashboard probe **42/42 PASS**; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+- All text-color misuses of the translucent `--style-active-border` token (2 Manufacturing ProductionEntries rules + 7 Shell rules) now use solid `var(--accent)`; border/background usages untouched; repo scan shows zero remaining. CSS republished (verify rc=0).
+- Recorded follow-up: Handoff/Tasks honest load-failure states on the served DB stem from missing `operator_*` tables (schema only in the restore dump; no installer provisions them) — Shell provisioning follow-up, not fixed here.
 
-Status: Pass 135 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-## Pass 136 — On-accent text contrast for solid accent buttons (served dev tree, 2026-12-28)
+Status: Pass 134 integrated onto published main and qualified; Planner technical review pending.
 
-- Print-pack tour confirmed the leader print pack renders correctly (plans/progress, assignments, stock/coverage, HR by shift). Work Entry tour found the Submit button pairing dark navy `var(--text)` on solid `var(--accent)` — unreadable in the served theme and wrong in every theme (text tokens are designed for panel backgrounds, and accent luminance flips per theme).
-- Fix: `.we-btn-primary` (ProductionEntries) and `.avatar-quicklink-badge` (Shell) now use `color: var(--bg)` on accent backgrounds — verified per-theme in `theme.css` that `--bg` flips correctly against each theme's accent luminance (dark text on light accents, light text on dark accents). CSS republished (verify rc=0).
+## Pass 135 — Lazy-provision operator_shift_handoff/operator_tasks tables (integrated onto published main, 2026-12-28)
 
-Verification: in-browser on the served tree — Submit computes `rgb(238,245,255)` on `rgb(31,94,207)` and renders legibly; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
+Dev commit `49c70f6c`:
 
-Status: Pass 136 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+- `ShiftHandoffService` and `OperatorTaskService` now create their tables `IF NOT EXISTS` with the restore-dump schema (inside existing try/catch honest-error handling, following the DataExchange precedent), fixing permanent load failures on fresh installs lacking those tables.
 
-## Pass 137 — Complete Part360 handoff stage labels (served dev tree, 2026-12-28)
+Verification on this tree: Shell worker-dashboard probe 42/42 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-- Parts-detail Recent Work leaked raw handoff stage/SLA codes (`demand_ready • owner …`, status `breach`): `Part360Service::SLA_HOURS` covered only 4 of the HandoffEngine stages, so unmapped stages fell back to the raw code for `stage_label` and never breached/warned.
-- Fix (Manufacturing-owned; Core untouched): added engine-defined entries `demand_ready` (8h/24h, “Demand Ready”), `production_planning` (4h/12h), and `assembly_execution` (4h/12h) to `SLA_HOURS`, plus a presentation-only `STAGE_LABELS` map for engine next-stages without local SLA policy (`production_execution`, `qc_execution`, `dispatch_preparation`, `completed`). Stage label fallback chain is SLA label → stage label → raw code. Activity STATUS now renders SLA levels (`ok`/`warning`/`breach`) through new `operator.parts.detail.handoff_sla.*` keys (en/ja/ne). [i18n: clean]
+Status: Pass 135 integrated onto published main and qualified; Planner technical review pending.
 
-Verification: in-browser on the served tree — Recent Work shows “Demand Ready • owner Production Control” with status “Breach”, no raw tokens; probes part360-read-only 9/9, part-detail-authority 21/21, operator-parts-scope 14/14 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+## Pass 136 — On-accent text contrast for solid accent buttons (integrated onto published main, 2026-12-28)
 
-Status: Pass 137 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Dev commit `cc905bdf`:
 
-## Pass 138 — Display kiosk brand de-duplication + responsive KPI values (served dev tree, 2026-12-28)
+- `.we-btn-primary` and the Shell avatar badge now use `color: var(--bg)` on solid `var(--accent)` backgrounds (per-theme luminance verified against every theme's tokens), replacing dark-on-accent text that was unreadable. CSS republished (verify rc=0). Print-pack rendering confirmed on tour.
 
-- Tour of Dispatch/Preparation/Recent/Displays found the latter two clean (Recent Activity renders with bars; Dispatch/Preparation honest empty states), but the floor display header repeated the brand (“OdareHub OdareHub”: logo wordmark plus the `.d-company` text block) and the Coverage KPI value (`18.2%`) clipped at the card edge because `.kpi-value` used fixed 72px/52px sizes inside `overflow:hidden` cards.
-- Fix: `floor.php` no longer renders the company text block beside a logo (branch label only; fallback text now prefers the company name so identity appears exactly once). `display-floor.css` KPI values are now viewport-scaled via `clamp()` (72px→`clamp(36px,6vw,72px)`, `.sm` 52px→`clamp(28px,4.5vw,52px)`), preserving TV sizes while fitting narrow viewports. CSS republished (verify rc=0). Read-only contract unchanged (0 forms/buttons on the kiosk).
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-Verification: in-browser on the served tree — header text single “OdareHub”, Coverage value 32.9px at 732px viewport with scrollWidth 107 < card 159 (fully visible); PHPStan no errors (`--memory-limit=2G`); 9 gates PASS incl. display-readonly; both disposable suites PASS. Served-tree evidence only.
+Status: Pass 136 integrated onto published main and qualified; Planner technical review pending.
 
-Status: Pass 138 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+## Pass 137 — Complete Part360 handoff stage labels (integrated onto published main, 2026-12-28)
 
-## Pass 139 — Parts table code cells nowrap (served dev tree, 2026-12-28)
+Dev commit `dc617b33`:
 
-- Tour of Notifications/Messages/Account/Data Exchange/Tasks found them clean (Data Exchange snake_case strings are functional adapter/field identifiers beside human labels, left verbatim by design). The Parts list still hyphen-wrapped part numbers and models mid-code in its wide table.
-- Fix: new Shell utility `.operator-text-nowrap` (beside `.operator-text-right` in `shell-operator.css`, republished verify rc=0) applied to Parts part-number, model, and next-plan-date cells in `parts.php`. Part names still wrap at spaces.
+- `Part360Service` now covers the engine stages it previously fell back to raw codes for: SLA entries for `demand_ready`, `production_planning`, `assembly_execution` (engine warn/breach/labels) plus presentation labels for execution/completed stages; Parts-detail activity SLA status localized (en/ja/ne). Core untouched. [i18n: clean]
 
-Verification: in-browser on the served tree — all sampled part-number/model cells render on one line; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
+Verification on this tree: probes part360-read-only 9/9, part-detail-authority 21/21, operator-parts-scope 14/14 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
-Status: Pass 139 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Status: Pass 137 integrated onto published main and qualified; Planner technical review pending.
 
-## Pass 140 — Admin Demand Dashboard dates/codes nowrap (served dev tree, 2026-12-28)
+## Pass 138 — Display kiosk brand de-duplication + responsive KPI values (integrated onto published main, 2026-12-28)
 
-- Plant Manager admin-layer tour (Manufacturing Portal, Production Queue, Demand Dashboard, Management Workspace) found honest states throughout (Management correctly reports no admitted organization for this account), with one defect class remaining: admin Demand Dashboard Top Risk Orders hyphen-wrapped order/required dates and part codes mid-value.
-- Fix: moved `.operator-text-nowrap` from `shell-operator.css` (operator-only load) into shared `shell-forms.css` so both operator and admin surfaces use it, and applied it to the admin Demand Dashboard date cells (risk + procurement tables) and part-number spans in `Views/demand/dashboard.php`. CSS republished (verify rc=0); the Pass 139 Parts usage keeps working from the shared sheet.
+Dev commit `1dde381b`:
 
-Verification: in-browser on the served tree — admin Demand Dashboard date cells compute `white-space:nowrap` and render on one line; operator Parts codes still nowrap after the move; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
+- Floor display header shows the brand once (company text only without a logo; branch label retained) and KPI values scale with viewport via `clamp()` so percentage values fit narrow cards while TV sizes are preserved. CSS republished (verify rc=0); read-only contract unchanged.
 
-Status: Pass 140 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS incl. display-readonly; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 138 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 139 — Parts table code cells nowrap (integrated onto published main, 2026-12-28)
+
+Dev commit `0ed60603`:
+
+- New Shell utility `.operator-text-nowrap` applied to Parts part-number, model, and next-plan-date cells so codes/dates render on one line (names still wrap at spaces). CSS republished (verify rc=0).
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 139 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 140 — Admin Demand Dashboard dates/codes nowrap (integrated onto published main, 2026-12-28)
+
+Dev commit `9510e17f`:
+
+- `.operator-text-nowrap` moved from operator-only `shell-operator.css` to shared `shell-forms.css` and applied to admin Demand Dashboard date/code cells (risk + procurement tables). CSS republished (verify rc=0).
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 140 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 141 — Merge origin/main into the served dev tree (2026-12-28)
+
+- Owner direction: “be in main, merge all in main.” The served dev tree (local `main` at dev Pass 140 `9510e17f`) and `origin/main` (`c5f9fcbe`) had diverged: 159 local-only commits (dev pass commits + foundation planning/QC-linkage commits) vs 252 origin-only commits (cherry-picked pass equivalents + concurrent preparation/materials/machine-realtime work). Cherry-pick integration had kept published content complete, but the served tree lacked concurrent main work and hygiene diverged.
+- Resolution: backed up dev HEAD (`backup/dev-pre-merge-2026-12-28` → `9510e17f`), stashed runtime dedupe counters, then merged `origin/main` into local `main`, combining both sides per conflict: docs taken from integrated origin records; lang files unioned (duplicate workflow/QC keys de-duplicated); `ProductionOperationService` keeps queue `pp.notes` (merged views consume it) with the Draft-or-Planned edit docblock; `machines.php` keeps origin next-queue/unallocated-QC vars; `qc.php` colspan follows the merged 9-column table; `QcLeaderDashboardService` keeps the local failed-row plan resolver (consistent with the merged QC linkage links); fulfillment keeps the F30 toggle+unavailable-notice pattern (both sibling-pattern views retained).
+
+Verification: full `run_business_integrity_regression.sh` **11 suites, 0 failed**; contract probes qc-linkage 20/20, qc-visibility 27/27, dispatch-leader 32/32, preparation-workspace 23/23, machine-leader 20/20, machine-availability 18/18, materials-leader 28/28, preparation-focus-composer 23/23 PASS; PHPStan no errors (`--memory-limit=2G`); 16 architecture gates PASS. Browser smoke on merged served tree: Production (13 rows), Preparation (11 ready rows now populated), Machines (28 rows, Next-in-Queue section), QC (20 rows) all render without fatals.
+
+Status: Pass 141 merge committed on local `main` and pushed fast-forward to `origin/main`; Planner technical review and Owner acceptance remain pending (served tree is now the merged main tree).

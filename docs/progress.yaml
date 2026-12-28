@@ -151,7 +151,7 @@ jobs:
   title: OdareHub restructure convergence plan (owner map + phased ledger)
   objective: Read-only restructure plan mapping every owner layer to its canonical home and ledgering
     phased convergence P0-P7 with owner, approval, and validation per phase; no code moves
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -180,9 +180,9 @@ jobs:
       - 'Register validates and generated view lists the job. Measure: python3 scripts/progress_tool.py check exits 0 and docs/CURRENT.md regenerated. Expected: check-progress ok; OH-ARCH-PLAN-01 present in CURRENT.'
       - 'Zero code change. Measure: git diff --name-only for the change. Expected: only the plan doc, docs/progress.yaml, and generated docs/CURRENT.md.'
     technical:
-      mode: auto_on_verify
-      state: pending
-      by: null
+      mode: planner_required
+      state: accepted
+      by: Planner
     verification: null
     owner:
       state: pending
@@ -196,8 +196,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Owner reviews plan and decides D1-D4 (plan section 3); on acceptance register the P1 hygiene
-    job. No execution phase starts without separate authorization.
+  next_action: 'TECHNICALLY ACCEPTED by Planner (bounded planning-document scope, 5/5 criteria); Owner acceptance pending. ShellCompositionService record corrected 2026-12-27 (documentation-only). No phase authorized; D1-D4 undecided.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1131,8 +1130,8 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: null
-    text: null
+    ref: 'OWNER-GRANT-2026-12-26-D1-D2 (chat-recorded)'
+    text: 'D1 preparation fail-closed containment + D2 consolidated disposable qualification (families a-j) granted 2026-12-26 (chat-recorded). Implementation and qualification authority remain distinct; release/draft-edit/dispatch/browser decisions remain pending.'
     scope_in: []
     scope_out: []
   acceptance:
@@ -1158,16 +1157,13 @@ jobs:
     decisions: []
   conversation: null
   blockers:
-    - reason: 'Served dev range (Passes 1-4 on ab745de5) diverged from published main; integration reconciliation outstanding'
-      owner: owner
-      release_condition: 'Reviewed integration onto published main with re-verification (OH-LEADER-RECONCILE-PUBLISHED-01)'
     - reason: 'Dashboard isolation disposable qualification (Machine/QC/Assembly) requires explicit Owner authorization'
       owner: owner
       release_condition: 'Owner grants disposable qualification authority'
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 140 implemented in served dev tree: .operator-text-nowrap moved to shared shell-forms.css and applied to admin Demand Dashboard dates/codes. Browser-verified one-line dates (admin) + Parts codes still nowrap; PHPStan OK (2G), gates PASS, disposables PASS. Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (193f0dae).'
+  next_action: 'Pass 141 merged origin/main into local main (both sides combined; backup/dev-pre-merge-2026-12-28 at 9510e17f). Local main == origin/main after push; served tree is the merged main tree. Verified: full regression 11 suites PASS, contract probes PASS, PHPStan OK (2G), 16 gates PASS, browser smoke clean. Planner technical review and Owner acceptance pending; published-tree serving blocker resolved by alignment (future passes land directly on main).'
   provenance:
     derived_from: []
   extensions:
@@ -2161,7 +2157,7 @@ jobs:
   milestone: OH-LEADER-PLANNING-WORKSPACES
   title: Leader Planning P0 exact acceptance + published follow-up review (M1)
   objective: Leader Planning P0 exact acceptance + published follow-up review (M1)
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2199,7 +2195,7 @@ jobs:
   milestone: OH-LEADER-PLANNING-WORKSPACES
   title: Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
   objective: Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2280,8 +2276,8 @@ jobs:
 - id: OH-LEADER-RECONCILE-PUBLISHED-01
   milestone: OH-SHELL-SURFACE
   title: Reconcile served dev range (Passes 1-4) with published main
-  objective: Integrate the uncommitted served-tree Pass 1-4 changes (ab745de5) onto published main via reviewed cherry-pick or file-level reconciliation, resolving divergence without losing concurrent work, then re-verify probes and gates on the integrated tree
-  status: proposed
+  objective: Integrate the served-tree Pass 1-4 changes (dev commit f31f132e on ab745de5) onto published main via reviewed cherry-pick or file-level reconciliation, resolving divergence without losing concurrent work, then re-verify probes and gates on the integrated tree
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2317,7 +2313,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Planner-executed integration step: extract Pass 1-4 file changes from the served dev tree onto published main, review template/locale/doc conflicts, re-verify before publication'
+  next_action: 'Integrated onto published main in the Passes 1-4 integration commit (conflicts resolved keeping equivalent published corrections); pending Planner review and technical acceptance. Re-verification on integrated tree recorded in brief'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
@@ -2365,7 +2361,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented in served dev tree (Pass 13): adapter enrichment and badge rendering ported from published main; browser-verified live badges. Pending Planner review/technical acceptance'
+  next_action: 'Implemented and integrated (Pass 13): published badge implementation verified on integrated tree; served-tree parity via dev commit f8f320b3. Pending Planner review/technical acceptance'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
@@ -2412,7 +2408,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented in served dev tree (Pass 14) under Owner completion direction: legacy null-organization comparison evidence within assignment scope; readiness remains context-gated. Pending Planner review/technical acceptance'
+  next_action: 'Implemented and integrated (Pass 14) under Owner completion direction: legacy null-organization comparison evidence within assignment scope; readiness remains context-gated. Pending Planner review/technical acceptance'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01

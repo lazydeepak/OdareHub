@@ -388,6 +388,24 @@ case "${OH_TEST_ONLY:-}" in
     ipm025-mold-projection)
         run_disposable_probe "ipm025-mold-projection" "OH_IPM" "apps/Manufacturing/modules/Products/Tests/probe_ipm025_part360_mold_projection_database.php"
         ;;
+    preparation-containment)
+        run_disposable_probe "preparation-containment" "OH_IPM" "scripts/testing/probe_preparation_containment_route_database.php"
+        ;;
+    coverage-realtime-adapter)
+        run_disposable_probe "coverage-realtime-adapter" "OH_IPM" "scripts/testing/probe_coverage_realtime_adapter_database.php"
+        ;;
+    materials-adapter-isolation)
+        run_disposable_probe "materials-adapter-isolation" "OH_IPM" "scripts/testing/probe_materials_adapter_database.php"
+        ;;
+    dispatch-adapter-isolation)
+        run_disposable_probe "dispatch-adapter-isolation" "OH_IPM" "scripts/testing/probe_dispatch_adapter_database.php"
+        ;;
+    preparation-read-isolation)
+        run_disposable_probe "preparation-read-isolation" "OH_IPM" "scripts/testing/probe_preparation_read_isolation_database.php"
+        ;;
+    machine-availability)
+        run_disposable_probe "machine-availability" "OH_IPM" "scripts/testing/probe_machine_availability_database.php"
+        ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"
         ;;

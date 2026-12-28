@@ -36,6 +36,7 @@ $check(str_contains($view, "'remaining_qty'"), 'RunNow remaining quantity displa
 $check(str_contains($view, "'checked_qty'"), 'RunNow checked quantity displayed');
 $check(str_contains($view, "'pass_qty'") && str_contains($view, "'fail_qty'"), 'RunNow pass/fail quantities displayed');
 $check(str_contains($view, "production_plan_id") && str_contains($view, 'operator.qc.record_inspection'), 'RunNow record-inspection contextual link preserved');
+$check(str_contains($view, 'operator.qc.record_inspection') && str_contains($view, "?production_plan_id=<?php echo (int)\$qcRow['production_plan_id']; ?>&qc_plan_id="), 'RunNow record-inspection link present via integrated QC linkage resolver (exact plan + plan context)');
 $check(str_contains($view, 'operator.qc.open_production'), 'failed/pending rows link to exact production context');
 $check(str_contains($view, 'operator.qc.open_order'), 'ready rows link to daily order context');
 $check(!str_contains($view, '/dispatch/create') && !str_contains($view, '/dispatch/release'), 'no dispatch mutation actions introduced');
@@ -50,6 +51,8 @@ $lang = $read('apps/Shell/Resources/lang/en.php');
 foreach (['operator.qc.recorded_note', 'operator.qc.ready_note', 'operator.qc.showing_first', 'operator.qc.pending.empty', 'operator.qc.ready.empty'] as $key) {
     $check(str_contains($lang, "'" . $key . "'"), 'lang en defines ' . $key);
 }
+
+$check(str_contains($view, "production?production_plan_id=<?php echo (int)\$qcRow['production_plan_id']; ?>\"") && substr_count($view, 'operator.qc.open_production') >= 2, 'pending and failed rows link exact production context conditionally (authoritative ids only)');
 
 echo sprintf("QC visibility contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);

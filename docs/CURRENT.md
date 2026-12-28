@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 56 · fully_accepted: 0 · claimed: 5 · verified: 0 · technically_accepted: 8 · active: 1 · ready: 0 · proposed: 35 · blocked: 4
+- Jobs: 56 · fully_accepted: 0 · claimed: 3 · verified: 0 · technically_accepted: 11 · active: 1 · ready: 0 · proposed: 34 · blocked: 4
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -29,7 +29,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Awaiting Owner acceptance (not fully accepted)
 
-- **OH-ARCH-PLAN-01** (claimed) — OdareHub restructure convergence plan (owner map + phased ledger)
+- **OH-ARCH-PLAN-01** (technically_accepted) — OdareHub restructure convergence plan (owner map + phased ledger)
 - **OH-OPS-BUSINESS-CONTINUITY-01** (technically_accepted) — Bounded read-only demand-to-request continuity on administrative Demand Workspace
 - **OH-OPS-WORKSPACE-INTEGRATION-01** (technically_accepted) — Operational home tiles and workspace integration closeout
 - **OH-PROC-REPORT-01** (technically_accepted) — Procurement reporting, trace, and integrity closeouts
@@ -38,8 +38,9 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **metadata-documentation-reconciliation** (technically_accepted) — Milestone — Metadata / Documentation Reconciliation
 - **owner-hold-authenticated-runtime-verification** (technically_accepted) — Owner HOLD — Authenticated-Runtime UI Verification
 - **OH-MFG-DISPATCH-RELEASE-01** (technically_accepted) — Atomic dispatch release (conditional, lock-before-write boundaries)
-- **OH-LP-P0-ACCEPTANCE** (claimed) — Leader Planning P0 exact acceptance + published follow-up review (M1)
-- **OH-LP-M2-INTEGRITY-CORRECTION** (claimed) — Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
+- **OH-LP-P0-ACCEPTANCE** (technically_accepted) — Leader Planning P0 exact acceptance + published follow-up review (M1)
+- **OH-LP-M2-INTEGRITY-CORRECTION** (technically_accepted) — Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
+- **OH-LEADER-RECONCILE-PUBLISHED-01** (claimed) — Reconcile served dev range (Passes 1-4) with published main
 - **OH-LEADER-MACHINE-BADGES-01** (claimed) — Machines availability badges parity in served tree
 - **OH-LEADER-LEGACY-PLANNING-01** (claimed) — Legacy null-organization planning evidence admission contract
 

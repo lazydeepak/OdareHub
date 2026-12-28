@@ -1933,7 +1933,7 @@ final class ProductionOperationService
     }
 
     /**
-     * Edit an unsubmitted, unlocked, unpinned Draft plan in the operator
+     * Edit an unsubmitted Draft or Planned plan in the operator
      * workspace. Only ordinary planning fields are writable
      * (plan_date, planned_qty, machine_id, notes); governance, ownership,
      * system-calculated and IPM-pinned fields are never accepted here.

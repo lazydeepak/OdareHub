@@ -187,7 +187,6 @@ OdareHub Studio is a separate optional System App.
 ### Frozen During Operator Layer Work
 
 - `plugins/Base/Views/ops/me.php` — Old Shell layer view (legacy)
-- `apps/Shell/Services/ShellCompositionService` — Old composition logic (legacy)
 - `app/Core/SidebarBuilder.php` — Old sidebar builder (legacy)
 - All existing Shell menu/navigation rendering (legacy)
 
