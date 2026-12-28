@@ -38,6 +38,7 @@ final class ShiftHandoffService
         if ($date === '') {
             $date = date('Y-m-d');
         }
+        $result['shift_date'] = $date;
 
         try {
             self::ensureHandoffTables();

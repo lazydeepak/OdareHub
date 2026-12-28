@@ -4,32 +4,34 @@
 // All composer scope variables available via include.
 ?>
 <?php
-    $hfo         = (array)($data['handoff_focus'] ?? []);
-    $hfoNotes    = (array)($hfo['notes']          ?? []);
-    $hfoUnacked  = (int)  ($hfo['unacked_count']  ?? 0);
-    $hfoEmpty    = (count($hfoNotes) === 0);
-    $hfoError    = (string)($hfo['error']         ?? '');
-    $hfoUser     = rawurlencode((string)($data['username'] ?? ''));
-    $hfoRedirect = '/u/' . $hfoUser . '/handoff';
-    $hfoSaved    = (isset($_GET['saved']) && $_GET['saved'] === '1');
-    $hfoFormErr  = htmlspecialchars(trim((string)($_GET['error'] ?? '')));
+$hfo         = (array)($data['handoff_focus'] ?? []);
+$hfoNotes    = (array)($hfo['notes']          ?? []);
+$hfoUnacked  = (int)  ($hfo['unacked_count']  ?? 0);
+$hfoEmpty    = (count($hfoNotes) === 0);
+$hfoError    = (string)($hfo['error']         ?? '');
+$hfoUser     = rawurlencode((string)($data['username'] ?? ''));
+$hfoShiftDate = trim((string)($hfo['shift_date'] ?? ''));
+$hfoIsToday  = $hfoShiftDate === '' || $hfoShiftDate === date('Y-m-d');
+$hfoRedirect = '/u/' . $hfoUser . '/handoff';
+$hfoSaved    = (isset($_GET['saved']) && $_GET['saved'] === '1');
+$hfoFormErr  = htmlspecialchars(trim((string)($_GET['error'] ?? '')));
 
-    // Current operator user id (needed to distinguish own notes)
-    $hfoCurrentUserId = (int)(\App\Core\Auth::user()['id'] ?? 0);
+// Current operator user id (needed to distinguish own notes)
+$hfoCurrentUserId = (int)(\App\Core\Auth::user()['id'] ?? 0);
 
-    $shiftOptions = [
-        ''          => $this->tr('operator.handoff.shift.unspecified', '(not specified)'),
-        'morning'   => $this->tr('operator.handoff.shift.morning',     'Morning'),
-        'afternoon' => $this->tr('operator.handoff.shift.afternoon',   'Afternoon'),
-        'night'     => $this->tr('operator.handoff.shift.night',       'Night'),
-    ];
+$shiftOptions = [
+    ''          => $this->tr('operator.handoff.shift.unspecified', '(not specified)'),
+    'morning'   => $this->tr('operator.handoff.shift.morning', 'Morning'),
+    'afternoon' => $this->tr('operator.handoff.shift.afternoon', 'Afternoon'),
+    'night'     => $this->tr('operator.handoff.shift.night', 'Night'),
+];
 ?>
 <section class="coverage-focus-section" aria-label="<?php echo htmlspecialchars($this->tr('operator.handoff.page_title', 'Shift Handoff')); ?>">
 
     <!-- Page header -->
     <div class="coverage-focus-header">
         <h2 class="surface-title"><?php echo htmlspecialchars($this->tr('operator.handoff.page_title', 'Shift Handoff')); ?></h2>
-        <?php if ($hfoUnacked > 0): ?>
+        <?php if ($hfoUnacked > 0 && $hfoIsToday): ?>
             <form method="post" action="<?php echo htmlspecialchars('/u/' . $hfoUser . '/handoff/ack'); ?>" class="operator-ml-auto">
                 <input type="hidden" name="csrf"    value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                 <input type="hidden" name="ack_all" value="1">
@@ -56,10 +58,21 @@
             <span class="coverage-kpi-value"><?php echo $hfoUnacked; ?></span>
         </div>
         <div class="coverage-kpi-card">
-            <span class="coverage-kpi-label"><?php echo htmlspecialchars($this->tr('operator.handoff.kpi.total', 'Total Today')); ?></span>
+            <span class="coverage-kpi-label"><?php echo htmlspecialchars($hfoIsToday ? $this->tr('operator.handoff.kpi.total', 'Total Today') : $this->tr('operator.handoff.kpi.total_date', 'Total (selected date)')); ?></span>
             <span class="coverage-kpi-value"><?php echo count($hfoNotes); ?></span>
         </div>
     </div>
+
+    <!-- Date navigation: review other days read-only (ack stays today-only) -->
+    <form method="get" action="<?php echo htmlspecialchars('/u/' . $hfoUser . '/handoff'); ?>" class="u-inline-form">
+        <label><?php echo htmlspecialchars($this->tr('operator.handoff.date.label', 'Date')); ?>
+            <input type="date" name="shift_date" value="<?php echo htmlspecialchars($hfoShiftDate); ?>">
+        </label>
+        <button type="submit" class="btn-sm"><?php echo htmlspecialchars($this->tr('operator.handoff.date.apply', 'Show')); ?></button>
+        <?php if (!$hfoIsToday): ?>
+            <a href="<?php echo htmlspecialchars('/u/' . $hfoUser . '/handoff'); ?>"><?php echo htmlspecialchars($this->tr('operator.handoff.date.today_link', 'Back to today')); ?></a>
+        <?php endif; ?>
+    </form>
 
     <!-- Active production context (OH-IPM-SHIFT-HANDOVER-EVIDENCE-01) -->
     <?php $hfoProduction = (array)($data['handoff_production_context'] ?? []); ?>
@@ -154,12 +167,12 @@
     <!-- Existing notes for today -->
     <div class="coverage-orders-section">
         <h3 class="coverage-orders-title">
-            <?php echo htmlspecialchars($this->tr('operator.handoff.notes.title', "Today's Notes")); ?>
+            <?php echo htmlspecialchars($hfoIsToday ? $this->tr('operator.handoff.notes.title', "Today's Notes") : $this->tr('operator.handoff.notes.title_selected', 'Notes for selected date')); ?><?php if (!$hfoIsToday): ?> (<?php echo htmlspecialchars($hfoShiftDate); ?>)<?php endif; ?>
             <span class="coverage-orders-count"><?php echo count($hfoNotes); ?></span>
         </h3>
 
         <?php if ($hfoEmpty): ?>
-            <p class="coverage-focus-empty"><?php echo htmlspecialchars($this->tr('operator.handoff.notes.empty', 'No notes for today yet.')); ?></p>
+            <p class="coverage-focus-empty"><?php echo htmlspecialchars($hfoIsToday ? $this->tr('operator.handoff.notes.empty', 'No notes for today yet.') : $this->tr('operator.handoff.notes.empty_date', 'No notes for this date yet.')); ?></p>
         <?php else: ?>
         <div class="coverage-orders-table-wrap">
             <table class="coverage-orders-table handoff-notes-table">
@@ -183,7 +196,7 @@
                     $noteAcked   = (bool)($note['acked'] ?? false);
                     $noteIsOwn   = ((int)($note['author_user_id'] ?? 0) === $hfoCurrentUserId);
                     $rowCls      = !$noteAcked && !$noteIsOwn ? ' coverage-orders-row--warn' : '';
-                ?>
+                    ?>
                     <tr class="coverage-orders-row<?php echo $rowCls; ?>">
                         <td><?php echo $noteShift !== '' ? $noteShift : '<em>' . htmlspecialchars($this->tr('operator.handoff.shift.unspecified', '-')) . '</em>'; ?></td>
                         <td><?php echo $noteAuthor; ?></td>
@@ -199,7 +212,7 @@
                             <?php endif; ?>
                         </td>
                         <td class="operator-action-cell">
-                            <?php if (!$noteIsOwn && !$noteAcked): ?>
+                            <?php if (!$noteIsOwn && !$noteAcked && $hfoIsToday): ?>
                             <form method="post" action="<?php echo htmlspecialchars('/u/' . $hfoUser . '/handoff/ack'); ?>">
                                 <input type="hidden" name="csrf"       value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                 <input type="hidden" name="handoff_id" value="<?php echo $noteId; ?>">

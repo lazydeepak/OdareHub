@@ -239,6 +239,18 @@ $check($setupFlagAfter === false, 'production focus clears setup flag after setu
 $availabilityAfter = $availabilityMethod->invoke(null, ['next_queue' => [['id' => $planId, 'machine_id' => $machineId, 'machine_organization_id' => $orgId]]], $operator);
 $check(($availabilityAfter[$machineId]['next_pinned_plan'] ?? null) === null, 'machines adapter clears next pinned plan after start (Pass 283)', json_encode($availabilityAfter[$machineId]['next_pinned_plan'] ?? null));
 
+// 2c) Handoff date scope: past-date notes are readable + counted per selected date.
+\Apps\Shell\Services\ShiftHandoffService::getForDate((int)$operator['id']);
+$handoffYesterday = date('Y-m-d', strtotime('-1 day'));
+DB::query(
+    'INSERT INTO operator_shift_handoff (author_user_id, author_display, note_text, shift_date, shift_label, created_at) VALUES (?,?,?,?,?,?)',
+    [(int)$assemblyLeader['id'], 'Assembly Leader', 'Overnight handoff probe note', $handoffYesterday, 'night', $handoffYesterday . ' 20:00:00']
+);
+$handoffPast = \Apps\Shell\Services\ShiftHandoffService::getForDate((int)$operator['id'], $handoffYesterday);
+$check(($handoffPast['shift_date'] ?? '') === $handoffYesterday && count((array)($handoffPast['notes'] ?? [])) === 1 && ($handoffPast['unacked_count'] ?? null) === 1, 'handoff past-date read scopes notes + unacked to selected date (Pass 284)', json_encode([$handoffPast['shift_date'] ?? null, count((array)($handoffPast['notes'] ?? [])), $handoffPast['unacked_count'] ?? null]));
+$handoffToday = \Apps\Shell\Services\ShiftHandoffService::getForDate((int)$operator['id']);
+$check(($handoffToday['shift_date'] ?? '') === date('Y-m-d') && count((array)($handoffToday['notes'] ?? [])) === 0, 'handoff today read excludes past-date note (Pass 284)', json_encode([$handoffToday['shift_date'] ?? null, count((array)($handoffToday['notes'] ?? []))]));
+
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/LedgerMaintenance.php';
 \Plugins\Ledger\LedgerMaintenance::ensureSchema();
 

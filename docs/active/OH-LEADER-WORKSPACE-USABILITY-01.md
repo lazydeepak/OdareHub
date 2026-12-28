@@ -7813,6 +7813,13 @@ Status: Pass 282 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 283 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 284 — Shift handoff date navigation (2026-12-28)
+
+- Next role-workflow increment from live evaluation (Shift Handoff page): the notes list was today-only with no date navigation even though the service/composer already honored `?shift_date=`, so previous-day unread handoffs were unreachable; acknowledge actions are today-only by design, so past dates must be read-only review. Implemented: `ShiftHandoffService::getForDate` returns the resolved `shift_date`; the handoff view adds a date picker with back-to-today link, date-aware KPI total label, selected-date heading (with date) and empty state, and shows acknowledge controls only for today. New strings localized in Manufacturing lang (en/ja/ne). No route, permission, CSRF or ack-semantics changes.
+- Verification: `manufacturing-e2e-cycle` PASS incl. new assertions (past-date read scopes notes/unacked to the selected date; today read excludes it); served handoff page verified live for `?shift_date=2026-12-27` (picker value, selected-date heading, empty-for-date state, back link) and unchanged default today; PHPStan OK; CS clean; operator-confinement gate PASS.
+
+Status: Pass 284 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
