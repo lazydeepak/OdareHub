@@ -84,6 +84,8 @@ final class ProductionDisruptionImpactService
                 'planned_qty' => $plannedQty,
                 'posted_good_qty' => $postedGood,
                 'remaining_qty' => $remainingQty,
+                'machine_id' => $machineId,
+                'mold_id' => $moldId,
             ],
             'machine' => [
                 'state' => $machineSiblings !== [] ? 'confirmed' : 'none',
@@ -397,6 +399,237 @@ final class ProductionDisruptionImpactService
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Mold-centric impact: active plans pinned to the mold within the
+     * caller's organization/scope evidence. Changeover exposure is the
+     * pinned revision's configured duration per affected plan
+     * (estimated; unknown where the revision carries none). Alternative
+     * machines are product-machine eligibility evidence only
+     * (PartMachineEligibilityReadService semantics) — mold-fit and
+     * scheduling feasibility are not assessed here and remain unknown.
+     *
+     * @param array{machine_ids?:array<int,int>,part_ids?:array<int,int>} $scope
+     * @return array<string,mixed>
+     */
+    public static function forMold(int $moldId, ?OrganizationMembershipContext $context, array $scope = []): array
+    {
+        if ($moldId <= 0) {
+            return ['state' => 'unavailable'];
+        }
+        try {
+            $mold = DB::fetchOne(
+                'SELECT id, product_id, mold_code, mold_name, organization_id, status FROM part_molds WHERE id = ? LIMIT 1',
+                [$moldId]
+            );
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+        if (!is_array($mold)) {
+            return ['state' => 'unavailable'];
+        }
+        $moldOrganizationId = (int)($mold['organization_id'] ?? 0);
+        if ($moldOrganizationId > 0) {
+            if ($context === null || $context->organizationId() !== $moldOrganizationId) {
+                return ['state' => 'unavailable'];
+            }
+        } elseif ($context !== null) {
+            return ['state' => 'unavailable'];
+        }
+        $productId = (int)($mold['product_id'] ?? 0);
+        if ($productId <= 0) {
+            return ['state' => 'unavailable'];
+        }
+        try {
+            $product = DB::fetchOne('SELECT id, organization_id FROM products WHERE id = ? LIMIT 1', [$productId]);
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+        if (!is_array($product) || (int)($product['organization_id'] ?? 0) !== $moldOrganizationId) {
+            return ['state' => 'unavailable'];
+        }
+
+        $orgCondition = $moldOrganizationId > 0 ? 'pp.organization_id = ?' : 'pp.organization_id IS NULL';
+        $orgParams = $moldOrganizationId > 0 ? [$moldOrganizationId] : [];
+        $entryOrgCondition = $moldOrganizationId > 0 ? 'AND organization_id = ?' : 'AND organization_id IS NULL';
+        $entryOrgParams = $moldOrganizationId > 0 ? [$moldOrganizationId] : [];
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? []))));
+        $partScopeSql = '';
+        $partScopeParams = [];
+        if ($partIds !== []) {
+            $partScopeSql = ' AND pp.product_id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')';
+            $partScopeParams = $partIds;
+        }
+
+        try {
+            $rows = DB::fetchAll(
+                "SELECT pp.id, pp.plan_date, pp.status, pp.planned_qty, pp.product_id, pp.mold_revision_id,
+                        p.parts_name, p.parts_number,
+                        COALESCE(posted.posted_good_qty, 0) AS posted_good_qty
+                 FROM production_plans pp
+                 INNER JOIN products p ON p.id = pp.product_id AND p.organization_id <=> pp.organization_id
+                 LEFT JOIN (
+                     SELECT production_plan_id, SUM(good_qty) AS posted_good_qty
+                     FROM production_entries
+                     WHERE status = 'Posted' {$entryOrgCondition}
+                     GROUP BY production_plan_id
+                 ) posted ON posted.production_plan_id = pp.id
+                 WHERE {$orgCondition}
+                   AND pp.mold_id = ?
+                   AND LOWER(COALESCE(pp.status, '')) NOT IN ('completed', 'closed', 'cancelled', 'canceled')
+                   {$partScopeSql}
+                 ORDER BY pp.plan_date ASC, pp.id ASC
+                 LIMIT 20",
+                array_merge($orgParams, $entryOrgParams, [$moldId], $partScopeParams)
+            ) ?: [];
+        } catch (\Throwable) {
+            return ['state' => 'unavailable'];
+        }
+
+        $planIds = [];
+        $revisionIds = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            if ((int)($row['id'] ?? 0) > 0) {
+                $planIds[] = (int)$row['id'];
+            }
+            if ((int)($row['mold_revision_id'] ?? 0) > 0) {
+                $revisionIds[] = (int)$row['mold_revision_id'];
+            }
+        }
+        $checkedByPlan = self::checkedByPlan($planIds);
+
+        $changeoverByRevision = null;
+        if ($revisionIds !== []) {
+            try {
+                $changeoverByRevision = [];
+                $placeholders = implode(',', array_fill(0, count($revisionIds), '?'));
+                foreach (DB::fetchAll("SELECT revision_id, mold_changeover_duration_sec FROM ipm_mold_revisions WHERE revision_id IN ({$placeholders})", $revisionIds) ?: [] as $revRow) {
+                    if (is_array($revRow)) {
+                        $changeoverByRevision[(int)($revRow['revision_id'] ?? 0)] = $revRow['mold_changeover_duration_sec'] ?? null;
+                    }
+                }
+            } catch (\Throwable) {
+                $changeoverByRevision = null;
+            }
+        }
+
+        $plans = [];
+        $remainingTotal = 0.0;
+        $changeoverTotalSec = 0.0;
+        $changeoverKnown = 0;
+        $changeoverUnknown = 0;
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $planned = (float)($row['planned_qty'] ?? 0);
+            $posted = (float)($row['posted_good_qty'] ?? 0);
+            $remaining = max(0.0, $planned - $posted);
+            $remainingTotal += $remaining;
+            $planId = (int)($row['id'] ?? 0);
+            $revisionId = (int)($row['mold_revision_id'] ?? 0);
+            $changeoverSec = null;
+            if ($revisionId > 0 && $changeoverByRevision !== null) {
+                $rawChangeover = $changeoverByRevision[$revisionId] ?? null;
+                $changeoverSec = $rawChangeover === null ? null : (float)$rawChangeover;
+            }
+            if ($changeoverSec === null) {
+                $changeoverUnknown++;
+            } else {
+                $changeoverKnown++;
+                $changeoverTotalSec += $changeoverSec;
+            }
+            $plans[] = [
+                'id' => $planId,
+                'date' => (string)($row['plan_date'] ?? ''),
+                'status' => (string)($row['status'] ?? ''),
+                'product_id' => (int)($row['product_id'] ?? 0),
+                'product_name' => (string)($row['parts_name'] ?? ''),
+                'product_number' => (string)($row['parts_number'] ?? ''),
+                'planned_qty' => $planned,
+                'posted_good_qty' => $posted,
+                'remaining_qty' => $remaining,
+                'pending_qc_qty' => $checkedByPlan === null ? null : max(0.0, $posted - ($checkedByPlan[$planId] ?? 0.0)),
+                'changeover_sec' => $changeoverSec === null ? null : round($changeoverSec, 2),
+            ];
+        }
+
+        $alternatives = ['state' => 'unknown', 'machines' => []];
+        if ($context !== null) {
+            $alternatives = self::eligibleMachines($productId, $context);
+        }
+
+        return [
+            'state' => 'available',
+            'mold' => [
+                'id' => $moldId,
+                'code' => (string)($mold['mold_code'] ?? ''),
+                'name' => (string)($mold['mold_name'] ?? ''),
+                'product_id' => $productId,
+                'organization_id' => $moldOrganizationId,
+                'status' => (string)($mold['status'] ?? ''),
+            ],
+            'plans' => $plans,
+            'totals' => [
+                'affected_count' => count($plans),
+                'remaining_qty' => round($remainingTotal, 2),
+                'changeover_known_count' => $changeoverKnown,
+                'changeover_unknown_count' => $changeoverUnknown,
+                'changeover_total_sec' => round($changeoverTotalSec, 2),
+            ],
+            'alternatives' => $alternatives,
+            'people' => ['state' => 'unknown'],
+        ];
+    }
+
+    /**
+     * Product-eligible machines in the context organization (eligibility
+     * evidence only; mold-fit and scheduling feasibility not assessed).
+     *
+     * @return array<string,mixed>
+     */
+    private static function eligibleMachines(int $productId, OrganizationMembershipContext $context): array
+    {
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
+            $machines = DB::fetchAll(
+                'SELECT id, machine_no, machine_name FROM machines WHERE organization_id = ? AND is_active = 1 ORDER BY machine_no ASC LIMIT 60',
+                [$context->organizationId()]
+            ) ?: [];
+        } catch (\Throwable) {
+            return ['state' => 'unknown', 'machines' => []];
+        }
+        $out = [];
+        foreach ($machines as $machine) {
+            if (!is_array($machine)) {
+                continue;
+            }
+            $machineId = (int)($machine['id'] ?? 0);
+            if ($machineId <= 0) {
+                continue;
+            }
+            try {
+                $eligibility = \Plugins\PartMachineMap\Services\PartMachineEligibilityReadService::forProductMachine($productId, $machineId, $context);
+            } catch (\Throwable) {
+                continue;
+            }
+            if (($eligibility['state'] ?? '') === 'eligible') {
+                $out[] = [
+                    'machine_id' => $machineId,
+                    'machine_no' => (string)($machine['machine_no'] ?? ''),
+                    'machine_name' => (string)($machine['machine_name'] ?? ''),
+                    'semantics' => (string)($eligibility['semantics'] ?? ''),
+                ];
+            }
+            if (count($out) >= 20) {
+                break;
+            }
+        }
+        return ['state' => 'estimated', 'machines' => $out];
     }
 
     private static function postedGoodQty(int $planId, int $organizationId): float

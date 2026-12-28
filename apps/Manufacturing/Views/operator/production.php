@@ -816,6 +816,7 @@
                                         <?php elseif (($impactMold['siblings'] ?? []) !== []): ?>
                                             <?php foreach ((array)$impactMold['siblings'] as $impactSibling): ?><?php if (is_array($impactSibling)): ?><?php echo htmlspecialchars($impactLine($impactSibling)); ?><br><?php endif; ?><?php endforeach; ?>
                                         <?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?><?php endif; ?>
+                                        <?php if ((int)(($disruptionImpact['plan'] ?? [])['mold_id'] ?? 0) > 0): ?><br><a href="/u/<?php echo $_prodSubUser; ?>/production?production_plan_id=<?php echo (int)$production['production_plan_id']; ?>&mold_id=<?php echo (int)(($disruptionImpact['plan'] ?? [])['mold_id'] ?? 0); ?>#productionPlanningPanel"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.view_mold', 'View mold impact')); ?></a><?php endif; ?>
                                     </div>
                                     <div class="u-muted-compact">
                                         <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.materials', 'Materials for remaining quantity')); ?></strong>:
@@ -824,6 +825,48 @@
                                         <?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?><?php endif; ?>
                                     </div>
                                     <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.unknown', 'People absence and alternative feasibility cannot be determined from current evidence (compatibility and authorization re-evaluation required).')); ?></p>
+                                </div>
+                                <?php endif; ?>
+                                <?php $moldImpact = is_array($planPlanning['mold_impact'] ?? null) ? $planPlanning['mold_impact'] : []; ?>
+                                <?php if (($moldImpact['state'] ?? '') === 'available'): ?>
+                                <div class="surface-card">
+                                    <strong>⚠️ <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.mold_title', 'If this mold becomes unavailable')); ?></strong>
+                                    <p class="u-muted-compact"><?php echo htmlspecialchars(trim((string)(($moldImpact['mold'] ?? [])['name'] ?? '')) . ' (' . trim((string)(($moldImpact['mold'] ?? [])['code'] ?? '')) . ')'); ?> · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.mold_intro', 'Active plans pinned to this mold, with changeover estimates from pinned revisions. Nothing is reassigned automatically.')); ?></p>
+                                    <p class="u-muted-compact">
+                                        <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.affected', 'Affected plans')); ?>: <span class="coverage-kpi-value"><?php echo (int)(($moldImpact['totals'] ?? [])['affected_count'] ?? 0); ?></span>
+                                        · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.qty_at_risk', 'Quantity at risk')); ?>: <?php echo number_format((float)(($moldImpact['totals'] ?? [])['remaining_qty'] ?? 0), 2); ?>
+                                        · <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.changeover', 'Changeover estimate')); ?>: <?php echo number_format((float)(($moldImpact['totals'] ?? [])['changeover_total_sec'] ?? 0), 0); ?>s (<?php echo (int)(($moldImpact['totals'] ?? [])['changeover_known_count'] ?? 0); ?> <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.known', 'known')); ?> · <?php echo (int)(($moldImpact['totals'] ?? [])['changeover_unknown_count'] ?? 0); ?> <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.unknown_short', 'unknown')); ?>)
+                                    </p>
+                                    <?php if ((array)($moldImpact['plans'] ?? []) !== []): ?>
+                                    <div class="coverage-orders-table-wrap">
+                                        <table class="coverage-orders-table">
+                                            <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan', 'Plan')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.materials.col.material', 'Material')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan_date', 'Plan Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.changeover', 'Changeover estimate')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                            <tbody>
+                                                <?php foreach ((array)$moldImpact['plans'] as $moldPlan): ?>
+                                                <?php if (!is_array($moldPlan)) { continue; } ?>
+                                                <tr>
+                                                    <td>#<?php echo (int)($moldPlan['id'] ?? 0); ?></td>
+                                                    <td><a href="/u/<?php echo $_prodSubUser; ?>/parts/detail?part_id=<?php echo (int)($moldPlan['product_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($moldPlan['product_name'] ?? '-')) . ' (' . trim((string)($moldPlan['product_number'] ?? '-')) . ')'); ?></a></td>
+                                                    <td><?php echo htmlspecialchars((string)($moldPlan['date'] ?? '-')); ?></td>
+                                                    <td class="num"><?php echo number_format((float)($moldPlan['remaining_qty'] ?? 0), 2); ?></td>
+                                                    <td class="num"><?php echo ($moldPlan['changeover_sec'] ?? null) === null ? '-' : number_format((float)$moldPlan['changeover_sec'], 0) . 's'; ?></td>
+                                                    <td><?php echo htmlspecialchars((string)($moldPlan['status'] ?? '-')); ?></td>
+                                                    <td><a href="/u/<?php echo $_prodSubUser; ?>/production?production_plan_id=<?php echo (int)($moldPlan['id'] ?? 0); ?>#productionPlanningPanel"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a></td>
+                                                </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <?php else: ?>
+                                    <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?></p>
+                                    <?php endif; ?>
+                                    <?php if ((($moldImpact['alternatives'] ?? [])['state'] ?? '') === 'estimated' && ((($moldImpact['alternatives'] ?? [])['machines'] ?? []) !== [])): ?>
+                                    <p class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.eligible_machines', 'Product-eligible machines (mold fit not assessed)')); ?>:</strong>
+                                        <?php foreach ((array)(($moldImpact['alternatives'] ?? [])['machines'] ?? []) as $altMachine): ?><?php if (is_array($altMachine)): ?><?php echo htmlspecialchars(trim((string)($altMachine['machine_no'] ?? '') . ' - ' . trim((string)($altMachine['machine_name'] ?? '')))); ?><br><?php endif; ?><?php endforeach; ?>
+                                    </p>
+                                    <?php else: ?>
+                                    <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.unknown', 'People absence and alternative feasibility cannot be determined from current evidence (compatibility and authorization re-evaluation required).')); ?></p>
+                                    <?php endif; ?>
                                 </div>
                                 <?php endif; ?>
                                 <?php endif; ?>

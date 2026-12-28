@@ -197,7 +197,7 @@ final class ProductionOperationService
      *
      * @return array<string,mixed>
      */
-    public static function operatorFocus(string $date, ?array $user, int $productionPlanId = 0, bool $planFilterInvalid = false, string $planStatusFilter = ''): array
+    public static function operatorFocus(string $date, ?array $user, int $productionPlanId = 0, bool $planFilterInvalid = false, string $planStatusFilter = '', int $moldId = 0): array
     {
         $today = date('Y-m-d');
         // Optional queue status filter (Pass 57): canonicalized here so
@@ -847,6 +847,13 @@ final class ProductionOperationService
                                     $planning['disruption_impact'] = ProductionDisruptionImpactService::build($productionPlanId, $memberContext, $scope);
                                 } catch (\Throwable) {
                                     $planning['disruption_impact'] = ['state' => 'unavailable'];
+                                }
+                                if ($moldId > 0) {
+                                    try {
+                                        $planning['mold_impact'] = ProductionDisruptionImpactService::forMold($moldId, $memberContext, $scope);
+                                    } catch (\Throwable) {
+                                        $planning['mold_impact'] = ['state' => 'unavailable'];
+                                    }
                                 }
                                 if (!isset($planning['comparison_state'])) {
                                     $planningComparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(

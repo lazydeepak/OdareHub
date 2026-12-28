@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 173 Mold-centric disruption impact (direct on main)
+
+- Mold unavailability increment on the disruption priority, reusing existing contracts: pinned mold/revision identity on plans, revision-owned `mold_changeover_duration_sec`, and `PartMachineEligibilityReadService` (product-machine eligibility only — never mold-fit or scheduling authority).
+- `ProductionDisruptionImpactService::forMold()`: affected active plans pinned to the mold (org parity incl. legacy NULL-org lane, part scope, terminal exclusion, product parity) with per-plan changeover estimates from the pinned revision (unknown where absent), known/unknown changeover totals, pending-QC, and product-eligible alternative machines labeled eligibility-only (mold-fit re-evaluation still required). Wired through `operatorFocus` (new optional `mold_id`) + Shell composer forwarding; entered from the planning panel mold lane (“View mold impact”) and rendered as its own card. Personnel impact remains explicitly unknown (descriptive seam only).
+- Verification: disposable probe extended to **33/33 PASS** (mold affected set [1,3] with foreign/completed excluded, changeover known 1800s/unknown split + totals, eligible-machine evidence, foreign-context fail-closed, part-scope restriction, legacy lane with alternatives unknown, unknown mold); leader admission regression unaffected (suite PASS in runner prerequisites); PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution gates PASS; CS clean. Browser: legacy served plan with `mold_id` param correctly shows no mold card and no fatal (admitted-only rendering is disposable-verified; no admitted mold-pinned plan exists in served demo data).
+
 ## 2026-12-28 — Pass 172 Material-centric disruption impact (direct on main)
 
 - Material-centric entry on the disruption priority: planner selects a resin/colorant/additive (Materials low-stock/critical rows now link to `?material_id=`) and sees affected active plans with required quantities for remaining work vs global-pool on-hand, aggregate shortfall, pending-QC, product/exact-plan links, and explicit unknown lanes. Global-pool scope stays labeled (existing note key reused).

@@ -77,6 +77,8 @@ $migration->runMigrations('manufacturing.production_plans', 'qualification', APP
 $migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
+$migration->runMigrations('manufacturing.part_machine_map', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/migrations');
+$migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
 \Plugins\MaterialManagement\Services\MaterialSchemaService::ensureSchema();
 
 $suffix = bin2hex(random_bytes(4));
@@ -196,6 +198,37 @@ $scopedMaterial = \Apps\Manufacturing\Services\ProductionDisruptionImpactService
 $check((array)($scopedMaterial['plans'] ?? []) === [], 'material-centric: part scope restricts affected plans');
 $missingMaterial = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMaterial(999999, [$orgA], true, []);
 $check(($missingMaterial['state'] ?? '') === 'unavailable', 'material-centric: unknown material unavailable');
+
+DB::query("INSERT INTO ipm_mold_revisions (mold_id, organization_id, revision_no, status, mold_changeover_duration_sec) VALUES (?, ?, 1, 'draft', 1800)", [$moldId, $orgA]);
+$moldRevisionId = (int)DB::conn()->insert_id;
+DB::query('UPDATE production_plans SET mold_revision_id = ? WHERE id = ?', [$moldRevisionId, $target]);
+DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?, ?, ?, 1)', [$productA1, $machineA, $orgA]);
+$productLegacy = $insertProduct(null, 'Disruption Legacy');
+DB::query('INSERT INTO part_molds (product_id, mold_code, mold_name, organization_id) VALUES (?,?,?,NULL)', [$productLegacy, 'DM-LEGACY-' . $suffix, 'Legacy Mold']);
+$legacyMoldId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id, mold_id) VALUES (?, ?, ?, 9, 1, ?, NULL, ?)', [date('Y-m-d'), $machineA, $productLegacy, 'Planned', $legacyMoldId]);
+$legacyPlanId = (int)DB::conn()->insert_id;
+
+$byMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextA, []);
+$byMoldIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($byMold['plans'] ?? []));
+$check(($byMold['state'] ?? '') === 'available', 'mold-centric: impact available for admitted mold');
+$check($byMoldIds === [$target, $siblingMold], 'mold-centric: affected plans are same-org active pinned plans (foreign/completed excluded)', json_encode($byMoldIds));
+$moldTarget = ($byMold['plans'] ?? [])[0] ?? [];
+$moldSibling = ($byMold['plans'] ?? [])[1] ?? [];
+$check(abs((float)($moldTarget['changeover_sec'] ?? -1) - 1800.0) < 0.001 && ($moldSibling['changeover_sec'] ?? null) === null, 'mold-centric: changeover known from pinned revision, unknown without revision', json_encode([$moldTarget['changeover_sec'] ?? null, $moldSibling['changeover_sec'] ?? null]));
+$moldTotals = (array)($byMold['totals'] ?? []);
+$check((int)($moldTotals['changeover_known_count'] ?? -1) === 1 && (int)($moldTotals['changeover_unknown_count'] ?? -1) === 1 && abs((float)($moldTotals['changeover_total_sec'] ?? -1) - 1800.0) < 0.001, 'mold-centric: changeover totals known1/unknown1/1800s', json_encode($moldTotals));
+$altMachines = (array)(($byMold['alternatives'] ?? [])['machines'] ?? []);
+$check(($byMold['alternatives']['state'] ?? '') === 'estimated' && in_array($machineA, array_map(static fn ($m): int => (int)($m['machine_id'] ?? 0), $altMachines), true), 'mold-centric: product-eligible alternative machines evidenced', json_encode($altMachines));
+$wrongOrgMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextB, []);
+$check(($wrongOrgMold['state'] ?? '') === 'unavailable', 'mold-centric: foreign organization context unavailable');
+$scopedMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextA, ['part_ids' => [$productA2]]);
+$check((array)($scopedMold['plans'] ?? []) === [], 'mold-centric: part scope restricts affected plans');
+$legacyMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($legacyMoldId, null, []);
+$legacyIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($legacyMold['plans'] ?? []));
+$check(($legacyMold['state'] ?? '') === 'available' && $legacyIds === [$legacyPlanId] && (($legacyMold['alternatives'] ?? [])['state'] ?? '') === 'unknown', 'mold-centric: legacy lane available with alternatives unknown', json_encode([$legacyIds, $legacyMold['alternatives'] ?? null]));
+$missingMold = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold(999999, $contextA, []);
+$check(($missingMold['state'] ?? '') === 'unavailable', 'mold-centric: unknown mold unavailable');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

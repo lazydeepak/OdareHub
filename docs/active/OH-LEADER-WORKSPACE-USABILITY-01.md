@@ -7022,3 +7022,12 @@ Status: Pass 171 implemented and pushed directly on `main`. Umbrella technically
 - Evaluated, preserved as documented gaps: mold-centric entry (plan-centric mold lane shipped in Pass 170; a mold picker needs the organization-selection threading the operator detail deliberately avoids) and certified staffing-absence impact (SBAIO seam remains descriptive scheduled counts only — never certification).
 
 Status: Pass 172 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 173 — Mold-centric disruption impact (2026-12-28)
+
+- Mold unavailability increment, reusing documented contracts only: pinned mold/revision identity on plans, revision-owned changeover-duration configuration, posted-entry quantities, recorded QC checks, and `PartMachineEligibilityReadService` (product-machine eligibility evidence only — explicitly not mold-fit or scheduling authority).
+- `ProductionDisruptionImpactService::forMold()` (org parity incl. legacy NULL-org lane, part scope, terminal exclusion, product parity) returns affected pinned plans with remaining quantities, pending-QC, per-plan changeover estimates from pinned revisions (unknown where absent) with known/unknown totals, and product-eligible alternative machines labeled eligibility-only. Wired through `operatorFocus` (optional `mold_id`) + Shell composer forwarding; entered from the planning panel mold lane (“View mold impact”) and rendered as its own card. Personnel impact remains explicitly unknown; nothing is reassigned, rescheduled, released, or dispatched.
+- Verification: disposable probe extended to **33/33 PASS** (affected set, changeover known/unknown split, eligibility evidence, foreign-context fail-closed, scope restriction, legacy lane, unknown mold); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean. Browser: legacy served plan with `mold_id` correctly shows no mold card and no fatal (admitted-only; no admitted mold-pinned plan exists in served demo data).
+- Remaining gaps: certified personnel-assignment impact (needs assignment-level SBAIO contract; scheduled counts remain descriptive), mold-fit feasibility for alternatives (needs per-revision compatibility assessment), and cross-resource combined presentation.
+
+Status: Pass 173 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
