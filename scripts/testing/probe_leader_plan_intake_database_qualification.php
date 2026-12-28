@@ -947,9 +947,9 @@ $check(str_contains($editViewSource ?? '', 'production_capacity') || str_contain
 $editViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php');
 $check(str_contains($editViewSource, 'material_live_estimate') && str_contains($editViewSource, 'material_historical_title'),
     'edit view renders both historical and live material blocks');
-$operatorViewSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/operator/production.php');
-$check(substr_count($operatorViewSource, '<optgroup') >= 2,
-    'operator create form groups mold and revision options by Product');
+$operatorViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/operator/production.php');
+$check(str_contains($operatorViewSource, 'briefProductRow') && str_contains($operatorViewSource, 'mold_options') && str_contains($operatorViewSource, 'revision_options'),
+    'operator create briefing scopes mold and revision options to the selected product (primary contract, supersedes legacy grouped selects)');
 $plansIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/index.php');
 $check(str_contains($plansIndexSource, 'comparison.empty') && str_contains($plansIndexSource, 'recommendations.empty'),
     'plans workspace renders explicit empty states instead of vanishing panels');

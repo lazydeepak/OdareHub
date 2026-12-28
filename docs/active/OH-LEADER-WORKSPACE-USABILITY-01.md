@@ -8003,6 +8003,13 @@ Status: Pass 309 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 310 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 311 — Materials + production twin retirement (2026-12-28)
+
+- Clean Physical/Logical Architecture increment completing the Shell twin program: materials localized-error rendering ported to the primary; leader-intake probe assertion updated from legacy optgroup grouping to the primary briefing-scoped mold/revision contract (suite baseline-identical at 2 pre-existing failures); composer fallbacks repointed; Shell materials + production twins deleted. All four operator twins now retired — single Manufacturing-owned source per focus view.
+- Verification: `manufacturing-e2e-cycle` PASS; `materials-adapter-isolation` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production/Materials render normally; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 311 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

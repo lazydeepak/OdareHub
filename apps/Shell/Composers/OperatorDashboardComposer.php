@@ -250,7 +250,7 @@ final class OperatorDashboardComposer
 
                 <?php if ($isRecentFocus): include APP_ROOT . '/apps/Shell/Views/operator/recent.php'; endif; ?>
 
-                <?php if ($isProductionFocus): $__focusView = $resolveFocusView('production', APP_ROOT . '/apps/Shell/Views/operator/production.php');
+                <?php if ($isProductionFocus): $__focusView = $resolveFocusView('production', APP_ROOT . '/apps/Manufacturing/Views/operator/production.php');
                     include $__focusView; endif; ?>
 
                 <?php if ($isDemandFocus): $__focusView = $resolveFocusView('demand', APP_ROOT . '/apps/Shell/Views/operator/demand.php');
@@ -299,7 +299,7 @@ final class OperatorDashboardComposer
                 <?php if ($isAssemblyFocus): $__focusView = $resolveFocusView('assembly', APP_ROOT . '/apps/Shell/Views/operator/assembly.php');
                     include $__focusView; endif; ?>
 
-                <?php if ($isMaterialsFocus): $__focusView = $resolveFocusView('materials', APP_ROOT . '/apps/Shell/Views/operator/materials.php');
+                <?php if ($isMaterialsFocus): $__focusView = $resolveFocusView('materials', APP_ROOT . '/apps/Manufacturing/Views/operator/materials.php');
                     include $__focusView; endif; ?>
                 <?php if ($isImpactFocus): $__focusView = $resolveFocusView('impact', APP_ROOT . '/apps/Shell/Views/operator/impact.php');
                     include $__focusView; endif; ?>
