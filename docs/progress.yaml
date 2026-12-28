@@ -2030,7 +2030,7 @@ jobs:
   milestone: OH-IPM-LIFECYCLE
   title: Inventory mutation architecture (M1 ledger owner service / Product serialization)
   objective: Inventory mutation architecture (M1 ledger owner service / Product serialization)
-  status: blocked
+  status: active
   priority:
     value: null
     set_by: documented_order
@@ -2038,12 +2038,13 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: null
-    text: null
+    ref: 'OWNER-DEC-20261228T062941Z-02 (+ OWNER-DEC-20261225T124536Z-01 disposable conditions)'
+    text: 'Owner Decision B granted 2026-12-28: Decisions A+B as written in packet (canonical UNIQUE identity + schema-normalization development and disposable qualification only). Persistent DB changes, production execution, deployment and automatic remediation excluded; Decision D separate.'
     scope_in: []
     scope_out: []
   acceptance:
-    criteria: []
+    criteria:
+      - 'Decision B disposable qualification matrix PASS (mfg-inventory-schema): migration-first and ensureSchema-first upgrades apply uniq_source exactly once; double-run idempotent; duplicate-seeded attempt leaves table unchanged with honest ensureSchema failure and retryable remediation; manual NULL rows preserved and still allowed post-key; duplicate identity inserts rejected; reassignment keeps identity; tx rollback leaves no row. Persistent execution excluded.'
     technical:
       mode: planner_required
       state: pending
@@ -2058,11 +2059,8 @@ jobs:
     history: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
     decisions: []
   conversation: null
-  blockers:
-  - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
-    owner: owner
-    release_condition: Explicit limited Owner authorization for M1
-  next_action: 'Owner Decision B presented 2026-12-28 (Relay 948b5c71105d4a9c8773939a): answer "Defer". No authorization granted; authorization remains null. Release condition: explicit limited Owner authorization for M1 Decision B (packet wording in docs/active/OH-MFG-INVENTORY-MUTATION-01.md). HOLD.'
+  blockers: []
+  next_action: 'Decision B implemented+qualified disposable-only (Pass 153): 002 migration + LedgerMaintenance honest index ensure; mfg-inventory-schema 20/20 PASS, writer-locking 8/8, variants B 22/22 (A 22/1 pre-existing digest baseline). Remaining M1 scope (manual postEntry delegation, QRCode participation, 50k requalification) and Decision D persistent execution remain excluded pending separate authorization. Job active under OWNER-DEC-20261228T062941Z-02 disposable conditions.'
   provenance:
     derived_from: []
   extensions:

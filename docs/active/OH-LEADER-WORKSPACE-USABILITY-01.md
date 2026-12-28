@@ -6862,3 +6862,12 @@ Status: Pass 150 records committed directly on `main`. Umbrella technically_acce
 
 - Relay 948b5c71105d4a9c8773939a presented both Owner decisions via the question tool. Answers recorded verbatim: Posting A1/A2/A3 — “Owner confirmation required” (no grant recorded); Inventory B — “Defer”. Planner recommendations remain recommendations only and were NOT recorded as Owner grants.
 - States preserved: posting production-model acceptance pending explicit Owner confirmation of (1) mapping, (2) segregation choice, (3) terminal-Posted vs reversal definition; inventory M1 `authorization: null`, Decision B deferred (release: explicit Owner grant with packet wording). Umbrella mutation-browser blocker preserved separately. No implementation started; queue has no independently eligible implementation until these decisions land.
+
+## Pass 153 — Inventory M1 Decision B executed (disposable only) (2026-12-28)
+
+- Owner Decision B grant recorded (`OWNER-DEC-20261228T062941Z-02`) after posting closeout, per execution order.
+- Implemented: `002_ledger_unique_source.sql` (single ALTER per packet) + `LedgerMaintenance::ensureUniqSourceIndex()` honest-failure remediation. Measured defect during qualification: additive runner classifies 1062 duplicate-data as ignorable (message match) and `DB::query` without parameters returns false silently — 002 can record applied without the key when duplicates exist. Module-local ensure now checks the ALTER result and throws with the DB error (duplicates fail loudly; post-remediation retries apply the key). Core runner unchanged (locked); limitation recorded in the inventory packet addendum.
+- Qualification: new governed probe `mfg-inventory-schema` **20/20 PASS** (migration-first, ensureSchema-first with 1061 absorbed, double-run, duplicate refusal + honest ensure failure + remediation, NULL preservation, enforcement, reassignment stability, rollback). Regressions: writer-locking 8/8, variants B 22/22, variants A 22/1 (single failure = pre-existing digest-instrumentation baseline documented before Decision B). PHPStan OK, gates PASS, admission 170/170 re-run PASS.
+- Job promoted blocked→active under the grant; persistent execution, production, deployment, automatic remediation remain excluded; dispatch-execute remains NO-GO.
+
+Status: Pass 153 implemented and pushed directly on `main`. Posting job submitted verified (Planner acceptance pending); inventory M1 Decision B qualified (remaining M1 scope + Decision D separately authorized).

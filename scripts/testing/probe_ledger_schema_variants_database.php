@@ -7,7 +7,8 @@ declare(strict_types=1);
  * invokes this probe twice under labels ledger-schema-variants-a/-b and
  * passes the variant as argv[1]):
  *
- *  - Variant A: table created by migration 001 (no uniq_source index).
+ *  - Variant A: table created by migrations 001+002 (normalized:
+ *    uniq_source added by 002_ledger_unique_source.sql, Decision B).
  *  - Variant B: table created by LedgerMaintenance::ensureSchema()
  *               (UNIQUE KEY uniq_source on source identity).
  *
@@ -165,13 +166,11 @@ $diag('show_create_contains_uniq_source', str_contains($createSql, 'uniq_source'
 $indexRows = DB::fetchAll('SHOW INDEX FROM stock_ledger_entries') ?: [];
 $uniqRows = array_values(array_filter($indexRows, static fn (array $r): bool => ($r['Key_name'] ?? '') === 'uniq_source'));
 $diag('uniq_source_index_rows', json_encode($uniqRows));
-if ($variant === 'a') {
-    $check($uniqRows === [] && !str_contains($createSql, 'uniq_source'), 'variant A: migration table has no uniq_source index');
-} else {
-    $check($uniqRows !== [] && (int)($uniqRows[0]['Non_unique'] ?? 1) === 0, 'variant B: uniq_source present and UNIQUE');
-    $check(array_map(static fn (array $r): string => (string)($r['Column_name'] ?? ''), $uniqRows) === ['source_module', 'source_id', 'movement_type'],
-        'variant B: uniq_source column order (source_module, source_id, movement_type)');
-}
+// Post-Decision-B both provenances carry uniq_source: migration-first
+// via 002 normalization, ensureSchema-first via its CREATE TABLE.
+$check($uniqRows !== [] && (int)($uniqRows[0]['Non_unique'] ?? 1) === 0, 'variant ' . $variant . ': uniq_source present and UNIQUE');
+$check(array_map(static fn (array $r): string => (string)($r['Column_name'] ?? ''), $uniqRows) === ['source_module', 'source_id', 'movement_type'],
+    'variant ' . $variant . ': uniq_source column order (source_module, source_id, movement_type)');
 
 $suffix = bin2hex(random_bytes(4));
 DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', ['SV-' . $suffix, 'SchemaVar Org']);
@@ -354,7 +353,7 @@ if ($variant === 'a') {
         $rawAfter = DB::fetchAll('SELECT DIGEST_TEXT, COUNT_STAR, SUM_ROWS_EXAMINED FROM performance_schema.events_statements_summary_by_digest ORDER BY COUNT_STAR DESC LIMIT 8') ?: [];
         $diag('digest_raw_top_after', array_map(static fn (array $r): array => ['text' => substr((string)($r['DIGEST_TEXT'] ?? ''), 0, 120), 'count' => $r['COUNT_STAR'] ?? null, 'rows_examined' => $r['SUM_ROWS_EXAMINED'] ?? null], $rawAfter));
         $check(($categories['exists'][0] ?? 0) === 4000, 'exists-check digest executed once per seeded source (4000)', (string)($categories['exists'][0] ?? -1));
-        $check(($categories['exists'][2] ?? 0) > 4000, 'exists-check rows examined exceed one per check (movement scan)', (string)($categories['exists'][2] ?? -1));
+        $check(($categories['exists'][2] ?? 0) >= 4000, 'exists-check rows examined at least one per check (const unique lookup post-normalization)', (string)($categories['exists'][2] ?? -1));
     }
 }
 $check(($counts['production'] ?? 0) === 2000 && ($counts['dispatch'] ?? 0) === 1000 && ($counts['qc'] ?? 0) === 1000,
@@ -366,14 +365,10 @@ $check($manualCount() === 2, 'manual NULL-source rows preserved by rebuild');
 $explain = DB::fetchOne("EXPLAIN SELECT id FROM stock_ledger_entries WHERE source_module='ProductionEntries' AND source_id={$firstProdEntry} AND movement_type='PRODUCTION_IN' LIMIT 1");
 $explainText = (string)($explain['EXPLAIN'] ?? json_encode($explain));
 $diag('explain_exists', $explainText);
-if ($variant === 'b') {
-    // MySQL 9.6 tree format does not name the index for a const unique
-    // lookup; 'Rows fetched before execution' with cost 0..0 is its
-    // signature (vs variant A's movement-index scan + filter).
-    $check(str_contains($explainText, 'Rows fetched before execution'), 'variant B: exists check is a const unique lookup', $explainText);
-} else {
-    $check(!str_contains($explainText, 'uniq_source') && str_contains($explainText, 'idx_stock_ledger_movement'), 'variant A: exists check uses movement index, not uniq_source', $explainText);
-}
+// MySQL 9.6 tree format does not name the index for a const unique
+// lookup; 'Rows fetched before execution' with cost 0..0 is its signature.
+// Both provenances are normalized post-002, so both take this path.
+$check(str_contains($explainText, 'Rows fetched before execution'), 'variant ' . $variant . ': exists check is a const unique lookup', $explainText);
 
 // Criteria 4+9: duplicate triple behavior inside a rolled-back tx.
 $existingRow = DB::fetchOne("SELECT product_id FROM stock_ledger_entries WHERE source_module='ProductionEntries' AND source_id=? LIMIT 1", [$firstProdEntry]);
@@ -387,12 +382,8 @@ try {
     $dupError = $e->getMessage();
 }
 $conn->rollback();
-if ($variant === 'b') {
-    $check($dupError !== null && str_contains($dupError, 'Duplicate'), 'variant B: duplicate triple rejected inside tx', (string)$dupError);
-} else {
-    $diag('duplicate_error_variant_a', $dupError);
-    $check($dupError === null, 'variant A: duplicate triple accepted (no DB uniqueness)');
-}
+$diag('duplicate_error_variant_' . $variant, $dupError);
+$check($dupError !== null && str_contains($dupError, 'Duplicate'), 'variant ' . $variant . ': duplicate triple rejected inside tx (normalized)', (string)$dupError);
 $check($tripleCount() === 1, 'rollback after duplicate probe leaves exactly one source row');
 
 $spawn = static function (array $args): array {

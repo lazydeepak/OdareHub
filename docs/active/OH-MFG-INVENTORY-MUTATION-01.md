@@ -104,3 +104,34 @@ via the question tool under Relay 948b5c71105d4a9c8773939a. Answer recorded:
 null and the packet recommendation is not a grant. Release condition
 unchanged: explicit limited Owner authorization for M1 (Decision B text in
 the packet above) before any development or disposable qualification.
+
+## Decision B implementation + qualification (2026-12-28, Pass 153)
+
+Owner grant recorded as `OWNER-DEC-20261228T062941Z-02` (A+B disposable-only).
+Implemented: `002_ledger_unique_source.sql` (single ALTER ADD UNIQUE KEY
+uniq_source) and module-local honest-failure remediation in
+`LedgerMaintenance::ensureSchema()` (`ensureUniqSourceIndex`): measured
+defect — the additive migration runner classifies the 1062 duplicate-data
+error as ignorable (message match in `AppSchemaSyncService::isIgnorable`,
+Core-owned, not modified), so 002 can record "applied" without creating
+the key when duplicates exist, and `DB::query` without parameters returns
+false silently. The Ledger module now checks the ALTER result and throws
+with the DB error (duplicates fail loudly; after remediation the next
+ensure applies the key). Core runner behavior itself is unchanged and
+recorded as a known limitation for any future Core change request.
+
+Qualification (governed disposable, `mfg-inventory-schema`, standalone):
+**20/20 PASS** — migration-first upgrade (001-only then 002, rows+NULLs
+preserved), double-run idempotence, ensureSchema-first upgrade with 1061
+absorbed, duplicate-seeded runner limitation documented + honest
+ensureSchema failure, remediation then key applies, NULL dupes allowed
+post-key, enforcement, reassignment identity stability, tx rollback.
+Existing suites re-run: ledger-writer-locking 8/8 PASS; ledger-schema-
+variants B 22/22 PASS, A 22/1 with the single failure being the
+pre-existing digest-instrumentation availability baseline (documented
+21/1 digest-only before Decision B; unchanged by this work).
+
+Remaining under M1 (not in B scope): manual postEntry delegation, QRCode
+participation, 50k requalification, and Decision D persistent execution —
+each remains excluded/separately authorized. Job promoted to active under
+the recorded grant; persistent execution remains NO-GO.

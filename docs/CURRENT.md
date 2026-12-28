@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 56 · fully_accepted: 0 · claimed: 0 · verified: 1 · technically_accepted: 15 · active: 0 · ready: 0 · proposed: 33 · blocked: 4
+- Jobs: 56 · fully_accepted: 0 · claimed: 0 · verified: 1 · technically_accepted: 15 · active: 1 · ready: 0 · proposed: 33 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -24,7 +24,6 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 - **OH-IPM-ATTESTATION** — Owner supplies OH_IPM_* attestation evidence; this gates governed disposable application acceptance only and does not prohibit independently authorized disposab
 - **OH-OPERATOR-TOKEN-GRANT** — Owner decision: profile pin alone yields only dashboard/account; granting tokens needs Workspace Profile/diagnostics-baseline decision.
-- **OH-MFG-INVENTORY-MUTATION-01** — Owner Decision B presented 2026-12-28 (Relay 948b5c71105d4a9c8773939a): answer "Defer". No authorization granted; authorization remains null. Release condition:
 - **OH-MFG-DISPATCH-EXECUTE-01** — NO-GO/HOLD: no authoritative common stock mutation serialization across writer families yet; unsafe single-writer assumption rejected. Design discussion only un
 
 ## Awaiting Owner acceptance (not fully accepted)

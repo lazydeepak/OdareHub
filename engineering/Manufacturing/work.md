@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 153 Inventory Decision B executed (direct on main)
+
+- Owner Decision B recorded (OWNER-DEC-20261228T062941Z-02, disposable-only). Posted closeout submitted first (Pass 152).
+- Implemented 002 migration + LedgerMaintenance honest index ensure (runner swallows 1062; module throws loudly on duplicates, applies after remediation).
+- Qualification: mfg-inventory-schema 20/20 PASS; writer-locking 8/8; variants B 22/22, A 22/1 pre-existing digest baseline. PHPStan OK, gates PASS, admission PASS. Job active; persistent execution excluded.
+
 ## 2026-12-28 — Pass 152 Posting production-model closeout (direct on main)
 
 - Owner Decision A recorded (OWNER-DEC-20261228T062941Z-01): A1 mapping accepted, A2 same-person allowed, A3 terminal Posted + compensating entries. Consistent with 2026-12-17 model decision.

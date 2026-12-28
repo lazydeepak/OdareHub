@@ -34,7 +34,30 @@ final class LedgerMaintenance
 	KEY idx_stock_ledger_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
+        self::ensureUniqSourceIndex();
+
         self::$schemaEnsured = true;
+    }
+
+    /**
+     * Decision B normalization (2026-12-28): tables created by migration
+     * 001 lack uniq_source, and the additive migration runner classifies
+     * the duplicate-data error (1062) as ignorable, so migration 002 can
+     * record "applied" without creating the key when duplicates exist.
+     * Ensure the key here directly: a duplicate-present ALTER fails
+     * loudly (propagates) instead of silently leaving the table
+     * unnormalized; after remediation the next ensureSchema applies it.
+     */
+    private static function ensureUniqSourceIndex(): void
+    {
+        $rows = DB::fetchAll("SHOW INDEX FROM stock_ledger_entries WHERE Key_name = 'uniq_source'") ?: [];
+        if ($rows !== []) {
+            return;
+        }
+        $result = DB::query('ALTER TABLE stock_ledger_entries ADD UNIQUE KEY uniq_source (source_module, source_id, movement_type)');
+        if ($result === false) {
+            throw new \RuntimeException('Failed to create uniq_source index on stock_ledger_entries: ' . DB::conn()->error);
+        }
     }
 
     public static function rebuildFromSources(bool $resetSyncedEntries = false): array
