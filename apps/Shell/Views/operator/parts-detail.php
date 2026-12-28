@@ -15,6 +15,8 @@
     $partContext = is_array($partDetail['context'] ?? null) ? (array)$partDetail['context'] : [];
     $partActions = (array)($partDetail['actions'] ?? []);
     $partMaterials = (array)($partDetail['materials'] ?? []);
+    $partMolds = (array)($partDetail['molds'] ?? []);
+    $partMoldVisibility = (string)($partDetail['mold_visibility'] ?? 'unavailable');
     $partOrders = (array)($partDetail['orders'] ?? []);
     $partActivity = (array)($partDetail['activity'] ?? []);
     $partError = trim((string)($partDetail['error'] ?? ''));
@@ -183,6 +185,40 @@
                     </tbody>
                 </table>
             </div>
+        </section>
+
+        <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.parts.detail.molds', 'Molds & Machine Fit')); ?>">
+            <h3 class="work-entry-embed-title"><?php echo htmlspecialchars($this->tr('operator.parts.detail.molds', 'Molds & Machine Fit')); ?></h3>
+            <?php if ($partMoldVisibility !== 'available'): ?>
+                <p class="coverage-focus-caption"><?php echo htmlspecialchars($this->tr('operator.parts.detail.molds_unavailable', 'Mold readiness is not available for your scope.')); ?></p>
+            <?php elseif ($partMolds === []): ?>
+                <p class="coverage-focus-caption"><?php echo htmlspecialchars($this->tr('operator.parts.detail.molds_empty', 'No molds assigned to this part in your scope.')); ?></p>
+            <?php else: ?>
+            <div class="recent-focus-table-wrap">
+                <table class="recent-focus-table">
+                    <thead>
+                        <tr>
+                            <th><?php echo htmlspecialchars($this->tr('operator.parts.detail.mold', 'Mold')); ?></th>
+                            <th><?php echo htmlspecialchars($this->tr('operator.parts.detail.mold_status', 'Status')); ?></th>
+                            <th class="num"><?php echo htmlspecialchars($this->tr('operator.parts.detail.mold_cavities', 'Cavities')); ?></th>
+                            <th><?php echo htmlspecialchars($this->tr('operator.parts.detail.mold_fit', 'Compatible machines (assessment)')); ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($partMolds as $mold): ?>
+                            <?php if (!is_array($mold)) { continue; } ?>
+                            <tr>
+                                <td><?php echo htmlspecialchars(trim((string)($mold['code'] ?? '') . ' ' . (string)($mold['name'] ?? '')) !== '' ? trim((string)($mold['code'] ?? '') . ' ' . (string)($mold['name'] ?? '')) : '-'); ?></td>
+                                <td><?php echo htmlspecialchars((string)($mold['status'] ?? '-')); ?></td>
+                                <td class="num"><?php echo (int)($mold['cavities'] ?? 0) > 0 ? (int)$mold['cavities'] : '-'; ?></td>
+                                <td><?php echo (int)($mold['fit_count'] ?? 0); ?><?php if ((array)($mold['fit_labels'] ?? []) !== []): ?> (<?php echo htmlspecialchars(implode(', ', (array)$mold['fit_labels'])); ?>)<?php endif; ?><?php if ((int)($mold['review_count'] ?? 0) > 0): ?> · <?php echo (int)$mold['review_count']; ?> <?php echo htmlspecialchars($this->tr('operator.parts.detail.mold_review', 'review')); ?><?php endif; ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <p class="coverage-focus-caption"><?php echo htmlspecialchars($this->tr('operator.parts.detail.mold_fit_note', 'Technical compatibility assessment only — availability and schedule feasibility are not assessed.')); ?></p>
+            <?php endif; ?>
         </section>
 
         <section class="surface-card" aria-label="<?php echo htmlspecialchars($this->tr('operator.parts.detail.orders', 'Orders')); ?>">

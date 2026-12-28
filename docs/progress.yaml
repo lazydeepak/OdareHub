@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 294: Orders empty state widens range/status in one click preserving other filters (verified live + e2e; served-bootstrap-loading re-run PASS). Pass 293 preserved Parts Detail drill-down context. Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 295: Parts Detail now surfaces org-scoped mold list + machine-fit assessment (explicit unavailable state where no org mold context; verified live + part360-admission/e2e; served-bootstrap-loading re-run PASS). Passes 293-294 preserved planner drill-down context and Orders widening. Remaining usability candidates by demonstrated value only; environment items (tablet viewport, served-demo mutation acceptance), Materials zero-reorder product decision, sbaio_* rename, trigger-based Accounting remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

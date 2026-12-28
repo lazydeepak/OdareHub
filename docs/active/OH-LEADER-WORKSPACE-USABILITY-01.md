@@ -7891,6 +7891,13 @@ Status: Pass 293 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 294 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 295 — Parts Detail mold readiness (2026-12-28)
+
+- Production Planner increment from live evaluation (machine/mold readiness): Parts Detail showed only the active machine label while the org-scoped mold list and mold→machine fit summary computed by Part360Service were dropped by the operator contribution service. Implemented: shaping of molds + mold visibility (fit/review/blocked counts, top-fit labels) from the existing scoped payload with no new queries, and a Molds & Machine Fit section in the Shell parts-detail view with explicit unavailable/empty states and the technical-compatibility-only disclaimer. New strings localized in Manufacturing lang (en/ja/ne).
+- Verification: `manufacturing-e2e-cycle` PASS; `part360-admission` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Parts Detail live-verified (explicit unavailable state on the legacy demo lane; org-scoped table path covered by the part360 probe over the unchanged payload); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 295 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

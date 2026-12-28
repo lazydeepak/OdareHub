@@ -74,6 +74,8 @@ final class OperatorPartDetailContributionService
             'context' => [],
             'actions' => [],
             'materials' => [],
+            'molds' => [],
+            'mold_visibility' => 'unavailable',
             'orders' => [],
             'activity' => [],
             'empty' => true,
@@ -149,6 +151,8 @@ final class OperatorPartDetailContributionService
                 ['key' => 'operator.parts.detail.action.dispatch', 'url' => $prefix . '/dispatch?product_id=' . rawurlencode((string)$productId), 'tone' => 'default'],
             ],
             'materials' => self::shapeMaterials((array)($payload['part_materials'] ?? [])),
+            'molds' => self::shapeMolds((array)($payload['molds'] ?? []), (array)($payload['mold_fit_summary'] ?? [])),
+            'mold_visibility' => (string)(($payload['mold_visibility'] ?? [])['state'] ?? 'unavailable'),
             'orders' => self::shapeOrders((array)($payload['order_timeline'] ?? [])),
             'activity' => self::shapeActivity((array)($payload['timeline'] ?? []), $prefix),
             'empty' => false,
@@ -216,6 +220,57 @@ final class OperatorPartDetailContributionService
                 'usage' => self::fmt((float)($row['usage_qty'] ?? 0)),
                 'unit' => (string)($row['usage_unit'] ?? $row['material_unit'] ?? ''),
                 'on_hand' => $onHand === null ? '-' : self::fmt((float)$onHand),
+            ];
+            if (count($out) >= 20) {
+                break;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Org-scoped mold + machine-fit evidence (Part360 payload). Fit
+     * counts/labels are technical compatibility assessments only.
+     *
+     * @param array<int,array<string,mixed>> $molds
+     * @param array<int,array<string,mixed>> $fitSummary
+     * @return array<int,array<string,mixed>>
+     */
+    private static function shapeMolds(array $molds, array $fitSummary): array
+    {
+        $fitByMoldId = [];
+        foreach ($fitSummary as $fitRow) {
+            if (is_array($fitRow) && (int)($fitRow['mold_id'] ?? 0) > 0) {
+                $fitByMoldId[(int)$fitRow['mold_id']] = $fitRow;
+            }
+        }
+        $out = [];
+        foreach ($molds as $mold) {
+            if (!is_array($mold)) {
+                continue;
+            }
+            $moldId = (int)($mold['id'] ?? 0);
+            $fit = (array)($fitByMoldId[$moldId] ?? []);
+            $fitLabels = [];
+            foreach ((array)($fit['top_fits'] ?? []) as $fitMachine) {
+                if (!is_array($fitMachine)) {
+                    continue;
+                }
+                $label = trim((string)($fitMachine['machine_no'] ?? '') . ' ' . (string)($fitMachine['machine_name'] ?? ''));
+                if ($label !== '') {
+                    $fitLabels[] = $label;
+                }
+            }
+            $out[] = [
+                'id' => $moldId,
+                'code' => (string)($mold['mold_code'] ?? ''),
+                'name' => (string)($mold['mold_name'] ?? ''),
+                'status' => (string)($mold['status'] ?? ''),
+                'cavities' => (int)($mold['cavity_count'] ?? 0),
+                'fit_count' => (int)($fit['fit_count'] ?? 0),
+                'review_count' => (int)($fit['review_count'] ?? 0),
+                'blocked_count' => (int)($fit['blocked_count'] ?? 0),
+                'fit_labels' => $fitLabels,
             ];
             if (count($out) >= 20) {
                 break;
