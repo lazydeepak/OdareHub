@@ -103,19 +103,27 @@ $mchError = (string)($mch['error'] ?? '');
                          <h3><?php echo htmlspecialchars($this->tr('operator.machines.setup.title', 'Mold setup')); ?></h3>
                          <?php
                          $mchSetupMachinesSorted = $mchFilterMachines;
-                         usort($mchSetupMachinesSorted, static function ($a, $b) use ($mchAvailability): int {
-                             $rank = static function ($row) use ($mchAvailability): int {
-                                 if (!is_array($row)) { return 4; }
-                                 $evidence = (array)($mchAvailability[(int)($row['id'] ?? 0)] ?? []);
-                                 $intervention = is_array($evidence['open_intervention'] ?? null) ? $evidence['open_intervention'] : null;
-                                 if ($intervention !== null && (($intervention['reason_code'] ?? '') === 'mold_change')) { return 0; }
-                                 if ($intervention !== null) { return 1; }
-                                 if (is_array($evidence['next_pinned_plan'] ?? null) && ($evidence['next_pinned_plan'] ?? []) !== []) { return 2; }
-                                 return 3;
-                             };
-                             return $rank($a) <=> $rank($b);
-                         });
-                         ?>
+usort($mchSetupMachinesSorted, static function ($a, $b) use ($mchAvailability): int {
+    $rank = static function ($row) use ($mchAvailability): int {
+        if (!is_array($row)) {
+            return 4;
+        }
+        $evidence = (array)($mchAvailability[(int)($row['id'] ?? 0)] ?? []);
+        $intervention = is_array($evidence['open_intervention'] ?? null) ? $evidence['open_intervention'] : null;
+        if ($intervention !== null && (($intervention['reason_code'] ?? '') === 'mold_change')) {
+            return 0;
+        }
+        if ($intervention !== null) {
+            return 1;
+        }
+        if (is_array($evidence['next_pinned_plan'] ?? null) && ($evidence['next_pinned_plan'] ?? []) !== []) {
+            return 2;
+        }
+        return 3;
+    };
+    return $rank($a) <=> $rank($b);
+});
+?>
                          <?php foreach ($mchSetupMachinesSorted as $mchSetupMachine): ?>
                              <?php if (!is_array($mchSetupMachine)) {
                                  continue;
@@ -131,7 +139,11 @@ $mchError = (string)($mch['error'] ?? '');
                                  <form method="post" action="/u/<?php echo $_mchSubUser; ?>/machines/setup/close" class="u-inline-form">
                                      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                      <input type="hidden" name="intervention_id" value="<?php echo (int)($mchOpenIntervention['id'] ?? 0); ?>">
-                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?> — <?php echo htmlspecialchars($this->tr('operator.machines.setup.in_progress', 'Setup in progress')); ?> (<?php echo htmlspecialchars((string)($mchOpenIntervention['opened_at'] ?? '')); ?>)<?php $mchElapsedTs = strtotime((string)($mchOpenIntervention['opened_at'] ?? '')); if ($mchElapsedTs !== false && $mchElapsedTs <= time()): $mchElapsedMinutes = (int)floor((time() - $mchElapsedTs) / 60); if ($mchElapsedMinutes >= 1440): $mchElapsedText = sprintf($this->tr('operator.machines.setup.elapsed_days', '%dd %dh'), (int)floor($mchElapsedMinutes / 1440), (int)floor(($mchElapsedMinutes % 1440) / 60)); elseif ($mchElapsedMinutes >= 60): $mchElapsedText = sprintf($this->tr('operator.machines.setup.elapsed_hours', '%dh %dmin'), (int)floor($mchElapsedMinutes / 60), $mchElapsedMinutes % 60); else: $mchElapsedText = sprintf($this->tr('operator.machines.setup.elapsed_minutes', '%d min'), $mchElapsedMinutes); endif; ?> · <?php echo htmlspecialchars($this->tr('operator.machines.setup.elapsed', 'Elapsed')); ?>: <?php echo htmlspecialchars($mchElapsedText); ?><?php endif; ?></span><?php if ($mchNextPinnedPlan !== []): ?> <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.machines.setup.next_pinned_plan', 'Next pinned plan')); ?>: #<?php echo (int)($mchNextPinnedPlan['id'] ?? 0); ?> <?php echo htmlspecialchars((string)($mchNextPinnedPlan['part_name'] ?? '')); ?> · <?php echo htmlspecialchars((string)($mchNextPinnedPlan['plan_date'] ?? '')); ?><?php if ((int)($mchNextPinnedPlan['mold_revision_id'] ?? 0) > 0): ?> · <?php echo htmlspecialchars(sprintf($this->tr('operator.production.plan.mold_revision', 'Mold #%d · Rev #%d'), (int)($mchNextPinnedPlan['mold_id'] ?? 0), (int)$mchNextPinnedPlan['mold_revision_id'])); ?><?php endif; ?></span><?php endif; ?>
+                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?> — <?php echo htmlspecialchars($this->tr('operator.machines.setup.in_progress', 'Setup in progress')); ?> (<?php echo htmlspecialchars((string)($mchOpenIntervention['opened_at'] ?? '')); ?>)<?php $mchElapsedTs = strtotime((string)($mchOpenIntervention['opened_at'] ?? ''));
+                                 if ($mchElapsedTs !== false && $mchElapsedTs <= time()): $mchElapsedMinutes = (int)floor((time() - $mchElapsedTs) / 60);
+                                     if ($mchElapsedMinutes >= 1440): $mchElapsedText = sprintf($this->tr('operator.machines.setup.elapsed_days', '%dd %dh'), (int)floor($mchElapsedMinutes / 1440), (int)floor(($mchElapsedMinutes % 1440) / 60));
+                                     elseif ($mchElapsedMinutes >= 60): $mchElapsedText = sprintf($this->tr('operator.machines.setup.elapsed_hours', '%dh %dmin'), (int)floor($mchElapsedMinutes / 60), $mchElapsedMinutes % 60);
+                                     else: $mchElapsedText = sprintf($this->tr('operator.machines.setup.elapsed_minutes', '%d min'), $mchElapsedMinutes); endif; ?> · <?php echo htmlspecialchars($this->tr('operator.machines.setup.elapsed', 'Elapsed')); ?>: <?php echo htmlspecialchars($mchElapsedText); ?><?php endif; ?></span><?php if ($mchNextPinnedPlan !== []): ?> <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.machines.setup.next_pinned_plan', 'Next pinned plan')); ?>: #<?php echo (int)($mchNextPinnedPlan['id'] ?? 0); ?> <?php echo htmlspecialchars((string)($mchNextPinnedPlan['part_name'] ?? '')); ?> · <?php echo htmlspecialchars((string)($mchNextPinnedPlan['plan_date'] ?? '')); ?><?php if ((int)($mchNextPinnedPlan['mold_revision_id'] ?? 0) > 0): ?> · <?php echo htmlspecialchars(sprintf($this->tr('operator.production.plan.mold_revision', 'Mold #%d · Rev #%d'), (int)($mchNextPinnedPlan['mold_id'] ?? 0), (int)$mchNextPinnedPlan['mold_revision_id'])); ?><?php endif; ?></span><?php endif; ?>
                                      <?php if ($mchNextPinnedPlan !== [] && (int)($mchNextPinnedPlan['id'] ?? 0) > 0): ?> <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.machines.setup.complete_next_hint', 'After completion, production can start this plan; first-piece QC follows.')); ?> <a href="/u/<?php echo $_mchSubUser; ?>/production?production_plan_id=<?php echo (int)$mchNextPinnedPlan['id']; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.setup.open_plan', 'Open plan')); ?></a></span><?php endif; ?>
                                      <button type="submit"><?php echo htmlspecialchars($this->tr('operator.machines.setup.complete', 'Complete setup')); ?></button>
                                  </form>
@@ -295,7 +307,7 @@ $mchError = (string)($mch['error'] ?? '');
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.title', 'Shift exceptions')); ?> <span class="badge badge--warn"><?php echo count($mchExceptions); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
-                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.kind', 'Exception')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.planned', 'Planned')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.produced', 'Produced')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th></th></tr></thead>
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.kind', 'Exception')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.planned', 'Planned')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.col.produced', 'Produced')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.owner', 'Responsible')); ?></th><th></th></tr></thead>
                                 <tbody>
                                     <?php foreach ($mchExceptions as $mchException): ?>
                                     <?php
@@ -309,6 +321,8 @@ $mchError = (string)($mch['error'] ?? '');
                                         <td><?php echo htmlspecialchars((string)($mchException['product'] ?? '-')); ?></td>
                                         <td class="num"><?php echo number_format((float)($mchException['planned_qty'] ?? 0)); ?></td><td class="num"><?php echo is_numeric($mchException['produced_qty'] ?? null) ? number_format((float)$mchException['produced_qty']) : '-'; ?></td><td class="num"><?php echo is_numeric($mchException['pending_qc_qty'] ?? null) ? number_format((float)$mchException['pending_qc_qty']) : '-'; ?></td>
                                         <td><?php echo htmlspecialchars((string)($mchException['status'] ?? '-')); ?></td>
+                                        <td><?php $mchOwnerRole = trim((string)($mchException['owner_role'] ?? ''));
+                                        echo $mchOwnerRole !== '' ? htmlspecialchars($this->tr('operator.machines.exceptions.owner.' . strtolower(str_replace(' ', '_', $mchOwnerRole)), $mchOwnerRole)) : '—'; ?></td>
                                         <td><?php if ($mchExceptionPlanId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/production?production_plan_id=<?php echo $mchExceptionPlanId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php elseif ($mchExceptionMachineId > 0): ?><a href="/u/<?php echo $_mchSubUser; ?>/machines?machine_id=<?php echo $mchExceptionMachineId; ?>"><?php echo htmlspecialchars($this->tr('operator.machines.exceptions.open', 'Open')); ?></a><?php endif; ?></td>
                                     </tr>
                                     <?php endforeach; ?>

@@ -7,6 +7,9 @@ return [
     'operator.machines.exceptions.kind.waiting_qc' => 'QC पर्खाइमा',
     'operator.machines.exceptions.kind.risk' => 'जोखिम',
     'operator.machines.exceptions.open' => 'खोल्नुहोस्',
+    'operator.machines.exceptions.owner' => 'जिम्मेवार',
+    'operator.machines.exceptions.owner.machine_leader' => 'मेसिन लिडर',
+    'operator.machines.exceptions.owner.qc_leader' => 'QC लिडर',
 
     'operator.production.coverage_not_calculated' => 'गणना गरिएको छैन',
     'operator.production.coverage_scope_note' => 'योजना-स्तरको कभरेज गणना गरिएको छैन। आदेश-स्तरको कभरेज कभर टैबमा देखाइएको छ।',

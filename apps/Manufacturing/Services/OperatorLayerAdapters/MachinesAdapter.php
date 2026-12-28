@@ -307,8 +307,20 @@ final class MachinesAdapter
                     continue;
                 }
                 $seen[$identity] = true;
+                // Responsible lane from existing ownership contracts:
+                // delayed plans belong to the Machine Leader workboard
+                // lane; waiting-QC items to the QC Leader prod→QC stage
+                // owner. Risk has no single established lane owner —
+                // keep it explicitly unknown (null) rather than invent
+                // an assignment rule.
+                $ownerRole = match ($kind) {
+                    'delayed' => 'Machine Leader',
+                    'waiting_qc' => 'QC Leader',
+                    default => null,
+                };
                 $out[] = [
                     'kind' => $kind,
+                    'owner_role' => $ownerRole,
                     'production_plan_id' => $productionPlanId,
                     'machine_id' => $machineId,
                     'machine' => trim((string)($row['machine_no'] ?? $row['machine_name'] ?? '')),

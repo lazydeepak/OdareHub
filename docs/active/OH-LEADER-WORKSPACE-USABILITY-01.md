@@ -8252,6 +8252,18 @@ Status: Pass 342 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 343 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 344 — Materials reorder semantics aligned (2026-12-28)
+
+- Contract review established zero = unconfigured (schema default + backfill derivation + both coverage services' NULLIF coalesce). Operator Materials adapter aligned to the effective reorder point; isolation probe gained zero-chain and safety-fallback fixtures.
+- Verification: `materials-adapter-isolation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan OK; CS clean.
+
+## Pass 345 — Exception responsible lanes (2026-12-28)
+
+- Shift Exceptions now show the responsible lane from existing ownership contracts (delayed→Machine Leader, waiting-QC→QC Leader; risk explicitly unknown). No new assignment rules invented.
+- Verification: shift-exceptions probe 15/15; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Machines Shift Exceptions live-verified; PHPStan OK; CS clean.
+
+Status: Passes 344–345 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Track 2 Manufacturing documentation — TECHNICALLY COMPLETE at `0c302866` (2026-12-28)
 
 - Closed on the reported zero-undocumented count (re-verified at closeout: 0). Documented exclusions preserved: views, lang catalogs, migrations/installers, routes/bootstrap files, and tests. Per-batch verification evidence (suites, served-bootstrap-loading, served pages, PHPStan/CS) preserved in Passes 333–342. Owner acceptance remains separate from technical completion. Outstanding queue retained unchanged (Core-gated Locale cleanup, deptrac environment, tablet, served-demo mutation acceptance, zero-reorder product decision, exception role semantics, `sbaio_*` rename, trigger-based Accounting). No further documentation churn; new work selected when a substantive eligible requirement becomes available.

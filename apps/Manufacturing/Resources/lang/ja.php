@@ -7,6 +7,9 @@ return [
     'operator.machines.exceptions.kind.waiting_qc' => 'QC待ち',
     'operator.machines.exceptions.kind.risk' => 'リスク',
     'operator.machines.exceptions.open' => '開く',
+    'operator.machines.exceptions.owner' => '担当',
+    'operator.machines.exceptions.owner.machine_leader' => '機械リーダー',
+    'operator.machines.exceptions.owner.qc_leader' => 'QCリーダー',
 
     'operator.production.coverage_not_calculated' => '未計算',
     'operator.production.coverage_scope_note' => 'プランレベルのカバレッジは計算されません。注文レベルのカバレッジはカバータブに表示されます。',

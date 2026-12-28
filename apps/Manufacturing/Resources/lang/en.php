@@ -7,6 +7,9 @@ return [
     'operator.machines.exceptions.kind.waiting_qc' => 'Waiting QC',
     'operator.machines.exceptions.kind.risk' => 'At risk',
     'operator.machines.exceptions.open' => 'Open',
+    'operator.machines.exceptions.owner' => 'Responsible',
+    'operator.machines.exceptions.owner.machine_leader' => 'Machine Leader',
+    'operator.machines.exceptions.owner.qc_leader' => 'QC Leader',
 
     'operator.production.coverage_not_calculated' => 'Not calculated',
     'operator.production.coverage_scope_note' => 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.',
