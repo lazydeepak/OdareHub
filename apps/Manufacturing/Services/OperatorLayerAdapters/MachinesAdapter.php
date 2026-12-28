@@ -230,7 +230,48 @@ final class MachinesAdapter
                 'operational_state' => $evidence['operational_state'] ?? null,
                 'operational_state_observed_at' => $evidence['operational_state_observed_at'] ?? null,
                 'open_intervention' => $evidence['open_intervention'] ?? null,
+                'next_pinned_plan' => null,
             ];
+        }
+
+        // Next-pinned-plan context for mold setup (Pass 283): earliest
+        // Planned revision-pinned plan per scoped machine/organization,
+        // so technicians see which plan a setup serves. Derived only
+        // for machines already present in the scoped availability rows.
+        try {
+            $pinnedMachineIds = array_keys($machineIds);
+            $pinnedPlaceholders = implode(',', array_fill(0, count($pinnedMachineIds), '?'));
+            $pinnedRows = DB::fetchAll(
+                "SELECT pp.id, pp.machine_id, pp.organization_id, pp.plan_date, pp.planned_qty,
+                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pp.product_id)) AS part_name
+                 FROM production_plans pp
+                 LEFT JOIN products p ON p.id = pp.product_id
+                 WHERE pp.machine_id IN ({$pinnedPlaceholders})
+                   AND pp.mold_revision_id > 0
+                   AND LOWER(pp.status) = 'planned'
+                 ORDER BY pp.plan_date ASC, pp.id ASC",
+                $pinnedMachineIds
+            ) ?: [];
+            foreach ($pinnedRows as $pinnedRow) {
+                if (!is_array($pinnedRow)) {
+                    continue;
+                }
+                $pinnedMachineId = (int)($pinnedRow['machine_id'] ?? 0);
+                $pinnedOrgId = (int)($pinnedRow['organization_id'] ?? 0);
+                if ($pinnedMachineId <= 0 || !isset($out[$pinnedMachineId]) || ($machineIds[$pinnedMachineId] ?? null) !== $pinnedOrgId) {
+                    continue;
+                }
+                if (($out[$pinnedMachineId]['next_pinned_plan'] ?? null) === null) {
+                    $out[$pinnedMachineId]['next_pinned_plan'] = [
+                        'id' => (int)($pinnedRow['id'] ?? 0),
+                        'plan_date' => (string)($pinnedRow['plan_date'] ?? ''),
+                        'planned_qty' => (float)($pinnedRow['planned_qty'] ?? 0),
+                        'part_name' => (string)($pinnedRow['part_name'] ?? ''),
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            // Presentation context only; setup mutation gates remain authoritative.
         }
 
         return $out;

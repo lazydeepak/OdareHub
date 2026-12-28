@@ -85,6 +85,7 @@ return [
     'operator.production.setup.in_progress' => 'सेटअप भइरहेको छ',
     'operator.production.setup.blocked_hint' => 'मोल्ड सेटअप पूरा नभएसम्म सुरु अवरोध छ।',
     'operator.production.setup.open_machines' => 'मेसिन सेटअप खोल्नुहोस्',
+    'operator.machines.setup.next_pinned_plan' => 'अर्को पिन गरिएको योजना',
     'operator.production.planning.remaining' => 'बाँकी लक्ष्य',
     'operator.production.planning.gap' => 'योजना अन्तर',
     'operator.production.planning.suggested' => 'सुझाव गरिएको मात्रा',

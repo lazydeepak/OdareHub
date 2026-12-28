@@ -7806,6 +7806,13 @@ Status: Pass 281 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 282 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 283 — Machines setup plan context (2026-12-28)
+
+- Next usability increment from the live Mold Setup → First-piece QC → Production Start evaluation: the Machines mold-setup section listed machines with start/complete actions but no indication of which pinned plan each setup serves, leaving technicians to infer the purpose of a setup start. `MachinesAdapter` now batches the earliest Planned revision-pinned plan per scoped machine/organization (exact machine+organization match against the already-scoped availability rows) as `next_pinned_plan`, rendered as a muted context line (plan id, part, date) in both the open-intervention and start-setup branches. New label localized in en/ja/ne; setup mutation routes/guards/CSRF unchanged.
+- Verification: `manufacturing-e2e-cycle` PASS incl. new assertions (next pinned plan surfaced while setup is open via the adapter availability builder; cleared after governed start); served Machines page renders with setup section intact (demo plans unpinned — no context line there, as expected); PHPStan OK; CS clean; gates PASS (operator confinement, core-lock).
+
+Status: Pass 283 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

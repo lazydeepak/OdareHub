@@ -3,8 +3,8 @@
 // All composer scope variables available via include.
 ?>
 <?php
-                    $_mchSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? '')));
-                ?>
+$_mchSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? '')));
+?>
                     <nav class="operator-subnav" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.subnav.label', 'Production sections')); ?>">
                         <a class="operator-subnav-item" href="/u/<?php echo $_mchSubUser; ?>/production"><?php echo htmlspecialchars($this->tr('operator.production.subnav.production', 'Production')); ?></a>
                         <a class="operator-subnav-item" href="/u/<?php echo $_mchSubUser; ?>/parts"><?php echo htmlspecialchars($this->tr('operator.production.subnav.parts', 'Parts')); ?></a>
@@ -15,49 +15,49 @@
                         <a class="operator-subnav-item" href="/u/<?php echo $_mchSubUser; ?>/materials"><?php echo htmlspecialchars($this->tr('operator.production.subnav.materials', 'Materials')); ?></a>
                     </nav>
                     <?php
-                    $mch = (array)($data['machines_focus'] ?? []);
-                    $mchKpi = (array)($mch['kpi'] ?? []);
-                    $mchRunNow = (array)($mch['run_now'] ?? []);
-                    $mchDelayed = (array)($mch['delayed_jobs'] ?? []);
-                     $mchWaitingQc = (array)($mch['waiting_qc'] ?? []);
-                     $mchAvailability = (array)($mch['machine_availability'] ?? []);
-                     $mchAvailabilityBadge = function (int $machineId) use ($mchAvailability): string {
-                         $evidence = $mchAvailability[$machineId] ?? null;
-                         if (!is_array($evidence)) {
-                             return '';
-                         }
-                         $state = (string)($evidence['state'] ?? 'unresolved');
-                         $labelKey = 'operator.machines.availability.' . $state;
-                         $labelFallback = $state === 'available' ? 'Available' : ($state === 'unavailable' ? 'Unavailable' : 'Availability unknown');
-                         $badgeClass = $state === 'available' ? 'badge--success' : ($state === 'unavailable' ? 'badge--danger' : 'badge--warn');
-                         $html = ' <span class="badge ' . $badgeClass . '">' . htmlspecialchars($this->tr($labelKey, $labelFallback)) . '</span>';
-                         $detailParts = [];
-                         if (trim((string)($evidence['reason'] ?? '')) !== '') {
-                             $detailParts[] = $this->tr('operator.machines.availability.reason.' . trim((string)$evidence['reason']), (string)$evidence['reason']);
-                         }
-                         if (is_array($evidence['open_intervention'] ?? null) && trim((string)($evidence['open_intervention']['reason_code'] ?? '')) !== '') {
-                             $detailParts[] = (string)$evidence['open_intervention']['reason_code'];
-                         }
-                         if (trim((string)($evidence['operational_state_observed_at'] ?? '')) !== '') {
-                             $detailParts[] = (string)$evidence['operational_state_observed_at'];
-                         }
-                         if ($detailParts !== []) {
-                             $html .= ' <span class="u-muted-compact">' . htmlspecialchars(implode(' · ', $detailParts)) . '</span>';
-                         }
-                         return $html;
-                     };
-                     $mchNextQueue = (array)($mch['next_queue'] ?? []);
-                     $mchUnallocatedQc = $mch['unallocated_qc'] ?? null;
-                     $mchFilters = (array)($mch['filters'] ?? []);
-                     $mchFilterMachines = (array)($mchFilters['machines'] ?? []);
-                     $mchFilterSections = (array)($mchFilters['sections'] ?? []);
-                     $mchInvalidFilters = (array)($mch['invalid_filters'] ?? []);
-                     $mchDisruption = is_array($mch['disruption'] ?? null) ? (array)$mch['disruption'] : [];
-                     $mchSelectedMachine = (string)($mch['scope']['machine_id'] ?? '0');
-                     $mchSelectedSection = (string)($mch['scope']['section'] ?? '');
-                     $mchEmpty = (bool)($mch['empty'] ?? true);
-                    $mchError = (string)($mch['error'] ?? '');
-                    ?>
+    $mch = (array)($data['machines_focus'] ?? []);
+$mchKpi = (array)($mch['kpi'] ?? []);
+$mchRunNow = (array)($mch['run_now'] ?? []);
+$mchDelayed = (array)($mch['delayed_jobs'] ?? []);
+$mchWaitingQc = (array)($mch['waiting_qc'] ?? []);
+$mchAvailability = (array)($mch['machine_availability'] ?? []);
+$mchAvailabilityBadge = function (int $machineId) use ($mchAvailability): string {
+    $evidence = $mchAvailability[$machineId] ?? null;
+    if (!is_array($evidence)) {
+        return '';
+    }
+    $state = (string)($evidence['state'] ?? 'unresolved');
+    $labelKey = 'operator.machines.availability.' . $state;
+    $labelFallback = $state === 'available' ? 'Available' : ($state === 'unavailable' ? 'Unavailable' : 'Availability unknown');
+    $badgeClass = $state === 'available' ? 'badge--success' : ($state === 'unavailable' ? 'badge--danger' : 'badge--warn');
+    $html = ' <span class="badge ' . $badgeClass . '">' . htmlspecialchars($this->tr($labelKey, $labelFallback)) . '</span>';
+    $detailParts = [];
+    if (trim((string)($evidence['reason'] ?? '')) !== '') {
+        $detailParts[] = $this->tr('operator.machines.availability.reason.' . trim((string)$evidence['reason']), (string)$evidence['reason']);
+    }
+    if (is_array($evidence['open_intervention'] ?? null) && trim((string)($evidence['open_intervention']['reason_code'] ?? '')) !== '') {
+        $detailParts[] = (string)$evidence['open_intervention']['reason_code'];
+    }
+    if (trim((string)($evidence['operational_state_observed_at'] ?? '')) !== '') {
+        $detailParts[] = (string)$evidence['operational_state_observed_at'];
+    }
+    if ($detailParts !== []) {
+        $html .= ' <span class="u-muted-compact">' . htmlspecialchars(implode(' · ', $detailParts)) . '</span>';
+    }
+    return $html;
+};
+$mchNextQueue = (array)($mch['next_queue'] ?? []);
+$mchUnallocatedQc = $mch['unallocated_qc'] ?? null;
+$mchFilters = (array)($mch['filters'] ?? []);
+$mchFilterMachines = (array)($mchFilters['machines'] ?? []);
+$mchFilterSections = (array)($mchFilters['sections'] ?? []);
+$mchInvalidFilters = (array)($mch['invalid_filters'] ?? []);
+$mchDisruption = is_array($mch['disruption'] ?? null) ? (array)$mch['disruption'] : [];
+$mchSelectedMachine = (string)($mch['scope']['machine_id'] ?? '0');
+$mchSelectedSection = (string)($mch['scope']['section'] ?? '');
+$mchEmpty = (bool)($mch['empty'] ?? true);
+$mchError = (string)($mch['error'] ?? '');
+?>
 <section class="coverage-focus-section" aria-label="<?php echo htmlspecialchars($this->tr('operator.machines.page_title', 'Machines')); ?>">
                      <div class="coverage-focus-header">
                          <h2 class="surface-title"><?php echo htmlspecialchars($this->tr('operator.machines.page_title', 'Machines')); ?></h2>
@@ -68,9 +68,13 @@
                              <select name="machine_id">
                                  <option value=""><?php echo htmlspecialchars($this->tr('operator.machines.filter.all_machines', 'All machines')); ?></option>
                                  <?php foreach ($mchFilterMachines as $mchFilterMachine): ?>
-                                     <?php if (!is_array($mchFilterMachine)) { continue; } ?>
+                                     <?php if (!is_array($mchFilterMachine)) {
+                                         continue;
+                                     } ?>
                                      <?php $mchFilterMachineId = (string)(int)($mchFilterMachine['id'] ?? 0); ?>
-                                     <?php if ($mchFilterMachineId === '0') { continue; } ?>
+                                     <?php if ($mchFilterMachineId === '0') {
+                                         continue;
+                                     } ?>
                                      <option value="<?php echo htmlspecialchars($mchFilterMachineId, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $mchSelectedMachine === $mchFilterMachineId ? ' selected' : ''; ?>><?php echo htmlspecialchars((string)($mchFilterMachine['machine_no'] ?? $mchFilterMachine['machine_name'] ?? $mchFilterMachineId)); ?></option>
                                  <?php endforeach; ?>
                              </select>
@@ -80,7 +84,10 @@
                              <select name="section">
                                  <option value=""><?php echo htmlspecialchars($this->tr('operator.machines.filter.all_sections', 'All sections')); ?></option>
                                  <?php foreach ($mchFilterSections as $mchFilterSection): ?>
-                                     <?php $mchFilterSection = trim((string)$mchFilterSection); if ($mchFilterSection === '') { continue; } ?>
+                                     <?php $mchFilterSection = trim((string)$mchFilterSection);
+                                     if ($mchFilterSection === '') {
+                                         continue;
+                                     } ?>
                                      <option value="<?php echo htmlspecialchars($mchFilterSection, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $mchSelectedSection === $mchFilterSection ? ' selected' : ''; ?>><?php echo htmlspecialchars($mchFilterSection); ?></option>
                                  <?php endforeach; ?>
                              </select>
@@ -95,22 +102,28 @@
                      <section class="coverage-focus-section" aria-label="<?php echo htmlspecialchars($this->tr('operator.machines.setup.title', 'Mold setup')); ?>">
                          <h3><?php echo htmlspecialchars($this->tr('operator.machines.setup.title', 'Mold setup')); ?></h3>
                          <?php foreach ($mchFilterMachines as $mchSetupMachine): ?>
-                             <?php if (!is_array($mchSetupMachine)) { continue; } ?>
-                             <?php $mchSetupMachineId = (int)($mchSetupMachine['id'] ?? 0); if ($mchSetupMachineId <= 0) { continue; } ?>
+                             <?php if (!is_array($mchSetupMachine)) {
+                                 continue;
+                             } ?>
+                             <?php $mchSetupMachineId = (int)($mchSetupMachine['id'] ?? 0);
+                             if ($mchSetupMachineId <= 0) {
+                                 continue;
+                             } ?>
                              <?php $mchSetupEvidence = is_array($mchAvailability[$mchSetupMachineId] ?? null) ? (array)$mchAvailability[$mchSetupMachineId] : []; ?>
                              <?php $mchOpenIntervention = is_array($mchSetupEvidence['open_intervention'] ?? null) ? (array)$mchSetupEvidence['open_intervention'] : []; ?>
+                            <?php $mchNextPinnedPlan = is_array($mchSetupEvidence['next_pinned_plan'] ?? null) ? (array)$mchSetupEvidence['next_pinned_plan'] : []; ?>
                              <?php if (($mchOpenIntervention['reason_code'] ?? '') === 'mold_change'): ?>
                                  <form method="post" action="/u/<?php echo $_mchSubUser; ?>/machines/setup/close" class="u-inline-form">
                                      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                      <input type="hidden" name="intervention_id" value="<?php echo (int)($mchOpenIntervention['id'] ?? 0); ?>">
-                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?> — <?php echo htmlspecialchars($this->tr('operator.machines.setup.in_progress', 'Setup in progress')); ?> (<?php echo htmlspecialchars((string)($mchOpenIntervention['opened_at'] ?? '')); ?>)</span>
+                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?> — <?php echo htmlspecialchars($this->tr('operator.machines.setup.in_progress', 'Setup in progress')); ?> (<?php echo htmlspecialchars((string)($mchOpenIntervention['opened_at'] ?? '')); ?>)</span><?php if ($mchNextPinnedPlan !== []): ?> <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.machines.setup.next_pinned_plan', 'Next pinned plan')); ?>: #<?php echo (int)($mchNextPinnedPlan['id'] ?? 0); ?> <?php echo htmlspecialchars((string)($mchNextPinnedPlan['part_name'] ?? '')); ?> · <?php echo htmlspecialchars((string)($mchNextPinnedPlan['plan_date'] ?? '')); ?></span><?php endif; ?>
                                      <button type="submit"><?php echo htmlspecialchars($this->tr('operator.machines.setup.complete', 'Complete setup')); ?></button>
                                  </form>
                              <?php elseif (($mchSetupEvidence['open_intervention'] ?? null) === null): ?>
                                  <form method="post" action="/u/<?php echo $_mchSubUser; ?>/machines/setup/open" class="u-inline-form">
                                      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
                                      <input type="hidden" name="machine_id" value="<?php echo $mchSetupMachineId; ?>">
-                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?></span>
+                                     <span><?php echo htmlspecialchars(trim((string)($mchSetupMachine['machine_no'] ?? '') . ' ' . (string)($mchSetupMachine['machine_name'] ?? ''))); ?></span><?php if ($mchNextPinnedPlan !== []): ?> <span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.machines.setup.next_pinned_plan', 'Next pinned plan')); ?>: #<?php echo (int)($mchNextPinnedPlan['id'] ?? 0); ?> <?php echo htmlspecialchars((string)($mchNextPinnedPlan['part_name'] ?? '')); ?> · <?php echo htmlspecialchars((string)($mchNextPinnedPlan['plan_date'] ?? '')); ?></span><?php endif; ?>
                                      <input type="text" name="note" maxlength="255" placeholder="<?php echo htmlspecialchars($this->tr('operator.machines.setup.note', 'Setup note (optional)')); ?>">
                                      <button type="submit"><?php echo htmlspecialchars($this->tr('operator.machines.setup.start', 'Start mold setup')); ?></button>
                                  </form>
@@ -162,7 +175,9 @@
                                 <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan', 'Plan')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.plan_date', 'Plan Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.production.planning.remaining', 'Remaining')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.machines.kpi.waiting_qc', 'Waiting QC')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.machines.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
                                 <tbody>
                                     <?php foreach ((array)$mchDisruption['plans'] as $mchPlan): ?>
-                                    <?php if (!is_array($mchPlan)) { continue; } ?>
+                                    <?php if (!is_array($mchPlan)) {
+                                        continue;
+                                    } ?>
                                     <tr>
                                         <td>#<?php echo (int)($mchPlan['id'] ?? 0); ?></td>
                                         <td><a href="/u/<?php echo $_mchSubUser; ?>/parts/detail?part_id=<?php echo (int)($mchPlan['product_id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($mchPlan['product_name'] ?? '-')) . ' (' . trim((string)($mchPlan['product_number'] ?? '-')) . ')'); ?></a></td>
@@ -268,7 +283,7 @@
                                         $mchExceptionKind = (string)($mchException['kind'] ?? '');
                                         $mchExceptionMachineId = (int)($mchException['machine_id'] ?? 0);
                                         $mchExceptionPlanId = (int)($mchException['production_plan_id'] ?? 0);
-                                    ?>
+                                        ?>
                                     <tr>
                                         <td><?php echo htmlspecialchars((string)($mchExceptionLabels[$mchExceptionKind] ?? $mchExceptionKind)); ?></td>
                                         <td><?php echo htmlspecialchars((string)($mchException['machine'] ?? '-')); ?><?php echo $mchAvailabilityBadge($mchExceptionMachineId); ?></td>

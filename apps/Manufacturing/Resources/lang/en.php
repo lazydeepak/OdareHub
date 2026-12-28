@@ -85,6 +85,7 @@ return [
     'operator.production.setup.in_progress' => 'Setup in progress',
     'operator.production.setup.blocked_hint' => 'Start blocked until mold setup is completed.',
     'operator.production.setup.open_machines' => 'Open Machines setup',
+    'operator.machines.setup.next_pinned_plan' => 'Next pinned plan',
     'operator.production.planning.remaining' => 'Remaining',
     'operator.production.planning.gap' => 'Gap to plan',
     'operator.production.planning.suggested' => 'Suggested quantity',

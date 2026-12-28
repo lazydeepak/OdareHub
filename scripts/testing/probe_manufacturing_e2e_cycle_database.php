@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -212,6 +213,13 @@ foreach ((array)($focusDuringSetup['queue_rows'] ?? []) as $focusRow) {
     }
 }
 $check($setupFlagDuring === true, 'production focus flags pinned plan setup blocked before start attempt (Pass 281)', json_encode($setupFlagDuring));
+if (!class_exists('Plugins\\Machines\\Services\\MachineAvailabilityReadService', false)) {
+    require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineAvailabilityReadService.php';
+}
+$availabilityMethod = new ReflectionMethod(\Apps\Manufacturing\Services\OperatorLayerAdapters\MachinesAdapter::class, 'machineAvailabilityForRows');
+$availabilityDuring = $availabilityMethod->invoke(null, ['next_queue' => [['id' => $planId, 'machine_id' => $machineId, 'machine_organization_id' => $orgId]]], $operator);
+$nextPinnedDuring = $availabilityDuring[$machineId]['next_pinned_plan'] ?? null;
+$check(is_array($nextPinnedDuring) && (int)($nextPinnedDuring['id'] ?? 0) === $planId, 'machines adapter surfaces next pinned plan for setup context (Pass 283)', json_encode($nextPinnedDuring));
 $closed = \Plugins\Machines\Services\MachineOperationalStateService::closeIntervention((int)$setup['intervention_id'], (int)$operator['id'], $setupContext);
 $check(($closed['state'] ?? '') === 'recorded', 'setup intervention closed (changeover complete)', json_encode($closed));
 
@@ -228,6 +236,8 @@ foreach ((array)($focusAfterClose['queue_rows'] ?? []) as $focusRow) {
     }
 }
 $check($setupFlagAfter === false, 'production focus clears setup flag after setup closes (Pass 281)', json_encode($setupFlagAfter));
+$availabilityAfter = $availabilityMethod->invoke(null, ['next_queue' => [['id' => $planId, 'machine_id' => $machineId, 'machine_organization_id' => $orgId]]], $operator);
+$check(($availabilityAfter[$machineId]['next_pinned_plan'] ?? null) === null, 'machines adapter clears next pinned plan after start (Pass 283)', json_encode($availabilityAfter[$machineId]['next_pinned_plan'] ?? null));
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/LedgerMaintenance.php';
 \Plugins\Ledger\LedgerMaintenance::ensureSchema();

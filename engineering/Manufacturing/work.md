@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 283 Machines setup plan context
+
+- Live evaluation follow-up (Mold Setup → First-piece QC → Production Start): the Machines mold-setup section listed machines with start/complete actions but no indication of which pinned plan each setup serves. `MachinesAdapter::machineAvailabilityForRows` now batches the earliest Planned revision-pinned plan per scoped machine/organization (derived only for machines already present in the scoped availability rows, exact machine+organization match) as `next_pinned_plan`, and the setup section renders it as a muted context line in both open-intervention and start-setup branches. New localized label in en/ja/ne. Verified: `manufacturing-e2e-cycle` PASS incl. new assertions (next pinned plan surfaced for the seeded pinned plan while setup is open; cleared after governed start — asserted via the adapter availability builder, whose full getData authorization path differs under E2E stub contexts); served Machines page renders with the setup section intact (demo plans unpinned, so no context line shows there); PHPStan/CS/gates clean incl. operator confinement.
+
+
 ## 2026-12-28 — Pass 282 QC deep-link preselection
 
 - Follow-up to Pass 281 live evaluation: QC pending rows linked only to Production context, and the inline QC record form always defaulted to Final, so first-piece rechecks after a fail needed manual type switching. Implemented: sanitized `qc_type` preset in `OperatorSurfaceComposer::buildProductionFocusData` (allowlist Final/FirstPiece/InProcess) honored as the QC form default when no flash-old input matches the entry; first-piece-fail badges on the production queue now deep-link to the exact-plan context with `qc_type=FirstPiece`; QC pending rows append `qc_type=Final`. Mutation handling unchanged (preset picks the default selected option only). Verified: `manufacturing-e2e-cycle` PASS; served QC page shows 8 pending deep links carrying `qc_type=Final` (form-level preselect not browser-verifiable on the read-only served actor, for whom the record form is hidden by design); PHPStan/CS/gates clean incl. operator confinement.

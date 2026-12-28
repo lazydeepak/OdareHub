@@ -85,6 +85,7 @@ return [
     'operator.production.setup.in_progress' => 'セットアップ中',
     'operator.production.setup.blocked_hint' => '金型セットアップ完了まで開始できません。',
     'operator.production.setup.open_machines' => '機械セットアップを開く',
+    'operator.machines.setup.next_pinned_plan' => '次のピン留め計画',
     'operator.production.planning.remaining' => '残り目標数',
     'operator.production.planning.gap' => '計画不足量',
     'operator.production.planning.suggested' => '推奨数量',
