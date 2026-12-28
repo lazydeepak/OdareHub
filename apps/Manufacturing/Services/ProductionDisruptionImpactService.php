@@ -627,6 +627,7 @@ final class ProductionDisruptionImpactService
         try {
             require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
             require_once APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineEvidenceReadService.php';
             $machineScope = array_values(array_filter(array_map('intval', (array)($scope['machine_ids'] ?? []))));
             $scopeSql = '';
             $params = [$context->organizationId()];
@@ -763,7 +764,12 @@ final class ProductionDisruptionImpactService
                 continue;
             }
             try {
-                $assessment = \Plugins\InjectionMolding\Services\MoldMachineCompatibilityEvidenceService::assess($revisionId, $moldId, $context, $machine);
+                // Admitted snapshot via the Machines-owned evidence seam
+                // (same boundary the readiness projection uses); a
+                // missing/unadmitted snapshot stays unresolved below.
+                $catalog = \Plugins\Machines\Services\MachineEvidenceReadService::findForOrganization($machineId, $context);
+                $snapshot = (($catalog['state'] ?? '') === 'available' && is_array($catalog['machine'] ?? null)) ? (array)$catalog['machine'] : null;
+                $assessment = \Plugins\InjectionMolding\Services\MoldMachineCompatibilityEvidenceService::assess($revisionId, $moldId, $context, $snapshot);
                 $eligibility = \Plugins\PartMachineMap\Services\PartMachineEligibilityReadService::forProductMachine($productId, $machineId, $context);
             } catch (\Throwable) {
                 continue;
@@ -784,7 +790,12 @@ final class ProductionDisruptionImpactService
                 // Keep the unresolved default: missing evidence is never available.
             }
             $reasons = array_values(array_map('strval', (array)($assessment['reasons'] ?? [])));
-            if (($assessment['state'] ?? '') === 'confirmed_incompatible') {
+            if ($snapshot === null) {
+                $classification = 'unresolved';
+                if (!in_array('machine_engineering_snapshot_not_supplied', $reasons, true)) {
+                    $reasons[] = 'machine_engineering_snapshot_not_supplied';
+                }
+            } elseif (($assessment['state'] ?? '') === 'confirmed_incompatible') {
                 $classification = 'incompatible';
             } else {
                 $extraReasons = array_values(array_filter($reasons, static fn (string $r): bool => !isset($unrepresented[$r])));
@@ -809,6 +820,38 @@ final class ProductionDisruptionImpactService
                 break;
             }
         }
+
+        // Transparent presentation ordering (evidence only, never a
+        // feasibility claim): compatible tier first, then availability
+        // state, then fewest overlapping commitments, then machine no.
+        $rankTier = static function (array $row): int {
+            $classification = (string)($row['classification'] ?? 'unresolved');
+            if ($classification === 'compatible_represented') {
+                $availState = (string)(($row['availability'] ?? [])['state'] ?? '');
+                return $availState === 'available' ? 0 : ($availState === 'unresolved' ? 1 : 2);
+            }
+            return $classification === 'incompatible' ? 4 : 3;
+        };
+        usort($out, static function (array $a, array $b) use ($rankTier): int {
+            $tierCmp = $rankTier($a) <=> $rankTier($b);
+            if ($tierCmp !== 0) {
+                return $tierCmp;
+            }
+            $overlapA = $a['workload']['overlap_count'] ?? null;
+            $overlapB = $b['workload']['overlap_count'] ?? null;
+            if ($overlapA === null || $overlapB === null) {
+                if ($overlapA !== $overlapB) {
+                    return $overlapA === null ? 1 : -1;
+                }
+            } elseif ((int)$overlapA !== (int)$overlapB) {
+                return (int)$overlapA <=> (int)$overlapB;
+            }
+            return strcasecmp((string)($a['machine_no'] ?? ''), (string)($b['machine_no'] ?? ''));
+        });
+        foreach ($out as $rankIndex => &$rankedRow) {
+            $rankedRow['rank'] = $rankIndex + 1;
+        }
+        unset($rankedRow);
 
         return ['state' => 'assessed', 'revision_id' => $revisionId, 'machines' => $out];
     }

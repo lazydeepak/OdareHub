@@ -7061,3 +7061,11 @@ Status: Pass 176 implemented and pushed directly on `main`. Umbrella technically
 - Verification: disposable probe extended to **41/41 PASS** (workload plans [1,2,6]; overlap estimated 6.0h from 60 units at 10/h with full known split; unloaded candidate zero); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only rendering).
 
 Status: Pass 177 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 178 — Candidate ordering + evidence-boundary alignment (2026-12-28)
+
+- Architecture audit of the disruption increments: mold-fit snapshots were read directly from the Machines catalog, duplicating the documented IPM-044A boundary. Assessed snapshots now come from `MachineEvidenceReadService::findForOrganization()` (the same admitted-snapshot seam the readiness projection uses); a missing/unadmitted snapshot classifies unresolved with `machine_engineering_snapshot_not_supplied`, never compatible. Enumeration, eligibility, availability, and workload already flow through their owning read services; no tables, subsystems, or parallel engines were added.
+- Transparent candidate ordering: compatible-represented tier first (by availability state), then unresolved, then incompatible; within a tier by overlapping-commitment count (nulls last), then machine number. Each candidate carries a 1-based rank shown in the planner lines. Ordering is presentation evidence only — scheduling feasibility remains unclaimed.
+- Verification: disposable probe extended to **43/43 PASS** (order [unloaded compatible, loaded compatible, incompatible] with ranks 1..3 under the evidence-service snapshot); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser legacy panel intact (admitted-only rendering).
+
+Status: Pass 178 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

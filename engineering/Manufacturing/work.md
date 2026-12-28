@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 178 Candidate ordering + evidence-boundary alignment (direct on main)
+
+- Architecture audit of Pass 170–177 disruption code: snapshot sourcing in the mold-fit assessment read the Machines catalog directly, duplicating `MachineEvidenceReadService::findForOrganization()` (the IPM-044A admitted-snapshot boundary the readiness projection already uses). Refactored assessed snapshots to that service (null snapshot → unresolved with `machine_engineering_snapshot_not_supplied`, never compatible); enumeration/eligibility/availability/workload already flow through their owning read services. No tables, subsystems, or parallel engines added.
+- Candidate ordering: assessed machines sort transparently by tier (compatible-represented before unresolved before incompatible), then availability state, then overlapping-commitment count (nulls last), then machine number; each row carries its 1-based rank, shown in the candidate lines. Ordering is presentation evidence only — scheduling feasibility remains unclaimed.
+- Verification: disposable probe extended to **43/43 PASS** (compatible unloaded candidate ranks first, compatible loaded second, incompatible third, ranks 1..3; assessed classifications unchanged under the evidence-service snapshot); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: legacy panel intact, no fatal (admitted-only rendering).
+
 ## 2026-12-28 — Pass 177 Scheduling-conflict detail for assessed machines (direct on main)
 
 - Extended candidate workload from counts to conflict evidence: per-candidate overlapping active plans (ids/dates/remaining), estimated run hours from documented catalog `capacity_per_hour` (remaining ÷ rate; null when unrecorded), overlap estimated-hours sum with known/unknown split, and changeover seconds from the assessed revision surfaced per candidate line. Date-level overlap against the affected window is confirmed scheduling evidence; durations remain estimates and feasibility is still not claimed. Availability lane unchanged (window-scoped read service); no new capacity assumptions (plans’ recorded `runtime` stays descriptive context only, not used as candidate duration).

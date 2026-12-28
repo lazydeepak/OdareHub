@@ -221,6 +221,9 @@ $check((int)($moldTotals['changeover_known_count'] ?? -1) === 1 && (int)($moldTo
 DB::query('UPDATE machines SET clamping_force_ton = 100, shot_capacity_g = 500, tie_bar_spacing_mm = ?, platen_size_mm = ?, min_mold_height_mm = 100, max_mold_height_mm = 500, capacity_per_hour = 10 WHERE id = ?', ['400x400', '400x400', $machineA]);
 DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active, clamping_force_ton, shot_capacity_g, tie_bar_spacing_mm, platen_size_mm, min_mold_height_mm, max_mold_height_mm) VALUES (?,?,?,?,1,20,500,?,?,100,500)', ['DM-A2-' . $suffix, 'Disruption Machine A2', $orgA, 'Available', '400x400', '400x400']);
 $machineA2 = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active, clamping_force_ton, shot_capacity_g, tie_bar_spacing_mm, platen_size_mm, min_mold_height_mm, max_mold_height_mm, capacity_per_hour) VALUES (?,?,?,?,1,100,500,?,?,100,500,10)', ['DM-A3-' . $suffix, 'Disruption Machine A3', $orgA, 'Available', '400x400', '400x400']);
+$machineA3 = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?, ?, ?, 1)', [$productA1, $machineA3, $orgA]);
 DB::query('UPDATE ipm_mold_revisions SET min_clamp_ton_required = 50, min_shot_g_required = 100, mold_width_mm = 200, mold_height_mm = 200, mold_thickness_mm = 300 WHERE revision_id = ?', [$moldRevisionId]);
 $byMoldAssessed = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::forMold($moldId, $contextA, []);
 $altMachines = (array)(($byMoldAssessed['alternatives'] ?? [])['machines'] ?? []);
@@ -254,6 +257,10 @@ $check($altAPlanIds === [$target, $siblingMachine, $unpinnedPlan], 'scheduling: 
 $check(abs((float)($altAWorkload['overlap_est_hours'] ?? -1) - 6.0) < 0.001 && (int)($altAWorkload['duration_known_count'] ?? -1) === 3 && (int)($altAWorkload['duration_unknown_count'] ?? -1) === 0, 'scheduling: overlap estimated hours 6.0 from catalog capacity (40+15+5 qty at 10/h)', json_encode($altAWorkload['overlap_est_hours'] ?? null));
 $altA2Workload = (array)($altById[$machineA2]['workload'] ?? []);
 $check(($altA2Workload['plans'] ?? null) === [] && (float)($altA2Workload['overlap_est_hours'] ?? -1) === 0.0, 'scheduling: unloaded candidate has no overlapping plans or estimated hours', json_encode($altA2Workload));
+
+$altOrder = array_map(static fn ($m): int => (int)($m['machine_id'] ?? 0), $altMachines);
+$check($altOrder === [$machineA3, $machineA, $machineA2], 'ordering: compatible unloaded candidate first, compatible loaded second, incompatible last', json_encode($altOrder));
+$check((int)(($altById[$machineA3] ?? [])['rank'] ?? -1) === 1 && (int)(($altById[$machineA] ?? [])['rank'] ?? -1) === 2 && (int)(($altById[$machineA2] ?? [])['rank'] ?? -1) === 3, 'ordering: ranks assigned 1..3 in presentation order', json_encode(array_map(static fn ($m): int => (int)($m['rank'] ?? -1), $altMachines)));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

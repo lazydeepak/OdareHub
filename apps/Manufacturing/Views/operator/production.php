@@ -913,7 +913,7 @@
                                             if (($altMachine['mold_changeover_duration_sec'] ?? null) !== null && trim((string)$altMachine['mold_changeover_duration_sec']) !== '') {
                                                 $line .= ' · ' . $this->tr('operator.production.planning.disrupt.changeover', 'Changeover estimate') . ' ' . number_format((float)$altMachine['mold_changeover_duration_sec'], 0) . 's';
                                             }
-                                            return $line;
+                                            return (isset($altMachine['rank']) ? '#' . (int)$altMachine['rank'] . ' ' : '') . $line;
                                         };
                                     ?>
                                     <p class="u-muted-compact"><strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.assessed_title', 'Compatibility-assessed machines')); ?></strong> <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.assessed_note', 'Technical compatibility only — availability and schedule feasibility are not assessed.')); ?></p>
