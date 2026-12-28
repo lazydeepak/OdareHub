@@ -28,8 +28,9 @@ declare(strict_types=1);
  * availability/capacity/roster evidence, and exact-plan QC evidence
  * withholding without a leader-view grant (incl. handoff/disposition),
  * and production-focus today-aggregate organization filtering
- * (incl. overstock tile, incl. no-membership legacy-only branch), and
- * print-pack roster evidence.
+ * (incl. overstock tile, incl. no-membership legacy-only branch),
+ * print-pack roster evidence, exact-plan status summaries, and
+ * lifecycle gating.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -901,6 +902,29 @@ foreach ((array)($focusNoMember['queue_rows'] ?? []) as $noMemberPlanRow) {
 $check(in_array($planLegacy, $noMemberPlanIds, true) && !in_array($planA, $noMemberPlanIds, true) && !in_array($planB, $noMemberPlanIds, true),
     'production focus queue: no-membership actor sees legacy plan only',
     json_encode($noMemberPlanIds));
+
+// Exact-plan status summary + lifecycle gating: admitted entry summary
+// counts the seeded Posted entry; lifecycle/QC-record capabilities stay
+// absent without QC leader-view authorization.
+$exactPostedSummary = null;
+foreach ((array)($focusExactA['recorded_status_summary'] ?? []) as $summaryRow) {
+    if (is_array($summaryRow) && ($summaryRow['status'] ?? '') === 'Posted') {
+        $exactPostedSummary = $summaryRow;
+        break;
+    }
+}
+$check($exactPostedSummary !== null && (int)($exactPostedSummary['n'] ?? 0) === 1 && (float)($exactPostedSummary['posted_good_qty'] ?? 0) === 8.0 && empty($exactPostedSummary['incomplete_posted']),
+    'exact plan summary: seeded Posted entry counted with posted good qty',
+    json_encode($exactPostedSummary));
+$qcGateEntry = null;
+foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcGateCandidate) {
+    if (is_array($qcGateCandidate) && (int)($qcGateCandidate['id'] ?? 0) === $entryA) {
+        $qcGateEntry = $qcGateCandidate;
+        break;
+    }
+}
+$check($qcGateEntry !== null && !isset($qcGateEntry['lifecycle_actions']) && !isset($qcGateEntry['can_record_qc']) && !isset($qcGateEntry['can_disposition']),
+    'exact plan lifecycle: QC-gated capabilities absent without leader-view grant');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 88 integrated onto published main: disposable suite extended to print-pack roster evidence (106/106). Verified on integrated tree: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS; browser retry still disconnected. Authenticated browser acceptance remains outstanding — Owner to open/connect browse profile or accept in signed-in session. Planner review pending.'
+  next_action: 'Pass 89 integrated onto published main: disposable suite extended to exact-plan status summary + lifecycle gating (108/108). Verified on integrated tree: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS; browser retry still disconnected. Authenticated browser acceptance remains outstanding — Owner to open/connect browse profile or accept in signed-in session. Planner review pending.'
   provenance:
     derived_from: []
   extensions:
