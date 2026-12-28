@@ -6368,3 +6368,13 @@ Dev commit `a2a17b24`:
 Verification: governed suite **SUITE PASS (135/135)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 102 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 103 — Disposable coverage for exact-plan terminal reachability (integrated onto published main, 2026-12-28)
+
+Dev commit `7a4b059e`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies exact-plan reachability for terminal plans: after completion removes the seeded admitted plan from browse queues (Pass 102), explicit exact-plan navigation still loads its queue row with ready recorded state, so completed history remains inspectable by id. Suite now **136 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (136/136)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 103 integrated onto published main and qualified; Planner technical review pending.

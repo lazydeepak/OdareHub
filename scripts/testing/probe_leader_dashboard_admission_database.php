@@ -37,7 +37,8 @@ declare(strict_types=1);
  * denied-scope fail-closed behavior, malformed plan-filter handling,
  * status-filter normalization edges (incl. alias/case canonicalization
  * positive InProgress selection, positive Draft selection, and
- * terminal-status queue exclusion).
+ * terminal-status queue exclusion, incl. exact-plan terminal
+ * reachability).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1201,6 +1202,21 @@ $check(!in_array($planA, $completedQueueIds, true) && in_array($planLegacy, $com
 $focusCompletedFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'completed');
 $check(($focusCompletedFilter['plan_status_filter'] ?? null) === '' && !in_array($planA, array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focusCompletedFilter['queue_rows'] ?? [])), true),
     'status filter: completed is not an allowlisted value and normalizes to unfiltered');
+
+// Exact-plan reachability for terminal plans: browse branches exclude
+// Completed, but explicit exact-plan navigation still loads its queue row
+// and recorded entries (history remains inspectable by id).
+$_SESSION['user_id'] = $actorAId;
+$focusExactCompleted = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
+$exactCompletedQueueIds = [];
+foreach ((array)($focusExactCompleted['queue_rows'] ?? []) as $exactCompletedRow) {
+    if (is_array($exactCompletedRow) && isset($exactCompletedRow['id'])) {
+        $exactCompletedQueueIds[] = (int)$exactCompletedRow['id'];
+    }
+}
+$check(in_array($planA, $exactCompletedQueueIds, true) && ($focusExactCompleted['recorded_entries_state'] ?? '') === 'ready',
+    'exact plan: completed plan remains reachable by id with ready recorded state',
+    json_encode([$exactCompletedQueueIds, $focusExactCompleted['recorded_entries_state'] ?? null]));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
