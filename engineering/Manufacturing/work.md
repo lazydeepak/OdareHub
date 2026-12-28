@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 134 Active-token text fix (served dev tree)
+
+- Work Entry pills/back link washed out: translucent `--style-active-border` misused as text color (same class as Pass 132).
+- All 9 text-color misuses (ProductionEntries we-pill/we-back + 7 Shell rules) now `var(--accent)`; borders untouched; scan = 0 remaining. CSS republished rc=0.
+- Tour note: Handoff/Tasks honest load-failure on served DB (missing operator_* tables; schema only in restore dump) — Shell provisioning follow-up.
+- Browser-verified solid accent; PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 133 Parts-detail supply tokens (served dev tree)
 
 - Parts detail Context leaked raw `in_house`/`via_ipm` codes; Production invalid-param states verified honest on tour.

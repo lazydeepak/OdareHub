@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 133 implemented in served dev tree: Parts-detail supply/fulfillment codes localized (9 keys en/ja/ne) + Preferences Save base btn class. Browser-verified In-house/Via IPM and 42px Save button; PHPStan OK (2G), gates PASS, disposables PASS. Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (620a2062).'
+  next_action: 'Pass 134 implemented in served dev tree: all text-color misuses of translucent --style-active-border token switched to solid var(--accent) (ProductionEntries + Shell, CSS republished). Browser-verified; PHPStan OK (2G), gates PASS, disposables PASS. Follow-up noted: served DB lacks operator_shift_handoff/operator_tasks tables (honest load-failure states). Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (a2c02e93).'
   provenance:
     derived_from: []
   extensions:

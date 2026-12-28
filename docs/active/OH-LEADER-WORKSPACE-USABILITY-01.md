@@ -4493,3 +4493,13 @@ Status: Pass 132 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — Parts detail shows “In-house”/“Via IPM” with no raw tokens; Preferences Save computes 42px height in solid accent blue; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 133 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 134 — Washed-out active text token systemic fix (served dev tree, 2026-12-28)
+
+- Work Entry tour found selected action/type pills and the Back-to-Dashboard link rendering washed-out (`rgba(44,114,240,0.36)`): the translucent `--style-active-border` token was being used as a text color, the same defect class as Pass 132's `.btn-primary`.
+- Fix: every remaining `color: var(--style-active-border)` text usage now uses solid `var(--accent)` — Manufacturing ProductionEntries `.we-pill.active` and `.we-back`, plus Shell `.coverage-orders-table a`, `.operator-row-action`, `.u-company`, `.u-footer-link`, `.u-nav-item.active`, `.orders-status-badge--partial`, `.work-entry-embed-link` (7 Shell occurrences). Border/background usages of the token are untouched. A repo scan confirms zero text-color misuses remain in Shell/Manufacturing styles. Registered CSS republished (verify rc=0).
+- Tour note (not fixed here): Handoff and Tasks pages show honest “Unable to load…” states on the served instance because the served DB lacks the `operator_shift_handoff`/`operator_tasks` tables (schema exists only in `tools/restore/live-schema.sql`, no installer provisions them) — environment provisioning follow-up for the Shell owner.
+
+Verification: in-browser on the served tree — Work Entry active pill and Back link both compute `rgb(31,94,207)`; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Served-tree evidence only.
+
+Status: Pass 134 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

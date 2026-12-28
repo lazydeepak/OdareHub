@@ -1531,7 +1531,7 @@ select {
 .u-nav-item.active {
     background: var(--style-active-bg);
     border-color: var(--style-active-border);
-    color: var(--style-active-border);
+    color: var(--accent);
 }
 
 .u-nav-icon { text-align: center; }
