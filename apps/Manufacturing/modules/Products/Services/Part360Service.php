@@ -26,6 +26,23 @@ final class Part360Service
         'qc_to_dispatch' => ['warn' => 2, 'breach' => 8, 'label' => 'QC Release'],
         'dispatch_to_completion' => ['warn' => 4, 'breach' => 12, 'label' => 'Dispatch Hold'],
         'order_risk' => ['warn' => 12, 'breach' => 24, 'label' => 'Order Risk'],
+        'demand_ready' => ['warn' => 8, 'breach' => 24, 'label' => 'Demand Ready'],
+        'production_planning' => ['warn' => 4, 'breach' => 12, 'label' => 'Production Planning'],
+        'assembly_execution' => ['warn' => 4, 'breach' => 12, 'label' => 'Assembly Execution'],
+    ];
+
+    /**
+     * Presentation labels for handoff stages that carry no local SLA
+     * policy above (engine next-stages). Keeps raw stage codes from
+     * leaking into timelines when a stage has no SLA_HOURS entry.
+     *
+     * @var array<string,string>
+     */
+    private const STAGE_LABELS = [
+        'production_execution' => 'Production Execution',
+        'qc_execution' => 'QC Execution',
+        'dispatch_preparation' => 'Dispatch Preparation',
+        'completed' => 'Completed',
     ];
 
     /**
@@ -1546,7 +1563,7 @@ final class Part360Service
                 'entity_type' => (string)($row['entity_type'] ?? ''),
                 'entity_id' => (int)($row['entity_id'] ?? 0),
                 'stage' => $stage,
-                'stage_label' => (string)(self::SLA_HOURS[$stage]['label'] ?? $stage),
+                'stage_label' => (string)(self::SLA_HOURS[$stage]['label'] ?? self::STAGE_LABELS[$stage] ?? $stage),
                 'owner_role' => displayRole(self::fallbackOwner($stage, (string)($row['owner_role'] ?? ''))),
                 'owner_display' => (string)($row['owner_display'] ?? ''),
                 'age_hours' => $ageHours,

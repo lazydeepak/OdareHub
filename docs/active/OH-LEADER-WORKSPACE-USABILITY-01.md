@@ -6710,3 +6710,13 @@ Dev commit `cc905bdf`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 136 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 137 — Complete Part360 handoff stage labels (integrated onto published main, 2026-12-28)
+
+Dev commit `dc617b33`:
+
+- `Part360Service` now covers the engine stages it previously fell back to raw codes for: SLA entries for `demand_ready`, `production_planning`, `assembly_execution` (engine warn/breach/labels) plus presentation labels for execution/completed stages; Parts-detail activity SLA status localized (en/ja/ne). Core untouched. [i18n: clean]
+
+Verification on this tree: probes part360-read-only 9/9, part-detail-authority 21/21, operator-parts-scope 14/14 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 137 integrated onto published main and qualified; Planner technical review pending.

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 137 Part360 stage labels (integrated onto published main)
+
+- Engine stage labels/SLA completed in Part360Service; activity SLA status localized. [i18n: clean]
+- Verification: probes 9/9+21/21+14/14, PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 136 On-accent contrast (integrated onto published main)
 
 - Solid-accent surfaces use `var(--bg)` text (per-theme contrast); CSS republished rc=0.

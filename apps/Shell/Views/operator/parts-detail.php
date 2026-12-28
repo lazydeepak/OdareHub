@@ -207,7 +207,7 @@
                                     <td><?php echo htmlspecialchars((string)($activity['when'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars((string)($activity['type'] ?? '-')); ?></td>
                                     <td><?php echo htmlspecialchars((string)($activity['note'] ?? '-')); ?></td>
-                                    <td><?php echo htmlspecialchars((string)($activity['status'] ?? '-')); ?></td>
+                                    <td><?php echo htmlspecialchars($this->tr('operator.parts.detail.handoff_sla.' . (string)($activity['status'] ?? '-'), (string)($activity['status'] ?? '-'))); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
