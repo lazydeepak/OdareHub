@@ -6478,3 +6478,13 @@ Dev commit `751de262`:
 Verification: governed suite **SUITE PASS (149/149)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 113 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 114 — Disposable coverage for draft-branch same-date tie-break (integrated onto published main, 2026-12-28)
+
+Dev commit `05015ba9`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies Draft-branch same-date tie-breaking: 25 same-date drafts on the latest window date compete for the final slot, and the newest id wins (`plan_date ASC, id DESC`). Suite now **150 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (150/150)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 114 integrated onto published main and qualified; Planner technical review pending.
