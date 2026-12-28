@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 123 Disposable: admitted-plan machine downgrade (served dev tree)
+
+- leader-dashboard-admission suite extended to admitted-plan machine-scope downgrade (entries denied; readiness membership_required). 162/162 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 122 Disposable: machine-scoped-out exact plan (served dev tree)
 
 - leader-dashboard-admission suite extended to machine-dimension scoped-out exact-plan denial (entries denied; planning membership_required). 160/160 PASS.
