@@ -1,0 +1,109 @@
+# Architecture Audit — 2026-12-28 (Pass 251)
+
+Full-resume architecture audit across Core, independent Apps
+(Manufacturing, HR, Catalog, SBAIO, Procurement, Hospitality, Shell,
+Platform), shared masters, cross-App access, service ownership,
+organization isolation, transactions, navigation/registration,
+duplication/obsolete paths, and oversized files. Evidence is from
+executed scans of the current tree; prior ownership records were
+reused and corrected where code disagreed.
+
+## Findings (severity-ordered)
+
+### A1 — Shell reads Manufacturing tables directly (Medium, partially corrected)
+
+`OperatorKpiFeedService` queried `production_entries`,
+`production_plans`, `part_material_map`, `materials`,
+`material_ledger`, `material_reservations` directly for site-wide
+KPI tiles. **Corrected (Pass 251):** waste + material-shortage
+metrics now delegate to the new Manufacturing-owned
+`ProductionKpiReadService` (verbatim SQL preserved).
+
+Remaining Shell direct reads (documented pattern, staged): operator
+composers (`OperatorDashboardInsightsComposer`,
+`OperatorRecentActivityComposer`, `OperatorSurfaceComposer`,
+`OperatorPartPlanComposer`, `WorkEntryComposer`,
+`OperatorDailyOrderChartComposer`, `DataExchangeService`,
+`Shell/routes.php`) query Manufacturing tables under admitted
+operator scopes. The Manufacturing `OperatorLayerAdapters` are the
+intended contract for scoped reads; migrating every composer is a
+large staged program, not a single increment. Risk today is
+mitigated by scope predicates at each site (admission suites PASS
+170/170 historically). Classification: architectural debt, not a
+demonstrated authorization defect.
+
+### A2 — Core demo seed service writes HR/SBAIO tables (Medium, Core decision pending)
+
+`app/Services/SbaioWorkbookDemoSeedService.php` (Core, ~1370 lines)
+inserts directly into HR-owned (`sbaio_staff`, schedules,
+holidays, leave, attendance) and SBAIO-owned (salary rates,
+payroll profiles, sales, expenses, timecard approvals) tables. No
+static callers found in `app/`, `apps/`, `plugins/`, `public/`
+(likely invoked dynamically by demo tooling). Root cause: demo
+seeding grew in Core instead of owning Apps. Proposed correction
+(**CORE-3**, needs Core authorization): relocate seeding to the
+owning Apps (HR demo seed using HR write paths; SBAIO seed for
+SBAIO tables) or delete if the demo path is obsolete. Until then
+the file is inert (no callers) but misplaced.
+
+### A3 — Duplicated HR screen authorization helper (Low, corrected)
+
+`visibleOrganizationIds()` was copy-pasted into Staff, Attendance
+and Leave controllers (Pass 239), each with inline admin detection.
+**Corrected (Pass 251):** consolidated into
+`StaffingAvailabilityReadService::visibleOrganizationIdsForUser()`
+(+ shared `isPlatformAdminUser`); controllers delegate. Behavior
+identical (disposable suites green).
+
+### A4 — Oversized files / extraction candidates (Low, first increment done)
+
+Largest production files: `UserDashboardAssignmentService` (~7000),
+Studio GUI service/controller/view (~4800–6100), `ProductionOperationService`
+(3764 pre-extraction), `MaterialManagementService` (2718),
+`ProcurementOverviewService` (2651). **Corrected (Pass 251):**
+plant-performance aggregates extracted from
+`ProductionOperationService` into `ProductionKpiReadService`
+(behavior probe-covered by `plant-performance` suite). Remaining
+extractions are staged candidates, not defects; no churn-only
+splits performed.
+
+### A5 — Obsolete Core SupplyModel bridge (Low, Core decision pending)
+
+`app/Core/SupplyModel.php` is a documented compatibility alias to
+Manufacturing's `Plugins\Supply\Services\SupplyModel` with **no
+live callers** (grep-verified). Proposed correction (**CORE-4**,
+needs Core authorization): delete the bridge (or keep as documented
+legacy). No runtime impact expected either way.
+
+### A6 — Dual plan-state model (Informational)
+
+Production plans carry operational `status` (Draft/Planned/
+InProgress/Hold/Completed/Cancelled via confined surface) and
+workflow `workflow_state` (registry transitions). The confined
+surface writes operational status only (pre-existing design,
+Passes 222–245); workflow_state advances only via workflow
+transitions. Documented residual duality; no demonstrated defect.
+
+### Verified-clean areas (no findings)
+
+- Cross-App master writes: Procurement→Manufacturing stock via
+  owning posting boundary; QRCode→Catalog reads via contract;
+  SBAIO→HR reads via contract (zero direct queries, Pass 234);
+  Manufacturing→SBAIO runtime references zero.
+- Organization isolation: HR org dimension + fail-closed writes
+  (Passes 239–241); Catalog foreign-org label denial; operator
+  scope admission suites.
+- Registration: manifest alignment probe PASS; HR/Catalog apps
+  discovered + enabled via governed registry paths.
+- Core coupling: only documented bridges (SupplyModel A5,
+  ManufacturingPostPersistHelper — corrected Pass 238) plus
+  generic platform engines (workflow/entity/audit) that are
+  legitimately Core.
+
+## Pending specific decisions
+
+- **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file).
+- **CORE-4:** delete obsolete Core `SupplyModel` bridge.
+- Previously recorded: `sbaio_*` rename (separate authorization),
+  Accounting extraction (trigger-based), tablet viewport
+  (environment), served-demo mutation acceptance (environment).

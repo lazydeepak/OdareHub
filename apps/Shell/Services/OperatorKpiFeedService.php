@@ -5,6 +5,8 @@ namespace Apps\Shell\Services;
 
 use App\Core\DB;
 
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+
 /**
  * OperatorKpiFeedService
  *
@@ -99,55 +101,16 @@ final class OperatorKpiFeedService
 
     private static function wasteToday(string $today): string
     {
-        try {
-            $row = DB::fetchOne(
-                "SELECT COALESCE(SUM(COALESCE(rejected_qty, 0)), 0) AS total
-                 FROM production_entries
-                 WHERE production_date = ?
-                   AND COALESCE(rejected_qty, 0) > 0",
-                [$today]
-            );
-            return number_format((float)($row['total'] ?? 0), 0, '.', '');
-        } catch (\Throwable $e) {
-            error_log('OperatorKpiFeedService::wasteToday: ' . $e->getMessage());
-            return '0';
-        }
+        // Manufacturing-owned read (Pass 251): Shell no longer queries
+        // production_entries directly for this KPI.
+        return number_format(\Apps\Manufacturing\Services\ProductionKpiReadService::rejectedQuantityForDate($today), 0, '.', '');
     }
 
     private static function materialShortageToday(string $today): int
     {
-        try {
-            $row = DB::fetchOne(
-                "SELECT COUNT(*) AS c
-                 FROM (
-                   SELECT m.id
-                   FROM production_plans pp
-                   INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
-                   INNER JOIN materials m ON m.id = pm.material_id
-                   LEFT JOIN (
-                     SELECT material_id, SUM(qty_delta) AS on_hand
-                     FROM material_ledger GROUP BY material_id
-                   ) led ON led.material_id = m.id
-                   LEFT JOIN (
-                     SELECT material_id, SUM(GREATEST(reserved_qty - fulfilled_qty, 0)) AS reserved
-                     FROM material_reservations
-                     WHERE LOWER(COALESCE(status,'active')) IN ('active','partial')
-                     GROUP BY material_id
-                   ) res ON res.material_id = m.id
-                   WHERE pp.plan_date = ?
-                     AND LOWER(COALESCE(pp.status,'planned')) NOT IN ('cancelled','canceled','completed','closed')
-                     AND COALESCE(pm.is_active, 1) = 1
-                   GROUP BY m.id
-                   HAVING SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part,0), pm.usage_qty, 0))
-                        > COALESCE(MAX(led.on_hand),0) - COALESCE(MAX(res.reserved),0)
-                 ) x",
-                [$today]
-            );
-            return (int)($row['c'] ?? 0);
-        } catch (\Throwable $e) {
-            error_log('OperatorKpiFeedService::materialShortageToday: ' . $e->getMessage());
-            return 0;
-        }
+        // Manufacturing-owned read (Pass 251): Shell no longer queries
+        // material_ledger/plans directly for this KPI.
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageCountForDate($today);
     }
 
     private static function dispatchProblemsToday(string $today): int

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 251 Architecture audit + KPI read-model extraction
+
+- Full audit recorded in `docs/architecture/architecture-audit-2026-12-28.md` (findings A1-A6). Implemented: plant-performance aggregates extracted from ProductionOperationService into new Manufacturing-owned ProductionKpiReadService (verbatim SQL; plant-performance suite green); Shell OperatorKpiFeedService waste/shortage metrics delegate to it (no more direct Shell ledger queries for those tiles); HR visibleOrganizationIds helper consolidated into the HR contract (controllers delegate). Remaining Shell composer direct reads documented as staged adapter-migration debt (scope predicates intact, no demonstrated auth defect). Core items recorded for decision: CORE-3 demo-seed relocation, CORE-4 SupplyModel bridge removal.
+
+
 ## 2026-12-28 — Pass 249 Assembly progress plan-link field (direct on main)
 
 - The admin processing-operation assembly-progress form now exposes the existing service-level production-plan link capture (validated + immutable in updateAssemblyProgress since Pass 208): per-row options query in assemblyPlans() (non-cancelled/completed plans for the row product) and an optional select on the form. No new route or service semantics. Disposable `lifecycle-decisions` suite extended (19/19 incl. link capture/immutability/missing-plan denial + all L-1..L-4 assertions); technical acceptance for L-1A/L-2A/L-3A/L-4B recorded in the decision packet (Owner acceptance separate).

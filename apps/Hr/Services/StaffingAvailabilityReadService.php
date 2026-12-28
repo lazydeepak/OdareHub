@@ -838,6 +838,31 @@ class StaffingAvailabilityReadService
     }
 
     /**
+     * Organization ids a viewer may see workforce records for
+     * (Pass 251 consolidation of the HR screen helper):
+     * - platform admins / admin-like roles: null (unscoped);
+     * - organization column absent: [] for ordinary users (fail
+     *   closed pre-migration, Pass 241);
+     * - otherwise the user's active membership organizations.
+     *
+     * @param array<string,mixed>|null $user
+     * @return array<int,int>|null
+     */
+    public static function visibleOrganizationIdsForUser(?array $user): ?array
+    {
+        if (!is_array($user)) {
+            return [];
+        }
+        if (self::isPlatformAdminUser($user)) {
+            return null;
+        }
+        if (!self::staffOrganizationColumnAvailable()) {
+            return [];
+        }
+        return self::userOrganizationIds((int)($user['id'] ?? 0));
+    }
+
+    /**
      * Active organization ids for a platform user (Pass 239), via the
      * Platform membership repository. Empty when unavailable.
      *

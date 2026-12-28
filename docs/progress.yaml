@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. RUN CLOSED Pass 250: no eligible work remains in this chain. Outstanding: tablet viewport live-verification (extension popup blocker), served-demo mutation acceptance (authorized environment), sbaio_* rename (separate decision), trigger-based Accounting extraction, Owner umbrella acceptance. Resume only on new authorization/environment change. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 251: full architecture audit recorded (A1-A6) + KPI read-model extraction + HR helper consolidation landed. Pending specific decisions: CORE-3 demo-seed relocation, CORE-4 SupplyModel bridge removal, sbaio_* rename, trigger-based Accounting; environment-blocked: tablet viewport, served-demo mutation acceptance. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

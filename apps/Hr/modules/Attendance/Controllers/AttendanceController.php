@@ -142,23 +142,7 @@ final class AttendanceController
      */
     private static function visibleOrganizationIds(): ?array
     {
-        $user = \App\Core\Auth::user();
-        if (!is_array($user)) {
-            return [];
-        }
-        if (strtolower(trim((string)($user['authority_role'] ?? ''))) === 'platform_admin') {
-            return null;
-        }
-        $roleSlug = str_replace([' ', '_', '-'], '', strtolower(trim((string)($user['role'] ?? ''))));
-        if (in_array($roleSlug, ['admin', 'itadmin', 'itadministrator', 'sysadmin', 'systemadmin', 'systemadministrator'], true)) {
-            return null;
-        }
-        if (!\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable()) {
-            // Pass 241: pre-migration ordinary users fail closed
-            // (isolation cannot be enforced); admins returned above.
-            return [];
-        }
-        return \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds((int)($user['id'] ?? 0));
+        return \Apps\Hr\Services\StaffingAvailabilityReadService::visibleOrganizationIdsForUser(\App\Core\Auth::user());
     }
 
     /**
