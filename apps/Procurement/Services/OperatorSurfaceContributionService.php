@@ -1,10 +1,21 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Procurement\Services;
 
 require_once __DIR__ . '/ProcurementOverviewService.php';
 
+/**
+ * Responsibility: Procurement contributions to the Shell operator
+ * surface (sidebar and related regions) gated by operator context.
+ * Layer: Apps\Procurement\Services
+ * Dependencies: ProcurementOverviewService (lazy require).
+ * Authorization: emits nothing unless the request surface is
+ * operator and the context is authorized for Procurement.
+ * Key Side Effects: read-only metadata.
+ * Tables: none directly.
+ */
 final class OperatorSurfaceContributionService
 {
     /**

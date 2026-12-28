@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 347 Track 2 docblocks: Procurement batch (Track 2 COMPLETE)
+
+- Documentation-only: class-level contract headers for the final 4 undocumented Procurement classes (`ProcurementDashboardController`, `HostSurfaceContributionService`, `OperatorSurfaceContributionService`, `ProcurementOverviewService`). Re-scan confirms **0 undocumented Service/Controller classes across Manufacturing, SBAIO, Hospitality, Shell, Platform, Catalog, and Procurement** — Track 2 class-coverage criteria met (views/lang/migrations/routes/tests excluded by the documented criteria). Verified: `procurement-read-contract` PASS; `procurement-receipt-stock` PASS; `procurement-report-acceptance` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Procurement dashboard renders; PHPStan/CS clean. Diff is doc-only plus fixer blank-line normalization.
+
+
 ## 2026-12-28 — Pass 346 Risk-lane responsible ownership
 
 - Risk-kind ownership resolved from existing contracts (no invented rules): `buildShiftExceptions` risk rows now map owner via the documented order-risk defaults (HandoffTrackingContributionService) over signals machine risk rows carry — pending-QC → QC Leader; shortage/coverage (demand_shortage_qty, min_coverage_pct < 80, low/partial orders) → Machine Leader; otherwise explicitly unknown. The dispatch blocked/releasable branch has no signal on machine risk rows, so no Dispatch Leader assignment is inferred. Verified: shift-exceptions probe 16/16 incl. risk-mapping assertions; `machine-availability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Machines renders (delayed rows show Machine Leader live); PHPStan/CS clean.

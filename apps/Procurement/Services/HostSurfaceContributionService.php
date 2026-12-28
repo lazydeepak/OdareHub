@@ -1,8 +1,17 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Procurement\Services;
 
+/**
+ * Responsibility: Procurement host-surface contribution values —
+ * operational focus and role value maps for Shell composition.
+ * Layer: Apps\Procurement\Services
+ * Dependencies: localization helper t().
+ * Key Side Effects: none — pure metadata.
+ * Tables: none.
+ */
 final class HostSurfaceContributionService
 {
     /**

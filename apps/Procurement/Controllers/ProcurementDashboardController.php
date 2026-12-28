@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Procurement\Controllers;
@@ -10,6 +11,19 @@ use Apps\Procurement\Services\ProcurementReportService;
 
 require_once APP_ROOT . '/apps/Procurement/Services/ProcurementReportService.php';
 
+/**
+ * Responsibility: Procurement read surfaces — dashboard, requests,
+ * orders, receipts, and report views over ProcurementOverviewService.
+ * Layer: Apps\Procurement\Controllers
+ * Dependencies: ProcurementOverviewService, ProcurementReportService,
+ * ProcurementOrganizationScope, App\Core\View/Auth.
+ * Authorization: readiness-gated rendering (missing storage shows
+ * an explicit unavailable state, never partial/zero data); scope
+ * resolution is server-side.
+ * Key Side Effects: read-only controller (mutations live in the
+ * owning Procurement mutation paths).
+ * Tables: procurement_* via ProcurementOverviewService.
+ */
 final class ProcurementDashboardController
 {
     public static function dashboard($view): void
@@ -362,7 +376,7 @@ final class ProcurementDashboardController
         }
 
         $scope = ProcurementOrganizationScope::resolve($selectedOrganizationId);
-        $eligible = array_values(array_filter(array_map('intval', (array)($scope['eligible_organization_ids'] ?? [])), static fn(int $id): bool => $id > 0));
+        $eligible = array_values(array_filter(array_map('intval', (array)($scope['eligible_organization_ids'] ?? [])), static fn (int $id): bool => $id > 0));
         $context = $scope['context'] ?? null;
         $allowed = ($scope['allowed'] ?? false) === true
             && $context instanceof \Apps\Platform\Services\OrganizationMembershipContext

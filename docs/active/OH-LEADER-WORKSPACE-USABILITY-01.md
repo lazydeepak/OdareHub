@@ -8271,6 +8271,13 @@ Status: Passes 344–345 implemented and pushed directly on `main`. Umbrella tec
 
 Status: Pass 346 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 347 — Track 2 docblocks: Procurement batch; Track 2 COMPLETE (2026-12-28)
+
+- Documentation-only: contract headers for the final 4 Procurement classes. Re-scan: 0 undocumented Service/Controller classes across Manufacturing, SBAIO, Hospitality, Shell, Platform, Catalog, and Procurement — Track 2 class-coverage criteria met. Remaining queue retains only recorded decisions/environment gates.
+- Verification: `procurement-read-contract`/`procurement-receipt-stock`/`procurement-report-acceptance` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Procurement dashboard renders; PHPStan OK; CS clean.
+
+Status: Pass 347 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Track 2 Manufacturing documentation — TECHNICALLY COMPLETE at `0c302866` (2026-12-28)
 
 - Closed on the reported zero-undocumented count (re-verified at closeout: 0). Documented exclusions preserved: views, lang catalogs, migrations/installers, routes/bootstrap files, and tests. Per-batch verification evidence (suites, served-bootstrap-loading, served pages, PHPStan/CS) preserved in Passes 333–342. Owner acceptance remains separate from technical completion. Outstanding queue retained unchanged (Core-gated Locale cleanup, deptrac environment, tablet, served-demo mutation acceptance, zero-reorder product decision, exception role semantics, `sbaio_*` rename, trigger-based Accounting). No further documentation churn; new work selected when a substantive eligible requirement becomes available.

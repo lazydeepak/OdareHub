@@ -7,6 +7,21 @@ namespace Apps\Procurement\Services;
 use App\Core\AuditLogService;
 use App\Core\DB;
 
+/**
+ * Responsibility: Procurement read model — storage readiness,
+ * summaries, latest requests/orders/receipts/transitions, options,
+ * and operator-request filter normalization over procurement tables.
+ * Layer: Apps\Procurement\Services
+ * Dependencies: App\Core\DB, AuditLogService (audit reads).
+ * Authorization: organization-scoped reads via
+ * ProcurementOrganizationScope at call sites; readiness failures
+ * surface as explicit unavailable states, never zeroed data.
+ * Key Side Effects: ensureSchema is the only writer (idempotent
+ * table preparation on setup/mutation paths); all overview reads
+ * are non-mutating.
+ * Tables: procurement_suppliers/requests/purchase_orders/receipts
+ * (owned by Procurement app).
+ */
 final class ProcurementOverviewService
 {
     /**
