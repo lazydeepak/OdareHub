@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 220 Generic dispatch save path gated (in progress)
+
+- Acceptance re-verification found a real inconsistency in Pass 217's sole-execution-path claim: the generic admin save paths (`DispatchWorkflow::prepareForSave` via controller create/update) could still set `Dispatched` — workflow-validated and quantity-checked, but with no release-evidence boundary and **no stock posting**, leaving executed-looking entries without ledger decrement. Correction at the chokepoint: `prepareForSave` now refuses any Dispatched target (including completed/closed/delivered aliases after normalization) with a directing error; physical execution remains only via `DispatchExecutionService` after boundary verification. The execution service does not call `prepareForSave`, so the governed path is unaffected.
+
 ## 2026-12-28 — Pass 219 Trigger evaluation T1/T3 (documentation)
 
 - Targeted re-evaluation (no new survey): T1 Accounting trigger not met — no Manufacturing valuation consumer exists (grep hits are mold-fit "evaluation" false positives; stock ledgers remain quantity-only). T3 Catalog trigger not met — Hospitality/SBAIO contain zero `products` reads and Procurement holds `product_id` values only. Both remain trigger-deferred per the approved direction; evaluation recorded in the ownership map. No extraction work released.

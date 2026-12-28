@@ -54,7 +54,7 @@ foreach (['001_dispatch_entries.sql', '002_dispatch_workflow.sql', '003_workflow
 DispatchWorkflow::ensureSchema();
 AuditLogService::ensureSchema();
 LedgerMaintenance::ensureSchema();
-DB::query("CREATE TABLE IF NOT EXISTS products (id INT AUTO_INCREMENT PRIMARY KEY, parts_name VARCHAR(190) NOT NULL DEFAULT '', parts_number VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1)");
+DB::query("CREATE TABLE IF NOT EXISTS products (id INT AUTO_INCREMENT PRIMARY KEY, parts_name VARCHAR(190) NOT NULL DEFAULT '', parts_number VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, supply_mode VARCHAR(40) NULL, fulfillment_mode VARCHAR(60) NULL, requires_ipm_qc TINYINT(1) NULL, stocked_at_ipm TINYINT(1) NULL)");
 
 $suffix = bin2hex(random_bytes(4));
 DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,NULL,1)', ['Dispatch Part', 'DP-' . $suffix]);
@@ -135,6 +135,18 @@ try {
 }
 $deniedRow = DB::fetchOne('SELECT dispatch_status FROM dispatch_entries WHERE id = ?', [$deniedId]);
 $check($threw && ($deniedRow['dispatch_status'] ?? '') === 'Ready' && $ledgerFor($deniedId) === [], 'denied authority leaves entry Ready with no stock writes');
+
+// Generic save path cannot mark Dispatched (Pass 220 boundary closure).
+$threw = false;
+try {
+    DispatchWorkflow::prepareForSave([
+        'dispatch_date' => date('Y-m-d'), 'product_id' => $productId, 'dispatchable_qty' => 5,
+        'dispatch_status' => 'Dispatched',
+    ], ['id' => $readyId, 'dispatch_status' => 'Ready', 'product_id' => $productId], $actor);
+} catch (Throwable $e) {
+    $threw = str_contains($e->getMessage(), 'governed execution action');
+}
+$check($threw, 'generic prepareForSave refuses Dispatched targets (execution service only)');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

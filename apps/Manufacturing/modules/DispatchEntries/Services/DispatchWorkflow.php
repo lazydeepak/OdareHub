@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DispatchEntries\Services;
@@ -147,6 +148,14 @@ final class DispatchWorkflow
         $currentStatus = $existingRow ? self::normalizeStatus((string)($existingRow['dispatch_status'] ?? ''), self::STATUS_READY) : null;
         if ($currentStatus !== null && $currentStatus !== $status && !self::canTransition($currentStatus, $status)) {
             throw new \RuntimeException('Invalid dispatch lifecycle transition from ' . $currentStatus . ' to ' . $status . '.');
+        }
+
+        // Physical execution is reserved to DispatchExecutionService
+        // (release-boundary verified, stock-decrementing). Generic save
+        // paths must never mark an entry Dispatched: doing so bypassed
+        // the release evidence boundary and skipped stock decrement.
+        if ($status === self::STATUS_DISPATCHED) {
+            throw new \RuntimeException('Physical dispatch execution requires the governed execution action after release-boundary verification.');
         }
 
         $finalStatus = $status;
