@@ -14,7 +14,7 @@ use Plugins\Products\Services\Part360Service;
 use Plugins\Products\Services\PartExecutionRouteResolver;
 use Plugins\Products\Services\PartsMasterSnapshotService;
 use Apps\Catalog\Services\ProductOrganizationScope;
-use Plugins\Products\Services\ProductCreationService;
+use Apps\Catalog\Services\ProductWriteService;
 use Plugins\Products\Services\ProductMoldMutationAdmission;
 use Plugins\Supply\Services\SupplyModel;
 
@@ -25,7 +25,6 @@ require_once __DIR__ . '/../Services/PartItemRefService.php';
 require_once __DIR__ . '/../Services/PartEngineeringSchemaService.php';
 require_once __DIR__ . '/../Services/PartsMasterSnapshotService.php';
 require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
-require_once __DIR__ . '/../Services/ProductCreationService.php';
 require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
 require_once __DIR__ . '/../Services/ProductMoldMutationAdmission.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
@@ -135,7 +134,7 @@ final class ProductsController
 
             self::appendSupplyColumns($columns, $data);
 
-            ProductCreationService::create($columns, $organization['context']);
+            ProductWriteService::create($columns, $organization['context']);
             unset($_SESSION['products_old']);
             self::flash('ok', 'Part created successfully.');
         } catch (\Throwable $e) {
@@ -808,7 +807,7 @@ final class ProductsController
                     'default_supply_note' => $defaultSupplyNote,
                 ]);
 
-                ProductCreationService::upsertOwned($columns, $organization['context']);
+                ProductWriteService::upsertOwned($columns, $organization['context']);
                 $inserted++;
             } catch (\Throwable $e) {
                 if (str_starts_with($e->getMessage(), 'Product ownership conflict')) {

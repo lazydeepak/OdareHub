@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -24,10 +25,10 @@ use App\Core\DB;
 use App\Services\AppMigrationService;
 use App\Services\AppSchemaSyncService;
 use Apps\Platform\Services\OrganizationMembershipContext;
-use Plugins\Products\Services\ProductCreationService;
+use Apps\Catalog\Services\ProductWriteService;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductCreationService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
 
 $passed = 0;
 $failed = 0;
@@ -102,7 +103,7 @@ try {
     $legacy = DB::fetchOne('SELECT organization_id FROM products WHERE id=? LIMIT 1', [$legacyId]);
     $check(is_array($legacy) && $legacy['organization_id'] === null, 'historical direct Product remains NULL-owned');
 
-    $createdId = ProductCreationService::create([
+    $createdId = ProductWriteService::create([
         'parts_name' => 'Owned Product ' . $suffix,
         'parts_number' => 'IPM006-OWN-' . $suffix,
         'model' => 'IPM006',
@@ -114,7 +115,7 @@ try {
     $badContext = new OrganizationMembershipContext(9001, 999999999, 'invalid-test-evidence');
     $atomicFailure = false;
     try {
-        ProductCreationService::create([
+        ProductWriteService::create([
             'parts_name' => 'Rejected Product ' . $suffix,
             'parts_number' => 'IPM006-REJECT-' . $suffix,
         ], $badContext);
@@ -130,7 +131,7 @@ try {
     );
     $sameId = (int)DB::conn()->insert_id;
     DB::conn()->begin_transaction();
-    ProductCreationService::upsertOwned([
+    ProductWriteService::upsertOwned([
         'parts_name' => 'Same Tenant Updated ' . $suffix,
         'parts_number' => 'IPM006-SAME-' . $suffix,
     ], $contextEvidence);
@@ -141,11 +142,11 @@ try {
     DB::conn()->begin_transaction();
     $batchRolledBack = false;
     try {
-        ProductCreationService::upsertOwned([
+        ProductWriteService::upsertOwned([
             'parts_name' => 'Batch Product ' . $suffix,
             'parts_number' => 'IPM006-BATCH-' . $suffix,
         ], $contextEvidence);
-        ProductCreationService::upsertOwned([
+        ProductWriteService::upsertOwned([
             'parts_name' => 'Legacy Conflict ' . $suffix,
             'parts_number' => 'IPM006-LEG-' . $suffix,
         ], $contextEvidence);

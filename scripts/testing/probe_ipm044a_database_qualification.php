@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -29,9 +30,9 @@ use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Plugins\Machines\Services\MachineEvidenceReadService;
 use Plugins\PartMachineMap\Services\PartMachineEligibilityReadService;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineEvidenceReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/Services/PartMachineEligibilityReadService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldMachineCompatibilityEvidenceService.php';
@@ -76,14 +77,22 @@ $machinesDir = APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations';
 $mapDir = APP_ROOT . '/apps/Manufacturing/modules/PartMachineMap/migrations';
 $machinesApplied = $migration->runMigrations('manufacturing.machines', 'qualification', $machinesDir);
 $mapApplied = $migration->runMigrations('manufacturing.part_machine_map', 'qualification', $mapDir);
-$check(in_array('003_machine_organization_ownership.sql', $machinesApplied, true),
-    'machine organization-ownership migration is applied');
-$check(in_array('002_part_machine_map_organization_ownership.sql', $mapApplied, true),
-    'Product-Machine ownership migration is applied');
-$check($migration->runMigrations('manufacturing.machines', 'qualification', $machinesDir) === [],
-    'machine migrations replay idempotently');
-$check($migration->runMigrations('manufacturing.part_machine_map', 'qualification', $mapDir) === [],
-    'Product-Machine migrations replay idempotently');
+$check(
+    in_array('003_machine_organization_ownership.sql', $machinesApplied, true),
+    'machine organization-ownership migration is applied'
+);
+$check(
+    in_array('002_part_machine_map_organization_ownership.sql', $mapApplied, true),
+    'Product-Machine ownership migration is applied'
+);
+$check(
+    $migration->runMigrations('manufacturing.machines', 'qualification', $machinesDir) === [],
+    'machine migrations replay idempotently'
+);
+$check(
+    $migration->runMigrations('manufacturing.part_machine_map', 'qualification', $mapDir) === [],
+    'Product-Machine migrations replay idempotently'
+);
 
 // IPM-020 sequence: the canonical revision schema depends on the
 // organization-owned mold schema installed by Products Migration 016.
@@ -93,14 +102,22 @@ $entriesDir = APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migratio
 $ipmApplied = $migration->runMigrations('manufacturing.injection_molding', 'qualification', $ipmDir);
 $plansApplied = $migration->runMigrations('manufacturing.production_plans', 'qualification', $plansDir);
 $entriesApplied = $migration->runMigrations('manufacturing.production_entries', 'qualification', $entriesDir);
-$check(in_array('001_create_ipm_mold_revisions.sql', $ipmApplied, true),
-    'InjectionMolding revision schema is applied through the existing ledger');
-$check($migration->runMigrations('manufacturing.injection_molding', 'qualification', $ipmDir) === [],
-    'InjectionMolding revision migrations replay idempotently');
-$check(in_array('004_ipm036_revision_pin_snapshots.sql', $plansApplied, true),
-    'ProductionPlans pinned-revision snapshot migration is applied');
-$check(in_array('002_ipm037_plan_references_and_actuals.sql', $entriesApplied, true),
-    'ProductionEntries plan-reference migration is applied');
+$check(
+    in_array('001_create_ipm_mold_revisions.sql', $ipmApplied, true),
+    'InjectionMolding revision schema is applied through the existing ledger'
+);
+$check(
+    $migration->runMigrations('manufacturing.injection_molding', 'qualification', $ipmDir) === [],
+    'InjectionMolding revision migrations replay idempotently'
+);
+$check(
+    in_array('004_ipm036_revision_pin_snapshots.sql', $plansApplied, true),
+    'ProductionPlans pinned-revision snapshot migration is applied'
+);
+$check(
+    in_array('002_ipm037_plan_references_and_actuals.sql', $entriesApplied, true),
+    'ProductionEntries plan-reference migration is applied'
+);
 
 $column = static function (string $table, string $name): ?array {
     return DB::fetchOne(
@@ -125,9 +142,11 @@ DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, a
 $user = static fn (): array => ['id' => $userId];
 $membership = ProductOrganizationScope::resolve($orgA, $user);
 $context = $membership['context'] ?? null;
-$check($context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+$check(
+    $context instanceof \Apps\Platform\Services\OrganizationMembershipContext
     && ($membership['allowed'] ?? false) === true,
-    'organization membership resolves the admitted IPM-044A context');
+    'organization membership resolves the admitted IPM-044A context'
+);
 
 $product = static function (int $organizationId, string $label) use ($suffix): int {
     DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)', [$label, $label . '-' . $suffix, $organizationId]);
@@ -138,8 +157,10 @@ $productA2 = $product($orgA, 'IPM044A Product A2');
 $productB = $product($orgB, 'IPM044A Product B');
 
 $machine = static function (?int $organizationId, string $label, bool $active = true) use ($suffix): int {
-    DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,?)',
-        [$label . '-' . $suffix, $label, $organizationId, 'Available', $active ? 1 : 0]);
+    DB::query(
+        'INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,?)',
+        [$label . '-' . $suffix, $label, $organizationId, 'Available', $active ? 1 : 0]
+    );
     return (int)DB::conn()->insert_id;
 };
 $machineA = $machine($orgA, 'Machine A');
@@ -168,40 +189,64 @@ DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id
 DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)', [$productA, $machineA5, $orgA]);
 
 // Machine evidence admission.
-$check(MachineEvidenceReadService::findForOrganization($machineA, $context)['state'] === 'available',
-    'an organization-owned machine is admitted');
+$check(
+    MachineEvidenceReadService::findForOrganization($machineA, $context)['state'] === 'available',
+    'an organization-owned machine is admitted'
+);
 $legacy = MachineEvidenceReadService::findForOrganization($machineLegacy, $context);
-$check($legacy['state'] !== 'available' && $legacy['reason'] === 'machine_not_available_in_organization',
-    'a legacy NULL-owned machine is excluded identically to missing evidence');
+$check(
+    $legacy['state'] !== 'available' && $legacy['reason'] === 'machine_not_available_in_organization',
+    'a legacy NULL-owned machine is excluded identically to missing evidence'
+);
 $crossMachine = MachineEvidenceReadService::findForOrganization($machineB, $context);
-$check($crossMachine['state'] !== 'available' && $crossMachine['reason'] === 'machine_not_available_in_organization',
-    'a cross-organization machine is excluded');
-$check(MachineEvidenceReadService::findForOrganization($machineA, null)['reason'] === 'organization_context_unavailable',
-    'machine evidence fails closed without an organization context');
+$check(
+    $crossMachine['state'] !== 'available' && $crossMachine['reason'] === 'machine_not_available_in_organization',
+    'a cross-organization machine is excluded'
+);
+$check(
+    MachineEvidenceReadService::findForOrganization($machineA, null)['reason'] === 'organization_context_unavailable',
+    'machine evidence fails closed without an organization context'
+);
 $missingMachine = MachineEvidenceReadService::findForOrganization(99999999, $context);
-$check($missingMachine['state'] !== 'available' && $missingMachine['reason'] === $legacy['reason'],
-    'missing machine and legacy NULL-owned machine are indistinguishable');
+$check(
+    $missingMachine['state'] !== 'available' && $missingMachine['reason'] === $legacy['reason'],
+    'missing machine and legacy NULL-owned machine are indistinguishable'
+);
 
 // Product-Machine eligibility admission.
-$check(PartMachineEligibilityReadService::forProductMachine($productA, $machineA, $context)['state'] === 'eligible',
-    'an active same-organization Product-Machine map is eligible');
+$check(
+    PartMachineEligibilityReadService::forProductMachine($productA, $machineA, $context)['state'] === 'eligible',
+    'an active same-organization Product-Machine map is eligible'
+);
 $inactive = PartMachineEligibilityReadService::forProductMachine($productA, $machineA2, $context);
-$check($inactive['state'] === 'not_eligible' && $inactive['reason'] === 'no_active_eligibility_in_organization',
-    'an inactive map is not eligible');
+$check(
+    $inactive['state'] === 'not_eligible' && $inactive['reason'] === 'no_active_eligibility_in_organization',
+    'an inactive map is not eligible'
+);
 $crossMap = PartMachineEligibilityReadService::forProductMachine($productA, $machineB, $context);
-$check($crossMap['state'] === 'not_eligible',
-    'a cross-organization map is not eligible');
+$check(
+    $crossMap['state'] === 'not_eligible',
+    'a cross-organization map is not eligible'
+);
 $productMismatch = PartMachineEligibilityReadService::forProductMachine($productB, $machineA, $context);
-$check($productMismatch['state'] === 'not_eligible',
-    'a Product from another organization does not match an in-organization machine');
-$check(PartMachineEligibilityReadService::forProductMachine($productA, $machineA, null)['reason'] === 'organization_context_unavailable',
-    'eligibility fails closed without an organization context');
+$check(
+    $productMismatch['state'] === 'not_eligible',
+    'a Product from another organization does not match an in-organization machine'
+);
+$check(
+    PartMachineEligibilityReadService::forProductMachine($productA, $machineA, null)['reason'] === 'organization_context_unavailable',
+    'eligibility fails closed without an organization context'
+);
 $nullOwnedMap = PartMachineEligibilityReadService::forProductMachine($productA, $machineA3, $context);
-$check($nullOwnedMap['state'] === 'not_eligible',
-    'a NULL-owned eligibility map with valid endpoints is not eligible');
+$check(
+    $nullOwnedMap['state'] === 'not_eligible',
+    'a NULL-owned eligibility map with valid endpoints is not eligible'
+);
 $foreignOwnedMap = PartMachineEligibilityReadService::forProductMachine($productA, $machineA4, $context);
-$check($foreignOwnedMap['state'] === 'not_eligible',
-    'a foreign-owned eligibility map with same-organization endpoints is not eligible');
+$check(
+    $foreignOwnedMap['state'] === 'not_eligible',
+    'a foreign-owned eligibility map with same-organization endpoints is not eligible'
+);
 
 // --- Slice 2: mold/revision engineering compatibility ----------------------
 $mold = static function (int $productId, int $organizationId, string $code) use ($suffix): int {
@@ -267,70 +312,98 @@ $revisionB = $revision($moldB, $orgB, 1, 'released');
 
 $machineSnapshotA = MachineEvidenceReadService::findForOrganization($machineA, $context);
 $machineRowA = is_array($machineSnapshotA['machine'] ?? null) ? $machineSnapshotA['machine'] : null;
-$check($machineSnapshotA['state'] === 'available' && $machineRowA !== null
+$check(
+    $machineSnapshotA['state'] === 'available' && $machineRowA !== null
     && (int)$machineRowA['organization_id'] === $orgA,
-    'compatibility consumes only an organization-admitted machine snapshot');
+    'compatibility consumes only an organization-admitted machine snapshot'
+);
 
 $compatible = MoldMachineCompatibilityEvidenceService::assess($revisionReleased, $moldA1, $context, $machineRowA);
-$check($compatible['state'] === 'compatibility_unresolved'
+$check(
+    $compatible['state'] === 'compatibility_unresolved'
     && $compatible['reason'] === 'unrepresented_engineering_checks_remain',
-    'released revision with sufficient represented evidence stays unresolved, not certified');
-$check($compatible['check_count'] === 8
+    'released revision with sufficient represented evidence stays unresolved, not certified'
+);
+$check(
+    $compatible['check_count'] === 8
     && count($compatible['reasons']) === 4
     && $compatible['revision_status'] === 'released'
     && $compatible['safety_certified'] === false,
-    'compatibility reports represented and unrepresented checks without safety certification');
-$check($compatible['setup_duration_sec'] === '30.50'
+    'compatibility reports represented and unrepresented checks without safety certification'
+);
+$check(
+    $compatible['setup_duration_sec'] === '30.50'
     && $compatible['mold_changeover_duration_sec'] === '20.25',
-    'compatibility preserves descriptive revision durations');
+    'compatibility preserves descriptive revision durations'
+);
 
 $incompatible = MoldMachineCompatibilityEvidenceService::assess($revisionIncompatible, $moldA1, $context, $machineRowA);
-$check($incompatible['state'] === 'confirmed_incompatible'
+$check(
+    $incompatible['state'] === 'confirmed_incompatible'
     && $incompatible['reason'] === 'represented_engineering_contradiction'
     && in_array('machine_clamp_below_requirement', $incompatible['reasons'], true),
-    'represented clamp contradiction is confirmed incompatible');
-$check($incompatible['safety_certified'] === false,
-    'incompatibility never certifies safety or release');
+    'represented clamp contradiction is confirmed incompatible'
+);
+$check(
+    $incompatible['safety_certified'] === false,
+    'incompatibility never certifies safety or release'
+);
 $oversized = MoldMachineCompatibilityEvidenceService::assess($revisionOversized, $moldA1, $context, $machineRowA);
-$check($oversized['state'] === 'confirmed_incompatible'
+$check(
+    $oversized['state'] === 'confirmed_incompatible'
     && in_array('mold_thickness_outside_machine_window', $oversized['reasons'], true),
-    'mold thickness outside the machine window is represented incompatibility');
+    'mold thickness outside the machine window is represented incompatibility'
+);
 
 $missing = MoldMachineCompatibilityEvidenceService::assess($revisionMissing, $moldA1, $context, $machineRowA);
-$check($missing['state'] === 'compatibility_unresolved'
+$check(
+    $missing['state'] === 'compatibility_unresolved'
     && in_array('min_clamp_ton_required_missing', $missing['reasons'], true)
     && in_array('mold_height_window_incomplete', $missing['reasons'], true)
     && in_array('mold_footprint_dimensions_incomplete', $missing['reasons'], true),
-    'missing engineering dimensions remain explicitly unresolved');
+    'missing engineering dimensions remain explicitly unresolved'
+);
 
 $noSnapshot = MoldMachineCompatibilityEvidenceService::assess($revisionReleased, $moldA1, $context, null);
-$check($noSnapshot['state'] === 'compatibility_unresolved'
+$check(
+    $noSnapshot['state'] === 'compatibility_unresolved'
     && $noSnapshot['reason'] === 'machine_engineering_snapshot_not_supplied'
     && $noSnapshot['check_count'] === 0,
-    'compatibility without an admitted machine snapshot performs no checks');
+    'compatibility without an admitted machine snapshot performs no checks'
+);
 
 $unreleased = MoldMachineCompatibilityEvidenceService::assess($revisionUnreleased, $moldA1, $context, $machineRowA);
-$check($unreleased['revision_status'] === 'draft',
-    'unreleased revision lifecycle is reported without being treated as released');
+$check(
+    $unreleased['revision_status'] === 'draft',
+    'unreleased revision lifecycle is reported without being treated as released'
+);
 
 $crossRevision = MoldMachineCompatibilityEvidenceService::assess($revisionB, $moldB, $context, $machineRowA);
-$check($crossRevision['state'] === 'unavailable'
+$check(
+    $crossRevision['state'] === 'unavailable'
     && $crossRevision['reason'] === 'revision_evidence_unavailable',
-    'cross-organization mold/revision evidence is unavailable without disclosure');
+    'cross-organization mold/revision evidence is unavailable without disclosure'
+);
 
 $mismatchedPair = MoldMachineCompatibilityEvidenceService::assess($revisionA2, $moldA1, $context, $machineRowA);
-$check($mismatchedPair['state'] === 'unavailable'
+$check(
+    $mismatchedPair['state'] === 'unavailable'
     && $mismatchedPair['reason'] === 'revision_evidence_unavailable',
-    'same-organization revision from another mold is unavailable without disclosure');
+    'same-organization revision from another mold is unavailable without disclosure'
+);
 
 $productIdentity = MoldRevisionReadService::findByRevisionId($revisionA2, $moldA2, $context);
-$check(is_array($productIdentity)
+$check(
+    is_array($productIdentity)
     && (int)$productIdentity['product_id'] === $productA2
     && (int)$productIdentity['product_id'] !== $productA,
-    'organization agreement does not establish Product identity agreement');
+    'organization agreement does not establish Product identity agreement'
+);
 $ownMoldEvidence = MoldMachineCompatibilityEvidenceService::assess($revisionA2, $moldA2, $context, $machineRowA);
-$check($ownMoldEvidence['state'] === 'confirmed_incompatible',
-    "another Product's mold keeps its own represented evidence when read for itself");
+$check(
+    $ownMoldEvidence['state'] === 'confirmed_incompatible',
+    "another Product's mold keeps its own represented evidence when read for itself"
+);
 
 $machineSnapshotA5 = MachineEvidenceReadService::findForOrganization($machineA5, $context);
 $missingMachineDims = MoldMachineCompatibilityEvidenceService::assess(
@@ -339,10 +412,12 @@ $missingMachineDims = MoldMachineCompatibilityEvidenceService::assess(
     $context,
     is_array($machineSnapshotA5['machine'] ?? null) ? $machineSnapshotA5['machine'] : null
 );
-$check($missingMachineDims['state'] === 'compatibility_unresolved'
+$check(
+    $missingMachineDims['state'] === 'compatibility_unresolved'
     && in_array('clamping_force_ton_missing', $missingMachineDims['reasons'], true)
     && in_array('mold_footprint_dimensions_incomplete', $missingMachineDims['reasons'], true),
-    'missing machine engineering dimensions remain explicitly unresolved');
+    'missing machine engineering dimensions remain explicitly unresolved'
+);
 
 // --- Slice 2: persisted production-plan readiness ---------------------------
 $planSnapshot = static fn (array $identity): string => json_encode([
@@ -411,79 +486,114 @@ $planSnapshotMismatch = $plan($orgA, $productA, $machineA, $moldA1, $revisionRel
 ]);
 
 $admitted = ProductionPlanReadinessProjectionService::build($planAdmitted, $context);
-$check($admitted['state'] === 'available' && $admitted['plan']['identity_state'] === 'complete',
-    'a persisted organization-owned plan produces a complete readiness packet');
-$check($admitted['engineering']['state'] === 'complete'
+$check(
+    $admitted['state'] === 'available' && $admitted['plan']['identity_state'] === 'complete',
+    'a persisted organization-owned plan produces a complete readiness packet'
+);
+$check(
+    $admitted['engineering']['state'] === 'complete'
     && $admitted['engineering']['snapshot_identity_state'] === 'consistent'
     && $admitted['engineering']['live_identity_state'] === 'verified',
-    'pinned snapshot and live revision identity are independently verified');
-$check($admitted['execution']['state'] === 'posted'
+    'pinned snapshot and live revision identity are independently verified'
+);
+$check(
+    $admitted['execution']['state'] === 'posted'
     && $admitted['execution']['posted_entry_count'] === 1
     && $admitted['execution']['posted_good_qty'] === '10.00'
     && $admitted['execution']['remaining_target_qty'] === '90.0000',
-    'posted execution is summarized against the persisted plan target');
+    'posted execution is summarized against the persisted plan target'
+);
 $admittedMachine = $admitted['resources']['machine_compatibility'];
-$check($admittedMachine['state'] === 'compatibility_unresolved'
+$check(
+    $admittedMachine['state'] === 'compatibility_unresolved'
     && $admittedMachine['semantics'] === 'engineering_evidence_only'
     && $admittedMachine['safety_certified'] === false,
-    'readiness composes compatibility as engineering evidence only');
-$check($admitted['resources']['machine_availability']['state'] === 'unresolved'
+    'readiness composes compatibility as engineering evidence only'
+);
+$check(
+    $admitted['resources']['machine_availability']['state'] === 'unresolved'
     && $admitted['resources']['machine_availability']['reason'] === 'operational_state_unrecorded'
     && $admitted['resources']['machine_availability']['semantics'] === 'operational_evidence_only',
-    'machine availability remains explicitly unresolved without operational state');
+    'machine availability remains explicitly unresolved without operational state'
+);
 $admittedChangeover = $admitted['resources']['mold_changeover'];
-$check($admittedChangeover['state'] === 'engineering_evidence_only'
+$check(
+    $admittedChangeover['state'] === 'engineering_evidence_only'
     && $admittedChangeover['semantics'] === 'engineering_estimate_only'
     && $admittedChangeover['setup_duration_sec'] === '30.5'
     && $admittedChangeover['mold_changeover_duration_sec'] === '20.25'
     && $admittedChangeover['total_duration_sec'] === '50.75',
-    'changeover stays a descriptive engineering estimate with exact arithmetic');
-$check($admitted['release']['state'] === 'not_authorized'
+    'changeover stays a descriptive engineering estimate with exact arithmetic'
+);
+$check(
+    $admitted['release']['state'] === 'not_authorized'
     && $admitted['release']['reason'] === 'production_release_authority_not_established',
-    'readiness never establishes production release authority');
+    'readiness never establishes production release authority'
+);
 
 $incompatibleReadiness = ProductionPlanReadinessProjectionService::build($planIncompatible, $context);
-$check($incompatibleReadiness['resources']['machine_compatibility']['state'] === 'confirmed_incompatible'
+$check(
+    $incompatibleReadiness['resources']['machine_compatibility']['state'] === 'confirmed_incompatible'
     && $incompatibleReadiness['resources']['machine_compatibility']['semantics'] === 'engineering_evidence_only',
-    'persisted represented contradiction is reported as incompatibility, not availability');
-$check($incompatibleReadiness['resources']['mold_changeover']['state'] === 'engineering_evidence_only',
-    'changeover remains descriptive for an incompatible machine');
+    'persisted represented contradiction is reported as incompatibility, not availability'
+);
+$check(
+    $incompatibleReadiness['resources']['mold_changeover']['state'] === 'engineering_evidence_only',
+    'changeover remains descriptive for an incompatible machine'
+);
 
 $notEligibleReadiness = ProductionPlanReadinessProjectionService::build($planNotEligible, $context);
-$check($notEligibleReadiness['resources']['machine_compatibility']['state'] === 'not_eligible'
+$check(
+    $notEligibleReadiness['resources']['machine_compatibility']['state'] === 'not_eligible'
     && $notEligibleReadiness['resources']['machine_compatibility']['semantics'] === 'catalog_or_eligibility_only',
-    'inactive Product-Machine eligibility is distinct from engineering compatibility');
+    'inactive Product-Machine eligibility is distinct from engineering compatibility'
+);
 
 $unavailableMachineReadiness = ProductionPlanReadinessProjectionService::build($planMachineUnavailable, $context);
-$check($unavailableMachineReadiness['resources']['machine_compatibility']['state'] === 'machine_catalog_unavailable'
+$check(
+    $unavailableMachineReadiness['resources']['machine_compatibility']['state'] === 'machine_catalog_unavailable'
     && $unavailableMachineReadiness['resources']['machine_compatibility']['reason'] === 'machine_not_available_in_organization',
-    'a NULL-owned machine is unavailable in the persisted readiness chain');
+    'a NULL-owned machine is unavailable in the persisted readiness chain'
+);
 
 $unreleasedReadiness = ProductionPlanReadinessProjectionService::build($planUnreleased, $context);
-$check($unreleasedReadiness['resources']['mold_changeover']['state'] === 'revision_not_released'
+$check(
+    $unreleasedReadiness['resources']['mold_changeover']['state'] === 'revision_not_released'
     && $unreleasedReadiness['resources']['mold_changeover']['reason'] === 'released_revision_required',
-    'an unreleased pinned revision cannot supply changeover readiness');
-$check($unreleasedReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved',
-    'draft lifecycle stays separate from engineering compatibility assessment');
+    'an unreleased pinned revision cannot supply changeover readiness'
+);
+$check(
+    $unreleasedReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved',
+    'draft lifecycle stays separate from engineering compatibility assessment'
+);
 
 $productMismatchReadiness = ProductionPlanReadinessProjectionService::build($planProductMismatch, $context);
-$check($productMismatchReadiness['state'] === 'available'
+$check(
+    $productMismatchReadiness['state'] === 'available'
     && $productMismatchReadiness['plan']['product_id'] === $productA
     && $productMismatchReadiness['plan']['mold_id'] === $moldA2,
-    "readiness preserves the plan's persisted Product and mold identity");
-$check($productMismatchReadiness['engineering']['live_identity_state'] === 'inconsistent',
-    "another same-organization Product's mold is inconsistent live identity");
-$check(($productMismatchReadiness['plan']['mold_code'] ?? null) === '',
-    "readiness does not attach another Product's mold metadata");
-$check($productMismatchReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved'
+    "readiness preserves the plan's persisted Product and mold identity"
+);
+$check(
+    $productMismatchReadiness['engineering']['live_identity_state'] === 'inconsistent',
+    "another same-organization Product's mold is inconsistent live identity"
+);
+$check(
+    ($productMismatchReadiness['plan']['mold_code'] ?? null) === '',
+    "readiness does not attach another Product's mold metadata"
+);
+$check(
+    $productMismatchReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved'
     && $productMismatchReadiness['resources']['machine_compatibility']['reason'] === 'pinned_revision_identity_mismatch',
     "another Product's mold cannot contribute an incompatibility conclusion",
     json_encode([
         'state' => $productMismatchReadiness['resources']['machine_compatibility']['state'] ?? null,
         'reason' => $productMismatchReadiness['resources']['machine_compatibility']['reason'] ?? null,
-    ], JSON_THROW_ON_ERROR));
+    ], JSON_THROW_ON_ERROR)
+);
 $wrongProductChangeover = $productMismatchReadiness['resources']['mold_changeover'];
-$check($wrongProductChangeover['state'] === 'unavailable'
+$check(
+    $wrongProductChangeover['state'] === 'unavailable'
     && $wrongProductChangeover['setup_duration_sec'] === null
     && $wrongProductChangeover['mold_changeover_duration_sec'] === null
     && $wrongProductChangeover['total_duration_sec'] === null,
@@ -493,35 +603,50 @@ $check($wrongProductChangeover['state'] === 'unavailable'
         'setup' => $wrongProductChangeover['setup_duration_sec'] ?? null,
         'changeover' => $wrongProductChangeover['mold_changeover_duration_sec'] ?? null,
         'total' => $wrongProductChangeover['total_duration_sec'] ?? null,
-    ], JSON_THROW_ON_ERROR));
-$check($productMismatchReadiness['release']['state'] === 'not_authorized',
-    'Product/mold disagreement never yields release authority');
+    ], JSON_THROW_ON_ERROR)
+);
+$check(
+    $productMismatchReadiness['release']['state'] === 'not_authorized',
+    'Product/mold disagreement never yields release authority'
+);
 
 $revisionMismatchReadiness = ProductionPlanReadinessProjectionService::build($planRevisionMismatch, $context);
-$check($revisionMismatchReadiness['engineering']['live_identity_state'] === 'unavailable',
-    'a pinned revision from another mold is unavailable live identity');
-$check($revisionMismatchReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved'
+$check(
+    $revisionMismatchReadiness['engineering']['live_identity_state'] === 'unavailable',
+    'a pinned revision from another mold is unavailable live identity'
+);
+$check(
+    $revisionMismatchReadiness['resources']['machine_compatibility']['state'] === 'compatibility_unresolved'
     && $revisionMismatchReadiness['resources']['machine_compatibility']['reason'] === 'pinned_revision_identity_mismatch',
     'a pinned revision from another mold cannot contribute compatibility evidence',
     json_encode([
         'state' => $revisionMismatchReadiness['resources']['machine_compatibility']['state'] ?? null,
         'reason' => $revisionMismatchReadiness['resources']['machine_compatibility']['reason'] ?? null,
-    ], JSON_THROW_ON_ERROR));
-$check($revisionMismatchReadiness['resources']['mold_changeover']['state'] === 'unavailable'
+    ], JSON_THROW_ON_ERROR)
+);
+$check(
+    $revisionMismatchReadiness['resources']['mold_changeover']['state'] === 'unavailable'
     && $revisionMismatchReadiness['resources']['mold_changeover']['total_duration_sec'] === null,
-    'a pinned revision from another mold cannot contribute changeover durations');
+    'a pinned revision from another mold cannot contribute changeover durations'
+);
 
 $crossReadiness = ProductionPlanReadinessProjectionService::build($planCrossOrganization, $context);
-$check($crossReadiness['state'] === 'unavailable' && $crossReadiness['reason'] === 'plan_not_available',
-    'a plan from another organization is unavailable without disclosure');
-$check(ProductionPlanReadinessProjectionService::build($planAdmitted, null)['reason'] === 'organization_context_unavailable',
-    'readiness fails closed without an organization context');
+$check(
+    $crossReadiness['state'] === 'unavailable' && $crossReadiness['reason'] === 'plan_not_available',
+    'a plan from another organization is unavailable without disclosure'
+);
+$check(
+    ProductionPlanReadinessProjectionService::build($planAdmitted, null)['reason'] === 'organization_context_unavailable',
+    'readiness fails closed without an organization context'
+);
 
 $snapshotMismatchReadiness = ProductionPlanReadinessProjectionService::build($planSnapshotMismatch, $context);
-$check($snapshotMismatchReadiness['engineering']['state'] === 'inconsistent'
+$check(
+    $snapshotMismatchReadiness['engineering']['state'] === 'inconsistent'
     && $snapshotMismatchReadiness['engineering']['reason'] === 'snapshot_identity_mismatch'
     && $snapshotMismatchReadiness['engineering']['snapshot_identity_state'] === 'inconsistent',
-    'a same-organization snapshot identity contradiction is inconsistent');
+    'a same-organization snapshot identity contradiction is inconsistent'
+);
 $check($snapshotMismatchReadiness['engineering']['live_identity_state'] === 'verified',
     'live identity stays independently verified from the contradictory snapshot');
 

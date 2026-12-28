@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -13,8 +14,8 @@ define('APP_ROOT', $root);
 require_once $root . '/apps/Platform/Services/OrganizationMembershipResolver.php';
 require_once $root . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once $root . '/apps/Platform/modules/Organization/Contracts/OrganizationMembershipRepositoryContract.php';
-require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
-require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductCreationService.php';
+require_once $root . '/apps/Catalog/Services/ProductOrganizationScope.php';
+require_once $root . '/apps/Catalog/Services/ProductWriteService.php';
 
 $passed = 0;
 $failed = 0;
@@ -28,7 +29,7 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
     }
 };
 
-$repo = new class implements \Plugins\Organization\Contracts\OrganizationMembershipRepositoryContract {
+$repo = new class () implements \Plugins\Organization\Contracts\OrganizationMembershipRepositoryContract {
     public function listEvidenceForUser(int $userId, \DateTimeInterface $observedAt): array
     {
         return [[
@@ -42,24 +43,39 @@ $repo = new class implements \Plugins\Organization\Contracts\OrganizationMembers
             'valid_until' => null,
         ]];
     }
-    public function findById(int $membershipId): ?array { return null; }
-    public function create(array $command): array { return ['ok' => false, 'state' => 'unsupported', 'record' => null]; }
-    public function activate(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt): array { return ['ok' => false, 'state' => 'unsupported', 'record' => null]; }
-    public function revoke(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt, string $reason): array { return ['ok' => false, 'state' => 'unsupported', 'record' => null]; }
-    public function replaceActive(int $userId, int $organizationId, array $command, int $actorUserId, \DateTimeInterface $observedAt): array { return ['ok' => false, 'state' => 'unsupported', 'record' => null]; }
+    public function findById(int $membershipId): ?array
+    {
+        return null;
+    }
+    public function create(array $command): array
+    {
+        return ['ok' => false, 'state' => 'unsupported', 'record' => null];
+    }
+    public function activate(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt): array
+    {
+        return ['ok' => false, 'state' => 'unsupported', 'record' => null];
+    }
+    public function revoke(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt, string $reason): array
+    {
+        return ['ok' => false, 'state' => 'unsupported', 'record' => null];
+    }
+    public function replaceActive(int $userId, int $organizationId, array $command, int $actorUserId, \DateTimeInterface $observedAt): array
+    {
+        return ['ok' => false, 'state' => 'unsupported', 'record' => null];
+    }
 };
 
 $user = static fn (): array => ['id' => 9001];
-$allowed = \Plugins\Products\Services\ProductOrganizationScope::resolve(41, $user, $repo);
+$allowed = \Apps\Catalog\Services\ProductOrganizationScope::resolve(41, $user, $repo);
 $check(($allowed['allowed'] ?? false) === true, 'explicit active membership resolves through Platform context');
 $context = $allowed['context'] ?? null;
 $check($context instanceof \Apps\Platform\Services\OrganizationMembershipContext && $context->organizationId() === 41, 'admission returns opaque organization context');
 
-$deniedSpoof = \Plugins\Products\Services\ProductOrganizationScope::resolve(42, $user, $repo);
+$deniedSpoof = \Apps\Catalog\Services\ProductOrganizationScope::resolve(42, $user, $repo);
 $check(($deniedSpoof['allowed'] ?? true) === false, 'organization spoofing is denied by membership evidence');
-$deniedMissing = \Plugins\Products\Services\ProductOrganizationScope::resolve(null, $user, $repo);
+$deniedMissing = \Apps\Catalog\Services\ProductOrganizationScope::resolve(null, $user, $repo);
 $check(($deniedMissing['allowed'] ?? true) === false, 'missing organization selection fails closed');
-$deniedMalformed = \Plugins\Products\Services\ProductOrganizationScope::resolve(['organization_id' => 41], $user, $repo);
+$deniedMalformed = \Apps\Catalog\Services\ProductOrganizationScope::resolve(['organization_id' => 41], $user, $repo);
 $check(($deniedMalformed['allowed'] ?? true) === false, 'array-shaped organization selection fails closed');
 
 $migration = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/migrations/015_product_organization_ownership.sql');
@@ -72,14 +88,14 @@ $controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/Pro
 $legacyService = (string)file_get_contents($root . '/apps/Manufacturing/Services/ManufacturingLegacyImportService.php');
 $legacyController = (string)file_get_contents($root . '/apps/Manufacturing/Controllers/ManufacturingImportController.php');
 $routes = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/routes.php');
-$creationService = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductCreationService.php');
+$creationService = (string)file_get_contents($root . '/apps/Catalog/Services/ProductWriteService.php');
 
 $check(str_contains($controller, 'ProductOrganizationScope::resolve($input[\'organization_id\'] ?? null)'), 'Products form creation resolves explicit organization');
-$check(str_contains($controller, 'ProductCreationService::create($columns, $organization[\'context\'])'), 'Products form persists through verified context service');
+$check(str_contains($controller, 'ProductWriteService::create($columns, $organization[\'context\'])'), 'Products form persists through verified context service');
 $check(str_contains($controller, 'ProductOrganizationScope::resolve($requestedOrganizationId)'), 'Products CSV import resolves explicit organization');
-$check(str_contains($controller, 'ProductCreationService::upsertOwned($columns, $organization[\'context\'])'), 'Products CSV import uses owner-aware upsert');
+$check(str_contains($controller, 'ProductWriteService::upsertOwned($columns, $organization[\'context\'])'), 'Products CSV import uses owner-aware upsert');
 $check(str_contains($legacyService, 'ProductOrganizationScope::resolve($requestedOrganizationId)'), 'legacy import product preview/commit resolves organization');
-$check(str_contains($legacyService, 'ProductCreationService::upsertOwned($row, $context)'), 'legacy import product commit uses owner-aware upsert');
+$check(str_contains($legacyService, 'ProductWriteService::upsertOwned($row, $context)'), 'legacy import product commit uses owner-aware upsert');
 $check(str_contains($legacyController, '$_POST[\'organization_id\'] ?? null'), 'legacy import controller forwards selected organization');
 $check(str_contains($legacyController, '$payload[\'preview\'][\'organization_id\'] ?? null'), 'legacy import reuses only the stored selected organization for revalidation');
 $check(str_contains($routes, '$_POST[\'organization_id\'] ?? null'), 'Products import route forwards organization selection');

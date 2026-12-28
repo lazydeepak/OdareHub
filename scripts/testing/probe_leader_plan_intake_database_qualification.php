@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -30,10 +31,10 @@ use App\Services\AppMigrationService;
 use Apps\Manufacturing\Services\ProductionOperationService;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\ProductionPlans\Services\ProductionPlanReadinessProjectionService;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanReadinessProjectionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/EntityDefinition.php';
@@ -50,7 +51,7 @@ $GLOBALS['leaderPlanModuleAllowed'] = true;
 if (!function_exists('platform_user_context_contract')) {
     function platform_user_context_contract(): object
     {
-        return new class {
+        return new class () {
             public function resolveUserContext(?array $user): array
             {
                 return $GLOBALS['leaderPlanContext'];
@@ -61,7 +62,7 @@ if (!function_exists('platform_user_context_contract')) {
 if (!function_exists('platform_user_access_policy_contract')) {
     function platform_user_access_policy_contract(): object
     {
-        return new class {
+        return new class () {
             public function isAppEnabled(string $app): bool
             {
                 return $app === 'manufacturing';
@@ -150,17 +151,23 @@ $_SESSION = [];
 \App\Core\Auth::bootSession();
 $_SESSION['user_id'] = $leaderId;
 $leader = \App\Core\Auth::user();
-$check(is_array($leader) && (int)($leader['id'] ?? 0) === $leaderId,
-    'leader identity resolves through the existing authenticated session');
+$check(
+    is_array($leader) && (int)($leader['id'] ?? 0) === $leaderId,
+    'leader identity resolves through the existing authenticated session'
+);
 
 $membership = ProductOrganizationScope::resolve($orgA, static fn (): ?array => $leader);
 $context = $membership['context'] ?? null;
-$check($context instanceof OrganizationMembershipContext && ($membership['allowed'] ?? false) === true,
-    'leader organization membership resolves the admitted context');
+$check(
+    $context instanceof OrganizationMembershipContext && ($membership['allowed'] ?? false) === true,
+    'leader organization membership resolves the admitted context'
+);
 
 $insertProduct = static function (?int $organizationId, string $label): int {
-    DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
-        [$label, $label . '-' . bin2hex(random_bytes(3)), $organizationId]);
+    DB::query(
+        'INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+        [$label, $label . '-' . bin2hex(random_bytes(3)), $organizationId]
+    );
     return (int)DB::conn()->insert_id;
 };
 $productA = $insertProduct($orgA, 'Leader intake Product A');
@@ -171,8 +178,10 @@ $productInactive = $insertProduct($orgA, 'Leader intake Inactive Product');
 DB::query('UPDATE products SET is_active=0 WHERE id=?', [$productInactive]);
 
 $insertMachine = static function (?int $organizationId, string $label, bool $active = true): int {
-    DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,?)',
-        [$label . '-' . bin2hex(random_bytes(3)), $label, $organizationId, 'Available', $active ? 1 : 0]);
+    DB::query(
+        'INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,?)',
+        [$label . '-' . bin2hex(random_bytes(3)), $label, $organizationId, 'Available', $active ? 1 : 0]
+    );
     return (int)DB::conn()->insert_id;
 };
 $machineA = $insertMachine($orgA, 'Leader intake Machine A');
@@ -190,8 +199,10 @@ DB::query(
      WHERE id=?',
     ['200.00', '100.00', '500x500', '600x600', '100.00', '400.00', $machineA]
 );
-DB::query('INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)',
-    [$productA, $machineA, $orgA]);
+DB::query(
+    'INSERT INTO part_machine_map (product_id, machine_id, organization_id, is_active) VALUES (?,?,?,1)',
+    [$productA, $machineA, $orgA]
+);
 
 // Operational timestamps are written exactly as the runtime writes them
 // (PHP application time), never from a possibly different database clock.
@@ -208,7 +219,9 @@ DB::query(
      VALUES (?,?,?,?,?,?,?)',
     [$orgA, $machineDown, 'breakdown', 'open', 'running', $observedNow, $leaderId]
 );
-DB::query('UPDATE machines SET capacity_per_hour=? WHERE id=?', ['100.00', $machineA]
+DB::query(
+    'UPDATE machines SET capacity_per_hour=? WHERE id=?',
+    ['100.00', $machineA]
 );
 
 $insertMold = static function (int $productId, int $organizationId, string $code): int {
@@ -300,34 +313,53 @@ $assignmentScope([$machineA], [$productA]);
 
 // IPM-045: availability is operational evidence only.
 $availability = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization(
-    $machineA, $context, date('Y-m-d'), date('Y-m-d H:i:s', strtotime('+8 hours'))
+    $machineA,
+    $context,
+    date('Y-m-d'),
+    date('Y-m-d H:i:s', strtotime('+8 hours'))
 );
-$check(($availability['state'] ?? '') === 'available'
+$check(
+    ($availability['state'] ?? '') === 'available'
     && ($availability['semantics'] ?? '') === 'operational_evidence_only'
     && ($availability['safety_certified'] ?? true) === false,
-    'observed running machine is available as operational evidence only');
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineStale, $context)['reason'] ?? '') === 'operational_state_stale',
-    'stale operational state stays unresolved');
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineUnknown, $context)['reason'] ?? '') === 'operational_state_unrecorded',
-    'unrecorded operational state stays unresolved');
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineDown, $context)['state'] ?? '') === 'unavailable',
-    'down machine with an open intervention is unavailable');
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineB, $context)['state'] ?? '') === 'unavailable',
-    'cross-organization machine availability is unavailable without disclosure');
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineLegacy, $context)['state'] ?? '') === 'unavailable',
-    'NULL-owned machine availability is unavailable');
+    'observed running machine is available as operational evidence only'
+);
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineStale, $context)['reason'] ?? '') === 'operational_state_stale',
+    'stale operational state stays unresolved'
+);
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineUnknown, $context)['reason'] ?? '') === 'operational_state_unrecorded',
+    'unrecorded operational state stays unresolved'
+);
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineDown, $context)['state'] ?? '') === 'unavailable',
+    'down machine with an open intervention is unavailable'
+);
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineB, $context)['state'] ?? '') === 'unavailable',
+    'cross-organization machine availability is unavailable without disclosure'
+);
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineLegacy, $context)['state'] ?? '') === 'unavailable',
+    'NULL-owned machine availability is unavailable'
+);
 $noWindow = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context, date('Y-m-d'), null);
-$check(($noWindow['window']['state'] ?? '') === 'unresolved'
+$check(
+    ($noWindow['window']['state'] ?? '') === 'unresolved'
     && ($noWindow['window']['reason'] ?? '') === 'runtime_not_recorded',
-    'missing runtime leaves the plan window explicitly unresolved');
+    'missing runtime leaves the plan window explicitly unresolved'
+);
 
 // Failed intervention reads fail closed instead of implying no intervention.
 DB::query('RENAME TABLE machine_interventions TO machine_interventions_probe_hold');
 $interventionFailure = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context);
 DB::query('RENAME TABLE machine_interventions_probe_hold TO machine_interventions');
-$check(($interventionFailure['state'] ?? '') === 'unresolved'
+$check(
+    ($interventionFailure['state'] ?? '') === 'unresolved'
     && ($interventionFailure['reason'] ?? '') === 'intervention_evidence_unavailable',
-    'a failed intervention read never establishes availability');
+    'a failed intervention read never establishes availability'
+);
 
 // Exact organization parity excludes NULL-owned and foreign interventions.
 DB::query(
@@ -341,23 +373,31 @@ DB::query(
     [$orgB, $machineA, 'foreign', 'open', $leaderId]
 );
 $parity = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context);
-$check(($parity['state'] ?? '') === 'available'
+$check(
+    ($parity['state'] ?? '') === 'available'
     && array_key_exists('open_intervention', $parity)
     && $parity['open_intervention'] === null,
-    'NULL-owned and foreign interventions are excluded by exact organization parity');
+    'NULL-owned and foreign interventions are excluded by exact organization parity'
+);
 DB::query('DELETE FROM machine_interventions WHERE machine_id=? AND organization_id IS NULL', [$machineA]);
 DB::query('DELETE FROM machine_interventions WHERE machine_id=? AND organization_id=?', [$machineA, $orgB]);
 
 // Observation validity and approved affirmative states.
 DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=? WHERE id=?", [$observedFuture, $machineA]);
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_observation_in_future',
-    'future observation cannot establish availability');
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_observation_in_future',
+    'future observation cannot establish availability'
+);
 DB::query("UPDATE machines SET operational_state='running', operational_state_updated_at=NULL WHERE id=?", [$machineA]);
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_observation_invalid',
-    'missing observation timestamp cannot establish availability');
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_observation_invalid',
+    'missing observation timestamp cannot establish availability'
+);
 DB::query("UPDATE machines SET operational_state='broken', operational_state_updated_at=? WHERE id=?", [$observedNow, $machineA]);
-$check((\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_unrecognized',
-    'unrecognized operational state cannot establish availability');
+$check(
+    (\Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineA, $context)['reason'] ?? '') === 'operational_state_unrecognized',
+    'unrecognized operational state cannot establish availability'
+);
 $affirmativeStates = true;
 foreach (['running', 'idle', 'setup'] as $affirmativeState) {
     DB::query('UPDATE machines SET operational_state=?, operational_state_updated_at=? WHERE id=?', [$affirmativeState, $observedNow, $machineA]);
@@ -370,10 +410,12 @@ $check($affirmativeStates, 'only the approved fresh states establish availabilit
 // An admitted open intervention stays blocking when state is unknown.
 DB::query("UPDATE machines SET operational_state='unknown' WHERE id=?", [$machineDown]);
 $unknownWithIntervention = \Plugins\Machines\Services\MachineAvailabilityReadService::forOrganization($machineDown, $context);
-$check(($unknownWithIntervention['state'] ?? '') === 'unavailable'
+$check(
+    ($unknownWithIntervention['state'] ?? '') === 'unavailable'
     && ($unknownWithIntervention['reason'] ?? '') === 'open_machine_intervention'
     && is_array($unknownWithIntervention['open_intervention'] ?? null),
-    'admitted open intervention remains blocking when operational state is unknown');
+    'admitted open intervention remains blocking when operational state is unknown'
+);
 DB::query("UPDATE machines SET operational_state='down' WHERE id=?", [$machineDown]);
 
 $planCount = static fn (): int => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
@@ -403,94 +445,134 @@ $expectRejected = static function (array $input, string $expected, string $label
 $pinnedPlanId = ProductionOperationService::createOperatorPlan($planInput(), $leader);
 $pinnedPlan = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$pinnedPlanId]);
 $check(is_array($pinnedPlan), 'authorized leader creation persists the plan');
-$check((int)($pinnedPlan['organization_id'] ?? 0) === $orgA,
-    'persisted plan carries the admitted organization');
-$check((int)($pinnedPlan['mold_id'] ?? 0) === $moldA1
+$check(
+    (int)($pinnedPlan['organization_id'] ?? 0) === $orgA,
+    'persisted plan carries the admitted organization'
+);
+$check(
+    (int)($pinnedPlan['mold_id'] ?? 0) === $moldA1
     && (int)($pinnedPlan['mold_revision_id'] ?? 0) === $revisionReleased
     && (int)($pinnedPlan['mold_revision_no'] ?? 0) === 1,
-    'persisted plan carries the exact mold and revision identity');
-$check((string)($pinnedPlan['ipm_contract_version'] ?? '') === 'ipm-036-v1',
-    'persisted plan carries the canonical snapshot contract');
+    'persisted plan carries the exact mold and revision identity'
+);
+$check(
+    (string)($pinnedPlan['ipm_contract_version'] ?? '') === 'ipm-036-v1',
+    'persisted plan carries the canonical snapshot contract'
+);
 $engineering = json_decode((string)($pinnedPlan['ipm_engineering_snapshot'] ?? ''), true);
-$check(is_array($engineering)
+$check(
+    is_array($engineering)
     && (int)($engineering['identity']['organization_id'] ?? 0) === $orgA
     && (int)($engineering['identity']['product_id'] ?? 0) === $productA
     && (int)($engineering['identity']['mold_id'] ?? 0) === $moldA1
     && (int)($engineering['identity']['mold_revision_id'] ?? 0) === $revisionReleased,
-    'engineering snapshot preserves the canonical immutable identity');
-$check(json_decode((string)($pinnedPlan['ipm_assumptions_snapshot'] ?? ''), true) !== null
+    'engineering snapshot preserves the canonical immutable identity'
+);
+$check(
+    json_decode((string)($pinnedPlan['ipm_assumptions_snapshot'] ?? ''), true) !== null
     && json_decode((string)($pinnedPlan['ipm_calculation_snapshot'] ?? ''), true) !== null,
-    'assumption and calculation snapshots persist');
+    'assumption and calculation snapshots persist'
+);
 
 $readiness = ProductionPlanReadinessProjectionService::build($pinnedPlanId, $context);
 $check(($readiness['state'] ?? '') === 'available', 'readiness admits the persisted pinned plan');
-$check(($readiness['engineering']['state'] ?? '') === 'complete'
+$check(
+    ($readiness['engineering']['state'] ?? '') === 'complete'
     && ($readiness['engineering']['snapshot_identity_state'] ?? '') === 'consistent'
     && ($readiness['engineering']['live_identity_state'] ?? '') === 'verified',
-    'readiness verifies snapshot and live revision identity independently');
-$check(($readiness['resources']['machine_compatibility']['state'] ?? '') === 'compatibility_unresolved'
+    'readiness verifies snapshot and live revision identity independently'
+);
+$check(
+    ($readiness['resources']['machine_compatibility']['state'] ?? '') === 'compatibility_unresolved'
     && ($readiness['resources']['machine_compatibility']['semantics'] ?? '') === 'engineering_evidence_only',
-    'machine compatibility stays engineering evidence only');
-$check(($readiness['resources']['mold_changeover']['state'] ?? '') === 'engineering_evidence_only'
+    'machine compatibility stays engineering evidence only'
+);
+$check(
+    ($readiness['resources']['mold_changeover']['state'] ?? '') === 'engineering_evidence_only'
     && ($readiness['resources']['mold_changeover']['total_duration_sec'] ?? '') === '50.75'
     && ($readiness['resources']['mold_changeover']['semantics'] ?? '') === 'engineering_estimate_only',
-    'changeover remains a descriptive engineering estimate');
-$check(($readiness['release']['state'] ?? '') === 'not_authorized',
-    'leader intake never establishes production release authority');
-$check(($readiness['resources']['machine_availability']['state'] ?? '') === 'available'
+    'changeover remains a descriptive engineering estimate'
+);
+$check(
+    ($readiness['release']['state'] ?? '') === 'not_authorized',
+    'leader intake never establishes production release authority'
+);
+$check(
+    ($readiness['resources']['machine_availability']['state'] ?? '') === 'available'
     && ($readiness['resources']['machine_availability']['semantics'] ?? '') === 'operational_evidence_only'
     && ($readiness['resources']['machine_availability']['safety_certified'] ?? true) === false,
-    'readiness composes availability as operational evidence only');
-$check(($readiness['resources']['machine_availability']['window']['state'] ?? '') === 'unresolved',
-    'readiness reports the missing runtime window explicitly');
+    'readiness composes availability as operational evidence only'
+);
+$check(
+    ($readiness['resources']['machine_availability']['window']['state'] ?? '') === 'unresolved',
+    'readiness reports the missing runtime window explicitly'
+);
 DB::query('UPDATE production_plans SET runtime=? WHERE id=?', ['8.00', $pinnedPlanId]);
 $windowedReadiness = ProductionPlanReadinessProjectionService::build($pinnedPlanId, $context);
-$check(($windowedReadiness['resources']['machine_availability']['window']['state'] ?? '') === 'recorded',
-    'recorded runtime resolves the plan window');
+$check(
+    ($windowedReadiness['resources']['machine_availability']['window']['state'] ?? '') === 'recorded',
+    'recorded runtime resolves the plan window'
+);
 $windowedWindow = (array)($windowedReadiness['resources']['machine_availability']['window'] ?? []);
-$check(($windowedWindow['runtime_hours'] ?? '') === '8.00' && ($windowedWindow['runtime_unit'] ?? '') === 'hours',
-    'plan runtime stays in its existing hours unit');
-$check(($windowedWindow['timezone'] ?? '') === date_default_timezone_get()
+$check(
+    ($windowedWindow['runtime_hours'] ?? '') === '8.00' && ($windowedWindow['runtime_unit'] ?? '') === 'hours',
+    'plan runtime stays in its existing hours unit'
+);
+$check(
+    ($windowedWindow['timezone'] ?? '') === date_default_timezone_get()
     && ($windowedWindow['end_semantics'] ?? '') === 'descriptive_estimate_only',
-    'window is descriptive and labeled with the application timezone');
-$check(($windowedWindow['end'] ?? '') === date('Y-m-d H:i:s', strtotime(date('Y-m-d') . ' 00:00:00') + 8 * 3600),
-    'runtime hours convert consistently from the plan date');
-$check(($windowedReadiness['release']['state'] ?? '') === 'not_authorized',
-    'availability evidence does not establish release authority');
+    'window is descriptive and labeled with the application timezone'
+);
+$check(
+    ($windowedWindow['end'] ?? '') === date('Y-m-d H:i:s', strtotime(date('Y-m-d') . ' 00:00:00') + 8 * 3600),
+    'runtime hours convert consistently from the plan date'
+);
+$check(
+    ($windowedReadiness['release']['state'] ?? '') === 'not_authorized',
+    'availability evidence does not establish release authority'
+);
 
 $assignmentScope([$machineDown], [$productA]);
 $planDownMachine = ProductionOperationService::createOperatorPlan($planInput(['machine_id' => $machineDown]), $leader);
 $assignmentScope([$machineA], [$productA]);
 $downReadiness = ProductionPlanReadinessProjectionService::build($planDownMachine, $context);
 $downAvailability = (array)($downReadiness['resources']['machine_availability'] ?? []);
-$check(($downAvailability['state'] ?? '') === 'unavailable'
+$check(
+    ($downAvailability['state'] ?? '') === 'unavailable'
     && ($downAvailability['reason'] ?? '') === 'machine_unavailable_down'
     && ($downAvailability['semantics'] ?? '') === 'operational_evidence_only'
     && ($downReadiness['resources']['machine_compatibility']['state'] ?? '') === 'not_eligible',
-    'operational availability survives a not-eligible compatibility result');
+    'operational availability survives a not-eligible compatibility result'
+);
 
 $assignmentScope([$machineNoMap], [$productA]);
 $planAvailableNotEligible = ProductionOperationService::createOperatorPlan($planInput(['machine_id' => $machineNoMap]), $leader);
 $assignmentScope([$machineA], [$productA]);
 $availableNotEligible = ProductionPlanReadinessProjectionService::build($planAvailableNotEligible, $context);
 $availableAvailability = (array)($availableNotEligible['resources']['machine_availability'] ?? []);
-$check(($availableAvailability['state'] ?? '') === 'available'
+$check(
+    ($availableAvailability['state'] ?? '') === 'available'
     && ($availableAvailability['reason'] ?? '') === 'operational_state_observed'
     && ($availableNotEligible['resources']['machine_compatibility']['state'] ?? '') === 'not_eligible',
-    'availability evidence is preserved when eligibility is denied');
+    'availability evidence is preserved when eligibility is denied'
+);
 
 $focus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $queueIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focus['queue_rows'] ?? []));
-$check(in_array($pinnedPlanId, $queueIds, true),
-    'created plan is discoverable through the authorized scope-filtered workspace');
+$check(
+    in_array($pinnedPlanId, $queueIds, true),
+    'created plan is discoverable through the authorized scope-filtered workspace'
+);
 $focusMolds = [];
 $focusRevisions = [];
 foreach ((array)($focus['products'] ?? []) as $focusProduct) {
     $focusMolds = array_merge($focusMolds, (array)($focusProduct['mold_options'] ?? []));
     $focusRevisions = array_merge($focusRevisions, (array)($focusProduct['revision_options'] ?? []));
 }
-$check(count($focusRevisions) >= 1 && count($focusMolds) >= 1,
-    'workspace offers organization-scoped mold and released-revision choices');
+$check(
+    count($focusRevisions) >= 1 && count($focusMolds) >= 1,
+    'workspace offers organization-scoped mold and released-revision choices'
+);
 
 // AC2: unauthorized, read-only and out-of-assignment users cannot create.
 $GLOBALS['leaderPlanContext']['access_profiles'] = ['readonly_observer'];
@@ -521,8 +603,10 @@ $forgedPlanId = ProductionOperationService::createOperatorPlan($planInput([
     'mold_revision_id' => $revisionReleased,
 ]), $leader);
 $forgedPlan = DB::fetchOne('SELECT organization_id FROM production_plans WHERE id=? LIMIT 1', [$forgedPlanId]);
-$check((int)($forgedPlan['organization_id'] ?? 0) === $orgA,
-    'submitted organization identity cannot override the admitted organization');
+$check(
+    (int)($forgedPlan['organization_id'] ?? 0) === $orgA,
+    'submitted organization identity cannot override the admitted organization'
+);
 
 // AC4: draft, missing and mismatched mold revisions.
 $expectRejected($planInput(['mold_revision_id' => $revisionDraft]), 'operator.production.error.revision_admission_failed', 'draft revision is rejected');
@@ -539,33 +623,58 @@ $assignmentScope(
 $selectorFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $selectorProductIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($selectorFocus['products'] ?? []));
 $selectorMachineIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($selectorFocus['machines'] ?? []));
-$check(in_array($productA, $selectorProductIds, true)
+$check(
+    in_array($productA, $selectorProductIds, true)
     && !in_array($productB, $selectorProductIds, true)
     && !in_array($productLegacy, $selectorProductIds, true)
     && !in_array($productInactive, $selectorProductIds, true),
-    'Product selector admits only active organization-owned records');
-$check(in_array($machineA, $selectorMachineIds, true)
+    'Product selector admits only active organization-owned records'
+);
+$check(
+    in_array($machineA, $selectorMachineIds, true)
     && !in_array($machineLegacy, $selectorMachineIds, true)
     && !in_array($machineInactive, $selectorMachineIds, true)
     && !in_array($machineB, $selectorMachineIds, true),
-    'machine selector admits only active records of an admitted Product organization');
+    'machine selector admits only active records of an admitted Product organization'
+);
 $assignmentScope([$machineA], [$productA]);
 
 // Malformed mold/revision input never falls back to ordinary creation.
-$expectRejected($planInput(['mold_id' => ['forged'], 'mold_revision_id' => null]),
-    'operator.production.error.revision_incomplete', 'non-scalar mold selection is rejected');
-$expectRejected($planInput(['mold_id' => 'not-an-id', 'mold_revision_id' => null]),
-    'operator.production.error.revision_incomplete', 'malformed mold identifier is rejected');
-$expectRejected($planInput(['mold_id' => 0, 'mold_revision_id' => 0]),
-    'operator.production.error.revision_incomplete', 'zero mold and revision identifiers are rejected');
-$expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => ['forged']]),
-    'operator.production.error.revision_incomplete', 'non-scalar revision selection is rejected');
-$expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => null, 'ipm_assumptions' => ['yield_pct' => 98]]),
-    'operator.production.error.revision_incomplete', 'assumptions without a pinned revision are rejected');
-$expectRejected($planInput(['mold_id' => '   ', 'mold_revision_id' => null]),
-    'operator.production.error.revision_incomplete', 'whitespace mold selection is rejected');
-$expectRejected($planInput(['mold_id' => null, 'mold_revision_id' => '  ']),
-    'operator.production.error.revision_incomplete', 'whitespace revision selection is rejected');
+$expectRejected(
+    $planInput(['mold_id' => ['forged'], 'mold_revision_id' => null]),
+    'operator.production.error.revision_incomplete',
+    'non-scalar mold selection is rejected'
+);
+$expectRejected(
+    $planInput(['mold_id' => 'not-an-id', 'mold_revision_id' => null]),
+    'operator.production.error.revision_incomplete',
+    'malformed mold identifier is rejected'
+);
+$expectRejected(
+    $planInput(['mold_id' => 0, 'mold_revision_id' => 0]),
+    'operator.production.error.revision_incomplete',
+    'zero mold and revision identifiers are rejected'
+);
+$expectRejected(
+    $planInput(['mold_id' => null, 'mold_revision_id' => ['forged']]),
+    'operator.production.error.revision_incomplete',
+    'non-scalar revision selection is rejected'
+);
+$expectRejected(
+    $planInput(['mold_id' => null, 'mold_revision_id' => null, 'ipm_assumptions' => ['yield_pct' => 98]]),
+    'operator.production.error.revision_incomplete',
+    'assumptions without a pinned revision are rejected'
+);
+$expectRejected(
+    $planInput(['mold_id' => '   ', 'mold_revision_id' => null]),
+    'operator.production.error.revision_incomplete',
+    'whitespace mold selection is rejected'
+);
+$expectRejected(
+    $planInput(['mold_id' => null, 'mold_revision_id' => '  ']),
+    'operator.production.error.revision_incomplete',
+    'whitespace revision selection is rejected'
+);
 
 // AC6: ordinary planning behavior is preserved and explicitly unpinned.
 $ordinaryPlanId = ProductionOperationService::createOperatorPlan([
@@ -579,15 +688,21 @@ $ordinaryPlanId = ProductionOperationService::createOperatorPlan([
     'mold_revision_id' => null,
 ], $leader);
 $ordinaryPlan = DB::fetchOne('SELECT organization_id, mold_revision_id FROM production_plans WHERE id=? LIMIT 1', [$ordinaryPlanId]);
-$check((int)($ordinaryPlan['mold_revision_id'] ?? 0) === 0,
-    'ordinary planning remains available without a pinned revision');
+$check(
+    (int)($ordinaryPlan['mold_revision_id'] ?? 0) === 0,
+    'ordinary planning remains available without a pinned revision'
+);
 $ordinaryReadiness = ProductionPlanReadinessProjectionService::build($ordinaryPlanId, $context);
-$check(($ordinaryReadiness['state'] ?? '') === 'unavailable'
+$check(
+    ($ordinaryReadiness['state'] ?? '') === 'unavailable'
     && ($ordinaryReadiness['reason'] ?? '') === 'plan_not_available',
-    'ordinary plan remains explicitly outside organization-scoped readiness (documented policy boundary)');
+    'ordinary plan remains explicitly outside organization-scoped readiness (documented policy boundary)'
+);
 $secondPinned = ProductionOperationService::createOperatorPlan($planInput(), $leader);
-$check($secondPinned > 0 && $secondPinned !== $pinnedPlanId,
-    'pinned intake keeps working after ordinary planning');
+$check(
+    $secondPinned > 0 && $secondPinned !== $pinnedPlanId,
+    'pinned intake keeps working after ordinary planning'
+);
 
 // Foreign-organization disclosure and status authorization. Both
 // organizations' genuine records are assigned, so only organization
@@ -604,10 +719,14 @@ $assignmentScope([$machineA, $machineB], [$productA, $productB]);
 $foreignPlanId = (int)DB::conn()->insert_id;
 $discoveryFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $discoveryIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($discoveryFocus['queue_rows'] ?? []));
-$check(!in_array($foreignPlanId, $discoveryIds, true),
-    'foreign-organization plan is not disclosed in the workspace queue');
-$check(in_array($ordinaryPlanId, $discoveryIds, true),
-    'NULL-owned ordinary plan remains visible in the workspace queue');
+$check(
+    !in_array($foreignPlanId, $discoveryIds, true),
+    'foreign-organization plan is not disclosed in the workspace queue'
+);
+$check(
+    in_array($ordinaryPlanId, $discoveryIds, true),
+    'NULL-owned ordinary plan remains visible in the workspace queue'
+);
 DB::query(
     'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, planned_qty, status)
      VALUES (?,?,?,?,?,?)',
@@ -618,17 +737,25 @@ $assignmentScope([$machineA], [$productA, $productInactive]);
 $inactiveOwnedFocus = ProductionOperationService::operatorFocus(date('Y-m-d'), $leader);
 $inactiveOwnedIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($inactiveOwnedFocus['queue_rows'] ?? []));
 $selectorProductIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($inactiveOwnedFocus['products'] ?? []));
-$check(in_array($inactiveOwnedPlanId, $inactiveOwnedIds, true),
-    'positively owned plan remains visible when its Product is outside the active selector list');
-$check(!in_array($productInactive, $selectorProductIds, true),
-    'the inactive Product stays out of the selector list');
+$check(
+    in_array($inactiveOwnedPlanId, $inactiveOwnedIds, true),
+    'positively owned plan remains visible when its Product is outside the active selector list'
+);
+$check(
+    !in_array($productInactive, $selectorProductIds, true),
+    'the inactive Product stays out of the selector list'
+);
 $inactiveOwnedStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $inactiveOwnedPlanId, 'InProgress', $leader);
-$check($inactiveOwnedStatus['allowed'] === true,
-    'positively owned plan status action is admitted by membership');
+$check(
+    $inactiveOwnedStatus['allowed'] === true,
+    'positively owned plan status action is admitted by membership'
+);
 $assignmentScope([$machineA, $machineB], [$productA, $productB]);
 $foreignStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $foreignPlanId, 'InProgress', $leader);
-$check($foreignStatus['allowed'] === false && $foreignStatus['reason'] === 'operator_production_record_denied',
-    'foreign-organization plan status action is denied');
+$check(
+    $foreignStatus['allowed'] === false && $foreignStatus['reason'] === 'operator_production_record_denied',
+    'foreign-organization plan status action is denied'
+);
 $pinnedStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $pinnedPlanId, 'InProgress', $leader);
 $check($pinnedStatus['allowed'] === true, 'admitted pinned plan status action remains allowed');
 $ordinaryStatus = ProductionOperationService::authorizeOperatorMutation('production_status', $ordinaryPlanId, 'InProgress', $leader);
@@ -641,8 +768,10 @@ try {
 }
 $check($foreignApplyRejected, 'foreign-organization status mutation cannot be applied');
 $foreignPlanAfter = DB::fetchOne('SELECT status FROM production_plans WHERE id=? LIMIT 1', [$foreignPlanId]);
-$check((string)($foreignPlanAfter['status'] ?? '') === 'Planned',
-    'rejected foreign-organization mutation persists no status change');
+$check(
+    (string)($foreignPlanAfter['status'] ?? '') === 'Planned',
+    'rejected foreign-organization mutation persists no status change'
+);
 $assignmentScope([$machineA], [$productA]);
 
 // Leader follow-up queue: same assignment and organization admission.
@@ -653,17 +782,25 @@ DB::query(
 );
 $followUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20);
 $followUpIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($followUp['rows'] ?? []));
-$check(in_array($pinnedPlanId, $followUpIds, true) && in_array($ordinaryPlanId, $followUpIds, true),
-    'follow-up queue includes admitted pinned and NULL-owned ordinary plans');
-$check(!in_array($foreignPlanId, $followUpIds, true),
-    'follow-up queue excludes foreign-organization plans');
+$check(
+    in_array($pinnedPlanId, $followUpIds, true) && in_array($ordinaryPlanId, $followUpIds, true),
+    'follow-up queue includes admitted pinned and NULL-owned ordinary plans'
+);
+$check(
+    !in_array($foreignPlanId, $followUpIds, true),
+    'follow-up queue excludes foreign-organization plans'
+);
 $boundedFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 1);
-$check(count((array)($boundedFollowUp['rows'] ?? [])) === 1,
-    'follow-up queue honors its bound');
+$check(
+    count((array)($boundedFollowUp['rows'] ?? [])) === 1,
+    'follow-up queue honors its bound'
+);
 $GLOBALS['leaderPlanContext']['scope'] = ['machine_ids' => [-1], 'part_ids' => [-1]];
 $deniedFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20);
-$check(($deniedFollowUp['rows'] ?? []) === [],
-    'follow-up queue fails closed for a denied assignment scope');
+$check(
+    ($deniedFollowUp['rows'] ?? []) === [],
+    'follow-up queue fails closed for a denied assignment scope'
+);
 $assignmentScope([$machineA], [$productA]);
 
 // Retrieval completeness: an eligible plan beyond the former pre-fetch.
@@ -682,13 +819,17 @@ DB::query(
 $buriedPlanId = (int)DB::conn()->insert_id;
 $completeFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20);
 $completeIds = array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($completeFollowUp['rows'] ?? []));
-$check(in_array($buriedPlanId, $completeIds, true) && ($completeFollowUp['scanned'] ?? 0) > 60,
+$check(
+    in_array($buriedPlanId, $completeIds, true) && ($completeFollowUp['scanned'] ?? 0) > 60,
     'eligible follow-up plan is discoverable beyond the former retrieval limit',
-    json_encode(['ids' => $completeIds, 'scanned' => $completeFollowUp['scanned'] ?? null, 'target' => $buriedPlanId], JSON_UNESCAPED_SLASHES));
+    json_encode(['ids' => $completeIds, 'scanned' => $completeFollowUp['scanned'] ?? null, 'target' => $buriedPlanId], JSON_UNESCAPED_SLASHES)
+);
 $boundedFollowUp = \Plugins\ProductionPlans\Services\ProductionPlanFollowUpService::forUser($leader, 20, 10);
-$check(($boundedFollowUp['complete'] ?? true) === false
+$check(
+    ($boundedFollowUp['complete'] ?? true) === false
     && ($boundedFollowUp['reason'] ?? '') === 'scan_limit_reached',
-    'bounded scan discloses when completeness is not established');
+    'bounded scan discloses when completeness is not established'
+);
 
 // M2: demand/stock/supply comparison on the existing authorities.
 $comparisonNow = date('Y-m-d H:i:s');
@@ -712,8 +853,10 @@ DB::query(
     [date('Y-m-d'), null, 'Undated Customer', $productA, '3.00', '0.00', 'Low', '0.00', '40.00', null, 'Open']
 );
 // Never-recalculated coverage evidence: manual row without a recalculation stamp.
-DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
-    ['Leader intake Uncalculated Product', 'LP-UNCALC-' . $suffix, $orgA]);
+DB::query(
+    'INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+    ['Leader intake Uncalculated Product', 'LP-UNCALC-' . $suffix, $orgA]
+);
 $productUncalculated = (int)DB::conn()->insert_id;
 DB::query(
     'INSERT INTO daily_orders (order_date, required_date, customer_name, product_id, qty, coverage_pct, coverage_status, shortage_qty, usable_stock_qty, status)
@@ -742,13 +885,17 @@ DB::query(
      VALUES (?,?,?,?,?,?,?)',
     [$productB, date('Y-m-d'), 'production', '77.00', null, null, 'calculated']
 );
-DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
-    ['Leader intake Conflict Product', 'LP-CONFLICT-' . $suffix, $orgA]);
+DB::query(
+    'INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+    ['Leader intake Conflict Product', 'LP-CONFLICT-' . $suffix, $orgA]
+);
 $productConflict = (int)DB::conn()->insert_id;
 $insertOrder($productConflict, '1.00', date('Y-m-d'), '30.00', '0.00', 'Open', 'Conflict 1');
 $insertOrder($productConflict, '2.00', date('Y-m-d'), '31.00', '0.00', 'Open', 'Conflict 2');
-DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
-    ['Leader intake Historical Product', 'LP-HIST-' . $suffix, $orgA]);
+DB::query(
+    'INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+    ['Leader intake Historical Product', 'LP-HIST-' . $suffix, $orgA]
+);
 $productHistorical = (int)DB::conn()->insert_id;
 $insertOrder($productHistorical, '4.00', date('Y-m-d', strtotime('-3 days')), '25.00', '4.00', 'Closed', 'Historical only');
 
@@ -764,74 +911,116 @@ foreach ((array)($comparison['rows'] ?? []) as $comparisonRow) {
     $comparisonByProduct[(int)($comparisonRow['product_id'] ?? 0)] = $comparisonRow;
 }
 $productComparison = $comparisonByProduct[$productA] ?? [];
-$check(($comparison['state'] ?? '') === 'available' && isset($comparisonByProduct[$productA]),
-    'comparison is available for the admitted-member Product');
-$check(!isset($comparisonByProduct[$productB]),
-    'foreign-organization Product is excluded despite assignment');
-$check(($productComparison['open_order_demand']['value'] ?? '') === '23.50'
+$check(
+    ($comparison['state'] ?? '') === 'available' && isset($comparisonByProduct[$productA]),
+    'comparison is available for the admitted-member Product'
+);
+$check(
+    !isset($comparisonByProduct[$productB]),
+    'foreign-organization Product is excluded despite assignment'
+);
+$check(
+    ($productComparison['open_order_demand']['value'] ?? '') === '23.50'
     && ($productComparison['open_order_demand']['record_count'] ?? 0) === 5,
-    'open customer demand sums distinct open orders and excludes closed orders');
-$check(($productComparison['stock_observation']['value'] ?? '') === '40.00'
+    'open customer demand sums distinct open orders and excludes closed orders'
+);
+$check(
+    ($productComparison['stock_observation']['value'] ?? '') === '40.00'
     && ($productComparison['stock_observation']['state'] ?? '') === 'recorded',
-    'repeated stock snapshots are observed once, never summed');
-$check(($productComparison['shortage_observation']['value'] ?? '') === '10.00',
-    'per-order shortage sums open orders only and excludes closed orders');
-$check(($productComparison['demand_buckets']['overdue']['value'] ?? '') === '10.00'
+    'repeated stock snapshots are observed once, never summed'
+);
+$check(
+    ($productComparison['shortage_observation']['value'] ?? '') === '10.00',
+    'per-order shortage sums open orders only and excludes closed orders'
+);
+$check(
+    ($productComparison['demand_buckets']['overdue']['value'] ?? '') === '10.00'
     && ($productComparison['demand_buckets']['in_window']['value'] ?? '') === '8.50',
-    'demand is separated into overdue, planning-window and later buckets');
-$check(array_key_exists('value', (array)($productComparison['part_demand']['qc'] ?? [])) && $productComparison['part_demand']['qc']['value'] === null,
-    'missing QC demand is null evidence, not a verified zero');
+    'demand is separated into overdue, planning-window and later buckets'
+);
+$check(
+    array_key_exists('value', (array)($productComparison['part_demand']['qc'] ?? [])) && $productComparison['part_demand']['qc']['value'] === null,
+    'missing QC demand is null evidence, not a verified zero'
+);
 $expectedPlannedCount = (int)(DB::fetchOne(
     "SELECT COUNT(*) AS c FROM production_plans pp INNER JOIN machines m ON m.id = pp.machine_id AND m.organization_id = pp.organization_id WHERE pp.product_id=? AND pp.organization_id=? AND pp.machine_id IN (?,?) AND LOWER(pp.status) NOT IN ('cancelled','completed','closed')",
     [$productA, $orgA, $machineA, $machineB]
 )['c'] ?? 0);
-$check(($productComparison['planned_supply_intention']['record_count'] ?? -1) === $expectedPlannedCount,
-    'planned intentions respect machine assignment scope and organization parity');
-$check(($productComparison['part_demand']['production']['value'] ?? '') === '15.00',
-    'part demand uses the approved quantity');
-$check(($productComparison['part_demand']['assembly']['value'] ?? '') === '10.00',
-    'part demand falls back to the system quantity when unadjusted');
-$check(($productComparison['part_demand']['qc']['state'] ?? '') === 'none',
-    'missing QC part demand stays none, not a fabricated nonzero');
-$check((int)($productComparison['planned_supply_intention']['record_count'] ?? 0) >= 1,
-    'planned supply intention is recorded separately from demand');
-$check((int)($productComparison['posted_actual']['record_count'] ?? 0) >= 0,
-    'posted actual is presented as distinct evidence');
-$check(($productComparison['urgency']['state'] ?? '') === 'overdue',
-    'earliest open required date drives descriptive urgency');
-$check(($comparison['complete'] ?? false) === true,
-    'comparison scan establishes completeness within bounds');
+$check(
+    ($productComparison['planned_supply_intention']['record_count'] ?? -1) === $expectedPlannedCount,
+    'planned intentions respect machine assignment scope and organization parity'
+);
+$check(
+    ($productComparison['part_demand']['production']['value'] ?? '') === '15.00',
+    'part demand uses the approved quantity'
+);
+$check(
+    ($productComparison['part_demand']['assembly']['value'] ?? '') === '10.00',
+    'part demand falls back to the system quantity when unadjusted'
+);
+$check(
+    ($productComparison['part_demand']['qc']['state'] ?? '') === 'none',
+    'missing QC part demand stays none, not a fabricated nonzero'
+);
+$check(
+    (int)($productComparison['planned_supply_intention']['record_count'] ?? 0) >= 1,
+    'planned supply intention is recorded separately from demand'
+);
+$check(
+    (int)($productComparison['posted_actual']['record_count'] ?? 0) >= 0,
+    'posted actual is presented as distinct evidence'
+);
+$check(
+    ($productComparison['urgency']['state'] ?? '') === 'overdue',
+    'earliest open required date drives descriptive urgency'
+);
+$check(
+    ($comparison['complete'] ?? false) === true,
+    'comparison scan establishes completeness within bounds'
+);
 $boundedComparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader, null, null, 20, 1);
-$check(($boundedComparison['complete'] ?? true) === false
+$check(
+    ($boundedComparison['complete'] ?? true) === false
     && ($boundedComparison['reason'] ?? '') === 'scan_limit_reached',
-    'bounded comparison scan discloses incomplete results');
+    'bounded comparison scan discloses incomplete results'
+);
 $afterComparisonCounts = [
     'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
     'entries' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_entries')['c'] ?? 0),
 ];
-$check(($comparisonByProduct[$productConflict]['stock_observation']['state'] ?? '') === 'conflicted'
+$check(
+    ($comparisonByProduct[$productConflict]['stock_observation']['state'] ?? '') === 'conflicted'
     && array_key_exists('value', (array)$comparisonByProduct[$productConflict]['stock_observation']) && $comparisonByProduct[$productConflict]['stock_observation']['value'] === null
     && count((array)($comparisonByProduct[$productConflict]['stock_observation']['values'] ?? [])) === 2,
-    'conflicting stock observations are reported, never resolved to a fabricated value');
-$check(($productComparison['demand_buckets']['in_window']['value'] ?? '') === '8.50'
+    'conflicting stock observations are reported, never resolved to a fabricated value'
+);
+$check(
+    ($productComparison['demand_buckets']['in_window']['value'] ?? '') === '8.50'
     && ($productComparison['demand_buckets']['later']['value'] ?? '') === '2.00'
     && ($productComparison['demand_buckets']['undated']['value'] ?? '') === '3.00'
     && ($productComparison['open_order_demand']['value'] ?? '') === '23.50',
-    'demand buckets respect exact window boundaries and undated rows');
-$check(($comparisonByProduct[$productUncalculated]['coverage_observation']['reason'] ?? '') === 'coverage_never_calculated'
+    'demand buckets respect exact window boundaries and undated rows'
+);
+$check(
+    ($comparisonByProduct[$productUncalculated]['coverage_observation']['reason'] ?? '') === 'coverage_never_calculated'
     && array_key_exists('value', (array)$comparisonByProduct[$productUncalculated]['coverage_observation']) && $comparisonByProduct[$productUncalculated]['coverage_observation']['value'] === null
     && ($comparisonByProduct[$productUncalculated]['stock_observation']['reason'] ?? '') === 'observation_timestamp_missing',
-    'never-calculated coverage and untimestamped stock remain unavailable');
+    'never-calculated coverage and untimestamped stock remain unavailable'
+);
 $expectedPosted = (string)(DB::fetchOne(
     "SELECT COALESCE(SUM(pe.good_qty),0) AS v FROM production_entries pe INNER JOIN machines m ON m.id = pe.machine_id AND m.organization_id = pe.organization_id WHERE pe.product_id=? AND pe.organization_id=? AND pe.machine_id IN (?,?) AND pe.production_date BETWEEN ? AND ? AND pe.status='Posted'",
     [$productA, $orgA, $machineA, $machineB, date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]
 )['v'] ?? '0');
-$check(number_format((float)($productComparison['posted_actual']['value'] ?? '0'), 2, '.', '') === number_format((float)$expectedPosted, 2, '.', ''),
-    'posted actual equals the exact admitted Posted sum for the Product');
-$check(($comparisonByProduct[$productHistorical]['stock_observation']['reason'] ?? '') === 'only_closed_order_evidence'
+$check(
+    number_format((float)($productComparison['posted_actual']['value'] ?? '0'), 2, '.', '') === number_format((float)$expectedPosted, 2, '.', ''),
+    'posted actual equals the exact admitted Posted sum for the Product'
+);
+$check(
+    ($comparisonByProduct[$productHistorical]['stock_observation']['reason'] ?? '') === 'only_closed_order_evidence'
     && ($comparisonByProduct[$productHistorical]['open_order_demand']['state'] ?? '') === 'none',
-    'closed-only history does not establish current stock or demand');
+    'closed-only history does not establish current stock or demand'
+);
 // M3A: revision-pinned material estimate through the established calculator.
 $materialPlanId = ProductionOperationService::createOperatorPlan($planInput([
     'mold_id' => $moldA1,
@@ -841,41 +1030,57 @@ $materialPlanId = ProductionOperationService::createOperatorPlan($planInput([
 $materialPlan = DB::fetchOne('SELECT ipm_calculation_snapshot FROM production_plans WHERE id=? LIMIT 1', [$materialPlanId]);
 $materialSnapshot = json_decode((string)($materialPlan['ipm_calculation_snapshot'] ?? ''), true);
 $materialRequirement = is_array($materialSnapshot['material_requirement'] ?? null) ? $materialSnapshot['material_requirement'] : [];
-$check(($materialRequirement['status'] ?? '') === 'calculated'
+$check(
+    ($materialRequirement['status'] ?? '') === 'calculated'
     && ($materialRequirement['reason'] ?? '') === 'revision_pinned_material_estimate',
-    'pinned admission stores a calculated material estimate');
-$check(($materialRequirement['gross_material'] ?? '') === '0.5330'
+    'pinned admission stores a calculated material estimate'
+);
+$check(
+    ($materialRequirement['gross_material'] ?? '') === '0.5330'
     && ($materialRequirement['unit'] ?? '') === 'kg',
     'material estimate matches the established calculator arithmetic',
-    json_encode($materialRequirement, JSON_UNESCAPED_SLASHES));
+    json_encode($materialRequirement, JSON_UNESCAPED_SLASHES)
+);
 $materialReadiness = ProductionPlanReadinessProjectionService::build($materialPlanId, $context);
 $materialLane = (array)($materialReadiness['resources']['material_requirements'] ?? []);
-$check(($materialLane['state'] ?? '') === 'historical_evidence'
+$check(
+    ($materialLane['state'] ?? '') === 'historical_evidence'
     && ($materialLane['estimate']['gross_material'] ?? '') === '0.5330'
     && ($materialLane['semantics'] ?? '') === 'material_estimate_only',
-    'readiness exposes the pinned estimate descriptively');
-$check(($materialReadiness['release']['state'] ?? '') === 'not_authorized',
-    'material estimate never establishes release authority');
+    'readiness exposes the pinned estimate descriptively'
+);
+$check(
+    ($materialReadiness['release']['state'] ?? '') === 'not_authorized',
+    'material estimate never establishes release authority'
+);
 $liveLane = (array)($materialReadiness['resources']['material_live_estimate'] ?? []);
-$check(($liveLane['state'] ?? '') === 'available'
+$check(
+    ($liveLane['state'] ?? '') === 'available'
     && ($liveLane['semantics'] ?? '') === 'live_material_estimate_only'
     && ($liveLane['calculation']['gross_material'] ?? '') === '0.5330'
     && ($liveLane['mapping']['rate'] ?? '') === '0.0200'
     && ($liveLane['mapping']['unit'] ?? '') === 'kg'
     && ($liveLane['reference_date'] ?? '') === '2026-01-01',
     'live estimate is separately labeled with mapping, rate, unit and reference date',
-    json_encode($liveLane, JSON_UNESCAPED_SLASHES));
+    json_encode($liveLane, JSON_UNESCAPED_SLASHES)
+);
 DB::query('UPDATE production_plans SET planned_qty=? WHERE id=?', ['50.00', $materialPlanId]);
 $changedReadiness = ProductionPlanReadinessProjectionService::build($materialPlanId, $context);
-$check(($changedReadiness['resources']['material_requirements']['estimate']['gross_material'] ?? '') === '0.5330'
+$check(
+    ($changedReadiness['resources']['material_requirements']['estimate']['gross_material'] ?? '') === '0.5330'
     && ($changedReadiness['resources']['material_requirements']['estimate']['target_good_parts'] ?? '') === '25.0000',
-    'historical estimate never rewrites after the plan quantity changes');
-$check(($changedReadiness['resources']['material_live_estimate']['calculation']['gross_material'] ?? '') === '1.0250',
-    'live estimate recomputes for the current planned quantity');
+    'historical estimate never rewrites after the plan quantity changes'
+);
+$check(
+    ($changedReadiness['resources']['material_live_estimate']['calculation']['gross_material'] ?? '') === '1.0250',
+    'live estimate recomputes for the current planned quantity'
+);
 $unmappedLive = (array)($readiness['resources']['material_live_estimate'] ?? []);
-$check(($unmappedLive['state'] ?? '') === 'unavailable'
+$check(
+    ($unmappedLive['state'] ?? '') === 'unavailable'
     || ($unmappedLive['state'] ?? '') === 'unresolved',
-    'pinned plan without a material mapping keeps the live lane unavailable');
+    'pinned plan without a material mapping keeps the live lane unavailable'
+);
 DB::query(
     'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, planned_qty, status)
      VALUES (?,?,?,?,?,?,?,?,?)',
@@ -884,11 +1089,14 @@ DB::query(
 $mismatchPlanId = (int)DB::conn()->insert_id;
 $mismatchReadiness = ProductionPlanReadinessProjectionService::build($mismatchPlanId, $context);
 $mismatchLive = (array)($mismatchReadiness['resources']['material_live_estimate'] ?? []);
-$check(($mismatchLive['state'] ?? '') === 'unavailable',
-    'live estimate is unavailable for a mismatched pinned identity');
+$check(
+    ($mismatchLive['state'] ?? '') === 'unavailable',
+    'live estimate is unavailable for a mismatched pinned identity'
+);
 // M4A: capacity lane from the pinned IPM-035 calculation.
 $capacityLane = (array)($materialReadiness['resources']['production_capacity'] ?? []);
-$check(($capacityLane['state'] ?? '') === 'calculated'
+$check(
+    ($capacityLane['state'] ?? '') === 'calculated'
     && ($capacityLane['theoretical_output_per_hour'] ?? null) == 120.0
     && ($capacityLane['required_cycles'] ?? null) === 13
     && ($capacityLane['running_hours'] ?? null) == 0.2167
@@ -896,11 +1104,14 @@ $check(($capacityLane['state'] ?? '') === 'calculated'
     && ($capacityLane['changeover_hours'] ?? null) == 0.5
     && ($capacityLane['total_hours'] ?? null) == 1.7167,
     'capacity lane matches exact cycle and duration arithmetic',
-    json_encode($capacityLane, JSON_UNESCAPED_SLASHES));
-$check(array_key_exists('state', (array)$capacityLane['margin']) && $capacityLane['margin']['state'] === null
+    json_encode($capacityLane, JSON_UNESCAPED_SLASHES)
+);
+$check(
+    array_key_exists('state', (array)$capacityLane['margin']) && $capacityLane['margin']['state'] === null
     && ($capacityLane['catalog_capacity_per_hour'] ?? '') === '100.00'
     && ($capacityLane['semantics'] ?? '') === 'engineering_capacity_only',
-    'margin stays null without a recorded assumption; catalog capacity stays separate evidence');
+    'margin stays null without a recorded assumption; catalog capacity stays separate evidence'
+);
 $capacityPlanArray = [
     'id' => 991, 'organization_id' => $orgA, 'product_id' => $productA, 'mold_id' => $moldA1,
     'mold_revision_id' => $revisionMaterial, 'mold_revision_no' => 6, 'planned_qty' => '25.00',
@@ -912,15 +1123,25 @@ $capacityRevision = [
 ];
 foreach ([['1.00', 'deficit'], ['5.00', 'surplus']] as [$availableHours, $expectedMargin]) {
     $scenarioCalc = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate(
-        $capacityRevision, '25', ['available_machine_hours' => $availableHours], null
+        $capacityRevision,
+        '25',
+        ['available_machine_hours' => $availableHours],
+        null
     );
     $scenario = ProductionPlanReadinessProjectionService::buildProjection(
-        $capacityPlanArray, [], null, null,
-        ['production_requirement' => $scenarioCalc], [], []
+        $capacityPlanArray,
+        [],
+        null,
+        null,
+        ['production_requirement' => $scenarioCalc],
+        [],
+        []
     );
     $scenarioLane = (array)($scenario['resources']['production_capacity'] ?? []);
-    $check(($scenarioLane['margin']['state'] ?? '') === $expectedMargin,
-        'recorded available-hours scenario reports ' . $expectedMargin . ' margin only');
+    $check(
+        ($scenarioLane['margin']['state'] ?? '') === $expectedMargin,
+        'recorded available-hours scenario reports ' . $expectedMargin . ' margin only'
+    );
 }
 $assignmentScope([$machineDown], [$productA]);
 $planDownCapacity = ProductionOperationService::createOperatorPlan($planInput([
@@ -928,10 +1149,12 @@ $planDownCapacity = ProductionOperationService::createOperatorPlan($planInput([
 ]), $leader);
 $assignmentScope([$machineA], [$productA]);
 $downCapacityReadiness = ProductionPlanReadinessProjectionService::build($planDownCapacity, $context);
-$check(($downCapacityReadiness['resources']['production_capacity']['state'] ?? '') === 'calculated'
+$check(
+    ($downCapacityReadiness['resources']['production_capacity']['state'] ?? '') === 'calculated'
     && ($downCapacityReadiness['resources']['machine_availability']['state'] ?? '') === 'unavailable'
     && ($downCapacityReadiness['resources']['machine_compatibility']['state'] ?? '') === 'not_eligible',
-    'engineering capacity stays independent of operational state and eligibility');
+    'engineering capacity stays independent of operational state and eligibility'
+);
 DB::query(
     'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, planned_qty, status)
      VALUES (?,?,?,?,?,?,?,?,?)',
@@ -939,43 +1162,71 @@ DB::query(
 );
 $draftPlanId = (int)DB::conn()->insert_id;
 $draftReadiness = ProductionPlanReadinessProjectionService::build($draftPlanId, $context);
-$check(($draftReadiness['resources']['material_live_estimate']['reason'] ?? '') === 'revision_not_released',
-    'live material estimate requires a genuinely released revision');
-$check(str_contains($editViewSource ?? '', 'production_capacity') || str_contains((string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php'), 'production_capacity'),
-    'edit view renders the production capacity block');
+$check(
+    ($draftReadiness['resources']['material_live_estimate']['reason'] ?? '') === 'revision_not_released',
+    'live material estimate requires a genuinely released revision'
+);
+$check(
+    str_contains($editViewSource ?? '', 'production_capacity') || str_contains((string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php'), 'production_capacity'),
+    'edit view renders the production capacity block'
+);
 
 $editViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/edit.php');
-$check(str_contains($editViewSource, 'material_live_estimate') && str_contains($editViewSource, 'material_historical_title'),
-    'edit view renders both historical and live material blocks');
+$check(
+    str_contains($editViewSource, 'material_live_estimate') && str_contains($editViewSource, 'material_historical_title'),
+    'edit view renders both historical and live material blocks'
+);
 $operatorViewSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/operator/production.php');
-$check(str_contains($operatorViewSource, 'briefProductRow') && str_contains($operatorViewSource, 'mold_options') && str_contains($operatorViewSource, 'revision_options'),
-    'operator create briefing scopes mold and revision options to the selected product (primary contract, supersedes legacy grouped selects)');
+$check(
+    str_contains($operatorViewSource, 'briefProductRow') && str_contains($operatorViewSource, 'mold_options') && str_contains($operatorViewSource, 'revision_options'),
+    'operator create briefing scopes mold and revision options to the selected product (primary contract, supersedes legacy grouped selects)'
+);
 $plansIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/production_plans/index.php');
-$check(str_contains($plansIndexSource, 'comparison.empty') && str_contains($plansIndexSource, 'recommendations.empty'),
-    'plans workspace renders explicit empty states instead of vanishing panels');
+$check(
+    str_contains($plansIndexSource, 'comparison.empty') && str_contains($plansIndexSource, 'recommendations.empty'),
+    'plans workspace renders explicit empty states instead of vanishing panels'
+);
 $machineLeaderSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Machines/Views/leader.php');
-$check(str_contains($machineLeaderSource, '/apps/manufacturing/production-plans/approval-action'),
-    'production workboard exposes the authorized submit action inline');
+$check(
+    str_contains($machineLeaderSource, '/apps/manufacturing/production-plans/approval-action'),
+    'production workboard exposes the authorized submit action inline'
+);
 $qcLeaderSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/leader.php');
-$check(str_contains($qcLeaderSource, '/apps/manufacturing/qc-entries/approval-action'),
-    'qc workboard exposes approve and reject actions inline');
-$check(preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $machineLeaderSource) !== 1,
-    'production workboard table headers are localized');
-$check(!str_contains($machineLeaderSource, '| Done ') && !str_contains($machineLeaderSource, '| Balance '),
-    'production workboard progress meta labels are localized');
-$check(substr_count($machineLeaderSource, 'production-plans/edit?id=') >= 3,
-    'workboard sections link rows directly to their plans');
-$check(str_contains($plansIndexSource, "'InProgress'") && !str_contains($plansIndexSource, "'In Progress', 'Completed'"),
-    'plans status filter uses stored status values');
+$check(
+    str_contains($qcLeaderSource, '/apps/manufacturing/qc-entries/approval-action'),
+    'qc workboard exposes approve and reject actions inline'
+);
+$check(
+    preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $machineLeaderSource) !== 1,
+    'production workboard table headers are localized'
+);
+$check(
+    !str_contains($machineLeaderSource, '| Done ') && !str_contains($machineLeaderSource, '| Balance '),
+    'production workboard progress meta labels are localized'
+);
+$check(
+    substr_count($machineLeaderSource, 'production-plans/edit?id=') >= 3,
+    'workboard sections link rows directly to their plans'
+);
+$check(
+    str_contains($plansIndexSource, "'InProgress'") && !str_contains($plansIndexSource, "'In Progress', 'Completed'"),
+    'plans status filter uses stored status values'
+);
 $entriesIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/index.php');
-$check(!str_contains($entriesIndexSource, '<th>Last Activity</th>') && !str_contains($entriesIndexSource, '>Part 360</a>'),
-    'production entries index labels are localized');
+$check(
+    !str_contains($entriesIndexSource, '<th>Last Activity</th>') && !str_contains($entriesIndexSource, '>Part 360</a>'),
+    'production entries index labels are localized'
+);
 $qcIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/index.php');
-$check(str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
-    'qc entries status filter enumerates stored statuses');
+$check(
+    str_contains($qcIndexSource, "['Draft', 'Open', 'Closed', 'Recheck']"),
+    'qc entries status filter enumerates stored statuses'
+);
 $dailyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Views/index.php');
-$check(str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancelled']"),
-    'daily orders status filter enumerates stored statuses');
+$check(
+    str_contains($dailyIndexSource, "['Open', 'Closed', 'Completed', 'Cancelled']"),
+    'daily orders status filter enumerates stored statuses'
+);
 $assemblyDetailSource3 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
 $dispatchEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/edit.php');
 $qcEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Views/edit.php');
@@ -997,8 +1248,10 @@ $materialReportClean = preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', (string)file_ge
     && preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Views/report.php')) !== 1;
 $check($materialReportClean, 'material and QC plan report headers are localized');
 $part360Source = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Products/Views/part_360.php');
-$check(preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $part360Source) !== 1,
-    'part 360 table headers are localized');
+$check(
+    preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', $part360Source) !== 1,
+    'part 360 table headers are localized'
+);
 $materialViewsClean = true;
 foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Views/materials/*.php') ?: [] as $materialViewPath) {
     if (preg_match('/<th>[A-Z][A-Za-z ]+<\/th>/', (string)file_get_contents($materialViewPath)) === 1) {
@@ -1018,10 +1271,12 @@ foreach ([
     }
 }
 $check($reportCountClean, 'assembly/dispatch/QC report Count headers are localized');
-$check(!str_contains($assemblyDetailSource3, '<th>Reason / Note</th>')
+$check(
+    !str_contains($assemblyDetailSource3, '<th>Reason / Note</th>')
     && !str_contains($dispatchEditSource, '>Activity Timeline</h3>')
     && !str_contains($qcEditSource, '<th>Changes</th>'),
-    'assembly and entry timeline headers are localized');
+    'assembly and entry timeline headers are localized'
+);
 $assemblyIndexSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/index.php');
 $assemblyDetailSource2 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
 $entriesEditSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/edit.php');
@@ -1037,62 +1292,87 @@ foreach ([
     }
 }
 $check($reportViewsClean, 'leader report table headers are localized');
-$check(!str_contains($assemblyIndexSource2, '<th>Plan Date</th>')
+$check(
+    !str_contains($assemblyIndexSource2, '<th>Plan Date</th>')
     && !str_contains($assemblyDetailSource2, '<th>When</th>')
     && !str_contains($entriesEditSource, '>Activity Timeline</h3>'),
-    'assembly and production-entry timeline headers are localized');
+    'assembly and production-entry timeline headers are localized'
+);
 $assemblyDetailSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/detail.php');
 $qcPlansIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/Views/index.php');
-$check(!str_contains($assemblyDetailSource, '>Part 360</a>') && !str_contains($qcPlansIndexSource, '>Part 360</a>'),
-    'assembly and QC plan views localize the product-360 action');
+$check(
+    !str_contains($assemblyDetailSource, '>Part 360</a>') && !str_contains($qcPlansIndexSource, '>Part 360</a>'),
+    'assembly and QC plan views localize the product-360 action'
+);
 $assemblyIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/Views/index.php');
 $dispatchIndexSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/index.php');
-$check(!str_contains($assemblyIndexSource, '>Date</label>') && !str_contains($assemblyIndexSource, '>All</option>'),
-    'assembly plans filter labels are localized');
-$check(str_contains($dispatchIndexSource, "['Draft', 'Ready', 'Partial', 'Hold', 'Blocked', 'Dispatched', 'Cancelled']")
+$check(
+    !str_contains($assemblyIndexSource, '>Date</label>') && !str_contains($assemblyIndexSource, '>All</option>'),
+    'assembly plans filter labels are localized'
+);
+$check(
+    str_contains($dispatchIndexSource, "['Draft', 'Ready', 'Partial', 'Hold', 'Blocked', 'Dispatched', 'Cancelled']")
     && !str_contains($dispatchIndexSource, '<th>Last Activity</th>'),
-    'dispatch status filter enumerates stored statuses and headers are localized');
-$check(!str_contains($machineLeaderSource, '/ops/approval-inbox')
+    'dispatch status filter enumerates stored statuses and headers are localized'
+);
+$check(
+    !str_contains($machineLeaderSource, '/ops/approval-inbox')
     && !str_contains($qcLeaderSource, '/ops/approval-inbox'),
-    'leader workboards carry no inaccessible approval-inbox links');
+    'leader workboards carry no inaccessible approval-inbox links'
+);
 $dispatchLeaderSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Views/leader.php');
 $roleDashboardSource = (string)file_get_contents(APP_ROOT . '/plugins/Base/Views/ops/role_dashboard.php');
 $hostSurfaceLinkSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/HostSurfaceContributionService.php');
-$check(!str_contains($qcLeaderSource, 'href="/daily-orders')
+$check(
+    !str_contains($qcLeaderSource, 'href="/daily-orders')
     && !str_contains($dispatchLeaderSource, 'href="/qc-entries')
     && !str_contains($roleDashboardSource, "'url' => '/manufacturing/")
     && !str_contains($hostSurfaceLinkSource, "'url' => '/manufacturing/"),
-    'leader surfaces link to canonical routes without legacy aliases');
+    'leader surfaces link to canonical routes without legacy aliases'
+);
 $hostSurfaceSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/HostSurfaceContributionService.php');
-$check(substr_count($hostSurfaceSource, "'mini_action'") >= 8,
-    'leader dashboard cards carry canonical drill-down actions');
+$check(
+    substr_count($hostSurfaceSource, "'mini_action'") >= 8,
+    'leader dashboard cards carry canonical drill-down actions'
+);
 $assemblyRoutesSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/routes.php');
 $qcPlanRoutesSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/QCPlans/routes.php');
-$check(!str_contains($assemblyRoutesSource, "requireAppAccess('manufacturing')")
+$check(
+    !str_contains($assemblyRoutesSource, "requireAppAccess('manufacturing')")
     && !str_contains($qcPlanRoutesSource, "requireAppAccess('manufacturing')"),
-    'assembly approve and QC plan routes use module route access');
+    'assembly approve and QC plan routes use module route access'
+);
 
 // M4B1: current-quantity capacity and workforce requirement.
 $liveCapacity = (array)($changedReadiness['resources']['production_capacity_live'] ?? []);
 $liveCalc = (array)($liveCapacity['calculation'] ?? []);
-$check(($liveCapacity['state'] ?? '') === 'available'
+$check(
+    ($liveCapacity['state'] ?? '') === 'available'
     && ($liveCalc['required_cycles'] ?? null) === 25
     && ($liveCalc['total_hours'] ?? null) == 1.9167
     && ($liveCalc['target_good_parts'] ?? null) == 50.0,
     'live capacity recomputes cycles and machine hours for the current quantity',
-    json_encode($liveCapacity, JSON_UNESCAPED_SLASHES));
+    json_encode($liveCapacity, JSON_UNESCAPED_SLASHES)
+);
 $historicalCapacity = (array)($changedReadiness['resources']['production_capacity'] ?? []);
-$check(($historicalCapacity['required_cycles'] ?? null) === 13
+$check(
+    ($historicalCapacity['required_cycles'] ?? null) === 13
     && ($historicalCapacity['total_hours'] ?? null) == 1.7167,
-    'historical capacity stays pinned to the recorded target');
-$check(($liveCapacity['labor']['state'] ?? '') === 'unavailable'
+    'historical capacity stays pinned to the recorded target'
+);
+$check(
+    ($liveCapacity['labor']['state'] ?? '') === 'unavailable'
     && array_key_exists('required_operator_hours', (array)($liveCapacity['labor'] ?? [])) && $liveCapacity['labor']['required_operator_hours'] === null,
-    'workforce requirement stays unavailable without a recorded staffing assumption');
+    'workforce requirement stays unavailable without a recorded staffing assumption'
+);
 $workforceRevision = \Plugins\InjectionMolding\Services\MoldRevisionReadService::findByRevisionId($revisionMaterial, $moldA1, $context);
 $workforceAssumptions = ['operators_per_machine' => 2, 'shift_duration_hours' => 8, 'available_machine_hours' => 5];
 $workforceCalc = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate($workforceRevision ?? [], '25', $workforceAssumptions, null);
 $workforcePinned = \Plugins\ProductionPlans\Services\InjectionMoldingPlanAdmissionService::buildPinnedFields(
-    $workforceRevision ?? [], $context, $workforceAssumptions, $workforceCalc
+    $workforceRevision ?? [],
+    $context,
+    $workforceAssumptions,
+    $workforceCalc
 );
 DB::query(
     'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, ipm_revision_released_at, ipm_revision_released_by_user_id, ipm_contract_version, ipm_engineering_snapshot, ipm_assumptions_snapshot, ipm_calculation_snapshot, planned_qty, status)
@@ -1101,24 +1381,38 @@ DB::query(
 );
 $workforcePlanId = (int)DB::conn()->insert_id;
 $workforceReadiness = ProductionPlanReadinessProjectionService::build($workforcePlanId, $context);
-$check(($workforceReadiness['resources']['production_capacity']['labor']['required_operator_hours'] ?? null) == 3.4334,
-    'historical operator-hours use the recorded two-operator assumption');
-$check(($workforceReadiness['resources']['production_capacity_live']['labor']['required_operator_hours'] ?? null) == 3.8334
+$check(
+    ($workforceReadiness['resources']['production_capacity']['labor']['required_operator_hours'] ?? null) == 3.4334,
+    'historical operator-hours use the recorded two-operator assumption'
+);
+$check(
+    ($workforceReadiness['resources']['production_capacity_live']['labor']['required_operator_hours'] ?? null) == 3.8334
     && ($workforceReadiness['resources']['production_capacity_live']['calculation']['required_cycles'] ?? null) === 25,
-    'live operator-hours recompute for the current quantity at two operators');
-$check(($workforceReadiness['resources']['production_capacity_live']['labor']['availability'] ?? '') === 'unavailable',
-    'workforce requirement never asserts workforce availability');
-$check(($mismatchReadiness['resources']['production_capacity_live']['state'] ?? '') === 'unavailable',
-    'live capacity fails closed for a mismatched pinned identity');
-$check(($productComparison['shortage_observation']['state'] ?? '') === 'incomplete'
+    'live operator-hours recompute for the current quantity at two operators'
+);
+$check(
+    ($workforceReadiness['resources']['production_capacity_live']['labor']['availability'] ?? '') === 'unavailable',
+    'workforce requirement never asserts workforce availability'
+);
+$check(
+    ($mismatchReadiness['resources']['production_capacity_live']['state'] ?? '') === 'unavailable',
+    'live capacity fails closed for a mismatched pinned identity'
+);
+$check(
+    ($productComparison['shortage_observation']['state'] ?? '') === 'incomplete'
     && ($productComparison['shortage_observation']['uncalculated_count'] ?? 0) === 1,
-    'mixed recalculation coverage keeps shortage incomplete, never silently complete');
-$check(($comparisonByProduct[$productUncalculated]['shortage_observation']['state'] ?? '') === 'unavailable'
+    'mixed recalculation coverage keeps shortage incomplete, never silently complete'
+);
+$check(
+    ($comparisonByProduct[$productUncalculated]['shortage_observation']['state'] ?? '') === 'unavailable'
     && array_key_exists('value', (array)$comparisonByProduct[$productUncalculated]['shortage_observation'])
     && $comparisonByProduct[$productUncalculated]['shortage_observation']['value'] === null,
-    'never-calculated shortage is unavailable, not a fabricated zero');
-$check($afterComparisonCounts === $beforeComparisonCounts,
-    'comparison performs no business-record mutations');
+    'never-calculated shortage is unavailable, not a fabricated zero'
+);
+$check(
+    $afterComparisonCounts === $beforeComparisonCounts,
+    'comparison performs no business-record mutations'
+);
 $assignmentScope([$machineA], [$productA]);
 
 // M5A: explainable recommendations from existing evidence lanes.
@@ -1129,7 +1423,10 @@ $planIncompatibleM5 = ProductionOperationService::createOperatorPlan($planInput(
 $deficitAssumptions = ['operators_per_machine' => 2, 'shift_duration_hours' => 8, 'available_machine_hours' => 1.0];
 $deficitCalc = \Plugins\InjectionMolding\Services\MoldProductionRequirementCalculator::calculate($workforceRevision ?? [], '25', $deficitAssumptions, null);
 $deficitPinned = \Plugins\ProductionPlans\Services\InjectionMoldingPlanAdmissionService::buildPinnedFields(
-    $workforceRevision ?? [], $context, $deficitAssumptions, $deficitCalc
+    $workforceRevision ?? [],
+    $context,
+    $deficitAssumptions,
+    $deficitCalc
 );
 DB::query(
     'INSERT INTO production_plans (plan_date, machine_id, product_id, organization_id, mold_revision_id, mold_id, mold_revision_no, ipm_revision_released_at, ipm_revision_released_by_user_id, ipm_contract_version, ipm_engineering_snapshot, ipm_assumptions_snapshot, ipm_calculation_snapshot, planned_qty, status)
@@ -1148,38 +1445,60 @@ $recommendationsByPlan = [];
 foreach ((array)($recommendations['rows'] ?? []) as $recommendationRow) {
     $recommendationsByPlan[(int)($recommendationRow['plan_id'] ?? 0)][] = $recommendationRow;
 }
-$check(($recommendations['state'] ?? '') === 'available',
-    'recommendations are available for the admitted leader');
-$check(in_array('overdue_demand', $recommendationKinds, true),
-    'overdue recorded demand produces an evidence-linked recommendation');
-$check(in_array('recorded_shortage', $recommendationKinds, true),
-    'recorded shortage on open orders produces a recommendation');
-$check(count(array_filter((array)($recommendations['rows'] ?? []), static fn (array $row): bool => (int)($row['product_id'] ?? 0) === $productB)) === 0,
-    'foreign-organization Product produces no recommendation');
+$check(
+    ($recommendations['state'] ?? '') === 'available',
+    'recommendations are available for the admitted leader'
+);
+$check(
+    in_array('overdue_demand', $recommendationKinds, true),
+    'overdue recorded demand produces an evidence-linked recommendation'
+);
+$check(
+    in_array('recorded_shortage', $recommendationKinds, true),
+    'recorded shortage on open orders produces a recommendation'
+);
+$check(
+    count(array_filter((array)($recommendations['rows'] ?? []), static fn (array $row): bool => (int)($row['product_id'] ?? 0) === $productB)) === 0,
+    'foreign-organization Product produces no recommendation'
+);
 $downKinds = array_map(static fn (array $row): string => (string)$row['kind'], $recommendationsByPlan[$planDownCapacity] ?? []);
-$check(in_array('machine_disruption', $downKinds, true),
-    'down machine with open intervention produces a disruption recommendation');
+$check(
+    in_array('machine_disruption', $downKinds, true),
+    'down machine with open intervention produces a disruption recommendation'
+);
 $incompatibleKinds = array_map(static fn (array $row): string => (string)$row['kind'], $recommendationsByPlan[$planIncompatibleM5] ?? []);
-$check(in_array('machine_incompatibility', $incompatibleKinds, true),
-    'represented incompatibility produces a critical recommendation');
+$check(
+    in_array('machine_incompatibility', $incompatibleKinds, true),
+    'represented incompatibility produces a critical recommendation'
+);
 $deficitKinds = array_map(static fn (array $row): string => (string)$row['kind'], $recommendationsByPlan[$planDeficitM5] ?? []);
-$check(in_array('capacity_deficit', $deficitKinds, true),
-    'live margin deficit under a recorded assumption produces a recommendation');
-$check(in_array('missing_evidence', $recommendationKinds, true),
-    'unknown evidence produces investigation recommendations, not critical conclusions');
+$check(
+    in_array('capacity_deficit', $deficitKinds, true),
+    'live margin deficit under a recorded assumption produces a recommendation'
+);
+$check(
+    in_array('missing_evidence', $recommendationKinds, true),
+    'unknown evidence produces investigation recommendations, not critical conclusions'
+);
 $afterRecommendationCounts = [
     'plans' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0),
     'orders' => (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM daily_orders')['c'] ?? 0),
 ];
-$check(in_array('unsupported_demand', $recommendationKinds, true),
-    'timely intentions below recorded demand produce an unsupported-demand recommendation');
-$check(in_array('replanning_review', $recommendationKinds, true),
-    'intentions scheduled after the required date produce a replanning review');
+$check(
+    in_array('unsupported_demand', $recommendationKinds, true),
+    'timely intentions below recorded demand produce an unsupported-demand recommendation'
+);
+$check(
+    in_array('replanning_review', $recommendationKinds, true),
+    'intentions scheduled after the required date produce a replanning review'
+);
 $timelyOverdue = (array)($productComparison['timely_intentions']['overdue'] ?? []);
 $lateOverdue = (array)($productComparison['late_intentions']['overdue'] ?? []);
-$check(($timelyOverdue['cutoff'] ?? '') === date('Y-m-d', strtotime('-1 day'))
+$check(
+    ($timelyOverdue['cutoff'] ?? '') === date('Y-m-d', strtotime('-1 day'))
     && ($lateOverdue['state'] ?? '') === 'recorded',
-    'timely and late intentions are separated by the required-date cutoff');
+    'timely and late intentions are separated by the required-date cutoff'
+);
 $terminalPlanBefore = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM production_plans')['c'] ?? 0);
 $plannedBeforeTerminal = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser($leader);
 $plannedBeforeTerminalValue = '';

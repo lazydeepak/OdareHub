@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 328 Catalog shim migration batch: tests + Products creation
+
+- Catalog namespace migration, tests batch: runtime-calling probes (demand-procurement continuity, ipm020, ipm040, ipm044a, leader-intake, machine-availability, ownership contract/database) migrated requires/calls to Catalog classes; `ProductsController` creation calls migrated from the `ProductCreationService` shim to Catalog `ProductWriteService` (already required there). Ownership-contract probe improved 21/26 → 25/26 (creation-service source assertions now read the Catalog owner file; remaining failure is the pre-existing seed-authority string check). Remaining shim references are source-assertion probes reading shim files (ipm010/qr/scan/detail/read boundaries) — handled at shim-deletion time. Verified: `catalog-independence` PASS; `ipm-consolidated` PASS; `ipm040-qc-traceability` PASS; `ipm044a-read-evidence` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Catalog Products page renders; PHPStan/CS clean. `leader-plan-intake` (2) and `machine-availability` (2) failures identical to documented baselines.
+
+
 ## 2026-12-28 — Pass 327 Catalog shim migration batch: app-level services/controllers
 
 - Catalog namespace migration, app-level batch (10 files): DemandDashboard/ProductionPlans controllers and DispatchOps/LegacyImport/MachinesAdapter/PartDetailContribution/ProcessingOperation/DisruptionImpact/ProductionOperation/QueueBoard services now require/call Catalog-owned `ProductOrganizationScope` directly; LegacyImport also migrated its `ProductCreationService` shim usage to Catalog `ProductWriteService::upsertOwned` (identical inherited API). Zero shim references remain in app-level Manufacturing code; remaining consumers are 7 test/probe files (next batch), after which shim deletion can be assessed. Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Production page renders; PHPStan/CS clean. `leader-plan-intake` remains at its documented baseline (same 2 pre-existing failures).

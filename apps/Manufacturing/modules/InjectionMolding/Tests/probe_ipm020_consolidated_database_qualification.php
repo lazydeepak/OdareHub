@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -25,7 +26,7 @@ use App\Core\DB;
 use App\Services\AppMigrationService;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\Products\Services\ProductMoldMutationAdmission;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\InjectionMolding\Services\MoldRevisionReadException;
 use Plugins\InjectionMolding\Services\MoldRevisionReadService;
 use Plugins\InjectionMolding\Services\MoldMaterialContextService;
@@ -34,7 +35,7 @@ use Plugins\MaterialManagement\Services\MaterialSchemaService;
 use Apps\Manufacturing\Modules\Bom\BomReadService;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldOwnership.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';

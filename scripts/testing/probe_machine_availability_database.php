@@ -122,7 +122,7 @@ if ($mode === 'classify') {
     $boot = $bootstrapWorker($spec);
     $user = $boot['user'];
     $orgId = (int)($spec['org_id'] ?? 0);
-    $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+    $scope = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
         $orgId,
         static fn () => $user
     );
@@ -185,7 +185,7 @@ if ($mode === 'scale') {
     $out = ['kind' => $kind];
     if ($kind === 'direct') {
         $orgId = (int)($spec['org_id'] ?? 0);
-        $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve($orgId, static fn () => $user);
+        $scope = \Apps\Catalog\Services\ProductOrganizationScope::resolve($orgId, static fn () => $user);
         $context = (($scope['allowed'] ?? false) === true && ($scope['context'] ?? null) instanceof \Apps\Platform\Services\OrganizationMembershipContext)
             ? $scope['context'] : null;
         $before = $snapshot();
@@ -205,7 +205,7 @@ if ($mode === 'scale') {
         $t0 = microtime(true);
         $allowed = [];
         foreach ((array)($spec['org_ids'] ?? []) as $orgId) {
-            $scope = \Plugins\Products\Services\ProductOrganizationScope::resolve((int)$orgId, static fn () => $user);
+            $scope = \Apps\Catalog\Services\ProductOrganizationScope::resolve((int)$orgId, static fn () => $user);
             $allowed[] = (($scope['allowed'] ?? false) === true);
         }
         $elapsed = microtime(true) - $t0;

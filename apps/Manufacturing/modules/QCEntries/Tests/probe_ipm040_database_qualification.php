@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -24,11 +25,11 @@ require_once APP_ROOT . '/vendor/autoload.php';
 use App\Core\DB;
 use App\Services\AppMigrationService;
 use Apps\Platform\Services\OrganizationMembershipContext;
-use Plugins\Products\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Plugins\QCEntries\Services\QcTraceabilityService;
 
 require_once APP_ROOT . '/apps/Platform/Services/OrganizationMembershipContext.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcTraceabilityService.php';
 
 $passed = 0;
@@ -106,11 +107,13 @@ try {
         'qualification',
         $productsFixture
     );
-    $check(in_array('015_product_organization_ownership.sql', $productsApplied, true)
+    $check(
+        in_array('015_product_organization_ownership.sql', $productsApplied, true)
         || is_array($column('products', 'organization_id')),
         'Product organization ownership schema is present through governed migrations'
     );
-    $check($migration->runMigrations('manufacturing.products', 'qualification', $productsFixture) === [],
+    $check(
+        $migration->runMigrations('manufacturing.products', 'qualification', $productsFixture) === [],
         'Products migration replay is idempotent'
     );
 
@@ -120,19 +123,24 @@ try {
     // 004_qc_progress_entry_ownership references by foreign key.
     $qcPlansApplied = $migration->runMigrations('manufacturing.qc_plans', 'qualification', $qcPlansDir);
     $qcApplied = $migration->runMigrations('manufacturing.qc_entries', 'qualification', $qcEntriesDir);
-    $check(in_array('001_qc_plans.sql', $qcPlansApplied, true),
+    $check(
+        in_array('001_qc_plans.sql', $qcPlansApplied, true),
         'QCPlans schema is applied before QCEntries ownership migration'
     );
-    $check(in_array('004_ipm036_revision_pin_snapshots.sql', $plansApplied, true),
+    $check(
+        in_array('004_ipm036_revision_pin_snapshots.sql', $plansApplied, true),
         'ProductionPlans IPM snapshot migration is applied'
     );
-    $check(in_array('002_ipm037_plan_references_and_actuals.sql', $entriesApplied, true),
+    $check(
+        in_array('002_ipm037_plan_references_and_actuals.sql', $entriesApplied, true),
         'ProductionEntries IPM reference migration is applied'
     );
-    $check(in_array('003_ipm040_execution_linkage.sql', $qcApplied, true),
+    $check(
+        in_array('003_ipm040_execution_linkage.sql', $qcApplied, true),
         'QCEntries IPM-040 linkage migration is applied'
     );
-    $check($migration->runMigrations('manufacturing.qc_entries', 'qualification', $qcEntriesDir) === [],
+    $check(
+        $migration->runMigrations('manufacturing.qc_entries', 'qualification', $qcEntriesDir) === [],
         'QCEntries migration replay is idempotent'
     );
     // The QC read model selects q.workflow_state, a runtime column normally added by
@@ -141,11 +149,13 @@ try {
     if ($column('qc_entries', 'workflow_state') === null) {
         DB::query("ALTER TABLE qc_entries ADD COLUMN workflow_state VARCHAR(32) NOT NULL DEFAULT 'draft'");
     }
-    $check(is_array($column('qc_entries', 'workflow_state')),
+    $check(
+        is_array($column('qc_entries', 'workflow_state')),
         'QC workflow-state runtime column is present for the read model'
     );
     $linkColumn = $column('qc_entries', 'production_entry_id');
-    $check(is_array($linkColumn)
+    $check(
+        is_array($linkColumn)
         && $linkColumn['is_nullable'] === 'YES'
         && str_contains((string)$linkColumn['column_type'], 'int'),
         'QC execution identity is nullable and integer-compatible'
@@ -177,11 +187,13 @@ try {
     $contextResult = ProductOrganizationScope::resolve($organizationA, $user);
     $context = $contextResult['context'] ?? null;
     $crossContext = ProductOrganizationScope::resolve($organizationB, $user);
-    $check($context instanceof OrganizationMembershipContext
+    $check(
+        $context instanceof OrganizationMembershipContext
         && ($contextResult['allowed'] ?? false) === true,
         'authenticated organization membership resolves the admitted context'
     );
-    $check(($crossContext['allowed'] ?? false) !== true
+    $check(
+        ($crossContext['allowed'] ?? false) !== true
         && ($crossContext['context'] ?? null) === null,
         'cross-organization selection is denied'
     );
@@ -229,12 +241,14 @@ try {
         $productId,
         $planId
     );
-    $check($admitted['production_entry_id'] === $productionEntryId
+    $check(
+        $admitted['production_entry_id'] === $productionEntryId
         && $admitted['production_plan_id'] === $planId
         && $admitted['organization_id'] === $organizationA,
         'exact linked ProductionEntry admission succeeds'
     );
-    $check($admitted['ipm_mold_revision_id'] === 701
+    $check(
+        $admitted['ipm_mold_revision_id'] === 701
         && $admitted['ipm_mold_revision_no'] === 4,
         'admission preserves immutable historical revision identity'
     );
@@ -255,7 +269,8 @@ try {
     } catch (Throwable) {
         $db->rollback();
     }
-    $check($rollbackId > 0
+    $check(
+        $rollbackId > 0
         && DB::fetchOne('SELECT id FROM qc_entries WHERE id=? LIMIT 1', [$rollbackId]) === null,
         'linked QC write rollback leaves no partial row'
     );
@@ -270,13 +285,15 @@ try {
     $approvedQcId = (int)$db->insert_id;
     $rows = QcTraceabilityService::entries($context, ['production_entry_id' => $productionEntryId]);
     $approvedRow = $rows[0] ?? [];
-    $check(count($rows) === 1
+    $check(
+        count($rows) === 1
         && (int)($approvedRow['qc_entry_id'] ?? 0) === $approvedQcId
         && ($approvedRow['quality_state'] ?? '') === 'approved'
         && ($approvedRow['historical_ipm_state'] ?? '') === 'attributed',
         'organization-scoped read model exposes exact approved attributed evidence'
     );
-    $check((string)($approvedRow['checked_qty'] ?? '') === '20.00'
+    $check(
+        (string)($approvedRow['checked_qty'] ?? '') === '20.00'
         && (string)($approvedRow['pass_qty'] ?? '') === '19.00'
         && (string)($approvedRow['fail_qty'] ?? '') === '1.00'
         && (int)($approvedRow['production_quantity_incomplete'] ?? 1) === 0,
@@ -307,7 +324,8 @@ try {
     );
     $incompleteRows = QcTraceabilityService::entries($context, ['production_entry_id' => $incompleteEntryId]);
     $incompleteRow = $incompleteRows[0] ?? [];
-    $check(($incompleteRow['historical_ipm_state'] ?? '') === 'incomplete_snapshot_chain',
+    $check(
+        ($incompleteRow['historical_ipm_state'] ?? '') === 'incomplete_snapshot_chain',
         'read model exposes incomplete historical attribution explicitly'
     );
 
@@ -320,7 +338,8 @@ try {
     );
     $legacyQcId = (int)$db->insert_id;
     $legacyRaw = DB::fetchOne('SELECT production_entry_id FROM qc_entries WHERE id=? LIMIT 1', [$legacyQcId]);
-    $check(is_array($legacyRaw) && $legacyRaw['production_entry_id'] === null,
+    $check(
+        is_array($legacyRaw) && $legacyRaw['production_entry_id'] === null,
         'legacy QC writer compatibility preserves NULL linkage'
     );
 
