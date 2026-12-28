@@ -6328,3 +6328,13 @@ Dev commit `b885f1dd`:
 Verification: governed suite **SUITE PASS (126/126)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 98 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 99 — Disposable coverage for status-filter alias normalization (integrated onto published main, 2026-12-28)
+
+Dev commit `ce27cfaf`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies status-filter alias/case canonicalization: the spaced `in progress` form canonicalizes to `inprogress` and upper-case `DRAFT` to `draft`, both yielding empty queues against the seeded Planned rows. Suite now **128 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (128/128)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 99 integrated onto published main and qualified; Planner technical review pending.

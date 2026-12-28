@@ -35,7 +35,7 @@ declare(strict_types=1);
  * identity-mismatch/missing-snapshot negatives, malformed/incomplete/
  * unsupported-contract reasons), assignment-scoped focus datasets, and
  * denied-scope fail-closed behavior, malformed plan-filter handling,
- * and status-filter normalization edges.
+ * status-filter normalization edges (incl. alias/case canonicalization).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1116,6 +1116,16 @@ foreach ((array)($focusExactFiltered['queue_rows'] ?? []) as $exactFilteredRow) 
 $check($exactFilteredIds === [$planA] && ($focusExactFiltered['plan_status_filter'] ?? '') === 'draft',
     'status filter: exact-plan mode ignores filter and shows the selected plan',
     json_encode($exactFilteredIds));
+
+// Status-filter alias/case normalization: spaced and upper-case forms
+// canonicalize to the same allowlist values (queue has no such rows).
+$_SESSION['user_id'] = $actorAId;
+$focusSpacedFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'in progress');
+$check(($focusSpacedFilter['plan_status_filter'] ?? '') === 'inprogress' && ($focusSpacedFilter['queue_rows'] ?? null) === [],
+    'status filter: spaced in-progress alias canonicalizes to inprogress');
+$focusUpperFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'DRAFT');
+$check(($focusUpperFilter['plan_status_filter'] ?? '') === 'draft' && ($focusUpperFilter['queue_rows'] ?? null) === [],
+    'status filter: upper-case draft canonicalizes to draft');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
