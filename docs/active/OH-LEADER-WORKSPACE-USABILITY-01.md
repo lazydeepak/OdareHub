@@ -6418,3 +6418,13 @@ Dev commit `18babb9e`:
 Verification: governed suite **SUITE PASS (143/143)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 107 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 108 — Disposable coverage for future InProgress routing (integrated onto published main, 2026-12-28)
+
+Dev commit `90c346ea`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the future InProgress variant: transitioning the future dated admitted plan to InProgress keeps it in the unfiltered queue via the upcoming branch. Suite now **144 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (144/144)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 108 integrated onto published main and qualified; Planner technical review pending.
