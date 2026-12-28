@@ -7799,6 +7799,13 @@ Status: Pass 280 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 281 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 282 — QC deep-link preselection (2026-12-28)
+
+- Next usability increment from the live Mold Setup → First-piece QC → Production Start evaluation: QC pending rows linked only back to Production context and the inline QC record form always defaulted to Final, forcing manual type switching for first-piece rechecks. Added a sanitized `qc_type` preset (`Final|FirstPiece|InProcess` allowlist in `OperatorSurfaceComposer`, exposed as `qc_type_preset`) honored as the QC form default when no flash-old input matches the entry; first-piece-fail badges on the production queue now deep-link to the exact-plan context with `qc_type=FirstPiece`; QC pending rows append `&qc_type=Final`. Server-side QC recording/authorization/CSRF handling is untouched (preset only picks the default selected option).
+- Verification: `manufacturing-e2e-cycle` PASS; served QC page verified live with 8 pending deep links carrying `qc_type=Final` (form-level preselect is not browser-verifiable on the read-only served actor, for whom the record form is hidden by design — preset path verified by code review + suite); PHPStan OK; CS clean; operator-confinement gate PASS (all links confined under `/u/{username}/*`).
+
+Status: Pass 282 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

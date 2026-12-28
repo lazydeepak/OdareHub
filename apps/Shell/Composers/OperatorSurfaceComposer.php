@@ -1397,6 +1397,8 @@ final class OperatorSurfaceComposer
 
         $rawQcPlanId = $_GET['qc_plan_id'] ?? null;
         $qcPlanId = $rawQcPlanId !== null ? (ProductionOperationService::normalizeOperatorId($rawQcPlanId) ?? 0) : 0;
+        $rawQcTypePreset = trim((string)($_GET['qc_type'] ?? ''));
+        $qcTypePreset = in_array($rawQcTypePreset, ['Final', 'FirstPiece', 'InProcess'], true) ? $rawQcTypePreset : '';
         $productionFlash = (string)($_SESSION['operator_production_flash_ok'] ?? '');
         $productionError = (string)($_SESSION['operator_production_flash_err'] ?? '');
         unset($_SESSION['operator_production_flash_ok'], $_SESSION['operator_production_flash_err']);
@@ -1547,6 +1549,7 @@ final class OperatorSurfaceComposer
             'plan_status_filter' => (string)($projection['plan_status_filter'] ?? $planStatusFilter),
             'record_old' => is_array($recordOld) ? $recordOld : [],
             'qc_old' => is_array($qcOld) ? $qcOld : [],
+            'qc_type_preset' => $qcTypePreset,
             'disposition_old' => is_array($dispositionOld) ? $dispositionOld : [],
             'qc_approval_old' => is_array($qcApprovalOld) ? $qcApprovalOld : [],
             'plan_edit_old' => is_array($planEditOld) ? $planEditOld : [],
