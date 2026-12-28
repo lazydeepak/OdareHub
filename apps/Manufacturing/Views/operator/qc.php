@@ -3,21 +3,21 @@
 // All composer scope variables available via include.
 ?>
 <?php
-                    $_qcSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? '')));
-                    $qc = (array)($data['qc_focus'] ?? []);
-                    $qcKpi = (array)($qc['kpi'] ?? []);
-                    $qcRunNow = (array)($qc['run_now'] ?? []);
-                    $qcPending = (array)($qc['pending_qc'] ?? []);
-                    $qcFailed = (array)($qc['failed_recheck'] ?? []);
-                    $qcReady = (array)($qc['ready_dispatch'] ?? []);
-                    $qcEmpty = (bool)($qc['empty'] ?? true);
-                    $qcError = (string)($qc['error'] ?? '');
-                    $qcDays = (int)($qc['days'] ?? 0);
-                    $qcRange = $qcDays === 7 ? '7d' : ($qcDays === 30 ? '30d' : 'today');
-                    $qcRangeQuery = '?date_range=' . rawurlencode($qcRange);
-                    $qcEmptyMsg = $qcDays > 0
-                        ? $this->tr('operator.qc.empty.range', 'No QC items found in the selected period.')
-                        : $this->tr('operator.qc.empty', 'No QC entries found for today.');
+$_qcSubUser = htmlspecialchars(rawurlencode((string)($data['username'] ?? '')));
+$qc = (array)($data['qc_focus'] ?? []);
+$qcKpi = (array)($qc['kpi'] ?? []);
+$qcRunNow = (array)($qc['run_now'] ?? []);
+$qcPending = (array)($qc['pending_qc'] ?? []);
+$qcFailed = (array)($qc['failed_recheck'] ?? []);
+$qcReady = (array)($qc['ready_dispatch'] ?? []);
+$qcEmpty = (bool)($qc['empty'] ?? true);
+$qcError = (string)($qc['error'] ?? '');
+$qcDays = (int)($qc['days'] ?? 0);
+$qcRange = $qcDays === 7 ? '7d' : ($qcDays === 30 ? '30d' : 'today');
+$qcRangeQuery = '?date_range=' . rawurlencode($qcRange);
+$qcEmptyMsg = $qcDays > 0
+    ? $this->tr('operator.qc.empty.range', 'No QC items found in the selected period.')
+    : $this->tr('operator.qc.empty', 'No QC entries found for today.');
 ?>
                     <nav class="operator-subnav" aria-label="<?php echo htmlspecialchars($this->tr('operator.processing.subnav.label', 'Processing sections')); ?>">
                         <a class="operator-subnav-item" href="/u/<?php echo $_qcSubUser; ?>/processing"><?php echo htmlspecialchars($this->tr('operator.processing.subnav.hub', 'Overview')); ?></a>
@@ -91,13 +91,13 @@
                         <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.qc.pending_scope_note', 'Pending QC includes unfinished inspection work from earlier dates, independently of the selected date range. The selected date still drives overdue classification.')); ?></p>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
-                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.qc.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.production_date', 'Production Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.good_qty', 'Good Qty')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.checked', 'Checked')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.qc.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.machine', 'Machine')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.production_date', 'Production Date')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.good_qty', 'Good Qty')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.checked', 'Checked')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pending_qty', 'Pending')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
                                 <tbody>
                                     <?php if ($qcPending === []): ?>
-                                    <tr><td colspan="6"><?php echo htmlspecialchars($this->tr('operator.qc.pending.empty', 'No pending inspections.')); ?></td></tr>
+                                    <tr><td colspan="7"><?php echo htmlspecialchars($this->tr('operator.qc.pending.empty', 'No pending inspections.')); ?></td></tr>
                                     <?php else: ?>
                                     <?php foreach (array_slice($qcPending, 0, 20) as $qcRow): ?>
-                                    <tr><td><?php echo htmlspecialchars((string)($qcRow['parts_name'] ?? '-')); ?></td><td><span class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($qcRow['production_date'] ?? '-')); ?></span><?php if (!empty($qcRow['is_overdue'])): ?> <span class="badge badge--warn"><?php echo htmlspecialchars($this->tr('operator.qc.overdue', 'Overdue')); ?></span><?php endif; ?></td><td class="num"><?php echo number_format((float)($qcRow['good_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($qcRow['checked_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($qcRow['pending_qty'] ?? 0)); ?></td><td><?php if ((int)($qcRow['production_plan_id'] ?? 0) > 0): ?><a href="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production?production_plan_id=<?php echo (int)$qcRow['production_plan_id']; ?>&qc_type=Final"><?php echo htmlspecialchars($this->tr('operator.qc.open_production', 'Open production')); ?></a><?php endif; ?></td></tr>
+                                    <tr><td><?php echo htmlspecialchars((string)($qcRow['parts_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($qcRow['machine_label'] ?? '-')); ?></td><td><span class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($qcRow['production_date'] ?? '-')); ?></span><?php if (!empty($qcRow['is_overdue'])): ?> <span class="badge badge--warn"><?php echo htmlspecialchars($this->tr('operator.qc.overdue', 'Overdue')); ?></span><?php endif; ?></td><td class="num"><?php echo number_format((float)($qcRow['good_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($qcRow['checked_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($qcRow['pending_qty'] ?? 0)); ?></td><td><?php if ((int)($qcRow['production_plan_id'] ?? 0) > 0): ?><a href="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production?production_plan_id=<?php echo (int)$qcRow['production_plan_id']; ?>&qc_type=Final"><?php echo htmlspecialchars($this->tr('operator.qc.record_inspection', 'Record inspection')); ?></a><?php endif; ?></td></tr>
                                     <?php endforeach; ?>
                                     <?php endif; ?>
                                 </tbody>
@@ -110,13 +110,13 @@
                         <h3 class="coverage-orders-title"><?php echo htmlspecialchars($this->tr('operator.qc.failed_recheck', 'Failed / Recheck')); ?> <span class="badge badge--warn"><?php echo count($qcFailed); ?></span></h3>
                         <div class="coverage-orders-table-wrap">
                             <table class="coverage-orders-table">
-                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.qc.col.product', 'Product')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.fail_qty', 'Fail Qty')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pass_qty', 'Pass')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
+                                <thead><tr><th><?php echo htmlspecialchars($this->tr('operator.qc.col.product', 'Product')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.machine', 'Machine')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.fail_qty', 'Fail Qty')); ?></th><th class="num"><?php echo htmlspecialchars($this->tr('operator.qc.col.pass_qty', 'Pass')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.updated', 'Updated')); ?></th><th><?php echo htmlspecialchars($this->tr('operator.qc.col.status', 'Status')); ?></th><th><?php echo htmlspecialchars($this->tr('common.action', 'Action')); ?></th></tr></thead>
                                 <tbody>
                                     <?php if ($qcFailed === []): ?>
-                                    <tr><td colspan="5"><?php echo htmlspecialchars($this->tr('operator.qc.failed.empty', 'No failed or recheck inspections.')); ?></td></tr>
+                                    <tr><td colspan="7"><?php echo htmlspecialchars($this->tr('operator.qc.failed.empty', 'No failed or recheck inspections.')); ?></td></tr>
                                     <?php else: ?>
                                     <?php foreach (array_slice($qcFailed, 0, 20) as $qcRow): ?>
-                                    <tr><td><?php echo htmlspecialchars((string)($qcRow['product_name'] ?? $qcRow['parts_name'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($qcRow['fail_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($qcRow['pass_qty'] ?? 0)); ?></td><td><?php echo htmlspecialchars((string)($qcRow['status'] ?? '-')); ?></td><td><?php if ((int)($qcRow['production_plan_id'] ?? 0) > 0): ?><a href="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production?production_plan_id=<?php echo (int)$qcRow['production_plan_id']; ?><?php echo (int)($qcRow['qc_plan_id'] ?? 0) > 0 ? '&qc_plan_id=' . (int)$qcRow['qc_plan_id'] : ''; ?>"><?php echo htmlspecialchars($this->tr('operator.qc.open_production', 'Open production')); ?></a><?php endif; ?></td></tr>
+                                    <tr><td><?php echo htmlspecialchars((string)($qcRow['product_name'] ?? $qcRow['parts_name'] ?? '-')); ?></td><td><?php echo htmlspecialchars((string)($qcRow['machine_label'] ?? '-')); ?></td><td class="num"><?php echo number_format((float)($qcRow['fail_qty'] ?? 0)); ?></td><td class="num"><?php echo number_format((float)($qcRow['pass_qty'] ?? 0)); ?></td><td><span class="mfg-plan-date-nowrap"><?php echo htmlspecialchars(substr((string)($qcRow['updated_at'] ?? '-'), 0, 16)); ?></span></td><td><?php echo htmlspecialchars((string)($qcRow['status'] ?? '-')); ?><?php if (!empty($qcRow['stale'])): ?> <span class="badge badge--warn"><?php echo htmlspecialchars($this->tr('operator.qc.stale', 'Stale')); ?></span><?php endif; ?></td><td><?php if ((int)($qcRow['production_plan_id'] ?? 0) > 0): ?><a href="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production?production_plan_id=<?php echo (int)$qcRow['production_plan_id']; ?><?php echo (int)($qcRow['qc_plan_id'] ?? 0) > 0 ? '&qc_plan_id=' . (int)$qcRow['qc_plan_id'] : ''; ?>&qc_type=Final"><?php echo htmlspecialchars($this->tr('operator.qc.record_inspection', 'Record inspection')); ?></a><?php endif; ?></td></tr>
                                     <?php endforeach; ?>
                                     <?php endif; ?>
                                 </tbody>

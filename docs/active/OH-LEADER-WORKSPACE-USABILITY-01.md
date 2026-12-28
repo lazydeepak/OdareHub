@@ -7842,6 +7842,13 @@ Status: Pass 286 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 287 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 288 — QC queue context + action clarity (2026-12-28)
+
+- QC workspace increment from live evaluation (served admin session + code): Pending and Failed/Recheck queues showed no machine context; failed rows were sorted stale-first without surfacing stale/updated signals; pending/failed actions said “Open production” while Run Now said “Record inspection”. Implemented: `QcLeaderDashboardService` pending/failed queries now join machines (directly for pending production entries; via their production entry for failed QC rows) exposing `machine_id`/`machine_label`; the QC view adds Machine columns to Pending and Failed tables, an Updated column plus Stale badge on failed rows, and consistent “Record inspection” actions (failed rows also carry the `qc_type=Final` preset from Pass 282). New strings localized in Manufacturing lang (en/ja/ne). Authorization, recording and lifecycle behavior unchanged; production leaders keep the Pass 281/282 setup/first-piece visibility on the production queue.
+- Verification: `manufacturing-e2e-cycle` PASS incl. new assertion (failed queue row carries machine label through the dashboard service query); served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served QC page live-verified (Pending: machine + Record inspection; Failed: machine/updated/Stale + Record inspection); PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 288 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

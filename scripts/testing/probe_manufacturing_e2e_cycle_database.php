@@ -299,6 +299,17 @@ foreach ((array)($focusAfterFirstPiece['queue_rows'] ?? []) as $focusRow) {
     }
 }
 $check($firstPieceVerdict === 'pass', 'first-piece verdict pass surfaced on production focus queue row', (string)$firstPieceVerdict);
+require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php';
+$fetchFailedQueue = new ReflectionMethod(\Plugins\QCEntries\Services\QcLeaderDashboardService::class, 'fetchFailedQueue');
+$failedRows = $fetchFailedQueue->invoke(null, date('Y-m-d'), [$productId], $qcLeader);
+$failedMachineLabel = null;
+foreach ((array)$failedRows as $failedQcRow) {
+    if ((int)($failedQcRow['production_plan_id'] ?? 0) === $planId) {
+        $failedMachineLabel = (string)($failedQcRow['machine_label'] ?? '');
+        break;
+    }
+}
+$check($failedMachineLabel !== null && str_contains($failedMachineLabel, 'E2E Machine'), 'QC failed queue rows carry machine context (Pass 288)', (string)$failedMachineLabel);
 
 // 5) Assembly leader records linked assembly progress.
 \Apps\Manufacturing\Services\DemandEngineService::ensureSchema();

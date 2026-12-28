@@ -237,6 +237,8 @@ final class QcLeaderDashboardService
                 pe.production_date,
                 pe.product_id,
                 pe.good_qty,
+                pe.machine_id,
+                COALESCE(NULLIF(TRIM(m.machine_name), ''), COALESCE(NULLIF(TRIM(m.machine_no), ''), '-')) AS machine_label,
                 p.parts_name,
                 p.parts_number,
                 COALESCE(qe.checked_qty, 0) AS checked_qty,
@@ -249,6 +251,7 @@ final class QcLeaderDashboardService
                 END AS is_overdue
             FROM production_entries pe
             INNER JOIN products p ON p.id = pe.product_id
+            LEFT JOIN machines m ON m.id = pe.machine_id
             LEFT JOIN (
                 SELECT product_id, DATE(created_at) AS qc_date, SUM(checked_qty) AS checked_qty
                 FROM qc_entries
@@ -291,6 +294,8 @@ final class QcLeaderDashboardService
                 q.approval_status,
                 q.remarks,
                 q.updated_at,
+                pe.machine_id,
+                COALESCE(NULLIF(TRIM(m.machine_name), ''), COALESCE(NULLIF(TRIM(m.machine_no), ''), '-')) AS machine_label,
                 p.parts_name,
                 p.parts_number,
                 COALESCE(d.coverage_pct, 100) AS coverage_pct,
@@ -301,6 +306,8 @@ final class QcLeaderDashboardService
                 END AS stale
             FROM qc_entries q
             INNER JOIN products p ON p.id = q.product_id
+            LEFT JOIN production_entries pe ON pe.id = q.production_entry_id
+            LEFT JOIN machines m ON m.id = pe.machine_id
             LEFT JOIN daily_orders d ON d.id = q.daily_order_id
                 WHERE (q.fail_qty > 0
                     OR LOWER(COALESCE(q.status, '')) IN ('recheck', 'failed', 'hold'))
