@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 211: T4/D5 receipt-to-stock posting implemented at the posted boundary via owning LedgerMutationService (disposable 6/6; cancel-reversal explicitly out of scope). Next in approved order: D7 manifest alignment with staged contract verification. Mutation-browser blocker preserved (authorized environment); Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 212: D7 manifest alignment implemented with staged verification (0 existing contracts changed, 14 additive; probe 5/5). Approved execution order complete. Remaining by recorded boundary: persistent schema executions (separate authorization), trigger-based T1/T3, cancel-after-post stock reversal lifecycle, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

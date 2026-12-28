@@ -113,7 +113,7 @@ filtering only, no SBAIO writes — see F4).
   `mfg_procurement_demands` SQL remains in Procurement; disposable
   probe `procurement-read-contract` 13/13. Decision recorded in
   `engineering/Procurement/decisions.md`.
-- **F3 (deferred with rationale, Pass 202) — Manufacturing manifest
+- **F3 (implemented Pass 212, staged verification) — Manufacturing manifest
   classification drift.** `manifest.json` lists 8 capability `modules`
   and 6 `native_modules` while 20 module directories exist under
   `legacy_bridge_plugins`. Runtime discovery works; the manifest
@@ -123,9 +123,13 @@ filtering only, no SBAIO writes — see F4).
   `module_contracts` runtime entries (merged with the existing runtime
   contract's 7 entries), so realigning it is a runtime-contract change
   requiring generation/qualification scope beyond a registry tidy.
-  Staged correction when scheduled: (1) snapshot generated contracts,
-  (2) align `native_modules` to the module-directory keys, (3) regenerate
-  and diff contracts, (4) rollback by restoring the prior manifest.
+  Implemented in Pass 212 exactly as staged: pre-alignment snapshot of
+  generated contracts (7 entries) taken via the generator itself;
+  `native_modules` aligned to all 20 module-directory keys (snake_case,
+  `qc_` normalized); regenerated contracts diffed — 0 existing entries
+  changed (list ordering only), 14 additive default entries, 21 total.
+  Probe `probe_manifest_alignment.php` pins set equality and additive
+  preservation. Rollback: restore the prior manifest (single file).
 - **F7 (observation, P3) — QRCode read-only direct reads.** Platform
   QRCode still reads `products` (label/stock forms) and counts
   `stock_ledger_entries` directly, guarded by table-existence checks.

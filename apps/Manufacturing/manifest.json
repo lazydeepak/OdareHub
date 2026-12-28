@@ -11,12 +11,26 @@
   ],
   "entry": "routes.php",
   "native_modules": [
+    "assembly_entries",
+    "assembly_plans",
+    "bom",
+    "coverage",
     "daily_orders",
+    "dispatch_entries",
+    "injection_molding",
+    "ledger",
+    "machines",
+    "material_management",
+    "part_machine_map",
+    "pre_orders",
+    "production_entries",
     "production_plans",
     "production_queue",
-    "assembly_plans",
-    "assembly_entries",
-    "bom"
+    "products",
+    "qc_entries",
+    "qc_plans",
+    "supply",
+    "workflow"
   ],
   "legacy_bridge_plugins": [
     "InjectionMolding",
@@ -248,7 +262,10 @@
       "record_authorization": "route_authority",
       "output": "navigation_items",
       "failure_behavior": "suppress",
-      "review": {"static": "approved", "isolated": "approved"},
+      "review": {
+        "static": "approved",
+        "isolated": "approved"
+      },
       "enabled": true
     },
     {
@@ -265,7 +282,10 @@
       "record_authorization": "route_authority",
       "output": "navigation_items",
       "failure_behavior": "suppress",
-      "review": {"static": "approved", "isolated": "approved"},
+      "review": {
+        "static": "approved",
+        "isolated": "approved"
+      },
       "enabled": true
     }
   ],

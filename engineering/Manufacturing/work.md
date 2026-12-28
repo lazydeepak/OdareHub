@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 212 Manifest alignment (D7) (direct on main)
+
+- Staged verification executed as recorded: generated contracts snapshotted pre-alignment via `AppManifestService::buildRuntimeContract` (7 entries), `native_modules` aligned to all 20 module-directory keys (snake_case with `qc_` normalization), regeneration diffed — **0 existing entries changed** (list ordering only), 14 additive default entries, 21 total. Probe `probe_manifest_alignment.php` pins directory-set equality, no duplicates, verbatim preservation (as sets), and additive count. Rollback is restoring the prior manifest file.
+
 ## 2026-12-28 — Pass 211 Procurement receipt stock posting (T4/D5) (direct on main)
 
 - Procurement receipts entering `posted` status now credit Manufacturing product stock through the owning `LedgerMutationService` inside the receipt transaction (idempotent `ProcurementReceipts` source identity; re-posts never duplicate; line-less/product-less receipts post nothing and stay procurement-side evidence; absent Manufacturing degrades to skip). Cancel-after-post reversal is explicitly out of scope (documented boundary). Disposable probe `procurement-receipt-stock` 6/6 (balances 25→35 converged, idempotent re-post, line-less skip, cancel boundary).
