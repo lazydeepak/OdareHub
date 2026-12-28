@@ -8142,6 +8142,12 @@ Status: Pass 328 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 329 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Catalog namespace migration + structural refinement milestone — CLOSED (2026-12-28)
+
+- Closed at `70cf7607` subject to the recorded acceptance evidence: LabelDesigner boundary gate PASS (1142 invariants, Pass 312); A1 import writes delegated to owning services with `mfg.dispatch_manifest` disabled for governed-dispatch safety (Passes 313–319); Catalog shim migration completed in coherent batches with the three `Plugins\Products` shims deleted after zero-consumer verification (Passes 320–329, one in-pass live-500 catch/fix on MoldOwnership's same-directory require). Production-loader verification (`served-bootstrap-loading` 35/35) and baseline comparisons preserved per batch in the audit addendum. Remaining queue holds no independently eligible structural corrections — only recorded decisions (below) and documented pre-existing baseline failures.
+
+Status: Catalog namespace migration + structural refinement milestone closed. Umbrella technically_accepted (Owner pending — Owner acceptance preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
