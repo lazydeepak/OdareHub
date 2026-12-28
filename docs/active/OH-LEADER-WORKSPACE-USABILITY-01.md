@@ -6700,3 +6700,13 @@ Dev commit `49c70f6c`:
 Verification on this tree: Shell worker-dashboard probe 42/42 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 135 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 136 — On-accent text contrast for solid accent buttons (integrated onto published main, 2026-12-28)
+
+Dev commit `cc905bdf`:
+
+- `.we-btn-primary` and the Shell avatar badge now use `color: var(--bg)` on solid `var(--accent)` backgrounds (per-theme luminance verified against every theme's tokens), replacing dark-on-accent text that was unreadable. CSS republished (verify rc=0). Print-pack rendering confirmed on tour.
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 136 integrated onto published main and qualified; Planner technical review pending.

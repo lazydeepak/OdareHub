@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 136 On-accent contrast (integrated onto published main)
+
+- Solid-accent surfaces use `var(--bg)` text (per-theme contrast); CSS republished rc=0.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 135 Operator table provisioning (integrated onto published main)
 
 - Shell handoff/task services lazily provision their tables (restore-dump schema) inside existing honest error handling.
