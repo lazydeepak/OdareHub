@@ -1675,7 +1675,7 @@ tr[data-href]:hover > td,
 .btn-primary {
                     border-color: var(--style-active-border);
                     background: var(--style-active-bg);
-                    color: var(--style-active-border);
+                    color: var(--accent);
                 }
 
 .coverage-orders-table { width: 100%; border-collapse: collapse; font-size: 12px; }

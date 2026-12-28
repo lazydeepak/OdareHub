@@ -6659,3 +6659,13 @@ Dev commit `c7919d0c`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 131 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 132 — Primary button legibility (integrated onto published main, 2026-12-28)
+
+Dev commit `91d635d1`:
+
+- `.btn-primary` text color now uses solid `var(--accent)` instead of the translucent `--style-active-border` token (border/background unchanged); registered CSS republished (verify rc=0). Assembly/QC Apply buttons gained the base `btn` class. Primary actions no longer render washed-out/tiny as if disabled.
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 132 integrated onto published main and qualified; Planner technical review pending.

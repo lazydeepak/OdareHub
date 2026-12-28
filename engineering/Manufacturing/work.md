@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 132 Primary button legibility (integrated onto published main)
+
+- Shell `.btn-primary` text -> solid `var(--accent)`; CSS republished. Assembly/QC Apply gained base `btn` class.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS, CSS verify rc=0 on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 131 QC date nowrap (integrated onto published main)
 
 - QC date spans carry `.mfg-plan-date-nowrap` (Run Now + Pending tables).

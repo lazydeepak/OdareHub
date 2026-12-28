@@ -34,7 +34,7 @@
                                  <option value="7d"<?php echo $qcDays === 7 ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.workflow.date_range.7d', 'Last 7 days')); ?></option>
                                  <option value="30d"<?php echo $qcDays === 30 ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.workflow.date_range.30d', 'Last 30 days')); ?></option>
                              </select>
-                             <button type="submit" class="btn-primary"><?php echo htmlspecialchars($this->tr('operator.workflow.date_range.apply', 'Apply')); ?></button>
+                             <button type="submit" class="btn btn-primary"><?php echo htmlspecialchars($this->tr('operator.workflow.date_range.apply', 'Apply')); ?></button>
                          </form>
                      </div>
                     <?php if ($qcError !== ''): ?><p class="coverage-focus-error"><?php echo htmlspecialchars($qcError); ?></p><?php endif; ?>
