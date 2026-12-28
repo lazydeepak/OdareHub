@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 127 Browser walkthrough + queue table fix (integrated onto published main)
+
+- In-app browser walkthrough (served dev tree): queue/Draft/Planning/print pack verified; realtime WS 404 pending decision unchanged.
+- Shell `.recent-focus-table` min-width 760px restored (generic `:is()` overrides exclude it); Manufacturing plan-date nowrap. CSS republished, verify rc=0.
+- Verification: gates PASS, PHPStan OK (2G), disposables PASS on integrated tree. Served-tree browser evidence only.
+
 ## 2026-12-28 — Pass 126 Disposable: malformed scope (integrated onto published main)
 
 - leader-dashboard-admission suite extended to malformed assignment scope (mixed sentinel, zero/non-numeric id, missing dimension → null scope, unauthorized focus). 170/170 PASS.

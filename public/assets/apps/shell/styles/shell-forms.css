@@ -99,7 +99,7 @@ th{color:var(--muted);font-weight:650}
 
 :is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]){overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--shell-surface-border);border-radius:12px;background:var(--style-table-bg);box-shadow: var(--style-surface-shadow)}
 
-:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table{min-width:100%}
+:is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) > table:not(.recent-focus-table){min-width:100%}
 
 :is(.table-wrap,[class$="-table-wrap"],[class*="-table-wrap "]) thead th{position:sticky;top:0;z-index:var(--shell-z-local);background:var(--style-table-head-bg);border-bottom:1px solid var(--style-border-soft);font-size:11px;letter-spacing:.05em;text-transform:uppercase}
 

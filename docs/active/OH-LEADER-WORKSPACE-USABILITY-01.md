@@ -6608,3 +6608,14 @@ Dev commit `402a3ffd`:
 Verification: governed suite **SUITE PASS (170/170)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 126 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 127 — Browser walkthrough (in-app browser, served dev tree) + queue table width fix (integrated onto published main, 2026-12-28)
+
+Dev commit `6d4849d5`:
+
+- In-app browser walkthrough on the served dev tree verified queue, Draft filter, Planning workspace, and print pack render (read-only for the admin actor by assignment gating); realtime WebSocket 404 retries remain the pending endpoint decision. Paired browse profile still `paired-offline`.
+- Queue table visual defect fixed: Shell generic `:is(...-table-wrap)` overrides now exclude `.recent-focus-table` (restoring its 760px min-width with horizontal scroll), and Manufacturing `.mfg-plan-date-nowrap` keeps plan dates on one line. Registered CSS republished (verify rc=0). Browser-verified computed styles on the served tree.
+
+Verification on this tree: gates core-lock/operator confinement/display readonly/business-module/shell-CSS/style-catalog/platform-registry/style-chain/consumption PASS; PHPStan no errors (`--memory-limit=2G`); disposable suites PASS. Browser evidence is served-dev-tree only, not published-main acceptance.
+
+Status: Pass 127 integrated onto published main and qualified; Planner technical review pending.
