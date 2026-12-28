@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 87 Disposable: no-membership branch (integrated onto published main)
+
+- leader-dashboard-admission suite extended to no-membership actor (legacy-only summary/coverage/queue). 105/105 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 86 Disposable: overstock tile (integrated onto published main)
 
 - leader-dashboard-admission suite extended to Pass 85 overstock sibling query (foreign overstock 0, admitted 1). 101/101 PASS.

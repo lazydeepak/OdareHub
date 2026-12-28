@@ -28,7 +28,7 @@ declare(strict_types=1);
  * availability/capacity/roster evidence, and exact-plan QC evidence
  * withholding without a leader-view grant (incl. handoff/disposition),
  * and production-focus today-aggregate organization filtering
- * (incl. overstock tile).
+ * (incl. overstock tile, incl. no-membership legacy-only branch).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -865,6 +865,38 @@ $focusOverstockOwn = ProductionOperationService::operatorFocus(date('Y-m-d'), ['
 $check((int)($focusOverstockOwn['summary']['overstock_parts'] ?? -1) === 1,
     'production focus overstock: admitted overstock counted',
     (string)($focusOverstockOwn['summary']['overstock_parts'] ?? 'none'));
+
+// No-membership actor (Pass 85 predicate empty-evidence branch): today
+// aggregates and queue collapse to legacy NULL-owned rows only.
+DB::query(
+    'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
+    ['dashboard-nomember-' . $suffix . '@example.test', 'not-used', 'dashnomem' . $suffix, 'Production Leader', 'app_user', 'editor']
+);
+$userCId = (int)DB::conn()->insert_id;
+$check($userCId > 0, 'no-membership actor seeded');
+$_SESSION['user_id'] = $userCId;
+$focusNoMember = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $userCId]);
+$check((int)($focusNoMember['summary']['low_coverage'] ?? -1) === 1 && (int)($focusNoMember['summary']['shortage_parts'] ?? -1) === 1,
+    'production focus summary: no-membership actor sees legacy-only today counts',
+    json_encode($focusNoMember['summary'] ?? null));
+$noMemberCoverageIds = [];
+foreach ((array)($focusNoMember['coverage_rows'] ?? []) as $noMemberCoverageRow) {
+    if (is_array($noMemberCoverageRow) && isset($noMemberCoverageRow['part_id'])) {
+        $noMemberCoverageIds[] = (int)$noMemberCoverageRow['part_id'];
+    }
+}
+$check($noMemberCoverageIds === [$productLegacy],
+    'production focus coverage: no-membership actor sees legacy rows only',
+    json_encode($noMemberCoverageIds));
+$noMemberPlanIds = [];
+foreach ((array)($focusNoMember['queue_rows'] ?? []) as $noMemberPlanRow) {
+    if (is_array($noMemberPlanRow) && isset($noMemberPlanRow['id'])) {
+        $noMemberPlanIds[] = (int)$noMemberPlanRow['id'];
+    }
+}
+$check(in_array($planLegacy, $noMemberPlanIds, true) && !in_array($planA, $noMemberPlanIds, true) && !in_array($planB, $noMemberPlanIds, true),
+    'production focus queue: no-membership actor sees legacy plan only',
+    json_encode($noMemberPlanIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

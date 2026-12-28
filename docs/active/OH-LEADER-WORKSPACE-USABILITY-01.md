@@ -6208,3 +6208,13 @@ Dev commit `b899fb42`:
 Verification: governed suite **SUITE PASS (101/101)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 86 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 87 — Disposable coverage for no-membership legacy-only branch (integrated onto published main, 2026-12-28)
+
+Dev commit `1cc32d80`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the empty-evidence branch of the Pass 85 predicate: a seeded actor with no organization memberships sees legacy-only today counts (summary 1/1), legacy-only coverage rows, and only the legacy plan in queue. Suite now **105 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (105/105)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 87 integrated onto published main and qualified; Planner technical review pending.
