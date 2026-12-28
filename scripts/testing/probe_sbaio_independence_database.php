@@ -229,6 +229,29 @@ $resolvedContext = \Plugins\Base\Services\UserDashboardAssignmentService::resolv
 $check(($resolvedContext['scope']['machine_ids'] ?? []) === [$machineId] && ($resolvedContext['scope']['part_ids'] ?? []) === [$productId], 'real scope resolution returns seeded machine/part scope (Pass 258 baseline)', json_encode($resolvedContext['scope'] ?? null));
 $check(in_array('manufacturing', (array)($resolvedContext['assigned_apps'] ?? []), true), 'real context resolves manufacturing assignment (Pass 258 baseline)', json_encode($resolvedContext['active_assigned_apps'] ?? null));
 $check(\Plugins\Base\Services\UserDashboardAssignmentService::canAccessModule($leader, 'machines') === true && \Plugins\Base\Services\UserDashboardAssignmentService::canAccessModule($leader, 'sbaio_staff') === false, 'real module visibility gates unlisted modules (Pass 258 baseline)');
+$assignmentRows = \Plugins\Base\Services\UserDashboardAssignmentService::listAssignmentRows(['user_id' => $leaderId], true);
+$auditRow = $assignmentRows[0] ?? null;
+$audit = is_array($auditRow) ? ($auditRow['effective_permission_audit'] ?? null) : null;
+$check(is_array($audit) && array_key_exists('areas', $audit) && array_key_exists('permission_trace', $audit) && array_key_exists('visibility_trace', $audit), 'permission audit builders produce trace structure (Pass 259 baseline)', json_encode(is_array($audit) ? array_keys($audit) : $audit));
+$check(($auditRow['authority_role'] ?? '') === 'app_user' && in_array('machines', (array)($audit['effective']['module_visibility'] ?? []), true) && in_array('production', (array)($audit['effective']['module_visibility'] ?? []), true), 'permission audit resolves authority + module visibility (Pass 259 baseline)', json_encode([$auditRow['authority_role'] ?? null, $audit['effective']['module_visibility'] ?? null]));
+
+// Path-classification parity (Pass 259 baseline): route->app/module/token
+// classification and governance-only denial through the real Base service.
+$pathCall = static function (string $method, array $args): mixed {
+    $m = new ReflectionMethod(\Plugins\Base\Services\UserDashboardAssignmentService::class, $method);
+    $m->setAccessible(true);
+    return $m->invoke(null, ...$args);
+};
+$check($pathCall('appForPath', ['/apps/manufacturing/production-plans']) === 'manufacturing' && $pathCall('appForPath', ['/ops/access-control']) === 'platform' && $pathCall('appForPath', ['/qc-entries/add']) === 'manufacturing' && $pathCall('appForPath', ['/unknown']) === '', 'path classification resolves app keys (Pass 259 baseline)');
+$check($pathCall('moduleForPath', ['/apps/manufacturing/materials']) === 'materials' && $pathCall('moduleForPath', ['/manufacturing/coverage']) === 'coverage' && $pathCall('moduleForPath', ['/apps/sbaio/staff']) === 'sbaio_staff' && $pathCall('moduleForPath', ['/apps/manufacturing/daily-orders']) === 'demands', 'path classification resolves module keys (Pass 259 baseline)');
+$check($pathCall('tokensForPath', ['/ops/access-control']) === ['view' => 'user_control_board', 'table' => 'user_dashboard_assignments'] && $pathCall('tokensForPath', ['/apps/manufacturing/qc-dashboard']) === ['view' => 'qc_release_board', 'table' => 'qc_entries', 'chart' => 'qc_pass_rate'], 'path classification resolves surface tokens (Pass 259 baseline)');
+$check($pathCall('dashboardTypeForPath', ['/apps/manufacturing/qc-dashboard']) === 'qc_leader' && $pathCall('isDashboardRoute', ['/apps/manufacturing/assembly-dashboard']) === true && $pathCall('isDashboardRoute', ['/apps/manufacturing/production-plans']) === false, 'path classification resolves dashboard types (Pass 259 baseline)');
+$check($pathCall('isPlatformOnlyPath', ['/admin']) === true && $pathCall('isPlatformOnlyPath', ['/apps/manufacturing/production-plans']) === false && $pathCall('isSupervisoryOnlyPath', ['/ops/approval-inbox']) === true && $pathCall('isGovernanceOnlyPath', ['/ops/access-control']) === true, 'path classification marks platform/supervisory/governance routes (Pass 259 baseline)');
+$check($pathCall('isQcEntryExecutionPath', ['/qc-entries/add', 'GET']) === true && $pathCall('isQcEntryExecutionPath', ['/qc-entries/add', 'DELETE']) === false && $pathCall('normalizeModuleKey', ['staff']) === 'sbaio_staff' && $pathCall('normalizeModuleKey', [' mfg.qc ']) === 'qc', 'path classification gates QC execution + module synonyms (Pass 259 baseline)');
+$routeDecision = \Plugins\Base\Services\UserDashboardAssignmentService::routeAccessDecision(null, '/');
+$check(($routeDecision['allowed'] ?? null) === false && ($routeDecision['reason'] ?? '') === 'unauthenticated', 'route access denies unauthenticated callers (Pass 259 baseline)');
+$governanceDecision = \Plugins\Base\Services\UserDashboardAssignmentService::routeAccessDecision($leader, '/ops/access-control');
+$check(($governanceDecision['allowed'] ?? null) === false && ($governanceDecision['reason'] ?? '') === 'governance_only', 'route access denies governance-only path for app_user (Pass 259 baseline)', json_encode($governanceDecision));
 
 // Write-path isolation (Pass 240): submission services validate and
 // stamp organization; foreign/legacy-with-expected writes fail closed.

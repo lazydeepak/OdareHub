@@ -1,5 +1,10 @@
 # Plugin/Base — Work
 
+## 2026-12-28 — Pass 259 path-classification extraction (A4)
+
+- Extracted the path-classification cluster from UserDashboardAssignmentService (6855 -> 6592 lines) into new Plugins\Base\Services\UserPathClassificationService: normalizeModuleKey, tokensForPath, moduleForPath, appForPath, dashboardTypeForPath, dashboard/app/QC-execution access gates, platform/supervisory/governance path predicates, enabledAppMap/isAppEnabled (cache moved), and the MODULE_SYNONYMS/PATH_MODULE_RULES/PATH_TOKEN_RULES constants (governance registry loop now reads the moved constant). Original class keeps same-signature delegates; routeAccessDecision/context resolution unchanged. Parity asserted before and after via sbaio-independence (reflection path/token/module checks + real routeAccessDecision denials). Permission-audit builders evaluated: 45-method closure through defaults/normalizers — staged behind an access-defaults extraction.
+
+
 ## 2026-12-15 — OH-SHELL-OPERATOR-TASK-01 surface-specific read-all
 
 **Status: IMPLEMENTED (database-free 23/23).**

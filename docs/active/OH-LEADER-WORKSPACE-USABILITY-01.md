@@ -7631,6 +7631,13 @@ Status: Pass 256 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 258 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 259 — Path-classification extraction from UserDashboardAssignmentService (2026-12-28)
+
+- Next A4 increment: extracted the route/path classification cluster (`normalizeModuleKey`, `tokensForPath`, `moduleForPath`, `appForPath`, dashboard-type/app/QC-execution gates, platform/supervisory/governance predicates, enabled-app lookup with its cache, and the `MODULE_SYNONYMS`/`PATH_*_RULES` constants) verbatim into new `Plugins\Base\Services\UserPathClassificationService`; `UserDashboardAssignmentService` keeps same-signature delegates (6592 lines remain) so `routeAccessDecision`, permissions and context resolution are unchanged. Parity was asserted before and after: the `sbaio-independence` suite now also checks reflection-level path->app/module/token/dashboard classification, module synonyms, QC-execution path gating, and real `routeAccessDecision` unauthenticated/governance-only denials. The permission-audit builders were evaluated for this increment but depend on a 45-method defaults/normalizer closure; they stay staged behind an access-defaults extraction (recorded in the audit).
+- Verification: `sbaio-independence`, `lifecycle-decisions`, `plant-performance`, `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement).
+
+Status: Pass 259 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.
