@@ -1,14 +1,15 @@
 <?php
 $tt = static function (string $key): string {
-  return t($key);
+    return t($key);
 };
 require_once APP_ROOT . '/apps/SBAIO/Services/ModuleReportRegistryService.php';
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 use App\Core\DB;
 
 $report = $report ?? \Apps\SBAIO\Services\ModuleReportRegistryService::findActiveHtmlReport('sbaio.timecards.overview');
 
-$summary = ['periods'=>0,'days'=>0,'worked_minutes'=>0,'ot_minutes'=>0,'approved'=>0];
+$summary = ['periods' => 0,'days' => 0,'worked_minutes' => 0,'ot_minutes' => 0,'approved' => 0];
 $byStatus = [];
 $byDayStatus = [];
 $recentPeriods = [];
@@ -23,7 +24,9 @@ if (is_array($report)) {
                  (SELECT COALESCE(SUM(overtime_minutes),0) FROM sbaio_timecards_daily) AS ot_minutes,
                  (SELECT COUNT(*) FROM sbaio_timecard_periods WHERE LOWER(COALESCE(approval_status,''))='approved') AS approved"
         );
-        if (is_array($row)) { $summary = array_merge($summary, $row); }
+        if (is_array($row)) {
+            $summary = array_merge($summary, $row);
+        }
 
         $byStatus = DB::fetchAll(
             "SELECT COALESCE(NULLIF(approval_status,''),'(none)') AS approval_status, COUNT(*) AS n
@@ -38,14 +41,23 @@ if (is_array($report)) {
         ) ?: [];
 
         $recentPeriods = DB::fetchAll(
-            "SELECT tp.id, tp.period_key, tp.period_start, tp.period_end, tp.total_days,
+            "SELECT tp.id, tp.staff_id, tp.period_key, tp.period_start, tp.period_end, tp.total_days,
                     tp.total_worked_minutes, tp.overtime_minutes, tp.exception_count, tp.approval_status,
-                    tp.legacy_name_ref, s.full_name, s.employee_code
+                    tp.legacy_name_ref
              FROM sbaio_timecard_periods tp
-             LEFT JOIN sbaio_staff s ON s.id = tp.staff_id
              ORDER BY tp.period_start DESC, tp.id DESC LIMIT 25"
         ) ?: [];
-    } catch (\Throwable $e) {}
+        $staffIdentity = \Apps\Hr\Services\StaffingAvailabilityReadService::staffIdentityByIds(
+            array_map(static fn ($row): int => (int)($row['staff_id'] ?? 0), $recentPeriods)
+        );
+        foreach ($recentPeriods as &$recentPeriod) {
+            $identity = $staffIdentity[(int)($recentPeriod['staff_id'] ?? 0)] ?? null;
+            $recentPeriod['full_name'] = $identity['full_name'] ?? null;
+            $recentPeriod['employee_code'] = $identity['employee_code'] ?? null;
+        }
+        unset($recentPeriod);
+    } catch (\Throwable $e) {
+    }
 }
 ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>

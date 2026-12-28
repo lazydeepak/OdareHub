@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Payroll\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Validates payroll parity and produces the parity report.
@@ -274,19 +277,19 @@ final class PayrollParityValidationService
     private static function staffRow(int $staffId, string $legacyNameRef): ?array
     {
         if ($staffId > 0) {
-            $row = DB::fetchOne('SELECT * FROM sbaio_staff WHERE id = ? LIMIT 1', [$staffId]);
+            $row = \Apps\Hr\Services\StaffingAvailabilityReadService::findStaffById($staffId);
             if ($row !== null) {
                 return $row;
             }
         }
         if ($legacyNameRef !== '') {
-            $row = DB::fetchOne('SELECT * FROM sbaio_staff WHERE name_ref = ? LIMIT 1', [$legacyNameRef]);
+            $row = \Apps\Hr\Services\StaffingAvailabilityReadService::findStaffByNameRef($legacyNameRef);
             if ($row !== null) {
                 return $row;
             }
             $fullName = self::fullNameFromNameRef($legacyNameRef);
             if ($fullName !== '') {
-                $row = DB::fetchOne('SELECT * FROM sbaio_staff WHERE full_name = ? LIMIT 1', [$fullName]);
+                $row = \Apps\Hr\Services\StaffingAvailabilityReadService::findStaffByFullName($fullName);
                 if ($row !== null) {
                     return $row;
                 }

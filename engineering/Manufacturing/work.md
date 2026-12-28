@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 234 Core ledger-helper bypass recorded (no Core edit)
+
+- Exact bypass, callers and smallest correction documented in decisions.md (Pass 234 entry). Live governed path already uses LedgerMutationService; Core helper ledger methods have no live app callers. Correction pending recorded Core authorization; Manufacturing HR independence unaffected (SBAIO work this pass was HR-contract adoption).
+
+
 ## 2026-12-28 — Pass 232 Product management migrated to Catalog; Manufacturing keeps extensions
 
 - Shared product management (list/add/edit/import/lifecycle) now lives in Catalog at `/apps/catalog/products*`; Manufacturing GET routes compat-redirect there (legacy `/products*` aliases likewise). Manufacturing POST compat handlers remain and now write through `Apps\Catalog\Services\ProductWriteService` (create/update/delete/set-active/set-active-machine/import upsert); `ProductCreationService` and `ProductOrganizationScope` are Catalog shims. Part 360, molds, material maps, machine-compatibility checks, responsible-user and item-ref actions stay Manufacturing-owned. QRCode scan admission (machine/mold fit) and ledger stock posting reviewed: identity resolution already via catalog contract; admission/posting remain Manufacturing services by design.

@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Payroll\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 use ZipArchive;
 
 /**
@@ -237,7 +240,7 @@ final class LegacyWorkbookImportService
         if ($legacyNameRef === '') {
             return null;
         }
-        $row = DB::fetchOne('SELECT id FROM sbaio_staff WHERE name_ref = ? LIMIT 1', [$legacyNameRef]);
+        $row = \Apps\Hr\Services\StaffingAvailabilityReadService::findStaffByNameRef($legacyNameRef);
         if ($row !== null) {
             return (int)$row['id'];
         }
@@ -247,7 +250,7 @@ final class LegacyWorkbookImportService
             return null;
         }
 
-        $row = DB::fetchOne('SELECT id FROM sbaio_staff WHERE full_name = ? LIMIT 1', [$fullName]);
+        $row = \Apps\Hr\Services\StaffingAvailabilityReadService::findStaffByFullName($fullName);
         return $row !== null ? (int)$row['id'] : null;
     }
 

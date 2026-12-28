@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Tasks\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Task service: validates and creates tasks, lists active staff and recent tasks and serves report data.
@@ -24,7 +27,7 @@ final class TasksService
      */
     public static function reportData(): array
     {
-        $summary = ['total'=>0,'open'=>0,'done'=>0,'overdue'=>0,'due_7d'=>0];
+        $summary = ['total' => 0,'open' => 0,'done' => 0,'overdue' => 0,'due_7d' => 0];
         $byStatus = [];
         $byPriority = [];
         $recent = [];
@@ -38,7 +41,9 @@ final class TasksService
                         COALESCE(SUM(CASE WHEN due_date IS NOT NULL AND due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) AND LOWER(COALESCE(task_status,'')) NOT IN ('done','completed','closed') THEN 1 ELSE 0 END),0) AS due_7d
                  FROM sbaio_tasks"
             );
-            if (is_array($row)) { $summary = array_merge($summary, $row); }
+            if (is_array($row)) {
+                $summary = array_merge($summary, $row);
+            }
 
             $byStatus = DB::fetchAll(
                 "SELECT COALESCE(NULLIF(task_status,''),'(none)') AS task_status, COUNT(*) AS n
@@ -252,9 +257,7 @@ final class TasksService
      */
     public static function activeStaff(): array
     {
-        return DB::fetchAll(
-            "SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status='active' OR employment_status IS NULL ORDER BY full_name ASC"
-        );
+        return \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptions();
     }
 
     /**

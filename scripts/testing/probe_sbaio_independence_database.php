@@ -168,6 +168,43 @@ foreach ($guardedFiles as $relativePath) {
     $check(str_contains($source, 'is_file(') || str_contains($source, 'catch'), 'SBAIO require sites guarded in ' . basename($relativePath));
 }
 
+// HR contract parity for SBAIO consumers (Pass 234): period rows,
+// identity lookups, selection/dimension reads, dashboard counts.
+DB::query("INSERT INTO sbaio_attendance_daily (staff_id, attendance_date, work_start_at, work_end_at, day_marker) VALUES (9101, ?, '08:00:00', NULL, 'workday')", [date('Y-m-d')]);
+DB::query("INSERT INTO sbaio_leave_requests (staff_id, leave_type, start_date, end_date, leave_status) VALUES (9101, 'annual', ?, ?, 'approved')", [date('Y-m-d'), date('Y-m-d')]);
+$hrService = 'Apps\\Hr\\Services\\StaffingAvailabilityReadService';
+$attendanceRows = $hrService::attendanceRowsForStaffPeriod(9101, date('Y-m-d'), date('Y-m-d'));
+$check(count($attendanceRows) === 1, 'HR contract returns attendance rows for staff period (Pass 234)');
+$leaveRows = $hrService::approvedLeaveRowsForStaffPeriod(9101, date('Y-m-d'), date('Y-m-d'));
+$check(count($leaveRows) === 1, 'HR contract returns approved overlapping leave (Pass 234)');
+$check($hrService::findStaffById(9101) !== null && $hrService::findStaffByFullName('HR Probe Staff') !== null, 'HR contract resolves staff by id and full name (Pass 234)');
+$check($hrService::countMissingPunches() === 1 && $hrService::countPendingLeaveRequests() === 0, 'HR contract dashboard counts match inserted evidence (Pass 234)', json_encode([$hrService::countMissingPunches(), $hrService::countPendingLeaveRequests()]));
+$selection = $hrService::staffRowsForSelection('', '');
+$check(count($selection) === 1 && (int)($selection[0]['id'] ?? 0) === 9101, 'HR contract staff selection for timecards (Pass 234)');
+$check($hrService::workforceCounts()['staff'] === 1, 'HR contract workforce counts (Pass 234)');
+
+// Structural: SBAIO no longer queries HR-owned tables directly.
+foreach ([
+    '/apps/SBAIO/modules/Timecards/Services/TimecardService.php',
+    '/apps/SBAIO/modules/Timecards/Services/TimecardGenerationService.php',
+    '/apps/SBAIO/modules/Timecards/Views/report.php',
+    '/apps/SBAIO/modules/Payroll/Services/PayrollParityValidationService.php',
+    '/apps/SBAIO/modules/Payroll/Services/LegacyWorkbookImportService.php',
+    '/apps/SBAIO/modules/Payroll/Services/PayrollScaffoldService.php',
+    '/apps/SBAIO/modules/Payroll/Controllers/PayrollController.php',
+    '/apps/SBAIO/Services/SbaioLegacyImportService.php',
+    '/apps/SBAIO/Controllers/SbaioDashboardController.php',
+] as $sbaioConsumerPath) {
+    $consumerSource = (string)file_get_contents(APP_ROOT . $sbaioConsumerPath);
+    $hasDirectHrQuery = str_contains($consumerSource, 'FROM sbaio_staff')
+        || str_contains($consumerSource, 'FROM sbaio_attendance_daily')
+        || str_contains($consumerSource, 'FROM sbaio_leave_requests')
+        || str_contains($consumerSource, 'FROM sbaio_schedule_assignments')
+        || str_contains($consumerSource, 'FROM sbaio_holiday_calendar')
+        || str_contains($consumerSource, 'JOIN sbaio_staff');
+    $check(!$hasDirectHrQuery, 'SBAIO consumer reads HR via contract: ' . basename($sbaioConsumerPath) . ' (Pass 234)');
+}
+
 // HR module screen migration (Pass 229): modules live under Hr, gone
 // from SBAIO, canonical HR routes registered, SBAIO GET compat present.
 foreach (['Staff', 'Attendance', 'Leave', 'Schedules'] as $hrModule) {

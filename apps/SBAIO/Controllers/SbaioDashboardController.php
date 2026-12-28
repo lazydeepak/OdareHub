@@ -7,6 +7,8 @@ namespace SBAIO\Controllers;
 use App\Core\Auth;
 use App\Core\DB;
 
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
+
 /**
  * Responsibility: SBAIO dashboard entry: renders the SBAIO dashboard and reports pages.
  * Layer: SBAIO\Controllers
@@ -24,12 +26,13 @@ final class SbaioDashboardController
         $suiteRoleLabels = array_values(array_map('strval', (array)($ctx['suite_role_template_labels'] ?? [])));
         $moduleTemplateLabels = array_values(array_map('strval', (array)($ctx['module_permission_template_labels'] ?? [])));
 
-        $leaveRequests = $personnelDataAvailable ? self::count('sbaio_leave_requests') : 0;
-        $holidayEntries = $personnelDataAvailable ? self::count('sbaio_holiday_calendar') : 0;
+        $workforceCounts = $personnelDataAvailable ? \Apps\Hr\Services\StaffingAvailabilityReadService::workforceCounts() : [];
+        $leaveRequests = (int)($workforceCounts['leave'] ?? 0);
+        $holidayEntries = (int)($workforceCounts['holidays'] ?? 0);
         $counts = [
-            'staff' => $personnelDataAvailable ? self::count('sbaio_staff') : 0,
-            'attendance' => $personnelDataAvailable ? self::count('sbaio_attendance_daily') : 0,
-            'schedules' => $personnelDataAvailable ? self::count('sbaio_schedule_assignments') : 0,
+            'staff' => (int)($workforceCounts['staff'] ?? 0),
+            'attendance' => (int)($workforceCounts['attendance'] ?? 0),
+            'schedules' => (int)($workforceCounts['schedules'] ?? 0),
             'timecards_periods' => $personnelDataAvailable ? self::count('sbaio_timecard_periods') : 0,
             'payroll_runs' => $personnelDataAvailable ? self::count('sbaio_payroll_runs') : 0,
             'payroll_records' => $personnelDataAvailable ? self::count('sbaio_payroll_records') : 0,
@@ -52,14 +55,8 @@ final class SbaioDashboardController
             'sbaio_payroll_runs',
             "LOWER(COALESCE(run_status, 'draft')) IN ('draft','generated','pending')"
         ) : 0;
-        $pendingLeave = $personnelDataAvailable ? self::countWhere(
-            'sbaio_leave_requests',
-            "LOWER(COALESCE(leave_status, 'draft')) IN ('draft','pending','submitted')"
-        ) : 0;
-        $missingPunches = $personnelDataAvailable ? self::countWhere(
-            'sbaio_attendance_daily',
-            "(work_start_at IS NULL OR work_end_at IS NULL) AND LOWER(COALESCE(day_marker, 'workday')) NOT IN ('holiday','leave','off_day','closed')"
-        ) : 0;
+        $pendingLeave = $personnelDataAvailable ? \Apps\Hr\Services\StaffingAvailabilityReadService::countPendingLeaveRequests() : 0;
+        $missingPunches = $personnelDataAvailable ? \Apps\Hr\Services\StaffingAvailabilityReadService::countMissingPunches() : 0;
 
         $sections = [
             [
@@ -350,15 +347,7 @@ final class SbaioDashboardController
 
     public static function reports($view): void
     {
-        $attendance = DB::fetchAll(
-            "SELECT DATE_FORMAT(attendance_date, '%Y-%m') AS ym,
-                    COUNT(*) AS rows_count,
-                    SUM(CASE WHEN work_start_at IS NULL OR work_end_at IS NULL THEN 1 ELSE 0 END) AS missing_count
-             FROM sbaio_attendance_daily
-             GROUP BY DATE_FORMAT(attendance_date, '%Y-%m')
-             ORDER BY ym DESC
-             LIMIT 12"
-        );
+        $attendance = \Apps\Hr\Services\StaffingAvailabilityReadService::attendanceMonthlySummary();
 
         $timecards = DB::fetchAll(
             "SELECT DATE_FORMAT(period_start, '%Y-%m') AS ym,
@@ -384,10 +373,10 @@ final class SbaioDashboardController
         );
 
         $needsAttention = [
-            ['label' => t('sbaio.host.missing_punches'), 'value' => self::countWhere('sbaio_attendance_daily', "(work_start_at IS NULL OR work_end_at IS NULL) AND LOWER(COALESCE(day_marker, 'workday')) NOT IN ('holiday','leave','off_day','closed')"), 'url' => '/apps/hr/attendance'],
+            ['label' => t('sbaio.host.missing_punches'), 'value' => \Apps\Hr\Services\StaffingAvailabilityReadService::countMissingPunches(), 'url' => '/apps/hr/attendance'],
             ['label' => t('sbaio.host.draft_timecards'), 'value' => self::countWhere('sbaio_timecard_periods', "LOWER(COALESCE(approval_status, 'draft')) IN ('draft','generated','pending')"), 'url' => '/apps/sbaio/timecards'],
             ['label' => t('sbaio.dashboard.card.draft_payroll'), 'value' => self::countWhere('sbaio_payroll_runs', "LOWER(COALESCE(run_status, 'draft')) IN ('draft','generated','pending')"), 'url' => '/apps/sbaio/payroll'],
-            ['label' => t('sbaio.host.pending_leave'), 'value' => self::countWhere('sbaio_leave_requests', "LOWER(COALESCE(leave_status, 'draft')) IN ('draft','pending','submitted')"), 'url' => '/apps/hr/leave'],
+            ['label' => t('sbaio.host.pending_leave'), 'value' => \Apps\Hr\Services\StaffingAvailabilityReadService::countPendingLeaveRequests(), 'url' => '/apps/hr/leave'],
         ];
 
         $view->render('sbaio::reports.php', [

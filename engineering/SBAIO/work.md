@@ -1,5 +1,10 @@
 # SBAIO — Work
 
+## 2026-12-28 — Pass 234 HR-table reads replaced by HR contract calls
+
+- TimecardService, TimecardGenerationService, PayrollParityValidationService, LegacyWorkbookImportService, SbaioLegacyImportService, PayrollScaffoldService, PayrollController, TasksService, NoticesService, Timecards report view and SbaioDashboardController no longer query HR-owned tables (sbaio_staff/attendance_daily/leave_requests/schedule_assignments/holiday_calendar) directly; all reads flow through Apps\Hr\Services\StaffingAvailabilityReadService additions with identical SQL semantics. Payroll calculations, timecard lifecycle, permissions and identity handling (explicit staff resolution by id/name_ref/full_name) preserved. Structural grep: zero direct HR-table queries remain in SBAIO production code.
+
+
 ## 2026-12-28 — Pass 233 Accounting boundary determined; HR export definitions removed from SBAIO registry
 
 - Inspection: payroll/expenses/sales/timecard masters have zero cross-App readers, no GL/journal/posting engine exists, and payroll lifecycle (period approval -> run -> payslip calc) is SBAIO-specific. No meaningful independent Accounting capability exists yet; SBAIO retains these modules (T1 trigger documented in the ownership map). Cleanup: ModuleReportRegistryService CSV sources + owner-decision keys for staff/attendance/leave/schedules removed (HR-owned since Pass 229, exported via HrReportExportService); CSV admission probe updated (157 assertions). Remaining SBAIO-internal direct reads of HR tables (timecard generation, payroll parity/import, dashboard counts) are staged contract-expansion remainder.

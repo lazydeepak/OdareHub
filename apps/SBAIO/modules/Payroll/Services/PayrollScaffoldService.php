@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Payroll\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Creates payroll scaffold records from an approved period.
@@ -20,12 +23,20 @@ final class PayrollScaffoldService
     public static function createFromApprovedPeriod(string $periodKey): array
     {
         $periodRows = DB::fetchAll(
-            "SELECT p.*, s.salary_type, s.salary_rate
+            "SELECT p.*
              FROM sbaio_timecard_periods p
-             LEFT JOIN sbaio_staff s ON s.id = p.staff_id
              WHERE p.period_key = ? AND p.approval_status = 'approved'",
             [$periodKey]
         );
+        $salaryByStaff = \Apps\Hr\Services\StaffingAvailabilityReadService::staffSalaryByIds(
+            array_map(static fn ($row): int => (int)($row['staff_id'] ?? 0), $periodRows)
+        );
+        foreach ($periodRows as &$periodRow) {
+            $salary = $salaryByStaff[(int)($periodRow['staff_id'] ?? 0)] ?? null;
+            $periodRow['salary_type'] = $salary['salary_type'] ?? null;
+            $periodRow['salary_rate'] = $salary['salary_rate'] ?? null;
+        }
+        unset($periodRow);
         if ($periodRows === []) {
             throw new \RuntimeException('No approved timecard periods were found for the selected period.');
         }

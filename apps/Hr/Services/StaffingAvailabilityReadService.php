@@ -346,4 +346,521 @@ class StaffingAvailabilityReadService
             'semantics' => 'sbaio_approved_leave_for_date',
         ];
     }
+
+    /**
+     * Attendance rows for one staff member in a period (Pass 234;
+     * exact columns/order previously queried by SBAIO TimecardService).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function attendanceRowsForStaffPeriod(int $staffId, string $fromDate, string $toDate): array
+    {
+        if ($staffId <= 0 || !self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT attendance_date, work_start_at, work_end_at, break_start_at, break_end_at, day_marker
+                 FROM sbaio_attendance_daily
+                 WHERE staff_id = ? AND attendance_date BETWEEN ? AND ?
+                 ORDER BY attendance_date ASC',
+                [$staffId, $fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * All attendance rows in a period (Pass 234; TimecardGenerationService).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function attendanceRowsForPeriod(string $fromDate, string $toDate): array
+    {
+        if (!self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT * FROM sbaio_attendance_daily WHERE attendance_date BETWEEN ? AND ?',
+                [$fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public static function scheduleRowsForStaffPeriod(int $staffId, string $fromDate, string $toDate): array
+    {
+        if ($staffId <= 0 || !self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT schedule_date, expected_start_time, expected_end_time, break_start_time, break_end_time, expected_break_minutes
+                 FROM sbaio_schedule_assignments
+                 WHERE staff_id = ? AND schedule_date BETWEEN ? AND ?
+                 ORDER BY schedule_date ASC',
+                [$staffId, $fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public static function scheduleRowsForPeriod(string $fromDate, string $toDate): array
+    {
+        if (!self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT * FROM sbaio_schedule_assignments WHERE schedule_date BETWEEN ? AND ?',
+                [$fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Approved leave overlapping a period for one staff member
+     * (Pass 234; TimecardService projection columns).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function approvedLeaveRowsForStaffPeriod(int $staffId, string $fromDate, string $toDate): array
+    {
+        if ($staffId <= 0 || !self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                "SELECT start_date, end_date, leave_type
+                 FROM sbaio_leave_requests
+                 WHERE staff_id = ? AND leave_status = 'approved' AND end_date >= ? AND start_date <= ?",
+                [$staffId, $fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public static function approvedLeaveRowsForPeriod(string $fromDate, string $toDate): array
+    {
+        if (!self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                "SELECT * FROM sbaio_leave_requests WHERE leave_status = 'approved' AND end_date >= ? AND start_date <= ?",
+                [$fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public static function holidayRowsForPeriod(string $fromDate, string $toDate): array
+    {
+        if (!self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT holiday_date, holiday_name
+                 FROM sbaio_holiday_calendar
+                 WHERE is_active = 1 AND holiday_date BETWEEN ? AND ?',
+                [$fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public static function holidayCalendarRowsForPeriod(string $fromDate, string $toDate): array
+    {
+        if (!self::validDate($fromDate) || !self::validDate($toDate)) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT * FROM sbaio_holiday_calendar WHERE is_active = 1 AND holiday_date BETWEEN ? AND ?',
+                [$fromDate, $toDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Active staff rows for timecard generation (Pass 234).
+     *
+     * @param array<int,int>|null $staffFilterIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function activeStaffForGeneration(?array $staffFilterIds = null): array
+    {
+        try {
+            $sql = "SELECT id, full_name, name_ref, salary_type, salary_rate, helper_classification, join_date, hire_date, exit_date
+             FROM sbaio_staff
+             WHERE (employment_status = 'active' OR employment_status IS NULL) AND (status = 'active' OR status IS NULL)";
+            $params = [];
+            $ids = [];
+            foreach (($staffFilterIds ?? []) as $staffId) {
+                $staffId = (int)$staffId;
+                if ($staffId > 0) {
+                    $ids[] = $staffId;
+                }
+            }
+            if ($ids !== []) {
+                $placeholders = implode(',', array_fill(0, count($ids), '?'));
+                $sql .= " AND id IN ({$placeholders})";
+                $params = $ids;
+            }
+            return DB::fetchAll($sql, $params) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Staff selection rows for timecard reporting (Pass 234;
+     * branch/department filters + archived exclusion preserved).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function staffRowsForSelection(string $branch, string $department): array
+    {
+        try {
+            $where = ["COALESCE(status, 'active') <> 'archived'"];
+            $params = [];
+            if ($branch !== '') {
+                $where[] = 'branch_name = ?';
+                $params[] = $branch;
+            }
+            if ($department !== '') {
+                $where[] = 'department_name = ?';
+                $params[] = $department;
+            }
+            return DB::fetchAll(
+                'SELECT id, employee_code, full_name, name_ref, branch_name, department_name, salary_type, salary_rate, employment_status, status
+                 FROM sbaio_staff
+                 WHERE ' . implode(' AND ', $where) . '
+                 ORDER BY CASE WHEN COALESCE(employment_status, \'active\') = \'active\' THEN 0 ELSE 1 END, full_name ASC',
+                $params
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Distinct values for whitelisted staff dimension columns
+     * (branch_name / department_name; Pass 234).
+     *
+     * @return array<int,string>
+     */
+    public static function staffDimensionValues(string $column): array
+    {
+        $column = strtolower(trim($column));
+        if (!in_array($column, ['branch_name', 'department_name'], true)) {
+            return [];
+        }
+        try {
+            $rows = DB::fetchAll(
+                'SELECT DISTINCT ' . $column . ' AS value
+                 FROM sbaio_staff
+                 WHERE COALESCE(status, \'active\') <> \'archived\' AND ' . $column . ' IS NOT NULL AND TRIM(' . $column . ') <> \'\'
+                 ORDER BY ' . $column . ' ASC'
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+        return array_values(array_filter(array_map(
+            static fn ($row): string => trim((string)($row['value'] ?? '')),
+            $rows
+        )));
+    }
+
+    /**
+     * Distinct HR-record years across attendance/schedule/leave/
+     * holiday tables (Pass 234; merged by callers with own-table years).
+     *
+     * @return array<int,int>
+     */
+    public static function yearsWithHrRecords(): array
+    {
+        $specs = [
+            ['sbaio_attendance_daily', 'attendance_date'],
+            ['sbaio_schedule_assignments', 'schedule_date'],
+            ['sbaio_leave_requests', 'start_date'],
+            ['sbaio_leave_requests', 'end_date'],
+            ['sbaio_holiday_calendar', 'holiday_date'],
+        ];
+        $years = [];
+        foreach ($specs as [$table, $column]) {
+            try {
+                $rows = DB::fetchAll(
+                    "SELECT DISTINCT YEAR({$column}) AS year_value FROM {$table} WHERE {$column} IS NOT NULL ORDER BY year_value DESC"
+                ) ?: [];
+            } catch (\Throwable) {
+                continue;
+            }
+            foreach ($rows as $row) {
+                $year = (int)($row['year_value'] ?? 0);
+                if ($year > 0) {
+                    $years[$year] = $year;
+                }
+            }
+        }
+        return array_values($years);
+    }
+
+    /**
+     * Full staff row by id (Pass 234; parity/import identity resolution).
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findStaffById(int $staffId): ?array
+    {
+        if ($staffId <= 0) {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne('SELECT * FROM sbaio_staff WHERE id = ? LIMIT 1', [$staffId]);
+            return is_array($row) ? $row : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    public static function findStaffByNameRef(string $nameRef): ?array
+    {
+        $nameRef = trim($nameRef);
+        if ($nameRef === '') {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne('SELECT * FROM sbaio_staff WHERE name_ref = ? LIMIT 1', [$nameRef]);
+            return is_array($row) ? $row : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    public static function findStaffByFullName(string $fullName): ?array
+    {
+        $fullName = trim($fullName);
+        if ($fullName === '') {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne('SELECT * FROM sbaio_staff WHERE full_name = ? LIMIT 1', [$fullName]);
+            return is_array($row) ? $row : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Salary fields by staff id for payroll scaffold post-fill (Pass 234).
+     *
+     * @param array<int,int> $staffIds
+     * @return array<int,array{salary_type:mixed,salary_rate:mixed}>
+     */
+    public static function staffSalaryByIds(array $staffIds): array
+    {
+        return self::staffRowsByIds($staffIds, ['salary_type', 'salary_rate']);
+    }
+
+    /**
+     * Display names by staff id for payroll surfaces (Pass 234).
+     *
+     * @param array<int,int> $staffIds
+     * @return array<int,string>
+     */
+    public static function staffNamesByIds(array $staffIds): array
+    {
+        $names = [];
+        foreach (self::staffRowsByIds($staffIds, ['full_name']) as $staffId => $row) {
+            $names[$staffId] = (string)($row['full_name'] ?? '');
+        }
+        return $names;
+    }
+
+    /**
+     * Display identity (name + employee code) by staff id (Pass 234;
+     * SBAIO report post-fill replacing LEFT JOINs on sbaio_staff).
+     *
+     * @param array<int,int> $staffIds
+     * @return array<int,array{full_name:mixed,employee_code:mixed}>
+     */
+    public static function staffIdentityByIds(array $staffIds): array
+    {
+        $result = [];
+        foreach (self::staffRowsByIds($staffIds, ['full_name', 'employee_code']) as $staffId => $row) {
+            $result[$staffId] = [
+                'full_name' => $row['full_name'] ?? null,
+                'employee_code' => $row['employee_code'] ?? null,
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * Workforce table counts for dashboards (Pass 234). Missing tables
+     * count as 0, matching prior dashboard count semantics.
+     *
+     * @return array<string,int>
+     */
+    public static function workforceCounts(): array
+    {
+        return [
+            'staff' => self::countTableRows('sbaio_staff'),
+            'attendance' => self::countTableRows('sbaio_attendance_daily'),
+            'leave' => self::countTableRows('sbaio_leave_requests'),
+            'holidays' => self::countTableRows('sbaio_holiday_calendar'),
+            'schedules' => self::countTableRows('sbaio_schedule_assignments'),
+        ];
+    }
+
+    /**
+     * Monthly attendance summary series for dashboards (Pass 234).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function attendanceMonthlySummary(): array
+    {
+        try {
+            return DB::fetchAll(
+                "SELECT DATE_FORMAT(attendance_date, '%Y-%m') AS ym,
+                        COUNT(*) AS rows_count,
+                        SUM(CASE WHEN work_start_at IS NULL OR work_end_at IS NULL THEN 1 ELSE 0 END) AS missing_count
+                 FROM sbaio_attendance_daily
+                 GROUP BY DATE_FORMAT(attendance_date, '%Y-%m')
+                 ORDER BY ym DESC
+                 LIMIT 12"
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    public static function countMissingPunches(): int
+    {
+        return self::countTableRows(
+            'sbaio_attendance_daily',
+            "(work_start_at IS NULL OR work_end_at IS NULL) AND LOWER(COALESCE(day_marker, 'workday')) NOT IN ('holiday','leave','off_day','closed')"
+        );
+    }
+
+    public static function countPendingLeaveRequests(): int
+    {
+        return self::countTableRows(
+            'sbaio_leave_requests',
+            "LOWER(COALESCE(leave_status, 'draft')) IN ('draft','pending','submitted')"
+        );
+    }
+
+    /**
+     * Latest recorded date per HR table (Pass 234; default-period
+     * evidence for SBAIO timecard reporting).
+     *
+     * @return array<string,string>
+     */
+    public static function latestHrRecordDates(): array
+    {
+        $specs = [
+            'sbaio_attendance_daily' => 'attendance_date',
+            'sbaio_schedule_assignments' => 'schedule_date',
+            'sbaio_leave_requests' => 'end_date',
+            'sbaio_holiday_calendar' => 'holiday_date',
+        ];
+        $latest = [];
+        foreach ($specs as $table => $column) {
+            try {
+                $row = DB::fetchOne("SELECT MAX({$column}) AS latest FROM {$table}");
+            } catch (\Throwable) {
+                continue;
+            }
+            $value = is_array($row) ? trim((string)($row['latest'] ?? '')) : '';
+            if ($value !== '') {
+                $latest[$table] = $value;
+            }
+        }
+        return $latest;
+    }
+
+    private static function validDate(string $date): bool
+    {
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1;
+    }
+
+    private static function countTableRows(string $table, ?string $where = null): int
+    {
+        try {
+            $row = DB::fetchOne('SELECT COUNT(*) AS total FROM ' . $table . ($where !== null ? ' WHERE ' . $where : ''));
+            return (int)($row['total'] ?? 0);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * @param array<int,int> $staffIds
+     * @param array<int,string> $columns
+     * @return array<int,array<string,mixed>>
+     */
+    private static function staffRowsByIds(array $staffIds, array $columns): array
+    {
+        $ids = [];
+        foreach ($staffIds as $staffId) {
+            $staffId = (int)$staffId;
+            if ($staffId > 0) {
+                $ids[$staffId] = true;
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $rows = DB::fetchAll(
+                'SELECT id, ' . implode(', ', $columns) . " FROM sbaio_staff WHERE id IN ({$placeholders})",
+                array_keys($ids)
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+        $result = [];
+        foreach ($rows as $row) {
+            if (is_array($row) && isset($row['id'])) {
+                $result[(int)$row['id']] = $row;
+            }
+        }
+        return $result;
+    }
 }

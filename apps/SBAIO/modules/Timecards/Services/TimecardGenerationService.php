@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Timecards\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Generates timecard rows for a period from attendance and schedule evidence.
@@ -27,24 +30,11 @@ final class TimecardGenerationService
         }
 
         $staffFilterIds = array_values(array_filter(array_map(
-            static fn($value): int => (int)$value,
+            static fn ($value): int => (int)$value,
             $staffFilterIds ?? []
-        ), static fn(int $value): bool => $value > 0));
+        ), static fn (int $value): bool => $value > 0));
 
-        $staffSql = "SELECT id, full_name, name_ref, salary_type, salary_rate, helper_classification, join_date, hire_date, exit_date
-             FROM sbaio_staff
-             WHERE (employment_status = 'active' OR employment_status IS NULL) AND (status = 'active' OR status IS NULL)";
-        $staffParams = [];
-        if ($staffFilterIds !== []) {
-            $placeholders = implode(',', array_fill(0, count($staffFilterIds), '?'));
-            $staffSql .= " AND id IN ({$placeholders})";
-            $staffParams = $staffFilterIds;
-        }
-
-        $staffRows = DB::fetchAll(
-            $staffSql,
-            $staffParams
-        );
+        $staffRows = \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffForGeneration($staffFilterIds !== [] ? $staffFilterIds : null);
         $staffById = [];
         $staffIds = [];
         foreach ($staffRows as $row) {
@@ -55,27 +45,15 @@ final class TimecardGenerationService
             $staffById[$staffId] = $row;
             $staffIds[] = $staffId;
         }
-        $staffIds = array_values(array_filter($staffIds, static fn(int $id): bool => $id > 0));
+        $staffIds = array_values(array_filter($staffIds, static fn (int $id): bool => $id > 0));
         if ($staffIds === []) {
             throw new \RuntimeException('Create at least one active staff record before generating timecards.');
         }
 
-        $attendanceRows = DB::fetchAll(
-            'SELECT * FROM sbaio_attendance_daily WHERE attendance_date BETWEEN ? AND ?',
-            [$startDate, $endDate]
-        );
-        $scheduleRows = DB::fetchAll(
-            'SELECT * FROM sbaio_schedule_assignments WHERE schedule_date BETWEEN ? AND ?',
-            [$startDate, $endDate]
-        );
-        $leaveRows = DB::fetchAll(
-            "SELECT * FROM sbaio_leave_requests WHERE leave_status = 'approved' AND end_date >= ? AND start_date <= ?",
-            [$startDate, $endDate]
-        );
-        $holidayRows = DB::fetchAll(
-            "SELECT * FROM sbaio_holiday_calendar WHERE is_active = 1 AND holiday_date BETWEEN ? AND ?",
-            [$startDate, $endDate]
-        );
+        $attendanceRows = \Apps\Hr\Services\StaffingAvailabilityReadService::attendanceRowsForPeriod($startDate, $endDate);
+        $scheduleRows = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduleRowsForPeriod($startDate, $endDate);
+        $leaveRows = \Apps\Hr\Services\StaffingAvailabilityReadService::approvedLeaveRowsForPeriod($startDate, $endDate);
+        $holidayRows = \Apps\Hr\Services\StaffingAvailabilityReadService::holidayCalendarRowsForPeriod($startDate, $endDate);
 
         $attendanceByStaffDate = [];
         foreach ($attendanceRows as $row) {

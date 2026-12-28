@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Timecards\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Timecard query service: resolves filters and serves daily rows and monthly summaries.
@@ -167,41 +170,24 @@ final class TimecardService
         }
 
         $attendanceByDate = [];
-        if (self::tableExists('sbaio_attendance_daily')) {
-            $attendanceRows = DB::fetchAll(
-                'SELECT attendance_date, work_start_at, work_end_at, break_start_at, break_end_at, day_marker
-                 FROM sbaio_attendance_daily
-                 WHERE staff_id = ? AND attendance_date BETWEEN ? AND ?
-                 ORDER BY attendance_date ASC',
-                [$staffId, $periodStart, $periodEnd]
-            );
+        $attendanceRows = \Apps\Hr\Services\StaffingAvailabilityReadService::attendanceRowsForStaffPeriod($staffId, $periodStart, $periodEnd);
+        if ($attendanceRows !== []) {
             foreach ($attendanceRows as $row) {
                 $attendanceByDate[(string)($row['attendance_date'] ?? '')] = $row;
             }
         }
 
         $scheduleByDate = [];
-        if (self::tableExists('sbaio_schedule_assignments')) {
-            $scheduleRows = DB::fetchAll(
-                'SELECT schedule_date, expected_start_time, expected_end_time, break_start_time, break_end_time, expected_break_minutes
-                 FROM sbaio_schedule_assignments
-                 WHERE staff_id = ? AND schedule_date BETWEEN ? AND ?
-                 ORDER BY schedule_date ASC',
-                [$staffId, $periodStart, $periodEnd]
-            );
+        $scheduleRows = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduleRowsForStaffPeriod($staffId, $periodStart, $periodEnd);
+        if ($scheduleRows !== []) {
             foreach ($scheduleRows as $row) {
                 $scheduleByDate[(string)($row['schedule_date'] ?? '')] = $row;
             }
         }
 
         $leaveByDate = [];
-        if (self::tableExists('sbaio_leave_requests')) {
-            $leaveRows = DB::fetchAll(
-                "SELECT start_date, end_date, leave_type
-                 FROM sbaio_leave_requests
-                 WHERE staff_id = ? AND leave_status = 'approved' AND end_date >= ? AND start_date <= ?",
-                [$staffId, $periodStart, $periodEnd]
-            );
+        $leaveRows = \Apps\Hr\Services\StaffingAvailabilityReadService::approvedLeaveRowsForStaffPeriod($staffId, $periodStart, $periodEnd);
+        if ($leaveRows !== []) {
             foreach ($leaveRows as $row) {
                 $leaveStart = new \DateTimeImmutable((string)($row['start_date'] ?? $periodStart));
                 $leaveEnd = new \DateTimeImmutable((string)($row['end_date'] ?? $periodEnd));
@@ -213,13 +199,8 @@ final class TimecardService
         }
 
         $holidayByDate = [];
-        if (self::tableExists('sbaio_holiday_calendar')) {
-            $holidayRows = DB::fetchAll(
-                'SELECT holiday_date, holiday_name
-                 FROM sbaio_holiday_calendar
-                 WHERE is_active = 1 AND holiday_date BETWEEN ? AND ?',
-                [$periodStart, $periodEnd]
-            );
+        $holidayRows = \Apps\Hr\Services\StaffingAvailabilityReadService::holidayRowsForPeriod($periodStart, $periodEnd);
+        if ($holidayRows !== []) {
             foreach ($holidayRows as $row) {
                 $holidayByDate[(string)($row['holiday_date'] ?? '')] = $row;
             }
@@ -336,7 +317,7 @@ final class TimecardService
 
         return array_values(array_filter(
             $rows,
-            static fn(array $row): bool => (string)($row['attendance_type'] ?? '') === $attendanceFilter
+            static fn (array $row): bool => (string)($row['attendance_type'] ?? '') === $attendanceFilter
         ));
     }
 
@@ -492,28 +473,7 @@ final class TimecardService
      */
     private static function staffRows(string $branch, string $department): array
     {
-        if (!self::tableExists('sbaio_staff')) {
-            return [];
-        }
-
-        $where = ["COALESCE(status, 'active') <> 'archived'"];
-        $params = [];
-        if ($branch !== '') {
-            $where[] = 'branch_name = ?';
-            $params[] = $branch;
-        }
-        if ($department !== '') {
-            $where[] = 'department_name = ?';
-            $params[] = $department;
-        }
-
-        return DB::fetchAll(
-            'SELECT id, employee_code, full_name, name_ref, branch_name, department_name, salary_type, salary_rate, employment_status, status
-             FROM sbaio_staff
-             WHERE ' . implode(' AND ', $where) . '
-             ORDER BY CASE WHEN COALESCE(employment_status, \'active\') = \'active\' THEN 0 ELSE 1 END, full_name ASC',
-            $params
-        );
+        return \Apps\Hr\Services\StaffingAvailabilityReadService::staffRowsForSelection($branch, $department);
     }
 
     /**
@@ -521,21 +481,7 @@ final class TimecardService
      */
     private static function staffDimensionOptions(string $column): array
     {
-        if (!self::tableExists('sbaio_staff')) {
-            return [];
-        }
-
-        $rows = DB::fetchAll(
-            'SELECT DISTINCT ' . $column . ' AS value
-             FROM sbaio_staff
-             WHERE COALESCE(status, \'active\') <> \'archived\' AND ' . $column . ' IS NOT NULL AND TRIM(' . $column . ') <> \'\'
-             ORDER BY ' . $column . ' ASC'
-        );
-
-        return array_values(array_filter(array_map(
-            static fn(array $row): string => trim((string)($row['value'] ?? '')),
-            $rows
-        )));
+        return \Apps\Hr\Services\StaffingAvailabilityReadService::staffDimensionValues($column);
     }
 
     /**
@@ -544,6 +490,9 @@ final class TimecardService
     private static function yearOptions(int $fallbackYear): array
     {
         $years = [];
+        foreach (\Apps\Hr\Services\StaffingAvailabilityReadService::yearsWithHrRecords() as $year) {
+            $years[(int)$year] = (int)$year;
+        }
         foreach (self::yearQuerySpecs() as $spec) {
             if (!self::tableExists($spec['table'])) {
                 continue;
@@ -576,6 +525,12 @@ final class TimecardService
     private static function latestDataPeriod(): array
     {
         $latest = null;
+        foreach (\Apps\Hr\Services\StaffingAvailabilityReadService::latestHrRecordDates() as $candidate) {
+            $candidate = trim((string)$candidate);
+            if ($candidate !== '' && ($latest === null || $candidate > $latest)) {
+                $latest = $candidate;
+            }
+        }
         foreach (self::latestDateSpecs() as $spec) {
             if (!self::tableExists($spec['table'])) {
                 continue;
@@ -641,11 +596,8 @@ final class TimecardService
      */
     private static function latestDateSpecs(): array
     {
+        // HR-owned table latest dates come from the HR contract (Pass 234).
         return [
-            ['table' => 'sbaio_attendance_daily', 'column' => 'attendance_date'],
-            ['table' => 'sbaio_schedule_assignments', 'column' => 'schedule_date'],
-            ['table' => 'sbaio_leave_requests', 'column' => 'end_date'],
-            ['table' => 'sbaio_holiday_calendar', 'column' => 'holiday_date'],
             ['table' => 'sbaio_timecards_daily', 'column' => 'work_date'],
         ];
     }
@@ -655,12 +607,9 @@ final class TimecardService
      */
     private static function yearQuerySpecs(): array
     {
+        // HR-owned table years come from the HR contract (Pass 234);
+        // only SBAIO-owned timecard years are queried here.
         return [
-            ['table' => 'sbaio_attendance_daily', 'column' => 'attendance_date'],
-            ['table' => 'sbaio_schedule_assignments', 'column' => 'schedule_date'],
-            ['table' => 'sbaio_leave_requests', 'column' => 'start_date'],
-            ['table' => 'sbaio_leave_requests', 'column' => 'end_date'],
-            ['table' => 'sbaio_holiday_calendar', 'column' => 'holiday_date'],
             ['table' => 'sbaio_timecards_daily', 'column' => 'work_date'],
         ];
     }

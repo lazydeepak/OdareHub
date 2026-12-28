@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Notices\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Notice service: validates and creates notices, lists active staff and recent notices and serves report data.
@@ -22,7 +25,7 @@ final class NoticesService
      */
     public static function reportData(): array
     {
-        $summary = ['total'=>0,'active'=>0,'ack_required'=>0,'new_30d'=>0];
+        $summary = ['total' => 0,'active' => 0,'ack_required' => 0,'new_30d' => 0];
         $byType = [];
         $byLevel = [];
         $recent = [];
@@ -176,9 +179,7 @@ final class NoticesService
      */
     public static function activeStaff(): array
     {
-        return DB::fetchAll(
-            "SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status='active' OR employment_status IS NULL ORDER BY full_name ASC"
-        );
+        return \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptions();
     }
 
     /**

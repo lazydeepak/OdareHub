@@ -1,9 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SBAIO\Services;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 use App\Services\TabularImportReaderService;
 use ZipArchive;
 
@@ -59,8 +62,8 @@ final class SbaioLegacyImportService
      */
     public function importPreview(array $preview): array
     {
-        $salaryRows = array_values(array_filter((array)($preview['salary_preview']['rows'] ?? []), static fn(array $row): bool => empty($row['errors'])));
-        $fixedRows = array_values(array_filter((array)($preview['fixed_preview']['rows'] ?? []), static fn(array $row): bool => empty($row['errors'])));
+        $salaryRows = array_values(array_filter((array)($preview['salary_preview']['rows'] ?? []), static fn (array $row): bool => empty($row['errors'])));
+        $fixedRows = array_values(array_filter((array)($preview['fixed_preview']['rows'] ?? []), static fn (array $row): bool => empty($row['errors'])));
 
         $conn = DB::conn();
         $conn->begin_transaction();
@@ -406,7 +409,7 @@ final class SbaioLegacyImportService
         if ($legacyNameRef === '') {
             return null;
         }
-        $row = DB::fetchOne('SELECT id FROM sbaio_staff WHERE name_ref = ? LIMIT 1', [$legacyNameRef]);
+        $row = \Apps\Hr\Services\StaffingAvailabilityReadService::findStaffByNameRef($legacyNameRef);
         if ($row !== null) {
             return (int)$row['id'];
         }
@@ -416,7 +419,7 @@ final class SbaioLegacyImportService
             return null;
         }
 
-        $row = DB::fetchOne('SELECT id FROM sbaio_staff WHERE full_name = ? LIMIT 1', [$fullName]);
+        $row = \Apps\Hr\Services\StaffingAvailabilityReadService::findStaffByFullName($fullName);
         return $row !== null ? (int)$row['id'] : null;
     }
 
