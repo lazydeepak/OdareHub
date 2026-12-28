@@ -845,65 +845,155 @@ final class ProcessingOperationService
         if ($planId <= 0) {
             throw new \RuntimeException('Assembly plan is required.');
         }
-        $plan = DB::fetchOne(
-            "SELECT id, product_id, demand_date,
-                    COALESCE(approved_qty, adjusted_qty, system_qty, 0) AS effective_qty
-             FROM mfg_part_demands
-             WHERE id = ? AND demand_type = 'assembly'
-             LIMIT 1",
-            [$planId]
-        );
-        if (!$plan) {
-            throw new \RuntimeException('Assembly plan not found.');
+        if (!is_array($user) || (int)($user['id'] ?? 0) <= 0) {
+            throw new \RuntimeException('Assembly progress requires an authenticated operator context.');
         }
 
-        $planDate = (string)($plan['demand_date'] ?? date('Y-m-d'));
-        $targetQty = round(max(0.0, (float)($plan['effective_qty'] ?? 0)), 2);
-        $status = $completedQty <= 0
-            ? 'draft'
-            : ($targetQty > 0 && $completedQty >= $targetQty ? 'completed' : 'in_progress');
-        $note = trim((string)($input['note'] ?? ''));
-        $userLabel = self::currentUserLabel($user);
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the assembly progress transaction.');
+        }
 
-        $existing = DB::fetchOne(
-            "SELECT id
-             FROM mfg_assembly_entries
-             WHERE assembly_plan_id = ?
-               AND assembly_date = ?
-               AND LOWER(status) <> 'cancelled'
-             ORDER BY id DESC
-             LIMIT 1",
-            [$planId, $planDate]
-        );
-
-        if ($existing) {
-            DB::query(
-                "UPDATE mfg_assembly_entries
-                 SET planned_qty = ?, completed_qty = ?, status = ?, note = ?, completed_by = ?, updated_at = NOW()
-                 WHERE id = ?",
-                [$targetQty, $completedQty, $status, $note !== '' ? $note : null, $userLabel, (int)$existing['id']]
+        try {
+            // The locked demand row is the authoritative product identity
+            // for authorization and for the subsequent write, mirroring
+            // updateQcProgress on the same surface.
+            $plan = DB::fetchOne(
+                "SELECT id, product_id, demand_date,
+                        COALESCE(approved_qty, adjusted_qty, system_qty, 0) AS effective_qty
+                 FROM mfg_part_demands
+                 WHERE id = ? AND demand_type = 'assembly'
+                 FOR UPDATE",
+                [$planId]
             );
-            return;
+            if (!$plan) {
+                throw new \RuntimeException('Assembly plan not found.');
+            }
+
+            $productId = (int)($plan['product_id'] ?? 0);
+            $product = $productId > 0 ? DB::fetchOne('SELECT organization_id FROM products WHERE id = ? LIMIT 1', [$productId]) : null;
+            $organizationId = is_array($product) ? (int)($product['organization_id'] ?? 0) : 0;
+            $membershipAllowed = false;
+            $contextOrganizationId = 0;
+            if ($organizationId > 0) {
+                $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+                    $organizationId,
+                    static fn (): array => $user
+                );
+                $membershipContext = $membership['context'] ?? null;
+                if ($membershipContext instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
+                    $contextOrganizationId = $membershipContext->organizationId();
+                    $membershipAllowed = ($membership['allowed'] ?? false) === true
+                        && $contextOrganizationId === $organizationId;
+                }
+            }
+            $decision = self::assemblyProgressScopeDecision(
+                self::operatorScope($user),
+                $productId,
+                $membershipAllowed,
+                $contextOrganizationId,
+                $organizationId
+            );
+            if (!$decision['allowed']) {
+                throw new \RuntimeException('Assembly progress denied: ' . $decision['reason']);
+            }
+
+            $planDate = (string)($plan['demand_date'] ?? date('Y-m-d'));
+            $targetQty = round(max(0.0, (float)($plan['effective_qty'] ?? 0)), 2);
+            $status = $completedQty <= 0
+                ? 'draft'
+                : ($targetQty > 0 && $completedQty >= $targetQty ? 'completed' : 'in_progress');
+            $note = trim((string)($input['note'] ?? ''));
+            $userLabel = self::currentUserLabel($user);
+
+            $existing = DB::fetchOne(
+                "SELECT id
+                 FROM mfg_assembly_entries
+                 WHERE assembly_plan_id = ?
+                   AND assembly_date = ?
+                   AND LOWER(status) <> 'cancelled'
+                 ORDER BY id DESC
+                 LIMIT 1
+                 FOR UPDATE",
+                [$planId, $planDate]
+            );
+
+            if ($existing) {
+                DB::query(
+                    "UPDATE mfg_assembly_entries
+                     SET planned_qty = ?, completed_qty = ?, status = ?, note = ?, completed_by = ?, updated_at = NOW()
+                     WHERE id = ?",
+                    [$targetQty, $completedQty, $status, $note !== '' ? $note : null, $userLabel, (int)$existing['id']]
+                );
+            } else {
+                DB::query(
+                    "INSERT INTO mfg_assembly_entries
+                        (assembly_plan_id, product_id, source_type, source_id, assembly_date, planned_qty, completed_qty, rejected_qty, status, note, completed_by)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    [
+                        $planId,
+                        $productId,
+                        'processing_operation',
+                        $planId,
+                        $planDate,
+                        $targetQty,
+                        $completedQty,
+                        0,
+                        $status,
+                        $note !== '' ? $note : null,
+                        $userLabel,
+                    ]
+                );
+            }
+
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the assembly progress transaction.');
+            }
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+    }
+
+    /**
+     * Pure per-demand authorization decision for assembly progress. The
+     * caller supplies already-resolved operator scope and organization
+     * membership evidence; no database is touched here. Unlike QC plans
+     * (organization-owned artifacts), assembly demands are product-keyed
+     * buckets that include legacy NULL-organization products, so a
+     * legacy product is admitted on assignment scope alone while an
+     * owned product additionally requires identity-matching membership.
+     *
+     * @param array{part_ids:array<int,int>,denied:bool,can_mutate:bool,assembly_allowed:bool}|null $scope
+     * @return array{allowed:bool,reason:string}
+     */
+    public static function assemblyProgressScopeDecision(
+        ?array $scope,
+        int $productId,
+        bool $membershipAllowed,
+        int $contextOrganizationId,
+        int $productOrganizationId
+    ): array {
+        if (!is_array($scope) || !empty($scope['denied'])) {
+            return ['allowed' => false, 'reason' => 'operator_processing_unauthorized'];
+        }
+        if (empty($scope['can_mutate'])) {
+            return ['allowed' => false, 'reason' => 'operator_processing_unauthorized'];
+        }
+        if (empty($scope['assembly_allowed'])) {
+            return ['allowed' => false, 'reason' => 'operator_processing_module_denied'];
+        }
+        if ($productId <= 0 || !self::productInScope($productId, (array)($scope['part_ids'] ?? []))) {
+            return ['allowed' => false, 'reason' => 'operator_processing_product_denied'];
+        }
+        if ($productOrganizationId <= 0) {
+            return ['allowed' => true, 'reason' => ''];
+        }
+        if (!$membershipAllowed || $contextOrganizationId !== $productOrganizationId) {
+            return ['allowed' => false, 'reason' => 'operator_processing_organization_denied'];
         }
 
-        DB::query(
-            "INSERT INTO mfg_assembly_entries
-                (assembly_plan_id, product_id, source_type, source_id, assembly_date, planned_qty, completed_qty, rejected_qty, status, note, completed_by)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            [
-                $planId,
-                (int)($plan['product_id'] ?? 0),
-                'processing_operation',
-                $planId,
-                $planDate,
-                $targetQty,
-                $completedQty,
-                0,
-                $status,
-                $note !== '' ? $note : null,
-                $userLabel,
-            ]
-        );
+        return ['allowed' => true, 'reason' => ''];
     }
 
     /**

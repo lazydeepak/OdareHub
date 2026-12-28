@@ -231,6 +231,7 @@ run_static "work-entry-receipt-contract" "apps/Shell/Tests/probe_work_entry_rece
 run_static "defect-report-admission" "apps/Manufacturing/modules/QCEntries/Tests/probe_defect_report_admission.php"
 run_static "work-entry-status-contract" "apps/Shell/Tests/probe_work_entry_status_contract.php"
 run_static "machine-issue-admission" "apps/Manufacturing/modules/Machines/Tests/probe_machine_issue_admission.php"
+run_static "assembly-progress-auth" "apps/Manufacturing/Tests/probe_assembly_progress_auth.php"
 
 case "${OH_TEST_ONLY:-}" in
     '')
