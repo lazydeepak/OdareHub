@@ -933,4 +933,5 @@ return [
     'operator.dispatch.detail.total_admitted' => 'Total (admitted lines)',
     'operator.materials.col.projected_requirement' => 'Projected Requirement',
     'operator.preparation.error.contained' => 'Preparation creation is currently unavailable.',
+    'work_entry.flash.material_replay' => 'This material consumption form was already submitted or has expired. Reopen the form and try again.',
 ];

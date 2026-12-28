@@ -253,6 +253,9 @@ case "${OH_TEST_ONLY:-}" in
     mfg-inventory-delegation)
         run_disposable_probe "mfg-inventory-delegation" "OH_IPM" "scripts/testing/probe_inventory_delegation_50k_database.php"
         ;;
+    material-consumption-concurrency)
+        run_disposable_probe "material-consumption-concurrency" "OH_IPM" "scripts/testing/probe_material_consumption_concurrency_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

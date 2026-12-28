@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\MaterialManagement\Services;
@@ -914,10 +915,6 @@ final class MaterialManagementService
         if ($materialId <= 0) {
             throw new \RuntimeException('Material is required.');
         }
-        if (!self::materialExists($materialId)) {
-            throw new \RuntimeException('Selected material was not found.');
-        }
-
         $movement = self::normalizeMovementType((string)($input['movement_type'] ?? 'adjust'));
         $note = trim((string)($input['notes'] ?? ''));
         $referenceType = trim((string)($input['reference_type'] ?? 'manual')) ?: 'manual';
@@ -929,6 +926,14 @@ final class MaterialManagementService
         $db = DB::conn();
         $db->begin_transaction();
         try {
+            // Serialize per material: existence and the stock snapshot
+            // are decided under the material row lock, so concurrent
+            // issues/reservations cannot both pass the availability
+            // checks against the same stale snapshot and overdraw.
+            $lockedMaterial = DB::fetchOne('SELECT id FROM materials WHERE id=? LIMIT 1 FOR UPDATE', [$materialId]);
+            if (!is_array($lockedMaterial)) {
+                throw new \RuntimeException('Selected material was not found.');
+            }
             $snapshot = self::currentStockSnapshot($materialId);
             $reservedQty = abs($reservedInput > 0 ? $reservedInput : $qtyInput);
 

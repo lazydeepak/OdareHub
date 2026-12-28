@@ -1,5 +1,11 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 169 Material consumption concurrency + replay hardening (direct on main)
+
+- Follow-up check on Pass 168 found two demonstrated gaps in the delegated path: (1) `postLedgerAdjustment` read its stock snapshot with plain consistent reads and no row lock, so two concurrent issues could both pass the below-zero check on the same snapshot and overdraw (rollback itself was sound: single transaction, catch → rollback → rethrow, no partial rows); (2) the Work Entry consumption form had no single-use token, so a double submit double-consumed.
+- Fix at the owning boundaries: the service now locks the material row (`SELECT … FOR UPDATE`) inside its transaction before the snapshot (existence decided under lock; pre-transaction existence pre-check removed), serializing all movements per material. The consumption form carries a purpose-scoped single-use token (`work_entry_material`, new `PURPOSE_WORK_ENTRY_MATERIAL` in `QcSubmissionTokenService`, consumed before save — defect-token precedent). Mechanical CS blank-line fix in the touched service file.
+- Verification: new disposable probe `material-consumption-concurrency` **7/7 PASS** — sequential over-consumption rejected with balance/row-count unchanged (rollback), two parallel consumers of 8 against stock 10 → exactly one `CHILD_OK`, one below-zero rejection, final balance 2.00; token first-consume/replay checks pass. Structural contract probe extended to 13/13. PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: form renders with a 32-char material token; nothing submitted in the served session.
+
 ## 2026-12-28 — Pass 168 Material consumption delegates to MaterialManagement (direct on main)
 
 - Data-integrity trace: `WorkEntryComposer::saveMaterialConsumption()` inserted directly into `material_ledger` (`CONSUME`, negative qty) with no material-existence check and no below-zero guard — bypassing the owning `MaterialManagementService::postLedgerAdjustment()` (existence check, transactional snapshot, “would drive stock below zero” rejection, normalized `issue_to_production` movement).

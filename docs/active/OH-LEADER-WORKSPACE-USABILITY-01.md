@@ -6991,3 +6991,11 @@ Status: Pass 167 implemented and pushed directly on `main`. Umbrella technically
 - Verification: new database-free contract probe 9/9 (delegation targets, no direct insert, service guard strings, flash surfacing); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser form loads clean (nothing submitted in the served read-only session).
 
 Status: Pass 168 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 169 — Material consumption: row-lock serialization + single-use token (2026-12-28)
+
+- Transactional consistency check on Pass 168 found two demonstrated gaps: (1) `MaterialManagementService::postLedgerAdjustment()` took plain consistent-read snapshots with no row lock, so concurrent issues could both pass the below-zero guard on the same snapshot and overdraw (rollback itself was sound — single transaction, catch → rollback → rethrow, no partial rows); (2) repeated form submission double-consumed (no token on the consumption form).
+- Fix: the service locks the material row (`SELECT … FOR UPDATE`) inside its transaction before the snapshot — existence and availability are now decided under lock, serializing movements per material; the Work Entry consumption form carries a purpose-scoped single-use token (`work_entry_material`, consumed before save; defect-token precedent) with a localized replay message in Shell en/ja/ne overlays.
+- Verification: new disposable probe `material-consumption-concurrency` **7/7 PASS** — sequential over-consumption rejected with balance/rows unchanged; two parallel consumers (8 each vs stock 10) → exactly one success, one below-zero rejection, final balance 2.00; token single-use checks pass. Structural contract probe extended to 13/13; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean.
+
+Status: Pass 169 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

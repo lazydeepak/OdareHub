@@ -36,6 +36,15 @@ $check(!str_contains($method, "'CONSUME'"), 'legacy unnormalized CONSUME movemen
 $check(str_contains($service, 'Selected material was not found.'), 'service rejects unknown materials');
 $check(str_contains($service, 'Ledger entry would drive stock below zero.'), 'service rejects stock-driving-below-zero issues');
 $check(str_contains($composer, 'work_entry.flash.save_failed'), 'delegation errors surface through the existing save-failed flash');
+$serviceStart = strpos($service, 'function postLedgerAdjustment');
+$serviceEnd = $serviceStart === false ? false : strpos($service, "\n    public static function", $serviceStart);
+$serviceMethod = ($serviceStart === false || $serviceEnd === false) ? '' : substr($service, $serviceStart, $serviceEnd - $serviceStart);
+$check(str_contains($serviceMethod, 'FOR UPDATE'), 'service locks the material row inside the transaction');
+$lockPos = strpos($serviceMethod, 'FOR UPDATE');
+$snapshotPos = strpos($serviceMethod, 'currentStockSnapshot');
+$check($lockPos !== false && $snapshotPos !== false && $lockPos < $snapshotPos, 'row lock precedes the stock snapshot read');
+$check(str_contains($composer, 'PURPOSE_WORK_ENTRY_MATERIAL'), 'composer uses the purpose-scoped material token');
+$check(str_contains($composer, 'material_submission_token'), 'consumption form carries the material submission token');
 
 echo sprintf("WorkEntry material consumption contract: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

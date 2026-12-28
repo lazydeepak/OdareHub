@@ -933,4 +933,5 @@ return [
     'operator.dispatch.detail.total_admitted' => '',
     'operator.materials.col.projected_requirement' => '',
     'operator.preparation.error.contained' => '',
+    'work_entry.flash.material_replay' => 'यो सामग्री खपत फारम पहिले नै पेश भइसकेको छ वा समाप्त भएको छ। फारम पुनः खोल्नुहोस्।',
 ];

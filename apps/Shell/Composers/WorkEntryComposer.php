@@ -1091,7 +1091,13 @@ final class WorkEntryComposer
     private function fieldsAddMaterialConsumption(array $data): void
     {
         $today = date('Y-m-d');
+        // Purpose-scoped single-use token: a double submit must not
+        // consume material twice (defect-report precedent).
+        $materialSubmissionToken = \Plugins\QCEntries\Services\QcSubmissionTokenService::issue(
+            purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_MATERIAL
+        );
         ?>
+        <input type="hidden" name="material_submission_token" value="<?php echo htmlspecialchars($materialSubmissionToken, ENT_QUOTES); ?>">
         <div class="we-field-group">
           <?php $this->field('Date', '<input class="input" type="date" name="entry_date" value="'.htmlspecialchars($today).'" required>'); ?>
           <?php $this->field('Material', $this->selectHtml('material_id', $data['materials'] ?? [], 'id', 'material_name', '-- Select Material --', true)); ?>
@@ -1518,6 +1524,14 @@ final class WorkEntryComposer
                     $composer->saveProductionEntry($post, $userId);
                     break;
                 case 'add/material_consumption':
+                    if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume(
+                        (string)($post['material_submission_token'] ?? ''),
+                        purpose: \Plugins\QCEntries\Services\QcSubmissionTokenService::PURPOSE_WORK_ENTRY_MATERIAL
+                    )) {
+                        self::setFlash('err', $composer->tr('work_entry.flash.material_replay', 'This material consumption form was already submitted or has expired. Reopen the form and try again.'));
+                        header('Location: /u/'.$uenc.'/work-entry?action='.$action.'&type='.$type, true, 302);
+                        exit;
+                    }
                     $composer->saveMaterialConsumption($post, $userId);
                     break;
                 case 'add/dispatch_entry':

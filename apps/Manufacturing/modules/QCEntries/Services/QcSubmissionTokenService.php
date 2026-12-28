@@ -18,6 +18,7 @@ final class QcSubmissionTokenService
     public const PURPOSE_INSPECTION = 'inspection';
     public const PURPOSE_WORK_ENTRY_DEFECT = 'work_entry_defect';
     public const PURPOSE_COVERAGE_DRAFT = 'coverage_draft';
+    public const PURPOSE_WORK_ENTRY_MATERIAL = 'work_entry_material';
 
     /**
      * Issue one token for one rendered form. Multiple open forms keep
@@ -49,7 +50,7 @@ final class QcSubmissionTokenService
     public static function consume(string $token, ?int $now = null, string $purpose = self::PURPOSE_INSPECTION): bool
     {
         $now ??= time();
-        if (!in_array($purpose, [self::PURPOSE_INSPECTION, self::PURPOSE_WORK_ENTRY_DEFECT, self::PURPOSE_COVERAGE_DRAFT], true)) {
+        if (!in_array($purpose, [self::PURPOSE_INSPECTION, self::PURPOSE_WORK_ENTRY_DEFECT, self::PURPOSE_COVERAGE_DRAFT, self::PURPOSE_WORK_ENTRY_MATERIAL], true)) {
             return false;
         }
         $tokens = self::prune($now);
@@ -78,7 +79,7 @@ final class QcSubmissionTokenService
                 }
                 // Legacy entries stored a bare timestamp; they belong to the inspection purpose.
                 $issuedAt = is_array($entry) ? ($entry['issued_at'] ?? null) : $entry;
-                $purpose = is_array($entry) && in_array(($entry['purpose'] ?? null), [self::PURPOSE_INSPECTION, self::PURPOSE_WORK_ENTRY_DEFECT, self::PURPOSE_COVERAGE_DRAFT], true)
+                $purpose = is_array($entry) && in_array(($entry['purpose'] ?? null), [self::PURPOSE_INSPECTION, self::PURPOSE_WORK_ENTRY_DEFECT, self::PURPOSE_COVERAGE_DRAFT, self::PURPOSE_WORK_ENTRY_MATERIAL], true)
                     ? (string)$entry['purpose']
                     : self::PURPOSE_INSPECTION;
                 if (is_int($issuedAt) && $issuedAt > $now - self::TTL_SECONDS) {
@@ -93,7 +94,7 @@ final class QcSubmissionTokenService
 
     private static function requirePurpose(string $purpose): string
     {
-        if (!in_array($purpose, [self::PURPOSE_INSPECTION, self::PURPOSE_WORK_ENTRY_DEFECT, self::PURPOSE_COVERAGE_DRAFT], true)) {
+        if (!in_array($purpose, [self::PURPOSE_INSPECTION, self::PURPOSE_WORK_ENTRY_DEFECT, self::PURPOSE_COVERAGE_DRAFT, self::PURPOSE_WORK_ENTRY_MATERIAL], true)) {
             throw new \InvalidArgumentException('Unknown QC submission token purpose.');
         }
 

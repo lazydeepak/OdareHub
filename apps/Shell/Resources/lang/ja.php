@@ -933,4 +933,5 @@ return [
     'operator.dispatch.detail.total_admitted' => '',
     'operator.materials.col.projected_requirement' => '',
     'operator.preparation.error.contained' => '',
+    'work_entry.flash.material_replay' => 'この材料消費フォームは既に送信済みか、有効期限が切れています。フォームを開き直してください。',
 ];
