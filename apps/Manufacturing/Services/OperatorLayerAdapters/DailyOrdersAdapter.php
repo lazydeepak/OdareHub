@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
@@ -37,7 +38,7 @@ final class DailyOrdersAdapter
             'status'     => 'open',
             'coverage'   => 'all',
             'q'          => '',
-            'range_mode' => 'week',   // 'day' | 'week'
+            'range_mode' => 'week',   // 'day' | 'week' | 'all' (effective 'all' while searching)
             'empty'      => true,
             'error'      => '',
         ];
@@ -93,20 +94,30 @@ final class DailyOrdersAdapter
             }
 
             $rangeMode = strtolower(trim((string)($query['range'] ?? 'week')));
-            if (!in_array($rangeMode, ['day', 'week'], true)) {
+            if (!in_array($rangeMode, ['day', 'week', 'all'], true)) {
                 $rangeMode = 'week';
             }
 
-            if ($rangeMode === 'week') {
-                $fromDate = (new \DateTimeImmutable($anchorDate))->modify('monday this week')->format('Y-m-d');
-                $toDate   = (new \DateTimeImmutable($anchorDate))->modify('sunday this week')->format('Y-m-d');
-            } else {
-                $fromDate = $anchorDate;
-                $toDate   = $anchorDate;
+            // Search is global: a typed customer/part/order query (and the
+            // drill-down links that carry only `q`) must find records
+            // regardless of the anchored browsing window. Status,
+            // coverage, and organization predicates still apply.
+            $searchActive = $search !== '';
+            $dateCondition = '';
+            $params = [];
+            if (!$searchActive && $rangeMode !== 'all') {
+                if ($rangeMode === 'week') {
+                    $fromDate = (new \DateTimeImmutable($anchorDate))->modify('monday this week')->format('Y-m-d');
+                    $toDate   = (new \DateTimeImmutable($anchorDate))->modify('sunday this week')->format('Y-m-d');
+                } else {
+                    $fromDate = $anchorDate;
+                    $toDate   = $anchorDate;
+                }
+                $dateCondition = ' AND d.order_date BETWEEN ? AND ?';
+                $params = [$fromDate, $toDate];
             }
 
             $statusCondition = '';
-            $params = [$fromDate, $toDate];
             if ($statusFilter !== 'all') {
                 $statusCondition = ' AND LOWER(d.status) = ?';
                 $params[] = $statusFilter;
@@ -167,7 +178,8 @@ final class DailyOrdersAdapter
                     d.notes
                 FROM daily_orders d
                 LEFT JOIN products p ON p.id = d.product_id
-                WHERE d.order_date BETWEEN ? AND ?
+                WHERE 1=1
+                {$dateCondition}
                 {$statusCondition}
                 {$coverageCondition}
                 {$searchCondition}
@@ -191,7 +203,7 @@ final class DailyOrdersAdapter
             $defaults['status']     = $statusFilter;
             $defaults['coverage']   = $coverageFilter;
             $defaults['q']          = $search;
-            $defaults['range_mode'] = $rangeMode;
+            $defaults['range_mode'] = $searchActive ? 'all' : $rangeMode;
             $defaults['empty']      = ($shaped === []);
         } catch (\Throwable $e) {
             error_log('DailyOrdersAdapter::getData: ' . $e->getMessage());
@@ -224,8 +236,8 @@ final class DailyOrdersAdapter
         return [
             'id'           => (int)($row['id'] ?? 0),
             'order_date'   => (string)($row['order_date'] ?? ''),
-            'required_date'=> (string)($row['required_date'] ?? ''),
-            'customer_name'=> (string)($row['customer_name'] ?? ''),
+            'required_date' => (string)($row['required_date'] ?? ''),
+            'customer_name' => (string)($row['customer_name'] ?? ''),
             'product_id'   => (int)($row['product_id'] ?? 0),
             'part_name'    => (string)($row['part_name'] ?? ''),
             'part_number'  => (string)($row['part_number'] ?? ''),
@@ -239,7 +251,7 @@ final class DailyOrdersAdapter
             'usable_supply_qty' => round((float)($row['usable_supply_qty'] ?? 0), 2),
             'open_demand_qty' => round((float)($row['open_demand_qty'] ?? 0), 2),
             'forecast_pressure_qty' => round((float)($row['forecast_pressure_qty'] ?? 0), 2),
-            'dispatched_qty'=> $dispatched,
+            'dispatched_qty' => $dispatched,
             'coverage_last_recalculated_at' => (string)($row['coverage_last_recalculated_at'] ?? ''),
             'status'       => $status,
             'notes'        => (string)($row['notes'] ?? ''),

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 165 Orders search/date-window semantics (direct on main)
+
+- Demonstrated defect (browser): Orders defaults anchor to the current week (order_date), so past-due orders never appear; worse, drill-downs landed empty — Parts Detail Orders (`?q=<part_number>`, no date) and Coverage critical-order links (`?q=<id>&coverage=low`) both rendered “No orders found” for existing open orders.
+- Fix in `DailyOrdersAdapter`: non-empty search is global (status/coverage/org gates still apply; effective `range_mode` reports `all`), and an explicit `all` range (All Dates) removes the date predicate for browsing. Orders view gains the All Dates option (overlay key en/ja/ne). No admission, status, or coverage semantics change. Mechanical CS-Fixer style fixes in the touched adapter.
+- Verification (browser): `?q=<part_number>` 0→2 rows (range shows All Dates), `?q=2&coverage=low` 0→9 rows with order #2 first, `?range=all` → all 11 open orders, default week window and explicit `date=2026-12-17&range=week` (8 rows) unchanged. Leader-dashboard-admission disposable suite PASS; PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean.
+
 ## 2026-12-28 — Pass 164 Part materials on operator Parts Detail (direct on main)
 
 - Gap: `Part360Service` already fetches `part_materials` (resolved name/code/unit + usage qty) under its product-admission boundary, but `OperatorPartDetailContributionService` dropped it and the operator view showed no materials — planners/operators could not see what a part consumes or whether it is in stock without leaving the part context.

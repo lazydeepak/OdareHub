@@ -196,4 +196,5 @@ return [
     'operator.parts.detail.materials' => 'सामग्री',
     'operator.parts.detail.materials_empty' => 'यो पार्टमा सामग्री तोकिएको छैन।',
     'operator.parts.detail.material_usage' => 'प्रति पार्ट प्रयोग',
+    'operator.orders.range.all' => 'सबै मितिहरू',
 ];

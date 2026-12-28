@@ -52,6 +52,7 @@
             <select class="daily-order-select" name="range" aria-label="<?php echo htmlspecialchars($this->tr('operator.orders.filter.range', 'Range')); ?>">
                 <option value="day"<?php echo $rangeMode === 'day' ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.orders.range.day', 'This Day')); ?></option>
                 <option value="week"<?php echo $rangeMode === 'week' ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.orders.range.week', 'This Week')); ?></option>
+                <option value="all"<?php echo $rangeMode === 'all' ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.orders.range.all', 'All Dates')); ?></option>
             </select>
             <select class="daily-order-select" name="status" aria-label="<?php echo htmlspecialchars($this->tr('operator.orders.filter.status', 'Status')); ?>">
                 <option value="open"<?php echo $statusFilter === 'open' ? ' selected' : ''; ?>><?php echo htmlspecialchars($this->tr('operator.orders.status.open', 'Open')); ?></option>

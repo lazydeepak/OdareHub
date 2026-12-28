@@ -196,4 +196,5 @@ return [
     'operator.parts.detail.materials' => '材料',
     'operator.parts.detail.materials_empty' => 'この部品に割り当てられた材料はありません。',
     'operator.parts.detail.material_usage' => '部品あたりの使用量',
+    'operator.orders.range.all' => 'すべての日付',
 ];

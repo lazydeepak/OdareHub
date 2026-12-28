@@ -6959,3 +6959,11 @@ Status: Pass 163 implemented and pushed directly on `main`. Umbrella technically
 - Verification: browser — section renders with demo assignment ([DEMO] Material 06 · 0.35 kg · 0.00 on hand); part-detail authority probe 21/21; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts, surface contributions); CS clean.
 
 Status: Pass 164 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 165 — Orders search is global; All Dates range (2026-12-28)
+
+- Defect (planner workflow): the Orders surface anchored to the current week (`order_date` BETWEEN week bounds), hiding all past-due orders — and breaking both drill-downs into it: Parts Detail Orders (`?q=<part_number>`) and Coverage critical-order links (`?q=<id>&coverage=low`) rendered “No orders found” for existing open orders.
+- Fix (`DailyOrdersAdapter`, Manufacturing-owned): non-empty `q` searches across all dates (status/coverage/organization predicates unchanged; effective `range_mode` reports `all`), and range `all` (new “All Dates” option in the orders view, overlay key en/ja/ne) drops the date predicate for browsing. Default day/week windows and saved-filter behavior unchanged.
+- Verification: browser — part search 0→2 rows, coverage drill-down 0→9 rows with order #2 first, `range=all` → all 11 open orders, explicit past week unchanged (8 rows); leader-dashboard-admission disposable suite PASS; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean (incl. mechanical style fixes in the touched adapter).
+
+Status: Pass 165 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

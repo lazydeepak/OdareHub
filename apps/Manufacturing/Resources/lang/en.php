@@ -196,4 +196,5 @@ return [
     'operator.parts.detail.materials' => 'Materials',
     'operator.parts.detail.materials_empty' => 'No materials assigned to this part.',
     'operator.parts.detail.material_usage' => 'Usage per part',
+    'operator.orders.range.all' => 'All Dates',
 ];
