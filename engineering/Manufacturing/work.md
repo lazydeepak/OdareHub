@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 126 Disposable: malformed scope (served dev tree)
+
+- leader-dashboard-admission suite extended to malformed assignment scope (mixed sentinel, zero/non-numeric id, missing dimension → null scope, unauthorized focus). 170/170 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 125 Disposable: legacy scope denial (served dev tree)
 
 - leader-dashboard-admission suite extended to legacy-plan machine/product scope denial (machine: denied+legacy_plan; product: denied+empty planning). 165/165 PASS.
