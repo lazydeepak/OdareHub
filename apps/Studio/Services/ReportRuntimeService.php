@@ -9,7 +9,7 @@ use Platform\Reports\ReportDefinitionRepository;
 use Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerApprovedReportCatalogService;
 
 require_once APP_ROOT . '/apps/Studio/Tools/ReportDesigner/Services/ReportDesignerApprovedReportCatalogService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 /**
  * Responsibility: Execute saved Report Designer definitions against approved module report providers with current-user authorization.
@@ -108,7 +108,7 @@ final class ReportRuntimeService
         }
 
         $membershipResolver = $seams['membership'] ?? static function (int $organizationId, array $actor): array {
-            $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+            $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
                 $organizationId,
                 static fn (): array => $actor
             );

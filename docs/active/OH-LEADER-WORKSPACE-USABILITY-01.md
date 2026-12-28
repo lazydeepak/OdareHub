@@ -8030,6 +8030,13 @@ Status: Pass 312 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 313 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 314 — Catalog shim migration (Shell routes + Studio) (2026-12-28)
+
+- Cross-app consumers of the Catalog compatibility shim migrated to the owning Catalog class directly: Shell setup routes (2 sites) and Studio `ReportRuntimeService` (1 site). Manufacturing-internal consumers retain the shim; the full namespace migration remains staged (no mass move).
+- Verification: `catalog-independence` PASS; `studio-controller-http` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Machines page renders; PHPStan OK; CS clean.
+
+Status: Pass 314 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

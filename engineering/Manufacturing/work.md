@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 314 Catalog shim migration (Shell routes + Studio)
+
+- Catalog shim migration, coherent subset: cross-app consumers of the `Plugins\Products\Services\ProductOrganizationScope` shim in Shell setup routes (2 sites) and Studio `ReportRuntimeService` (1 site) now call the Catalog-owned `Apps\Catalog\Services\ProductOrganizationScope` directly (require paths updated; the Catalog file self-requires its Platform dependencies). Manufacturing-internal consumers (~40 files incl. tests) retain the shim — full namespace migration remains staged, no mass move. Verified: `catalog-independence` PASS; `studio-controller-http` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Machines page (setup routes' surface) renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 313 DataExchange identity lookups delegated
 
 - A1 residual increment: Shell `DataExchangeService` resolved imported product/machine identities with direct `products`/`machines` queries in three Manufacturing import appliers (daily-orders by part number/name, production by machine number + part number, dispatch by part number). Implemented: new Catalog `ProductReadService::findAnyByName` (mirrors `findAnyByPartNumber` semantics) and Manufacturing `ProductionKpiReadService::findMachineByNo` (mirrors `findMachineById` columns); the three appliers now delegate through the owning services with lazy requires at method entry (existing Shell pattern). Zero `products`/`machines` queries remain in DataExchangeService; import row semantics (skip on unresolved identity) unchanged. Import writes (direct inserts into daily_orders/production_entries/dispatch_entries) remain staged — definition-level owning-service migration is a larger program recorded in the audit. Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan/CS/gates clean.

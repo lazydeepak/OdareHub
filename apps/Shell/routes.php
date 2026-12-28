@@ -2144,7 +2144,7 @@ $router->post('/u/machines/setup/open', function () use ($resolveOperatorPostRou
     $normalized = $operatorRoute['username'];
     $redirect = '/u/' . rawurlencode($normalized) . '/machines';
     require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
-    require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+    require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
         $user = (array)$operatorRoute['user'];
@@ -2159,7 +2159,7 @@ $router->post('/u/machines/setup/open', function () use ($resolveOperatorPostRou
         if (!is_array($machineRow) || $organizationId <= 0) {
             throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
         }
-        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+        $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
             $organizationId,
             static fn (): array => $user
         );
@@ -2196,7 +2196,7 @@ $router->post('/u/machines/setup/close', function () use ($resolveOperatorPostRo
     $normalized = $operatorRoute['username'];
     $redirect = '/u/' . rawurlencode($normalized) . '/machines';
     require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineOperationalStateService.php';
-    require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+    require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
     try {
         \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
         $user = (array)$operatorRoute['user'];
@@ -2220,7 +2220,7 @@ $router->post('/u/machines/setup/close', function () use ($resolveOperatorPostRo
         if ($organizationId <= 0) {
             throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
         }
-        $membership = \Plugins\Products\Services\ProductOrganizationScope::resolve(
+        $membership = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
             $organizationId,
             static fn (): array => $user
         );
