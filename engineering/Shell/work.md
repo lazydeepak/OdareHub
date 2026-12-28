@@ -1,5 +1,11 @@
 # Shell — Work
 
+## 2026-12-28 — Pass 168 Material consumption delegates to MaterialManagement (direct on main)
+
+- Data-integrity trace: `WorkEntryComposer::saveMaterialConsumption()` inserted directly into `material_ledger` (`CONSUME`, negative qty) with no material-existence check and no below-zero guard — bypassing the owning `MaterialManagementService::postLedgerAdjustment()` (existence check, transactional snapshot, “would drive stock below zero” rejection, normalized `issue_to_production` movement).
+- Fix: delegate to `postLedgerAdjustment` (movement `issue_to_production`, reference `work_entry_consume` preserved); service errors surface through the existing save-failed flash. Residual preserved: Work Entry material options remain the global list (global-pool contract); no admission change in this slice.
+- Verification: new database-free contract probe `probe_workentry_material_consumption_contract.php` 9/9 (delegation, movement/reference, no direct insert, service guards, flash surfacing); PHPStan OK; core-lock/confinement/display/module-contract gates PASS; CS clean. Browser: Work Entry form loads clean with material field present; nothing submitted in the served read-only session (mutation path verified by contract + owning-service guards).
+
 ## 2026-12-28 — Pass 167 Preparation ready-row part links (direct on main)
 
 - Preparation surface trace: Prepare Order creation is correctly gated (unavailable notice, no dispatch-execute affordance), but Ready-to-Dispatch rows were plain text with no drill-down, even though dispatch projection rows already carry `product_id` (dropped by `OperatorPreparationFocusComposer` shaping).

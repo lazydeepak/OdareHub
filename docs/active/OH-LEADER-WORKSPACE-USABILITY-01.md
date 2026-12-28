@@ -6983,3 +6983,11 @@ Status: Pass 166 implemented and pushed directly on `main`. Umbrella technically
 - Verification: browser — both preparation routes show all 10 ready rows linked to correct part ids; preparation composer probe 23/23; PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean.
 
 Status: Pass 167 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.
+
+## Pass 168 — Material consumption delegates to MaterialManagementService (2026-12-28)
+
+- Data-integrity defect (operator recording / material traceability): `WorkEntryComposer::saveMaterialConsumption()` inserted directly into `material_ledger` with movement `CONSUME` and no material-existence or below-zero check, bypassing the owning service's transactional guards — an operator could consume nonexistent materials or drive global-pool stock negative without any rejection.
+- Fix (ownership boundary): consumption now delegates to `MaterialManagementService::postLedgerAdjustment()` (`issue_to_production`, reference `work_entry_consume` preserved), which verifies existence and rejects issues that would drive stock below zero inside its transaction; errors surface via the existing save-failed flash. Residual preserved: Work Entry material options remain the global list under the established global-pool contract; no admission change in this slice.
+- Verification: new database-free contract probe 9/9 (delegation targets, no direct insert, service guard strings, flash surfacing); PHPStan OK; gates PASS (core-lock, confinement, display, module contracts); CS clean; browser form loads clean (nothing submitted in the served read-only session).
+
+Status: Pass 168 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged.

@@ -1617,17 +1617,26 @@ final class WorkEntryComposer
         $materialId = (int)($p['material_id'] ?? 0);
         $qty        = (float)($p['qty'] ?? 0);
         $notes      = $this->safeText((string)($p['notes'] ?? ''), 1000);
-        $date       = $this->safeDate((string)($p['entry_date'] ?? date('Y-m-d')));
 
         if ($materialId <= 0 || $qty <= 0) {
             throw new \InvalidArgumentException('Material and quantity are required.');
         }
 
-        DB::query(
-            'INSERT INTO material_ledger (material_id, movement_type, qty_delta, reserved_delta, reference_type, notes, updated_by)
-             VALUES (?,?,?,0,?,?,?)',
-            [$materialId, 'CONSUME', -abs($qty), 'work_entry_consume', $notes, $userId]
-        );
+        // Delegate to the owning MaterialManagement service: it verifies
+        // the material exists and rejects any issue that would drive
+        // stock below zero, inside its own transaction. The previous
+        // direct INSERT bypassed both guards.
+        $servicePath = APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
+        if (!class_exists(\Plugins\MaterialManagement\Services\MaterialManagementService::class, false) && is_file($servicePath)) {
+            require_once $servicePath;
+        }
+        \Plugins\MaterialManagement\Services\MaterialManagementService::postLedgerAdjustment([
+            'material_id' => $materialId,
+            'movement_type' => 'issue_to_production',
+            'qty_delta' => -$qty,
+            'notes' => $notes,
+            'reference_type' => 'work_entry_consume',
+        ], $userId);
     }
 
     private function saveDispatchEntry(array $p, int $userId): void
