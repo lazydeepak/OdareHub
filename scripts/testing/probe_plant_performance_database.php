@@ -116,13 +116,14 @@ DB::query("INSERT INTO production_entries (organization_id, product_id, machine_
 DB::query("INSERT INTO production_entries (organization_id, product_id, machine_id, production_date, shift, produced_qty, rejected_qty, good_qty, setup_minutes, changeover_minutes, downtime_minutes, status) VALUES (?, ?, ?, ?, 'Day', 50, 50, 0, 99, 0, 0, 'Draft')", [$orgA, $productId, $machineId, $today]);
 // Foreign-org posted entry must not count.
 DB::query("INSERT INTO production_entries (organization_id, product_id, machine_id, production_date, shift, produced_qty, rejected_qty, good_qty, setup_minutes, changeover_minutes, downtime_minutes, status) VALUES (?, ?, ?, ?, 'Day', 1000, 0, 1000, 0, 0, 0, 'Posted')", [$orgB, $foreignProductId, $machineId, $today]);
-// QC today: pass 90 fail 10.
-DB::query("INSERT INTO qc_entries (product_id, checked_qty, pass_qty, fail_qty, status) VALUES (?, 100, 90, 10, 'Open')", [$productId]);
-DB::query("INSERT INTO qc_entries (product_id, checked_qty, pass_qty, fail_qty, status) VALUES (?, 1000, 1000, 0, 'Open')", [$foreignProductId]);
+// QC today: pass 90 fail 10. Explicit midday created_at keeps DATE(created_at)
+// aligned with the PHP app date regardless of DB/PHP timezone divergence.
+DB::query("INSERT INTO qc_entries (product_id, checked_qty, pass_qty, fail_qty, status, created_at) VALUES (?, 100, 90, 10, 'Open', ?)", [$productId, $today . ' 12:00:00']);
+DB::query("INSERT INTO qc_entries (product_id, checked_qty, pass_qty, fail_qty, status, created_at) VALUES (?, 1000, 1000, 0, 'Open', ?)", [$foreignProductId, $today . ' 12:00:00']);
 // Interventions: closed breakdown 60m + mold_change 30m today; one open.
-DB::query("INSERT INTO machine_interventions (machine_id, organization_id, reason_code, intervention_state, opened_at, opened_by_user_id, closed_at, closed_by_user_id) VALUES (?, ?, 'breakdown', 'closed', NOW() - INTERVAL 2 HOUR, ?, NOW() - INTERVAL 1 HOUR, ?)", [$machineId, $orgA, $leaderId, $leaderId]);
-DB::query("INSERT INTO machine_interventions (machine_id, organization_id, reason_code, intervention_state, opened_at, opened_by_user_id, closed_at, closed_by_user_id) VALUES (?, ?, 'mold_change', 'closed', NOW() - INTERVAL 1 HOUR, ?, NOW() - INTERVAL 30 MINUTE, ?)", [$machineId, $orgA, $leaderId, $leaderId]);
-DB::query("INSERT INTO machine_interventions (machine_id, organization_id, reason_code, intervention_state, opened_at, opened_by_user_id) VALUES (?, ?, 'breakdown', 'open', NOW() - INTERVAL 10 MINUTE, ?)", [$machineId, $orgA, $leaderId]);
+DB::query("INSERT INTO machine_interventions (machine_id, organization_id, reason_code, intervention_state, opened_at, opened_by_user_id, closed_at, closed_by_user_id) VALUES (?, ?, 'breakdown', 'closed', ?, ?, ?, ?)", [$machineId, $orgA, $today . ' 10:00:00', $leaderId, $today . ' 11:00:00', $leaderId]);
+DB::query("INSERT INTO machine_interventions (machine_id, organization_id, reason_code, intervention_state, opened_at, opened_by_user_id, closed_at, closed_by_user_id) VALUES (?, ?, 'mold_change', 'closed', ?, ?, ?, ?)", [$machineId, $orgA, $today . ' 11:00:00', $leaderId, $today . ' 11:30:00', $leaderId]);
+DB::query("INSERT INTO machine_interventions (machine_id, organization_id, reason_code, intervention_state, opened_at, opened_by_user_id) VALUES (?, ?, 'breakdown', 'open', ?, ?)", [$machineId, $orgA, $today . ' 11:45:00', $leaderId]);
 // Plans: one in-progress own-org, one foreign in-progress.
 DB::query("INSERT INTO production_plans (organization_id, product_id, machine_id, plan_date, status, planned_qty) VALUES (?, ?, ?, ?, 'InProgress', 100)", [$orgA, $productId, $machineId, $today]);
 DB::query("INSERT INTO production_plans (organization_id, product_id, machine_id, plan_date, status, planned_qty) VALUES (?, ?, ?, ?, 'InProgress', 100)", [$orgB, $foreignProductId, $machineId, $today]);

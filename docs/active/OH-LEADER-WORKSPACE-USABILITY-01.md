@@ -7961,6 +7961,13 @@ Status: Pass 303 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 304 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 305 — Production KPI exception drill-downs (2026-12-28)
+
+- Plant Manager increment from live evaluation (Production KPI strip): exception tiles now link (count > 0 only) to their confined evidence surfaces — coverage tiles to Coverage, Overstocked Parts to Parts, Open Interventions to Machines — matching the existing urgent/leave anchor pattern. Today-performance tiles stay unlinked (evidence is this page). No KPI definitions changed. Also hardened plant-performance probe fixtures with explicit midday timestamps (DB NOW() vs app-date divergence near midnight). Exception responsible-role assignment is not invented (no owning service defines it; decision candidate recorded).
+- Verification: `plant-performance` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Production KPI strip renders normally; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 305 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

@@ -29,19 +29,19 @@
 
                         <div class="coverage-kpi-strip no-print">
                             <div class="coverage-kpi-card<?php echo (int)($productionSummary['low_coverage'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
-                                <span class="coverage-kpi-label">📶 <?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></span>
+                                <span class="coverage-kpi-label">📶 <?php if ((int)($productionSummary['low_coverage'] ?? 0) > 0): ?><a href="/u/<?php echo $_prodSubUser; ?>/coverage"><?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?></a><?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.coverage.low_count', 'Low Coverage')); ?><?php endif; ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['low_coverage'] ?? 0); ?></span>
                             </div>
                             <div class="coverage-kpi-card<?php echo (int)($productionSummary['shortage_parts'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
-                                <span class="coverage-kpi-label">⚠️ <?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></span>
+                                <span class="coverage-kpi-label">⚠️ <?php if ((int)($productionSummary['shortage_parts'] ?? 0) > 0): ?><a href="/u/<?php echo $_prodSubUser; ?>/coverage"><?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?></a><?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.coverage.shortage_count', 'Shortage Parts')); ?><?php endif; ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['shortage_parts'] ?? 0); ?></span>
                             </div>
                             <div class="coverage-kpi-card<?php echo (int)($productionSummary['at_risk_today'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
-                                <span class="coverage-kpi-label">🔥 <?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></span>
+                                <span class="coverage-kpi-label">🔥 <?php if ((int)($productionSummary['at_risk_today'] ?? 0) > 0): ?><a href="/u/<?php echo $_prodSubUser; ?>/coverage"><?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?></a><?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.coverage.risk_count', 'At Risk Today')); ?><?php endif; ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['at_risk_today'] ?? 0); ?></span>
                             </div>
                             <div class="coverage-kpi-card<?php echo (int)($productionSummary['overstock_parts'] ?? 0) > 0 ? ' coverage-kpi-card--warn' : ''; ?>">
-                                <span class="coverage-kpi-label">📦 <?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></span>
+                                <span class="coverage-kpi-label">📦 <?php if ((int)($productionSummary['overstock_parts'] ?? 0) > 0): ?><a href="/u/<?php echo $_prodSubUser; ?>/parts"><?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?></a><?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.coverage.overstock_count', 'Overstocked Parts')); ?><?php endif; ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['overstock_parts'] ?? 0); ?></span>
                             </div>
                             <div class="coverage-kpi-card">
@@ -61,7 +61,7 @@
                                 <span class="coverage-kpi-value"><?php echo number_format((float)($productionSummary['downtime_minutes_today'] ?? 0), 2); ?></span>
                             </div>
                             <div class="coverage-kpi-card<?php echo (int)($productionSummary['open_interventions'] ?? 0) > 0 ? ' coverage-kpi-card--danger' : ''; ?>">
-                                <span class="coverage-kpi-label">🔧 <?php echo htmlspecialchars($this->tr('operator.production.performance.open_interventions', 'Open interventions')); ?></span>
+                                <span class="coverage-kpi-label">🔧 <?php if ((int)($productionSummary['open_interventions'] ?? 0) > 0): ?><a href="/u/<?php echo $_prodSubUser; ?>/machines"><?php echo htmlspecialchars($this->tr('operator.production.performance.open_interventions', 'Open interventions')); ?></a><?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.performance.open_interventions', 'Open interventions')); ?><?php endif; ?></span>
                                 <span class="coverage-kpi-value"><?php echo (int)($productionSummary['open_interventions'] ?? 0); ?></span>
                             </div>
                             <?php if ((array)($production['urgent_parts'] ?? []) !== []): ?>
