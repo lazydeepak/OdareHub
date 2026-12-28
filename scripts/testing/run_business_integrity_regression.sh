@@ -307,6 +307,9 @@ case "${OH_TEST_ONLY:-}" in
     sbaio-independence)
         run_disposable_probe "sbaio-independence" "OH_IPM" "scripts/testing/probe_sbaio_independence_database.php"
         ;;
+    studio-controller-http)
+        run_disposable_probe "studio-controller-http" "OH_IPM" "apps/Studio/tests/probe_studio_controller_http_harness.php"
+        ;;
     catalog-independence)
         run_disposable_probe "catalog-independence" "OH_IPM" "scripts/testing/probe_catalog_independence_database.php"
         ;;

@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 271 StudioController HTTP harness + theme-model extraction
+
+- Added committed isolated HTTP harness probe `apps/Studio/tests/probe_studio_controller_http_harness.php` (registered as disposable suite `studio-controller-http`): test-only secret-gated router presets authenticated sessions in a temp docroot and dispatches to the real guard/redirect/CSRF enforcement over HTTP via the PHP built-in server — anonymous->login (+intended URL recorded), app_user->ops-dashboard denial and consumer pass, platform_admin pass, disabled-account denial, CSRF valid/invalid (419), redirect helper. Also locks theme preview model + CSS-live-editor options outputs. Extracted the 11-method theme cluster from `StudioController` (4838 -> 4488 lines) into new `Apps\Studio\Services\StudioThemePreviewModelService` with controller delegates; HTTP handling/guards stay in the controller. Credential login itself is out of harness scope (session state is the characterized boundary). Controller touched file brought to fixer-clean (style-only).
+
+
 ## 2026-12-28 — Pass 269 first-apply orchestration characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_apply.php` (isolated temp APP_ROOT; upgrade-required/stale-hash/approval denials with no live/temp residue, successful staging+commit with persisted snapshot/registry/apply records and generated-scope verification, duplicate denial, rollback-lock denial, tamper-then-restore rollback with temp cleanup, missing-snapshot denial) and extracted the 24-method orchestration slice from `GuiStudioService` (3679 -> 2911 lines) into new `Apps\Studio\Services\GuiStudioGeneratedApplyService` (mutating only inside safe generated paths; planning/templates/verification/persistence consumed from owning services). Facade delegates preserve all signatures; Pass 264-268 probes (28/28, 23/23, 27/27, 21/21, 25/25), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.

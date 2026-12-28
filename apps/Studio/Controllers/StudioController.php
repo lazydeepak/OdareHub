@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Controllers;
@@ -11,6 +12,7 @@ use Apps\Studio\Services\GuiStudioService;
 use Apps\Studio\Services\StudioDataContractService;
 use Apps\Studio\Services\StudioDependencyGraphService;
 use Apps\Studio\Services\StudioGovernedToolRegistryService;
+use Apps\Studio\Services\StudioThemePreviewModelService;
 use Apps\Studio\Services\StudioToolPresentationService;
 use Apps\Studio\Services\StudioToolInstancePolicyService;
 use Apps\Studio\Tools\CustomizationStudio\Advanced\CssLiveEditor\Services\CssLiveEditorPlaceholderService;
@@ -1631,14 +1633,14 @@ final class StudioController
         }
 
         $selectedOwners = array_values(array_filter(array_map(
-            static fn(string $owner): string => trim($owner),
+            static fn (string $owner): string => trim($owner),
             $selectedOwners
-        ), static fn(string $owner): bool => $owner !== ''));
+        ), static fn (string $owner): bool => $owner !== ''));
 
         $ownerDetail = null;
         $specificOwners = array_values(array_filter(
             $selectedOwners,
-            static fn(string $owner): bool => $owner !== '__all__'
+            static fn (string $owner): bool => $owner !== '__all__'
         ));
 
         try {
@@ -1683,9 +1685,9 @@ final class StudioController
         $locale = trim((string)($_POST['locale'] ?? 'en'));
         $selectedKeys = isset($_POST['selected_keys']) && is_array($_POST['selected_keys'])
             ? array_values(array_filter(array_map(
-                static fn($key): string => trim((string)$key),
+                static fn ($key): string => trim((string)$key),
                 $_POST['selected_keys']
-            ), static fn(string $key): bool => $key !== ''))
+            ), static fn (string $key): bool => $key !== ''))
             : [];
 
         if ($ownerKey === '') {
@@ -1844,9 +1846,14 @@ final class StudioController
             $repairReadinessScore = $nonCompliantCount > 0 ? (int)round(($repairReadyCount / $nonCompliantCount) * 100) : null;
             $primaryAffectedFile = '';
             foreach ($affected as $affectedRow) {
-                if (!is_array($affectedRow)) continue;
+                if (!is_array($affectedRow)) {
+                    continue;
+                }
                 $file = (string)($affectedRow['file'] ?? '');
-                if ($file !== '') { $primaryAffectedFile = $file; break; }
+                if ($file !== '') {
+                    $primaryAffectedFile = $file;
+                    break;
+                }
             }
             $assessmentKey = 'assessment_status_compliant';
             if ($declarationCount === 0) {
@@ -1868,9 +1875,13 @@ final class StudioController
             $darkVariantQueue = [];
             $candidateTokenKeys = [];
             foreach ($candidates as $candidate) {
-                if (!is_array($candidate)) continue;
+                if (!is_array($candidate)) {
+                    continue;
+                }
                 $token = (string)($candidate['token'] ?? '');
-                if ($token === '') continue;
+                if ($token === '') {
+                    continue;
+                }
                 $candidateTokenKeys[$token] = true;
                 $files = isset($candidate['files']) && is_array($candidate['files']) ? $candidate['files'] : [];
                 $isBlocked = str_contains((string)($candidate['proposed_dark'] ?? ''), 'TODO');
@@ -1880,36 +1891,57 @@ final class StudioController
                     $darkVariantQueue[] = ['token' => $token, 'current_value' => (string)($candidate['current_value'] ?? ''), 'proposed_semantic' => (string)($candidate['proposed_semantic'] ?? ''), 'repair_action' => (string)($candidate['repair_action'] ?? 'semantic_alias'), 'files' => $files];
                 }
                 $repairAction = (string)($candidate['repair_action'] ?? 'semantic_alias');
-                if (!array_key_exists($repairAction, $proposalLaneCounts)) $repairAction = 'semantic_alias';
+                if (!array_key_exists($repairAction, $proposalLaneCounts)) {
+                    $repairAction = 'semantic_alias';
+                }
                 $proposalLaneCounts[$repairAction]++;
                 foreach ($files as $fileValue) {
                     $file = (string)$fileValue;
-                    if ($file === '') continue;
-                    if (!isset($proposalByFile[$file])) $proposalByFile[$file] = ['file' => $file, 'replacements' => [], 'blocked' => 0];
+                    if ($file === '') {
+                        continue;
+                    }
+                    if (!isset($proposalByFile[$file])) {
+                        $proposalByFile[$file] = ['file' => $file, 'replacements' => [], 'blocked' => 0];
+                    }
                     $proposalByFile[$file]['replacements'][] = ['token' => $token, 'current_value' => (string)($candidate['current_value'] ?? ''), 'proposed_semantic' => (string)($candidate['proposed_semantic'] ?? ''), 'repair_action' => $repairAction, 'confidence' => (string)($candidate['confidence'] ?? 'low'), 'blocked' => $isBlocked];
-                    if ($isBlocked) $proposalByFile[$file]['blocked']++;
+                    if ($isBlocked) {
+                        $proposalByFile[$file]['blocked']++;
+                    }
                 }
             }
             $manualReviewTokens = [];
             $manualReviewQueue = [];
             foreach ($tokens as $tokenRow) {
-                if (!is_array($tokenRow) || !empty($tokenRow['theme_aware'])) continue;
+                if (!is_array($tokenRow) || !empty($tokenRow['theme_aware'])) {
+                    continue;
+                }
                 $complianceScope = (string)($tokenRow['compliance_scope'] ?? 'in_scope');
-                if ($complianceScope !== 'in_scope') continue;
+                if ($complianceScope !== 'in_scope') {
+                    continue;
+                }
                 $scanCat = (string)($tokenRow['scan_category'] ?? '');
-                if (in_array($scanCat, ['effect_candidate', 'dynamic_unsupported', 'print_pdf'], true)) continue;
+                if (in_array($scanCat, ['effect_candidate', 'dynamic_unsupported', 'print_pdf'], true)) {
+                    continue;
+                }
                 $token = (string)($tokenRow['token'] ?? '');
-                if ($token === '' || isset($candidateTokenKeys[$token])) continue;
+                if ($token === '' || isset($candidateTokenKeys[$token])) {
+                    continue;
+                }
                 $manualReviewTokens[$token] = true;
                 if (!isset($manualReviewQueue[$token])) {
                     $cls = isset($tokenRow['value_classification']) && is_array($tokenRow['value_classification']) ? $tokenRow['value_classification'] : ['canonical' => '', 'type' => ''];
                     $manualReviewQueue[$token] = ['token' => $token, 'current_value' => (string)($cls['canonical'] ?? ''), 'value_type' => (string)($cls['type'] ?? ''), 'files' => []];
                 }
                 $file = (string)($tokenRow['file'] ?? '');
-                if ($file !== '') $manualReviewQueue[$token]['files'][$file] = true;
+                if ($file !== '') {
+                    $manualReviewQueue[$token]['files'][$file] = true;
+                }
             }
             $manualReviewQueue = array_values(array_map(static function (array $row): array {
-                $files = array_keys($row['files']); sort($files, SORT_STRING); $row['files'] = $files; return $row;
+                $files = array_keys($row['files']);
+                sort($files, SORT_STRING);
+                $row['files'] = $files;
+                return $row;
             }, $manualReviewQueue));
             $proposalLaneCounts['manual_review'] = count($manualReviewTokens);
             $proposalStatusKey = $proposalBlockedCount > 0 ? 'proposal_status_blocked' : 'proposal_status_ready';
@@ -2947,24 +2979,7 @@ final class StudioController
      */
     private static function buildThemeToolPreviewModel(): array
     {
-        $themeCssPath = APP_ROOT . '/public/assets/theme.css';
-        $selectors = self::readThemeTokenSelectors($themeCssPath);
-        $registry = ThemeRegistryReaderService::readSummary($selectors);
-        $availableStyles = self::resolveAvailableThemeStyles();
-        $sourceFiles = self::resolveThemeSourceFiles();
-        $analysis = ThemeDoctorAnalyzer::analyze($registry, $sourceFiles, $availableStyles);
-
-        return [
-            'source_path' => '/assets/theme.css',
-            'token_selectors' => $selectors,
-            'available_styles' => $availableStyles,
-            'focus_tokens' => ['bg', 'panel', 'text', 'muted', 'line', 'accent', 'font_sans', 'style_content_bg'],
-            'theme_registry' => $registry,
-            'findings' => $analysis['findings'],
-            'health_score' => $analysis['health_score'],
-            'preview_only' => true,
-            'write_enabled' => false,
-        ];
+        return StudioThemePreviewModelService::buildThemeToolPreviewModel();
     }
 
     /**
@@ -2972,19 +2987,7 @@ final class StudioController
      */
     private static function resolveAvailableThemeStyles(): array
     {
-        $servicePath = APP_ROOT . '/apps/Shell/Services/ThemePreferenceService.php';
-        if (is_file($servicePath)) {
-            require_once $servicePath;
-        }
-
-        if (class_exists('\\Apps\\Shell\\Services\\ThemePreferenceService')) {
-            $styles = \Apps\Shell\Services\ThemePreferenceService::availableColorStyles();
-            if (is_array($styles) && $styles !== []) {
-                return $styles;
-            }
-        }
-
-        return [];
+        return StudioThemePreviewModelService::resolveAvailableThemeStyles();
     }
 
     /**
@@ -2992,31 +2995,7 @@ final class StudioController
      */
     private static function resolveCssLiveEditorThemeOptions(): array
     {
-        $servicePath = APP_ROOT . '/apps/Shell/Services/ThemePreferenceService.php';
-        if (is_file($servicePath)) {
-            require_once $servicePath;
-        }
-
-        if (class_exists('\\Apps\\Shell\\Services\\ThemePreferenceService')) {
-            $options = \Apps\Shell\Services\ThemePreferenceService::themeChoices();
-            if (is_array($options) && $options !== []) {
-                return [
-                    'options' => $options,
-                    'available' => true,
-                    'runtime_preference' => \Apps\Shell\Services\ThemePreferenceService::defaultPreference(),
-                ];
-            }
-        }
-
-        $runtimePreference = function_exists('default_theme_preference')
-            ? trim((string)default_theme_preference())
-            : '';
-
-        return [
-            'options' => $runtimePreference !== '' ? [$runtimePreference => $runtimePreference] : [],
-            'available' => false,
-            'runtime_preference' => $runtimePreference,
-        ];
+        return StudioThemePreviewModelService::resolveCssLiveEditorThemeOptions();
     }
 
     /**
@@ -3024,117 +3003,17 @@ final class StudioController
      */
     private static function resolveThemeSourceFiles(): array
     {
-        $themesRoot = APP_ROOT . '/resources/themes';
-        $manifestPath = $themesRoot . '/theme-manifest.json';
-        if (!is_dir($themesRoot)) {
-            return [];
-        }
-
-        $manifestSources = [];
-        $disabledIds = [];
-        $disabledPaths = [];
-        if (is_file($manifestPath)) {
-            $raw = @file_get_contents($manifestPath);
-            $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
-            if (is_array($decoded) && is_array($decoded['sources'] ?? null)) {
-                $manifestSources = $decoded['sources'];
-            }
-        }
-
-        $sources = [];
-        $includedPaths = [];
-        foreach ($manifestSources as $source) {
-            if (!is_array($source)) {
-                continue;
-            }
-
-            $id = strtolower(trim((string)($source['id'] ?? '')));
-            $path = self::normalizeThemeSourcePath((string)($source['path'] ?? ''));
-            $kind = strtolower(trim((string)($source['kind'] ?? '')));
-            $enabled = !empty($source['enabled']);
-            if ($id === '' || $path === '') {
-                continue;
-            }
-            if (!$enabled) {
-                $disabledIds[$id] = true;
-                $disabledPaths[$path] = true;
-                continue;
-            }
-
-            $absolutePath = $themesRoot . '/' . $path;
-            if (!self::isSafeThemeSourcePath($themesRoot, $absolutePath)) {
-                continue;
-            }
-
-            $sources[] = [
-                'id' => $id,
-                'path' => $path,
-                'label' => self::formatThemeTokenLabelPart($id),
-                'kind' => $kind !== '' ? $kind : 'style',
-                'absolute_path' => $absolutePath,
-            ];
-            $includedPaths[$path] = true;
-        }
-
-        $iter = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($themesRoot, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::LEAVES_ONLY
-        );
-        $normalizedRoot = rtrim(str_replace('\\', '/', $themesRoot), '/');
-        foreach ($iter as $fileInfo) {
-            if (!$fileInfo instanceof \SplFileInfo || !$fileInfo->isFile()) {
-                continue;
-            }
-            if (strtolower((string)$fileInfo->getExtension()) !== 'css') {
-                continue;
-            }
-
-            $absolutePath = str_replace('\\', '/', (string)$fileInfo->getPathname());
-            if (!str_starts_with($absolutePath, $normalizedRoot . '/')) {
-                continue;
-            }
-            $path = self::normalizeThemeSourcePath(substr($absolutePath, strlen($normalizedRoot) + 1));
-            $id = strtolower(str_replace('/', '.', preg_replace('/\.css$/i', '', $path) ?? ''));
-            if (
-                $path === ''
-                || $id === ''
-                || isset($includedPaths[$path])
-                || isset($disabledPaths[$path])
-                || isset($disabledIds[$id])
-            ) {
-                continue;
-            }
-
-            $sources[] = [
-                'id' => $id,
-                'path' => $path,
-                'label' => self::formatThemeTokenLabelPart(str_replace('.', ' ', $id)),
-                'kind' => 'custom',
-                'absolute_path' => $absolutePath,
-            ];
-            $includedPaths[$path] = true;
-        }
-
-        return $sources;
+        return StudioThemePreviewModelService::resolveThemeSourceFiles();
     }
 
     private static function normalizeThemeSourcePath(string $path): string
     {
-        return ltrim(str_replace('\\', '/', trim($path)), '/');
+        return StudioThemePreviewModelService::normalizeThemeSourcePath($path);
     }
 
     private static function isSafeThemeSourcePath(string $themesRoot, string $absolutePath): bool
     {
-        $root = realpath($themesRoot);
-        $resolved = realpath($absolutePath);
-        if (!is_string($root) || !is_string($resolved) || !is_file($resolved)) {
-            return false;
-        }
-
-        $normalizedRoot = rtrim(str_replace('\\', '/', $root), '/') . '/';
-        $normalizedPath = str_replace('\\', '/', $resolved);
-        return str_starts_with($normalizedPath, $normalizedRoot)
-            && strtolower((string)pathinfo($normalizedPath, PATHINFO_EXTENSION)) === 'css';
+        return StudioThemePreviewModelService::isSafeThemeSourcePath($themesRoot, $absolutePath);
     }
 
     /**
@@ -3143,88 +3022,7 @@ final class StudioController
      */
     private static function readThemeSourceTokenSelectors(array $sources): array
     {
-        $selectors = [];
-        $countsBySelector = [];
-        foreach ($sources as $source) {
-            $sourcePath = (string)($source['absolute_path'] ?? '');
-            if ($sourcePath === '' || !is_file($sourcePath)) {
-                continue;
-            }
-
-            $css = @file_get_contents($sourcePath);
-            if (!is_string($css) || $css === '') {
-                continue;
-            }
-
-            $matches = [];
-            preg_match_all(
-                '/(*NO_JIT)(?P<selector>(?::root|\[[^\]]+\](?:\[[^\]]+\])?))\s*\{(?P<body>(?:[^{}]|(?:\{[^{}]*\}))*)\}/s',
-                $css,
-                $matches,
-                PREG_SET_ORDER
-            );
-
-            foreach ($matches as $entry) {
-                $selector = trim((string)($entry['selector'] ?? ''));
-                $body = (string)($entry['body'] ?? '');
-                if ($selector === '' || $body === '') {
-                    continue;
-                }
-
-                $tokenMap = [];
-                $tokenMatches = [];
-                preg_match_all('/--([a-z0-9_-]+)\s*:\s*([^;]+);/i', $body, $tokenMatches, PREG_SET_ORDER);
-                foreach ($tokenMatches as $tokenMatch) {
-                    $tokenName = strtolower(trim((string)($tokenMatch[1] ?? '')));
-                    $tokenValue = trim((string)($tokenMatch[2] ?? ''));
-                    if ($tokenName !== '' && $tokenValue !== '') {
-                        $tokenMap[$tokenName] = $tokenValue;
-                    }
-                }
-                if ($tokenMap === []) {
-                    continue;
-                }
-
-                $themeName = 'default';
-                $colorStyle = 'base';
-                if (preg_match('/data-theme="([^"]+)"/i', $selector, $themeMatch) === 1) {
-                    $themeName = strtolower(trim((string)($themeMatch[1] ?? 'default')));
-                }
-                if (preg_match('/data-color-style="([^"]+)"/i', $selector, $styleMatch) === 1) {
-                    $colorStyle = strtolower(trim((string)($styleMatch[1] ?? 'base')));
-                }
-
-                $normalizedSelector = strtolower(trim(preg_replace('/\s+/', ' ', $selector)));
-                $countsBySelector[$normalizedSelector] = ($countsBySelector[$normalizedSelector] ?? 0) + 1;
-                $blockIndex = $countsBySelector[$normalizedSelector];
-                $sourceLabel = trim((string)($source['label'] ?? ''));
-
-                $labelMeta = self::classifyThemeSourceSelectorLabel(
-                    $normalizedSelector,
-                    $themeName,
-                    $colorStyle,
-                    $blockIndex,
-                    $sourceLabel
-                );
-
-                $selectors[] = [
-                    'selector' => $selector,
-                    'theme' => $themeName,
-                    'style' => $colorStyle,
-                    'label' => $sourceLabel !== '' ? $sourceLabel : $selector,
-                    'label_key' => $labelMeta['key'],
-                    'label_value' => $labelMeta['value'],
-                    'tokens' => $tokenMap,
-                    'block_index' => $blockIndex,
-                    'source_id' => (string)($source['id'] ?? ''),
-                    'source_path' => 'resources/themes/' . (string)($source['path'] ?? ''),
-                    'source_label' => $sourceLabel,
-                    'source_kind' => (string)($source['kind'] ?? ''),
-                ];
-            }
-        }
-
-        return $selectors;
+        return StudioThemePreviewModelService::readThemeSourceTokenSelectors($sources);
     }
 
     /**
@@ -3237,20 +3035,7 @@ final class StudioController
         int $blockIndex,
         string $sourceLabel
     ): array {
-        if ($normalizedSelector === ':root') {
-            return ['key' => $blockIndex === 1 ? 'selector_global_defaults' : 'selector_safe_area', 'value' => ''];
-        }
-        if ($colorStyle === 'base') {
-            return [
-                'key' => 'selector_named_tokens',
-                'value' => $sourceLabel !== '' ? $sourceLabel : self::formatThemeTokenLabelPart($themeName),
-            ];
-        }
-        if ($themeName === 'default') {
-            return ['key' => 'selector_system_tokens', 'value' => ''];
-        }
-
-        return ['key' => 'selector_named_tokens', 'value' => self::formatThemeTokenLabelPart($themeName)];
+        return StudioThemePreviewModelService::classifyThemeSourceSelectorLabel($normalizedSelector, $themeName, $colorStyle, $blockIndex, $sourceLabel);
     }
 
     private static function labelDesignerRedirect(string $workspace, array $extraParams = []): never
@@ -3552,7 +3337,7 @@ final class StudioController
                 'templates'
             ),
             'label_selected_context' => $viewResource === 'context' && $viewResourceContextKey !== ''
-                ? (function() use ($existingContexts, $viewResourceContextKey) {
+                ? (function () use ($existingContexts, $viewResourceContextKey) {
                     foreach ($existingContexts as $ctx) {
                         if (is_array($ctx) && ((string)($ctx['context_key'] ?? '')) === $viewResourceContextKey) {
                             return $ctx;
@@ -3563,7 +3348,7 @@ final class StudioController
                 : null,
             'label_view_resource' => $viewResource,
             'label_selected_template' => $viewResource === 'template' && $viewResourceTemplateKey !== ''
-                ? (function() use ($existingTemplates, $viewResourceTemplateKey) {
+                ? (function () use ($existingTemplates, $viewResourceTemplateKey) {
                     foreach ($existingTemplates as $tpl) {
                         if (is_array($tpl) && ((string)($tpl['template_key'] ?? '')) === $viewResourceTemplateKey) {
                             return $tpl;
@@ -3579,7 +3364,7 @@ final class StudioController
             ),
             'label_view_rule' => $viewRule,
             'label_selected_rule' => $viewRule !== ''
-                ? (function() use ($existingRules, $viewRule) {
+                ? (function () use ($existingRules, $viewRule) {
                     foreach ($existingRules as $rule) {
                         if (is_array($rule) && ((string)($rule['rule_key'] ?? '')) === $viewRule) {
                             return $rule;
@@ -3588,8 +3373,10 @@ final class StudioController
                     return null;
                 })()
                 : null,
-            'label_rule_summary' => (function() use ($viewRule, $existingRules) {
-                if ($viewRule === '') return '';
+            'label_rule_summary' => (function () use ($viewRule, $existingRules) {
+                if ($viewRule === '') {
+                    return '';
+                }
                 $selected = null;
                 foreach ($existingRules as $rule) {
                     if (is_array($rule) && ((string)($rule['rule_key'] ?? '')) === $viewRule) {
@@ -3597,7 +3384,9 @@ final class StudioController
                         break;
                     }
                 }
-                if ($selected === null) return '';
+                if ($selected === null) {
+                    return '';
+                }
                 $parts = [];
                 $conditions = isset($selected['conditions']) && is_array($selected['conditions']) ? $selected['conditions'] : [];
                 $effects = isset($selected['effects']) && is_array($selected['effects']) ? $selected['effects'] : [];
@@ -3847,121 +3636,17 @@ final class StudioController
      */
     private static function readThemeTokenSelectors(string $themeCssPath): array
     {
-        if (!is_file($themeCssPath)) {
-            return [];
-        }
-
-        $css = @file_get_contents($themeCssPath);
-        if (!is_string($css) || $css === '') {
-            return [];
-        }
-
-        $matches = [];
-        preg_match_all(
-            '/(*NO_JIT)(?P<selector>(?::root|\[[^\]]+\](?:\[[^\]]+\])?))\s*\{(?P<body>(?:[^{}]|(?:\{[^{}]*\}))*)\}/s',
-            $css,
-            $matches,
-            PREG_SET_ORDER
-        );
-
-        $selectors = [];
-        $countsBySelector = [];
-        foreach ($matches as $entry) {
-            $selector = trim((string)($entry['selector'] ?? ''));
-            $body = (string)($entry['body'] ?? '');
-            if ($selector === '' || $body === '') {
-                continue;
-            }
-
-            $tokenMap = [];
-            $tokenMatches = [];
-            preg_match_all('/--([a-z0-9_-]+)\s*:\s*([^;]+);/i', $body, $tokenMatches, PREG_SET_ORDER);
-            foreach ($tokenMatches as $tokenMatch) {
-                $tokenName = strtolower(trim((string)($tokenMatch[1] ?? '')));
-                $tokenValue = trim((string)($tokenMatch[2] ?? ''));
-                if ($tokenName === '' || $tokenValue === '') {
-                    continue;
-                }
-                $tokenMap[$tokenName] = $tokenValue;
-            }
-
-            if ($tokenMap === []) {
-                continue;
-            }
-
-            $themeName = 'default';
-            $colorStyle = 'base';
-            if (preg_match('/data-theme="([^"]+)"/i', $selector, $themeMatch) === 1) {
-                $themeName = strtolower(trim((string)($themeMatch[1] ?? 'default')));
-            }
-            if (preg_match('/data-color-style="([^"]+)"/i', $selector, $styleMatch) === 1) {
-                $colorStyle = strtolower(trim((string)($styleMatch[1] ?? 'base')));
-            }
-
-            $normalizedSelector = strtolower(trim(preg_replace('/\s+/', ' ', $selector)));
-            if (!isset($countsBySelector[$normalizedSelector])) {
-                $countsBySelector[$normalizedSelector] = 0;
-            }
-            $countsBySelector[$normalizedSelector]++;
-            $blockIndex = $countsBySelector[$normalizedSelector];
-
-            $purposeSuffix = '';
-            if ($normalizedSelector === ':root' && $blockIndex === 2) {
-                $purposeSuffix = ' / Safe Area';
-            } elseif ($blockIndex > 1) {
-                $purposeSuffix = ' #' . $blockIndex;
-            }
-
-            $selectors[] = [
-                'selector' => $selector,
-                'theme' => $themeName,
-                'style' => $colorStyle,
-                'label' => self::formatThemeTokenSelectorLabel($normalizedSelector, $themeName, $colorStyle, $blockIndex),
-                'tokens' => $tokenMap,
-                'block_index' => $blockIndex,
-            ];
-        }
-
-        return $selectors;
+        return StudioThemePreviewModelService::readThemeTokenSelectors($themeCssPath);
     }
 
     private static function formatThemeTokenSelectorLabel(string $normalizedSelector, string $themeName, string $colorStyle, int $blockIndex): string
     {
-        if ($normalizedSelector === ':root') {
-            return $blockIndex === 1
-                ? 'Foundation Tokens / Global Defaults'
-                : 'Foundation Tokens / Safe Area';
-        }
-
-        $themeLabel = self::formatThemeTokenLabelPart($themeName);
-        $styleLabel = self::formatThemeTokenLabelPart($colorStyle);
-
-        if ($themeName === 'default' && $colorStyle === 'liquid-glass') {
-            return 'System / Liquid Glass';
-        }
-
-        if ($themeName === 'default') {
-            return 'Global ' . $styleLabel . ' Tokens';
-        }
-
-        if ($colorStyle === 'base') {
-            return $themeLabel . ' / Base Tokens';
-        }
-
-        return $themeLabel . ' / ' . $styleLabel;
+        return StudioThemePreviewModelService::formatThemeTokenSelectorLabel($normalizedSelector, $themeName, $colorStyle, $blockIndex);
     }
 
     private static function formatThemeTokenLabelPart(string $value): string
     {
-        $words = preg_split('/[-_\s]+/', strtolower(trim($value))) ?: [];
-        $label = [];
-        foreach ($words as $word) {
-            if ($word === '') {
-                continue;
-            }
-            $label[] = strtoupper(substr($word, 0, 1)) . substr($word, 1);
-        }
-        return $label !== [] ? implode(' ', $label) : 'Default';
+        return StudioThemePreviewModelService::formatThemeTokenLabelPart($value);
     }
 
     /**
