@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 75 Disposable: briefing material estimate (served dev tree)
+
+- leader-dashboard-admission suite extended to pinned mold/revision briefing estimates (admitted positive gross; foreign none). 86/86 PASS. Notes: unplanned planned-supply component is null by design; mapping qty_per_part required for readiness.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 74 Disposable: readiness states (served dev tree)
 
 - leader-dashboard-admission suite extended to exact-plan planning readiness_state assertions (admitted/membership_required/legacy_plan). 83/83 PASS.

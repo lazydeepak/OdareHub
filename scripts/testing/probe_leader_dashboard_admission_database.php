@@ -22,8 +22,8 @@ declare(strict_types=1);
  * ProductionOperationService queue/status-filter datasets, and urgent
  * parts evidence, production focus queue, leave-impact alerts, and the
  * leader print pack, creation-briefing slot/comparison evidence, and
- * exact-plan recorded-entry admission, and exact-plan planning
- * readiness states.
+ * exact-plan recorded-entry admission, exact-plan planning readiness
+ * states, and briefing material estimates.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -61,6 +61,8 @@ require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/Dail
 require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMasterSnapshotService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/AssemblyAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchLeaderDashboardService.php';
@@ -152,6 +154,8 @@ $migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP
 $migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
 $migration->runMigrations('manufacturing.assembly_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyEntries/migrations');
 $migration->runMigrations('manufacturing.assembly_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/AssemblyPlans/migrations');
+$migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
+$migration->runMigrations('manufacturing.bom', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Bom/migrations');
 $migration->runMigrations('manufacturing.ledger', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Ledger/migrations');
 
 // user_operational_scopes has no migration (created inline by existing
@@ -703,6 +707,41 @@ $focusExactLegacy = ProductionOperationService::operatorFocus(date('Y-m-d'), ['i
 $check(($focusExactLegacy['planning']['readiness_state'] ?? '') === 'legacy_plan',
     'exact plan planning: legacy plan readiness_state is legacy_plan',
     (string)($focusExactLegacy['planning']['readiness_state'] ?? 'none'));
+
+// Briefing material estimate (pinned mold/revision): admitted org mold
+// with combined-mode config yields gross material when demand exceeds
+// planned supply; foreign mold/revision yields no estimate.
+$orderAExtra = $insertOrder($productA, 'extra');
+DB::query('UPDATE part_material_map SET qty_per_part = 2, uom = ? WHERE product_id = ? AND material_id = ?', ['kg', $productA, $materialA]);
+$mapARow = DB::fetchOne('SELECT id FROM part_material_map WHERE product_id = ? AND material_id = ? LIMIT 1', [$productA, $materialA]);
+$insertMoldRow = static function (int $productId, int $organizationId, string $code): int {
+    DB::query('INSERT INTO part_molds (organization_id, product_id, mold_code, mold_name, cavity_count, status) VALUES (?,?,?,?,2,?)',
+        [$organizationId, $productId, $code, 'Admission mold ' . $code, 'active']);
+    return (int)DB::conn()->insert_id;
+};
+$insertRevisionRow = static function (int $moldId, int $organizationId, int $mappingId) use ($actorAId): int {
+    DB::query(
+        'INSERT INTO ipm_mold_revisions (mold_id, organization_id, revision_no, status, released_at, released_by_user_id, effective_cavity_count, material_mapping_id, material_loss_mode, expected_process_loss_pct)
+         VALUES (?, ?, 1, ?, ?, ?, 2, ?, ?, 5)',
+        [$moldId, $organizationId, 'released', '2026-12-01 10:00:00', $actorAId, $mappingId, 'combined']
+    );
+    return (int)DB::conn()->insert_id;
+};
+$moldA = $insertMoldRow($productA, $orgA, 'ADM-MOLD-A');
+$revisionA = $insertRevisionRow($moldA, $orgA, (int)($mapARow['id'] ?? 0));
+$moldForeign = $insertMoldRow($productB, $orgB, 'ADM-MOLD-B');
+$mapBRow = DB::fetchOne('SELECT id FROM part_material_map WHERE product_id = ? AND material_id = ? LIMIT 1', [$productB, $materialB]);
+$revisionForeign = $insertRevisionRow($moldForeign, $orgB, (int)($mapBRow['id'] ?? 0));
+$check($orderAExtra > 0 && $moldA > 0 && $revisionA > 0 && $moldForeign > 0 && $revisionForeign > 0, 'mold/revision fixtures seeded for admitted and foreign products');
+
+$_SESSION['user_id'] = $actorAId;
+$briefingEstimate = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, $moldA, $revisionA);
+$check(is_numeric($briefingEstimate['material_estimate']['gross_material'] ?? null) && (float)$briefingEstimate['material_estimate']['gross_material'] > 0,
+    'briefing estimate: admitted pinned mold yields positive gross material',
+    json_encode($briefingEstimate['material_estimate'] ?? null));
+$briefingForeignEstimate = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, $moldForeign, $revisionForeign);
+$check(($briefingForeignEstimate['material_estimate'] ?? null) === [] || !isset($briefingForeignEstimate['material_estimate']['gross_material']),
+    'briefing estimate: foreign mold/revision yields no estimate');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
