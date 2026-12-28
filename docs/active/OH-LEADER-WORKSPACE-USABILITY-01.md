@@ -4448,3 +4448,12 @@ Status: Pass 127 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — v2 asset served, breaker set blocks `connect()` with 0 new WebSocket attempts, clear removes it, meta-refresh fallback present; `node --check` clean; Shell diagnostic-redaction probe **89/89 PASS**; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. The browser's own per-attempt WebSocket failure line remains until the endpoint decision lands, but attempts now stop after the first exhausted storm per tab session. Served-tree evidence only.
 
 Status: Pass 128 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 129 — Date-cell nowrap across Demand/Orders/Coverage (served dev tree, 2026-12-28)
+
+- Browser tour of the related surfaces found the same hyphen-wrap defect fixed for the Production queue in Pass 127 also present in the other Manufacturing operator tables: Demand target dates and Orders order/required dates split across two lines mid-value (verified by DOM range line counts on the served tree). Orders date filtering itself works (8 rows for the week of 2026-12-20 vs the honest empty state for today).
+- Fix: date cells in `demand.php` (target_date), `orders.php` (order_date, required_date), and `coverage.php` (due_date, both tables) now carry the existing Manufacturing utility class `.mfg-plan-date-nowrap` from Pass 127. No CSS change needed; the datetime cell (clean break at its space) is intentionally left wrapping.
+
+Verification: in-browser on the served tree — all sampled Demand/Orders/Coverage date cells compute `white-space:nowrap` and render on one line; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 129 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

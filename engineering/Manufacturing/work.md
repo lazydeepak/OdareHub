@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 129 Date nowrap Demand/Orders/Coverage (served dev tree)
+
+- Browser tour: Demand target dates + Orders order/required dates hyphen-wrapped mid-value (same defect as Pass 127 production queue); Coverage due dates same.
+- Fix: `.mfg-plan-date-nowrap` applied to demand target_date, orders order/required dates, coverage due_date (x2). Browser-verified one-line dates on served tree.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 128 Realtime circuit breaker (served dev tree)
 
 - Operator realtime JS: session-storage breaker after exhausted reconnects stops per-reload WS attempt storms (404 endpoint pending); lifecycle console spam downgraded; bootstrap ?v=2. Clearing on successful connect.
