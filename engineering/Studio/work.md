@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 267 governed apply execution characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_apply_execution.php` (isolated temp APP_ROOT, seeded files; locked normalized hashes for simulation-mode publish denial, approval-invalid/stale-hash/concurrent-lock precondition denials, partial-failure stop with persisted failed apply record, successful apply + post-publish verification checks, duplicate idempotency, apply->rollback file outcomes) and extracted the 13-method apply engine from `GuiStudioService` (4612 -> 4118 lines) into new `Apps\Studio\Services\GuiStudioApplyExecutionService` (planning/rollback/persistence consumed from their owning services; generated-registry reads moved with verification). Facade delegates preserve all signatures; the zero-caller legacy `executeArtifact` duplicate was deleted after a repo-wide consumer check. Pass 264/265/266 probes (28/28, 23/23, 27/27), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
+
+
 ## 2026-12-28 — Pass 266 rollback characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_rollback.php` (isolated temp APP_ROOT with seeded files; locked normalized hashes for plan/bind/denials/execution outcomes, backup capture + restore/delete file-state assertions, unsafe-path preflight denial, reverse-order + stop-on-failure semantics) and extracted the 9-method rollback slice from `GuiStudioService` (4897 -> 4612 lines) into new `Apps\Studio\Services\GuiStudioRollbackService` (mutating only via safe-path-confined rollback steps; preview UUIDs via the Pass 264 planning service, history via the Pass 260 persistence service). Facade delegates preserve all signatures; Pass 264/265 probes (28/28, 23/23), structured-diff probe (22/22) and Pass 260/263 filesystem parities still green.
