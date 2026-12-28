@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 274: generated-runtime reads + dashboard characterized (new committed probe 26/26) and extracted with facade parity; audit A4 closeout updated. Remaining staged (probe-first): GuiStudioService submission/workflow write orchestration (isolated submission fixtures); CORE-3/CORE-4 Core decisions; tablet viewport + served-demo mutation acceptance (environment), sbaio_* rename, trigger-based Accounting. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 275: submission/workflow writes characterized (new committed probe 37/37) and extracted with facade parity; audit closeout updated (A4 resolved; residue = library/compile wrappers + manager/sidebar composition staged behind a small probe). CORE-3/CORE-4 Core decisions pending; tablet viewport + served-demo mutation acceptance (environment), sbaio_* rename, trigger-based Accounting. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

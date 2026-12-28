@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 275 submission/workflow characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_module_submission.php` (isolated temp APP_ROOT with seeded generated module/registry/rows; locked hashes for denials/lifecycle/uninstall outcomes, byte-identical rows file after denials proving no partial state, authorized create/update coercion, workflow transition authorization + history actor audit, lifecycle missing-files denial, rollback-lock uninstall denial, audit-log lifecycle events) and extracted the 10-method write cluster from `GuiStudioService` (1760 -> 1447 lines) into new `Apps\Studio\Services\GuiStudioGeneratedModuleSubmissionService` with facade delegates. All prior Studio probes (22–28/28) and the HTTP harness suite still PASS. Remaining facade residue (library/compile wrappers, manager/sidebar composition) recorded in the audit closeout as staged behind a small characterization probe.
+
+
 ## 2026-12-28 — Pass 274 generated-runtime reads characterization + extraction
 
 - Added committed characterization probe `apps/Studio/tests/probe_gui_studio_generated_runtime_reads.php` (isolated temp APP_ROOT with seeded generated module files/registry/stored snapshot/runtime rows; locked normalized hashes for definitions, loaded definition, runtime contract, lifecycle entries, app listing, studio registry apps and dashboards; structural runtime-data search/edit/flash and role/transition cases) and extracted the 38-method read cluster from `GuiStudioService` (2911 -> 1760 lines) into new `Apps\Studio\Services\GuiStudioGeneratedRuntimeReadService` with facade delegates. Submission/write paths stay in the facade pending a submission-fixture characterization probe (recorded in the audit closeout). All prior Studio probes (22–28/28) and the HTTP harness suite still PASS.
