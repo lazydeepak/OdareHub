@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 205: Owner decision handoff recorded (docs/architecture/owner-decision-handoff-2026-12-28.md; T1-T5/D1-D2/D6-D7 with consequences and released work) and the one already-authorized slice implemented (F7 catalog read delegation for QRCode product lists). All remaining implementation awaits the recorded Owner choices; mutation-browser acceptance awaits an authorized environment. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 207: T2/D1 HR submission contracts implemented (SBAIO-owned services, explicit staff identity, draft-only leave; disposable 9/9) under OWNER-DEC-20261228T095030Z-01. Next in approved order: D2 assembly/personnel traceability (additive schema, disposable qualification), then delay anchoring, procurement receipt integration, manifest alignment. Mutation-browser blocker preserved (authorized environment); Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

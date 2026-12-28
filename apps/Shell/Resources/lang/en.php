@@ -219,6 +219,7 @@ return [
     'work_entry.error.produced_qty_required' => 'Produced quantity must be greater than zero.',
     'work_entry.error.production_entry_unavailable' => 'Production entry is not available.',
     'work_entry.error.machine_required' => 'Machine is required.',
+    'work_entry.error.staff_required' => 'Select a staff member.',
     'work_entry.error.machine_issue_denied' => 'This machine is not available for issue reporting.',
     'work_entry.error.delay_plan_denied' => 'This production plan is not available for delay reporting.',
     'work_entry.error.audit_save_failed' => 'Could not save the report.',

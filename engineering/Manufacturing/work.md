@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 207 HR submission contracts (Owner approval OWNER-DEC-20261228T095030Z-01)
+
+- T2/D1 implemented first per approved execution order. SBAIO-owned `AttendanceSubmissionService` / `LeaveSubmissionService` added (explicit active-staff identity only — no user→staff inference; attendance upsert-as-correction preserved; leave draft-only). Work Entry attendance/timecard/leave forms require staff selection and delegate to those services; timecard clock entries record as manual attendance rows (timecards generate from attendance); the SBAIO audit-dump inserts are removed (only the documented delay direct insert remains in the composer). Disposable probe `sbaio-submission-contracts` 9/9; full runner green (15 suites); PHPStan/gates/CS clean; browser-verified staff selects render live (demo DB has no active staff, so placeholder-only — honest empty state).
+
 ## 2026-12-28 — Pass 205 Owner decision handoff + F7 catalog read slice (direct on main)
 
 - Owner decision handoff recorded at `docs/architecture/owner-decision-handoff-2026-12-28.md`: per choice (T1–T5, D1–D2, D6–D7) the recorded recommendation, consequence of approve/defer, work released, and authorization status. Authorization check: no pending decision's implementation is covered by existing authorization (proposals were explicitly decision-gated), except the already-recorded F7 staging step, implemented here: QRCode's active-product list now delegates to a new Manufacturing-owned `ProductReadService::activeProductOptions()` (admin-gated routes only, identical bounded active-only semantics, unavailable-safe), removing the last direct `products` list query from Platform QRCode. Org-scoped membership reads remain untouched by design.

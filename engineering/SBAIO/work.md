@@ -1,5 +1,9 @@
 # SBAIO — Work
 
+## 2026-12-28 — Pass 207 HR submission contracts (Owner approval OWNER-DEC-20261228T095030Z-01)
+
+- New SBAIO-owned submission services: `AttendanceSubmissionService::recordManualEntry` (explicit active-staff validation, established staff+date upsert-as-correction semantics) and `LeaveSubmissionService::createRequest` (draft-only creation; approval remains the Leave lifecycle act). Work Entry attendance/timecard/leave forms now require explicit active-staff selection (no login-to-staff inference of any kind); timecard clock entries record as manual attendance rows since timecards generate from attendance. Audit-dump writes for SBAIO types are removed from Work Entry — submissions now reach `sbaio_attendance_daily` / `sbaio_leave_requests` through the owning services. Disposable probe `sbaio-submission-contracts` 9/9 (create/upsert, inactive/unknown/blank-status denial, draft-only leave, reversed-range denial).
+
 ## 2026-12-28 — Personnel disruption contract gap recorded (Pass 174, Manufacturing request)
 
 - Audit for certified personnel-absence impact (Manufacturing disruption analysis): `sbaio_schedule_assignments` carries staff + date + expected/break times + free-text `job_label` only; attendance/timecards are per staff/day; leave requests are per staff with approved date ranges. **No machine, production-plan, mold, qualification, or role columns exist**, and there is no organization dimension (site-level evidence, per Pass 3). Readiness/impact lanes therefore correctly keep staffing descriptive (leave-adjusted scheduled counts, shift rosters) and mark person-specific plan impact unknown.

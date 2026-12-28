@@ -367,6 +367,33 @@ final class WorkEntryComposer
         }
     }
 
+    /**
+     * Active SBAIO staff options for the explicit staff selection on
+     * SBAIO submission forms. Identity is explicit by design: there is
+     * no login-user-to-staff inference anywhere in this surface.
+     */
+    private function loadActiveStaff(): array
+    {
+        try {
+            return DB::fetchAll(
+                "SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status = 'active' OR employment_status IS NULL ORDER BY full_name ASC LIMIT 500"
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    private function staffSelectHtml(array $data): string
+    {
+        $opts = '';
+        foreach ($data['staff_options'] ?? [] as $row) {
+            $label = trim((string)($row['full_name'] ?? ''));
+            $code = trim((string)($row['employee_code'] ?? ''));
+            $opts .= '<option value="' . (int)($row['id'] ?? 0) . '">' . htmlspecialchars($label . ($code !== '' ? ' (' . $code . ')' : '')) . '</option>';
+        }
+        return '<select name="staff_id" required><option value="">-- Select Staff --</option>' . $opts . '</select>';
+    }
+
     private function loadPendingDispatchEntries(): array
     {
         try {
@@ -1100,6 +1127,9 @@ final class WorkEntryComposer
         if (in_array('delay', $allTypes, true)) {
             $data['delay_plans'] = $this->loadDelayPlans();
         }
+        if (in_array('attendance_entry', $allTypes, true) || in_array('timecard_entry', $allTypes, true) || in_array('leave_request', $allTypes, true)) {
+            $data['staff_options'] = $this->loadActiveStaff();
+        }
 
         return $data;
     }
@@ -1203,6 +1233,7 @@ final class WorkEntryComposer
         $today = date('Y-m-d');
         ?>
                 <div class="we-field-group">
+                    <?php $this->field('Staff', $this->staffSelectHtml($data)); ?>
                     <?php $this->field('Date', '<input class="input" type="date" name="entry_date" value="'.htmlspecialchars($today).'" required>'); ?>
                     <?php $this->field('Status',
                         '<select name="attendance_status" required>
@@ -1223,6 +1254,7 @@ final class WorkEntryComposer
         $today = date('Y-m-d');
         ?>
                 <div class="we-field-group">
+                    <?php $this->field('Staff', $this->staffSelectHtml($data)); ?>
                     <?php $this->field('Date', '<input class="input" type="date" name="entry_date" value="'.htmlspecialchars($today).'" required>'); ?>
                     <?php $this->field('Clock In', '<input class="input" type="time" name="clock_in" required>'); ?>
                     <?php $this->field('Clock Out', '<input class="input" type="time" name="clock_out" required>'); ?>
@@ -1475,6 +1507,7 @@ final class WorkEntryComposer
         $today = date('Y-m-d');
         ?>
                 <div class="we-field-group">
+                    <?php $this->field('Staff', $this->staffSelectHtml($data)); ?>
                     <?php $this->field('Start Date', '<input class="input" type="date" name="start_date" value="'.htmlspecialchars($today).'" required>'); ?>
                     <?php $this->field('End Date', '<input class="input" type="date" name="end_date" value="'.htmlspecialchars($today).'" required>'); ?>
                     <?php $this->field('Leave Type',
@@ -2196,51 +2229,86 @@ final class WorkEntryComposer
         );
     }
 
+    /**
+     * SBAIO submissions route through the owning SBAIO module services
+     * with an explicitly selected active staff member (Pass 207, Owner
+     * approval OWNER-DEC-20261228T095030Z-01). The previous behavior
+     * wrote only audit_activity_log rows, so attendance/leave never
+     * reached the SBAIO modules of record. Timecard clock entries are
+     * recorded as manual attendance rows (timecards generate from
+     * attendance); leave requests are created in draft status.
+     */
     private function saveSbaioAuditEntry(array $p, int $userId, string $entryType): void
     {
+        $staffId = (int)($p['staff_id'] ?? 0);
+        if ($staffId <= 0) {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.staff_required', 'Select a staff member.'));
+        }
         $date = $this->safeDate((string)($p['entry_date'] ?? date('Y-m-d')));
         $description = $this->safeText((string)($p['description'] ?? $p['notes'] ?? ''), 2000);
-        $clockIn = $this->safeText((string)($p['clock_in'] ?? ''), 10);
-        $clockOut = $this->safeText((string)($p['clock_out'] ?? ''), 10);
-        $leaveType = $this->safeText((string)($p['leave_type'] ?? ''), 40);
-        $attendanceStatus = $this->safeText((string)($p['attendance_status'] ?? ''), 40);
-        $hoursWorked = (float)($p['hours_worked'] ?? 0);
-        $breakMinutes = (int)($p['break_minutes'] ?? 0);
-        $startDate = $this->safeDate((string)($p['start_date'] ?? ''));
-        $endDate = $this->safeDate((string)($p['end_date'] ?? ''));
 
         if ($entryType === 'leave_request') {
+            $startDate = $this->safeDate((string)($p['start_date'] ?? ''));
+            $endDate = $this->safeDate((string)($p['end_date'] ?? ''));
+            $leaveType = $this->safeText((string)($p['leave_type'] ?? ''), 40);
             if ($startDate === '' || $endDate === '' || $leaveType === '' || $description === '') {
                 throw new \InvalidArgumentException('Leave request details are required.');
             }
+            require_once APP_ROOT . '/apps/SBAIO/modules/Leave/Services/LeaveSubmissionService.php';
+            \Plugins\Leave\Services\LeaveSubmissionService::createRequest([
+                'staff_id' => $staffId,
+                'leave_type' => $leaveType,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'notes' => $description,
+            ]);
+            return;
         }
 
-        if ($entryType === 'attendance_entry' && $attendanceStatus === '') {
-            throw new \InvalidArgumentException('Attendance status is required.');
+        if ($date === '') {
+            throw new \InvalidArgumentException('A valid date is required.');
         }
 
-        if ($entryType === 'timecard_entry' && ($clockIn === '' || $clockOut === '')) {
-            throw new \InvalidArgumentException('Clock in and clock out are required.');
+        require_once APP_ROOT . '/apps/SBAIO/modules/Attendance/Services/AttendanceSubmissionService.php';
+        if ($entryType === 'attendance_entry') {
+            $attendanceStatus = $this->safeText((string)($p['attendance_status'] ?? ''), 40);
+            if ($attendanceStatus === '') {
+                throw new \InvalidArgumentException('Attendance status is required.');
+            }
+            $hoursWorked = (float)($p['hours_worked'] ?? 0);
+            $note = $description;
+            if ($hoursWorked > 0) {
+                $note = trim($note . ' Hours: ' . $hoursWorked);
+            }
+            \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+                'staff_id' => $staffId,
+                'attendance_date' => $date,
+                'day_marker' => $attendanceStatus,
+                'correction_note' => $note,
+            ]);
+            return;
         }
 
-        $meta = json_encode([
-            'entry_type' => $entryType,
-            'entry_date' => $date,
-            'attendance_status' => $attendanceStatus,
-            'hours_worked' => $hoursWorked,
-            'clock_in' => $clockIn,
-            'clock_out' => $clockOut,
-            'break_minutes' => $breakMinutes,
-            'leave_type' => $leaveType,
-            'leave_start_date' => $startDate,
-            'leave_end_date' => $endDate,
-        ], JSON_UNESCAPED_UNICODE);
-
-        DB::query(
-            'INSERT INTO audit_activity_log (entity_type, entity_id, event_type, action_name, actor_user_id, app_key, module_key, note_text, metadata_json)
-             VALUES (?,?,?,?,?,?,?,?,?)',
-            [$entryType, 0, 'lifecycle', 'reported', $userId, 'sbaio', 'work_entry', $description, $meta]
-        );
+        if ($entryType === 'timecard_entry') {
+            $clockIn = $this->safeText((string)($p['clock_in'] ?? ''), 10);
+            $clockOut = $this->safeText((string)($p['clock_out'] ?? ''), 10);
+            $breakMinutes = (int)($p['break_minutes'] ?? 0);
+            if ($clockIn === '' || $clockOut === '') {
+                throw new \InvalidArgumentException('Clock in and clock out are required.');
+            }
+            $note = $description;
+            if ($breakMinutes > 0) {
+                $note = trim($note . ' Break: ' . $breakMinutes . ' min');
+            }
+            \Plugins\Attendance\Services\AttendanceSubmissionService::recordManualEntry([
+                'staff_id' => $staffId,
+                'attendance_date' => $date,
+                'work_start_time' => $clockIn,
+                'work_end_time' => $clockOut,
+                'day_marker' => 'workday',
+                'correction_note' => $note,
+            ]);
+        }
     }
 
     // ─── Input sanitizers ────────────────────────────────────────────────────

@@ -279,6 +279,9 @@ case "${OH_TEST_ONLY:-}" in
     procurement-read-contract)
         run_disposable_probe "procurement-read-contract" "OH_IPM" "scripts/testing/probe_procurement_read_contract_database.php"
         ;;
+    sbaio-submission-contracts)
+        run_disposable_probe "sbaio-submission-contracts" "OH_SBAIO" "scripts/testing/probe_sbaio_submission_contracts_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

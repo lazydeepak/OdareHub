@@ -219,6 +219,7 @@ return [
     'work_entry.error.produced_qty_required' => '',
     'work_entry.error.production_entry_unavailable' => '',
     'work_entry.error.machine_required' => '機械が必要です。',
+    'work_entry.error.staff_required' => 'スタッフを選択してください。',
     'work_entry.error.machine_issue_denied' => 'この機械は問題報告に利用できません。',
     'work_entry.error.delay_plan_denied' => 'この生産計画は遅延報告に利用できません。',
     'work_entry.error.audit_save_failed' => '報告書を保存できませんでした。',

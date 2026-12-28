@@ -69,7 +69,7 @@ $segment = $pos === false ? '' : substr($composer, $pos, 4200);
 $check(str_contains($segment, 'authorizeMachineIssueReport'), 'machine-issue save delegates admission to the Machines-owned seam');
 $check(str_contains($segment, 'AuditLogService::logEvent'), 'machine-issue save persists through AuditLogService');
 $check(str_contains($segment, '\'machine_issue\', $machineId'), 'machine-issue report is anchored to the admitted machine');
-$check(substr_count($composer, 'INSERT INTO audit_activity_log') === 2, 'only documented unanchored delay/SBAIO audit inserts remain direct');
+$check(substr_count($composer, 'INSERT INTO audit_activity_log') === 1, 'only the documented unanchored delay audit insert remains direct (SBAIO types delegated in Pass 207)');
 
 // --- Delay anchoring (Pass 197) ---
 $delayPos = strpos($composer, "'delay_report' &&");
