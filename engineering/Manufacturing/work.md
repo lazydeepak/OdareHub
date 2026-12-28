@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 79 Forward dispatch-draft capability (served dev tree)
+
+- Composer now forwards can_prepare_dispatch_draft (service-computed, view-gated) — Prepare Draft section was unreachable. Payload audit clean (0 missing keys).
+- Verification: probes 44/44 + 39/39 + 25/25, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 78 Disposable: briefing machine/roster evidence (served dev tree)
 
 - leader-dashboard-admission suite extended to briefing selected-machine evidence (availability available, catalog capacity 12.5, roster leave-filtered + on_leave count 1). 93/93 PASS.

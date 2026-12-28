@@ -4035,3 +4035,11 @@ Status: Pass 77 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (93/93)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 78 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 79 — Forward can_prepare_dispatch_draft through composer (served dev tree, 2026-12-28)
+
+- Payload audit (view keys vs composer return) found `can_prepare_dispatch_draft` computed by `operatorFocus` and consumed by the recorded-entries Prepare Draft section, but never forwarded by `OperatorSurfaceComposer` — the section could never render. Composer now forwards it alongside `can_mutate`. Per-entry eligibility (`can_prepare_dispatch_draft` on each entry) was already wired.
+
+Verification: `php -l` clean (composer); `git diff --check` clean; payload audit re-run shows zero view keys missing from the composer return; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 25/25; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 79 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
