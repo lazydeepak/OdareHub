@@ -2030,7 +2030,7 @@ jobs:
   milestone: OH-IPM-LIFECYCLE
   title: Inventory mutation architecture (M1 ledger owner service / Product serialization)
   objective: Inventory mutation architecture (M1 ledger owner service / Product serialization)
-  status: verified
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2048,8 +2048,8 @@ jobs:
       - 'Remaining M1 scope disposable qualification PASS (mfg-inventory-delegation 12/12): manual postEntry delegates through LedgerMutationService preserving sign mapping, Product fails closed, identity-bearing replay exactly-once, synthetic no-identity allocation with fresh-transaction duplicate retry; QRCode global + per-product rebuild participation with computed in-lock balances and idempotent replay; 50k-row rebuild convergence and uniqueness enforcement intact (timing diagnostic only, 9.195s). Persistent execution, production, deployment, remediation excluded; Decision D separate.'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -2063,7 +2063,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Remaining M1 scope implemented + disposable-qualified (Pass 157) under OWNER-DEC-20261228T064309Z-03; earlier Defer preserved in history. Evidence: delegation 12/12 (50k rebuild 9.195s diagnostic), schema 20/20, mutation-service 19/19, writer-locking 8/8, posting-operator 13/13, variants B 22/22 / A 22/1 identical retained digest baseline; PHPStan + full architecture gates PASS. Submitted verified for Planner technical acceptance (technical state pending Planner; Owner acceptance separate). Decision D persistent execution excluded; dispatch-execute remains NO-GO.'
+  next_action: 'TECHNICALLY ACCEPTED (Planner Pass 158) on reproduced evidence (delegation 12/12, schema 20/20, variants B 22/22 / A 22/1 identical retained digest baseline; bounded fresh-transaction retry + rollback safety + replay/resubmission distinction re-checked in code). Owner acceptance pending (separate). Decision D persistent execution excluded; dispatch-execute dependency level met as fact only, execution remains NO-GO pending its own contract/authorization.'
   provenance:
     derived_from: []
   extensions:

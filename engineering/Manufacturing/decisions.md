@@ -2272,7 +2272,7 @@ Manufacturing readiness consumes SBAIO's scheduled-staff evidence seam (`Staffin
 
 ### 2026-12-28 — Manual and QRCode ledger writes use the mutation boundary (OH-MFG-INVENTORY-MUTATION-01 Pass 157)
 
-**Status:** Implemented and disposable-qualified under `OWNER-DEC-20261228T064309Z-03`; Planner technical acceptance and Owner acceptance remain pending. Persistent execution (Decision D) is not authorized by this decision.
+**Status:** Implemented and disposable-qualified under `OWNER-DEC-20261228T064309Z-03`; **technically accepted by Planner (Pass 158)** after independent rerun of the recorded criteria. Owner acceptance remains pending. Persistent execution (Decision D) is not authorized by this decision.
 
 Manual `LedgerController::postEntry` now delegates to `LedgerMutationService::post` inside its caller transaction (`participateInTransaction=true`), preserving the caller's movement sign mapping. Identity-bearing calls replay exactly once. No-identity manual calls allocate `MAX(source_id)+1` for the module under the Product lock; a cross-product duplicate collision rolls back and retries allocation from a fresh transaction (bounded at five attempts) rather than reusing a stale snapshot. Unknown Products fail closed before any ledger write.
 

@@ -314,3 +314,38 @@ remediation, Decision D persistent execution, and dispatch execution
   remediation, and dispatch-execute remain excluded/NO-GO.
   `OH-MFG-DISPATCH-EXECUTE-01` still depends on this job reaching
   `technically_accepted`.
+
+## Technical acceptance recorded (2026-12-28, Pass 158)
+
+Planner verification of `0e27cad3` (confirmed on `origin/main`) reproduced
+the recorded criteria in governed disposable runs: `mfg-inventory-delegation`
+**12/12 PASS** (50k rebuild diagnostic **9.06s** on this rerun; timing varies
+by run and asserts no SLA), `mfg-inventory-schema` **20/20 PASS**, and
+schema variants **B 22/22 PASS / A 22/1** with the sole A failure again the
+identical retained pre-existing `digest instrumentation available in
+disposable instance` baseline.
+
+Behavior re-checked in code before acceptance:
+
+- **Bounded retry:** synthetic manual allocation retries only on duplicate
+  identity errors, at most five attempts (`$attempts >= 5` rethrows), and
+  every retry rolls back and restarts from a fresh transaction so the
+  `MAX(source_id)+1` re-read uses a new snapshot.
+- **Transaction safety:** `ensureSchema()` runs before the transaction
+  begins; the Product lock/existence check and the participating mutation
+  (`participateInTransaction=true`) run inside one caller transaction;
+  any throwable rolls back before retry/rethrow, and commit happens only
+  after a successful post/replay.
+- **Replay vs resubmission:** identity-bearing posts replay exactly once
+  (mutation-boundary existing-row check). A no-identity manual call is a
+  distinct manual entry by design and allocates a fresh synthetic identity;
+  it is not silently merged with an earlier submission.
+
+Job status recorded **technically_accepted (Planner)**; Owner acceptance
+remains separate and pending. The variants A baseline failure, the Core
+migration-runner applied-without-key limitation (mitigated at the module
+boundary), Decision D exclusions, and dispatch-execute NO-GO are all
+preserved unchanged. This acceptance satisfies the inventory prerequisite
+level recorded for `OH-MFG-DISPATCH-EXECUTE-01` (`technically_accepted`)
+as a dependency fact only — it does **not** authorize dispatch execution,
+which remains NO-GO pending its own contract/authorization.

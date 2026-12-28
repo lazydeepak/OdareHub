@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 158 Inventory technical acceptance recorded
+
+- Verified `0e27cad3` on origin and reproduced criteria in governed disposable runs: delegation **12/12** (50k rebuild diagnostic **9.06s** this rerun), schema **20/20**; variants **B 22/22**, **A 22/1** with the sole failure identical to the retained pre-existing digest-instrumentation baseline.
+- Bounded retry confirmed in code: synthetic manual allocation retries at most five attempts, each from a fresh transaction after rollback; identity-bearing replay remains exactly-once, while a no-identity resubmission is a distinct manual entry by documented design.
+- Job recorded **technically_accepted (Planner)**; Owner acceptance remains pending. Decision D persistent execution and dispatch-execute remain excluded/NO-GO.
+
 ## 2026-12-28 — Pass 157 Inventory remaining M1 scope executed (disposable only)
 
 - Latest Owner direction reconciled with the earlier Defer and recorded before implementation as `OWNER-DEC-20261228T064309Z-03`: manual `postEntry` delegation, QRCode mutation-boundary participation, and 50k disposable requalification only. Both the Defer and the later direction remain in the decision history.

@@ -6902,3 +6902,10 @@ Status: Pass 156 records pushed directly on `main`. Queue gated on Owner decisio
 - Inventory job submitted **verified** for Planner technical acceptance (job-level technical state remains pending until Planner records; Owner acceptance separate). Posting/umbrella Owner acceptances remain pending; mutation-browser environment blocker unchanged.
 
 Status: Pass 157 implemented and pushed directly on `main`. Next eligible work awaits Planner technical acceptance of the inventory remaining-scope slice (and separate Decision D authorization if persistent execution is ever wanted); no further implementation started.
+
+## Pass 158 — Inventory technical acceptance recorded (2026-12-28)
+
+- Planner verified `0e27cad3` on origin and reproduced the criteria: delegation **12/12** (50k rebuild diagnostic **9.06s** this rerun), schema **20/20**, variants **B 22/22 / A 22/1** (sole failure = identical retained digest-instrumentation baseline). Bounded five-attempt fresh-transaction retry, rollback-only-on-throw transaction safety, and the identity-bearing-replay vs no-identity-resubmission distinction were re-checked in code.
+- `OH-MFG-INVENTORY-MUTATION-01` recorded **technically_accepted (Planner)**; Owner acceptance remains pending. Decision D exclusions, the Core runner limitation record, variants A baseline, and dispatch-execute NO-GO are preserved (dependency level for dispatch-execute is now factually met; execution remains unauthorized).
+
+Status: Pass 158 records pushed directly on `main`. Next manufacturing priority selected from the actual backlog/register and inspected in the live browser (separate increment; Decision D/dispatch restrictions unchanged).
