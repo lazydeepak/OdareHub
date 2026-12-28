@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 256 SurfaceComposer + WorkEntry loaders delegated (A1 finish)
+
+- Dispatch-bundle queries (products/focus/destinations/defaults/detail header+lines) moved verbatim into new Plugins\DispatchEntries\Services\DispatchBundleReadService (predicate SQL passed in from composer admission computation; execution/ownership moved). Critical-parts + zairyo detail queries moved into ProductionKpiReadService. WorkEntryComposer: entry-option loaders delegated (Catalog optionsForScope, ProductionKpiReadService machineOptionsForScope/pendingDispatchEntries/openProductionEntries/delayPlanOptions/openOrders, MaterialManagementService::listMaterialOptions); save-path product/machine lookups via Catalog findAnyById / ProductionKpiReadService::findMachineById; defect-report INSERT extracted to QcEntryRecordingService::recordDefectReport (admission stays in composer via QcTraceabilityService). Remaining direct DB in WorkEntryComposer: transactional notes update under authority, audit-log anchored writes via owning services, generic existence helper. Suites green.
+
+
 ## 2026-12-28 — Pass 255 Shell PartPlan/Chart/RecentActivity delegated
 
 - OperatorPartPlanComposer queued-plan checks, OperatorDailyOrderChartComposer date/product/quantity sources, and OperatorRecentActivityComposer Manufacturing entity summaries (production_plan/qc_plan/daily_order) moved verbatim into ProductionKpiReadService; Procurement entity summaries moved into new ProcurementRecentReadService. Composers delegate when using production defaults and keep injected-fetcher SQL paths for isolated verification (recent-activity probe 24/24). Suites green (independence, plant-performance, e2e); PHPStan/CS/gates clean.

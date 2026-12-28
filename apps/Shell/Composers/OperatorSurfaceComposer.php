@@ -5,6 +5,9 @@ namespace Apps\Shell\Composers;
 
 use App\Core\Auth;
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchBundleReadService.php';
 use Apps\Platform\Services\UserAssignmentContext;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\AssemblyAdapter;
 use Apps\Manufacturing\Services\OperatorLayerAdapters\CoverageAdapter;
@@ -894,95 +897,25 @@ final class OperatorSurfaceComposer
 
         try {
             if ($admissionPredicate !== null) {
-                $products = DB::fetchAll(
-                    "SELECT id, parts_name, parts_number
-                 FROM products
-                 WHERE {$admissionPredicate['sql']}
-                 ORDER BY parts_name ASC, id ASC
-                 LIMIT 300",
-                    $admissionParams
-                );
+                $products = \Plugins\DispatchEntries\Services\DispatchBundleReadService::productOptions($admissionPredicate['sql'], $admissionParams);
 
                 // Line-derived aggregates (MIN/SUM/GROUP_CONCATs) are
                 // restricted to admitted lines via CASE guards, mirroring
                 // the exact-detail contract; header EXISTS admission,
                 // grouping and header fields are unchanged.
-                $sql =
-                    "SELECT
-                    h.id AS bundle_id,
-                    MIN(CASE WHEN {$lineAggregateSql} THEN l.dispatch_date END) AS dispatch_date,
-                    COALESCE(NULLIF(TRIM(h.destination), ''), 'Unspecified Destination') AS destination,
-                    COALESCE(NULLIF(TRIM(h.driver_name), ''), '-') AS driver_name,
-                    COALESCE(NULLIF(TRIM(h.truck_no), ''), '-') AS truck_no,
-                    COALESCE(NULLIF(TRIM(h.bundle_code), ''), CONCAT('B-', h.id)) AS load_reference,
-                    COALESCE(NULLIF(TRIM(h.pallet_code), ''), '') AS pallet_code,
-                    h.eta_load_at,
-                    ROUND(COALESCE(SUM(CASE WHEN {$lineAggregateSql} THEN l.qty ELSE 0 END), 0), 2) AS dispatchable_qty,
-                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', l.product_id)) END ORDER BY p.parts_name ASC SEPARATOR ', ') AS part_name,
-                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') END ORDER BY p.parts_number ASC SEPARATOR ', ') AS part_number,
-                    COALESCE(NULLIF(TRIM(h.status), ''), 'draft') AS bundle_status,
-                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(d.dispatch_status), ''), 'Ready') END ORDER BY d.dispatch_status ASC SEPARATOR ', ') AS dispatch_statuses,
-                    GROUP_CONCAT(DISTINCT CASE WHEN {$lineAggregateSql} THEN COALESCE(NULLIF(TRIM(d.completion_status), ''), 'draft') END ORDER BY d.completion_status ASC SEPARATOR ', ') AS completion_statuses
-                 FROM mfg_dispatch_bundle_headers h
-                 INNER JOIN mfg_dispatch_bundle_lines l ON l.bundle_id = h.id
-                 INNER JOIN products p ON p.id = l.product_id
-                 LEFT JOIN dispatch_entries d ON d.id = l.dispatch_entry_id
-                 WHERE l.dispatch_date BETWEEN ? AND ?";
-                // Positional binding order: the six SELECT CASE predicates
-                // (MIN, SUM, part_name, part_number, dispatch_statuses,
-                // completion_statuses) precede the WHERE parameters; the
-                // ORDER BY CASE copy is appended after them below.
-                $params = [];
-                for ($caseIndex = 0; $caseIndex < 6; $caseIndex++) {
-                    $params = array_merge($params, $lineAggregateParams);
-                }
-                $params[] = $selectedDate;
-                $params[] = $toDate;
-                if ($selectedProductId > 0) {
-                    $sql .= ' AND l.product_id = ?';
-                    $params[] = $selectedProductId;
-                }
-                $sql .= " AND {$bundleAdmissionSql}";
-                $params = array_merge($params, $bundleAdmissionParams);
-                $params = array_merge($params, $lineAggregateParams);
-                $sql .=
-                    " GROUP BY h.id, destination, driver_name, truck_no, load_reference, h.eta_load_at, bundle_status
-                  ORDER BY COALESCE(h.eta_load_at, CONCAT(MIN(CASE WHEN {$lineAggregateSql} THEN l.dispatch_date END), ' 23:59:59')) ASC, destination ASC, h.id ASC
-                  LIMIT 240";
-                $rows = DB::fetchAll($sql, $params);
-
-                $destinationRows = DB::fetchAll(
-                    "SELECT DISTINCT COALESCE(NULLIF(TRIM(h.destination), ''), '') AS destination
-                 FROM mfg_dispatch_bundle_headers h
-                 WHERE h.destination IS NOT NULL
-                   AND {$bundleAdmissionSql}
-                 ORDER BY destination ASC
-                 LIMIT 200",
-                    $bundleAdmissionParams
+                $focusData = \Plugins\DispatchEntries\Services\DispatchBundleReadService::focusData(
+                    $lineAggregateSql,
+                    $lineAggregateParams,
+                    $bundleAdmissionSql,
+                    $bundleAdmissionParams,
+                    $selectedDate,
+                    $toDate,
+                    $selectedProductId
                 );
-                foreach ($destinationRows as $destinationRow) {
-                    $destination = trim((string)($destinationRow['destination'] ?? ''));
-                    if ($destination !== '') {
-                        $destinations[] = $destination;
-                    }
-                }
-
-                $defaultRow = DB::fetchOne(
-                    "SELECT
-                    COALESCE(NULLIF(TRIM(h.driver_name), ''), '') AS driver_name,
-                    COALESCE(NULLIF(TRIM(h.truck_no), ''), '') AS truck_no
-                      FROM mfg_dispatch_bundle_headers h
-                 WHERE (COALESCE(NULLIF(TRIM(h.driver_name), ''), '') <> ''
-                    OR COALESCE(NULLIF(TRIM(h.truck_no), ''), '') <> '')
-                   AND {$bundleAdmissionSql}
-                 ORDER BY h.updated_at DESC, h.id DESC
-                 LIMIT 1",
-                    $bundleAdmissionParams
-                );
-                if (is_array($defaultRow)) {
-                    $defaultDriver = trim((string)($defaultRow['driver_name'] ?? ''));
-                    $defaultTruck = trim((string)($defaultRow['truck_no'] ?? ''));
-                }
+                $rows = $focusData['rows'];
+                $destinations = $focusData['destinations'];
+                $defaultDriver = $focusData['default_driver_name'];
+                $defaultTruck = $focusData['default_truck_no'];
             }
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildDispatchFocusData: ' . $e->getMessage());
@@ -1042,45 +975,11 @@ final class OperatorSurfaceComposer
                 }
                 if ($admission !== null) {
                     $bundleAdmissionSql = 'EXISTS (SELECT 1 FROM mfg_dispatch_bundle_lines bl INNER JOIN products bp ON bp.id = bl.product_id WHERE bl.bundle_id = h.id AND ' . $admission['sql'] . ')';
-                    $header = DB::fetchOne(
-                        "SELECT
-                        h.id,
-                        COALESCE(NULLIF(TRIM(h.bundle_code), ''), CONCAT('B-', h.id)) AS bundle_code,
-                        COALESCE(NULLIF(TRIM(h.pallet_code), ''), '-') AS pallet_code,
-                        COALESCE(NULLIF(TRIM(h.destination), ''), 'Unspecified Destination') AS destination,
-                        h.eta_load_at,
-                        COALESCE(NULLIF(TRIM(h.driver_name), ''), '-') AS driver_name,
-                        COALESCE(NULLIF(TRIM(h.truck_no), ''), '-') AS truck_no,
-                        COALESCE(NULLIF(TRIM(h.status), ''), 'draft') AS bundle_status,
-                        COALESCE(NULLIF(TRIM(h.notes), ''), '-') AS notes
-                     FROM mfg_dispatch_bundle_headers h
-                     WHERE h.id = ?
-                       AND {$bundleAdmissionSql}
-                     LIMIT 1",
-                        array_merge([$bundleId], $admissionParams)
-                    );
+                    $header = \Plugins\DispatchEntries\Services\DispatchBundleReadService::detailHeader($bundleId, $bundleAdmissionSql, $admissionParams);
 
                     if (is_array($header)) {
                         $linePredicate = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::indexOrganizationPredicate((string)($memberships['state'] ?? ''), (array)($memberships['ids'] ?? []), 'p');
-                        $lines = DB::fetchAll(
-                            "SELECT
-                        l.id,
-                        l.dispatch_date,
-                        l.product_id,
-                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', l.product_id)) AS part_name,
-                        COALESCE(NULLIF(TRIM(p.parts_number), ''), '-') AS part_number,
-                        ROUND(COALESCE(l.qty, 0), 2) AS qty,
-                        COALESCE(NULLIF(TRIM(d.dispatch_status), ''), '-') AS dispatch_status,
-                        COALESCE(NULLIF(TRIM(d.completion_status), ''), '-') AS completion_status,
-                        COALESCE(NULLIF(TRIM(d.load_reference), ''), '-') AS load_reference
-                     FROM mfg_dispatch_bundle_lines l
-                     INNER JOIN products p ON p.id = l.product_id
-                     LEFT JOIN dispatch_entries d ON d.id = l.dispatch_entry_id
-                     WHERE l.bundle_id = ?
-                       AND {$linePredicate['sql']}
-                     ORDER BY l.dispatch_date ASC, p.parts_name ASC, l.id ASC",
-                            array_merge([$bundleId], $linePredicate['params'])
-                        );
+                        $lines = \Plugins\DispatchEntries\Services\DispatchBundleReadService::detailLines($bundleId, $linePredicate['sql'], $linePredicate['params']);
                     }
                 }
             } catch (\Throwable $e) {
@@ -1724,22 +1623,7 @@ final class OperatorSurfaceComposer
         ];
 
         try {
-            $rows = DB::fetchAll(
-                "SELECT
-                    COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
-                    COALESCE(SUM(GREATEST(COALESCE(d.shortage_qty, 0), 0)), 0) AS shortage_qty,
-                    COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS demand_qty,
-                    COALESCE(MAX(COALESCE(d.usable_stock_qty, 0)), 0) AS stock_qty,
-                    MIN(COALESCE(d.coverage_pct, 100)) AS min_coverage
-                 FROM daily_orders d
-                 LEFT JOIN products p ON p.id = d.product_id
-                 WHERE d.order_date = ?
-                 GROUP BY d.product_id, part_name
-                 HAVING shortage_qty > 0 OR min_coverage < 100
-                 ORDER BY shortage_qty DESC, min_coverage ASC, part_name ASC
-                 LIMIT 8",
-                [date('Y-m-d')]
-            );
+            $rows = \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsDetailRows(date('Y-m-d'));
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildCriticalPartsDetailData: ' . $e->getMessage());
             return $empty;
@@ -1784,41 +1668,7 @@ final class OperatorSurfaceComposer
         ];
 
         try {
-            $rows = DB::fetchAll(
-                "SELECT
-                    COALESCE(NULLIF(TRIM(m.material_name), ''), CONCAT('Material #', m.id)) AS material_name,
-                    COALESCE(SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100)), 0) AS required_qty,
-                    COALESCE(led.on_hand_qty, 0) AS on_hand_qty,
-                    COALESCE(res.reserved_qty, 0) AS reserved_qty,
-                    GREATEST(
-                        COALESCE(SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100)), 0)
-                        - (COALESCE(led.on_hand_qty, 0) - COALESCE(res.reserved_qty, 0)),
-                        0
-                    ) AS shortage_qty,
-                    COALESCE(NULLIF(m.uom, ''), m.unit, 'kg') AS uom
-                 FROM production_plans pp
-                 INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
-                 INNER JOIN materials m ON m.id = pm.material_id
-                 LEFT JOIN (
-                     SELECT material_id, SUM(qty_delta) AS on_hand_qty
-                     FROM material_ledger
-                     GROUP BY material_id
-                 ) led ON led.material_id = m.id
-                 LEFT JOIN (
-                     SELECT material_id, SUM(GREATEST(reserved_qty - fulfilled_qty, 0)) AS reserved_qty
-                     FROM material_reservations
-                     WHERE LOWER(COALESCE(status, 'active')) IN ('active', 'partial')
-                     GROUP BY material_id
-                 ) res ON res.material_id = m.id
-                 WHERE pp.plan_date = ?
-                   AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
-                   AND COALESCE(pm.is_active, 1) = 1
-                 GROUP BY m.id, material_name, uom, led.on_hand_qty, res.reserved_qty
-                 HAVING shortage_qty > 0
-                 ORDER BY shortage_qty DESC, material_name ASC
-                 LIMIT 8",
-                [date('Y-m-d')]
-            );
+            $rows = \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageDetailRows(date('Y-m-d'));
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildCriticalZairyoDetailData: ' . $e->getMessage());
             return $empty;

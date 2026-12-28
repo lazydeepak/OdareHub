@@ -517,4 +517,32 @@ final class QcEntryRecordingService
             'workflow_state',
         ];
     }
+
+    /**
+     * Persist an unlinked defect-report QC row (Pass 256; extracted
+     * from the Shell Work Entry composer). Product admission is the
+     * caller's responsibility (QcTraceabilityService seam) and must
+     * happen before this call; this method owns persistence only.
+     *
+     * @param array{product_id:int,checked_qty:float,pass_qty:float,fail_qty:float,remarks:string} $data
+     */
+    public static function recordDefectReport(array $data): int
+    {
+        DB::query(
+            'INSERT INTO qc_entries (product_id, qc_type, checked_qty, pass_qty, fail_qty, status, remarks, approval_status)
+             VALUES (?,?,?,?,?,?,?,?)',
+            [
+                (int)$data['product_id'],
+                'Defect',
+                (float)$data['checked_qty'],
+                (float)$data['pass_qty'],
+                (float)$data['fail_qty'],
+                'Open',
+                (string)$data['remarks'],
+                'Draft',
+            ]
+        );
+
+        return (int)DB::conn()->insert_id;
+    }
 }

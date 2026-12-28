@@ -242,6 +242,54 @@ class ProductReadService
     }
 
     /**
+     * Entry-form product options for an actor scope (Pass 256):
+     * organization predicate (member orgs plus legacy NULL-owned)
+     * intersected with assignment part scope, mirroring the former
+     * Shell Work Entry loader SQL verbatim.
+     *
+     * @param array<int,int> $organizationIds
+     * @param array<int,int> $scopeIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function optionsForScope(array $organizationIds, array $scopeIds): array
+    {
+        $orgIds = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizationId = (int)$organizationId;
+            if ($organizationId > 0) {
+                $orgIds[] = $organizationId;
+            }
+        }
+        $params = [];
+        if ($orgIds === []) {
+            $orgSql = '(organization_id IS NULL)';
+        } else {
+            $orgSql = '(organization_id IN (' . implode(',', array_fill(0, count($orgIds), '?')) . ') OR organization_id IS NULL)';
+            $params = $orgIds;
+        }
+        $ids = [];
+        foreach ($scopeIds as $scopeId) {
+            $scopeId = (int)$scopeId;
+            if ($scopeId > 0) {
+                $ids[] = $scopeId;
+            }
+        }
+        $sql = $orgSql;
+        if ($ids !== []) {
+            $sql .= ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            $params = array_merge($params, $ids);
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT id, parts_name, parts_number FROM products WHERE ' . $sql . ' ORDER BY parts_name, parts_number LIMIT 300',
+                $params
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
      * Active product count for catalog home/admin surfaces, or null
      * when the products table is unavailable (Pass 231).
      */

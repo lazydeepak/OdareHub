@@ -2715,4 +2715,21 @@ final class MaterialManagementService
     {
         return in_array(strtolower($column), self::columnsForTable($table), true);
     }
+
+    /**
+     * Material options for entry forms (moved Pass 256 from the Shell
+     * Work Entry loader; SQL verbatim).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function listMaterialOptions(): array
+    {
+        try {
+            return DB::fetchAll(
+                'SELECT id, material_name, COALESCE(NULLIF(uom,""), unit, "kg") AS uom FROM materials ORDER BY material_name LIMIT 200'
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
 }

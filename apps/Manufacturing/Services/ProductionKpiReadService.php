@@ -608,6 +608,229 @@ final class ProductionKpiReadService
     }
 
     /**
+     * Critical-parts detail rows for a date (moved Pass 256 from the
+     * Shell surface composer; SQL verbatim).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function criticalPartsDetailRows(string $today): array
+    {
+        return DB::fetchAll(
+            "SELECT
+                    COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', d.product_id)) AS part_name,
+                    COALESCE(SUM(GREATEST(COALESCE(d.shortage_qty, 0), 0)), 0) AS shortage_qty,
+                    COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS demand_qty,
+                    COALESCE(MAX(COALESCE(d.usable_stock_qty, 0)), 0) AS stock_qty,
+                    MIN(COALESCE(d.coverage_pct, 100)) AS min_coverage
+                 FROM daily_orders d
+                 LEFT JOIN products p ON p.id = d.product_id
+                 WHERE d.order_date = ?
+                 GROUP BY d.product_id, part_name
+                 HAVING shortage_qty > 0 OR min_coverage < 100
+                 ORDER BY shortage_qty DESC, min_coverage ASC, part_name ASC
+                 LIMIT 8",
+            [$today]
+        );
+    }
+
+    /**
+     * Material-shortage detail rows for a date (moved Pass 256; SQL verbatim).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function materialShortageDetailRows(string $today): array
+    {
+        return DB::fetchAll(
+            "SELECT
+                    COALESCE(NULLIF(TRIM(m.material_name), ''), CONCAT('Material #', m.id)) AS material_name,
+                    COALESCE(SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100)), 0) AS required_qty,
+                    COALESCE(led.on_hand_qty, 0) AS on_hand_qty,
+                    COALESCE(res.reserved_qty, 0) AS reserved_qty,
+                    GREATEST(
+                        COALESCE(SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) * (1 + COALESCE(pm.scrap_pct, 0) / 100)), 0)
+                        - (COALESCE(led.on_hand_qty, 0) - COALESCE(res.reserved_qty, 0)),
+                        0
+                    ) AS shortage_qty,
+                    COALESCE(NULLIF(m.uom, ''), m.unit, 'kg') AS uom
+                 FROM production_plans pp
+                 INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
+                 INNER JOIN materials m ON m.id = pm.material_id
+                 LEFT JOIN (
+                     SELECT material_id, SUM(qty_delta) AS on_hand_qty
+                     FROM material_ledger
+                     GROUP BY material_id
+                 ) led ON led.material_id = m.id
+                 LEFT JOIN (
+                     SELECT material_id, SUM(GREATEST(reserved_qty - fulfilled_qty, 0)) AS reserved_qty
+                     FROM material_reservations
+                     WHERE LOWER(COALESCE(status, 'active')) IN ('active', 'partial')
+                     GROUP BY material_id
+                 ) res ON res.material_id = m.id
+                 WHERE pp.plan_date = ?
+                   AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
+                   AND COALESCE(pm.is_active, 1) = 1
+                 GROUP BY m.id, material_name, uom, led.on_hand_qty, res.reserved_qty
+                 HAVING shortage_qty > 0
+                 ORDER BY shortage_qty DESC, material_name ASC
+                 LIMIT 8",
+            [$today]
+        );
+    }
+
+    /**
+     * Entry-form machine options for an actor scope (moved Pass 256
+     * from Shell WorkEntryComposer; SQL verbatim).
+     *
+     * @param array<int,int> $organizationIds
+     * @param array<int,int> $scopeIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function machineOptionsForScope(array $organizationIds, array $scopeIds): array
+    {
+        $orgIds = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizationId = (int)$organizationId;
+            if ($organizationId > 0) {
+                $orgIds[] = $organizationId;
+            }
+        }
+        $params = [];
+        if ($orgIds === []) {
+            $orgSql = '(organization_id IS NULL)';
+        } else {
+            $orgSql = '(organization_id IN (' . implode(',', array_fill(0, count($orgIds), '?')) . ') OR organization_id IS NULL)';
+            $params = $orgIds;
+        }
+        $ids = [];
+        foreach ($scopeIds as $scopeId) {
+            $scopeId = (int)$scopeId;
+            if ($scopeId > 0) {
+                $ids[] = $scopeId;
+            }
+        }
+        $sql = $orgSql;
+        if ($ids !== []) {
+            $sql .= ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            $params = array_merge($params, $ids);
+        }
+        try {
+            return DB::fetchAll(
+                'SELECT id, machine_name, machine_no FROM machines WHERE ' . $sql . ' ORDER BY machine_name LIMIT 100',
+                $params
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Pending dispatch entry options (moved Pass 256; SQL verbatim).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function pendingDispatchEntries(): array
+    {
+        try {
+            return DB::fetchAll(
+                "SELECT de.id, de.dispatch_date, de.approval_status, de.dispatch_status,
+                        COALESCE(NULLIF(TRIM(p.parts_name),''), CONCAT('Part #',de.product_id)) AS part_name
+                 FROM dispatch_entries de
+                 LEFT JOIN products p ON p.id = de.product_id
+                 WHERE de.approval_status IN ('Draft','Pending','draft','pending')
+                 ORDER BY de.dispatch_date DESC, de.id DESC LIMIT 50"
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Open production entry options (moved Pass 256; SQL verbatim).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function openProductionEntries(): array
+    {
+        try {
+            return DB::fetchAll(
+                "SELECT pe.id, pe.production_date, pe.status, pe.produced_qty, pe.rejected_qty,
+                        COALESCE(NULLIF(TRIM(p.parts_name),''), CONCAT('Part #',pe.product_id)) AS part_name
+                 FROM production_entries pe
+                 LEFT JOIN products p ON p.id = pe.product_id
+                 WHERE pe.status IN ('Draft','In Progress','draft','in_progress')
+                 ORDER BY pe.production_date DESC, pe.id DESC LIMIT 50"
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Delay-anchor plan options under caller-built scope predicates
+     * (moved Pass 256; SQL verbatim). Scope fragments are built by
+     * the caller from the established admission services.
+     *
+     * @param array<int,int> $scopeParams
+     * @param array<int,int> $partParams
+     * @return array<int,array<string,mixed>>
+     */
+    public static function delayPlanOptions(string $scopeSql, array $scopeParams, string $partSql, array $partParams): array
+    {
+        try {
+            return DB::fetchAll(
+                "SELECT pp.id, pp.plan_date, pp.status,
+                        COALESCE(NULLIF(TRIM(pr.parts_name),''), CONCAT('Part #',pp.product_id)) AS part_name,
+                        COALESCE(NULLIF(TRIM(m.machine_name),''), CONCAT('Machine #',pp.machine_id)) AS machine_name
+                 FROM production_plans pp
+                 LEFT JOIN products pr ON pr.id = pp.product_id
+                 LEFT JOIN machines m ON m.id = pp.machine_id
+                 WHERE " . $scopeSql . $partSql . "
+                   AND LOWER(COALESCE(pp.status,'')) NOT IN ('completed','cancelled','canceled','closed')
+                 ORDER BY pp.plan_date DESC, pp.id DESC LIMIT 100",
+                array_merge($scopeParams, $partParams)
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Open daily-order options (moved Pass 256; SQL verbatim).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function openOrders(): array
+    {
+        try {
+            return DB::fetchAll(
+                "SELECT id, order_date, status FROM daily_orders
+                 ORDER BY order_date DESC, id DESC LIMIT 50"
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Machine row by id for save-path admission checks (Pass 256;
+     * moved from Shell Work Entry lookups).
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function findMachineById(int $machineId): ?array
+    {
+        if ($machineId <= 0) {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+            return is_array($row) ? $row : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Plant-performance aggregates for the operator focus summary
      * (Pass 223 block, extracted Pass 251): same assignment +
      * membership admission as the summary tiles. Each query is

@@ -321,7 +321,7 @@ final class WorkEntryComposer
             $sql .= ' AND id IN (' . implode(',', array_fill(0, count($scopeIds), '?')) . ')';
             $params = array_merge($params, $scopeIds);
         }
-        return ['sql' => $sql, 'params' => $params];
+        return ['sql' => $sql, 'params' => $params, 'organization_ids' => $memberOrganizationIds, 'scope_ids' => $scopeIds];
     }
 
     private function loadProducts(): array
@@ -331,10 +331,11 @@ final class WorkEntryComposer
             if ($scope === null) {
                 return [];
             }
-            return DB::fetchAll(
-                'SELECT id, parts_name, parts_number FROM products WHERE ' . $scope['sql'] . ' ORDER BY parts_name, parts_number LIMIT 300',
-                $scope['params']
-            ) ?: [];
+            require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
+            return \Apps\Catalog\Services\ProductReadService::optionsForScope(
+                (array)($scope['organization_ids'] ?? []),
+                (array)($scope['scope_ids'] ?? [])
+            );
         } catch (\Throwable) {
             return [];
         }
@@ -347,10 +348,11 @@ final class WorkEntryComposer
             if ($scope === null) {
                 return [];
             }
-            return DB::fetchAll(
-                'SELECT id, machine_name, machine_no FROM machines WHERE ' . $scope['sql'] . ' ORDER BY machine_name LIMIT 100',
-                $scope['params']
-            ) ?: [];
+            require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+            return \Apps\Manufacturing\Services\ProductionKpiReadService::machineOptionsForScope(
+                (array)($scope['organization_ids'] ?? []),
+                (array)($scope['scope_ids'] ?? [])
+            );
         } catch (\Throwable) {
             return [];
         }
@@ -359,9 +361,12 @@ final class WorkEntryComposer
     private function loadMaterials(): array
     {
         try {
-            return DB::fetchAll(
-                'SELECT id, material_name, COALESCE(NULLIF(uom,""), unit, "kg") AS uom FROM materials ORDER BY material_name LIMIT 200'
-            ) ?: [];
+            $servicePath = APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
+            if (!is_file($servicePath)) {
+                return [];
+            }
+            require_once $servicePath;
+            return \Plugins\MaterialManagement\Services\MaterialManagementService::listMaterialOptions();
         } catch (\Throwable) {
             return [];
         }
@@ -387,6 +392,28 @@ final class WorkEntryComposer
         } catch (\Throwable) {
             return [0, false];
         }
+    }
+
+    /**
+     * Catalog-owned product lookup for save-path admission (Pass 256).
+     *
+     * @return array<string,mixed>|null
+     */
+    /**
+     * Manufacturing-owned machine lookup for save-path admission (Pass 256).
+     *
+     * @return array<string,mixed>|null
+     */
+    private static function manufacturingMachineById(int $machineId): ?array
+    {
+        require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::findMachineById($machineId);
+    }
+
+    private static function catalogProductById(int $productId): ?array
+    {
+        require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
+        return \Apps\Catalog\Services\ProductReadService::findAnyById($productId);
     }
 
     private function loadActiveStaff(): array
@@ -426,34 +453,14 @@ final class WorkEntryComposer
 
     private function loadPendingDispatchEntries(): array
     {
-        try {
-            return DB::fetchAll(
-                "SELECT de.id, de.dispatch_date, de.approval_status, de.dispatch_status,
-                        COALESCE(NULLIF(TRIM(p.parts_name),''), CONCAT('Part #',de.product_id)) AS part_name
-                 FROM dispatch_entries de
-                 LEFT JOIN products p ON p.id = de.product_id
-                 WHERE de.approval_status IN ('Draft','Pending','draft','pending')
-                 ORDER BY de.dispatch_date DESC, de.id DESC LIMIT 50"
-            ) ?: [];
-        } catch (\Throwable) {
-            return [];
-        }
+        require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::pendingDispatchEntries();
     }
 
     private function loadOpenProductionEntries(): array
     {
-        try {
-            return DB::fetchAll(
-                "SELECT pe.id, pe.production_date, pe.status, pe.produced_qty, pe.rejected_qty,
-                        COALESCE(NULLIF(TRIM(p.parts_name),''), CONCAT('Part #',pe.product_id)) AS part_name
-                 FROM production_entries pe
-                 LEFT JOIN products p ON p.id = pe.product_id
-                 WHERE pe.status IN ('Draft','In Progress','draft','in_progress')
-                 ORDER BY pe.production_date DESC, pe.id DESC LIMIT 50"
-            ) ?: [];
-        } catch (\Throwable) {
-            return [];
-        }
+        require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::openProductionEntries();
     }
 
     /**
@@ -484,18 +491,13 @@ final class WorkEntryComposer
                 $partSql = ' AND product_id IN (' . implode(',', array_fill(0, count($partIds), '?')) . ')';
                 $partParams = $partIds;
             }
-            return DB::fetchAll(
-                "SELECT pp.id, pp.plan_date, pp.status,
-                        COALESCE(NULLIF(TRIM(pr.parts_name),''), CONCAT('Part #',pp.product_id)) AS part_name,
-                        COALESCE(NULLIF(TRIM(m.machine_name),''), CONCAT('Machine #',pp.machine_id)) AS machine_name
-                 FROM production_plans pp
-                 LEFT JOIN products pr ON pr.id = pp.product_id
-                 LEFT JOIN machines m ON m.id = pp.machine_id
-                 WHERE " . $scopeSql['sql'] . $partSql . "
-                   AND LOWER(COALESCE(pp.status,'')) NOT IN ('completed','cancelled','canceled','closed')
-                 ORDER BY pp.plan_date DESC, pp.id DESC LIMIT 100",
-                array_merge($scopeSql['params'], $partParams)
-            ) ?: [];
+            require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+            return \Apps\Manufacturing\Services\ProductionKpiReadService::delayPlanOptions(
+                $scopeSql['sql'],
+                $scopeSql['params'],
+                $partSql,
+                $partParams
+            );
         } catch (\Throwable) {
             return [];
         }
@@ -503,14 +505,8 @@ final class WorkEntryComposer
 
     private function loadOpenOrders(): array
     {
-        try {
-            return DB::fetchAll(
-                "SELECT id, order_date, status FROM daily_orders
-                 ORDER BY order_date DESC, id DESC LIMIT 50"
-            ) ?: [];
-        } catch (\Throwable) {
-            return [];
-        }
+        require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::openOrders();
     }
 
     // ─── Render ──────────────────────────────────────────────────────────────
@@ -1754,8 +1750,8 @@ final class WorkEntryComposer
     {
         $user = Auth::user();
         $userArr = is_array($user) ? $user : null;
-        $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [$machineId]);
-        $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [$productId]);
+        $machineRow = self::manufacturingMachineById($machineId);
+        $productRow = self::catalogProductById($productId);
         $decision = ProductionEntryAuthority::authorizeCreationScope(
             is_array($machineRow) ? $machineRow : null,
             is_array($productRow) ? $productRow : null,
@@ -1982,7 +1978,7 @@ final class WorkEntryComposer
         require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Services/DailyOrderStatusAuthority.php';
         require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/DailyOrderService.php';
         $orderRow = DB::fetchOne('SELECT * FROM daily_orders WHERE id = ? LIMIT 1', [$orderId]);
-        $productRow = is_array($orderRow) ? DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [(int)($orderRow['product_id'] ?? 0)]) : null;
+        $productRow = is_array($orderRow) ? self::catalogProductById((int)($orderRow['product_id'] ?? 0)) : null;
         $user = Auth::user();
         $userArr = is_array($user) ? $user : null;
         $decision = \Plugins\DailyOrders\Services\DailyOrderStatusAuthority::authorizeStatusUpdate(
@@ -2100,7 +2096,7 @@ final class WorkEntryComposer
         // defects against any product id, existing or not.
         $user = Auth::user();
         $userArr = is_array($user) ? $user : null;
-        $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [$productId]);
+        $productRow = self::catalogProductById($productId);
         $decision = \Plugins\QCEntries\Services\QcTraceabilityService::authorizeDefectReportProduct(
             is_array($productRow) ? $productRow : null,
             $userArr,
@@ -2111,11 +2107,14 @@ final class WorkEntryComposer
         }
 
         $remarks = '[' . $defectType . ' / ' . $severity . '] ' . $description;
-        DB::query(
-            'INSERT INTO qc_entries (product_id, qc_type, checked_qty, pass_qty, fail_qty, status, remarks, approval_status)
-             VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, 'Defect', $checkedQty, max(0.0, $checkedQty - $failQty), $failQty, 'Open', $remarks, 'Draft']
-        );
+        require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcEntryRecordingService.php';
+        \Plugins\QCEntries\Services\QcEntryRecordingService::recordDefectReport([
+            'product_id' => $productId,
+            'checked_qty' => $checkedQty,
+            'pass_qty' => max(0.0, $checkedQty - $failQty),
+            'fail_qty' => $failQty,
+            'remarks' => $remarks,
+        ]);
     }
 
     private function saveReportWaste(array $p, int $userId): void
@@ -2171,7 +2170,7 @@ final class WorkEntryComposer
             require_once APP_ROOT . '/app/Core/AuditLogService.php';
             $user = Auth::user();
             $userArr = is_array($user) ? $user : null;
-            $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [$machineId]);
+            $machineRow = self::manufacturingMachineById($machineId);
             $decision = \Plugins\Machines\Services\MachineOperationalStateService::authorizeMachineIssueReport(
                 is_array($machineRow) ? $machineRow : null,
                 $userArr,
@@ -2216,8 +2215,8 @@ final class WorkEntryComposer
             if (!is_array($planRow) || in_array(strtolower(trim((string)($planRow['status'] ?? ''))), ['completed', 'cancelled', 'canceled', 'closed'], true)) {
                 throw new \InvalidArgumentException($this->tr('work_entry.error.delay_plan_denied', 'This production plan is not available for delay reporting.'));
             }
-            $machineRow = DB::fetchOne('SELECT id, organization_id, is_active FROM machines WHERE id = ? LIMIT 1', [(int)$planRow['machine_id']]);
-            $productRow = DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [(int)$planRow['product_id']]);
+            $machineRow = self::manufacturingMachineById((int)$planRow['machine_id']);
+            $productRow = self::catalogProductById((int)$planRow['product_id']);
             $decision = ProductionEntryAuthority::authorizeCreationScope(
                 is_array($machineRow) ? $machineRow : null,
                 is_array($productRow) ? $productRow : null,
