@@ -1156,6 +1156,32 @@
                                                                 <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.qc_record.submit', 'Record inspection')); ?></button>
                                                             </form>
                                                         <?php endif; ?>
+                                                        <?php if (in_array(strtolower(trim((string)($recordedEntry['status'] ?? ''))), ['draft', 'open'], true)): ?>
+                                                            <form method="post" action="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production/entry/update" class="u-inline-form">
+                                                                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                                                <input type="hidden" name="id" value="<?php echo (int)($recordedEntry['id'] ?? 0); ?>">
+                                                                <input type="hidden" name="production_date" value="<?php echo htmlspecialchars((string)($recordedEntry['production_date'] ?? '')); ?>">
+                                                                <input type="hidden" name="shift" value="<?php echo htmlspecialchars((string)($recordedEntry['shift'] ?? 'Day')); ?>">
+                                                                <input type="hidden" name="machine_id" value="<?php echo (int)($recordedEntry['machine_id'] ?? 0); ?>">
+                                                                <input type="hidden" name="product_id" value="<?php echo (int)($recordedEntry['product_id'] ?? 0); ?>">
+                                                                <input type="hidden" name="production_plan_id" value="<?php echo (int)($recordedEntry['production_plan_id'] ?? 0); ?>">
+                                                                <input type="hidden" name="status" value="<?php echo htmlspecialchars((string)($recordedEntry['status'] ?? 'Draft')); ?>">
+                                                                <input type="hidden" name="notes" value="<?php echo htmlspecialchars((string)($recordedEntry['notes'] ?? '')); ?>">
+                                                                <input type="hidden" name="setup_minutes" value="<?php echo htmlspecialchars((string)($recordedEntry['setup_minutes'] ?? '')); ?>">
+                                                                <input type="hidden" name="changeover_minutes" value="<?php echo htmlspecialchars((string)($recordedEntry['changeover_minutes'] ?? '')); ?>">
+                                                                <input type="hidden" name="downtime_minutes" value="<?php echo htmlspecialchars((string)($recordedEntry['downtime_minutes'] ?? '')); ?>">
+                                                                <input type="hidden" name="start_at" value="<?php echo htmlspecialchars((string)($recordedEntry['start_at'] ?? '')); ?>">
+                                                                <input type="hidden" name="finish_at" value="<?php echo htmlspecialchars((string)($recordedEntry['finish_at'] ?? '')); ?>">
+                                                                <input type="hidden" name="duration_minutes" value="<?php echo htmlspecialchars((string)($recordedEntry['duration_minutes'] ?? '')); ?>">
+                                                                <input type="hidden" name="recorded_cycles" value="<?php echo htmlspecialchars((string)($recordedEntry['recorded_cycles'] ?? '')); ?>">
+                                                                <input type="hidden" name="rejection_reason" value="<?php echo htmlspecialchars((string)($recordedEntry['rejection_reason'] ?? '')); ?>">
+                                                                <input type="hidden" name="exception_notes" value="<?php echo htmlspecialchars((string)($recordedEntry['exception_notes'] ?? '')); ?>">
+                                                                <input type="hidden" name="redirect_to" value="/u/<?php echo urlencode((string)($data['username'] ?? '')); ?>/production?production_plan_id=<?php echo (int)($production['production_plan_id'] ?? 0); ?>">
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.record.produced', 'Produced qty')); ?><input type="number" step="0.01" min="0" name="produced_qty" required value="<?php echo htmlspecialchars((string)($recordedEntry['produced_qty'] ?? '')); ?>"></label>
+                                                                <label><?php echo htmlspecialchars($this->tr('operator.production.record.rejected', 'Rejected qty')); ?><input type="number" step="0.01" min="0" name="rejected_qty" required value="<?php echo htmlspecialchars((string)($recordedEntry['rejected_qty'] ?? '0')); ?>"></label>
+                                                                <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.record.correct', 'Correct quantities')); ?></button>
+                                                            </form>
+                                                        <?php endif; ?>
                                                         <?php $entryHandoff = is_array($recordedEntry['handoff'] ?? null) ? $recordedEntry['handoff'] : ['state' => 'unavailable', 'production_to_qc' => null, 'dispatches' => []]; ?>
                                                         <?php if (($entryHandoff['state'] ?? '') === 'unavailable_under_authorization'): ?>
                                                             <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.handoff.unavailable_authorization', 'Handoff evidence not authorized.')); ?></div>

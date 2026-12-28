@@ -743,6 +743,7 @@ return [
     'operator.production.record.shift' => 'シフト',
     'operator.production.record.produced' => '生産数',
     'operator.production.record.rejected' => '不良数',
+    'operator.production.record.correct' => '数量を修正',
     'operator.production.record.notes' => 'メモ',
     'operator.production.record.setup' => '段取り (分)',
     'operator.production.record.changeover' => '段替え (分)',

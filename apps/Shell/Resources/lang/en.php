@@ -742,6 +742,7 @@ return [
     'operator.production.record.date' => 'Date',
     'operator.production.record.shift' => 'Shift',
     'operator.production.record.produced' => 'Produced qty',
+    'operator.production.record.correct' => 'Correct quantities',
     'operator.production.record.rejected' => 'Rejected qty',
     'operator.production.record.notes' => 'Notes',
     'operator.production.record.setup' => 'Setup (min)',

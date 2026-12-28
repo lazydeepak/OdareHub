@@ -1147,6 +1147,45 @@ $router->post('/u/production/entry/lifecycle', function () use ($resolveOperator
     exit;
 });
 
+// Confined quantity correction for unposted production entries
+// (Pass 244): Draft/Open only; Posted/Cancelled stay terminal
+// (corrections via compensating entries per Owner Decision A3).
+// The transactional update path re-checks scope + ledger resync.
+$router->post('/u/production/entry/update', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $redirect = '/u/' . rawurlencode($operatorRoute['username']) . '/production?focus=production';
+    if (trim((string)($_POST['redirect_to'] ?? '')) !== '') {
+        $redirect = $normalizeOperatorRedirect($operatorRoute['username'], 'production', (string)$_POST['redirect_to']);
+    }
+    require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Controllers/ProductionEntriesController.php';
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirect);
+        $entryId = (int)($_POST['id'] ?? 0);
+        $producedQty = (float)($_POST['produced_qty'] ?? 0);
+        $rejectedQty = (float)($_POST['rejected_qty'] ?? 0);
+        if ($entryId <= 0 || $producedQty < 0 || $rejectedQty < 0 || $rejectedQty > $producedQty) {
+            throw new \RuntimeException($operatorRouteTr('operator.production.error.recording', 'Unable to record production output.'));
+        }
+        $entryRow = \App\Core\DB::fetchOne('SELECT status FROM production_entries WHERE id = ? LIMIT 1', [$entryId]);
+        $entryStatus = is_array($entryRow) ? trim((string)($entryRow['status'] ?? '')) : '';
+        if (!in_array(strtolower($entryStatus), ['draft', 'open'], true)) {
+            throw new \RuntimeException($operatorRouteTr('operator.production.error.entry_lifecycle', 'Unable to update production entry status.'));
+        }
+        $scope = \Apps\Manufacturing\Services\ProductionOperationService::operatorAssignmentScope($operatorRoute['user']);
+        \Plugins\ProductionEntries\Controllers\ProductionEntriesController::update(
+            $_POST,
+            is_array($scope) ? $scope : ['denied' => true],
+            $redirect
+        );
+    } catch (\Throwable $e) {
+        $_SESSION['operator_production_flash_err'] = $e->getMessage() !== '' ? $e->getMessage() : $operatorRouteTr('operator.production.error.entry_lifecycle', 'Unable to update production entry status.');
+        header('Location: ' . $redirect, true, 302);
+        exit;
+    }
+    header('Location: ' . $redirect, true, 302);
+    exit;
+});
+
 $router->post('/u/production/qc/record', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
     $normalized = $operatorRoute['username'];

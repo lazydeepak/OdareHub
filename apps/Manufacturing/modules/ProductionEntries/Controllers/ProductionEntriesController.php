@@ -540,9 +540,9 @@ final class ProductionEntriesController
             && AclPolicy::can('manufacturing.disposition.record', $user);
     }
 
-    public static function update(array $input): void
+    public static function update(array $input, ?array $operatorScope = null, ?string $confinedRedirect = null): void
     {
-        self::executeEntryUpdate($input, false);
+        self::executeEntryUpdate($input, false, $operatorScope, $confinedRedirect);
     }
 
     /**

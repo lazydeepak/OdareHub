@@ -742,6 +742,7 @@ return [
     'operator.production.record.date' => 'मिति',
     'operator.production.record.shift' => 'सिफ्ट',
     'operator.production.record.produced' => 'उत्पादित मात्रा',
+    'operator.production.record.correct' => 'मात्रा सुधार्नुहोस्',
     'operator.production.record.rejected' => 'अस्वीकृत मात्रा',
     'operator.production.record.notes' => 'टिप्पणी',
     'operator.production.record.setup' => 'सेटअप (मिनेट)',
