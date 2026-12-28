@@ -6178,3 +6178,13 @@ Dev commit `83c94382`:
 Verification: governed suite **SUITE PASS (95/95)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 83 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 84 — Disposable coverage for handoff/disposition withholding (integrated onto published main, 2026-12-28)
+
+Dev commit `553280ef`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies the sibling exact-plan evidence gates on the admitted entry: without handoff-view permission the handoff state is `unavailable_under_authorization`, and disposition summary/preview keys are absent behind the QC authorization gate (the loop continues before disposition computation). Suite now **97 passed, 0 failed**. This records the current coupling honestly: disposition evidence on this surface requires QC leader-view authorization in the disposable evidence level (no ACL grants seeded).
+
+Verification: governed suite **SUITE PASS (97/97)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 84 integrated onto published main and qualified; Planner technical review pending.
