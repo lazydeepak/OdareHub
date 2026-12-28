@@ -6558,3 +6558,13 @@ Dev commit `99433595`:
 Verification: governed suite **SUITE PASS (158/158)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 121 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 122 — Disposable coverage for machine-scoped-out exact plan (integrated onto published main, 2026-12-28)
+
+Dev commit `ae7464bb`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies machine-dimension scoped-out exact-plan denial: with machine scope restricted to the admitted machine, focusing the foreign plan denies recorded entries while comparison planning still stamps `membership_required`. Suite now **160 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (160/160)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 122 integrated onto published main and qualified; Planner technical review pending.
