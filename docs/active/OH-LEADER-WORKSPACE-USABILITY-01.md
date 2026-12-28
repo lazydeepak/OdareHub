@@ -4116,3 +4116,11 @@ Status: Pass 87 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (106/106)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 88 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 89 — Disposable coverage for exact-plan status summary + lifecycle gating (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies exact-plan recorded status summaries (seeded Posted entry counted once with posted good qty 8, not incomplete) and the lifecycle capability gate (lifecycle/QC-record/disposition keys absent on the admitted entry without QC leader-view authorization). Suite now **108 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (108/108)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 89 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
