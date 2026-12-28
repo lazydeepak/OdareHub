@@ -43,6 +43,7 @@ $check = static function (bool $condition, string $label, string $detail = '') u
 require_once APP_ROOT . '/apps/Hr/modules/Staff/install.php';
 require_once APP_ROOT . '/apps/Hr/modules/Attendance/install.php';
 require_once APP_ROOT . '/apps/Hr/modules/Leave/install.php';
+require_once APP_ROOT . '/apps/SBAIO/modules/Timecards/install.php';
 
 DB::query("INSERT INTO sbaio_staff (id, full_name, employee_code, employment_status, status) VALUES (9101, 'Probe Active', 'PA-1', 'active', 'active')");
 DB::query("INSERT INTO sbaio_staff (id, full_name, employee_code, employment_status, status) VALUES (9102, 'Probe Inactive', 'PI-1', 'inactive', 'inactive')");
@@ -85,6 +86,16 @@ $importNullOk = \Apps\Hr\Services\AttendanceSubmissionService::insertImportedAtt
 ]);
 $importNullRow = DB::fetchOne('SELECT * FROM sbaio_attendance_daily WHERE staff_id IS NULL AND attendance_date = ? LIMIT 1', [$importDate]);
 $check($importNullOk === true && is_array($importNullRow) && ($importNullRow['day_marker'] ?? '') === 'absent', 'unresolved-staff import row preserved with null staff (Pass 317)', json_encode($importNullRow));
+
+// Timecard import insert (Pass 318): verbatim import defaults via SBAIO owner.
+require_once APP_ROOT . '/apps/SBAIO/modules/Timecards/Services/TimecardService.php';
+$timecardImportOk = \Plugins\Timecards\Services\TimecardService::insertImportedTimecardDaily([
+    'staff_id' => 9101, 'legacy_name_ref' => 'PA-1', 'work_date' => $importDate,
+    'actual_start_at' => $importDate . ' 09:00:00', 'actual_end_at' => $importDate . ' 17:00:00',
+    'break_minutes' => 30, 'worked_minutes' => 450,
+]);
+$timecardImportRow = DB::fetchOne('SELECT * FROM sbaio_timecards_daily WHERE staff_id = 9101 AND work_date = ?', [$importDate]);
+$check($timecardImportOk === true && is_array($timecardImportRow) && ($timecardImportRow['day_status'] ?? '') === 'workday' && ($timecardImportRow['attendance_marker'] ?? '') === 'import' && ($timecardImportRow['approval_status'] ?? '') === 'draft' && (int)($timecardImportRow['worked_minutes'] ?? 0) === 450, 'imported timecard persists via SBAIO verbatim import insert (Pass 318)', json_encode($timecardImportRow));
 
 // Denials leave no rows.
 $threw = false;

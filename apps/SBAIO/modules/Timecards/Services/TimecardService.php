@@ -701,6 +701,36 @@ final class TimecardService
         return $code !== '' ? $name . ' (' . $code . ')' : $name;
     }
 
+    /**
+     * Import insert for the Shell data-exchange `sbaio.timecard_weekly`
+     * definition (Pass 318; verbatim columns/defaults from the former
+     * Shell-side insert). Generation writes remain in
+     * TimecardGenerationService; this covers manual import rows only.
+     *
+     * @param array{staff_id:?int,legacy_name_ref:?string,work_date:string,actual_start_at:string,actual_end_at:string,break_minutes:int,worked_minutes:int} $fields
+     */
+    public static function insertImportedTimecardDaily(array $fields): bool
+    {
+        DB::query(
+            'INSERT INTO sbaio_timecards_daily (staff_id, legacy_name_ref, work_date, actual_start_at, actual_end_at, break_minutes, worked_minutes, day_status, attendance_marker, exception_status, approval_status)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            [
+                $fields['staff_id'],
+                $fields['legacy_name_ref'],
+                $fields['work_date'],
+                $fields['actual_start_at'],
+                $fields['actual_end_at'],
+                $fields['break_minutes'],
+                $fields['worked_minutes'],
+                'workday',
+                'import',
+                'normal',
+                'draft',
+            ]
+        );
+        return true;
+    }
+
     private static function tableExists(string $table): bool
     {
         static $cache = [];

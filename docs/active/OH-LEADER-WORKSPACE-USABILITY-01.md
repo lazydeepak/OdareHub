@@ -8058,6 +8058,13 @@ Status: Pass 316 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 317 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 318 — Timecard import write delegated (2026-12-28)
+
+- A1 import-write increment for `sbaio.timecard_weekly`: Shell applier delegates to SBAIO `TimecardService::insertImportedTimecardDaily` (verbatim defaults; generation path untouched). Remaining import write is `mfg.dispatch_manifest` only, which needs a governed-dispatch decision because its direct inserts bypass release governance (recorded, not migrated blindly).
+- Verification: `sbaio-submission-contracts` PASS incl. new import assertion; served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 318 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

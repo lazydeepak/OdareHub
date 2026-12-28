@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 318 Timecard import write delegated
+
+- A1 import-write increment: `sbaio.timecard_weekly` previously inserted `sbaio_timecards_daily` directly from Shell. It now delegates to SBAIO-owned `TimecardService::insertImportedTimecardDaily` (verbatim columns/defaults: workday/import/normal/draft; generation writes remain in `TimecardGenerationService`). Per-row skip semantics unchanged. Verified: `sbaio-submission-contracts` PASS incl. new assertion (imported row persists with import defaults, worked_minutes 450); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan/CS/gates clean. Remaining import write: `mfg.dispatch_manifest` only — its direct inserts bypass governed dispatch/release restrictions and need a dedicated decision (recorded, not migrated blindly).
+
+
 ## 2026-12-28 — Pass 317 Attendance import write delegated
 
 - A1 import-write increment: `sbaio.attendance_daily` previously inserted directly from Shell. It now delegates to HR-owned `AttendanceSubmissionService::insertImportedAttendance` (verbatim branch insert incl. organization-stamping variant). HR `recordManualEntry` semantics deliberately differ (active-staff required, actor fail-closed, upsert-as-correction) from import semantics (nullable unresolved staff, plain insert, import authorization at the Shell job layer) — so delegation uses the verbatim import method rather than forcing submission semantics. Applier keeps per-row try/catch skip behavior. Verified: `sbaio-submission-contracts` PASS incl. new assertions (imported row persists with import source/correction flag; unresolved-staff row preserved with null staff); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange page renders; PHPStan/CS/gates clean. Remaining import writes staged: `mfg.dispatch_manifest` (governed-dispatch decision needed), `sbaio.timecard_weekly`.

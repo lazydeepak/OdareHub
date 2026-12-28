@@ -780,6 +780,7 @@ final class DataExchangeService
      */
     private static function applySbaioTimecardImport(array $rows): array
     {
+        require_once APP_ROOT . '/apps/SBAIO/modules/Timecards/Services/TimecardService.php';
         $processed = 0;
         $inserted = 0;
         $skipped = 0;
@@ -816,23 +817,15 @@ final class DataExchangeService
             $staffId = self::resolveStaffIdByEmployeeCode($employeeCode);
 
             try {
-                DB::query(
-                    'INSERT INTO sbaio_timecards_daily (staff_id, legacy_name_ref, work_date, actual_start_at, actual_end_at, break_minutes, worked_minutes, day_status, attendance_marker, exception_status, approval_status)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                    [
-                        $staffId > 0 ? $staffId : null,
-                        $employeeCode !== '' ? $employeeCode : null,
-                        $workDate,
-                        $startAt,
-                        $endAt,
-                        max(0, $breakMinutes),
-                        $workedMinutes,
-                        'workday',
-                        'import',
-                        'normal',
-                        'draft',
-                    ]
-                );
+                \Plugins\Timecards\Services\TimecardService::insertImportedTimecardDaily([
+                    'staff_id' => $staffId > 0 ? $staffId : null,
+                    'legacy_name_ref' => $employeeCode !== '' ? $employeeCode : null,
+                    'work_date' => $workDate,
+                    'actual_start_at' => $startAt,
+                    'actual_end_at' => $endAt,
+                    'break_minutes' => max(0, $breakMinutes),
+                    'worked_minutes' => $workedMinutes,
+                ]);
                 $inserted++;
             } catch (\Throwable) {
                 $skipped++;
