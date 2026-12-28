@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 113 Disposable: same-date tie-break (served dev tree)
+
+- leader-dashboard-admission suite extended to past-due same-date tie-break (newest ids fill remaining window slots). 149/149 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 112 Disposable: upcoming LIMIT window (served dev tree)
 
 - leader-dashboard-admission suite extended to upcoming-branch LIMIT ordering (future InProgress + 25 Planned → earliest 20 dates, latest +48d). All branches covered. 148/148 PASS.
