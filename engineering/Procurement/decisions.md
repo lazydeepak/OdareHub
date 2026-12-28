@@ -690,3 +690,22 @@ checks; no schema change was made.
 13/13 (registered suite `procurement-read-contract`); demand-procurement
 continuity probe 41/41; PHPStan and architecture gates pass. Recorded in
 `docs/architecture/app-ownership-map-2026-12-28.md` (F2).
+
+### 2026-12-28 — Receipt-to-stock posting at the posted boundary (T4/D5)
+
+**Status:** Implemented and disposable-qualified under
+OWNER-DEC-20261228T095030Z-01.
+
+A procurement receipt now credits Manufacturing product stock exactly
+when it enters `posted` status (created-as-posted or transitioned into
+posted), inside the receipt's existing transaction, through the owning
+`LedgerMutationService` (product-row lock, in-lock balance, idempotent
+`ProcurementReceipts` source identity — re-posting never duplicates).
+Receipts without a PO line (or a line without a product) post nothing
+and remain procurement-side evidence; when Manufacturing is absent the
+posting is skipped. Cancelling after posting does not reverse stock in
+this pass (separate lifecycle decision, documented).
+
+**Evidence:** disposable `probe_procurement_receipt_stock_database.php`
+6/6 (create-as-posted balance, received-no-post, transition balances
+25→35, re-post idempotency, line-less skip, cancel boundary).

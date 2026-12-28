@@ -288,6 +288,9 @@ case "${OH_TEST_ONLY:-}" in
     personnel-assignment-link)
         run_disposable_probe "personnel-assignment-link" "OH_IPM" "scripts/testing/probe_personnel_assignment_link_database.php"
         ;;
+    procurement-receipt-stock)
+        run_disposable_probe "procurement-receipt-stock" "OH_IPM" "scripts/testing/probe_procurement_receipt_stock_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 211 Procurement receipt stock posting (T4/D5) (direct on main)
+
+- Procurement receipts entering `posted` status now credit Manufacturing product stock through the owning `LedgerMutationService` inside the receipt transaction (idempotent `ProcurementReceipts` source identity; re-posts never duplicate; line-less/product-less receipts post nothing and stay procurement-side evidence; absent Manufacturing degrades to skip). Cancel-after-post reversal is explicitly out of scope (documented boundary). Disposable probe `procurement-receipt-stock` 6/6 (balances 25→35 converged, idempotent re-post, line-less skip, cancel boundary).
+
 ## 2026-12-28 — Pass 210 Required delay anchor (direct on main)
 
 - T5/D6 implemented: production delay submissions now require a valid anchored production plan. The delay form's plan select is required (no-anchor option removed), and save rejects plan-less delay reports with the existing localized denial before any write. The unanchored direct audit insert for delays is removed — every delay report persists through `AuditLogService` anchored to its admitted plan (Pass 197 admission unchanged). No fabricated anchors: delays without an admissible plan simply cannot be filed from this surface.

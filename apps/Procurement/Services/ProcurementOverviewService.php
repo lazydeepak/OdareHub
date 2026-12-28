@@ -1915,6 +1915,7 @@ final class ProcurementOverviewService
                 );
 
                 if ($status === 'posted') {
+                    self::postReceiptToStock($receiptId, $poLineId ?? 0, $qty, $receiptRef);
                     self::recomputeOrderStatusFromReceipts($poId, $actor);
                 }
             }
@@ -1923,6 +1924,50 @@ final class ProcurementOverviewService
             $db->rollback();
             throw $e;
         }
+    }
+
+    /**
+     * Post one posted receipt's quantity into Manufacturing product
+     * stock through the owning LedgerMutationService (T4/D5): product-row
+     * lock, in-lock balance, idempotent source identity
+     * (ProcurementReceipts/receipt id). Receipts without a PO line (or a
+     * line without a product) post nothing and stay procurement-side
+     * evidence; when Manufacturing is absent the posting is skipped.
+     * Must be called inside the caller's transaction.
+     */
+    private static function postReceiptToStock(int $receiptId, int $poLineId, float $qty, string $receiptRef): void
+    {
+        if ($receiptId <= 0 || $poLineId <= 0 || $qty <= 0) {
+            return;
+        }
+        $ledgerServicePath = APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/LedgerMutationService.php';
+        if (!is_file($ledgerServicePath)) {
+            return;
+        }
+        $line = DB::fetchOne('SELECT product_id FROM procurement_purchase_order_lines WHERE id = ? LIMIT 1', [$poLineId]);
+        $productId = is_array($line) ? (int)($line['product_id'] ?? 0) : 0;
+        if ($productId <= 0) {
+            return;
+        }
+        require_once $ledgerServicePath;
+        \Plugins\Ledger\Services\LedgerMutationService::post(
+            $productId,
+            'IN',
+            $qty,
+            $receiptRef,
+            'ProcurementReceipts',
+            $receiptId,
+            'Goods receipt posted from procurement.',
+            null,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            true
+        );
     }
 
     /**
@@ -2139,7 +2184,7 @@ final class ProcurementOverviewService
             // Revalidate both receipt identity and PO ownership while the PO
             // lock is held, immediately before any mutation.
             $before = DB::fetchOne(
-                'SELECT receipt_status, po_id FROM procurement_receipts WHERE id=? LIMIT 1 FOR UPDATE',
+                'SELECT receipt_status, po_id, po_line_id, received_qty, receipt_ref FROM procurement_receipts WHERE id=? LIMIT 1 FOR UPDATE',
                 [$id]
             );
             if (!is_array($before)) {
@@ -2172,6 +2217,15 @@ final class ProcurementOverviewService
                         'note' => $note !== '' ? $note : 'Receipt status updated.',
                         'metadata' => ['po_id' => $poId],
                     ]
+                );
+            }
+
+            if ($status === 'posted' && $oldState !== 'posted') {
+                self::postReceiptToStock(
+                    $id,
+                    (int)($before['po_line_id'] ?? 0),
+                    (float)($before['received_qty'] ?? 0),
+                    (string)($before['receipt_ref'] ?? '')
                 );
             }
 
