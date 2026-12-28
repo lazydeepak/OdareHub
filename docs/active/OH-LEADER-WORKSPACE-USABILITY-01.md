@@ -6358,3 +6358,13 @@ Dev commit `a9ea6568`:
 Verification: governed suite **SUITE PASS (133/133)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 101 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 102 — Disposable coverage for terminal-status queue exclusion (integrated onto published main, 2026-12-28)
+
+Dev commit `a2a17b24`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies terminal exclusion in queue branches: after completing the seeded admitted plan it disappears from the unfiltered queue (draft legacy remains), and the non-allowlisted `completed` filter value normalizes to unfiltered. Suite now **135 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (135/135)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 102 integrated onto published main and qualified; Planner technical review pending.
