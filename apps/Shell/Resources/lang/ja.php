@@ -215,6 +215,7 @@ return [
     'work_entry.error.invalid_status' => '',
     'work_entry.error.new_value_required' => '',
     'work_entry.error.order_unavailable' => '',
+    'work_entry.error.order_status_denied' => 'この注文は選択したステータスに移動できません。',
     'work_entry.error.produced_qty_required' => '',
     'work_entry.error.production_entry_unavailable' => '',
     'work_entry.error.production_entry_denied' => 'この機械と製品は生産記録に利用できません。',

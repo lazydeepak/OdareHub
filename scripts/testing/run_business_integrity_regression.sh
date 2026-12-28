@@ -229,6 +229,7 @@ run_static "ipm040-qualification-contract" "apps/Manufacturing/modules/QCEntries
 run_static "work-entry-creation-admission" "apps/Shell/Tests/probe_work_entry_creation_admission.php"
 run_static "work-entry-receipt-contract" "apps/Shell/Tests/probe_work_entry_receipt_contract.php"
 run_static "defect-report-admission" "apps/Manufacturing/modules/QCEntries/Tests/probe_defect_report_admission.php"
+run_static "work-entry-status-contract" "apps/Shell/Tests/probe_work_entry_status_contract.php"
 
 case "${OH_TEST_ONLY:-}" in
     '')

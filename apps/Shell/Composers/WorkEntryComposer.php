@@ -1273,10 +1273,9 @@ final class WorkEntryComposer
           <?php $this->field(
               'New Status',
               '<select name="update_value">
-              <option value="open">Open</option>
-              <option value="closed">Closed</option>
-              <option value="on_hold">On Hold</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="InProgress">In Progress</option>
+              <option value="Fulfilled">Fulfilled</option>
+              <option value="Cancelled">Cancelled</option>
             </select>'
           ); ?>
           <?php $this->field('Reason', '<textarea name="reason" rows="2"></textarea>'); ?>
@@ -1307,7 +1306,6 @@ final class WorkEntryComposer
               '<select name="update_value">
               <option value="Ready">Ready</option>
               <option value="Hold">Hold</option>
-              <option value="Dispatched">Dispatched</option>
               <option value="Cancelled">Cancelled</option>
             </select>'
           ); ?>
@@ -1857,29 +1855,88 @@ final class WorkEntryComposer
         $orderId = (int)($p['order_id'] ?? 0);
         $status  = $this->requireEnum(
             (string)($p['update_value'] ?? ''),
-            ['open', 'closed', 'on_hold', 'cancelled'],
+            ['InProgress', 'Fulfilled', 'Cancelled'],
             $this->tr('work_entry.error.invalid_status', 'Invalid status value.')
         );
         if ($orderId <= 0) {
             throw new \InvalidArgumentException('Order is required.');
         }
         $this->assertRecordExists('daily_orders', $orderId, $this->tr('work_entry.error.order_unavailable', 'Order is not available.'));
-        DB::query('UPDATE daily_orders SET status=? WHERE id=?', [$status, $orderId]);
+
+        // Delegate admission to the DailyOrders-owned status authority
+        // (lifecycle matrix + owned-or-legacy product admission), then
+        // persist through the owning DailyOrderService so the entity
+        // workflow guard, policies, and hooks govern the write. The
+        // previous direct UPDATE wrote lowercase non-lifecycle values
+        // (closed/on_hold) with no transition or organization checks.
+        require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Services/DailyOrderStatusAuthority.php';
+        require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/DailyOrderService.php';
+        $orderRow = DB::fetchOne('SELECT * FROM daily_orders WHERE id = ? LIMIT 1', [$orderId]);
+        $productRow = is_array($orderRow) ? DB::fetchOne('SELECT id, organization_id, is_active FROM products WHERE id = ? LIMIT 1', [(int)($orderRow['product_id'] ?? 0)]) : null;
+        $user = Auth::user();
+        $userArr = is_array($user) ? $user : null;
+        $decision = \Plugins\DailyOrders\Services\DailyOrderStatusAuthority::authorizeStatusUpdate(
+            is_array($orderRow) ? $orderRow : null,
+            is_array($productRow) ? $productRow : null,
+            $status,
+            $userArr,
+            ProductionOperationService::operatorAssignmentScope($userArr)
+        );
+        if (!($decision['allowed'] ?? false)) {
+            throw new \InvalidArgumentException($this->tr('work_entry.error.order_status_denied', 'This order cannot be moved to the selected status.'));
+        }
+        \Plugins\DailyOrders\DailyOrderService::update(
+            $orderId,
+            ['status' => (string)$decision['to_status']],
+            \App\Core\EntityContext::fromUser($userArr),
+            is_array($orderRow) ? $orderRow : null
+        );
     }
 
     private function updateDispatchStatus(array $p, int $userId): void
     {
         $id     = (int)($p['dispatch_id'] ?? 0);
+        // Dispatched is deliberately not offered: physical dispatch
+        // execution remains NO-GO and is never reachable from here.
         $status = $this->requireEnum(
             (string)($p['update_value'] ?? ''),
-            ['Ready', 'Hold', 'Dispatched', 'Cancelled'],
+            ['Ready', 'Hold', 'Cancelled'],
             $this->tr('work_entry.error.invalid_status', 'Invalid status value.')
         );
         if ($id <= 0) {
             throw new \InvalidArgumentException('Dispatch entry is required.');
         }
         $this->assertRecordExists('dispatch_entries', $id, $this->tr('work_entry.error.dispatch_entry_unavailable', 'Dispatch entry is not available.'));
-        DB::query('UPDATE dispatch_entries SET dispatch_status=?, status_updated_by=? WHERE id=?', [$status, $userId, $id]);
+
+        // Delegate to the governed dispatch release executor:
+        // capability + explicit grant + organization/assignment
+        // authority, optimistic expected-status under row lock, audit
+        // and transition recording. Ready maps to release (from Draft)
+        // or clear (from Hold/Blocked); Hold to suspend; Cancelled to
+        // cancel. The previous direct UPDATE set any status value —
+        // including Dispatched execution — with no authority at all.
+        require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchReleaseExecutor.php';
+        $entryRow = DB::fetchOne('SELECT dispatch_status FROM dispatch_entries WHERE id = ? LIMIT 1', [$id]);
+        $currentStatus = is_array($entryRow) ? trim((string)($entryRow['dispatch_status'] ?? '')) : '';
+        $action = match ($status) {
+            'Ready' => strtolower($currentStatus) === 'draft' ? 'release' : 'clear',
+            'Hold' => 'suspend',
+            default => 'cancel',
+        };
+        $user = Auth::user();
+        $userArr = is_array($user) ? $user : null;
+        \Plugins\DispatchEntries\Services\DispatchReleaseExecutor::execute(
+            [
+                'action' => $action,
+                'dispatch_entry_id' => $id,
+                'expected_status' => $currentStatus,
+                'reason' => $this->safeText((string)($p['reason'] ?? ''), 500),
+                'note' => '',
+            ],
+            \App\Core\EntityContext::fromUser($userArr),
+            ProductionOperationService::operatorAssignmentScope($userArr),
+            $userArr
+        );
     }
 
     private function saveApproval(string $table, string $idField, array $p, int $userId): void

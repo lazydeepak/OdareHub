@@ -215,6 +215,7 @@ return [
     'work_entry.error.invalid_status' => 'Invalid status value.',
     'work_entry.error.new_value_required' => 'New value is required.',
     'work_entry.error.order_unavailable' => 'Order is not available.',
+    'work_entry.error.order_status_denied' => 'This order cannot be moved to the selected status.',
     'work_entry.error.produced_qty_required' => 'Produced quantity must be greater than zero.',
     'work_entry.error.production_entry_unavailable' => 'Production entry is not available.',
     'work_entry.error.production_entry_denied' => 'This machine and product are not available for production recording.',
