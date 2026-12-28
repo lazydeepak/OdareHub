@@ -57,20 +57,17 @@ final class WorkEntryComposer
         'dispatch_leader' => [
             'add'      => ['attendance_entry', 'timecard_entry'],
             'receive'  => ['material'],
-            'approval' => ['dispatch_request'],
             'report'   => ['delay', 'machine_issue', 'leave_request'],
         ],
         'ops' => [
             'add'      => ['production_entry', 'material_consumption', 'attendance_entry', 'timecard_entry'],
             'update'   => ['production_entry', 'order_status', 'dispatch_status'],
-            'approval' => ['dispatch_request'],
             'receive'  => ['material'],
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
         'platform_admin' => [
             'add'      => ['production_entry', 'material_consumption', 'attendance_entry', 'timecard_entry'],
             'update'   => ['production_entry', 'order_status', 'dispatch_status'],
-            'approval' => ['dispatch_request'],
             'receive'  => ['material'],
             'report'   => ['defect', 'waste', 'machine_issue', 'delay', 'leave_request'],
         ],
@@ -86,7 +83,6 @@ final class WorkEntryComposer
     private const ACTION_LABELS = [
         'add'      => 'Add',
         'update'   => 'Update',
-        'approval' => 'Approval',
         'receive'  => 'Receive',
         'report'   => 'Report',
     ];
@@ -97,7 +93,6 @@ final class WorkEntryComposer
         'production_entry_u'  => 'Production Entry',
         'order_status'        => 'Order Status',
         'dispatch_status'     => 'Dispatch Status',
-        'dispatch_request'    => 'Dispatch Request',
         'material'            => 'Material',
         'defect'              => 'Defect / Quality',
         'waste'               => 'Waste',
@@ -111,7 +106,6 @@ final class WorkEntryComposer
     private const ACTION_DESCRIPTIONS = [
         'add'      => 'Create a new operational entry from today\'s shop-floor work.',
         'update'   => 'Modify status or details for existing records that are still in progress.',
-        'approval' => 'Review pending records and record an approval decision.',
         'receive'  => 'Capture inbound material receipt to keep stock and planning accurate.',
         'report'   => 'Log operational incidents so follow-up and root cause actions can start fast.',
     ];
@@ -121,7 +115,6 @@ final class WorkEntryComposer
         'material_consumption' => 'Record consumed material quantity from shop-floor usage.',
         'order_status'         => 'Update daily order execution status.',
         'dispatch_status'      => 'Update dispatch workflow status for a dispatch entry.',
-        'dispatch_request'     => 'Approve dispatch requests to move goods downstream.',
         'material'             => 'Receive incoming material and update inventory ledger.',
         'defect'               => 'Report defects with severity and checked quantity context.',
         'waste'                => 'Report scrap or waste quantity with reason coding.',
@@ -137,7 +130,6 @@ final class WorkEntryComposer
         'material_consumption' => 'Impacts inventory availability and material coverage projections.',
         'order_status'         => 'Impacts daily order closure and operation monitoring.',
         'dispatch_status'      => 'Impacts shipping workflow and execution SLA tracking.',
-        'dispatch_request'     => 'Impacts dispatch authorization and outbound movement control.',
         'material'             => 'Impacts on-hand stock and material readiness for execution.',
         'defect'               => 'Impacts quality visibility and corrective action prioritization.',
         'waste'                => 'Impacts waste analytics and process improvement actions.',
@@ -883,7 +875,7 @@ final class WorkEntryComposer
     }
 
     function shouldConfirmSensitiveAction(action) {
-        return action === 'update' || action === 'approval' || action === 'receive';
+        return action === 'update' || action === 'receive';
     }
 
     function updateSelectionContext() {
@@ -1044,9 +1036,6 @@ final class WorkEntryComposer
         if (in_array('material_consumption', $allTypes, true) || in_array('material', $allTypes, true)) {
             $data['materials'] = $this->loadMaterials();
         }
-        if (in_array('dispatch_request', $allTypes, true)) {
-            $data['pending_dispatch_entries'] = $this->loadPendingDispatchEntries();
-        }
         if (in_array('production_entry', $allTypes, true) && isset($actions['update'])) {
             $data['open_production_entries'] = $this->loadOpenProductionEntries();
         }
@@ -1094,9 +1083,6 @@ final class WorkEntryComposer
                 break;
             case 'update/dispatch_status':
                 $this->fieldsUpdateDispatchStatus($data);
-                break;
-            case 'approval/dispatch_request':
-                $this->fieldsApproval($data['pending_dispatch_entries'] ?? [], 'dispatch_id', 'Dispatch Entry', 'dispatch_date', 'part_name');
                 break;
             case 'receive/material':
                 $this->fieldsReceiveMaterial($data);
@@ -1283,37 +1269,6 @@ final class WorkEntryComposer
             </select>'
           ); ?>
           <?php $this->field('Reason', '<textarea name="reason" rows="2"></textarea>'); ?>
-        </div>
-        <?php
-    }
-
-    /** Generic approval form — works for plans, QC, dispatch */
-    private function fieldsApproval(array $items, string $idField, string $label, ?string $dateField, string $nameField = 'plan_date'): void
-    {
-        $opts = '';
-        foreach ($items as $row) {
-            $date = $dateField ? htmlspecialchars((string)($row[$dateField] ?? '')) : '';
-            $name = htmlspecialchars((string)($row[$nameField] ?? (string)($row['part_name'] ?? '')));
-            $display = $date ? '#'.(int)$row['id'].' — '.$date.'  '.$name : '#'.(int)$row['id'].' — '.$name;
-            $opts .= '<option value="'.((int)$row['id']).'">'.$display.'</option>';
-        }
-        if ($opts === '') {
-            $opts = '<option value="" disabled>No pending items</option>';
-        }
-        ?>
-        <div class="we-field-group">
-          <?php $this->field($label,
-              '<select name="'.$idField.'" required><option value="">-- Select '.$label.' --</option>'.$opts.'</select>'
-          ); ?>
-          <?php $this->field(
-              'Decision',
-              '<select name="decision" required>
-              <option value="Approved">Approve</option>
-              <option value="Rejected">Reject</option>
-              <option value="Hold">Hold</option>
-            </select>'
-          ); ?>
-          <?php $this->field('Notes', '<textarea name="notes" rows="2" placeholder="Optional notes…"></textarea>'); ?>
         </div>
         <?php
     }
@@ -1592,9 +1547,6 @@ final class WorkEntryComposer
                     break;
                 case 'update/dispatch_status':
                     $composer->updateDispatchStatus($post, $userId);
-                    break;
-                case 'approval/dispatch_request':
-                    $composer->saveApproval('dispatch_entries', 'dispatch_id', $post, $userId);
                     break;
                 case 'receive/material':
                     if (!\Plugins\QCEntries\Services\QcSubmissionTokenService::consume(
@@ -1882,33 +1834,6 @@ final class WorkEntryComposer
             \App\Core\EntityContext::fromUser($userArr),
             ProductionOperationService::operatorAssignmentScope($userArr),
             $userArr
-        );
-    }
-
-    private function saveApproval(string $table, string $idField, array $p, int $userId): void
-    {
-        $id       = (int)($p[$idField] ?? 0);
-        $decision = $this->requireEnum(
-            (string)($p['decision'] ?? ''),
-            ['Approved','Rejected','Hold'],
-            $this->tr('work_entry.error.invalid_decision', 'Invalid approval decision.')
-        );
-        $notes    = $this->safeText((string)($p['notes'] ?? ''), 1000);
-
-        if ($id <= 0) {
-            throw new \InvalidArgumentException('Record selection is required.');
-        }
-
-        $this->assertRecordExists($table, $id, $this->tr('work_entry.error.record_unavailable', 'Selected record is not available.'));
-
-        $pending = DB::fetchOne("SELECT id FROM `$table` WHERE id=? AND approval_status IN ('Draft','Pending','Open','draft','pending','open')", [$id]);
-        if (!is_array($pending)) {
-            throw new \InvalidArgumentException($this->tr('work_entry.error.record_not_pending', 'Selected record is no longer pending approval.'));
-        }
-
-        DB::query(
-            "UPDATE `$table` SET approval_status=?, approval_note=?, approved_by=?, approved_at=NOW() WHERE id=?",
-            [$decision, $notes, $userId, $id]
         );
     }
 

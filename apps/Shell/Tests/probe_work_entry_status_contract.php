@@ -116,5 +116,12 @@ $check(!str_contains($roleSegment, "'dispatch_entry'"), 'no role map offers disp
 $routes = (string)file_get_contents($root . '/apps/Shell/routes.php');
 $check(str_contains($routes, "/u/dispatch/create") && str_contains($routes, 'DispatchPreparationService::prepareDraft'), 'governed anchored creation remains at /u/dispatch/create');
 
+// --- Generic dispatch approval removed (Pass 194) ---
+$check(!str_contains($composer, 'function saveApproval') && !str_contains($composer, "case 'approval/dispatch_request':"), 'generic saveApproval path removed from Work Entry');
+$check(!str_contains($composer, 'SET approval_status='), 'no direct approval_status writes remain in the composer');
+$check(!str_contains($roleSegment, "'dispatch_request'"), 'no role map offers dispatch_request approval');
+$controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/DispatchEntries/Controllers/DispatchEntriesController.php');
+$check(str_contains($controller, 'function approvalAction') && str_contains($controller, 'WorkflowTransitionEngine::transition'), 'governed approval workflow remains in the owning DispatchEntries controller');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
