@@ -98,7 +98,7 @@
                             <tr class="coverage-orders-row<?php echo $rowClass; ?>" data-href="/u/<?php echo $_demSubUser; ?>/parts/detail?part_id=<?php echo $partId; ?>" tabindex="0">
                                 <td><?php echo htmlspecialchars(trim((string)($row['part_name'] ?? '-')) . ' (' . trim((string)($row['part_number'] ?? '-')) . ')'); ?></td>
                                 <td class="num"><?php echo (int)($row['lead_workdays'] ?? 0); ?></td>
-                                <td><?php echo htmlspecialchars((string)($row['target_date'] ?? '-')); ?></td>
+                                <td class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($row['target_date'] ?? '-')); ?></td>
                                 <td class="num"><?php echo $fmt((float)($row['demand_qty'] ?? 0)); ?></td>
                                 <td class="num"><?php echo $fmt((float)($row['safety_stock_qty'] ?? 0)); ?></td>
                                 <td class="num"><?php echo $fmt((float)($row['target_qty'] ?? 0)); ?></td>

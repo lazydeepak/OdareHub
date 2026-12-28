@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 128 integrated onto published main: realtime client session circuit breaker stops per-reload WebSocket retry storms; auto-refresh fallback preserved. Verified on integrated tree: Shell probe 89/89, PHPStan OK (2G), gates PASS, disposables PASS; browser-verified on served tree. Realtime endpoint decision and published-main browser acceptance remain outstanding. Planner review pending.'
+  next_action: 'Pass 129 integrated onto published main: operator table date cells (Demand/Orders/Coverage) keep YYYY-MM-DD on one line via .mfg-plan-date-nowrap. Verified on integrated tree: PHPStan OK (2G), gates PASS, disposables PASS; browser-verified on served tree. Published-main browser acceptance remains outstanding. Planner review pending.'
   provenance:
     derived_from: []
   extensions:

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 129 Date nowrap Demand/Orders/Coverage (integrated onto published main)
+
+- `.mfg-plan-date-nowrap` applied to demand target_date, orders order/required dates, coverage due_date x2.
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 128 Realtime circuit breaker (integrated onto published main)
 
 - Shell realtime JS session breaker stops per-reload WS storms; auto-refresh fallback; ?v=2 bootstrap.

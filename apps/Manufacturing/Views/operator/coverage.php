@@ -138,7 +138,7 @@
                                         <td class="num"><?php echo number_format((float)($ord['qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['shortage_qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['coverage_pct'] ?? 0), 1); ?>%</td>
-                                        <td><?php echo htmlspecialchars((string)($ord['due_date'] ?? '-')); ?></td>
+                                        <td class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($ord['due_date'] ?? '-')); ?></td>
                                         <td><?php if ($cvgCanCreateDraft): ?><form method="post" action="/u/<?php echo $_cvgSubUser; ?>/coverage/draft-plan"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="product_id" value="<?php echo $ordProductId; ?>"><input type="hidden" name="shortage_qty" value="<?php echo htmlspecialchars((string)($ord['shortage_qty'] ?? '')); ?>"><input type="hidden" name="daily_order_id" value="<?php echo $ordId; ?>"><input type="hidden" name="required_date" value="<?php echo htmlspecialchars((string)($ord['due_date'] ?? '')); ?>"><input type="hidden" name="submission_token" value="<?php echo htmlspecialchars($cvgDraftToken); ?>"><button class="btn-sm" type="submit"><?php echo htmlspecialchars($this->tr('operator.coverage.create_draft_plan', 'Create draft plan')); ?></button></form><?php endif; ?></td>
                                     </tr>
                                     <?php endforeach; ?>
@@ -177,7 +177,7 @@
                                         <td class="num"><?php echo number_format((float)($ord['qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['shortage_qty'] ?? 0)); ?></td>
                                         <td class="num"><?php echo number_format((float)($ord['coverage_pct'] ?? 0), 1); ?>%</td>
-                                        <td><?php echo htmlspecialchars((string)($ord['due_date'] ?? '-')); ?></td>
+                                        <td class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($ord['due_date'] ?? '-')); ?></td>
                                         <td><?php if ($cvgCanCreateDraft): ?><form method="post" action="/u/<?php echo $_cvgSubUser; ?>/coverage/draft-plan"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="product_id" value="<?php echo $ordProductId; ?>"><input type="hidden" name="shortage_qty" value="<?php echo htmlspecialchars((string)($ord['shortage_qty'] ?? '')); ?>"><input type="hidden" name="daily_order_id" value="<?php echo $ordId; ?>"><input type="hidden" name="required_date" value="<?php echo htmlspecialchars((string)($ord['due_date'] ?? '')); ?>"><input type="hidden" name="submission_token" value="<?php echo htmlspecialchars($cvgDraftToken); ?>"><button class="btn-sm" type="submit"><?php echo htmlspecialchars($this->tr('operator.coverage.create_draft_plan', 'Create draft plan')); ?></button></form><?php endif; ?></td>
                                     </tr>
                                     <?php endforeach; ?>

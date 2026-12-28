@@ -150,8 +150,8 @@
                             <td>
                                 <span class="orders-id">#<?php echo (int)($row['id'] ?? 0); ?></span>
                             </td>
-                            <td><?php echo htmlspecialchars((string)($row['order_date'] ?? '-')); ?></td>
-                            <td><?php echo htmlspecialchars((string)($row['required_date'] ?? '-')); ?></td>
+                            <td class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($row['order_date'] ?? '-')); ?></td>
+                            <td class="mfg-plan-date-nowrap"><?php echo htmlspecialchars((string)($row['required_date'] ?? '-')); ?></td>
                             <td><?php echo htmlspecialchars((string)($row['customer_name'] ?? '-')); ?></td>
                             <td>
                                 <span><?php echo htmlspecialchars((string)($row['part_name'] ?? '-')); ?></span>

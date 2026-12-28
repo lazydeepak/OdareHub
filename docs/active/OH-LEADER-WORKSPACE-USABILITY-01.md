@@ -6629,3 +6629,13 @@ Dev commit `11051ff9`:
 Verification on this tree: Shell diagnostic-redaction probe 89/89 PASS; `node --check` clean; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was performed on the served dev tree (0 attempts when tripped); published-main browser acceptance remains outstanding.
 
 Status: Pass 128 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 129 — Date-cell nowrap across Demand/Orders/Coverage (integrated onto published main, 2026-12-28)
+
+Dev commit `d5a87a9f`:
+
+- Date cells in `demand.php` (target_date), `orders.php` (order_date, required_date), and `coverage.php` (due_date, both tables) now carry `.mfg-plan-date-nowrap`, fixing the mid-value hyphen wraps found in the browser tour of the related surfaces. No CSS change (utility introduced in Pass 127).
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree (one-line dates); published-main browser acceptance remains outstanding.
+
+Status: Pass 129 integrated onto published main and qualified; Planner technical review pending.
