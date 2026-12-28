@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -43,8 +44,8 @@ $check(str_contains($fulfillment, 'operator.preparation.ready_table.empty'), 're
 $routes = $read('apps/Shell/routes.php');
 $check(str_contains($routes, "/u/preparation/bundle/create"), 'preparation handler untouched by this slice (Owner decision pending)');
 
-$surfaceComposer = $read('apps/Shell/Composers/OperatorSurfaceComposer.php');
-$check(str_contains($surfaceComposer, 'AS pallet_code'), 'general-window bundle query selects persisted pallet_code additively');
+$bundleReadService = $read('apps/Manufacturing/modules/DispatchEntries/Services/DispatchBundleReadService.php');
+$check(str_contains($bundleReadService, 'AS pallet_code'), 'general-window bundle query selects persisted pallet_code additively (owning read service, Pass 256)');
 $check(str_contains($fulfillment, "\$row['bundle_status'] ?? \$row['status']"), 'dispatch-tab status reads bundle_status (real field)');
 $check(str_contains($fulfillment, "'bundle_code' => (string)(\$row['load_reference']"), 'bundle mapping uses existing load reference (no fabricated bundle ids)');
 $check(str_contains($fulfillment, "'total_qty' => \$row['dispatchable_qty']"), 'bundle total uses authoritative bundle line sum');

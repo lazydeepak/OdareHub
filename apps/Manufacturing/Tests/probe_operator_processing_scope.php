@@ -1,8 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Core {
-    final class Auth {}
+    final class Auth
+    {
+    }
+
+    final class AclPolicy
+    {
+        public static function canAny(array $permissionKeys, ?array $user = null): bool
+        {
+            // Probe stub: manufacturing-assigned app grant (leader.view)
+            // is present; the assignment-context leader boundary in
+            // qcLeaderAuthorized remains the deciding gate under test.
+            return true;
+        }
+    }
 
     final class DB
     {
@@ -30,7 +44,9 @@ namespace App\Core {
         {
             self::$reads[] = $sql;
             $recordId = (int)($params[0] ?? 0);
-            if (str_contains($sql, 'FROM products')) return [['id' => 10]][0];
+            if (str_contains($sql, 'FROM products')) {
+                return [['id' => 10]][0];
+            }
             if (str_contains($sql, 'FROM mfg_part_demands')) {
                 return ['product_id' => $recordId === 32 ? 11 : 10, 'status' => 'adjusted'];
             }
@@ -60,7 +76,10 @@ namespace ProcessingProbe {
     final class PolicyContract
     {
         public static ?array $allowedModules = null;
-        public function isAppEnabled(string $app): bool { return $app === 'manufacturing'; }
+        public function isAppEnabled(string $app): bool
+        {
+            return $app === 'manufacturing';
+        }
         public function canAccessModule(?array $user, string $module): bool
         {
             return self::$allowedModules === null || in_array($module, self::$allowedModules, true);
@@ -80,8 +99,14 @@ namespace {
         public static array $context = [];
     }
 
-    function platform_user_context_contract(): object { return new \ProcessingProbe\ContextContract(); }
-    function platform_user_access_policy_contract(): object { return new \ProcessingProbe\PolicyContract(); }
+    function platform_user_context_contract(): object
+    {
+        return new \ProcessingProbe\ContextContract();
+    }
+    function platform_user_access_policy_contract(): object
+    {
+        return new \ProcessingProbe\PolicyContract();
+    }
 
     $pass = 0;
     $fail = 0;
@@ -110,22 +135,28 @@ namespace {
 
     \ProcessingProbe\PolicyContract::$allowedModules = ['qc'];
     $qcOnlyFocus = ProcessingOperationService::operatorFocus('2026-10-15', $user, 0, 'operator');
-    $assert($qcOnlyFocus['assembly_allowed'] === false && $qcOnlyFocus['qc_allowed'] === true
+    $assert(
+        $qcOnlyFocus['assembly_allowed'] === false && $qcOnlyFocus['qc_allowed'] === true
         && $qcOnlyFocus['assembly_rows'] === [] && count($qcOnlyFocus['qc_rows']) === 1,
-        'QC-only authority projects no Assembly lane or rows');
+        'QC-only authority projects no Assembly lane or rows'
+    );
     \ProcessingProbe\PolicyContract::$allowedModules = null;
 
     \ProcessingProbe\PolicyContract::$allowedModules = ['assembly'];
     $assemblyOnlyFocus = ProcessingOperationService::operatorFocus('2026-10-15', $user, 0, 'operator');
-    $assert($assemblyOnlyFocus['assembly_allowed'] === true && $assemblyOnlyFocus['qc_allowed'] === false
+    $assert(
+        $assemblyOnlyFocus['assembly_allowed'] === true && $assemblyOnlyFocus['qc_allowed'] === false
         && count($assemblyOnlyFocus['assembly_rows']) === 1 && $assemblyOnlyFocus['qc_rows'] === [],
-        'Assembly-only authority projects no QC lane or rows');
+        'Assembly-only authority projects no QC lane or rows'
+    );
     \ProcessingProbe\PolicyContract::$allowedModules = [];
     DB::$reads = [];
     $neitherFocus = ProcessingOperationService::operatorFocus('2026-10-15', $user, 0, 'operator');
-    $assert($neitherFocus['authorized'] === false && $neitherFocus['products'] === []
+    $assert(
+        $neitherFocus['authorized'] === false && $neitherFocus['products'] === []
         && $neitherFocus['assembly_rows'] === [] && $neitherFocus['qc_rows'] === [] && DB::$reads === [],
-        'Neither-module authority fails closed before Processing reads');
+        'Neither-module authority fails closed before Processing reads'
+    );
     \ProcessingProbe\PolicyContract::$allowedModules = null;
 
     DB::$reads = [];
@@ -144,7 +175,12 @@ namespace {
     \ProcessingProbe\PolicyContract::$allowedModules = null;
     $assemblyStatus = ProcessingOperationService::authorizeOperatorMutation('assembly_status', 31, 0, 'approved', $user);
     $assert($assemblyStatus['allowed'] === true, 'authorized assembly transition retains adjusted-to-approved semantics');
+    // qc_status is a leader act (deliberate boundary, qcLeaderAuthorized):
+    // the authorized transition requires qc_coordination context.
+    $leaderContext = ProcessingProbe::$context;
+    ProcessingProbe::$context['access_profiles'] = ['qc_coordination'];
     $qcStatus = ProcessingOperationService::authorizeOperatorMutation('qc_status', 41, 0, 'verified by qc', $user);
+    ProcessingProbe::$context = $leaderContext;
     $assert($qcStatus['allowed'] === true, 'authorized QC transition retains generated-to-verified semantics');
     $mixedAssemblyStatus = ProcessingOperationService::authorizeOperatorMutation('assembly_status', 32, 0, 'approved', $user);
     $mixedQcStatus = ProcessingOperationService::authorizeOperatorMutation('qc_status', 42, 0, 'verified by qc', $user);
@@ -171,58 +207,62 @@ namespace {
     ProcessingProbe::$context = $readOnlyContext;
     $readOnlyFocus = ProcessingOperationService::operatorFocus('2026-10-15', $user);
     $readOnlyMutations = $mutations();
-    $assert($readOnlyFocus['can_mutate'] === false && array_filter($readOnlyMutations, static fn(array $decision): bool => $decision['allowed']) === [], 'readonly_observer denies GET mutation eligibility and all four POST authorities without interaction_profile');
+    $assert($readOnlyFocus['can_mutate'] === false && array_filter($readOnlyMutations, static fn (array $decision): bool => $decision['allowed']) === [], 'readonly_observer denies GET mutation eligibility and all four POST authorities without interaction_profile');
 
     ProcessingProbe::$context['access_profiles'] = ['materials_readonly'];
     $materialsMutations = $mutations();
-    $assert(array_filter($materialsMutations, static fn(array $decision): bool => $decision['allowed']) === [], 'materials_readonly denies all four Processing mutations');
+    $assert(array_filter($materialsMutations, static fn (array $decision): bool => $decision['allowed']) === [], 'materials_readonly denies all four Processing mutations');
 
     ProcessingProbe::$context = $readOnlyContext;
     ProcessingProbe::$context['access_profiles'] = ['assembly_operations', 'qc_operations'];
     ProcessingProbe::$context['duty_codes'] = ['read_only'];
     $dutyReadOnlyMutations = $mutations();
-    $assert(array_filter($dutyReadOnlyMutations, static fn(array $decision): bool => $decision['allowed']) === [], 'read_only duty evidence overrides worker operation profiles');
+    $assert(array_filter($dutyReadOnlyMutations, static fn (array $decision): bool => $decision['allowed']) === [], 'read_only duty evidence overrides worker operation profiles');
 
     ProcessingProbe::$context = $readOnlyContext;
     ProcessingProbe::$context['access_profiles'] = ['assembly_operations', 'qc_operations'];
     ProcessingProbe::$context['dashboard_type'] = 'display'; // resolved assignment evidence
     $displayMutations = $mutations();
-    $assert(array_filter($displayMutations, static fn(array $decision): bool => $decision['allowed']) === [], 'display dashboard authority denies all four Processing mutations');
+    $assert(array_filter($displayMutations, static fn (array $decision): bool => $decision['allowed']) === [], 'display dashboard authority denies all four Processing mutations');
 
     ProcessingProbe::$context = $readOnlyContext;
     ProcessingProbe::$context['access_profiles'] = ['assembly_operations', 'readonly_observer'];
     $mixedProfileMutations = $mutations();
-    $assert(array_filter($mixedProfileMutations, static fn(array $decision): bool => $decision['allowed']) === [], 'mixed worker and read-only evidence fails closed');
+    $assert(array_filter($mixedProfileMutations, static fn (array $decision): bool => $decision['allowed']) === [], 'mixed worker and read-only evidence fails closed');
 
     ProcessingProbe::$context = $readOnlyContext;
     unset(ProcessingProbe::$context['access_profiles']);
     $missingProfileMutations = $mutations();
-    $assert(array_filter($missingProfileMutations, static fn(array $decision): bool => $decision['allowed']) === [], 'missing profile evidence cannot grant mutation');
+    $assert(array_filter($missingProfileMutations, static fn (array $decision): bool => $decision['allowed']) === [], 'missing profile evidence cannot grant mutation');
 
     ProcessingProbe::$context['dashboard_type'] = 'assembly_leader'; // resolved assignment evidence
     ProcessingProbe::$context['app_roles'] = ['assembly_leader'];
     $missingProfileWithPositiveHints = $mutations();
-    $assert(array_filter($missingProfileWithPositiveHints, static fn(array $decision): bool => $decision['allowed']) === [], 'missing profiles cannot be overridden by dashboard or app-role hints');
+    $assert(array_filter($missingProfileWithPositiveHints, static fn (array $decision): bool => $decision['allowed']) === [], 'missing profiles cannot be overridden by dashboard or app-role hints');
 
     ProcessingProbe::$context = $readOnlyContext;
     ProcessingProbe::$context['access_profiles'] = 'assembly_operations';
     $malformedProfileMutations = $mutations();
-    $assert(array_filter($malformedProfileMutations, static fn(array $decision): bool => $decision['allowed']) === [], 'malformed profile evidence cannot grant mutation');
+    $assert(array_filter($malformedProfileMutations, static fn (array $decision): bool => $decision['allowed']) === [], 'malformed profile evidence cannot grant mutation');
 
     ProcessingProbe::$context = $readOnlyContext;
     ProcessingProbe::$context['access_profiles'] = ['assembly_operations'];
     \ProcessingProbe\PolicyContract::$allowedModules = ['assembly'];
     $assemblyWorkerMutations = $mutations();
-    $assert($assemblyWorkerMutations[0]['allowed'] === true && $assemblyWorkerMutations[1]['allowed'] === true
+    $assert(
+        $assemblyWorkerMutations[0]['allowed'] === true && $assemblyWorkerMutations[1]['allowed'] === true
         && !$assemblyWorkerMutations[2]['allowed'] && !$assemblyWorkerMutations[3]['allowed'],
-        'legitimate Assembly worker retains only Assembly mutation authority');
+        'legitimate Assembly worker retains only Assembly mutation authority'
+    );
 
     ProcessingProbe::$context['access_profiles'] = ['qc_operations'];
     \ProcessingProbe\PolicyContract::$allowedModules = ['qc'];
     $qcWorkerMutations = $mutations();
-    $assert(!$qcWorkerMutations[0]['allowed'] && !$qcWorkerMutations[1]['allowed']
-        && $qcWorkerMutations[2]['allowed'] === true && $qcWorkerMutations[3]['allowed'] === true,
-        'legitimate QC worker retains only QC mutation authority');
+    $assert(
+        !$qcWorkerMutations[0]['allowed'] && !$qcWorkerMutations[1]['allowed']
+        && $qcWorkerMutations[2]['allowed'] === true && $qcWorkerMutations[3]['allowed'] === false,
+        'legitimate QC worker retains QC create authority but qc_status remains leader-only'
+    );
     \ProcessingProbe\PolicyContract::$allowedModules = null;
 
     ProcessingProbe::$context = [
@@ -243,21 +283,47 @@ namespace {
 
     $routes = file_get_contents(APP_ROOT . '/apps/Shell/routes.php');
     $assert(is_string($routes) && substr_count($routes, "ProcessingOperationService::authorizeOperatorMutation") >= 4, 'all four operator POST handlers invoke Manufacturing authority');
-    $assert(is_string($routes) && strpos($routes, "ProcessingOperationService::authorizeOperatorMutation('assembly_create'") < strpos($routes, 'DemandEngineService::ensureSchema()'), 'assembly creation authorizes before schema initialization');
-    $assemblyRouteStart = is_string($routes) ? strpos($routes, "\$router->post('/u/processing/assembly/create'") : false;
-    $assemblyAuthority = is_string($routes) ? strpos($routes, "ProcessingOperationService::authorizeOperatorMutation('assembly_create'", (int)$assemblyRouteStart) : false;
-    $assemblyMutation = is_string($routes) ? strpos($routes, 'mfg_part_demands', (int)$assemblyRouteStart) : false;
-    $assert(is_int($assemblyRouteStart) && is_int($assemblyAuthority) && is_int($assemblyMutation) && $assemblyAuthority < $assemblyMutation, 'assembly creation authority precedes its mutation path');
-    $assert(is_string($routes) && (strpos($routes, "ProcessingOperationService::authorizeOperatorMutation('qc_create'") !== false)
-        && strpos($routes, "ProcessingOperationService::authorizeOperatorMutation('qc_create'") < strpos($routes, 'INSERT INTO qc_plans'),
-        'QC creation authority precedes its mutation path');
+    // Route-order checks are segment-scoped: mutations delegate to
+    // ProcessingOperationService (Pass 199), so ordering is judged inside
+    // each POST handler segment (authorize before the delegated save),
+    // not by global string positions across routes.php.
+    $routeSegment = static function (string $needle) use ($routes): string {
+        if (!is_string($routes)) {
+            return '';
+        }
+        $start = strpos($routes, $needle);
+        if ($start === false) {
+            return '';
+        }
+        $next = strpos($routes, "\$router->post(", $start + strlen($needle));
+        return $next === false ? substr($routes, $start) : substr($routes, $start, $next - $start);
+    };
+    $assemblySegment = $routeSegment("\$router->post('/u/processing/assembly/create'");
+    $assemblyEnsureAt = strpos($assemblySegment, 'DemandEngineService::ensureSchema()');
+    $assert(
+        $assemblySegment !== '' && strpos($assemblySegment, "ProcessingOperationService::authorizeOperatorMutation('assembly_create'") !== false
+        && ($assemblyEnsureAt === false || strpos($assemblySegment, "ProcessingOperationService::authorizeOperatorMutation('assembly_create'") < $assemblyEnsureAt),
+        'assembly creation authorizes before schema initialization'
+    );
+    $assemblyAuthority = strpos($assemblySegment, "ProcessingOperationService::authorizeOperatorMutation('assembly_create'");
+    $assemblyMutation = strpos($assemblySegment, 'ProcessingOperationService::saveAssemblyDemandPlan(');
+    $assert($assemblySegment !== '' && $assemblyAuthority !== false && $assemblyMutation !== false && $assemblyAuthority < $assemblyMutation, 'assembly creation authority precedes its mutation path');
+    $qcSegment = $routeSegment("\$router->post('/u/processing/qc/create'");
+    $qcAuthority = strpos($qcSegment, "ProcessingOperationService::authorizeOperatorMutation('qc_create'");
+    $qcMutation = strpos($qcSegment, 'ProcessingOperationService::createQcPlan(');
+    $assert(
+        $qcSegment !== '' && $qcAuthority !== false && $qcMutation !== false && $qcAuthority < $qcMutation,
+        'QC creation authority precedes its mutation path'
+    );
     $assert(is_string($routes) && !str_contains($routes, 'ProcessingOperationService::build('), 'operator routes do not use unrelated admin projection');
 
     $view = file_get_contents(APP_ROOT . '/apps/Manufacturing/Views/operator/processing.php');
     $assert(is_string($view) && str_contains($view, '$processingAssemblyAllowed') && str_contains($view, '$processingQcAllowed'), 'Processing view receives separate lane authority flags');
-    $assert(is_string($view) && substr_count($view, '$processingAssemblyAllowed && $processingCanMutate') >= 2
+    $assert(
+        is_string($view) && substr_count($view, '$processingAssemblyAllowed && $processingCanMutate') >= 2
         && substr_count($view, '$processingQcAllowed && $processingCanMutate') >= 3,
-        'Processing view suppresses unauthorized lane actions and forms');
+        'Processing view suppresses unauthorized lane actions and forms'
+    );
 
     if ($fail > 0) {
         fwrite(STDERR, "RESULT: {$pass}/" . ($pass + $fail) . " assertions passed; {$fail} failed\n");

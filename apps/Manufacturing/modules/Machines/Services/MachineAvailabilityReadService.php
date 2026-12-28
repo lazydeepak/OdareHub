@@ -101,7 +101,11 @@ final class MachineAvailabilityReadService
                 : 'open_machine_intervention';
             return $base;
         }
-        if (in_array($operationalState, ['down', 'maintenance', 'setup'], true)) {
+        // 'setup' is an approved affirmative operational state (fresh
+        // evidence only; never safety/production-readiness certification).
+        // A machine in setup with an open intervention is already blocked
+        // by the intervention branch above.
+        if (in_array($operationalState, ['down', 'maintenance'], true)) {
             $base['state'] = 'unavailable';
             $base['reason'] = 'machine_unavailable_' . $operationalState;
             return $base;

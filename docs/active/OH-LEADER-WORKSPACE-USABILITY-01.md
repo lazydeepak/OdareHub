@@ -8148,6 +8148,13 @@ Status: Pass 329 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Catalog namespace migration + structural refinement milestone closed. Umbrella technically_accepted (Owner pending — Owner acceptance preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 330 — Documented baseline failures resolved (2026-12-29)
+
+- Investigated all documented baseline failures and resolved each at its owning boundary: real availability-service defect (`setup` double-listed) fixed in `MachineAvailabilityReadService`; dispatch-adapter fixture timestamp hardening; stale probe expectations updated to current contracts (row-derived adapter evidence, qc_status leader boundary, delegated route ordering, Pass 256 bundle reads, guarded revision-route activation) with authorization enforcement preserved. All named suites green: leader-plan-intake, dispatch-adapter-isolation, machine-availability, processing-scope (35/35), preparation contract (23/23), mold probes (40/40, 47/47).
+- Verification: served-bootstrap-loading PASS (35/35); `manufacturing-e2e-cycle` PASS; served Machines page renders; PHPStan OK; CS clean.
+
+Status: Pass 330 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

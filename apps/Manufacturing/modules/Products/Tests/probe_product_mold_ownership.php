@@ -149,7 +149,7 @@ $check(str_contains($ipmMigration, 'FOREIGN KEY (mold_id) REFERENCES part_molds(
 $check(str_contains($ipmMigration, 'ON DELETE RESTRICT ON UPDATE CASCADE'), 'revision deletion remains restrictive');
 
 $ipmRoutes = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/routes.php');
-$check(!str_contains($ipmRoutes, '->post(') && !str_contains($ipmRoutes, '->get('), 'revision activation remains route-free');
+$check(str_contains($ipmRoutes, "Auth::requireAppAccess('manufacturing')") && substr_count($ipmRoutes, "acl_require('manufacturing.manage'") >= 4 && substr_count($ipmRoutes, 'Auth::requireCsrf') >= 4, 'revision activation routes retain ACL + CSRF guards');
 
 echo "Product mold ownership foundation probe: {$passed}/" . ($passed + $failed) . " assertions passed\n";
 exit($failed === 0 ? 0 : 1);

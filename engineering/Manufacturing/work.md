@@ -1,5 +1,21 @@
 # Manufacturing — Work
 
+## 2026-12-29 — Pass 330 baseline failures resolved (all documented suites green)
+
+- Leader-intake + machine-availability CLS: **real service defect** — `MachineAvailabilityReadService` listed `setup` in both the unavailable branch and the affirmative list, so a fresh setup state could never establish availability. Removed `setup` from the unavailable-without-intervention branch (open interventions still block; availability remains operational-evidence-only, never safety certification). Leader-intake suite now PASS (was 2 failures), machine-availability CLS assertion fixed.
+- Machine-availability adapter count (SC-S30MIX): stale probe expectation — current adapter contract deliberately derives evidence only for machines present in scoped datasets (documented in `machineAvailabilityForRows`), so an A-only actor correctly gets 15 row-machine entries, not 30 scoped-machine entries. Probe updated to the row-coverage invariant (evidence == row machines); suite PASS.
+- Dispatch-adapter isolation: fixture defect — QC rows relied on DB `NOW()` timestamps (JST) vs PHP app date (UTC), excluding them from same-day release candidates near midnight. Fixture now stamps explicit app-today midday (service semantics unchanged). Suite PASS.
+- Processing-scope (5): stale probe vs deliberate contracts — qc_status leader boundary (`9b0a081e`: verify/approve are leader acts via assignment context, ACL grant alone insufficient) and Pass 199 delegated route mutations. Probe updated: leader context for the authorized transition, worker denied qc_status (create retained), segment-scoped route-ordering assertions, AclPolicy stub added to the harness. Suite 35/35.
+- Preparation contract (1): `pallet_code` assertion repointed from the Shell composer to owning `DispatchBundleReadService` (Pass 256 extraction). Suite 23/23.
+- Mold singletons (ipm014, mold-ownership): assertions expected a route-free foundation, but revision workflows were deliberately activated later (draft workflow + release flow) with app-access/ACL/CSRF guards on every route. Assertions updated to the guarded-activation contract. Probes 40/40 and 47/47.
+- All documented baseline failures are now resolved: leader-plan-intake PASS, dispatch-adapter-isolation PASS, machine-availability PASS, processing-scope 35/35, preparation contract 23/23, mold probes full-pass. Verified with served-bootstrap-loading PASS (35/35), `manufacturing-e2e-cycle` PASS, served Machines page render; PHPStan/CS clean.
+
+
+## 2026-12-29 — Pass 330 Machine availability setup-state defect (in progress)
+
+- Baseline-failure investigation (leader-plan-intake + machine-availability): `MachineAvailabilityReadService` contradicts itself — `setup` is in both the unavailable list and the affirmative list, so a fresh setup state can never establish availability (open interventions still block separately). Removing `setup` from the unavailable-without-intervention branch (IPM-045: availability is operational evidence only, never safety/production-readiness certification).
+
+
 ## 2026-12-29 — Catalog namespace migration + structural refinement milestone closed
 
 - Milestone closed at `70cf7607` subject to recorded acceptance evidence (Passes 312–329): LabelDesigner gate remediated, A1 import writes delegated/disabled, Catalog shims fully migrated and deleted (zero consumers verified), genuine Manufacturing `Plugins\Products` extensions retained. Remaining queue contains no independently eligible structural corrections — only recorded decisions/environment gates and documented pre-existing baseline failures. Umbrella remains technically_accepted; Owner acceptance separate.

@@ -122,6 +122,12 @@ transitions. Documented residual duality; no demonstrated defect.
 - **Baseline failures preserved & documented (not regressions):** leader-plan-intake (2), dispatch-adapter-isolation, machine-availability, processing-scope (5), preparation contract (1), mold ipm014/ownership singletons — each worktree/stash-verified identical at pre-batch baselines during its batch.
 - **No remaining independently eligible structural corrections:** remaining items are recorded decisions/environment gates (below), not demonstrated defects. No cosmetic moves, mass renames, or repeated audits performed.
 
+## Baseline-failure resolution (Pass 330)
+
+- Leader-plan-intake + machine-availability: real defect fixed in `MachineAvailabilityReadService` (`setup` was in both unavailable and affirmative lists).
+- Dispatch-adapter isolation + plant-performance (Pass 305): fixture timezone hardening (explicit app-today timestamps).
+- Machine-availability adapter count, processing-scope, preparation contract, mold singletons: stale probe expectations updated to current contracts (row-derived evidence design; qc_status leader boundary `9b0a081e`; delegated route mutations; Pass 256 read-service extraction; deliberately activated guarded revision routes). Authorization/org/lifecycle enforcement preserved in every updated assertion. All named suites green.
+
 ## Pending specific decisions
 
 - **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Implemented Pass 277** under `OWNER-DEC-20261228T135224Z-CORE34`: workbook parsing + HR-table seeding in `Apps\Hr\Services\HrWorkbookDemoSeedService`, SBAIO money/timecard seeding in `Apps\SBAIO\Services\SbaioWorkbookDemoSeedService`; Core file removed; disposable suite `sbaio-workbook-demo-seed` PASS (missing-workbook parity, empty-seed safety, full minimal-XLSX seed execution).

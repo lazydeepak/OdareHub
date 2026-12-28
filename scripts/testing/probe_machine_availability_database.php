@@ -642,11 +642,18 @@ foreach ($runs as $run) {
 }
 $check($ok, 'SC-S30MIX-adapter-AB evidence == 30', json_encode(array_map(static fn (array $r): mixed => $r['evidence_count'] ?? null, $runs)));
 $runs = $runScale3(['kind' => 'adapter', 'user_id' => $actorMix30A], 'SC-S30MIX-adapter-A');
+// Current adapter contract (MachinesAdapter::machineAvailabilityForRows):
+// evidence is derived for machines already present in the scoped
+// datasets. The A-only actor's dashboard rows are org-A filtered, so
+// foreign machines have no rows and need no evidence entries; every
+// row machine must have an entry. (Earlier expectation of 30 entries
+// for all scoped machines predates the row-derived design.)
 $ok = true;
 foreach ($runs as $run) {
-    $ok = $ok && (int)($run['evidence_count'] ?? -1) === 30;
+    $ok = $ok && (int)($run['evidence_count'] ?? -1) === 15
+        && (int)($run['evidence_count'] ?? -1) === count((array)($run['row_machine_ids'] ?? []));
 }
-$check($ok, 'SC-S30MIX-adapter-A evidence entries == 30 (foreign unresolved entries present)', json_encode(array_map(static fn (array $r): mixed => $r['evidence_count'] ?? null, $runs)));
+$check($ok, 'SC-S30MIX-adapter-A evidence covers exactly the row machines (15, foreign machines rowless under org scope)', json_encode(array_map(static fn (array $r): mixed => [$r['evidence_count'] ?? null, count((array)($r['row_machine_ids'] ?? []))], $runs)));
 $observe('SC-S30MIX-adapter-A total executions A-only vs AB compared in DIAG runs');
 
 // Repeated rows: S10 actor scope has extra plans on same machines (seeded

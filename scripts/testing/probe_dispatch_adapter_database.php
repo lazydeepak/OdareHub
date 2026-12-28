@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -152,7 +153,10 @@ foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(A
 }
 foreach (['003_handoff_tracking.sql', '005_handoff_tracking_runtime_columns.sql'] as $handoffMigration) {
     foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(APP_ROOT . '/plugins/Base/migrations/' . $handoffMigration)))) as $stmt) {
-        try { DB::query($stmt); } catch (\Throwable) {}
+        try {
+            DB::query($stmt);
+        } catch (\Throwable) {
+        }
     }
 }
 if (class_exists('Plugins\\Base\\Services\\UserDashboardAssignmentService')) {
@@ -247,11 +251,14 @@ $agingA = $makeEntry($productA, $orderA, 5, 'Ready', $yesterday);
 $readyNull = $makeEntry($productNull, $orderNull, 60, 'Ready', $today);
 $partialNull = $makeEntry($productNull, $orderNull, 40, 'Partial', $today);
 
-$makeQc = static function (int $productId, float $pass) use ($insertFiltered): int {
+$makeQc = static function (int $productId, float $pass) use ($insertFiltered, $today): int {
+    // Explicit midday stamps keep DATE(created_at) aligned with the PHP
+    // app date when DB/PHP timezones diverge (Pass 330 fixture fix).
     return $insertFiltered('qc_entries', [
         'product_id' => $productId, 'qc_type' => 'Final',
         'checked_qty' => $pass, 'pass_qty' => $pass, 'fail_qty' => 0,
         'status' => 'Open', 'approval_status' => 'Draft',
+        'created_at' => $today . ' 12:00:00', 'updated_at' => $today . ' 12:00:00',
     ]);
 };
 $candidateA = $makeQc($productA, 15);
@@ -360,26 +367,37 @@ foreach ((array)($rA['data']['partial'] ?? []) as $row) {
         $partialRow = $row;
     }
 }
-$check(is_array($partialRow) && abs(((float)($partialRow['qty'] ?? -1)) - 70.0) < 0.001,
-    'D-Q1 partial outstanding = demand 100 - dispatched 30 = 70', json_encode($partialRow));
+$check(
+    is_array($partialRow) && abs(((float)($partialRow['qty'] ?? -1)) - 70.0) < 0.001,
+    'D-Q1 partial outstanding = demand 100 - dispatched 30 = 70',
+    json_encode($partialRow)
+);
 $candidateRow = null;
 foreach ((array)($rA['data']['candidates'] ?? []) as $row) {
     if ((int)($row['id'] ?? 0) === $candidateA) {
         $candidateRow = $row;
     }
 }
-$check(is_array($candidateRow) && abs(((float)($candidateRow['qty'] ?? -1)) - 15.0) < 0.001,
-    'D-Q2 candidate releasable = recorded pass 15 (not approval)', json_encode($candidateRow));
+$check(
+    is_array($candidateRow) && abs(((float)($candidateRow['qty'] ?? -1)) - 15.0) < 0.001,
+    'D-Q2 candidate releasable = recorded pass 15 (not approval)',
+    json_encode($candidateRow)
+);
 
 $rNull = $runDispatch(null);
 $diag('d_null_raw', $rNull['out']);
-$check(($rNull['data']['ready'] ?? null) === [] && ($rNull['data']['error'] ?? '') !== '',
-    'D-NULL unresolved actor fails closed at adapter (no datasets)');
+$check(
+    ($rNull['data']['ready'] ?? null) === [] && ($rNull['data']['error'] ?? '') !== '',
+    'D-NULL unresolved actor fails closed at adapter (no datasets)'
+);
 $nullKpi = (array)($rNull['data']['direct_null_kpi'] ?? []);
-$check(($nullKpi['ready_now'] ?? null) === 0 && ($nullKpi['blocked_hold'] ?? null) === 0
+$check(
+    ($nullKpi['ready_now'] ?? null) === 0 && ($nullKpi['blocked_hold'] ?? null) === 0
     && ($nullKpi['partial_queue'] ?? null) === 0 && ($nullKpi['aging_overdue'] ?? null) === 0
     && ($nullKpi['release_candidates'] ?? null) === 0 && ($nullKpi['urgent'] ?? null) === 0,
-    'D-NULL2 direct service build(null actor) returns zero-KPI empty payload', json_encode($nullKpi));
+    'D-NULL2 direct service build(null actor) returns zero-KPI empty payload',
+    json_encode($nullKpi)
+);
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed > 0 ? 1 : 0);

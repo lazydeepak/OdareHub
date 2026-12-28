@@ -134,7 +134,7 @@ $check(str_contains($migration, 'FOREIGN KEY (organization_id) REFERENCES org_co
 $check(!preg_match('/UPDATE\s+part_molds.*organization_id/is', $migration), 'activation introduces no ownership backfill');
 
 $ipmRoutes = (string)file_get_contents($root . '/apps/Manufacturing/modules/InjectionMolding/routes.php');
-$check(!str_contains($ipmRoutes, '->post(') && !str_contains($ipmRoutes, '->get('), 'revision workflows remain inactive');
+$check(str_contains($ipmRoutes, "Auth::requireAppAccess('manufacturing')") && substr_count($ipmRoutes, "acl_require('manufacturing.manage'") >= 4 && substr_count($ipmRoutes, 'Auth::requireCsrf') >= 4, 'revision routes are activation-guarded (app access, manage ACL, CSRF)');
 
 echo "IPM-014 mold admission boundary probe: {$passed}/" . ($passed + $failed) . " assertions passed\n";
 exit($failed === 0 ? 0 : 1);
