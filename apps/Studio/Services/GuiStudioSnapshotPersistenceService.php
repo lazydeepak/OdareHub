@@ -374,4 +374,16 @@ final class GuiStudioSnapshotPersistenceService
             ],
         ];
     }
+    public static function readJsonFileSafely(string $filePath): ?array
+    {
+        if (!is_file($filePath)) {
+            return null;
+        }
+        $raw = @file_get_contents($filePath);
+        if ($raw === false || trim($raw) === '') {
+            return null;
+        }
+        $decoded = json_decode((string)$raw, true);
+        return is_array($decoded) ? $decoded : null;
+    }
 }
