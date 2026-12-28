@@ -6388,3 +6388,13 @@ Dev commit `0a4eca19`:
 Verification: governed suite **SUITE PASS (138/138)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 104 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 105 — Disposable coverage for past-due/future queue branches (integrated onto published main, 2026-12-28)
+
+Dev commit `4eaef4d2`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies queue date-branch partitioning: seeded past-due (yesterday) and future (tomorrow) admitted Planned plans both surface in the unfiltered queue alongside the today branch. Suite now **140 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (140/140)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 105 integrated onto published main and qualified; Planner technical review pending.
